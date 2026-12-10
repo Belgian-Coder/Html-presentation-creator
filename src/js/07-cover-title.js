@@ -111,10 +111,19 @@
       if (room && wide > room + 1) head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
     });
   }
+  /** Rows of cards, figures, steps and compare columns whose longest item holds many words get `is-wordy` (the sizes before round 223, so long text keeps its room; short text keeps the bigger look). Counts words only: no layout is read. */
+  const WORDY_ROWS = [['.cards:not(.quiz-answers)', ':scope > .card', 16], ['.stats', ':scope > .stat .stat-label', 7], ['.process-steps', ':scope > li', 14], ['.compare-columns', ':scope > .compare-column', 30]];
+  function markWordyRows(container) {
+    WORDY_ROWS.forEach(([row, item, limit]) => container.querySelectorAll(row).forEach(list => {
+      const longest = Math.max(0, ...Array.from(list.querySelectorAll(item)).map(part => (part.textContent.match(/\S+/g) || []).length));
+      list.classList.toggle('is-wordy', longest >= limit);
+    }));
+  }
   /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again;
       each waiting slide among them is shown once for the measuring (not once per title). */
   function fitHeroTitles(container) {
     if (!container) return;
+    markWordyRows(container);
     const titles = Array.from(container.querySelectorAll('.hero h1, .fx-fill-word')).filter(title => title.isConnected);
     const heads = Array.from(container.querySelectorAll(WORD_HEADS)).filter(head => head.isConnected);
     if (!titles.length && !heads.length) return;

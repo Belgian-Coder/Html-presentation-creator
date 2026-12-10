@@ -168,7 +168,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
-.connect-hub li.is-unavailable { opacity: .62; }   /* (the Second window on a single screen: greyed, its note says Needs a second screen) */
+.connect-hub li.is-unavailable .connect-text > :not(small) { opacity: .62; }   /* (the Second window on a single screen: its name is greyed, the note says Needs a second screen and keeps its full colour, so it reads) */
 .connect-hub li > button:disabled { opacity: .55; cursor: default; }
 .connect-group { display: grid; gap: 6px; }
 .connect-group h3 { margin: 0; font-size: var(--fs-base); }

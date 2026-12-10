@@ -16,7 +16,7 @@
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -518,6 +518,25 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const chartStatus = await evaluate(`(e => e ? e.textContent : null)(document.querySelector('.status-selection'))`);
       check(/^Chart · 12 bars$/.test(chartStatus || ''), 'status bar: a selected chart says "Chart · 12 bars" (' + chartStatus + ')');
     } else problems.push('editor 1600: a new talk did not open');
+    });
+
+    await part('rows223', 0, async () => {
+    // ---- 13. Round 223 final fixes: a row of figures in a narrow column (60 thin columns, no column gap) stays inside its column; three cards of 25 words step down to the old sizes and stay inside the slide at 1600x900
+    const words = 'Our team cut the setup time from two days to one hour by moving every step into a single checklist that anyone can follow without help';
+    let html = readFileSync(page, 'utf8');
+    const from = html.indexOf('data-name="template-cards"'), to = html.indexOf('</section>', from);
+    html = html.slice(0, from) + html.slice(from, to).replace(/(<span>)[^<]*(<\/span>)/g, '$1' + words + '$2') + html.slice(to);
+    const wordy = join(folder, 'wordy-cards.html');
+    writeFileSync(wordy, html);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(wordy).href + '?templates=1#template-cards' });
+    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+      await sleep(3000);
+      const fit = await evaluate(`(() => { const s = document.querySelector('section[data-name="template-cards"]'), row = s.querySelector('.cards'), a = s.getBoundingClientRect(), r = row.getBoundingClientRect(); return { wordy: row.classList.contains('is-wordy'), below: Math.round(r.bottom - a.bottom) }; })()`);
+      check(fit && fit.wordy && fit.below <= 0, 'three cards of 25 words: ' + JSON.stringify(fit) + ' (is-wordy wanted, and the row inside the slide)');
+      const narrow = await evaluate(`(() => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:296px;z-index:9'; box.innerHTML = '<div class="stats"><div class="stat"><div class="stat-value">1</div><div class="stat-label">a</div></div><div class="stat"><div class="stat-value">2</div><div class="stat-label">b</div></div><div class="stat"><div class="stat-value">3</div><div class="stat-label">c</div></div></div><div class="agenda"><button class="agenda-item"><b>a</b></button><button class="agenda-item"><b>b</b></button></div>'; document.body.appendChild(box); const over = [...box.querySelectorAll('.stats, .stat, .agenda, .agenda-item')].map(e => Math.round(e.getBoundingClientRect().right)).sort((x, y) => y - x)[0]; box.remove(); return over; })()`);
+      check(narrow <= 296 + 10, 'a row of figures in a 296 px column runs to ' + narrow + ' px');
+    }
     });
 
     await part('repeat223', 1, async () => {

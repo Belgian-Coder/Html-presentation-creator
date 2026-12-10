@@ -2,7 +2,7 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
-.agenda { gap: 18px; counter-reset: agenda-item; }   /* (the columns: components.css, by the number of items) */
+.agenda { row-gap: 18px; counter-reset: agenda-item; }   /* (the columns: components.css, by the number of items) */
 .agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: var(--agenda-min, 300px); box-sizing: border-box; padding-top: var(--agenda-pad-v, 48px); padding-bottom: var(--agenda-pad-v, 48px); padding-left: var(--agenda-pad-h, 40px); padding-right: var(--agenda-pad-h, 40px); counter-increment: agenda-item; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
 .agenda-item:hover, .agenda-item:focus-visible { border-color: var(--color-accent); transform: translateY(-4px); }
 .agenda-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
@@ -19,8 +19,8 @@
 .agenda-number { font-family: var(--font-mono); font-size: var(--agenda-number, 2.2rem); font-weight: 700; color: var(--color-accent); margin-bottom: 18px; }
 /* the number counts the items itself (an empty .agenda-number): a copied or moved item never repeats a number; a typed number (older files) stays as typed */
 .agenda-number:empty::before { content: counter(agenda-item, decimal-leading-zero); }
-:where(.agenda > .agenda-item:first-child:nth-last-child(4), .agenda > .agenda-item:first-child:nth-last-child(4) ~ .agenda-item) { --agenda-pad-v: 36px; --agenda-pad-h: 28px; --agenda-b: 2.4rem; --agenda-small: 1.8rem; --agenda-number: 1.9rem; --agenda-min: 260px; }   /* (four across, and five or more in smaller type) */
-:where(.agenda > .agenda-item:first-child:nth-last-child(n+5), .agenda > .agenda-item:first-child:nth-last-child(n+5) ~ .agenda-item) { --agenda-pad-v: 28px; --agenda-pad-h: 24px; --agenda-b: 2.2rem; --agenda-small: 1.7rem; --agenda-number: 1.7rem; --agenda-min: 170px; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(4 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(4 of .agenda-item) ~ .agenda-item) { --agenda-pad-v: 36px; --agenda-pad-h: 28px; --agenda-b: 2.4rem; --agenda-small: 1.8rem; --agenda-number: 1.9rem; --agenda-min: 260px; }   /* (four across, and five or more in smaller type) */
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(n+5 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(n+5 of .agenda-item) ~ .agenda-item) { --agenda-pad-v: 28px; --agenda-pad-h: 24px; --agenda-b: 2.2rem; --agenda-small: 1.7rem; --agenda-number: 1.7rem; --agenda-min: 170px; }
 .agenda-item.is-visited { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .agenda-item.is-visited .agenda-number::after { content: " ✓"; color: var(--color-teal); }
 /* morph template: two cards that swap places and change size between two slides */

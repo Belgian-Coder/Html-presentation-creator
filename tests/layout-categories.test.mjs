@@ -39,7 +39,7 @@ test('layout pairs: the first layout names the second, which names it back', () 
 
 test('layout rows: the columns follow the number of items by sibling counts, never :has() on the items', () => {
   const css = read('src/css/components.css');
-  assert.ok(/:where\(\.cards > \.card:first-child:nth-last-child\(4\)/.test(css));
+  assert.ok(/:where\(\.cards > \.card:nth-child\(1 of \.card\):nth-last-child\(4 of \.card\)/.test(css));   // (counts the cards only, so a row that starts with another part is sized too)
   const rule = /^[^\n]*--auto-span[^\n]*$/gm;
   for (const line of css.match(rule) || []) if (/--auto-span:\s*\d+;\s*\}/.test(line)) assert.ok(!/:has\(/.test(line), line.slice(0, 80));
 });

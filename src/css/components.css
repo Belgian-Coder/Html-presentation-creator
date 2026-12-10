@@ -63,36 +63,41 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 :where(.scene) :is(ul, ol):not(.big-list) > li[data-level="2"] { margin-left: 1.6em; font-size: .9em; list-style-type: circle; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
-.cards, .stats, .agenda { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 16px; }
-.cards > .card, .stats > .stat, .agenda > .agenda-item { grid-column-end: span var(--item-span, var(--auto-span, 20)); }
+.cards, .stats, .agenda { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); column-gap: 0; row-gap: 16px; margin-left: -8px; margin-right: -8px; }   /* (no column gap: 60 gaps of 16 px would be 944 px wide at least; each item has 8 px at its sides instead, and the row reaches 8 px out, so the outer edges stay in line) */
+.cards > .card, .stats > .stat, .agenda > .agenda-item { grid-column-end: span var(--item-span, var(--auto-span, 20)); margin-left: 8px; margin-right: 8px; }
 .cards.cols-4 { --item-span: 15; }
 .cards.cols-5 { --item-span: 12; }
 /* A row of cards, figures or agenda items is 60 thin columns and each item spans 60 / (items in a row). The span follows the number of
    items by sibling counts (never :has()): up to 3 stay three across, 4 go four across, 5 five across, 6 two rows of 3, so a fourth item
    never wraps alone. A quiz of 4 answers is 2 by 2. --item-span on the row (cols-4, cols-5, Per row in the editor) wins over the count. */
 :where(.scene) :is(.cards, .stats, .agenda)[style*="--per-row"] { --item-span: calc(60 / var(--per-row)); }
-:where(.cards > .card:first-child:nth-last-child(4), .cards > .card:first-child:nth-last-child(4) ~ .card) { --auto-span: 15; }
-:where(.cards > .card:first-child:nth-last-child(5), .cards > .card:first-child:nth-last-child(5) ~ .card) { --auto-span: 12; }
-:where(.cards > .card:first-child:nth-last-child(7), .cards > .card:first-child:nth-last-child(7) ~ .card) { --auto-span: 15; }
-:where(.cards > .card:first-child:nth-last-child(8), .cards > .card:first-child:nth-last-child(8) ~ .card) { --auto-span: 15; }
-:where(.cards > .card:first-child:nth-last-child(10), .cards > .card:first-child:nth-last-child(10) ~ .card) { --auto-span: 12; }
-:where(.stats > .stat:first-child:nth-last-child(4), .stats > .stat:first-child:nth-last-child(4) ~ .stat) { --auto-span: 15; }
-:where(.stats > .stat:first-child:nth-last-child(5), .stats > .stat:first-child:nth-last-child(5) ~ .stat) { --auto-span: 12; }
-:where(.stats > .stat:first-child:nth-last-child(7), .stats > .stat:first-child:nth-last-child(7) ~ .stat) { --auto-span: 15; }
-:where(.stats > .stat:first-child:nth-last-child(8), .stats > .stat:first-child:nth-last-child(8) ~ .stat) { --auto-span: 15; }
-:where(.stats > .stat:first-child:nth-last-child(10), .stats > .stat:first-child:nth-last-child(10) ~ .stat) { --auto-span: 12; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(4), .agenda > .agenda-item:first-child:nth-last-child(4) ~ .agenda-item) { --auto-span: 15; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(5), .agenda > .agenda-item:first-child:nth-last-child(5) ~ .agenda-item) { --auto-span: 20; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(7), .agenda > .agenda-item:first-child:nth-last-child(7) ~ .agenda-item) { --auto-span: 15; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(8), .agenda > .agenda-item:first-child:nth-last-child(8) ~ .agenda-item) { --auto-span: 15; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(10), .agenda > .agenda-item:first-child:nth-last-child(10) ~ .agenda-item) { --auto-span: 12; }
-:where(.cards.quiz-answers > .card:first-child:nth-last-child(4), .cards.quiz-answers > .card:first-child:nth-last-child(4) ~ .card) { --auto-span: 30; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card) { --auto-span: 12; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(7 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(7 of .card) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(8 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(8 of .card) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(10 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(10 of .card) ~ .card) { --auto-span: 12; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(4 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(4 of .stat) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(5 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(5 of .stat) ~ .stat) { --auto-span: 12; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(7 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(7 of .stat) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(8 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(8 of .stat) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(10 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(10 of .stat) ~ .stat) { --auto-span: 12; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(4 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(4 of .agenda-item) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(5 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(5 of .agenda-item) ~ .agenda-item) { --auto-span: 20; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(7 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(7 of .agenda-item) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(8 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(8 of .agenda-item) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(10 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(10 of .agenda-item) ~ .agenda-item) { --auto-span: 12; }
+:where(.cards.quiz-answers > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards.quiz-answers > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card) { --auto-span: 30; }
 /* card sizes by how many are in a row (round 223: a row of three is a quarter bigger, so it fills the slide; cols-4 and cols-5 keep the sizes of the slides made before): --card-pad, --card-b, --card-text, --card-icon, --card-min; the row's own cols-4 / cols-5 set the same */
 .cards.cols-4 > .card { --card-pad: 32px; --card-b: 2.2rem; --card-text: 1.75rem; --card-icon: 72px; --card-min: 0px; }
 .cards.cols-5 > .card { --card-pad: 24px; --card-b: 1.8rem; --card-text: 1.5rem; --card-icon: 72px; --card-min: 0px; }   /* (the sizes of the slides made before round 223) */
-:where(.cards > .card:first-child:nth-last-child(4), .cards > .card:first-child:nth-last-child(4) ~ .card) { --card-pad: 36px; --card-b: 2.4rem; --card-text: 1.95rem; --card-icon: 72px; --card-min: 290px; }
-:where(.cards > .card:first-child:nth-last-child(5), .cards > .card:first-child:nth-last-child(5) ~ .card) { --card-pad: 26px; --card-b: 1.95rem; --card-text: 1.6rem; --card-icon: 60px; --card-min: 240px; }
-:where(.cards > .card:first-child:nth-last-child(n+6), .cards > .card:first-child:nth-last-child(n+6) ~ .card) { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }   /* (two rows or more: no minimum height, so they fit the slide) */
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card) { --card-pad: 36px; --card-b: 2.4rem; --card-text: 1.95rem; --card-icon: 72px; --card-min: 290px; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card) { --card-pad: 26px; --card-b: 1.95rem; --card-text: 1.6rem; --card-icon: 60px; --card-min: 240px; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(n+6 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(n+6 of .card) ~ .card) { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }   /* (two rows or more: no minimum height, so they fit the slide) */
+/* long text (the script sets .is-wordy on a row whose longest item has many words, see markWordyRows): the sizes of the slides made before round 223, so long text keeps its room; short text keeps the bigger look */
+.cards.is-wordy:not(.cols-4, .cols-5) > .card { --card-pad: 40px; --card-b: 2.4rem; --card-text: 1.9rem; --card-icon: 72px; --card-min: 0px; }
+.cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card { --card-pad: 32px; --card-b: 2.2rem; --card-text: 1.75rem; --card-min: 0px; }
+.cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card { --card-pad: 24px; --card-b: 1.8rem; --card-text: 1.5rem; --card-icon: 60px; --card-min: 0px; }
+.cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(n+6 of .card), .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(n+6 of .card) ~ .card { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }
 .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding-top: var(--card-pad, 52px); padding-right: var(--card-pad, 52px); padding-bottom: var(--card-pad, 52px); padding-left: var(--card-pad, 52px); display: grid; gap: 16px; align-content: start; min-width: 0; }
 .card b { font-family: var(--font-display); font-size: var(--card-b, 3rem); line-height: 1.15; text-wrap: balance; }
 .card span { color: var(--color-text-muted); font-size: var(--card-text, 2.4rem); line-height: 1.35; text-wrap: pretty; }   /* (pretty: no lone last word) */
@@ -201,6 +206,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* five steps: the five columns are about 250 px wide, so the words are a little smaller (no step title breaks inside a word) */
 .process-steps > li:first-child:nth-last-child(5), .process-steps > li:first-child:nth-last-child(5) ~ li { padding: 26px 18px; font-size: .86em; min-height: 260px; }
 .process-steps > li:first-child:nth-last-child(n+6), .process-steps > li:first-child:nth-last-child(n+6) ~ li { padding: 24px 18px; font-size: .8em; min-height: 220px; }
+/* long text in the steps: the sizes before round 223 (the script sets is-wordy, see markWordyRows) */
+.process-steps.is-wordy { font-size: 1.8rem; }
+.process-steps.is-wordy > li { padding: 32px; min-height: 240px; }
+.process-steps.is-wordy > li:first-child:nth-last-child(n+5), .process-steps.is-wordy > li:first-child:nth-last-child(n+5) ~ li { padding: 24px 18px; font-size: .8em; min-height: 220px; }
+.compare-columns.is-wordy .compare-column { min-height: 300px; }
+.compare-columns.is-wordy .compare-column ul { font-size: 2.4rem; }   /* (long lists: the sizes before round 223) */
 /* a step that waits for its click: a faint numbered outline in its place (the slide shows the way ahead), that fills in on the click */
 .scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; background: transparent; background-image: none; box-shadow: none; border: 2px dashed color-mix(in srgb, var(--color-text) 16%, transparent); }
 .scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed)::before { color: color-mix(in srgb, var(--color-text) 28%, transparent); }

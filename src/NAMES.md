@@ -4,7 +4,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 
 - css/base.css: 2. DESIGN TOKENS, 3. BASE AND STAGE
 - css/transitions.css: 4. SLIDE TRANSITIONS
-- css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the
+- css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the
 - css/components-media-charts.css: Building blocks of the newer templat
 - css/picture-popout.css: Picture pop-out
 - css/effects-charts.css: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge, fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins
@@ -18,7 +18,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-live-camera.css: The camera bubble, fx-webcam, The presenter view's Camera row, fx-applause
 - css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-waterfall, fx-multiples
 - css/effects-sankey-whatif.css: fx-sankey, fx-decision, fx-what-if, fx-interval
-- css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
+- css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
 - css/slides-design-pass.css: 7z. DESIGN PASS
 - css/controls.css: 8. CONTROLS BAR, Keyboard on the controls bar, A phone or tablet in the hand
 - css/review-narrated.css: Review copy, Narrated play, Lesson checkpoints and transcript of
@@ -107,7 +107,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +6 more. Effects: pyramid
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines, intervalParse
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
-- js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_LONG_FLOOR, HERO_TWO_LINES_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, manyLines, fitHeroTitleNow, heroTitleTooBig, loadThemeFonts, fontWait, fontsStillComing, WORD_HEADS, +5 more
+- js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_LONG_FLOOR, HERO_TWO_LINES_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, manyLines, fitHeroTitleNow, heroTitleTooBig, loadThemeFonts, fontWait, fontsStillComing, WORD_HEADS, +7 more
 - js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, activateScene, +9 more
 - js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, urlHashSet, +4 more
 - js/08-picture-popout.js: picturePopout
