@@ -37,7 +37,7 @@
     /** Turns the rehearsal voice option on or off. */
     toggleWanted() { this.setWanted(!this.wanted()); },
     /** "1.4 MB" or "230 KB". */
-    sizeText(bytes) { return bytes >= 1048576 ? (Math.round(bytes / 104857.6) / 10).toLocaleString() + ' MB' : Math.max(1, Math.round(bytes / 1024)).toLocaleString() + ' KB'; },
+    sizeText(bytes) { return fileSizeText(bytes); },
 
     /* ---- Recording ---- */
     /** A rehearsal starts (rehearsals.start) at `place`: when the voice is wanted, the microphone is asked for now and the recording starts. */

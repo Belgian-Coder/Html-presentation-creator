@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { load, plain, sourceOf, jsParts } from './helpers.mjs';
 
 /** An object made of the named methods of one part (so `this` reaches the others). */
-const objectOf = (file, names, extra = '') => vm.runInNewContext('({ ' + extra + names.map(name => sourceOf(name, file).trim().replace(/,$/, '')).join(',\n') + ' })');
+const objectOf = (file, names, extra = '') => vm.runInNewContext('({ ' + extra + names.map(name => sourceOf(name, file).trim().replace(/,$/, '')).join(',\n') + ' })', { fileSizeText: load(['fileSizeText']).fileSizeText });
 
 const media = objectOf('17-editor-links-media.js', ['kilobytes', 'megabytes', 'kindOf', 'missingNames', 'isUnused', 'mergeable', 'keeperOf']);
 const { linkMap } = load([['linkMap', '17-editor-links-media.js']]);

@@ -239,3 +239,11 @@ test('narration fallback: the language shown when the slide has one, else the or
   assert.equal(copy.narrationCode(original), 'en');
   assert.equal(copy.narrationFallback(both), false);
 });
+
+test('fileSizeText: one size text (1024 bytes to the KB, one decimal under 10 KB, MB from 1 MB)', () => {
+  const { fileSizeText } = load(['fileSizeText']);
+  assert.equal(fileSizeText(10), (0.1).toLocaleString() + ' KB');
+  assert.equal(fileSizeText(2662), (2.6).toLocaleString() + ' KB');
+  assert.equal(fileSizeText(35000), '34 KB');
+  assert.equal(fileSizeText(1468006), (1.4).toLocaleString() + ' MB');
+});

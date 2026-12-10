@@ -113,6 +113,7 @@
   function markDenseChapterBar() {
     const shown = chapterBar.querySelectorAll(':scope > li > button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
     chapterBar.classList.toggle('is-dense', shown > 0 && width > 0 && width / shown < 24);
+    chapterBar.classList.toggle('is-long', shown > 0 && width > 0 && width / shown < 8);   // (a long talk: one line with a knob; a short deck keeps its dashes)
   }
   /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
   function pointSegment(segment) {

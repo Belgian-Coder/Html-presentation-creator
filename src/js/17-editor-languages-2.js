@@ -228,8 +228,9 @@
           this.drawRow(table, state, rows[index], index, twins);
           made.add(state.section);
         }
-        this.filterRows(made);
-        return state.at >= queue.length;
+        const done = state.at >= queue.length;
+        this.filterRows(made, !done);   // (the live status is said once, after the last piece)
+        return done;
       };
       this.renderProgress(rows);
       if (drawSome(14)) return;
