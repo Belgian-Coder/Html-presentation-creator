@@ -345,6 +345,7 @@
         this.render();
         updatePresenterView();
       } });
+      this.markUndoToast();
     },
     /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
     resetBrowser() {
@@ -380,7 +381,12 @@
     /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */
     undoToast(message, undo) {
       showToast(message, undefined, { label: ui('toast.themeUndo'), run: () => { this.undoing = true; Promise.resolve(runSafely('settings undo', undo)).finally(() => { this.undoing = false; this.redraw(); }); } });
+      this.markUndoToast();
     },
+    /** The message just shown belongs to Settings: it goes when Settings closes (its Undo works while the panel is open; round 222: it stayed 5 s over the progress line and Coming up). */
+    markUndoToast() { deck.querySelectorAll('.toast').forEach(toast => { toast.dataset.settingsUndo = '1'; }); },
+    /** Takes the Undo messages of Settings away (the panel closed). */
+    dropUndoToasts() { clearTimeout(this.colourUndoTimer); deck.querySelectorAll('.toast[data-settings-undo]').forEach(toast => { if (toast.stopToast) toast.stopToast(); toast.remove(); }); },
     /** The controls whose change gets an Undo message: switches, sliders, choices and number or time fields of the cards (not the search, a choice that reloads
         the page, nor the lists drawn by other parts: rehearsals, models, devices). */
     undoable(control) {

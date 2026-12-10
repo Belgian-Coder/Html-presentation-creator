@@ -120,6 +120,7 @@
       this.element.hidden = true;
       authorWindow.close(this);
       this.stopThemePreview();
+      this.dropUndoToasts();   // (the Undo messages of Settings go with it)
       if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus, after = toSlides ? null : this.afterClose;

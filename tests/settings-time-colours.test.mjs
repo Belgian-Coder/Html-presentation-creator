@@ -1,11 +1,12 @@
 // Settings (round 172): the total line of the time plan against the talk length (js/10-timer.js), the Fix of colours that are hard to read and the panel's own readable colours (js/13-themes.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { load, plain } from './helpers.mjs';
 
 const { planTotalText } = load(['formatMinutesSeconds', 'planTotalText']);
-const colourMaths = ['clamp', 'isDarkColor', 'hexToRgb', 'rgbToHex', 'hexToHsv', 'hsvToHex', 'wcagContrast', 'hexContrast', 'readableOn', 'isHexColor', 'COLOR_SETTINGS', 'readableHex', 'readableFixes', 'panelColors'];
-const { hexContrast, readableFixes, panelColors, COLOR_SETTINGS } = load(colourMaths);
+const colourMaths = ['clamp', 'isDarkColor', 'hexToRgb', 'rgbToHex', 'hexToHsv', 'hsvToHex', 'wcagContrast', 'hexContrast', 'readableOn', 'isHexColor', 'COLOR_SETTINGS', 'readableHex', 'readableFixes', 'tintHex', 'panelColors'];
+const { hexContrast, readableFixes, tintHex, panelColors, COLOR_SETTINGS } = load(colourMaths);
 
 test('the total: alone, over, to spare and exactly the talk length', () => {
   assert.deepEqual(plain(planTotalText(1435, 0)), ['settings.total', { time: '23:55' }]);
@@ -34,4 +35,15 @@ test('the panel keeps readable theme colours and moves unreadable ones until the
   assert.ok(hexContrast(panel['--panel-text-muted'], bad['--color-surface']) >= 4.5);
   assert.ok(hexContrast(panel['--panel-accent'], bad['--color-surface']) >= 3);
   assert.ok(hexContrast(panel['--panel-accent-text'], bad['--color-surface']) >= 4.5);
+});
+
+test('every built-in theme: the panel text reads 4.5:1 on its cards AND on the tints the panel draws (a state pill, a hover, the current tab)', () => {
+  const html = readFileSync(new URL('../src/data/themes.html', import.meta.url), 'utf8');
+  const themes = JSON.parse(/<script type="application\/json" id="deckThemes">([\s\S]*?)<\/script>/.exec(html)[1]).themes;
+  assert.equal(Object.keys(themes).length, 10);
+  Object.entries(themes).forEach(([name, colours]) => {
+    const panel = panelColors(colours, colours['--color-accent-text'] || colours['--color-accent']), surface = colours['--color-surface'];
+    [0, .03, .07, .11].forEach(share => assert.ok(hexContrast(panel['--panel-text-muted'], tintHex(surface, colours['--color-text'], share)) >= 4.5, name + ' muted on ' + share));
+    assert.ok(hexContrast(panel['--panel-accent-text'], tintHex(surface, colours['--color-accent'], .14)) >= 4.5, name + ' accent text on the current tab');
+  });
 });

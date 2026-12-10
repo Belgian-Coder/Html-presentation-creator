@@ -6359,7 +6359,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .models-table .models-raw { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .models-table:not(.show-details) :is(.models-raw, tbody th small) { display: none; }   /* (only the translated state: the browser's own names and answers come with Details) */
 .models-buttons button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-.models-state.is-ready { color: var(--color-teal, var(--color-accent-text)); font-weight: 600; }
+.models-state.is-ready { color: color-mix(in srgb, var(--color-teal, var(--color-accent-text)) 55%, var(--color-text)); font-weight: 600; }
 .models-state.is-no { color: var(--color-text-muted); }
 .models-state.is-unknown, .models-state.is-download { font-weight: 600; }
 .models-buttons { margin-top: 8px; }
@@ -6485,8 +6485,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .swatch > span { min-width: 0; overflow-wrap: anywhere; }
 .swatch > small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .contrast-badge { font: 600 .68rem var(--font-mono); padding: 1px 7px; border-radius: var(--r-pill); white-space: nowrap; border: 1px solid transparent; }
-.contrast-badge.is-pass { color: var(--color-teal); background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: color-mix(in srgb, var(--color-teal) 35%, transparent); }
-.contrast-badge.is-low { color: var(--color-rose); background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: color-mix(in srgb, var(--color-rose) 35%, transparent); }
+.contrast-badge.is-pass { color: color-mix(in srgb, var(--color-teal) 55%, var(--color-text)); background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: color-mix(in srgb, var(--color-teal) 35%, transparent); }
+.contrast-badge.is-low { color: color-mix(in srgb, var(--color-rose) 55%, var(--color-text)); background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: color-mix(in srgb, var(--color-rose) 35%, transparent); }
 .palette-start { margin: 0 0 10px; }
 .pill-group { display: inline-flex; border: 1px solid var(--color-line); border-radius: var(--r-pill); padding: 2px; gap: 2px; }
 .settings-card .pill-group button { border: 0; border-radius: var(--r-pill); background: none; color: var(--color-text-muted); }
@@ -49411,11 +49411,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     });
     return changes;
   }
-  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards (bad colours never make Settings unreadable; css/settings). */
+  /** `base` with `share` (0 to 1) of `over` mixed in, as a hex colour (a tint the panel draws: a pill, a hover, the current tab). */
+  const tintHex = (base, over, share) => rgbToHex(hexToRgb(base).map((value, at) => value + (hexToRgb(over)[at] - value) * share));
+  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards AND on the tints the panel draws on them (a state pill, a hover, the current tab: round 222), so bad colours never make Settings unreadable (css/settings). */
   function panelColors(colors, accentText) {
-    const surface = [colors['--color-surface']];
-    return { '--panel-text': readableHex(colors['--color-text'], surface, 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], surface, 4.5),
-      '--panel-accent': readableHex(colors['--color-accent'], surface, 3), '--panel-accent-text': readableHex(accentText, surface, 4.5) };
+    const surface = colors['--color-surface'], text = colors['--color-text'], accent = colors['--color-accent'];
+    const mutedBacks = [surface, tintHex(surface, text, .11)], accentBacks = [surface, tintHex(surface, accent, .16)];
+    return { '--panel-text': readableHex(text, [surface], 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], mutedBacks, 4.5),
+      '--panel-accent': readableHex(accent, [surface], 3), '--panel-accent-text': readableHex(accentText, accentBacks, 4.5) };
   }
   /** A whole palette (the ten colours and the accent for small text) from one accent colour: neutrals tinted with its hue, the three other
       colours at the harmony's hue steps, every text colour read at 4.5:1 or more (the accent 3:1) on the background and on the cards. */

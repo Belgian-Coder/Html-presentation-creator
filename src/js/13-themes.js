@@ -74,11 +74,14 @@
     });
     return changes;
   }
-  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards (bad colours never make Settings unreadable; css/settings). */
+  /** `base` with `share` (0 to 1) of `over` mixed in, as a hex colour (a tint the panel draws: a pill, a hover, the current tab). */
+  const tintHex = (base, over, share) => rgbToHex(hexToRgb(base).map((value, at) => value + (hexToRgb(over)[at] - value) * share));
+  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards AND on the tints the panel draws on them (a state pill, a hover, the current tab: round 222), so bad colours never make Settings unreadable (css/settings). */
   function panelColors(colors, accentText) {
-    const surface = [colors['--color-surface']];
-    return { '--panel-text': readableHex(colors['--color-text'], surface, 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], surface, 4.5),
-      '--panel-accent': readableHex(colors['--color-accent'], surface, 3), '--panel-accent-text': readableHex(accentText, surface, 4.5) };
+    const surface = colors['--color-surface'], text = colors['--color-text'], accent = colors['--color-accent'];
+    const mutedBacks = [surface, tintHex(surface, text, .11)], accentBacks = [surface, tintHex(surface, accent, .16)];
+    return { '--panel-text': readableHex(text, [surface], 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], mutedBacks, 4.5),
+      '--panel-accent': readableHex(accent, [surface], 3), '--panel-accent-text': readableHex(accentText, accentBacks, 4.5) };
   }
   /** A whole palette (the ten colours and the accent for small text) from one accent colour: neutrals tinted with its hue, the three other
       colours at the harmony's hue steps, every text colour read at 4.5:1 or more (the accent 3:1) on the background and on the cards. */

@@ -151,7 +151,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/12e-spotlight.js: HIDPP, LOGITECH_PRODUCTS, hidppRequest, hidppParse, hidppHeldButtons, hidppRawXY, hidppFirmwareText, makeGestureDecoder, hapticDue, devicePointer, spotlightRemote, hapticSchedule
 - js/12e-connect-hub.js: connectHub
 - js/12e-hid-devices.js: HID_FILTERS, DEVICE_ACTIONS, deviceLog, hidDevices
-- js/13-themes.js: isHexColor, isStyleValue, RESERVED_NAMES, cleanThemeName, hexToRgb, rgbToHex, hexToHsv, hsvToHex, wcagContrast, hexContrast, readableOn, readableHex, readableFixes, panelColors, +12 more
+- js/13-themes.js: isHexColor, isStyleValue, RESERVED_NAMES, cleanThemeName, hexToRgb, rgbToHex, hexToHsv, hsvToHex, wcagContrast, hexContrast, readableOn, readableHex, readableFixes, tintHex, +13 more
 - js/13-files-import.js: downloadFile, pageFileStem, exportFileName, downloadJson, formatForSpreadsheet, buildTimePlanExport, buildRunReport, runReportToSpreadsheet, buildThemeExport, realizedSecondsByName, applyPlanSeconds, slidesOf, importTimePlan, importRunReport, +3 more
 - js/13-copy-policy.js: buildPresentationCopy, applySlideSettingsTo, applyGlobalSettingsTo, COPY_POLICY, notesWithoutSamples, usedFontFaces, copyDestinations, applyCopyPolicy, giveNewDeckId, keepSpeakers, slideBannerOf, placeSlide, narrowToSlides, serializeDocument
 - js/13-settings-panel.js: SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, selectedText, switchState, captionsState, languageInText, foldSearchText, settingsMatch, settingsScore, settingsPanel
