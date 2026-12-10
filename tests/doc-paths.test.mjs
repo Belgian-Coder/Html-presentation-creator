@@ -36,7 +36,7 @@ function menuTree() {
   const ai = read('src/js/20c-commands-ai.js');
   const aiAt = ai.indexOf('const AI_MENU');
   MENUS.push(new Function('aiMenuShown', ai.slice(aiAt, ai.indexOf('];', aiAt) + 2).replace('const AI_MENU =', 'return'))(null));
-  const commands = ['20c-editor-commands.js', '20c-commands-menu-table.js', '20c-commands-ai.js', '17-editor-ai-writing.js'].map(name => read('src/js/' + name)).join('\n');
+  const commands = ['20c-editor-commands.js', '20c-commands-menu-table.js', '20c-commands-menubar.js', '20c-commands-ai.js', '17-editor-ai-writing.js'].map(name => read('src/js/' + name)).join('\n');
   const label = id => {
     const found = [...commands.matchAll(new RegExp("\\['" + id + "', '([\\w.]+)'", 'g'))].find(match => EN[match[1]]);
     if (found) return EN[found[1]];
