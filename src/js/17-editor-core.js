@@ -304,6 +304,7 @@
       deck.classList.add('is-editing');
       editorTabLock.take();   // (another tab editing this file: a warning, here and there)
       runSafely('dock layout', () => editorCommands.applyLayout());   // (the window may have another size than when it closed: docks and the message centre follow)
+      phoneView.hideStageWords(null);   // (the phone's aria-hidden marks on the live slide come off: the editor has its own slide)
       stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
       if (!document.hidden) await new Promise(done => requestAnimationFrame(() => setTimeout(done)));   // (the editor's bars are painted first, the slide in the next task: no long task)

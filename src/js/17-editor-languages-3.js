@@ -18,13 +18,13 @@
       const code = this.target, register = machineTranslation.glossary().register[code.split('-')[0]] || '';
       return [code, register, translationReview.failed.has(row.element), deckLanguages.readUnit(row.element), deckLanguages.translationOf(row.element, code), row.element.getAttribute(translationMarks.ATTRIBUTE)].join('\u0001');
     },
-    /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. `sections`: only these slides changed (else all). */
-    filterRows(sections) {
+    /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. `sections`: only these slides changed (else all); `quiet`: the status line is left for the last call. */
+    filterRows(sections, quiet) {
       const box = this.box, within = sections ? Array.from(sections).filter(Boolean) : Array.from(box.querySelectorAll('.trans-slide'));
       within.forEach(section => section.querySelectorAll('.trans-row').forEach(line => { const hide = !translationReview.shows(line); if (line.hidden !== hide) line.hidden = hide; }));
       within.forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
       translationReview.renderTools();
-      this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
+      if (!quiet) this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
     },
     /** The progress of each language: its name, a bar and "42 of 60 texts (70%)". */
     renderProgress(rows) {

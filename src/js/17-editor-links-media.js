@@ -155,9 +155,9 @@
     observer: null,    // draws the thumbnails that come into view
 
     /** "34 KB" or "0.4 KB" (a small file, one decimal under 10 KB, so a list's rows add up to its total). */
-    kilobytes(size) { return size < 10240 ? (Math.max(1, Math.round(size / 102.4)) / 10).toLocaleString() + ' KB' : Math.round(size / 1024).toLocaleString() + ' KB'; },
+    kilobytes(size) { return size < 1048576 ? fileSizeText(size) : Math.round(size / 1024).toLocaleString() + ' KB'; },
     /** A size in MB (from 1 MB) or else in KB. */
-    megabytes(size) { return size >= 1048576 ? (Math.round(size / 104857.6) / 10).toLocaleString() + ' MB' : this.kilobytes(size); },
+    megabytes(size) { return fileSizeText(size); },
     /** 'image', 'video', 'audio' or 'other', and the format ("PNG"), from a data: URL. */
     kindOf(dataUrl) {
       const type = (/^data:([a-z]+)\/([a-z0-9.+-]+)/i.exec(String(dataUrl)) || []);

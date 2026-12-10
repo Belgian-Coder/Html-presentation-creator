@@ -3955,9 +3955,9 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .controls .chapter-bar.is-dense button { pointer-events: none; }
 /* a long talk: the ticks join into one line and the slide you are on is a knob (not 156 dots) */
 @media (hover: hover) and (min-width: 601px) {
-  .controls .chapter-bar.is-dense { gap: 0; touch-action: none; }
-  .chapter-bar.is-dense button::before { border-radius: 0; }
-  .chapter-bar.is-dense button.is-current::before { width: 8px; height: 12px; justify-self: center; border-radius: 4px; position: relative; z-index: 1; }
+  .controls .chapter-bar.is-long { gap: 0; touch-action: none; }
+  .chapter-bar.is-long button::before { border-radius: 0; }
+  .chapter-bar.is-long button.is-current::before { width: 8px; height: 12px; justify-self: center; border-radius: 4px; position: relative; z-index: 1; }
 }
 .controls .chapter-bar button { all: unset; cursor: pointer; position: relative; flex: 1; width: auto; height: 100%; border: 0; background: none; border-radius: 0; display: grid; align-items: center; }
 .controls .chapter-bar button:hover { border: 0; }
@@ -7141,7 +7141,8 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor:not(.is-compact) .editor-dialog > .editor-dialog-card { max-height: calc(100% - 16px); }
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
 .editor-dialog-card.is-wide { width: min(1500px, calc(100% - 40px)); }
-@media (min-width: 1800px) and (min-height: 900px) { .editor-dialog-card.is-wide { width: min(1800px, calc(100% - 40px)); } .is-wide .share-cards { gap: 10px; } .is-wide .share-card { padding: 12px; gap: 8px; } }   /* (Share and export on a big screen: wider and tighter, so the three rows of cards fit without a scroll) */
+@media (min-width: 1800px) and (min-height: 900px) { .editor-dialog-card.is-wide { width: min(1800px, calc(100% - 40px)); } .is-wide .share-cards { gap: 10px; } .is-wide .share-card { padding: 10px 12px; gap: 6px; } }   /* (Share and export on a big screen: wider and tighter, so the three rows of cards fit without a scroll) */
+@media (min-width: 1800px) and (min-height: 900px) { .is-wide .share-pic { width: auto; height: auto; margin: 0; } .is-wide .share-pic i { display: none; } .is-wide .share-pic b { position: static; display: block; } .is-wide .share-card .share-actions { margin-top: auto; } .editor:not(.is-compact) .editor-dialog > .editor-dialog-card.is-wide { margin-top: calc(12px - clamp(12px, 6vh, 56px)); max-height: calc(100% - 4px); padding: 12px 18px; gap: 8px; } .editor-dialog-card.is-wide > .editor-dialog-head { top: -12px; margin: -12px -18px 0; padding: 12px 18px 6px; } .is-wide .share-text, .is-wide .share-facts { font-size: var(--fs-sm); line-height: 1.35; } .is-wide .share-facts { gap: 2px; } .is-wide .share-cards { gap: 6px; padding: 2px 2px 0; } .is-wide .share-card { padding: 8px 12px; } .is-wide .share-later-title { margin: 0; } }   /* (from 900 px high: the file picture is only its badge, and the window sits higher: three rows of cards fit at 1920x1080 and 2560x1440) */
 .editor-dialog-card:focus { outline: none; }   /* (a window that takes the keyboard itself, quietFocus: the ring is for a button the keyboard moves to) */
 .editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; letter-spacing: normal; }   /* (not the deck's title spacing) */
 .editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-lg); position: relative; z-index: 3; }   /* (above the + New slide tabs' cover shadow: Cancel is never cut) */
@@ -14329,6 +14330,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "review.openUnsent": "Comments ({count}, {unsent} not sent yet)",
   "review.openSent": "Comments ({count}, sent)",
   "review.openShort": "Comments {count}",
+  "review.openName": "{short}, {state}",
+  "review.openNameUnsent": "{unsent} not sent yet",
+  "review.openNameSent": "sent",
   "review.openTooltip": "Add a comment on this slide, or see the comments you wrote",
   "review.download": "Download my comments",
   "review.downloadShort": "Download",
@@ -19589,6 +19593,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "review.badge": "Kopie om na te lezen",
 "review.open": "Opmerkingen ({count})",
 "review.openShort": "Opmerkingen {count}",
+"review.openName": "{short}, {state}",
+"review.openNameUnsent": "{unsent} niet verstuurd",
+"review.openNameSent": "verstuurd",
 "review.openTooltip": "Zet een opmerking bij deze dia, of bekijk de opmerkingen die je schreef",
 "review.download": "Mijn opmerkingen downloaden",
 "review.downloadShort": "Downloaden",
@@ -21661,6 +21668,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "review.badge": "Copie à relire",
 "review.open": "Commentaires ({count})",
 "review.openShort": "Commentaires {count}",
+"review.openName": "{short}, {state}",
+"review.openNameUnsent": "{unsent} non envoyés",
+"review.openNameSent": "envoyés",
 "review.openTooltip": "Ajouter un commentaire sur cette diapositive, ou voir vos commentaires",
 "review.download": "Télécharger mes commentaires",
 "review.downloadShort": "Télécharger",
@@ -23995,6 +24005,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function captionLanguageLabel(languages, code, sameBase) {
     const entry = languages.find(item => (sameBase ? captionBase(item.code) === captionBase(code) : item.code === code));
     return entry ? entry.label : code;
+  }
+
+  /** A file size as "0.4 KB", "34 KB" or "1.4 MB" (1024 bytes to the KB, the reader's decimal mark): the one size text of the media list, the rehearsal recordings and Share and export. */
+  function fileSizeText(bytes) {
+    if (bytes >= 1048576) return (Math.round(bytes / 104857.6) / 10).toLocaleString() + ' MB';
+    return (bytes < 10240 ? (Math.max(1, Math.round(bytes / 102.4)) / 10).toLocaleString() : Math.round(bytes / 1024).toLocaleString()) + ' KB';
   }
 
   /** Text made safe to put inside innerHTML. */
@@ -38173,6 +38189,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function markDenseChapterBar() {
     const shown = chapterBar.querySelectorAll(':scope > li > button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
     chapterBar.classList.toggle('is-dense', shown > 0 && width > 0 && width / shown < 24);
+    chapterBar.classList.toggle('is-long', shown > 0 && width > 0 && width / shown < 8);   // (a long talk: one line with a knob; a short deck keeps its dashes)
   }
   /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
   function pointSegment(segment) {
@@ -40634,7 +40651,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Turns the rehearsal voice option on or off. */
     toggleWanted() { this.setWanted(!this.wanted()); },
     /** "1.4 MB" or "230 KB". */
-    sizeText(bytes) { return bytes >= 1048576 ? (Math.round(bytes / 104857.6) / 10).toLocaleString() + ' MB' : Math.max(1, Math.round(bytes / 1024)).toLocaleString() + ' KB'; },
+    sizeText(bytes) { return fileSizeText(bytes); },
 
     /* ---- Recording ---- */
     /** A rehearsal starts (rehearsals.start) at `place`: when the voice is wanted, the microphone is asked for now and the recording starts. */
@@ -58080,8 +58097,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
-      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui(more ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) })) + '</p>');   // (on the last click the line says what a tap does)
-      this.pulseNext(next >= 0 && !more);
+      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui(more || !stepsOf(scene) ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) })) + '</p>');   // (on the last click the line says what a tap does)
+      this.pulseNext(next >= 0 && !more && stepsOf(scene) > 0);   // (only a slide that has clicks has a last click: a simple slide keeps "Up next")
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
@@ -59965,6 +59982,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       deck.classList.add('is-editing');
       editorTabLock.take();   // (another tab editing this file: a warning, here and there)
       runSafely('dock layout', () => editorCommands.applyLayout());   // (the window may have another size than when it closed: docks and the message centre follow)
+      phoneView.hideStageWords(null);   // (the phone's aria-hidden marks on the live slide come off: the editor has its own slide)
       stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
       if (!document.hidden) await new Promise(done => requestAnimationFrame(() => setTimeout(done)));   // (the editor's bars are painted first, the slide in the next task: no long task)
@@ -68389,8 +68407,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           this.drawRow(table, state, rows[index], index, twins);
           made.add(state.section);
         }
-        this.filterRows(made);
-        return state.at >= queue.length;
+        const done = state.at >= queue.length;
+        this.filterRows(made, !done);   // (the live status is said once, after the last piece)
+        return done;
       };
       this.renderProgress(rows);
       if (drawSome(14)) return;
@@ -68542,13 +68561,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const code = this.target, register = machineTranslation.glossary().register[code.split('-')[0]] || '';
       return [code, register, translationReview.failed.has(row.element), deckLanguages.readUnit(row.element), deckLanguages.translationOf(row.element, code), row.element.getAttribute(translationMarks.ATTRIBUTE)].join('\u0001');
     },
-    /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. `sections`: only these slides changed (else all). */
-    filterRows(sections) {
+    /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. `sections`: only these slides changed (else all); `quiet`: the status line is left for the last call. */
+    filterRows(sections, quiet) {
       const box = this.box, within = sections ? Array.from(sections).filter(Boolean) : Array.from(box.querySelectorAll('.trans-slide'));
       within.forEach(section => section.querySelectorAll('.trans-row').forEach(line => { const hide = !translationReview.shows(line); if (line.hidden !== hide) line.hidden = hide; }));
       within.forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
       translationReview.renderTools();
-      this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
+      if (!quiet) this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
     },
     /** The progress of each language: its name, a bar and "42 of 60 texts (70%)". */
     renderProgress(rows) {
@@ -68922,9 +68941,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     observer: null,    // draws the thumbnails that come into view
 
     /** "34 KB" or "0.4 KB" (a small file, one decimal under 10 KB, so a list's rows add up to its total). */
-    kilobytes(size) { return size < 10240 ? (Math.max(1, Math.round(size / 102.4)) / 10).toLocaleString() + ' KB' : Math.round(size / 1024).toLocaleString() + ' KB'; },
+    kilobytes(size) { return size < 1048576 ? fileSizeText(size) : Math.round(size / 1024).toLocaleString() + ' KB'; },
     /** A size in MB (from 1 MB) or else in KB. */
-    megabytes(size) { return size >= 1048576 ? (Math.round(size / 104857.6) / 10).toLocaleString() + ' MB' : this.kilobytes(size); },
+    megabytes(size) { return fileSizeText(size); },
     /** 'image', 'video', 'audio' or 'other', and the format ("PNG"), from a data: URL. */
     kindOf(dataUrl) {
       const type = (/^data:([a-z]+)\/([a-z0-9.+-]+)/i.exec(String(dataUrl)) || []);
@@ -89878,7 +89897,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }), true);
       // the browser's own right-click menu only in text fields (this is a program, not a page)
       element.addEventListener('contextmenu', event => { if (!event.target.closest('input, textarea, [contenteditable="true"]') && !event.defaultPrevented) event.preventDefault(); });
-      window.addEventListener('pointermove', event => { this.pointerAt = { x: event.clientX, y: event.clientY, onSlide: !!(event.target.closest && event.target.closest('.editor-canvas, .editor-quickbar')) }; this.fadeBar(); }, { passive: true });
+      window.addEventListener('pointermove', event => { this.pointerAt = { x: event.clientX, y: event.clientY, onSlide: !!(event.target.closest && event.target.closest('.editor-canvas, .editor-quickbar')) }; this.fadeBar(); if (this.dockClose && editorTouch.overlayOn && event.pointerType !== 'touch' && !this.onSlideElement(event.target) && event.target.closest && event.target.closest('.editor-canvas')) { const dock = this.dockOf('right'); if (dock && dock.classList.contains('is-open')) this.closeDockSoon('right'); } }, { passive: true });   // (the pointer is on the empty slide again: a drawer that stayed open over an element closes)
       document.addEventListener('selectionchange', () => this.onSelectionChange());   // the text bar above selected words
       document.addEventListener('scroll', event => { if (event.target.matches && event.target.matches('.editor-canvas-scroll')) this.placeTextBar(); }, true);
       this.applyLayout();
@@ -93382,7 +93401,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const made = this.made[card.id];
       if (!made) return '';
       const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time }) + (made.size ? ' \u00b7 ' + (made.size < 1e6 ? Math.max(1, Math.round(made.size / 1e3)) + ' KB' : (Math.round(made.size / 1e5) / 10) + ' MB') : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
+      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time }) + (made.size ? ' \u00b7 ' + fileSizeText(made.size) : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
     },
     /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
     laterHtml(card) {
@@ -97470,7 +97489,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       open.querySelector('.is-long').textContent = full;
       open.querySelector('.is-short').textContent = ui(count ? 'review.openShort' : 'review.open', { count });
       open.querySelector('.is-short').classList.toggle('has-unsent', unsent > 0 && count > 0);
-      open.setAttribute('aria-label', full);
+      open.setAttribute('aria-label', count ? ui('review.openName', { short: ui('review.openShort', { count }), state: unsent ? ui('review.openNameUnsent', { unsent }) : ui('review.openNameSent') }) : full);   // (the name starts with the visible words: WCAG 2.5.3)
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);

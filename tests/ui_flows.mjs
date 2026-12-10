@@ -349,6 +349,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(!after.selected && !after.shift, 'drawer at 1024: after PageDown nothing is selected but the slide stays shifted (' + JSON.stringify(after) + ')');
       }
     }
+    // round 220 (final): a drawer opened by hovering the edge tab closes again when the pointer goes over an element and then onto the empty slide
+    if (rightmost) {
+      await evaluate(`document.activeElement && document.activeElement.blur(); 1`); await press('Escape'); await sleep(500);
+      const tab = await evaluate(`(() => { const r = document.querySelector('.editor-edge-tab[data-dock=right]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      const empty = await evaluate(`(() => { const r = document.querySelector('.editor-canvas').getBoundingClientRect(); return [r.x + 8, r.y + r.height / 2]; })()`);
+      await mouse('mouseMoved', tab[0], tab[1], { button: 'none' }); await sleep(700);
+      if ((await drawerState()).open) {
+        await mouse('mouseMoved', rightmost[0], rightmost[1], { button: 'none' }); await sleep(700);
+        await mouse('mouseMoved', empty[0], empty[1], { button: 'none' }); await sleep(900);
+        check(!(await drawerState()).open, 'drawer at 1024: a hover-opened Properties drawer stays open over the empty slide after the pointer crossed an element');
+      }
+    }
     const nowrap = await evaluate(`['.editor-status', '.status-slide'].map(s => getComputedStyle(document.querySelector('.editor-statusbar ' + s)).whiteSpace)`);
     check(nowrap.every(w => w === 'nowrap'), 'status bar at 1024: the save state or the word count may wrap onto two lines (' + nowrap + ')');
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(600);
@@ -379,12 +391,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const more = [...document.querySelectorAll('.share-more-private')].map(e => e.getBoundingClientRect().height);
         const pics = [...document.querySelectorAll('.share-pic')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), b = e.querySelector('b').getBoundingClientRect(); return Math.max(b.right - r.right, b.bottom - r.bottom); });
         const lines = [...document.querySelectorAll('.share-head h3')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
-        return { bad, more, pics, lines, over: card.scrollWidth > card.clientWidth + 1, cols: getComputedStyle(document.querySelector('.share-cards')).gridTemplateColumns.split(' ').length, focus: document.activeElement === card, ring: getComputedStyle(document.querySelector('.share-choices button')).outlineStyle };
+        return { bad, more, pics, lines, tall: card.scrollHeight - card.clientHeight, over: card.scrollWidth > card.clientWidth + 1, cols: getComputedStyle(document.querySelector('.share-cards')).gridTemplateColumns.split(' ').length, focus: document.activeElement === card, ring: getComputedStyle(document.querySelector('.share-choices button')).outlineStyle };
       })()`);
       check(!m.bad.length, where + ': a text runs out of its box (' + m.bad.slice(0, 3).join(', ') + ')');
       check(m.more.length && m.more.every(h => h >= (touch ? 44 : 32) - 1), where + ': the "+N more" button is ' + m.more.join('/') + ' px high');
       check(m.pics.every(d => d <= 0.5), where + ': a file badge sticks out of its picture box');
       check(!m.over, where + ': the window scrolls sideways');
+      if (width >= 1800 && !touch) check(m.tall <= 1, where + ': the window scrolls (' + m.tall + ' px too tall): the three rows of cards must fit');
       check(m.focus && m.ring === 'none', where + ': the keyboard is not on the window itself, or a choice carries a ring when it opens');
       if (width >= 1366 && !touch) check(Math.max(...m.lines) <= 2 && m.cols >= 3, where + ': ' + m.cols + ' columns, a title on ' + Math.max(...m.lines) + ' lines');
     }

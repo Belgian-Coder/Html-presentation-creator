@@ -116,7 +116,7 @@
       const made = this.made[card.id];
       if (!made) return '';
       const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time }) + (made.size ? ' \u00b7 ' + (made.size < 1e6 ? Math.max(1, Math.round(made.size / 1e3)) + ' KB' : (Math.round(made.size / 1e5) / 10) + ' MB') : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
+      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time }) + (made.size ? ' \u00b7 ' + fileSizeText(made.size) : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
     },
     /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
     laterHtml(card) {

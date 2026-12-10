@@ -349,7 +349,7 @@
       open.querySelector('.is-long').textContent = full;
       open.querySelector('.is-short').textContent = ui(count ? 'review.openShort' : 'review.open', { count });
       open.querySelector('.is-short').classList.toggle('has-unsent', unsent > 0 && count > 0);
-      open.setAttribute('aria-label', full);
+      open.setAttribute('aria-label', count ? ui('review.openName', { short: ui('review.openShort', { count }), state: unsent ? ui('review.openNameUnsent', { unsent }) : ui('review.openNameSent') }) : full);   // (the name starts with the visible words: WCAG 2.5.3)
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);

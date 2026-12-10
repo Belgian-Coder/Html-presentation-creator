@@ -435,6 +435,12 @@
     return entry ? entry.label : code;
   }
 
+  /** A file size as "0.4 KB", "34 KB" or "1.4 MB" (1024 bytes to the KB, the reader's decimal mark): the one size text of the media list, the rehearsal recordings and Share and export. */
+  function fileSizeText(bytes) {
+    if (bytes >= 1048576) return (Math.round(bytes / 104857.6) / 10).toLocaleString() + ' MB';
+    return (bytes < 10240 ? (Math.max(1, Math.round(bytes / 102.4)) / 10).toLocaleString() : Math.round(bytes / 1024).toLocaleString()) + ' KB';
+  }
+
   /** Text made safe to put inside innerHTML. */
   function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
