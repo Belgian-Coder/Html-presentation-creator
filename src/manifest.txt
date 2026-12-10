@@ -331,6 +331,7 @@ js/20e-editor-take.js
 js/20e-editor-transcript.js
 js/20f-editor-touch.js
 js/20f-editor-touch-2.js
+js/20f-editor-focus.js
 js/20h-brand-kit.js
 js/20h-brand-kit-window.js
 js/20g-editor-form.js

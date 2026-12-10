@@ -19,6 +19,7 @@
         find: ['find', 'cmd.find', 'Ctrl+K', () => this.openPalette()],
         'pin-left': ['pin-left', 'cmd.pinLeft', '', () => this.pin('left')],
         'pin-right': ['pin-right', 'cmd.pinRight', '', () => this.pin('right')],
+        focus: ['focus', 'cmd.focus', 'Ctrl+Shift+F', () => editorFocus.toggle()],
         timeline: ['timeline', 'cmd.timeline', 'T', () => editorTimeline.toggle()],
         fullscreen: ['fullscreen', 'cmd.fullscreen', 'F11', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})],
       };
@@ -33,7 +34,7 @@
     },
     /** A switch's state (✓ in the menu), or undefined for an action. */
     checked(id) {
-      return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
+      return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, focus: editorFocus.isOn(), 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
     },
     /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
     menuRowHtml(row) {

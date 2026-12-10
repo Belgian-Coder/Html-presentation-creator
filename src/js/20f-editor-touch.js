@@ -21,7 +21,12 @@
     pending: new Map(),   // a picture's button -> its model slide, until the picture is built
     watch: null,
     /** True unless the row of slides was turned off (remembered in this browser). */
-    wanted() { try { return localStorage.getItem(this.key) !== 'off'; } catch (error) { return true; } },
+    wanted() {
+      let kept = null;
+      try { kept = localStorage.getItem(this.key); } catch (error) { kept = null; }
+      if (kept) return kept !== 'off';
+      return !(window.innerWidth > window.innerHeight && window.innerHeight < 820);   // (nothing chosen yet: a tablet lying down keeps the room for the slide, the Strip button brings the row)
+    },
     /** True while the row of slides shows under the slide. */
     active() { return !!editor.element && editor.element.classList.contains('has-bottom'); },
     /** Called with the layout: the classes, and the slide, the row and the bar find their places when they change. */
@@ -317,6 +322,7 @@
       element.classList.toggle('drawer-right-open', beside);
       element.style.setProperty('--sheet-cover', cover + 'px');
       element.classList.toggle('sheet-open', sheetOpen);
+      element.classList.toggle('drawer-left-open', this.compact && open('left'));   // (the slide list open: the row of slides under the slide would show them twice)
       element.classList.toggle('has-drawer', this.compact && (open('left') || (!this.sheet && !beside && open('right'))));
       ['left', 'right'].forEach(side => { const dock = editorCommands.dockOf(side); if (dock) dock.inert = this.isFolded(side) && !open(side); });   // (a closed drawer off the screen: no Tab stops, nothing for a screen reader)
       const slides = element.querySelector('.editor-compact-slides'), panel = element.querySelector('.editor-compact-panel');

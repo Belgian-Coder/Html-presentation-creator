@@ -41,6 +41,7 @@
       if (editorLayers.onHistoryKey(event)) return;   // so has the History list (section 20)
       if (editorOutline.on && editorOutline.onKey(event)) return;   // the Outline view: Esc, undo and its own keys (17-editor-outline-view)
       if (this.element.querySelector('.editor-dialog').hidden && editorTools.onZoomKey(event)) return;
+      if (withModifier && key === 'f' && event.shiftKey && !event.altKey && this.element.querySelector('.editor-dialog').hidden) { event.preventDefault(); editorFocus.toggle(); return; }   // Ctrl+Shift+F: Focus mode (section 20f)
       if (withModifier && key === 'p' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.exportPdf(); return; }   // Ctrl+P: the slides, not the editor screen
       if (withModifier && key === 's') {
         event.preventDefault();
@@ -77,6 +78,7 @@
       else if (editorTools.playStep >= 0) editorTools.stopPlaying();
       else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
       else if (editorCanvas.selected) editorCanvas.selectElement(null);
+      else if (editorFocus.isOn()) editorFocus.set(false);   // Focus mode: Esc brings the panels back (before Esc closes the editor)
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
       else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)

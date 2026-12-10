@@ -809,6 +809,29 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('Escape'); await sleep(300);
     });
 
+    await part('focus225', 1, async () => {
+    // ---- round 225: Focus mode (Ctrl+Shift+F): only the slide and a small bar; Esc leaves it; the bar's Next goes on
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('focus 225: did not start'); return; }
+    await sleep(1500);
+    await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
+    await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1200);   // (a draft the part before left behind: discarded)
+    if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push('focus 225: the editor did not open'); return; }
+    await sleep(900);
+    await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(600);
+    const state = () => evaluate(`(() => { const e = document.querySelector('.editor'), b = document.querySelector('.editor-focus-bar'), shown = x => !!x && x.getClientRects().length > 0; return { open: !e.hidden, focus: e.classList.contains('is-focus'), bar: shown(b), slides: shown(document.querySelector('.editor-slides')), status: shown(document.querySelector('.editor-statusbar')), text: b ? b.querySelector('.focus-slide').textContent : '' }; })()`);
+    const chord = () => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })); 1`);
+    await chord(); await sleep(700);
+    let at = await state();
+    check(at.focus && at.bar && !at.slides && !at.status, 'focus 225: Ctrl+Shift+F did not leave only the slide and the bar: ' + JSON.stringify(at));
+    await evaluate(`document.querySelector('.editor-focus-bar [data-focus="next"]').click(); 1`); await sleep(500);
+    check(/2/.test((await state()).text), 'focus 225: the bar\'s Next did not go to slide 2');
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); 1`); await sleep(700);
+    at = await state();
+    check(at.open && !at.focus && at.slides && at.status && !at.bar, 'focus 225: Esc did not bring the panels back (or closed the editor): ' + JSON.stringify(at));
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {
