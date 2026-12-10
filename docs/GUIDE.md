@@ -59,7 +59,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 **Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays.
 - **Keys:** **→ ↓ PageDown Space Enter** go on; **← ↑ PageUp Backspace** go back.
 - **First and last:** **Home** and **End** jump to the first and last slide.
-- **Go to a number:** type a slide number and press **Enter**, as in PowerPoint. A small "Go to 9" label shows while you type; **Esc** cancels. It works in the presenter view and on the audience screen. On an AZERTY keyboard the digit row works with or without Shift.
+- **Go to a number:** type a slide number and press **Enter**, as in PowerPoint. A small "Go to 9" label shows while you type; **Esc** cancels, and the number waits five seconds for the next digit. It works in the presenter view and on the audience screen. On an AZERTY keyboard the digit row works with or without Shift.
 
 **Click items.** Some slides need extra clicks before they move on. On slide 8 of the demo each click moves the chart one year on, and a note pops in where it matters. Every slide works this way, and you change it in the editor like any other slide.
 
@@ -132,7 +132,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 **Buttons.** One row at the bottom of the side column: **‹**, the slide number (*4 / 38*), **›**, then **Black**, **Pen**, **Spotlight**, **Zoom**, **Hold** and **More**. Each is an icon over a short word; in a narrow window only the icons show (point at one for its name). A button that is on is lit. **Start** or **Pause** for the timer is in the time card.
 
-**Set up.** Before your first Next, a *Set up* box shows the talk version, the camera and, the first time, the question whether to record every run (a dot on the closed line says it waits). After the first Next it goes away. *More › Set up* brings it back; **Done** hides it. On a phone the box is one line, *Set up ›*, that opens as a sheet from the bottom. The More list shows each item with its icon and, where there is one, its key.
+**Set up.** Before your first Next, a *Set up* box shows the talk version, the camera and, the first time, the question whether to record every run (a dot on the closed line says it waits). After the first Next it goes away. *More › Set up* brings it back; **Done** or **Esc** hides it. On a phone the box is one line, *Set up ›*, that opens as a sheet from the bottom. The More list shows each item with its icon and, where there is one, its key.
 
 **Your own look.** The presenter view keeps calm dark colours, also with a light theme, so it never lights up a dark room. The slides keep their theme. To give the presenter view the colours of the slides, tick *Settings › Look › Presenter view in the colours of the slides*.
 

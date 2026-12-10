@@ -4571,6 +4571,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-main { grid-area: slide; position: relative; overflow: hidden; border-radius: var(--r-lg); background: var(--color-background); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent), var(--shadow-dialog); }   /* (a ring, not a border: the slide fills the frame exactly) */
 .presenter-side { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; container: pv-side / inline-size; }   /* (a very short window scrolls the column, never cuts it) */
 .presenter-side > * { flex: none; }
+/* a note for keys (on-keys: "Press →") and its twin for a finger (on-touch: "Swipe left"): the notes show the one this screen uses, as the slides do */
+.presenter-notes .on-touch { display: none; }
+@media (pointer: coarse) { .presenter-notes .on-keys { display: none; } .presenter-notes .on-touch { display: revert; } }
 .presenter-notes-pane { grid-area: notes; display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
 
 /* the top bar of the side column: Slides and Keys at the left, Full screen and Exit in the corner */
@@ -4683,7 +4686,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-tools button:active, .presenter-nav button:active, .presenter-head > button:active { scale: var(--press-scale); }
 @media (pointer: fine) { @container pv-side (max-width: 459px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 34px; min-height: 40px; padding-inline: 2px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
 /* the More list: two groups (Now; Set up and rehearse), opening upwards from the row; each item a row: icon, words, its key at the right */
-.presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
+.presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 55; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
 .presenter-more-panel { max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the panel stays under the top edge and scrolls, so no heading is cut off) */
 .presenter-more-panel[hidden] { display: none; }
 .presenter-more-group { display: grid; gap: 1px; }
@@ -4711,7 +4714,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 }   /* (round 221: the open Set up box floats over the column from its own row, so the Next picture, the time card and Coming up stay where they are) */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
 .presenter-setup[hidden] { display: none; }
-.presenter-setup.is-open { grid-template-columns: minmax(0, 1fr); align-items: center; }   /* (round 216: every row has its own line, the camera row and Done too) */
+.presenter-setup.is-open { grid-template-columns: minmax(0, 1fr); align-items: center; gap: 6px; padding: 8px 12px; }   /* (round 216: every row has its own line, the camera row and Done too) */
 .presenter-setup.is-open > .presenter-setup-done { justify-self: stretch; justify-content: center; text-align: center; }
 .presenter-setup:not(.is-open) { padding: 0; border: 0; }   /* (closed: the box is one line, "Set up ›"; a press opens it where it is) */
 .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .presenter-setup.is-open > .presenter-setup-open { display: none; }
@@ -4940,6 +4943,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .presenter-nav-count { font-size: clamp(.875rem, 1.3vh, 1.4rem); }
   .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.5vh, 1.3rem); padding-inline: clamp(4px, .6vh, 12px); }
   .presenter-tools > button .ic { width: clamp(24px, 1.9vh, 32px); height: clamp(24px, 1.9vh, 32px); }
+  .presenter-drawer-tab { width: clamp(28px, 2.4vh, 44px); height: clamp(60px, 5vh, 88px); top: calc(50% - clamp(30px, 2.5vh, 44px)); }   /* (round 226: the edge tabs grow with the height as well) */
+  .presenter-drawer-tab .ic { width: clamp(16px, 1.5vh, 26px); height: clamp(16px, 1.5vh, 26px); }
 }
 /* QHD and taller (1300 px and up): the side column's type and its small print keep growing, so 2560 x 1440 does not leave 13 to 18 px labels in a column that has room (round 221) */
 @media (min-height: 1300px) {
@@ -4999,7 +5004,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: var(--fs-sm); border: 1px solid var(--color-line); }
   .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; max-width: 100%; }   /* (a name under each icon, also when the column is narrow: Black, Pen, Spotlight, Hold, More) */
   /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
-  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));   /* (the pinned Back / Next bar sits over the sheet's foot: the last rows end above it) */
+  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 55; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));   /* (the pinned Back / Next bar sits over the sheet's foot: the last rows end above it) */
     border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); overscroll-behavior: contain; }   /* (the second shadow dims the page behind the sheet) */
   .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-side { max-height: 64dvh; }   /* (the talk ended: the summary gets more of the column; the notes shrink) */
   .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-preview-box { min-height: 300px; }
@@ -5109,7 +5114,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-next-row > .presenter-audience-inset { display: none; }   /* (no Next picture: the Audience sees card would cover the hold chip; Black and Hold show the state) */
   .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
   .deck.is-presenter .toast { bottom: 12px; left: calc(var(--pv-pad-x) + var(--pv-slide-w) / 2); right: auto; transform: translateX(-50%); max-width: calc(100% - 32px); }
-  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
+  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 55; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
 
 /* a phone lying down (683 x 384, 844 x 390): Hold and Live captions stay in one line, the captions chip a dot (its word is for a screen reader; the captions row says it), so Hold never moves a row */
@@ -5118,7 +5123,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (min-height: 501px) and (max-height: 520px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) */
+@media (min-height: 501px) and (max-height: 600px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) */
 
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }
@@ -5335,6 +5340,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-audience .hold-screen { position: absolute; z-index: auto; }   /* the presenter's "Audience sees" picture: the hold screen, small */
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-controls > .presenter-hold-row { position: absolute; right: 4px; bottom: calc(100% + 2px); z-index: 31; width: min(calc(100% - 8px), 360px); box-sizing: border-box; padding: 8px 10px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }   /* (a popover above the Hold button, like the More list) */
+.presenter-hold .presenter-tool-label { text-align: center; }   /* (Hold sits centred under its icon although the unseen Release makes the label wider) */
 .presenter-hold .presenter-tool-label[data-other]::after { content: attr(data-other); display: block; height: 0; overflow: hidden; visibility: hidden; }   /* (Hold and Release share one width: the word that is not shown stands unseen under the one that is, so pressing Hold moves nothing) */
 .presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
 .presenter-hold-label { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-md); font-weight: 600; color: var(--color-text-muted); }
@@ -6104,7 +6110,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
    10. SETTINGS PANEL (gear button or S): theme, times, spotlight, export, print
    Colour pickers and the estimated time per slide. Saved in this browser.
    =========================================================================== */
-.settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.62); user-select: text; -webkit-user-select: text; }
+.settings-panel { position: absolute; inset: 0; z-index: 85; display: grid; place-items: center; background: rgba(0,0,0,.62); user-select: text; -webkit-user-select: text; }
 /* the panel reads in any colours: its text and accent are the theme's, moved until they read on the card (js panelColors sets --panel-*);
    the previews of the theme (mini slide, font tiles) keep the theme's own (--theme-*, taken on the page root) */
 :root { --panel-text: var(--color-text); --panel-text-muted: var(--color-text-muted); --panel-accent: var(--color-accent); --panel-accent-text: var(--color-accent-text, var(--color-accent));
@@ -9972,7 +9978,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       <p class="subtitle reveal on-keys" style="--order:6" data-needs="editor" data-tr-nl="Druk op <span class='key-cap'>→</span> om te starten · <span class='key-cap'>E</span> om te bewerken" data-tr-fr="Appuyez sur <span class='key-cap'>→</span> pour commencer · <span class='key-cap'>E</span> pour modifier">Press <span class="key-cap">→</span> to start · <span class="key-cap">E</span> to edit</p>
       <p class="subtitle reveal on-touch" style="--order:6" data-tr-nl="Veeg naar links om te starten" data-tr-fr="Balayez vers la gauche pour commencer">Swipe left to start</p>
     </div>
-    <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p class='on-keys'>Druk op → om te starten.</p><p class='on-touch'>Veeg naar links om te starten.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p class='on-keys'>Appuyez sur → pour commencer.</p><p class='on-touch'>Balayez vers la gauche pour commencer.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p class="on-keys">Press → to start.</p><p class="on-touch">Swipe left to start.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 02 · three-in-one ==================== -->
   <section class="scene" data-name="three-in-one" data-title="Welcome" data-tr-nl="Welkom" data-tr-fr="Bienvenue" data-estimate="45">
@@ -10015,7 +10021,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       <div class="section-number reveal" data-morph="chapter-1" style="--order:0">01</div>
       <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Layouts die <span class='highlight'>bewegen</span>" data-tr-fr="Des mises en page <span class='highlight'>qui bougent</span>">Layouts that <span class="highlight">move</span></h2>
     </div>
-    <aside class="speaker-notes" data-tr-nl="<p>Eerst wat je publiek ziet: getallen, grafieken en tekst die op jouw klik bewegen. Elke dia hier is een layout die je met + New slide toevoegt.</p><p>Druk op →.</p>" data-tr-fr="<p>D’abord ce que voit votre public : des nombres, des graphiques et du texte qui bougent à votre clic. Chaque diapositive ici est une mise en page à ajouter avec + New slide.</p><p>Appuyez sur →.</p>"><p>First what your audience sees: numbers, charts and words that move on your click. Every slide here is a layout you add with + New slide.</p><p>Press →.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Eerst wat je publiek ziet: getallen, grafieken en tekst die op jouw klik bewegen. Elke dia hier is een layout die je met + New slide toevoegt.</p><p class='on-keys'>Druk op →.</p><p class='on-touch'>Veeg naar links.</p>" data-tr-fr="<p>D’abord ce que voit votre public : des nombres, des graphiques et du texte qui bougent à votre clic. Chaque diapositive ici est une mise en page à ajouter avec + New slide.</p><p class='on-keys'>Appuyez sur →.</p><p class='on-touch'>Balayez vers la gauche.</p>"><p>First what your audience sees: numbers, charts and words that move on your click. Every slide here is a layout you add with + New slide.</p><p class="on-keys">Press →.</p><p class="on-touch">Swipe left.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 05 · numbers ==================== -->
   <section class="scene" data-name="numbers" data-title="See it" data-tr-nl="Bekijk het" data-tr-fr="Voyez-le" data-estimate="35">
@@ -10269,7 +10275,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       <div class="section-number reveal" data-morph="chapter-3" style="--order:0">03</div>
       <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Eén bestand, <span class='highlight'>elke vorm</span>" data-tr-fr="Un fichier, <span class='highlight'>toutes les formes</span>">One file, <span class="highlight">every shape</span></h2>
     </div>
-    <aside class="speaker-notes" data-tr-nl="<p>De eerste spreker komt terug. Na de talk wil iedereen de dia’s: als kopie, in PowerPoint, als post of als video.</p><p>Druk op →.</p>" data-tr-fr="<p>Le premier orateur revient. Après la présentation, chacun veut les diapositives : en copie, dans PowerPoint, en publication ou en vidéo.</p><p>Appuyez sur →.</p>"><p>The first speaker is back. After the talk everyone wants the slides: as a copy, in PowerPoint, as a post or as a video.</p><p>Press →.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>De eerste spreker komt terug. Na de talk wil iedereen de dia’s: als kopie, in PowerPoint, als post of als video.</p><p class='on-keys'>Druk op →.</p><p class='on-touch'>Veeg naar links.</p>" data-tr-fr="<p>Le premier orateur revient. Après la présentation, chacun veut les diapositives : en copie, dans PowerPoint, en publication ou en vidéo.</p><p class='on-keys'>Appuyez sur →.</p><p class='on-touch'>Balayez vers la gauche.</p>"><p>The first speaker is back. After the talk everyone wants the slides: as a copy, in PowerPoint, as a post or as a video.</p><p class="on-keys">Press →.</p><p class="on-touch">Swipe left.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 22 · share ==================== -->
   <section class="scene" data-name="share" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="45">
@@ -13188,6 +13194,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "toast.presenterNeedsFile": "Presenter view opens from the presentation file itself (a file or web page in Chrome or Edge). Open that file and press P.",
   "toast.presenterInPreview": "This is a preview tab. The presenter view opens in the presentation's own tab.",
   "toast.presenterInPreviewButton": "Present with presenter view",
+  "toast.soloAudience": "No audience window opened: this screen looks small. With a second screen, press Open audience window.",
   "toast.popupBlocked": "The browser blocked the audience window. Press Open audience window, or allow pop-ups for this file.",
   "toast.audienceDidNotConnect": "The audience window did not connect. Open the downloaded file directly in Chrome or Edge and press P.",
   "toast.oneScreenOnly": "Only one screen found. Connect the projector, then try again.",
@@ -21143,6 +21150,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "toast.noRealizedTimes": "Nog geen afgewerkte dia’s van minstens {seconds} s.",
 "toast.notAnImage": "Dat is geen afbeeldingsbestand. Gebruik een .jpg-, .png-, .webp-, .gif- of .svg-bestand.",
 "toast.oneScreenOnly": "Maar één scherm gevonden. Sluit de projector aan en probeer opnieuw.",
+"toast.soloAudience": "Geen publieksvenster geopend: dit scherm lijkt klein. Heb je een tweede scherm, druk dan op “Publieksvenster openen”.",
 "toast.popupBlocked": "De browser hield het publieksvenster tegen. Druk op “Publieksvenster openen”, of sta pop-ups toe voor dit bestand.",
 "toast.presenterInPreview": "Dit is een voorbeeldtabblad. De presentatorweergave opent in het eigen tabblad van de presentatie.",
 "toast.presenterInPreviewButton": "Presenteren met presentatorweergave",
@@ -23290,6 +23298,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "toast.noRealizedTimes": "Pas encore de diapositive terminée d’au moins {seconds} s.",
 "toast.notAnImage": "Ce n’est pas un fichier image. Utilisez un fichier .jpg, .png, .webp, .gif ou .svg.",
 "toast.oneScreenOnly": "Un seul écran trouvé. Branchez le projecteur, puis réessayez.",
+"toast.soloAudience": "Aucune fenêtre du public ouverte : cet écran semble petit. Avec un second écran, appuyez sur « Ouvrir la fenêtre du public ».",
 "toast.popupBlocked": "Le navigateur a bloqué la fenêtre du public. Appuyez sur « Ouvrir la fenêtre du public », ou autorisez les fenêtres pop-up pour ce fichier.",
 "toast.presenterInPreview": "Ceci est un onglet d’aperçu. La vue présentateur s’ouvre dans l’onglet propre à la présentation.",
 "toast.presenterInPreviewButton": "Présenter avec la vue présentateur",
@@ -23702,7 +23711,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)
     pushSpeedFactor: { fast: .5, slow: 1.85 },        // a gliding transition at a slide's data-transition-speed (fast, slow) runs this many times pushMs
-    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, wakeMovePx: 60, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone), or a deliberate move of wakeMovePx anywhere, shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
+    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, wakeMovePx: 60, numberTypingMs: 5000 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone), or a deliberate move of wakeMovePx anywhere, shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5, turnHintAfter: 3, turnHintNotBeforeMs: 10000 },   // turnHint*: the tip to turn a phone comes after this many swipes, never this soon after opening
     countUp: {
@@ -23816,7 +23825,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
     speakers: { warnSlides: 3, openingLetters: 140 },   // the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
-    recovery: { askAgainMs: 60000 },                    // after "Not now" the time-recovery suggestion comes back when the talk is this much later
+    recovery: { askAgainMs: 60000, minLateMs: 60000, minShare: 0.05 },                    // after "Not now" the time-recovery suggestion comes back when the talk is this much later
     phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs
     techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
     viewerHint: { delayMs: 1800, shownMs: 3000 },   // a viewer's key hint (js 21b): it shows after this long and fades after this long (it sits over the slide's bottom line)
@@ -25965,6 +25974,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     send('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
       blank: isBlank(), white: isWhite(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
+      talkEnd: !!talkEnd.element,                  // (the closing grid is open: a window that joins later shows it too)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
       camera: onlyWindow ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window)
@@ -25996,6 +26006,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     // at once; the black screen goes only after that (and only when the presenter's screen is not black)
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
     showBlank(payload.blank, payload.white);
+    if (payload.talkEnd === true && sync.kind.audience) talkEnd.open();
     if (payload.camera) liveCamera.fromPresenter(payload.camera);
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
@@ -26032,10 +26043,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
       const step = Math.max(0, Math.round(Number(place.step) || 0));
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
-      const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
+      const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true || place.white === true, white = place.white === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
       const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, goneMs: gone * 1000, pace: kept.pace && typeof kept.pace === 'object' ? kept.pace : null } : null;
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold, clock } : null;
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, white, hold, clock } : null;
     },
   };
 
@@ -39947,6 +39958,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   const slideNumberEntry = {
     digits: '',
     timer: 0,
+    droppedAt: 0,   // (when the typed number timed out: a late Enter is swallowed)
     hint: null,
     /** True when the key belonged to the number being typed (a digit, or Enter, Backspace or Esc while one is typed). */
     onKey(event) {
@@ -39958,6 +39970,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.show();
         return true;
       }
+      if (!this.digits && event.key === 'Enter' && Date.now() - this.droppedAt < 1500) { event.preventDefault(); return true; }   // (an Enter that comes just after the number timed out is the end of that number, not Next)
       if (!this.digits) return false;
       if (event.key === 'Enter') { event.preventDefault(); this.go(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.cancel(); return true; }
@@ -39973,7 +39986,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Shows the number being typed (and whether the talk has such a slide; typed in the audience window, the presenter window shows it); it is dropped after a pause. */
     show() {
       clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
+      this.timer = setTimeout(() => { this.droppedAt = Date.now(); this.cancel(); }, CONFIG.controls.numberTypingMs);
       const known = this.indexOf(Number(this.digits)) >= 0, text = ui(known ? 'keys.goToHint' : 'keys.goToNone', { number: this.digits });
       if (sync.isAudience) { presenterHint(text); return; }
       if (!this.hint) {
@@ -43256,7 +43269,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     const solo = forceAudience !== true && soloScreen();   // (a phone or small tablet presents from its own screen: no second window, More › Open audience window forces one)
     const audience = solo ? null : peerWindow();
     if (solo) {
-      sync.helloReceived = false;
+      if (!peerWindow()) {
+        sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
+        if (forceAudience !== true && window.matchMedia('(hover: hover) and (pointer: fine)').matches) showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) });   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+      }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }
       audienceConnection.onOpened();   // the check row waits for its next answer
@@ -43899,8 +43915,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      notes of their first slide). Nothing for a file without speakers. */
   const speakerPanel = {
     lastHtml: '',
-    open: false,   // (a phone: the suggestion shows as one line until Review opens it)
-
     /** A new presenter view starts with an empty box: draw it again whatever was drawn last. */
     setUp() { this.lastHtml = ''; },
 
@@ -43950,6 +43964,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      leaves them out for this run only (runSkips: not saved; the plan, the countdown and Next follow at once); Put back, a timer
      reset or a reload brings them back. "Not now" asks again when the talk is a minute later. */
   const timeRecovery = {
+    open: false,   // (a phone: the suggestion shows as one line until Review opens it)
     askedAt: -1,   // how far behind (ms) the talk was when "Not now" was pressed (-1: not pressed)
     lastHtml: '',
 
@@ -44012,7 +44027,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const late = this.lateMs();
       if (late <= CONFIG.pace.onTimeMarginMs) { this.askedAt = -1; return null; }
       if (this.askedAt >= 0 && late < this.askedAt + CONFIG.recovery.askAgainMs) return null;
-      const candidates = this.ahead().filter(chapter => chapter.seconds > 0 && this.isOptional(chapter));
+      const ahead = this.ahead(), chapters = this.chapterMap(), first = chapters.values().next().value, here = chapters.get(currentScene());
+      if (first && here && here.key === first.key) return null;   // (the first chapter: the talk has barely begun)
+      const remainingMs = ahead.reduce((sum, chapter) => sum + chapter.seconds, 0) * 1000;
+      if (late < Math.min(CONFIG.recovery.minLateMs, remainingMs * CONFIG.recovery.minShare)) return null;   // (a few seconds late is not worth cutting a chapter)
+      const candidates = ahead.filter(chapter => chapter.seconds > 0 && this.isOptional(chapter));
       if (!candidates.length) return null;
       const need = Math.ceil(late / 1000);
       const cut = chaptersToCut(candidates, need);
@@ -44094,7 +44113,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click)
     openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
-    closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
+    closeMore: () => presenterMore.close() || closeOpenDrawer() || closeSetUpBox(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     close: () => { liveCamera.stopAll(true); hidePresenterView(); },   // (the camera goes off with the presenter view, in the audience window too)
@@ -44197,8 +44216,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       box.classList.toggle('is-open', this.open);   // (a phone: open is a sheet, else one line)
       const slot = box.parentElement;
       slot.classList.toggle('is-open', this.open);
-      if (this.open && !matchMedia(PHONE_PRESENTER_QUERY).matches) box.style.maxHeight = Math.max(160, Math.floor(innerHeight - slot.getBoundingClientRect().top - 84)) + 'px';   // (a wide window: the open box floats over the column down to the tools, and scrolls when the window is low)
-      else box.style.maxHeight = '';
+      if (this.open && !matchMedia(PHONE_PRESENTER_QUERY).matches) {   // (a wide window: the open box floats over the column down to the tools; when the rows do not fit it rises over the time card as far as needed, and scrolls only when the window is really low)
+        const controls = panel.querySelector('.presenter-controls'), floor = controls ? controls.getBoundingClientRect().top - 6 : innerHeight - 84, top = slot.getBoundingClientRect().top;
+        box.style.top = ''; box.style.maxHeight = '';
+        const lift = Math.max(0, Math.min(box.scrollHeight + 2 - (floor - top), top - 56));
+        box.style.top = -lift + 'px';
+        box.style.maxHeight = Math.max(160, Math.floor(floor - top + lift)) + 'px';
+      } else { box.style.maxHeight = ''; box.style.top = ''; }
       panel.querySelector('.presenter-setup-done').hidden = !this.open;
       panel.querySelector('.presenter-setup-open').setAttribute('aria-expanded', String(this.open));
       const toggle = panel.querySelector('.presenter-setup-toggle');
@@ -44209,6 +44233,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       panel.querySelector('.presenter-setup-dot').hidden = !asking || this.open;
     },
   };
+
+  /** Esc closes the Set up box when More asked for it: true when it was open. */
+  function closeSetUpBox() {
+    if (!presenterSetup.open) return false;
+    presenterSetup.toggle();
+    return true;
+  }
 
   /* ---- The presenter view's look: its own calm dark colours (the default, also with a light theme), or the slides' theme ----
      Settings › Look › "Presenter view in the colours of the slides" (kept in this browser) sets data-presenter-look="match" on #deck. */

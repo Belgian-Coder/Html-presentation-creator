@@ -781,6 +781,41 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
+    await part('presenter226', 3, async () => {
+    // ---- round 226: presenter view fixes (Set up box fits and Esc closes only it, Hold label centred, next picture never under the time card at 960x540, More above toasts, Settings above the lesson bars, notes show the line of this screen)
+    const presenterAt = async (width, height) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
+    };
+    if (!await presenterAt(1366, 768)) problems.push('presenter 226: the presenter view did not open');
+    else {
+      await evaluate(`document.querySelector('.presenter-setup-open').click(); 1`); await sleep(500);
+      const box = await evaluate(`(b => ({ open: b.classList.contains('is-open'), clipped: b.scrollHeight - b.clientHeight }))(document.querySelector('.presenter-setup'))`);
+      check(box.open && box.clipped <= 1, 'presenter 226: the open Set up box is cut by ' + box.clipped + ' px (the Camera row)');
+      await press('Escape'); await sleep(400);
+      check(await evaluate(`!!document.querySelector('.presenter-tools') && !document.querySelector('.presenter-setup.is-open')`), 'presenter 226: Esc did not close the Set up box and keep the presenter view');
+      const centre = await evaluate(`(() => { const b = document.querySelector('.presenter-hold'); if (!b) return 99; const l = b.querySelector('.presenter-tool-label'), i = b.querySelector('.ic'), r = document.createRange(); r.selectNodeContents(l); const t = r.getClientRects()[0], c = x => x.left + x.width / 2; return Math.abs(c(t) - c(i.getBoundingClientRect())); })()`);
+      check(centre <= 1.5, 'presenter 226: the Hold label is ' + centre.toFixed(1) + ' px off the centre of its icon');
+      const zOf = selector => evaluate(`(e => e ? +getComputedStyle(e).zIndex || 0 : 0)(document.querySelector(${JSON.stringify(selector)}))`);
+      check(await zOf('.settings-panel') >= 81, 'presenter 226: the Settings panel is not above the lesson overlays (z-index 80)');
+      check(await zOf('.presenter-more-panel') > 50, 'presenter 226: the More list is not above the toasts (z-index 50)');
+      check(await evaluate(`(p => ['on-keys', 'on-touch'].every(c => !!document.querySelector('#stage .scene.is-active aside.speaker-notes .' + c) || !!document.querySelector('.presenter-notes .' + c)))(1)`), 'presenter 226: the first notes have no on-keys / on-touch lines');
+    }
+    if (await presenterAt(960, 540)) {
+      const over = await evaluate(`(() => { const p = document.querySelector('.presenter-preview-box'), t = document.querySelector('.presenter-top'); if (!p.getClientRects().length) return 0; return Math.max(0, p.getBoundingClientRect().bottom - t.getBoundingClientRect().top); })()`);
+      check(over <= 1, 'presenter 226 at 960x540: the next picture runs ' + Math.round(over) + ' px under the time card');
+      const off = await evaluate(`(c => c.getBoundingClientRect().bottom - innerHeight)(document.querySelector('.presenter-controls'))`);
+      check(off <= 1, 'presenter 226 at 960x540: the controls are ' + Math.round(off) + ' px off the bottom of the window');
+    } else problems.push('presenter 226: the presenter view did not open at 960x540');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    });
+
     await part('settings224', 2, async () => {
     // ---- round 224: a low presenter window (More panel inside the window, every tool in view, no tab of a closed drawer showing) and Settings ("/" and the empty search's shortcuts, a steady scrollbar gutter)
     const open = async (width, height) => {

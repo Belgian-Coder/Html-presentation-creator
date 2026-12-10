@@ -43,7 +43,7 @@
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: var(--fs-sm); border: 1px solid var(--color-line); }
   .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; max-width: 100%; }   /* (a name under each icon, also when the column is narrow: Black, Pen, Spotlight, Hold, More) */
   /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
-  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));   /* (the pinned Back / Next bar sits over the sheet's foot: the last rows end above it) */
+  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 55; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));   /* (the pinned Back / Next bar sits over the sheet's foot: the last rows end above it) */
     border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); overscroll-behavior: contain; }   /* (the second shadow dims the page behind the sheet) */
   .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-side { max-height: 64dvh; }   /* (the talk ended: the summary gets more of the column; the notes shrink) */
   .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-preview-box { min-height: 300px; }
@@ -153,7 +153,7 @@
   .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-next-row > .presenter-audience-inset { display: none; }   /* (no Next picture: the Audience sees card would cover the hold chip; Black and Hold show the state) */
   .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
   .deck.is-presenter .toast { bottom: 12px; left: calc(var(--pv-pad-x) + var(--pv-slide-w) / 2); right: auto; transform: translateX(-50%); max-width: calc(100% - 32px); }
-  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
+  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 55; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
 
 /* a phone lying down (683 x 384, 844 x 390): Hold and Live captions stay in one line, the captions chip a dot (its word is for a screen reader; the captions row says it), so Hold never moves a row */
@@ -162,7 +162,7 @@
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (min-height: 501px) and (max-height: 520px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) */
+@media (min-height: 501px) and (max-height: 600px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) */
 
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }

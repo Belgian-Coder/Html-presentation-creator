@@ -771,6 +771,10 @@ try {
     await tapOn('#btnPhoneMore'); await tapOn('.phone-menu [data-opens="btnPresenter"]'); await sleep(1500);
     const rows = await evaluate(`(() => { const r = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }; const setup = r('.presenter-setup'), tools = r('.presenter-controls'), notes = r('.presenter-notes'), nav = r('.presenter-phone-nav');
       return { setup: setup && [setup.top, setup.bottom, setup.height], tools: tools && tools.top, notes: notes && [notes.height, notes.bottom], nav: nav && nav.top, cut: [...document.querySelectorAll('.presenter-tools > button .presenter-tool-label')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }; })()`);
+    if (lang === 'en') {   // round 226: the notes of the first slide show the line for a finger ("Swipe left to start"), not "Press →"
+      const said = await evaluate(`(n => n ? n.innerText : '')(document.querySelector('.presenter-notes'))`);
+      check(/Swipe left/.test(said) && !/Press →/.test(said), 'phone presenter notes: on a touch screen the notes say "' + said.slice(-60).replace(/\n/g, ' ') + '", not the finger line');
+    }
     check(rows.setup && rows.tools && rows.setup[1] <= rows.tools + 1 && rows.setup[2] >= 40, `phone presenter ${lang}: the Set up row is squeezed or hidden under the tools ${JSON.stringify(rows)}`);
     check(rows.notes && rows.notes[0] >= 70 && rows.notes[1] <= rows.nav + 4, `phone presenter ${lang}: the notes are under 70 px or run under the Back / Next bar ${JSON.stringify(rows.notes)}`);
     check(rows.cut.length === 0, `phone presenter ${lang}: tool words are cut: ${rows.cut.join(', ')}`);

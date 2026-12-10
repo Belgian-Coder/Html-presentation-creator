@@ -136,8 +136,6 @@
      notes of their first slide). Nothing for a file without speakers. */
   const speakerPanel = {
     lastHtml: '',
-    open: false,   // (a phone: the suggestion shows as one line until Review opens it)
-
     /** A new presenter view starts with an empty box: draw it again whatever was drawn last. */
     setUp() { this.lastHtml = ''; },
 
@@ -187,6 +185,7 @@
      leaves them out for this run only (runSkips: not saved; the plan, the countdown and Next follow at once); Put back, a timer
      reset or a reload brings them back. "Not now" asks again when the talk is a minute later. */
   const timeRecovery = {
+    open: false,   // (a phone: the suggestion shows as one line until Review opens it)
     askedAt: -1,   // how far behind (ms) the talk was when "Not now" was pressed (-1: not pressed)
     lastHtml: '',
 
@@ -249,7 +248,11 @@
       const late = this.lateMs();
       if (late <= CONFIG.pace.onTimeMarginMs) { this.askedAt = -1; return null; }
       if (this.askedAt >= 0 && late < this.askedAt + CONFIG.recovery.askAgainMs) return null;
-      const candidates = this.ahead().filter(chapter => chapter.seconds > 0 && this.isOptional(chapter));
+      const ahead = this.ahead(), chapters = this.chapterMap(), first = chapters.values().next().value, here = chapters.get(currentScene());
+      if (first && here && here.key === first.key) return null;   // (the first chapter: the talk has barely begun)
+      const remainingMs = ahead.reduce((sum, chapter) => sum + chapter.seconds, 0) * 1000;
+      if (late < Math.min(CONFIG.recovery.minLateMs, remainingMs * CONFIG.recovery.minShare)) return null;   // (a few seconds late is not worth cutting a chapter)
+      const candidates = ahead.filter(chapter => chapter.seconds > 0 && this.isOptional(chapter));
       if (!candidates.length) return null;
       const need = Math.ceil(late / 1000);
       const cut = chaptersToCut(candidates, need);
@@ -331,7 +334,7 @@
     update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click)
     openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
-    closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
+    closeMore: () => presenterMore.close() || closeOpenDrawer() || closeSetUpBox(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     close: () => { liveCamera.stopAll(true); hidePresenterView(); },   // (the camera goes off with the presenter view, in the audience window too)

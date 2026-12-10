@@ -297,7 +297,10 @@
     const solo = forceAudience !== true && soloScreen();   // (a phone or small tablet presents from its own screen: no second window, More › Open audience window forces one)
     const audience = solo ? null : peerWindow();
     if (solo) {
-      sync.helloReceived = false;
+      if (!peerWindow()) {
+        sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
+        if (forceAudience !== true && window.matchMedia('(hover: hover) and (pointer: fine)').matches) showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) });   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+      }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }
       audienceConnection.onOpened();   // the check row waits for its next answer

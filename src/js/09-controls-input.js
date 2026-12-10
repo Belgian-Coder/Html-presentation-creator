@@ -247,6 +247,7 @@
   const slideNumberEntry = {
     digits: '',
     timer: 0,
+    droppedAt: 0,   // (when the typed number timed out: a late Enter is swallowed)
     hint: null,
     /** True when the key belonged to the number being typed (a digit, or Enter, Backspace or Esc while one is typed). */
     onKey(event) {
@@ -258,6 +259,7 @@
         this.show();
         return true;
       }
+      if (!this.digits && event.key === 'Enter' && Date.now() - this.droppedAt < 1500) { event.preventDefault(); return true; }   // (an Enter that comes just after the number timed out is the end of that number, not Next)
       if (!this.digits) return false;
       if (event.key === 'Enter') { event.preventDefault(); this.go(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.cancel(); return true; }
@@ -273,7 +275,7 @@
     /** Shows the number being typed (and whether the talk has such a slide; typed in the audience window, the presenter window shows it); it is dropped after a pause. */
     show() {
       clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.cancel(), CONFIG.controls.numberTypingMs);
+      this.timer = setTimeout(() => { this.droppedAt = Date.now(); this.cancel(); }, CONFIG.controls.numberTypingMs);
       const known = this.indexOf(Number(this.digits)) >= 0, text = ui(known ? 'keys.goToHint' : 'keys.goToNone', { number: this.digits });
       if (sync.isAudience) { presenterHint(text); return; }
       if (!this.hint) {

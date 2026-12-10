@@ -82,8 +82,13 @@
       box.classList.toggle('is-open', this.open);   // (a phone: open is a sheet, else one line)
       const slot = box.parentElement;
       slot.classList.toggle('is-open', this.open);
-      if (this.open && !matchMedia(PHONE_PRESENTER_QUERY).matches) box.style.maxHeight = Math.max(160, Math.floor(innerHeight - slot.getBoundingClientRect().top - 84)) + 'px';   // (a wide window: the open box floats over the column down to the tools, and scrolls when the window is low)
-      else box.style.maxHeight = '';
+      if (this.open && !matchMedia(PHONE_PRESENTER_QUERY).matches) {   // (a wide window: the open box floats over the column down to the tools; when the rows do not fit it rises over the time card as far as needed, and scrolls only when the window is really low)
+        const controls = panel.querySelector('.presenter-controls'), floor = controls ? controls.getBoundingClientRect().top - 6 : innerHeight - 84, top = slot.getBoundingClientRect().top;
+        box.style.top = ''; box.style.maxHeight = '';
+        const lift = Math.max(0, Math.min(box.scrollHeight + 2 - (floor - top), top - 56));
+        box.style.top = -lift + 'px';
+        box.style.maxHeight = Math.max(160, Math.floor(floor - top + lift)) + 'px';
+      } else { box.style.maxHeight = ''; box.style.top = ''; }
       panel.querySelector('.presenter-setup-done').hidden = !this.open;
       panel.querySelector('.presenter-setup-open').setAttribute('aria-expanded', String(this.open));
       const toggle = panel.querySelector('.presenter-setup-toggle');
@@ -94,6 +99,13 @@
       panel.querySelector('.presenter-setup-dot').hidden = !asking || this.open;
     },
   };
+
+  /** Esc closes the Set up box when More asked for it: true when it was open. */
+  function closeSetUpBox() {
+    if (!presenterSetup.open) return false;
+    presenterSetup.toggle();
+    return true;
+  }
 
   /* ---- The presenter view's look: its own calm dark colours (the default, also with a light theme), or the slides' theme ----
      Settings › Look › "Presenter view in the colours of the slides" (kept in this browser) sets data-presenter-look="match" on #deck. */

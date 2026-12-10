@@ -178,6 +178,8 @@
   .presenter-nav-count { font-size: clamp(.875rem, 1.3vh, 1.4rem); }
   .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.5vh, 1.3rem); padding-inline: clamp(4px, .6vh, 12px); }
   .presenter-tools > button .ic { width: clamp(24px, 1.9vh, 32px); height: clamp(24px, 1.9vh, 32px); }
+  .presenter-drawer-tab { width: clamp(28px, 2.4vh, 44px); height: clamp(60px, 5vh, 88px); top: calc(50% - clamp(30px, 2.5vh, 44px)); }   /* (round 226: the edge tabs grow with the height as well) */
+  .presenter-drawer-tab .ic { width: clamp(16px, 1.5vh, 26px); height: clamp(16px, 1.5vh, 26px); }
 }
 /* QHD and taller (1300 px and up): the side column's type and its small print keep growing, so 2560 x 1440 does not leave 13 to 18 px labels in a column that has room (round 221) */
 @media (min-height: 1300px) {
