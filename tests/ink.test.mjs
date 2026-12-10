@@ -1,4 +1,4 @@
-// The pen and highlighter lines (ink, src/js/09-controls-bar.js): checked lines, a line as an SVG path, a slide's lines as a layer,
+// The pen and highlighter lines (ink, src/js/09-controls-ink.js): checked lines, a line as an SVG path, a slide's lines as a layer,
 // and the copy policy for lines kept in the file (svg[data-ink]: left out of a copy for review unless it is made With drawings).
 import test from 'node:test';
 import assert from 'node:assert/strict';

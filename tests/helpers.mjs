@@ -20,6 +20,18 @@ function isWholeFunction(line) {
   return depth === 0;
 }
 
+/** An object that goes on in later parts (their header says `inside: const name = { ... }`): its text joined with those parts' lines. */
+function withContinuation(name, part, first) {
+  let text = first;
+  for (const next of jsParts.filter(candidate => candidate.name !== part)) {
+    const lines = next.text.split('\n');
+    if (!lines.some(line => line.startsWith('//@ inside: const ' + name + ' = '))) continue;
+    text += '\n' + lines.filter(line => !line.startsWith('//@')).join('\n').replace(/\n+$/, '');
+    if (lines.some(line => /^\/\/@ inside:.*the object ends here/.test(line))) break;
+  }
+  return text;
+}
+
 /** The source of `name` in the script: a function, a const, or a method of an object (also an async one) (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).
     `file` (a part's file name, "17-editor-core.js"): only that part is searched (for a method name several objects have). */
 export function sourceOf(name, file) {
@@ -33,6 +45,7 @@ export function sourceOf(name, file) {
     if (/^ *const .*;\s*$/.test(lines[at]) || oneLine.test(lines[at]) || isWholeFunction(lines[at])) return lines[at];   // a one-line const, method or function
     const indent = start.exec(lines[at])[1];
     const end = lines.findIndex((line, k) => k > at && new RegExp('^' + indent + '[}\\]][;,)]*$').test(line));
+    if (end < 0) return withContinuation(name, part, lines.slice(at).join('\n'));
     return lines.slice(at, end + 1).join('\n');
   }
   throw new Error('not found in src/js' + (typeof file === 'string' ? '/' + file : '') + ': ' + name);
