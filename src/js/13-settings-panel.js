@@ -73,6 +73,10 @@
     if (rest) return rest;
     return settingsMatch(query, label + ' ' + title + ' ' + text) ? 1 : 0;
   }
+  /** The units of a settings page (a card, or a fold of cards) in the order a search shows them: best fit first, a fold after the cards named as well (a fold counts 1.5 less), else the page order (round 222: "caption" showed the fold "More caption settings" above the Live captions card). Each unit: { score, index, fold }; returns the units, sorted. */
+  function settingsRank(units) {
+    return units.slice().sort((a, b) => ((b.score - (b.fold ? 1.5 : 0)) - (a.score - (a.fold ? 1.5 : 0))) || (a.index - b.index));
+  }
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
