@@ -400,6 +400,7 @@
       this.dockClose[side] = setTimeout(() => {
         const dock = this.dockOf(side);
         if (dock && (dock.matches(':hover') || editor.element.querySelector('.editor-edge-tab[data-dock="' + side + '"]:hover') || document.querySelector('.editor-menu:not([hidden]):not(.editor-menubar-menu:not(.is-context))'))) return;   // back over it, or a menu of it is open
+        if (side === 'right' && editorTouch.overlayOn && this.pointerAt && editorCanvas.selected) { const box = editorCanvas.selected.getBoundingClientRect(); if (this.pointerAt.x >= box.left && this.pointerAt.x <= box.right && this.pointerAt.y >= box.top && this.pointerAt.y <= box.bottom) return; }   // (the pointer went from the drawer onto the selected element: the drawer stays, the slide does not jump)
         this.closeDock(side);
       }, CONFIG.editor.dockCloseMs);
     },

@@ -170,6 +170,8 @@
       box.addEventListener('focusout', event => { const menu = box.querySelector('.trans-io-menu'); if (menu && !menu.hidden && !box.querySelector('.trans-io').contains(event.relatedTarget)) this.closeIoMenu(); });   // (the Export / Import list closes when the focus leaves it)
       box.addEventListener('change', event => this.onChange(event));
       box.addEventListener('keydown', event => {
+        const menu = box.querySelector('.trans-io-menu');
+        if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the Export / Import list closes only the list)
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });

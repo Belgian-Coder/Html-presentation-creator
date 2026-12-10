@@ -329,6 +329,29 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const toastHeight = await evaluate(`Math.max(0, ...[...document.querySelectorAll('.toast')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect().height))`);
     check(toastHeight < 120, `toast: with a dialog open a message is ${Math.round(toastHeight)} px high (a tall empty card)`);
     await evaluate(`document.querySelectorAll('.editor-dialog:not([hidden]) [data-action="close"], .editor-dialog:not([hidden]) .editor-dialog-close').forEach(b => b.click()); 1`); await press('Escape'); await sleep(400);
+    // ---- 9. Round 219 (final): at 1024 the Properties drawer lies over the slide: the selection shifts clear of it, a press on that element keeps the drawer and the slide still, a new slide clears the shift; the status words stay on one line
+    await call('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(900);
+    await goSlide('numbers'); await sleep(400);
+    const rightmost = await evaluate(`(() => { const els = [...document.querySelectorAll('.editor-canvas section.scene .content *')].filter(e => e.getClientRects().length && e.children.length === 0 && e.textContent.trim() && e.getBoundingClientRect().width < 400); els.sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right); if (!els[0]) return null; const r = els[0].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    const drawerState = () => evaluate(`(() => ({ shift: document.querySelector('.editor-stage-box').style.translate, open: document.querySelector('.editor-dock[data-dock=right]').classList.contains('is-open'), selected: !!document.querySelector('.editor-canvas .is-editor-selected') }))()`);
+    if (rightmost) {
+      await mouse('mouseMoved', rightmost[0], rightmost[1], { button: 'none' }); await mouse('mousePressed', rightmost[0], rightmost[1]); await mouse('mouseReleased', rightmost[0], rightmost[1]); await sleep(500);
+      await mouse('mouseMoved', 1012, 384, { button: 'none' }); await mouse('mousePressed', 1012, 384); await mouse('mouseReleased', 1012, 384); await sleep(900);
+      const opened = await drawerState();
+      if (opened.open && opened.shift) {
+        const now = await evaluate(`(() => { const r = document.querySelector('.editor-canvas .is-editor-selected').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+        await mouse('mouseMoved', now[0], now[1], { button: 'none' }); await mouse('mousePressed', now[0], now[1]); await mouse('mouseReleased', now[0], now[1]); await sleep(900);
+        check((await drawerState()).open, 'drawer at 1024: a press on the selected element closed the Properties drawer (the slide jumps)');
+        await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
+        for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'PageDown', code: 'PageDown', windowsVirtualKeyCode: 34 });
+        await sleep(900);
+        const after = await drawerState();
+        check(!after.selected && !after.shift, 'drawer at 1024: after PageDown nothing is selected but the slide stays shifted (' + JSON.stringify(after) + ')');
+      }
+    }
+    const nowrap = await evaluate(`['.editor-status', '.status-slide'].map(s => getComputedStyle(document.querySelector('.editor-statusbar ' + s)).whiteSpace)`);
+    check(nowrap.every(w => w === 'nowrap'), 'status bar at 1024: the save state or the word count may wrap onto two lines (' + nowrap + ')');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(600);
     });
 
     await part('share', 2, async () => {
