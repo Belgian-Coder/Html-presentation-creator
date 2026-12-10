@@ -5814,9 +5814,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 0; list-style: none; color: var(--color-text-muted); }   /* (the steps to come: greyed by the muted colour, their headings only) */
   .phone-text .phone-upcoming > li[data-step] { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); }
   .phone-text .phone-upcoming > li[data-step]::before { content: attr(data-step); font-family: var(--font-mono); font-size: .85em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }   /* (the number the slide itself shows for that click, muted) */
-  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it; "Up next" keeps its own row below the pill, so it never moves when the pill goes) */
-  @media (max-width: 699px) { .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { margin-bottom: -88px; } }   /* (a phone only: on an upright tablet the larger words would slide under the pill) */
+  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { padding-top: 58px; }   /* (the first-visit swipe pill floats above the bar: "Up next" keeps its own row below it, and the room for the pill is the line's own top padding, so the words stay clear of it and the box never scrolls for it; the row stays where it is when the pill goes) */
+  @media (min-width: 601px) { .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { padding-top: 72px; padding-bottom: 18px; } }   /* (a tablet: the box ends under the pill's top, so "Up next" stands above the pill with a gap) */
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; }   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
+  .phone-text .phone-start { margin: auto 0; text-align: center; font-size: 1.3em; color: var(--color-text-muted); }   /* (a title slide whose words hold only the start line: it stands in the middle of the free room above "Up next", the slide above stays where it is on every slide) */
   .phone-text .phone-rotate-row { margin: 1em 0 .6em; }
   .phone-text .phone-rotate-row + .phone-next { padding-top: calc(1.2em + 12px); }
   .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: max(14px, var(--fs-sm)); font-weight: 600; }
@@ -5848,7 +5849,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
   .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
-  .deck.is-phone-view:not(.is-editing) #stage .on-touch { display: none; }   /* (8 px on the miniature, and the bar's own tip says the same) */
+  .deck.is-phone-view:not(.is-editing) #stage .hero .on-touch { display: none; }   /* (the title's "Swipe left" is 8 px on the miniature, and the bar's own tip says the same; a touch twin of a keys line, such as "Tap ⋯ and choose Edit", stays) */
   .deck.is-phone-view:not(.is-editing) > .toast { background: var(--color-surface); backdrop-filter: none; top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* controls on the slide shrink with it (a quarter of their size): a finger-sized hit area around them, about 26-44 px on the phone */
   .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls input[type="range"] { height: 180px; margin-block: -68px; }
@@ -5926,7 +5927,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage > .scene.hero-art { -webkit-mask-image: linear-gradient(to right, #000 76%, transparent); mask-image: linear-gradient(to right, #000 76%, transparent); }   /* (round 215: the orb of a title slide is cut by the slide's own edge: it fades out well before it, so no vertical edge shows; the words end 360 px from that edge) */
   }
 }
-@media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } }   /* (the pill's border keeps air around the counter) */
+@media screen {
+  .fx-poll.is-mine .poll-label::before { content: "\2713\00a0"; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the answer this device voted for) */
+  .fx-poll.is-mine .poll-track { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+}
+@media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
 @media (prefers-reduced-motion: no-preference) {
   .deck.is-phone-view:not(.is-editing) .controls #btnNext.is-next-due { animation: phone-next-due 1.6s var(--ease-out) 2; }   /* (the last click of a slide: Next breathes twice; the words say what a tap does) */
   @keyframes phone-next-due { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-accent) 35%, transparent); } }
@@ -9473,9 +9478,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 /* the move grip of a finger sits on the bottom edge of the selected element, mostly outside it, never in the middle of its words */
 @media (pointer: coarse) { .editor-selection:not(.is-near-bottom) .editor-move { top: calc(100% - var(--handle) * .1); bottom: auto; } }
 /* a block in the layout selected with a finger: the grip stands outside its left edge, in the slide's margin, so it covers no words of the next element
-   with no room at the slide's left side it sits above the block's top-left corner */
+   with no room at the slide's left side, or with another element where the grip would stand (is-tight-left), it sits above the block's top-left corner */
 .editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
-.editor.is-touch .editor-selection.can-reorder.is-near-left:not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
+.editor.is-touch .editor-selection.can-reorder:is(.is-near-left, .is-tight-left):not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
 .editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
 /* ==== Export as video: the tab that records itself (the card is the narrated Start card's look) ==== */
 .deck.is-video-export .controls { opacity: 0 !important; pointer-events: none !important; }
@@ -9771,8 +9776,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         <div class="fx-cube-stage">
           <div class="fx-cube-box">
             <div class="fx-cube-face"><b data-tr-nl="Dia’s" data-tr-fr="Diapositives">Slides</b><span data-tr-nl="Die bewegen, offline." data-tr-fr="Qui bougent, hors ligne.">That move, offline.</span></div>
-            <div class="fx-cube-face"><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-needs="presenter" data-tr-nl="En een klok: druk op P." data-tr-fr="Et un minuteur : appuyez sur P.">And a timer: press P.</span></div>
-            <div class="fx-cube-face"><b data-tr-fr="Éditeur">Editor</b><span data-needs="editor" data-tr-nl="Ingebouwd: druk op E." data-tr-fr="Intégré : appuyez sur E.">Built in: press E.</span></div>
+            <div class="fx-cube-face"><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-needs="presenter" data-tr-nl="En een klok<span class='on-keys'>: druk op P</span>." data-tr-fr="Et un minuteur<span class='on-keys'> : appuyez sur P</span>.">And a timer<span class="on-keys">: press P</span>.</span></div>
+            <div class="fx-cube-face"><b data-tr-fr="Éditeur">Editor</b><span data-needs="editor" data-tr-nl="Ingebouwd<span class='on-keys'>: druk op E</span>." data-tr-fr="Intégré<span class='on-keys'> : appuyez sur E</span>.">Built in<span class="on-keys">: press E</span>.</span></div>
             <div class="fx-cube-face"><b data-tr-nl="Eén bestand" data-tr-fr="Un fichier">One file</b><span data-tr-nl="Niets te installeren." data-tr-fr="Rien à installer.">Nothing to install.</span></div>
           </div>
         </div>
@@ -9903,13 +9908,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   <!-- ==================== TEMPLATE SLIDE 10 · process ==================== -->
   <section class="scene" data-name="process" data-title="More to see" data-tr-nl="Meer om te zien" data-tr-fr="Encore à voir" data-estimate="40">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0" data-needs="editor" data-tr-nl="De editor · druk op E" data-tr-fr="L’éditeur · appuyez sur E">The editor · press E</div>
+      <div class="eyebrow reveal" style="--order:0" data-needs="editor" data-tr-nl="De editor<span class='on-keys'> · druk op E</span>" data-tr-fr="L’éditeur<span class='on-keys'> · appuyez sur E</span>">The editor<span class="on-keys"> · press E</span></div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Een dia aanpassen in <span class='highlight'>vier stappen</span>" data-tr-fr="Modifier une diapositive en <span class='highlight'>quatre étapes</span>">Change a slide in <span class="highlight">four steps</span></h2>
       <ol class="process-steps">
-        <li data-reveal-step="1"><b data-tr-nl="Druk op E" data-tr-fr="Appuyez sur E">Press E</b><span data-tr-nl="De editor opent op deze dia" data-tr-fr="L’éditeur s’ouvre sur cette diapositive">The editor opens on this slide</span></li>
-        <li data-reveal-step="2"><b>+&nbsp;New&nbsp;slide</b><span data-tr-nl="Kies een van 97 layouts" data-tr-fr="Choisissez parmi 97 mises en page">Pick one of 97 layouts</span></li>
+        <li data-reveal-step="1"><b data-tr-nl="<span class='on-keys'>Druk op E</span><span class='on-touch'>Tik op ⋯ en kies Bewerken</span>" data-tr-fr="<span class='on-keys'>Appuyez sur E</span><span class='on-touch'>Touchez ⋯ et choisissez Modifier</span>"><span class="on-keys">Press E</span><span class="on-touch">Tap ⋯ and choose Edit</span></b><span data-tr-nl="De editor opent op deze dia" data-tr-fr="L’éditeur s’ouvre sur cette diapositive">The editor opens on this slide</span></li>
+        <li data-reveal-step="2"><b data-tr-nl="Kies&nbsp;+&nbsp;New&nbsp;slide" data-tr-fr="Choisissez&nbsp;+&nbsp;New&nbsp;slide">+&nbsp;New&nbsp;slide</b><span data-tr-nl="Kies een van 97 layouts" data-tr-fr="Choisissez parmi 97 mises en page">Pick one of 97 layouts</span></li>
         <li data-reveal-step="3"><b data-tr-nl="Typ eroverheen" data-tr-fr="Tapez par-dessus">Type over the words</b><span data-tr-nl="Of sleep er een foto op" data-tr-fr="Ou déposez-y une photo">Or drop a picture on it</span></li>
-        <li data-reveal-step="4"><b>Ctrl+S</b><span data-tr-nl="Bewaart in hetzelfde bestand" data-tr-fr="Enregistre dans le même fichier">Saves into the same file</span></li>
+        <li data-reveal-step="4"><b data-tr-nl="<span class='on-keys'>Ctrl+S</span><span class='on-touch'>Opslaan</span>" data-tr-fr="<span class='on-keys'>Ctrl+S</span><span class='on-touch'>Enregistrer</span>"><span class="on-keys">Ctrl+S</span><span class="on-touch">Save</span></b><span data-tr-nl="Bewaart in hetzelfde bestand" data-tr-fr="Enregistre dans le même fichier">Saves into the same file</span></li>
       </ol>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>De editor zit in hetzelfde bestand: geen account, geen cloud. Wat je bewaart, blijft in dit ene bestand.</p><p>Klik vier keer voor de stappen. Wil je het echt zien, druk dan op E en daarna op Esc om terug te keren.</p>" data-tr-fr="<p>L’éditeur est dans le même fichier : pas de compte, pas de cloud. Ce que vous enregistrez reste dans ce seul fichier.</p><p>Cliquez quatre fois pour les étapes. Pour le voir en vrai, appuyez sur E, puis sur Échap pour revenir.</p>"><p>The editor is inside the same file: no account, no cloud. What you save stays in this one file.</p><p>Click four times for the steps. To see it for real, press E, then Esc to come back.</p></aside>
@@ -9948,7 +9953,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   <!-- ==================== TEMPLATE SLIDE 14 · cockpit ==================== -->
   <section class="scene" data-name="cockpit" data-cues="Sound: soft intro music | at start | stand by 1 slide before | nl = Geluid: zachte intromuziek | fr = Son : musique d’intro douce" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="45">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0" data-needs="presenter" data-tr-nl="Presentatorweergave · druk op P" data-tr-fr="Mode présentateur · appuyez sur P">Presenter view · press P</div>
+      <div class="eyebrow reveal" style="--order:0" data-needs="presenter" data-tr-nl="Presentatorweergave<span class='on-keys'> · druk op P</span>" data-tr-fr="Mode présentateur<span class='on-keys'> · appuyez sur P</span>">Presenter view<span class="on-keys"> · press P</span></div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Alles wat jij ziet, <span class='highlight'>en zij niet</span>" data-tr-fr="Tout ce que vous voyez, <span class='highlight'>et pas eux</span>">All you see, <span class="highlight">and they don’t</span></h2>
       <div class="cards cols-4 has-frame draw-icons"><svg class="context-frame" aria-hidden="true"><rect pathLength="1"/></svg>
         <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h6"/></svg></div><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-tr-nl="De zin van deze klik licht op" data-tr-fr="La phrase de ce clic s’allume">The line of this click lights up</span></div>
@@ -10059,7 +10064,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   <!-- ==================== TEMPLATE SLIDE 22 · share ==================== -->
   <section class="scene" data-name="share" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="45">
     <div class="content">
-      <div class="eyebrow is-path reveal" style="--order:0">File › Share and export…</div>
+      <div class="eyebrow is-path reveal" style="--order:0" data-tr-nl="In de editor: File › Share and export…" data-tr-fr="Dans l’éditeur : File › Share and export…">In the editor: File › Share and export…</div>
       <h2 class="reveal" style="--order:1; --split-stagger: 50ms" data-split="letter" data-split-effect="typewriter" data-tr-nl="Eén kaart <span class='highlight'>per doel</span>" data-tr-fr="Une carte <span class='highlight'>par objectif</span>">One card <span class="highlight">per goal</span></h2>
       <div class="cards cols-5 draw-icons">
         <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg></div><b data-tr-nl="Kopie voor het publiek" data-tr-fr="Copie pour le public">Audience copy</b><span data-tr-nl="Alleen kijken, zonder editor" data-tr-fr="À regarder, sans éditeur">View only, no editor</span></div>
@@ -10104,9 +10109,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Nu jij" data-tr-fr="À vous de jouer">Now you</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Maak er <span class='highlight'>je eigen talk</span> van" data-tr-fr="Faites-en <span class='highlight'>votre présentation</span>">Make it <span class="highlight">your own talk</span></h2>
       <ul class="big-list">
-        <li class="reveal" style="--order:2" data-needs="editor"><span data-tr-nl="Druk op E om deze demo te bewerken" data-tr-fr="Appuyez sur E pour modifier cette démo">Press E to edit this demo</span></li>
+        <li class="reveal on-keys" style="--order:2" data-needs="editor"><span data-tr-nl="Druk op E om deze demo te bewerken" data-tr-fr="Appuyez sur E pour modifier cette démo">Press E to edit this demo</span></li>
+        <li class="reveal on-touch" style="--order:2" data-needs="editor"><span data-tr-nl="Tik op ⋯ en kies Bewerken om deze demo aan te passen" data-tr-fr="Touchez ⋯ et choisissez Modifier pour changer cette démo">Tap ⋯ and choose Edit to change this demo</span></li>
         <li class="reveal" style="--order:3"><span data-tr-nl="File › New presentation… voor je eigen talk" data-tr-fr="File › New presentation… pour votre présentation">File › New presentation… for your own talk</span></li>
-        <li class="reveal" style="--order:4"><span data-tr-nl="Ctrl+S bewaart in hetzelfde bestand" data-tr-fr="Ctrl+S enregistre dans le même fichier">Ctrl+S saves into the same file</span></li>
+        <li class="reveal on-keys" style="--order:4"><span data-tr-nl="Ctrl+S bewaart in hetzelfde bestand" data-tr-fr="Ctrl+S enregistre dans le même fichier">Ctrl+S saves into the same file</span></li>
+        <li class="reveal on-touch" style="--order:4"><span data-tr-nl="Opslaan bewaart in hetzelfde bestand" data-tr-fr="Enregistrer écrit dans le même fichier">Save writes into the same file</span></li>
       </ul>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Nu is het jouw beurt. Pas deze demo aan, of begin met een starter: een kant-en-klare talk met een tip op elke dia.</p><p>Druk op E en kies File › New presentation… Maak een kopie van het bestand voor elke talk.</p>" data-tr-fr="<p>C’est votre tour. Modifiez cette démo, ou partez d’un modèle : une présentation toute prête avec un conseil sur chaque diapositive.</p><p>Appuyez sur E et choisissez File › New presentation… Faites une copie du fichier pour chaque présentation.</p>"><p>Now it is your turn. Change this demo, or start from a starter: a ready talk with a tip on every slide.</p><p>Press E and choose File › New presentation… Make a copy of the file for each talk.</p></aside>
@@ -29316,6 +29323,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.appendChild(bar);
       if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)
         if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
+        if (element.matches('.fx-poll')) phoneView.tapFeedback(element);   // (a poll: the tapped row says its vote was taken)
         apply(Number(adjust.read(element)) + (adjust.step || 1));
       });
     },
@@ -32600,7 +32608,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The slide goes: the counting stops and the bars are empty again. */
     leave(el) {
       this.stopCount(el);
-      el.classList.remove('is-grown', 'is-instant');
+      el.classList.remove('is-grown', 'is-instant', 'is-mine');
     },
   });
 
@@ -39653,7 +39661,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     lastTap: 0,
     maxZoom: 4,
     own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"], .review-panel',   // (things a finger drags or scrolls: they keep it)
-    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href]',   // (things a tap presses: a swipe may start on them, a tap is theirs)
+    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href], .live-captions',   // (things a tap presses: a swipe may start on them, a tap is theirs)
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
@@ -39741,10 +39749,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
-      else if (x > innerWidth * 2 / 3) { goNext(); return true; }
+      else if (x > innerWidth * 2 / 3 || this.phoneMiddleNext()) { goNext(); return true; }
       else toggleControls();
       return false;
     },
+    /** True for a tap in the middle of the slide on a phone held upright: the bar is always there, so the tap goes on as the words' tap does; a slide played by touch keeps it (a missed control must not move the slide). */
+    phoneMiddleNext() { return deck.classList.contains('is-phone-view') && !(currentScene() && currentScene().querySelector(PHONE_PLAY)); },
     /** True for a tap on (or a finger's width around) the first slide's "Swipe left to start" line: a tap there starts the talk, as a swipe does. */
     onStartHint(x, y) {
       const line = state.currentIndex === 0 && currentScene() && currentScene().querySelector('.on-touch');
@@ -58138,12 +58148,31 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
   }
 
+  /** A number and the word after it (its unit) stay on one line: a no-break space replaces the space ("26 slides", "35 s", "5 min"). */
+  function bindNumber(text) { return String(text).replace(/(\d)[ \t]+(?=[\p{L}%\u00b0\u20ac$\u00a3])/gu, '$1\u00a0'); }
+
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
   const PHONE_PLAY_BESIDES_POLL = '.fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (those the words cannot play: a poll's answers are buttons there)
   const LEAF_NAMED = '.fx-map-pins, .fx-cycle, .fx-mind-map, .fx-venn, .fx-org-tree, .fx-constellation, .fx-decision-tree';   // (diagrams whose steps are named nodes: the phone's Coming up lists those names)
   /** The steps still to come, as [{ step, name }] in click order: `items` are { step (a number or 0), revealed, name }; an item already shown (even one that has since left) is no step to come. */
   function upcomingSteps(items) {
     return items.filter(item => !item.revealed && item.name).map((item, index) => ({ item, index })).sort((a, b) => ((a.item.step || 1e9) - (b.item.step || 1e9)) || (a.index - b.index)).map(({ item }) => ({ step: item.step, name: item.name }));
+  }
+  /** What a screen reader must not meet on the live slide of a phone: { hide: the parts to mark aria-hidden, tab: the controls to take out of the Tab order }. The words panel says everything the slide shows, so every part of the slide is hidden (the controls stay under a finger, only their keyboard stop goes), except a quiz: there the answers stay reachable and only the texts without a control in them are hidden. `ask` has the questions about a node (skip, quiz, holdsQuiz, focusable, focusables); a node is an element (nodeType 1) with `children`. */
+  function phoneStagePlan(scene, ask) {
+    const hide = [], tab = [], parts = node => [...node.children].filter(child => child.nodeType === 1);
+    const inQuiz = node => {   // (a quiz: its texts go, its answers stay)
+      if (ask.skip(node) || ask.focusable(node)) return;
+      if (!ask.focusables(node).length) hide.push(node); else parts(node).forEach(inQuiz);
+    };
+    const walk = node => {
+      if (ask.skip(node)) return;
+      if (ask.quiz(node)) inQuiz(node);
+      else if (ask.holdsQuiz(node)) parts(node).forEach(walk);
+      else { hide.push(node); tab.push(...ask.focusables(node)); }
+    };
+    parts(scene).forEach(walk);
+    return { hide, tab };
   }
   const phoneView = {
     box: null,        // the words under the slide (div.phone-text), made the first time
@@ -58232,7 +58261,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Words made for a phone: the slide's "Swipe left" line stays on the slide, and a QR code's address is one link instead of the address twice. */
     tidy(scene) {
-      const own = new Set([...scene.querySelectorAll('.on-touch, .on-keys, p[data-needs="editor"]')].map(line => readingText.text(line)).filter(Boolean));   // (a line for keys, "Press E…", is no use on a phone: the ⋯ menu has Edit)
+      const own = new Set([...scene.querySelectorAll('.hero .on-touch, .on-keys, p[data-needs="editor"]')].map(line => readingText.text(line)).filter(Boolean));   // (a line for keys, "Press E…", is no use on a phone: the ⋯ menu has Edit)
       const qr = ui('reading.qr');
       for (const p of this.box.querySelectorAll('p')) {
         const link = p.querySelector('a[href]');
@@ -58256,6 +58285,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.box.querySelectorAll('p:not(.phone-next):not(.phone-more)').forEach(p => { if (seen.has(p.textContent.replace(/\s+/g, ' ').trim())) p.remove(); });
       if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', '<p class="phone-start">' + escapeHtml(ui('phone.tapStart')) + '</p>');
     },
+    /** The words glide in from the side the slide came from (a swipe left brings the next slide's words in from the right): 120 ms, a short slide and fade; none under reduced motion. */
+    glide(way) {
+      if (motion.reduced || !this.box.animate) return;
+      this.box.animate([{ opacity: 0, transform: 'translateX(' + 28 * way + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 120, easing: 'ease-out' });
+    },
     /** The words of the live slide: its title, then its text (charts and polls as tables); a note when a click brings more. */
     draw() {
       const scene = currentScene();
@@ -58270,7 +58304,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else this.tap(event); });
         this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
         this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
-        deck.appendChild(this.box);
+        const bar = byId('btnPrevious').parentElement;
+        deck.insertBefore(this.box, bar.parentElement === deck ? bar : null);   // (before the bar: Tab goes from the slide to its words, then the bar, as the eye does)
       }
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
@@ -58283,7 +58318,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
-      if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
+      if (eyebrow && line && line.textContent.replace(/\s+/g, ' ').trim() === this.said(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
       if (stood) { const lead = stood.replace(/\u2026$/, ''); const dup = [...this.box.querySelectorAll('blockquote, p')].find(node => { const text = node.textContent.replace(/\s+/g, ' ').trim(); return text === stood || (lead !== stood && text.startsWith(lead)); }); if (dup) dup.remove(); else { const lone = this.box.querySelector('p.rv-pair > b:first-child'); if (lone && lone.textContent.trim() === stood) lone.remove(); } }   // (the words that stand in for the heading are said once)
       this.tidy(scene);
       this.titleSlide(scene, more);
@@ -58296,25 +58331,42 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui(more || !stepsOf(scene) ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) })) + '</p>');   // (on the last click the line says what a tap does)
       this.pulseNext(next >= 0 && !more && stepsOf(scene) > 0);   // (only a slide that has clicks has a last click: a simple slide keeps "Up next")
+      this.box.querySelectorAll('.rv-table tr').forEach(row => { const cells = [...row.children].slice(1); if (cells.length && cells.every(cell => /^(\u2026|\.\.\.)$/.test(cell.textContent.trim()))) row.remove(); });   // (a chart's "More on the next clicks | \u2026" row is no data: "Tap or swipe for more" says it)
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
         this.fadeEdges(wrap);
       });
+      this.bindNumbers();
       this.hideStageWords(scene);
-      if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
+      if (this.box.dataset.slide !== scene.dataset.name) {
+        this.box.scrollTop = 0;
+        if (this.box.dataset.slide) this.glide(state.currentIndex >= (this.shownIndex || 0) ? 1 : -1);
+      }
+      this.shownIndex = state.currentIndex;
       this.box.dataset.slide = scene.dataset.name;
     },
-    /** A screen reader on a phone hears the words panel, so the slide's own texts above it are marked aria-hidden (data-phone-aria, run-time only); a control, a quiz and a played effect stay reachable. `scene` null (or the editor open) takes the marks off. */
+    /** The numbers of the "Up next" line, the table cells and the Coming up lines keep their unit on their line (bindNumber). */
+    bindNumbers() {
+      this.box.querySelectorAll('.phone-next, .phone-upcoming li, td, th, .rv-table-caption').forEach(part => {
+        const walk = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+        for (let node = walk.nextNode(); node; node = walk.nextNode()) { const bound = bindNumber(node.data); if (bound !== node.data) node.data = bound; }
+      });
+    },
+    /** A screen reader on a phone hears the words panel, so the whole live slide is hidden from it: every part of the slide gets aria-hidden and its controls leave the Tab order (tabindex -1; a finger still plays them on the miniature), except a quiz, whose answers stay reachable (data-phone-aria and data-phone-tab, run-time only; phoneStagePlan decides). `scene` null (or the editor open) takes the marks off. */
     hideStageWords(scene) {
       stage.querySelectorAll('[data-phone-aria]').forEach(node => { node.removeAttribute('aria-hidden'); node.removeAttribute('data-phone-aria'); });
+      stage.querySelectorAll('[data-phone-tab]').forEach(node => { const was = node.getAttribute('data-phone-tab'); if (was) node.setAttribute('tabindex', was); else node.removeAttribute('tabindex'); node.removeAttribute('data-phone-tab'); });
       if (!scene || !this.on || deck.classList.contains('is-editing')) return;
-      const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex], [role="button"]';
-      scene.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, table').forEach(node => {
-        if (node.closest('[aria-hidden="true"]') || node.closest(PHONE_PLAY + ', .fx-quiz') || node.matches(FOCUSABLE) || node.querySelector(FOCUSABLE) || node.closest(FOCUSABLE)) return;
-        node.setAttribute('aria-hidden', 'true');
-        node.setAttribute('data-phone-aria', '');
-      });
+      const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]';   // (STOPS: what Tab stops on)
+      const plan = phoneStagePlan(scene, {
+        skip: node => node.matches('script, style, template, noscript, [aria-hidden="true"], [inert]') || !!node.closest('[aria-hidden="true"], [inert]'),
+        quiz: node => node.matches('.fx-quiz'),
+        holdsQuiz: node => !!node.querySelector('.fx-quiz'),
+        focusable: node => node.matches(FOCUSABLE),
+        focusables: node => [...(node.matches(FOCUSABLE) ? [node] : []), ...node.querySelectorAll(FOCUSABLE)] });
+      plan.hide.forEach(node => { node.setAttribute('aria-hidden', 'true'); node.setAttribute('data-phone-aria', ''); });
+      plan.tab.filter(node => node.matches(STOPS)).forEach(node => { node.setAttribute('data-phone-tab', node.getAttribute('tabindex') || ''); node.setAttribute('tabindex', '-1'); });
     },
     /** On the last click of a slide the Next button breathes twice (once per slide and click; never with reduced motion). */
     pulseNext(due) {
@@ -58330,18 +58382,25 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const words = node ? readingText.text(node) : '';
       return words.length > 90 ? words.slice(0, 87).trimEnd() + '\u2026' : words;
     },
+    /** The words of a part as this screen says them (spaced like a heading, the line for the other device left out: "Press E" is for keys, "Tap ⋯ and choose Edit" for a finger). */
+    said(node) { const copy = node.cloneNode(true); copy.querySelectorAll(isTouchScreen() ? '.on-keys' : '.on-touch').forEach(other => other.remove()); return readingText.text(copy, true); },   // (a copy: a step the cue holds back is aria-hidden, which the reading itself would skip)
+    /** The name of a step with a heading: the heading; but a bare label over a list (a compare column's "Before", "Now") says nothing alone, so the list's first line stands in. */
+    itemName(item, heading) {
+      const first = item.querySelector('li');
+      return first && heading.split(/\s+/).length <= 2 && !item.matches('li') ? this.said(first) : heading;
+    },
     /** The name of a step item without a heading (a pin, a cycle step, a branch, a layer): its own short words, or its first part's. */
     leafName(item) {
       if (item.matches('.node') && item.closest(LEAF_NAMED)) { const own = [...item.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join(' ').replace(/\s+/g, ' ').trim(); return item.matches('.fx-quiz *, .fx-poll *') ? '' : own; }   // (a tree node: its own words, not the small line under it)
       if (!item.matches('li, .venn-circle') || !item.closest(LEAF_NAMED) || item.matches('.fx-quiz *, .fx-poll *') || item.querySelector('[data-cue-hidden]')) return '';   // (only the nodes of a diagram have names: a plain list's lines, an equation's result and the answers of a myth are the content itself)
       const kid = [...item.children].find(child => !child.matches('.sr-only'));
       const first = kid && kid.tagName !== 'IMG' && readingText.text(kid) ? kid : item;
-      return readingText.text(first, true);
+      return this.said(first);
     },
     /** The steps still to come, greyed, as their headings only (never a quiz's answers or a poll): a list under "Tap or swipe for more". */
     upcomingHtml(scene) {
       const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.fx-quiz, .fx-poll'));
-      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6, .layer'), name = head ? readingText.text(head, true) : this.leafName(item); return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
+      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6, .layer'), name = head ? this.itemName(item, this.said(head)) : this.leafName(item); return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
     },
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
@@ -58382,18 +58441,32 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       });
       list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
     },
-    /** A tap on an answer button: this device's one vote goes to that answer (a vote given before is taken back from the slide's row of the old answer). */
+    /** A tap on an answer button: this device's one vote goes to that answer. */
     vote(button) {
-      const scene = currentScene(), label = button.dataset.label, name = scene && scene.dataset.name;
-      const rowOf = text => scene && [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === text);
+      const scene = currentScene(), label = button.dataset.label;
+      if (!scene || (this.votes && this.votes.get(scene.dataset.name) === label) || !this.castVote(scene, label)) return;
+      this.paintVotes(button.closest('.phone-polls'), scene);
+      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
+    },
+    /** This device's one vote of a poll slide goes to the answer `label` (a vote given before is taken back from the slide's row of the old answer: the + and − of those rows); false when that answer has no + to press. */
+    castVote(scene, label) {
+      this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
+      const name = scene.dataset.name, rowOf = text => [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === text);
       const plus = rowOf(label) && rowOf(label).querySelector('.fx-adjust button[data-fx-change="1"]');
-      if (!plus || this.votes.get(name) === label) return;
+      if (!plus) return false;
+      if (this.votes.get(name) === label) return true;
       const before = this.votes.get(name), less = before && rowOf(before) && rowOf(before).querySelector('.fx-adjust button[data-fx-change="-1"]');
       if (less) less.click();
       plus.click();
       this.votes.set(name, label);
-      this.paintVotes(button.closest('.phone-polls'), scene);
-      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
+      return true;
+    },
+    /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse, and the first time a line says the vote is counted. */
+    tapFeedback(row) {
+      const scene = row.closest('section.scene');
+      scene.querySelectorAll('.fx-poll').forEach(poll => poll.classList.toggle('is-mine', poll === row));
+      if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
+      if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteChange'), 'phone'); }
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
     markPairs(fresh) {
@@ -74667,6 +74740,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const handle = CONFIG.editor.handlePx / this.scale;   // a handle's size in slide pixels (the same size on screen at any zoom)
       outline.classList.toggle('is-near-top', box.top < handle * 3.2);
       outline.classList.toggle('is-near-left', box.left < handle / 2);
+      outline.classList.toggle('is-tight-left', editorTouch.on && outline.classList.contains('can-reorder') && this.gripBlocked(box, handle));   // (a finger: another element stands where the grip would be, so it goes above the corner)
       outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle * 1.5);
       outline.classList.toggle('is-near-bottom', CONFIG.stage.height - (box.top + box.height) < handle * 2.2);
       outline.style.setProperty('--off-left', Math.max(0, -box.left) + 'px');   // how far the outline sticks out of the slide (e.g. turned)
@@ -74675,6 +74749,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       outline.style.setProperty('--off-bottom', Math.max(0, box.top + box.height - CONFIG.stage.height) + 'px');
       editorMotion.drawPath();   // its way over the slide (section 20b)
       editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c)
+    },
+    /** True when another element of the slide lies under the move grip that a finger gets outside the left edge of `box` (a card beside it: the grip would cover that card's words). */
+    gripBlocked(box, handle) {
+      const rect = this.stageElement.getBoundingClientRect(), x = rect.left + (box.left - 8 - handle * .8) * this.scale;
+      return [-1, 0, 1].some(step => document.elementsFromPoint(x, rect.top + (box.top + box.height / 2 + step * handle) * this.scale).some(found => this.scene.contains(found) && found !== this.scene && !found.contains(this.selected) && !this.selected.contains(found)));
     },
     /** Effects never run on the editable canvas, so it shows only their texts as written (a gauge: "72%"). Each effect
         that plays gets a faint outline and a small label ("Gauge · plays when presenting", or for one that waits for a

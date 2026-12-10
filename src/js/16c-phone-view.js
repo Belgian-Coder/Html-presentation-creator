@@ -12,12 +12,31 @@
     return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
   }
 
+  /** A number and the word after it (its unit) stay on one line: a no-break space replaces the space ("26 slides", "35 s", "5 min"). */
+  function bindNumber(text) { return String(text).replace(/(\d)[ \t]+(?=[\p{L}%\u00b0\u20ac$\u00a3])/gu, '$1\u00a0'); }
+
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
   const PHONE_PLAY_BESIDES_POLL = '.fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (those the words cannot play: a poll's answers are buttons there)
   const LEAF_NAMED = '.fx-map-pins, .fx-cycle, .fx-mind-map, .fx-venn, .fx-org-tree, .fx-constellation, .fx-decision-tree';   // (diagrams whose steps are named nodes: the phone's Coming up lists those names)
   /** The steps still to come, as [{ step, name }] in click order: `items` are { step (a number or 0), revealed, name }; an item already shown (even one that has since left) is no step to come. */
   function upcomingSteps(items) {
     return items.filter(item => !item.revealed && item.name).map((item, index) => ({ item, index })).sort((a, b) => ((a.item.step || 1e9) - (b.item.step || 1e9)) || (a.index - b.index)).map(({ item }) => ({ step: item.step, name: item.name }));
+  }
+  /** What a screen reader must not meet on the live slide of a phone: { hide: the parts to mark aria-hidden, tab: the controls to take out of the Tab order }. The words panel says everything the slide shows, so every part of the slide is hidden (the controls stay under a finger, only their keyboard stop goes), except a quiz: there the answers stay reachable and only the texts without a control in them are hidden. `ask` has the questions about a node (skip, quiz, holdsQuiz, focusable, focusables); a node is an element (nodeType 1) with `children`. */
+  function phoneStagePlan(scene, ask) {
+    const hide = [], tab = [], parts = node => [...node.children].filter(child => child.nodeType === 1);
+    const inQuiz = node => {   // (a quiz: its texts go, its answers stay)
+      if (ask.skip(node) || ask.focusable(node)) return;
+      if (!ask.focusables(node).length) hide.push(node); else parts(node).forEach(inQuiz);
+    };
+    const walk = node => {
+      if (ask.skip(node)) return;
+      if (ask.quiz(node)) inQuiz(node);
+      else if (ask.holdsQuiz(node)) parts(node).forEach(walk);
+      else { hide.push(node); tab.push(...ask.focusables(node)); }
+    };
+    parts(scene).forEach(walk);
+    return { hide, tab };
   }
   const phoneView = {
     box: null,        // the words under the slide (div.phone-text), made the first time
@@ -106,7 +125,7 @@
     },
     /** Words made for a phone: the slide's "Swipe left" line stays on the slide, and a QR code's address is one link instead of the address twice. */
     tidy(scene) {
-      const own = new Set([...scene.querySelectorAll('.on-touch, .on-keys, p[data-needs="editor"]')].map(line => readingText.text(line)).filter(Boolean));   // (a line for keys, "Press E…", is no use on a phone: the ⋯ menu has Edit)
+      const own = new Set([...scene.querySelectorAll('.hero .on-touch, .on-keys, p[data-needs="editor"]')].map(line => readingText.text(line)).filter(Boolean));   // (a line for keys, "Press E…", is no use on a phone: the ⋯ menu has Edit)
       const qr = ui('reading.qr');
       for (const p of this.box.querySelectorAll('p')) {
         const link = p.querySelector('a[href]');
@@ -130,6 +149,11 @@
       this.box.querySelectorAll('p:not(.phone-next):not(.phone-more)').forEach(p => { if (seen.has(p.textContent.replace(/\s+/g, ' ').trim())) p.remove(); });
       if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', '<p class="phone-start">' + escapeHtml(ui('phone.tapStart')) + '</p>');
     },
+    /** The words glide in from the side the slide came from (a swipe left brings the next slide's words in from the right): 120 ms, a short slide and fade; none under reduced motion. */
+    glide(way) {
+      if (motion.reduced || !this.box.animate) return;
+      this.box.animate([{ opacity: 0, transform: 'translateX(' + 28 * way + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 120, easing: 'ease-out' });
+    },
     /** The words of the live slide: its title, then its text (charts and polls as tables); a note when a click brings more. */
     draw() {
       const scene = currentScene();
@@ -144,7 +168,8 @@
         this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else this.tap(event); });
         this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
         this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
-        deck.appendChild(this.box);
+        const bar = byId('btnPrevious').parentElement;
+        deck.insertBefore(this.box, bar.parentElement === deck ? bar : null);   // (before the bar: Tab goes from the slide to its words, then the bar, as the eye does)
       }
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
@@ -157,7 +182,7 @@
         (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
-      if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
+      if (eyebrow && line && line.textContent.replace(/\s+/g, ' ').trim() === this.said(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
       if (stood) { const lead = stood.replace(/\u2026$/, ''); const dup = [...this.box.querySelectorAll('blockquote, p')].find(node => { const text = node.textContent.replace(/\s+/g, ' ').trim(); return text === stood || (lead !== stood && text.startsWith(lead)); }); if (dup) dup.remove(); else { const lone = this.box.querySelector('p.rv-pair > b:first-child'); if (lone && lone.textContent.trim() === stood) lone.remove(); } }   // (the words that stand in for the heading are said once)
       this.tidy(scene);
       this.titleSlide(scene, more);
@@ -170,25 +195,42 @@
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui(more || !stepsOf(scene) ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) })) + '</p>');   // (on the last click the line says what a tap does)
       this.pulseNext(next >= 0 && !more && stepsOf(scene) > 0);   // (only a slide that has clicks has a last click: a simple slide keeps "Up next")
+      this.box.querySelectorAll('.rv-table tr').forEach(row => { const cells = [...row.children].slice(1); if (cells.length && cells.every(cell => /^(\u2026|\.\.\.)$/.test(cell.textContent.trim()))) row.remove(); });   // (a chart's "More on the next clicks | \u2026" row is no data: "Tap or swipe for more" says it)
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
         this.fadeEdges(wrap);
       });
+      this.bindNumbers();
       this.hideStageWords(scene);
-      if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
+      if (this.box.dataset.slide !== scene.dataset.name) {
+        this.box.scrollTop = 0;
+        if (this.box.dataset.slide) this.glide(state.currentIndex >= (this.shownIndex || 0) ? 1 : -1);
+      }
+      this.shownIndex = state.currentIndex;
       this.box.dataset.slide = scene.dataset.name;
     },
-    /** A screen reader on a phone hears the words panel, so the slide's own texts above it are marked aria-hidden (data-phone-aria, run-time only); a control, a quiz and a played effect stay reachable. `scene` null (or the editor open) takes the marks off. */
+    /** The numbers of the "Up next" line, the table cells and the Coming up lines keep their unit on their line (bindNumber). */
+    bindNumbers() {
+      this.box.querySelectorAll('.phone-next, .phone-upcoming li, td, th, .rv-table-caption').forEach(part => {
+        const walk = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+        for (let node = walk.nextNode(); node; node = walk.nextNode()) { const bound = bindNumber(node.data); if (bound !== node.data) node.data = bound; }
+      });
+    },
+    /** A screen reader on a phone hears the words panel, so the whole live slide is hidden from it: every part of the slide gets aria-hidden and its controls leave the Tab order (tabindex -1; a finger still plays them on the miniature), except a quiz, whose answers stay reachable (data-phone-aria and data-phone-tab, run-time only; phoneStagePlan decides). `scene` null (or the editor open) takes the marks off. */
     hideStageWords(scene) {
       stage.querySelectorAll('[data-phone-aria]').forEach(node => { node.removeAttribute('aria-hidden'); node.removeAttribute('data-phone-aria'); });
+      stage.querySelectorAll('[data-phone-tab]').forEach(node => { const was = node.getAttribute('data-phone-tab'); if (was) node.setAttribute('tabindex', was); else node.removeAttribute('tabindex'); node.removeAttribute('data-phone-tab'); });
       if (!scene || !this.on || deck.classList.contains('is-editing')) return;
-      const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex], [role="button"]';
-      scene.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, table').forEach(node => {
-        if (node.closest('[aria-hidden="true"]') || node.closest(PHONE_PLAY + ', .fx-quiz') || node.matches(FOCUSABLE) || node.querySelector(FOCUSABLE) || node.closest(FOCUSABLE)) return;
-        node.setAttribute('aria-hidden', 'true');
-        node.setAttribute('data-phone-aria', '');
-      });
+      const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]';   // (STOPS: what Tab stops on)
+      const plan = phoneStagePlan(scene, {
+        skip: node => node.matches('script, style, template, noscript, [aria-hidden="true"], [inert]') || !!node.closest('[aria-hidden="true"], [inert]'),
+        quiz: node => node.matches('.fx-quiz'),
+        holdsQuiz: node => !!node.querySelector('.fx-quiz'),
+        focusable: node => node.matches(FOCUSABLE),
+        focusables: node => [...(node.matches(FOCUSABLE) ? [node] : []), ...node.querySelectorAll(FOCUSABLE)] });
+      plan.hide.forEach(node => { node.setAttribute('aria-hidden', 'true'); node.setAttribute('data-phone-aria', ''); });
+      plan.tab.filter(node => node.matches(STOPS)).forEach(node => { node.setAttribute('data-phone-tab', node.getAttribute('tabindex') || ''); node.setAttribute('tabindex', '-1'); });
     },
     /** On the last click of a slide the Next button breathes twice (once per slide and click; never with reduced motion). */
     pulseNext(due) {
@@ -204,18 +246,25 @@
       const words = node ? readingText.text(node) : '';
       return words.length > 90 ? words.slice(0, 87).trimEnd() + '\u2026' : words;
     },
+    /** The words of a part as this screen says them (spaced like a heading, the line for the other device left out: "Press E" is for keys, "Tap ⋯ and choose Edit" for a finger). */
+    said(node) { const copy = node.cloneNode(true); copy.querySelectorAll(isTouchScreen() ? '.on-keys' : '.on-touch').forEach(other => other.remove()); return readingText.text(copy, true); },   // (a copy: a step the cue holds back is aria-hidden, which the reading itself would skip)
+    /** The name of a step with a heading: the heading; but a bare label over a list (a compare column's "Before", "Now") says nothing alone, so the list's first line stands in. */
+    itemName(item, heading) {
+      const first = item.querySelector('li');
+      return first && heading.split(/\s+/).length <= 2 && !item.matches('li') ? this.said(first) : heading;
+    },
     /** The name of a step item without a heading (a pin, a cycle step, a branch, a layer): its own short words, or its first part's. */
     leafName(item) {
       if (item.matches('.node') && item.closest(LEAF_NAMED)) { const own = [...item.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join(' ').replace(/\s+/g, ' ').trim(); return item.matches('.fx-quiz *, .fx-poll *') ? '' : own; }   // (a tree node: its own words, not the small line under it)
       if (!item.matches('li, .venn-circle') || !item.closest(LEAF_NAMED) || item.matches('.fx-quiz *, .fx-poll *') || item.querySelector('[data-cue-hidden]')) return '';   // (only the nodes of a diagram have names: a plain list's lines, an equation's result and the answers of a myth are the content itself)
       const kid = [...item.children].find(child => !child.matches('.sr-only'));
       const first = kid && kid.tagName !== 'IMG' && readingText.text(kid) ? kid : item;
-      return readingText.text(first, true);
+      return this.said(first);
     },
     /** The steps still to come, greyed, as their headings only (never a quiz's answers or a poll): a list under "Tap or swipe for more". */
     upcomingHtml(scene) {
       const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.fx-quiz, .fx-poll'));
-      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6, .layer'), name = head ? readingText.text(head, true) : this.leafName(item); return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
+      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6, .layer'), name = head ? this.itemName(item, this.said(head)) : this.leafName(item); return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
     },
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
@@ -256,18 +305,32 @@
       });
       list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
     },
-    /** A tap on an answer button: this device's one vote goes to that answer (a vote given before is taken back from the slide's row of the old answer). */
+    /** A tap on an answer button: this device's one vote goes to that answer. */
     vote(button) {
-      const scene = currentScene(), label = button.dataset.label, name = scene && scene.dataset.name;
-      const rowOf = text => scene && [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === text);
+      const scene = currentScene(), label = button.dataset.label;
+      if (!scene || (this.votes && this.votes.get(scene.dataset.name) === label) || !this.castVote(scene, label)) return;
+      this.paintVotes(button.closest('.phone-polls'), scene);
+      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
+    },
+    /** This device's one vote of a poll slide goes to the answer `label` (a vote given before is taken back from the slide's row of the old answer: the + and − of those rows); false when that answer has no + to press. */
+    castVote(scene, label) {
+      this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
+      const name = scene.dataset.name, rowOf = text => [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === text);
       const plus = rowOf(label) && rowOf(label).querySelector('.fx-adjust button[data-fx-change="1"]');
-      if (!plus || this.votes.get(name) === label) return;
+      if (!plus) return false;
+      if (this.votes.get(name) === label) return true;
       const before = this.votes.get(name), less = before && rowOf(before) && rowOf(before).querySelector('.fx-adjust button[data-fx-change="-1"]');
       if (less) less.click();
       plus.click();
       this.votes.set(name, label);
-      this.paintVotes(button.closest('.phone-polls'), scene);
-      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
+      return true;
+    },
+    /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse, and the first time a line says the vote is counted. */
+    tapFeedback(row) {
+      const scene = row.closest('section.scene');
+      scene.querySelectorAll('.fx-poll').forEach(poll => poll.classList.toggle('is-mine', poll === row));
+      if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
+      if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteChange'), 'phone'); }
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
     markPairs(fresh) {

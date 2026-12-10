@@ -44,9 +44,10 @@
   .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 0; list-style: none; color: var(--color-text-muted); }   /* (the steps to come: greyed by the muted colour, their headings only) */
   .phone-text .phone-upcoming > li[data-step] { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); }
   .phone-text .phone-upcoming > li[data-step]::before { content: attr(data-step); font-family: var(--font-mono); font-size: .85em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }   /* (the number the slide itself shows for that click, muted) */
-  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it; "Up next" keeps its own row below the pill, so it never moves when the pill goes) */
-  @media (max-width: 699px) { .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { margin-bottom: -88px; } }   /* (a phone only: on an upright tablet the larger words would slide under the pill) */
+  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { padding-top: 58px; }   /* (the first-visit swipe pill floats above the bar: "Up next" keeps its own row below it, and the room for the pill is the line's own top padding, so the words stay clear of it and the box never scrolls for it; the row stays where it is when the pill goes) */
+  @media (min-width: 601px) { .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { padding-top: 72px; padding-bottom: 18px; } }   /* (a tablet: the box ends under the pill's top, so "Up next" stands above the pill with a gap) */
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; }   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
+  .phone-text .phone-start { margin: auto 0; text-align: center; font-size: 1.3em; color: var(--color-text-muted); }   /* (a title slide whose words hold only the start line: it stands in the middle of the free room above "Up next", the slide above stays where it is on every slide) */
   .phone-text .phone-rotate-row { margin: 1em 0 .6em; }
   .phone-text .phone-rotate-row + .phone-next { padding-top: calc(1.2em + 12px); }
   .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: max(14px, var(--fs-sm)); font-weight: 600; }
@@ -78,7 +79,7 @@
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
   .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
-  .deck.is-phone-view:not(.is-editing) #stage .on-touch { display: none; }   /* (8 px on the miniature, and the bar's own tip says the same) */
+  .deck.is-phone-view:not(.is-editing) #stage .hero .on-touch { display: none; }   /* (the title's "Swipe left" is 8 px on the miniature, and the bar's own tip says the same; a touch twin of a keys line, such as "Tap ⋯ and choose Edit", stays) */
   .deck.is-phone-view:not(.is-editing) > .toast { background: var(--color-surface); backdrop-filter: none; top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* controls on the slide shrink with it (a quarter of their size): a finger-sized hit area around them, about 26-44 px on the phone */
   .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls input[type="range"] { height: 180px; margin-block: -68px; }
@@ -156,7 +157,11 @@
     .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage > .scene.hero-art { -webkit-mask-image: linear-gradient(to right, #000 76%, transparent); mask-image: linear-gradient(to right, #000 76%, transparent); }   /* (round 215: the orb of a title slide is cut by the slide's own edge: it fades out well before it, so no vertical edge shows; the words end 360 px from that edge) */
   }
 }
-@media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } }   /* (the pill's border keeps air around the counter) */
+@media screen {
+  .fx-poll.is-mine .poll-label::before { content: "\2713\00a0"; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the answer this device voted for) */
+  .fx-poll.is-mine .poll-track { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+}
+@media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
 @media (prefers-reduced-motion: no-preference) {
   .deck.is-phone-view:not(.is-editing) .controls #btnNext.is-next-due { animation: phone-next-due 1.6s var(--ease-out) 2; }   /* (the last click of a slide: Next breathes twice; the words say what a tap does) */
   @keyframes phone-next-due { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-accent) 35%, transparent); } }

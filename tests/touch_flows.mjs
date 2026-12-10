@@ -855,6 +855,34 @@ try {
   }
   });
 
+  // round 222: in the phone view the words panel is the one reading: no text of the stage is left for a screen reader, no control of it is a Tab stop; nothing scrolls for the swipe pill; numbers keep their unit; a tap on the slide goes on
+  await part('phone-aria', 1, async () => {
+    if (!await device(390, 844)) { problems.push('phone-aria: the page did not open'); return; }
+    const names = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].filter(s => !/template/i.test(s.className) && !s.closest('[hidden]')).map(s => s.dataset.name)`);
+    const WALK = `(() => { const scene = document.querySelector('#stage > .scene.is-active'); if (!scene) return { text: ['no active slide'], stops: [] };
+      const hidden = e => { for (let n = e; n && n !== document; n = n.parentElement) { if (n.getAttribute && (n.getAttribute('aria-hidden') === 'true' || n.hasAttribute('inert') || n.hidden)) return true; const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return true; } return false; };
+      const text = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) { const words = node.textContent.replace(/\\s+/g, ' ').trim(); if (words && !node.parentElement.closest('.speaker-notes, .sr-only, script, style') && !hidden(node.parentElement)) text.push(words.slice(0, 30)); }
+      const stops = [...scene.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')].filter(e => e.tabIndex >= 0 && !e.closest('[inert]') && e.getClientRects().length).map(e => (e.className || e.tagName).toString().slice(0, 24));
+      return { text, stops }; })()`;
+    for (const name of names) {
+      await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(950);
+      const seen = await evaluate(WALK);
+      check(!seen.text.length, 'phone ' + name + ': the stage text is still read twice by a screen reader: ' + seen.text.slice(0, 3).join(' | '));
+      check(!seen.stops.length, 'phone ' + name + ': a control of the stage is a Tab stop: ' + seen.stops.slice(0, 3).join(', '));
+      const next = await evaluate(`(n => n ? n.textContent : '')(document.querySelector('.phone-text .phone-next'))`);
+      check(!/\d[ \t]+[\p{L}%]/u.test(next), 'phone ' + name + ': a number is parted from its unit in the Up next line: ' + next);
+    }
+    await evaluate(`location.hash = 'title'; 1`); await sleep(1200);
+    const scroll = await evaluate(`(t => ({ sh: t.scrollHeight, ch: t.clientHeight }))(document.querySelector('.phone-text'))`);
+    check(scroll.sh <= scroll.ch + 1, 'phone title slide: the words box scrolls (' + scroll.sh + ' over ' + scroll.ch + ')');
+    check(await evaluate(`document.querySelector('.phone-text').nextElementSibling === document.querySelector('.controls') || [...document.getElementById('deck').children].indexOf(document.querySelector('.phone-text')) < [...document.getElementById('deck').children].indexOf(document.querySelector('.controls'))`), 'phone: the words come after the bar in Tab order');
+    await evaluate(`location.hash = 'numbers'; 1`); await sleep(1100);
+    const before = await evaluate(`location.hash`);
+    await tap(195, 120); await sleep(500);
+    check(await evaluate(`location.hash`) !== before, 'phone: a tap on the slide in the middle did not go on');
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
