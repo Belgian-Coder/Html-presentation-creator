@@ -4501,6 +4501,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-next-row { position: relative; }
 .presenter-next-row > .presenter-states { grid-area: 1 / 1; position: relative; contain: size; align-self: stretch; z-index: 3; margin: 0; align-items: center; flex-wrap: nowrap; overflow: hidden; background: var(--color-presenter-background); pointer-events: none; }   /* (round 214: the states cover the "Next slide" line, not the picture of the next slide: the row keeps its height, nothing moves, what comes next stays in view) */
 .presenter-next-row > .presenter-states > * { pointer-events: auto; }
+@media (pointer: fine) and (min-width: 700px) and (min-height: 521px) { .presenter-next-row > .presenter-states { background: transparent; justify-content: flex-end; } .presenter-next-row.has-states .presenter-next-head { padding-right: min(var(--states-w, 0px), 60%); } }   /* (a desktop window: the state chip (Rehearsing, Hold) sits at the right of the cue line, the click chip and the cue keep the rest; the phone's chip still covers the line) */
 .presenter-next-row > .presenter-states .presenter-state { max-height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
 .presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
@@ -43327,6 +43328,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.lastKey = key;
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
+      const row = strip.parentElement;
+      if (row) row.classList.toggle('has-states', !!key);   // (css: the cue line leaves room for the chips)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
@@ -43336,6 +43339,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
         }
         if (on[name] && !first && !was.includes(name)) announce(ui('states.' + name), true);
+      });
+      if (row && key) requestAnimationFrame(() => {   // (the room the chips take at the right of the cue line)
+        const chips = [...strip.querySelectorAll('.presenter-state')].filter(item => !item.hidden);
+        row.style.setProperty('--states-w', chips.reduce((sum, item) => sum + item.offsetWidth, 0) + 6 * chips.length + 'px');
       });
     },
   };
