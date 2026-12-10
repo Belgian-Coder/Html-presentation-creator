@@ -159,6 +159,7 @@
       if (done) { button.setAttribute('data-ui', key); button.textContent = ui(key); }   // (Done is the window's one text button: the main action)
       else { button.setAttribute('data-ui-aria-label', key); button.setAttribute('data-ui-title', key); button.setAttribute('aria-label', ui(key)); button.title = ui(key); button.innerHTML = uiIcon('close'); }   // (every other window closes with the same × in the same corner)
       button.classList.toggle('is-close', !done);
+      dialog.querySelector('.editor-dialog-x').hidden = !done;   // (one pattern: × in every window; a window that edits also has Done, the main action)
       button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)

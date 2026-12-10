@@ -138,7 +138,9 @@
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
           '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
-          '<button type="button" class="trans-tool" data-trans="machine"></button><button type="button" class="trans-tool" data-trans="glossary"></button></div>' +
+          '<span class="trans-machine"><button type="button" class="trans-tool" data-trans="machine"></button></span><button type="button" class="trans-tool" data-trans="glossary"></button>' +
+          '<span class="trans-io trans-buttons"><button type="button" data-trans="io-menu" aria-expanded="false" aria-haspopup="true"></button><span class="trans-io-menu" hidden><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
+          '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></span></span></div>' +
         '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress><button type="button" class="trans-retry" data-trans="retry-download" hidden></button>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
           '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
@@ -147,8 +149,6 @@
           '<datalist id="transLanguageCodes"></datalist></div>' +
         '<div class="trans-head" aria-hidden="true"><span></span><b data-t="original"></b><b data-t="translation"></b><span></span></div>' +
         '<div class="trans-table"></div>' +
-        '<div class="editor-buttons trans-buttons"><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
-          '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></div>' +
         '<p class="editor-note trans-status" role="status" aria-live="polite"></p></div>';
       const box = this.box = grid.querySelector('.trans');
       const say = (name, key) => box.querySelectorAll('[data-t="' + name + '"]').forEach(element => { element.textContent = ui(key); });
@@ -157,7 +157,7 @@
       say('only', 'editor.transShow'); say('code', 'editor.transAddCode'); say('pick', 'editor.transAddPick'); say('name', 'editor.transAddName');
       say('original', 'editor.transOriginal'); say('translation', 'editor.transTranslation');
       [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
-        ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
+        ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport'], ['io-menu', 'editor.transIoMenu']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
       const codes = box.querySelector('#transLanguageCodes');
       Object.keys(LANGUAGE_NAMES).forEach(code => codes.appendChild(new Option(LANGUAGE_NAMES[code], code)));
       box.querySelector('.trans-code').addEventListener('input', event => {   // (a known code fills in its name)
@@ -167,6 +167,7 @@
       box.querySelector('.trans-name').addEventListener('input', event => { event.target.dataset.auto = '0'; });
       box.querySelector('.trans-choice').addEventListener('change', () => this.pickLanguage());
       box.addEventListener('click', event => this.onClick(event));
+      box.addEventListener('focusout', event => { const menu = box.querySelector('.trans-io-menu'); if (menu && !menu.hidden && !box.querySelector('.trans-io').contains(event.relatedTarget)) this.closeIoMenu(); });   // (the Export / Import list closes when the focus leaves it)
       box.addEventListener('change', event => this.onChange(event));
       box.addEventListener('keydown', event => {
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }

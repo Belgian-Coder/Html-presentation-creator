@@ -807,7 +807,7 @@ Tips for single layouts:
 
 **Fit to a time slot.** In the Talk versions window, *Fit to a time slot* proposes which of those chapters to leave out so the talk fits your minutes. The window shows the cuts, old total → new total and time to spare, using your rehearsal averages where you have them. Nothing changes until you press **Make this version** or **Update this version** (one undo step).
 
-**Talk time in the status bar.** Once the talk length is set (Check my slides), the editor's status bar shows a chip such as "≈ 14:20 of 15:00", amber when the planned time is over. Press it to open Talk versions with *Fit to a time slot* ready.
+**Talk time in the status bar.** Once the talk length is set (Check my slides), the editor's status bar shows a chip such as "≈ 14:20 of 15:00", amber when the planned time is over. Press it to open Talk versions with *Fit to a time slot* ready. In Translations, Export and Import share one menu; every window closes with ×, and windows that edit also have Done. Ctrl+K with nothing typed lists your recent actions and a few settings for the selected element.
 
 **Compare versions.** In the Talk versions window press **Compare…** and pick two versions (the *Full talk* too). You see each version's slides and time, and how much longer or shorter B is than A. The groups are: in both with the same order, in both with a different order, only in A, only in B. Comparing changes nothing.
 

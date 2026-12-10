@@ -42,11 +42,19 @@
     },
     /** The status line of the Translations window. */
     say(words) { const line = this.box && this.box.querySelector('.trans-status'); if (line) line.textContent = words; },
+    /** Closes the Export / Import list. */
+    closeIoMenu() {
+      const menu = this.box && this.box.querySelector('.trans-io-menu'), button = this.box && this.box.querySelector('[data-trans="io-menu"]');
+      if (menu) menu.hidden = true;
+      if (button) button.setAttribute('aria-expanded', 'false');
+    },
     /** A button in the Translations window. */
     onClick(event) {
       const button = event.target.closest && event.target.closest('[data-trans]');
       if (!button || button.type === 'checkbox') return;
       const box = this.box, name = button.dataset.trans;
+      if (name === 'io-menu') { const menu = box.querySelector('.trans-io-menu'); menu.hidden = !menu.hidden; button.setAttribute('aria-expanded', String(!menu.hidden)); return; }
+      if (['copy-empty', 'csv', 'xliff', 'import'].includes(name)) this.closeIoMenu();
       if (name === 'add') this.showAdd();
       else if (name === 'add-cancel') box.querySelector('.trans-add').hidden = true;
       else if (name === 'add-ok') {

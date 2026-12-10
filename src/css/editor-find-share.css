@@ -217,3 +217,5 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor-dialog-back:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-dialog-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .editor-dialog.is-from-share :is(label, .editor-field) { font-size: var(--fs-md); }   /* (the choices of a window opened from Share and export: 14 px like the cards) */
+.editor .editor-dialog-head button.editor-dialog-x[hidden] { display: none; }
+.editor .editor-dialog-head button.editor-dialog-x { margin-left: 6px; }
