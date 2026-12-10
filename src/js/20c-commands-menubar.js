@@ -393,6 +393,8 @@
       dock.classList.remove('is-open');
       editorTouch.docksChanged();
     },
+    /** True when `target` is an element of the slide that a press would select (not the empty slide, and not the room beside it). */
+    onSlideElement(target) { const scene = editorCanvas.scene; return !!(scene && target && scene.contains(target) && !editorCanvas.isEmptySpot(target)); },
     /** Closes the folded dock of `side` after a short pause, unless the pointer or an open menu is still on it. */
     closeDockSoon(side) {
       this.dockClose = this.dockClose || {};
@@ -400,7 +402,7 @@
       this.dockClose[side] = setTimeout(() => {
         const dock = this.dockOf(side);
         if (dock && (dock.matches(':hover') || editor.element.querySelector('.editor-edge-tab[data-dock="' + side + '"]:hover') || document.querySelector('.editor-menu:not([hidden]):not(.editor-menubar-menu:not(.is-context))'))) return;   // back over it, or a menu of it is open
-        if (side === 'right' && editorTouch.overlayOn && this.pointerAt && editorCanvas.selected) { const box = editorCanvas.selected.getBoundingClientRect(); if (this.pointerAt.x >= box.left && this.pointerAt.x <= box.right && this.pointerAt.y >= box.top && this.pointerAt.y <= box.bottom) return; }   // (the pointer went from the drawer onto the selected element: the drawer stays, the slide does not jump)
+        if (side === 'right' && editorTouch.overlayOn && this.pointerAt && this.onSlideElement(document.elementFromPoint(this.pointerAt.x, this.pointerAt.y))) return;   // (the pointer went from the drawer onto an element of the slide: the drawer stays, to select it or to go on with the selected one; Esc, the edge tab or the empty slide close it)
         this.closeDock(side);
       }, CONFIG.editor.dockCloseMs);
     },

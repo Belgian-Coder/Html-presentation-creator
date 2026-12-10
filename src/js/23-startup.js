@@ -124,7 +124,7 @@
       stage.appendChild(note);
     },
     /** The line as a toast (a key that has nothing to do). */
-    say() { showToast(this.text()); },
+    say() { if (editorIsOpen() && document.querySelector('.editor-no-slides:not([hidden])')) return; showToast(this.text()); },   // (the editor's empty canvas already says it: one message at a time)
   };
 
   /** Start-up: the keys, buttons, touch, pointer tools, settings changed in another tab and links to a slide (#name). */

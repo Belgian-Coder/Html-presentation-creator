@@ -10,7 +10,7 @@
   const paceMarker = document.createElement('span');
 
   /** The chapter bar's segments, one per slide of the talk. */
-  function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll('button')); }
+  function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll(':scope > li > button')); }
 
   /** Builds the chapter bar: a segment per slide of the talk, with its tip, that goes there. */
   function buildChapterBar() {
@@ -33,7 +33,10 @@
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
-    chapterBar.addEventListener('pointerdown', event => { if (event.pointerType === 'touch' && deck.classList.contains('is-phone-view')) phoneScrub.begin(event); });
+    chapterBar.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch' && deck.classList.contains('is-phone-view')) phoneScrub.begin(event);
+      else if (event.pointerType === 'mouse' && event.button === 0 && chapterBar.classList.contains('is-dense')) { try { chapterBar.setPointerCapture(event.pointerId); } catch (problem) { /* (no capture: a click still goes to the nearest segment) */ } }   // (a long talk: the mouse drags along the bar, the card follows, the release goes there)
+    });
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
       if (phoneScrub.active) { phoneScrub.move(event); return; }
       const segment = segmentAt(event.clientX);
@@ -108,7 +111,7 @@
   }
   /** Segments closer than 24 px (WCAG 2.5.8): the whole bar is one target for the pointer (class is-dense), the segment under it shows its card. */
   function markDenseChapterBar() {
-    const shown = chapterBar.querySelectorAll('button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
+    const shown = chapterBar.querySelectorAll(':scope > li > button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
     chapterBar.classList.toggle('is-dense', shown > 0 && width > 0 && width / shown < 24);
   }
   /** On a dense bar: the segment under the pointer shows its card (is-pointed). */

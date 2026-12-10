@@ -93,12 +93,12 @@
       if (had) editor.focusRegion(0, true);
       return true;
     },
-    /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update. */
+    /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update (not over an empty deck: its card says what to do first). */
     onOpen() {
       let seen = true;
       try { seen = localStorage.getItem(WHATS_NEW_KEY) === WHATS_NEW_VERSION; } catch (e) { /* no storage: never by itself */ }
       if (editorWelcome.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }
-      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer && !editorWelcome.coach) runSafely('whats new', () => this.whatsNew()); }, 1400);
+      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer && !editorWelcome.coach && editor.modelScenes().length) runSafely('whats new', () => this.whatsNew()); }, 1400);
     },
 
     /* ======== WHAT IS THIS ======== */

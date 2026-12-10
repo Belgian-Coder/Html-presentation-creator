@@ -174,7 +174,7 @@
         if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the Export / Import list closes only the list)
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
-      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; this.building = null; grid.replaceChildren(); translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       translationReview.setUp(box);
       this.target = this.code() || this.target || '';
       this.signature = '';
@@ -219,33 +219,46 @@
         return;
       }
       const twins = this.twins = this.twinsOf(rows), shownOnce = new Set([].concat(...twins.values()));
-      let slide = null, section = null;
-      rows.forEach((row, index) => {
-        if (shownOnce.has(row)) return;   // (the same words as a row before it: translated there, once)
-        if (row.scene !== slide) {
-          slide = row.scene;
-          section = document.createElement('section');
-          section.className = 'trans-slide';
-          const heading = document.createElement('h4');
-          heading.textContent = (editor.modelScenes().indexOf(slide) + 1) + '. ' + ((slide.getAttribute('data-title') || '').trim() || slide.getAttribute('data-name'));
-          section.appendChild(heading);
-          translationReview.decorateSlide(section, slide);
-          table.appendChild(section);
+      const queue = rows.map((row, index) => index).filter(index => !shownOnce.has(rows[index])), token = this.building = {};   // (the rows are drawn in pieces: the first ones at once, the rest between frames)
+      const state = { slide: null, section: null, at: 0 };
+      const drawSome = budget => {
+        const made = new Set(), start = performance.now();
+        while (state.at < queue.length && (made.size < 2 || performance.now() - start < budget)) {
+          const index = queue[state.at++];
+          this.drawRow(table, state, rows[index], index, twins);
+          made.add(state.section);
         }
-        const line = document.createElement('div');
-        line.className = 'trans-row';
-        line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea class="trans-field" rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
-        line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
-        line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
-        line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
-        line.querySelector('textarea').setAttribute('aria-label', ui('editor.transRowLabel', { number: index + 1 }));
-        if (twins.has(row)) { const more = document.createElement('i'); more.className = 'trans-chip trans-twins'; more.textContent = ui('editor.transTwins', { count: twins.get(row).length + 1 }); more.title = ui('editor.transTwinsTip'); line.querySelector('.trans-kind').appendChild(more); }
-        section.appendChild(line);
-        this.fillRow(line, row);
-      });
+        this.filterRows(made);
+        return state.at >= queue.length;
+      };
       this.renderProgress(rows);
-      this.filterRows();
+      if (drawSome(14)) return;
+      const next = () => setTimeout(() => { if (this.building !== token || this.box !== box) return; if (!drawSome(10)) next(); }, 0);
+      next();
+    },
+    /** Draws one row of the table (and the heading of its slide before the first row of a slide). */
+    drawRow(table, state, row, index, twins) {
+      if (row.scene !== state.slide) {
+        state.slide = row.scene;
+        state.section = document.createElement('section');
+        state.section.className = 'trans-slide';
+        const heading = document.createElement('h4');
+        heading.textContent = (editor.modelScenes().indexOf(state.slide) + 1) + '. ' + ((state.slide.getAttribute('data-title') || '').trim() || state.slide.getAttribute('data-name'));
+        state.section.appendChild(heading);
+        translationReview.decorateSlide(state.section, state.slide);
+        table.appendChild(state.section);
+      }
+      const line = document.createElement('div');
+      line.className = 'trans-row';
+      line.dataset.row = String(index);
+      line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea class="trans-field" rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
+      line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
+      line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
+      line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
+      line.querySelector('textarea').setAttribute('aria-label', ui('editor.transRowLabel', { number: index + 1 }));
+      if (twins.has(row)) { const more = document.createElement('i'); more.className = 'trans-chip trans-twins'; more.textContent = ui('editor.transTwins', { count: twins.get(row).length + 1 }); more.title = ui('editor.transTwinsTip'); line.querySelector('.trans-kind').appendChild(more); }
+      state.section.appendChild(line);
+      this.fillRow(line, row);
     },
     /** Rows with the same words as an earlier row (a deck title, a slide title and a heading that say the same) and the same translation so far: Map first row -> [the later ones], translated once. */
     twinsOf(rows) {

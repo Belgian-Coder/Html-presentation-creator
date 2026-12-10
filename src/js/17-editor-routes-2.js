@@ -130,9 +130,9 @@
     tabsHtml(routes, talk) {
       const tab = (id, label, list, minutes) => {
         list = id ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
-        const time = this.timeText(this.secondsSum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);
+        const emptied = !!id && !list.length, time = emptied ? { text: ui('route.noSlides'), over: true } : this.timeText(this.secondsSum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);   // (a version whose slides are all gone says so, not "0 slides · 0:00 of 5:00 · 5:00 to spare")
         return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
-          escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
+          escapeHtml(emptied ? time.text : ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
       return '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
         tab('', editorUi('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
@@ -153,13 +153,13 @@
           (on ? '<button type="button" data-route-move="-1" title="' + escapeHtml(ui('route.earlier')) + '" aria-label="' + escapeHtml(ui('route.earlier')) + '"' + (at === 0 ? ' disabled' : '') + '>↑</button>' +
             '<button type="button" data-route-move="1" title="' + escapeHtml(ui('route.later')) + '" aria-label="' + escapeHtml(ui('route.later')) + '"' + (at === inRoute.length - 1 ? ' disabled' : '') + '>↓</button>' : '') + '</li>';
       };
-      const time = this.timeText(this.secondsSum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
+      const emptied = !inRoute.length, time = emptied ? { text: ui('route.noSlides'), over: true } : this.timeText(this.secondsSum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
       html += '<div class="editor-route-head">' +
         '<label class="editor-field"><span>' + escapeHtml(ui('route.name')) + '</span><input data-route-field="name" maxlength="60" value="' + escapeHtml(route.name) + '"></label>' +
         '<label class="editor-field has-number"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
         '<span class="editor-route-total' + (time.over ? ' is-over' : '') + '">' + escapeHtml(time.text) + '</span>' +
         '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
-        '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
+        (emptied ? '<button type="button" class="is-primary" data-route-act="pick">' + escapeHtml(ui('route.pickSlides')) + '</button>' : '') + '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
         '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
         '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
         (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
@@ -190,6 +190,7 @@
         return;
       }
       if (!route) return;
+      if (act && act.dataset.routeAct === 'pick') { const first = editor.element.querySelector('.editor-routes [data-route-tick]'); if (first) first.focus(); return; }   // (a version without slides: the keyboard goes to the first slide to tick)
       if (act && act.dataset.routeAct === 'delete') {
         if (!askToConfirm(ui('route.confirmDelete', { name: route.name }))) return;
         this.selected = '';
