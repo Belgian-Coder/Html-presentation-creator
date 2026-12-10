@@ -59,7 +59,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/presenter-cues.css [presenter], 249 lines: Section 9: presenter view, last part: speakers, time recovery, the Tech check, production cues, the operator and overlay windows, two screens. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 124 lines: Reading view and audience notebook styles
-- css/phone-view.css, 163 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
+- css/phone-view.css, 168 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
 - css/settings.css, 298 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 221 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 38 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
@@ -134,7 +134,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-media-trim.js, 50 lines: Section 7: mediaTrim, the part of a video or sound that plays (data-trim-start, data-trim-end: Start at, End at), kept in every window; trimTimeText and trimTimeParse
 - js/07-components-agenda-morph.js, 235 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
 - js/07-components-motion.js, 344 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
-- js/07-effects-registry.js, 355 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
+- js/07-effects-registry.js, 356 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 637 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
 - js/07-fx-charts-2.js, 458 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
 - js/07-fx-diagrams.js, 576 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
@@ -164,7 +164,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/09-controls-ink.js, 269 lines: Section 9: pen and highlighter while presenting (ink), setUpPointerTools and full screen (second half of the controls bar and input)
 - js/09-controls-modal.js, 266 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
 - js/09-controls-input.js, 466 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
-- js/09-controls-touch.js, 204 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
+- js/09-controls-touch.js, 206 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
 - js/09-controls-tips.js, 72 lines: Section 9: controlTips, the quick tip over a button of the controls bar: its name and its key as a keycap ("Presenter view  P")
 - js/10-timer.js, 269 lines: Section 10: presenter timer, time plan, pace tracker, addNode
 - js/10-rehearsals.js, 305 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
@@ -228,7 +228,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16c-reading-view.js, 348 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 277 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
 - js/16c-notebook.js, 229 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
-- js/16c-phone-view.js, 334 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
+- js/16c-phone-view.js, 397 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
 - js/17-editor-storage.js [editor], 189 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 177 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 413 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
@@ -285,7 +285,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-editor-canvas-2.js [editor], 228 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
 - js/18-editor-canvas-3.js [editor], 266 lines: Section 18: editorCanvas methods for writing the canvas back into the model, typing and bullet points, third part of 18-editor-canvas
 - js/18-canvas-select.js [editor], 442 lines: Section 18: editorCanvas methods for selecting, numbers typed in place, picture placeholders, double-click, marquee and body drag
-- js/18-canvas-outline.js [editor], 194 lines: Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout)
+- js/18-canvas-outline.js [editor], 200 lines: Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout)
 - js/18-canvas-select-2.js [editor], 127 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout, reordering by a drag), second half of 18-canvas-select
 - js/18-canvas-drag.js [editor], 316 lines: Section 18: editorCanvas methods for dragging a free element (move, resize, rotate) and snapping it to guides and equal gaps
 - js/18-canvas-element.js [editor], 235 lines: Section 18: editorCanvas methods for your own guides, moves by keys, and the top of the Element tab (kind, path, panel builders)

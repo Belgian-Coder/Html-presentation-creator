@@ -40,6 +40,7 @@
       const handle = CONFIG.editor.handlePx / this.scale;   // a handle's size in slide pixels (the same size on screen at any zoom)
       outline.classList.toggle('is-near-top', box.top < handle * 3.2);
       outline.classList.toggle('is-near-left', box.left < handle / 2);
+      outline.classList.toggle('is-tight-left', editorTouch.on && outline.classList.contains('can-reorder') && this.gripBlocked(box, handle));   // (a finger: another element stands where the grip would be, so it goes above the corner)
       outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle * 1.5);
       outline.classList.toggle('is-near-bottom', CONFIG.stage.height - (box.top + box.height) < handle * 2.2);
       outline.style.setProperty('--off-left', Math.max(0, -box.left) + 'px');   // how far the outline sticks out of the slide (e.g. turned)
@@ -48,6 +49,11 @@
       outline.style.setProperty('--off-bottom', Math.max(0, box.top + box.height - CONFIG.stage.height) + 'px');
       editorMotion.drawPath();   // its way over the slide (section 20b)
       editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c)
+    },
+    /** True when another element of the slide lies under the move grip that a finger gets outside the left edge of `box` (a card beside it: the grip would cover that card's words). */
+    gripBlocked(box, handle) {
+      const rect = this.stageElement.getBoundingClientRect(), x = rect.left + (box.left - 8 - handle * .8) * this.scale;
+      return [-1, 0, 1].some(step => document.elementsFromPoint(x, rect.top + (box.top + box.height / 2 + step * handle) * this.scale).some(found => this.scene.contains(found) && found !== this.scene && !found.contains(this.selected) && !this.selected.contains(found)));
     },
     /** Effects never run on the editable canvas, so it shows only their texts as written (a gauge: "72%"). Each effect
         that plays gets a faint outline and a small label ("Gauge · plays when presenting", or for one that waits for a

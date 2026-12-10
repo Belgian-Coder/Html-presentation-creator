@@ -11,7 +11,7 @@
     lastTap: 0,
     maxZoom: 4,
     own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"], .review-panel',   // (things a finger drags or scrolls: they keep it)
-    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href]',   // (things a tap presses: a swipe may start on them, a tap is theirs)
+    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href], .live-captions',   // (things a tap presses: a swipe may start on them, a tap is theirs)
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
@@ -99,10 +99,12 @@
       else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
-      else if (x > innerWidth * 2 / 3) { goNext(); return true; }
+      else if (x > innerWidth * 2 / 3 || this.phoneMiddleNext()) { goNext(); return true; }
       else toggleControls();
       return false;
     },
+    /** True for a tap in the middle of the slide on a phone held upright: the bar is always there, so the tap goes on as the words' tap does; a slide played by touch keeps it (a missed control must not move the slide). */
+    phoneMiddleNext() { return deck.classList.contains('is-phone-view') && !(currentScene() && currentScene().querySelector(PHONE_PLAY)); },
     /** True for a tap on (or a finger's width around) the first slide's "Swipe left to start" line: a tap there starts the talk, as a swipe does. */
     onStartHint(x, y) {
       const line = state.currentIndex === 0 && currentScene() && currentScene().querySelector('.on-touch');

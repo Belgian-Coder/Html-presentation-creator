@@ -1,5 +1,5 @@
 //@ Section 7: the effects registry (`effects`), still effects, adjustable values.
-//@ uses: runSafely, revealStepOf, stepsOf, sendToPeer, scenes, currentScene, chartStories, cueAccess, countUpText, ui, clamp (from 03-helpers, 05-sync, 02-state, 07-components-charts-3, 06-behaviours, 05c-count-ups, 04-texts)
+//@ uses: runSafely, revealStepOf, stepsOf, sendToPeer, scenes, currentScene, chartStories, cueAccess, countUpText, ui, clamp, phoneView (from 03-helpers, 05-sync, 02-state, 07-components-charts-3, 06-behaviours, 05c-count-ups, 04-texts, 16c-phone-view)
 //@ where: shared
   /* ---- The list the navigation uses ---- */
   /* ---- Effects (.fx-*): components with a small script of their own ------------------------------
@@ -308,6 +308,7 @@
       element.appendChild(bar);
       if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)
         if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
+        if (element.matches('.fx-poll')) phoneView.tapFeedback(element);   // (a poll: the tapped row says its vote was taken)
         apply(Number(adjust.read(element)) + (adjust.step || 1));
       });
     },

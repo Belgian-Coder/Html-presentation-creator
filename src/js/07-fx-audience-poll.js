@@ -282,7 +282,7 @@
     /** The slide goes: the counting stops and the bars are empty again. */
     leave(el) {
       this.stopCount(el);
-      el.classList.remove('is-grown', 'is-instant');
+      el.classList.remove('is-grown', 'is-instant', 'is-mine');
     },
   });
 
