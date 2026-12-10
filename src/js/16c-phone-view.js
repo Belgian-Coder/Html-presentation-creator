@@ -192,6 +192,7 @@
       this.tidy(scene);
       this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
+      this.markNumbered();
       this.markVerdicts();
       this.markProgress(scene);
       this.pollButtons(scene);
@@ -366,6 +367,13 @@
       this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number, counted in characters: used until it is measured)
       const widest = Math.max(0, ...stats.map(lead => this.statWidth(lead)));
       this.box.style.setProperty('--stat-px', widest ? widest + 'px' : '');   // (and measured: every label starts in the same column, one that wraps stays beside its number, a number never breaks ("72" over "%"))
+    },
+    /** A card's number and its title ("01" / "See it") stand on one line, the words under them: a pair whose first part is a short step number and whose second is a name. */
+    markNumbered() {
+      this.box.querySelectorAll('p.rv-pair').forEach(p => {
+        const lead = p.firstElementChild, name = lead && lead.nextElementSibling;
+        if (lead && name && name.matches('b.rv-name') && /^\d{1,2}$/.test(lead.textContent.trim())) p.classList.add('phone-numbered');
+      });
     },
     /** The width in px the number of a stat needs in its final words ("72%" while it still counts from "0%"); 0 when the words are not on screen. */
     statWidth(lead) {

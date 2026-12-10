@@ -954,6 +954,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table[data-table-header] th:first-child { border-top-left-radius: 12px; } .data-table[data-table-header] th:last-child { border-top-right-radius: 12px; }
 .data-table[data-table-header] th { color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); padding-top: 14px; padding-bottom: 14px; }   /* the editor's Header row stands out */
+.data-table[data-table-header] th { border-bottom-width: 0; background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-size: 100% 2px; background-position: left bottom; }   /* (the header's underline is drawn inside the cell: a rounded corner never takes it away at a small scale) */
 .data-table[data-table-style="striped"] td { border-bottom: 0; }   /* striped rows (the editor's Table style) */
 .data-table[data-table-style="striped"] tbody tr:nth-child(odd):not(.is-highlight) td { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .data-table[data-table-style="grid"] :is(td, th) { border-style: solid; border-width: 0 1px 1px 0; border-color: var(--color-line); padding-top: 10px; padding-bottom: 10px; }   /* a full grid */
@@ -5873,6 +5874,9 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-text p.rv-pair > b:first-child, .phone-text p.rv-pair > b.rv-name { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
   .phone-text p.phone-stat { --stat-w: calc(var(--stat-px, var(--stat-n, 2) * 1.25rem + 14px - var(--stat-sp, .29rem)) + var(--stat-sp, .29rem)); margin: .35em 0; padding-left: var(--stat-w); text-indent: calc(-1 * var(--stat-w)); }   /* (a stat: the number large on the left, its label beside it; a hanging indent, so a label that wraps stays beside the number and the words stay one line of text) */
   .phone-text p.phone-stat > b:first-child { display: inline-block; white-space: nowrap; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text p.phone-numbered > b:first-child { display: inline; margin-right: .5em; font-family: var(--font-mono); font-size: .85em; color: var(--color-accent-text, var(--color-accent)); }   /* (a card's number leads its title on one line: "01 See it") */
+  .phone-text p.phone-numbered > b.rv-name { display: inline; }
+  .phone-text p.phone-numbered > b.rv-name::after { content: ''; display: block; }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: 4rem; line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
@@ -5993,12 +5997,13 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
     .deck.is-phone-view:not(.is-editing) > .phone-text { --stat-sp: .38rem; }   /* (a space in the tablet's larger words, for the stats' hanging indent) */
     .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.3); line-height: 1.55; padding-top: 28px; padding-bottom: 56px; }   /* (a tablet: the last line, "Up next", clears the fade above the bar; bigger words, so the room under the picture is not empty) */
     .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2rem; }
+    .deck.is-phone-view:not(.is-editing) > .phone-text { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); }   /* (a tablet: a longer fade says more words wait below, never a line cut by the bar) */
     .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: var(--fs-base); }
     .deck.is-phone-view:not(.is-editing) .controls { left: 0; right: 0; width: min(720px, calc(100% - 32px)); margin-inline: auto; }
   }
   @media (min-width: 700px) {
     .deck.is-phone-view:not(.is-editing) > .phone-text { --stat-sp: .44rem; }
-    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.5); }   /* (a tablet upright: the picture fills the width, the words below it grow with the room) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.4); }   /* (a tablet upright: the picture fills the width, the words below it grow with the room) */
     .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2.3rem; }
     .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: calc(var(--fs-base) * 1.1); }
   }
@@ -10154,9 +10159,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       <h2 class="reveal" style="--order:1" data-tr-nl="Wijs, teken, <span class='highlight'>zoom in</span>" data-tr-fr="Pointez, dessinez, <span class='highlight'>zoomez</span>">Point, draw, <span class="highlight">zoom in</span></h2>
       <div class="cards cols-4 draw-icons">
         <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2"/></svg></div><b data-tr-nl="Telefoon als remote" data-tr-fr="Téléphone télécommande">Phone as remote</b><span data-tr-nl="Koppelen met een QR-code" data-tr-fr="Couplé par un code QR">Paired with a QR code</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="3"/><path pathLength="1" d="M12 2v5 M12 17v5 M2 12h5 M17 12h5"/></svg></div><b data-tr-nl="Laserpunt" data-tr-fr="Pointeur laser">Laser pointer</b><span data-tr-nl="Houd Ctrl ingedrukt" data-tr-fr="Maintenez Ctrl">Hold Ctrl</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><b data-tr-nl="Pen en markeerstift" data-tr-fr="Stylo et surligneur">Pen and highlighter</b><span data-tr-nl="Druk op D of H" data-tr-fr="Appuyez sur D ou H">Press D or H</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="11" cy="11" r="7"/><path pathLength="1" d="M21 21l-5-5 M11 8v6 M8 11h6"/></svg></div><b data-tr-nl="Spotlicht en zoom" data-tr-fr="Projecteur et zoom">Spotlight and zoom</b><span data-tr-nl="Druk op L of Z" data-tr-fr="Appuyez sur L ou Z">Press L or Z</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="3"/><path pathLength="1" d="M12 2v5 M12 17v5 M2 12h5 M17 12h5"/></svg></div><b data-tr-nl="Laserpunt" data-tr-fr="Pointeur laser">Laser pointer</b><span class="on-keys" data-tr-nl="Houd Ctrl ingedrukt" data-tr-fr="Maintenez Ctrl">Hold Ctrl</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><b data-tr-nl="Pen en markeerstift" data-tr-fr="Stylo et surligneur">Pen and highlighter</b><span class="on-keys" data-tr-nl="Druk op D of H" data-tr-fr="Appuyez sur D ou H">Press D or H</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="11" cy="11" r="7"/><path pathLength="1" d="M21 21l-5-5 M11 8v6 M8 11h6"/></svg></div><b data-tr-nl="Spotlicht en zoom" data-tr-fr="Projecteur et zoom">Spotlight and zoom</b><span class="on-keys" data-tr-nl="Druk op L of Z" data-tr-fr="Appuyez sur L ou Z">Press L or Z</span></div>
       </div>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Alles wat je in de zaal nodig hebt, zonder extra software: je telefoon als afstandsbediening, een laserpunt, een pen en een spotlicht. Het publieksvenster toont het mee.</p><p>Houd Ctrl ingedrukt en beweeg de muis, druk dan op D en teken een lijn, en op L voor het spotlicht. Esc zet alles uit.</p>" data-tr-fr="<p>Tout ce qu’il faut dans la salle, sans autre logiciel : votre téléphone en télécommande, un pointeur laser, un stylo et un projecteur. La fenêtre du public les montre aussi.</p><p>Maintenez Ctrl et bougez la souris, appuyez ensuite sur D et tracez un trait, puis sur L pour le projecteur. Échap arrête tout.</p>"><p>All you need in the room, with no other software: your phone as a remote, a laser pointer, a pen and a spotlight. The audience window shows them too.</p><p>Hold Ctrl and move the mouse, then press D and draw a line, and L for the spotlight. Esc turns it off.</p></aside>
@@ -16409,7 +16414,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "phone.more": "More",
   "phone.allSlides": "All slides",
   "phone.upNext": "Up next: {title}",
-  "phone.nextSlideTap": "Tap for the next slide: {title}",
+  "phone.nextSlideTap": "Swipe left or tap for: {title}",
   "phone.scrubJumped": "Slide {n}",
   "phone.scrubBack": "Back to {n}",
   "phone.openOnline": "Open the link",
@@ -20090,7 +20095,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
 "phone.upNext": "Hierna: {title}",
-"phone.nextSlideTap": "Tik voor de volgende dia: {title}",
+"phone.nextSlideTap": "Veeg naar links of tik voor: {title}",
 "phone.scrubJumped": "Dia {n}",
 "phone.scrubBack": "Terug naar {n}",
 "phone.openOnline": "Open de link",
@@ -22190,7 +22195,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.upNext": "Ensuite : {title}",
-"phone.nextSlideTap": "Touchez pour la diapositive suivante : {title}",
+"phone.nextSlideTap": "Balayez vers la gauche ou touchez pour : {title}",
 "phone.scrubJumped": "Diapositive {n}",
 "phone.scrubBack": "Retour à {n}",
 "phone.openOnline": "Ouvrez le lien",
@@ -58709,6 +58714,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.tidy(scene);
       this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
+      this.markNumbered();
       this.markVerdicts();
       this.markProgress(scene);
       this.pollButtons(scene);
@@ -58883,6 +58889,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number, counted in characters: used until it is measured)
       const widest = Math.max(0, ...stats.map(lead => this.statWidth(lead)));
       this.box.style.setProperty('--stat-px', widest ? widest + 'px' : '');   // (and measured: every label starts in the same column, one that wraps stays beside its number, a number never breaks ("72" over "%"))
+    },
+    /** A card's number and its title ("01" / "See it") stand on one line, the words under them: a pair whose first part is a short step number and whose second is a name. */
+    markNumbered() {
+      this.box.querySelectorAll('p.rv-pair').forEach(p => {
+        const lead = p.firstElementChild, name = lead && lead.nextElementSibling;
+        if (lead && name && name.matches('b.rv-name') && /^\d{1,2}$/.test(lead.textContent.trim())) p.classList.add('phone-numbered');
+      });
     },
     /** The width in px the number of a stat needs in its final words ("72%" while it still counts from "0%"); 0 when the words are not on screen. */
     statWidth(lead) {

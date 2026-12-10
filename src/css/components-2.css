@@ -109,6 +109,7 @@
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table[data-table-header] th:first-child { border-top-left-radius: 12px; } .data-table[data-table-header] th:last-child { border-top-right-radius: 12px; }
 .data-table[data-table-header] th { color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); padding-top: 14px; padding-bottom: 14px; }   /* the editor's Header row stands out */
+.data-table[data-table-header] th { border-bottom-width: 0; background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-size: 100% 2px; background-position: left bottom; }   /* (the header's underline is drawn inside the cell: a rounded corner never takes it away at a small scale) */
 .data-table[data-table-style="striped"] td { border-bottom: 0; }   /* striped rows (the editor's Table style) */
 .data-table[data-table-style="striped"] tbody tr:nth-child(odd):not(.is-highlight) td { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .data-table[data-table-style="grid"] :is(td, th) { border-style: solid; border-width: 0 1px 1px 0; border-color: var(--color-line); padding-top: 10px; padding-bottom: 10px; }   /* a full grid */

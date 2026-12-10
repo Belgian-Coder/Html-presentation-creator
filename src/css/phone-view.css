@@ -18,6 +18,9 @@
   .phone-text p.rv-pair > b:first-child, .phone-text p.rv-pair > b.rv-name { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
   .phone-text p.phone-stat { --stat-w: calc(var(--stat-px, var(--stat-n, 2) * 1.25rem + 14px - var(--stat-sp, .29rem)) + var(--stat-sp, .29rem)); margin: .35em 0; padding-left: var(--stat-w); text-indent: calc(-1 * var(--stat-w)); }   /* (a stat: the number large on the left, its label beside it; a hanging indent, so a label that wraps stays beside the number and the words stay one line of text) */
   .phone-text p.phone-stat > b:first-child { display: inline-block; white-space: nowrap; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text p.phone-numbered > b:first-child { display: inline; margin-right: .5em; font-family: var(--font-mono); font-size: .85em; color: var(--color-accent-text, var(--color-accent)); }   /* (a card's number leads its title on one line: "01 See it") */
+  .phone-text p.phone-numbered > b.rv-name { display: inline; }
+  .phone-text p.phone-numbered > b.rv-name::after { content: ''; display: block; }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: 4rem; line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
@@ -138,12 +141,13 @@
     .deck.is-phone-view:not(.is-editing) > .phone-text { --stat-sp: .38rem; }   /* (a space in the tablet's larger words, for the stats' hanging indent) */
     .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.3); line-height: 1.55; padding-top: 28px; padding-bottom: 56px; }   /* (a tablet: the last line, "Up next", clears the fade above the bar; bigger words, so the room under the picture is not empty) */
     .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2rem; }
+    .deck.is-phone-view:not(.is-editing) > .phone-text { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); }   /* (a tablet: a longer fade says more words wait below, never a line cut by the bar) */
     .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: var(--fs-base); }
     .deck.is-phone-view:not(.is-editing) .controls { left: 0; right: 0; width: min(720px, calc(100% - 32px)); margin-inline: auto; }
   }
   @media (min-width: 700px) {
     .deck.is-phone-view:not(.is-editing) > .phone-text { --stat-sp: .44rem; }
-    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.5); }   /* (a tablet upright: the picture fills the width, the words below it grow with the room) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.4); }   /* (a tablet upright: the picture fills the width, the words below it grow with the room) */
     .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2.3rem; }
     .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: calc(var(--fs-base) * 1.1); }
   }

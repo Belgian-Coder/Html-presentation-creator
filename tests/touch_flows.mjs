@@ -954,6 +954,16 @@ try {
     }
   });
 
+  await part('phone-words-224', 1, async () => {   // round 224: a card's number leads its title on one line; no key hints in the words; the last click says what a swipe does
+    if (!await device(390, 844, '#agenda')) { problems.push('phone words 224: the page did not open'); return; }
+    await sleep(2500);
+    const numbered = await evaluate(`(() => { const p = document.querySelector('.phone-text p.phone-numbered'); if (!p) return null; const a = p.firstElementChild.getBoundingClientRect(), b = p.children[1].getBoundingClientRect(); return Math.abs(a.top - b.top) < 6; })()`);
+    check(numbered === true, 'phone words 224: a card number does not share a line with its title (' + numbered + ')');
+    await evaluate(`location.hash = '#in-the-room'`); await sleep(1800);
+    const room = await evaluate(`document.querySelector('.phone-text')?.innerText || ''`);
+    check(room.includes('Laser pointer') && !/Hold Ctrl|Press D or H|Press L or Z/.test(room), 'phone words 224: the in-the-room words still name keys (' + room.slice(0, 120).replace(/\s+/g, ' ') + ')');
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
