@@ -4807,6 +4807,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .presenter-notes-label button { min-width: clamp(28px, 2.7vh, 44px); min-height: clamp(26px, 2.4vh, 40px); font-size: clamp(.8125rem, 1.2vh, 1.3rem); }
   .presenter-notes { font-size: calc(clamp(1.6rem, 2.1vh, 2.5rem) * var(--notes-scale, 1)); }
   .presenter-countdown { font-size: clamp(3.2rem, 4.4vh, 5rem); }
+  .presenter-cue { font-size: clamp(1.05rem, 1.7vh, 2rem); }
   .presenter-timer { font-size: clamp(1.1rem, 2.4vh, 2.8rem); }   /* (round 214: the elapsed time grows with the height) */
   .presenter-nav button { min-width: clamp(48px, 3.7vh, 68px); min-height: clamp(48px, 3.7vh, 68px); }
   .presenter-nav button .ic { width: clamp(22px, 1.8vh, 32px); height: clamp(22px, 1.8vh, 32px); }
@@ -5053,9 +5054,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 0; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
 .presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
 .presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
-.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - 2 * 10px) / 3); }
+.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - (var(--upnext-n, 3) - 1) * 10px) / var(--upnext-n, 3)); }
 @media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
-.presenter-upnext-row { display: flex; gap: 10px; }
+.presenter-upnext-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: var(--r-sm); }
 .presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), var(--shadow-pop); transition: var(--state-transition); }
@@ -43622,6 +43623,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /* ---- Coming up: the next three slides in the free room of the side column ---- */
   const upNextStrip = {
     COUNT: 3,
+    count: 3,           // the slides shown: three, four or five as the column is wide (fit)
     GAP: 10,
     cache: new Map(),   // still pictures by slide index (a text or picture change clears it)
     key: '',
@@ -43633,7 +43635,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     indexes() {
       const current = state.currentIndex, list = [];
       this.from = state.step < stepsOf(scenes[current]) ? current : nextSlideIndex(current);
-      for (let index = this.from < 0 ? -1 : nextSlideIndex(this.from); index >= 0 && list.length < this.COUNT; index = nextSlideIndex(index)) list.push(index);
+      for (let index = this.from < 0 ? -1 : nextSlideIndex(this.from); index >= 0 && list.length < this.count; index = nextSlideIndex(index)) list.push(index);
       return list;
     },
     /** Forgets the pictures (the slides' texts or pictures changed). */
@@ -43688,7 +43690,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
+      const columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
+      const wide = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (columns - 1)) / columns);
+      const rows = height - 22 + this.GAP >= 2 * (wide * 9 / 16 + 26 + this.GAP) ? 2 : 1;   // (room for two rows of pictures: a tall screen shows twice the slides instead of empty space)
+      const count = columns * rows;
+      if (count !== this.count) { this.count = count; this.key = ''; this.render(panel); }
+      const tile = rows === 2 ? wide : Math.min(wide, (height - chrome) * 16 / 9);
+      strip.style.setProperty('--upnext-n', columns);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
       strip.classList.toggle('is-compact', !this.room && height >= 46);   // (too little for pictures but room for a line: the titles only, in French too)

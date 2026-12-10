@@ -143,6 +143,7 @@
   /* ---- Coming up: the next three slides in the free room of the side column ---- */
   const upNextStrip = {
     COUNT: 3,
+    count: 3,           // the slides shown: three, four or five as the column is wide (fit)
     GAP: 10,
     cache: new Map(),   // still pictures by slide index (a text or picture change clears it)
     key: '',
@@ -154,7 +155,7 @@
     indexes() {
       const current = state.currentIndex, list = [];
       this.from = state.step < stepsOf(scenes[current]) ? current : nextSlideIndex(current);
-      for (let index = this.from < 0 ? -1 : nextSlideIndex(this.from); index >= 0 && list.length < this.COUNT; index = nextSlideIndex(index)) list.push(index);
+      for (let index = this.from < 0 ? -1 : nextSlideIndex(this.from); index >= 0 && list.length < this.count; index = nextSlideIndex(index)) list.push(index);
       return list;
     },
     /** Forgets the pictures (the slides' texts or pictures changed). */
@@ -209,7 +210,13 @@
     /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
+      const columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
+      const wide = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (columns - 1)) / columns);
+      const rows = height - 22 + this.GAP >= 2 * (wide * 9 / 16 + 26 + this.GAP) ? 2 : 1;   // (room for two rows of pictures: a tall screen shows twice the slides instead of empty space)
+      const count = columns * rows;
+      if (count !== this.count) { this.count = count; this.key = ''; this.render(panel); }
+      const tile = rows === 2 ? wide : Math.min(wide, (height - chrome) * 16 / 9);
+      strip.style.setProperty('--upnext-n', columns);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
       strip.classList.toggle('is-compact', !this.room && height >= 46);   // (too little for pictures but room for a line: the titles only, in French too)
