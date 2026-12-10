@@ -37,7 +37,7 @@
         stage.addEventListener('input', redraw);
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
-      if (!on) this.closeMenu();
+      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on === this.on) return;
       this.on = on;
@@ -100,6 +100,7 @@
     /** A tap on the words (not on a link, a control or a selection) is Next while the slide has a click to come, and on the first slide ("Swipe left to start") it starts the talk. */
     tap(event) {
       if (event.target.closest('a, button, input, select, textarea, summary, label') || String(getSelection()).length) return;
+      if (this.pressMs > 450) { this.pressMs = 0; return; }   // (a long press is reading or selecting, never Next; the stage lets go at 400 ms too)
       const scene = currentScene();
       if (scene && (state.step < stepsOf(scene) || state.currentIndex < scenes.length - 1)) goNext();   // (a tap goes on: the next click, and on the last click the next slide; the last slide stays)
     },
@@ -141,6 +142,8 @@
         this.box.setAttribute('role', 'region');
         this.box.setAttribute('aria-label', ui('phone.words'));
         this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else this.tap(event); });
+        this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
+        this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
@@ -165,14 +168,35 @@
       if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
-      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
+      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui(more ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) })) + '</p>');   // (on the last click the line says what a tap does)
+      this.pulseNext(next >= 0 && !more);
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
         this.fadeEdges(wrap);
       });
+      this.hideStageWords(scene);
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
+    },
+    /** A screen reader on a phone hears the words panel, so the slide's own texts above it are marked aria-hidden (data-phone-aria, run-time only); a control, a quiz and a played effect stay reachable. `scene` null (or the editor open) takes the marks off. */
+    hideStageWords(scene) {
+      stage.querySelectorAll('[data-phone-aria]').forEach(node => { node.removeAttribute('aria-hidden'); node.removeAttribute('data-phone-aria'); });
+      if (!scene || !this.on || deck.classList.contains('is-editing')) return;
+      const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex], [role="button"]';
+      scene.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, table').forEach(node => {
+        if (node.closest('[aria-hidden="true"]') || node.closest(PHONE_PLAY + ', .fx-quiz') || node.matches(FOCUSABLE) || node.querySelector(FOCUSABLE) || node.closest(FOCUSABLE)) return;
+        node.setAttribute('aria-hidden', 'true');
+        node.setAttribute('data-phone-aria', '');
+      });
+    },
+    /** On the last click of a slide the Next button breathes twice (once per slide and click; never with reduced motion). */
+    pulseNext(due) {
+      const button = byId('btnNext'), key = state.currentIndex + ':' + state.step;
+      if (!due || motion.reduced) { button.classList.remove('is-next-due'); this.pulsedKey = ''; return; }
+      if (this.pulsedKey === key) return;
+      this.pulsedKey = key;
+      button.classList.remove('is-next-due'); void button.offsetWidth; button.classList.add('is-next-due');
     },
     /** The words that stand in for a heading on a slide without one: its quote, or the kind of break. */
     stand(scene) {
@@ -264,6 +288,8 @@
         lead.textContent = count[1] + '0' + (count[3] || '');
         requestAnimationFrame(step);
       });
+      const stats = [...this.box.querySelectorAll('.phone-stat > b:first-child')];
+      this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number: every label starts in the same column, and one that wraps stays beside its number)
     },
     /** A list that comes line by line (coach ticks, a checklist, a showcase): a line already shown leads with a check, a line still to come is dimmed; the lines are matched by their words, so a line a click took away is simply not found. */
     markProgress(scene) {

@@ -210,3 +210,14 @@
 .qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
 .qa-layer .qa-return button { background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); font-weight: 700; box-shadow: var(--shadow-pop); overflow: hidden; text-overflow: ellipsis; }
 .qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
+.presenter-nav-next-label, .presenter-preview-caption { display: none; }
+.deck.is-presenter .presenter-cue.is-on-next > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (a phone: the words are on the Next button; a screen reader still reads them here) */
+/* a tablet lying down (a finger, 700 px or more wide and 521 px or more high): Next is a wide thumb target with its word, and a small caption names the second picture */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) and (min-height: 521px) {
+  .deck.is-presenter .presenter-nav .presenter-nav-next { gap: 6px; grid-auto-flow: column; min-width: 72px; min-height: 56px; padding-inline: 14px; font-weight: 600; font-size: var(--fs-base); }
+  .deck.is-presenter .presenter-nav .presenter-nav-back { min-width: 56px; min-height: 56px; }
+  .deck.is-presenter .presenter-nav-next-label { display: inline; }
+  .deck.is-presenter .presenter-next-row { grid-template-rows: auto auto minmax(96px, 1fr); }
+  .deck.is-presenter .presenter-preview-caption { display: block; grid-area: 2 / 1; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+  .deck.is-presenter .presenter-next-row .presenter-preview-box, .deck.is-presenter .presenter-next-row > .presenter-audience-inset:not([hidden]) { grid-row: 3; }
+}

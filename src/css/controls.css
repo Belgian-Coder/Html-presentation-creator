@@ -125,24 +125,24 @@
   .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 var(--fs-lg) var(--font-body); color: var(--color-text); }
 }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
-.slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); cursor: pointer;
+.slide-jump button:not(:where(.slide-jump-picture *)) { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); cursor: pointer;
   color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); line-height: 1.3; transition: var(--state-transition); }
-.slide-jump button b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); text-align: right; }
-.slide-jump button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.slide-jump button:active { scale: var(--press-scale); }
-.slide-jump button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-.slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
-.slide-jump button[aria-current] b { color: inherit; }
+.slide-jump button:not(:where(.slide-jump-picture *)) b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); text-align: right; }
+.slide-jump button:not(:where(.slide-jump-picture *)):hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.slide-jump button:not(:where(.slide-jump-picture *)):active { scale: var(--press-scale); }
+.slide-jump button:not(:where(.slide-jump-picture *)):focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.slide-jump button:not(:where(.slide-jump-picture *))[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
+.slide-jump button:not(:where(.slide-jump-picture *))[aria-current] b { color: inherit; }
 /* a phone: the sheet shows a picture of each slide, two in a row, under its chapter's title (js slideJump.drawPictures) */
 .slide-jump.has-pictures ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
 .slide-jump-chapter { grid-column: 1 / -1; padding: 10px 8px 0; font: 700 var(--fs-md) var(--font-body); color: var(--color-text); }
-.slide-jump.has-pictures button { padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; }
-.slide-jump.has-pictures button > span:not(.slide-jump-picture) { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slide-jump.has-pictures button.is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
-.slide-jump.has-pictures button b { min-width: 0; text-align: start; }
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)) { padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; }
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)) > span:not(.slide-jump-picture) { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)).is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)) b { min-width: 0; text-align: start; }
 .slide-jump.has-pictures .slide-jump-picture { grid-column: 1 / -1; }
 .slide-jump-picture { order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
-.slide-jump button[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
+.slide-jump button:not(:where(.slide-jump-picture *))[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
 .slide-jump-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 
 /* black screen (B or .), white screen (W) */

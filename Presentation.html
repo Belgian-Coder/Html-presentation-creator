@@ -4035,24 +4035,24 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 var(--fs-lg) var(--font-body); color: var(--color-text); }
 }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
-.slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); cursor: pointer;
+.slide-jump button:not(:where(.slide-jump-picture *)) { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); cursor: pointer;
   color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); line-height: 1.3; transition: var(--state-transition); }
-.slide-jump button b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); text-align: right; }
-.slide-jump button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.slide-jump button:active { scale: var(--press-scale); }
-.slide-jump button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-.slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
-.slide-jump button[aria-current] b { color: inherit; }
+.slide-jump button:not(:where(.slide-jump-picture *)) b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); text-align: right; }
+.slide-jump button:not(:where(.slide-jump-picture *)):hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.slide-jump button:not(:where(.slide-jump-picture *)):active { scale: var(--press-scale); }
+.slide-jump button:not(:where(.slide-jump-picture *)):focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.slide-jump button:not(:where(.slide-jump-picture *))[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
+.slide-jump button:not(:where(.slide-jump-picture *))[aria-current] b { color: inherit; }
 /* a phone: the sheet shows a picture of each slide, two in a row, under its chapter's title (js slideJump.drawPictures) */
 .slide-jump.has-pictures ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
 .slide-jump-chapter { grid-column: 1 / -1; padding: 10px 8px 0; font: 700 var(--fs-md) var(--font-body); color: var(--color-text); }
-.slide-jump.has-pictures button { padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; }
-.slide-jump.has-pictures button > span:not(.slide-jump-picture) { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slide-jump.has-pictures button.is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
-.slide-jump.has-pictures button b { min-width: 0; text-align: start; }
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)) { padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; }
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)) > span:not(.slide-jump-picture) { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)).is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)) b { min-width: 0; text-align: start; }
 .slide-jump.has-pictures .slide-jump-picture { grid-column: 1 / -1; }
 .slide-jump-picture { order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
-.slide-jump button[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
+.slide-jump button:not(:where(.slide-jump-picture *))[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
 .slide-jump-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 
 /* black screen (B or .), white screen (W) */
@@ -5033,6 +5033,17 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
 .qa-layer .qa-return button { background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); font-weight: 700; box-shadow: var(--shadow-pop); overflow: hidden; text-overflow: ellipsis; }
 .qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
+.presenter-nav-next-label, .presenter-preview-caption { display: none; }
+.deck.is-presenter .presenter-cue.is-on-next > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (a phone: the words are on the Next button; a screen reader still reads them here) */
+/* a tablet lying down (a finger, 700 px or more wide and 521 px or more high): Next is a wide thumb target with its word, and a small caption names the second picture */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) and (min-height: 521px) {
+  .deck.is-presenter .presenter-nav .presenter-nav-next { gap: 6px; grid-auto-flow: column; min-width: 72px; min-height: 56px; padding-inline: 14px; font-weight: 600; font-size: var(--fs-base); }
+  .deck.is-presenter .presenter-nav .presenter-nav-back { min-width: 56px; min-height: 56px; }
+  .deck.is-presenter .presenter-nav-next-label { display: inline; }
+  .deck.is-presenter .presenter-next-row { grid-template-rows: auto auto minmax(96px, 1fr); }
+  .deck.is-presenter .presenter-preview-caption { display: block; grid-area: 2 / 1; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+  .deck.is-presenter .presenter-next-row .presenter-preview-box, .deck.is-presenter .presenter-next-row > .presenter-audience-inset:not([hidden]) { grid-row: 3; }
+}
 /* ==== Chapter time bar (chapterTimeBar): along the bottom of the time card, one segment per chapter as wide as its plan; each fills
    in the colour of its pace (teal ahead, amber behind, rose well behind), the chapter on show in the talk's pace colour, breathing softly ==== */
 .presenter-time-bar { position: absolute; left: var(--r-lg); right: var(--r-lg); bottom: 0; height: 12px; display: flex; align-items: flex-end; gap: 2px; }
@@ -5731,9 +5742,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); background: linear-gradient(var(--color-surface), var(--color-background) 160px);
     color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { flex: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
-  .phone-text p.rv-pair > b:first-child { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
-  .phone-text p.phone-stat { margin: .35em 0; }   /* (a stat: the number large on the left, its label beside it; inline, so the number and its label are one line of words) */
-  .phone-text p.phone-stat > b:first-child { display: inline-block; min-width: 2.4ch; margin-right: 14px; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text p.rv-pair > b:first-child, .phone-text p.rv-pair > b.rv-name { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
+  .phone-text p.phone-stat { --stat-w: calc(var(--stat-n, 2) * 1.25rem + 14px); margin: .35em 0; padding-left: var(--stat-w); text-indent: calc(-1 * var(--stat-w)); }   /* (a stat: the number large on the left, its label beside it; a hanging indent, so a label that wraps stays beside the number and the words stay one line of text) */
+  .phone-text p.phone-stat > b:first-child { display: inline-block; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: 4rem; line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
@@ -5750,21 +5761,22 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text :is(.phone-done, .phone-todo)::before { display: inline-block; width: 1.3em; text-indent: 0; }
   .phone-text .phone-done::before { content: "\2713"; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-todo::before { content: "\2022"; color: var(--color-text-muted); }
-  .phone-text .phone-todo { opacity: .5; }
+  .phone-text .phone-todo { color: var(--color-text-muted); }   /* (a muted token, not a faded one: 4.5:1 on a light theme too) */
   .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
   .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */
   .phone-text figure { margin: .8em 0; }
   .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
   .phone-text .phone-more { font-style: italic; }
   .phone-text .phone-upcoming-title { margin: 1em 0 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); }
-  .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 0; list-style: none; color: var(--color-text-muted); opacity: .75; }   /* (the steps to come: greyed, their headings only) */
+  .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 0; list-style: none; color: var(--color-text-muted); }   /* (the steps to come: greyed by the muted colour, their headings only) */
   .phone-text .phone-upcoming > li[data-step] { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); }
   .phone-text .phone-upcoming > li[data-step]::before { content: attr(data-step); font-family: var(--font-mono); font-size: .85em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }   /* (the number the slide itself shows for that click, muted) */
   .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it; "Up next" keeps its own row below the pill, so it never moves when the pill goes) */
   @media (max-width: 699px) { .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { margin-bottom: -88px; } }   /* (a phone only: on an upright tablet the larger words would slide under the pill) */
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; }   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
-  .phone-text .phone-rotate-row { margin: .6em 0; }
-  .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 600; }
+  .phone-text .phone-rotate-row { margin: 1em 0 .6em; }
+  .phone-text .phone-rotate-row + .phone-next { padding-top: calc(1.2em + 12px); }
+  .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: max(14px, var(--fs-sm)); font-weight: 600; }
   .phone-text .phone-rotate:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   .phone-text .phone-rotate.is-nudging > span { display: inline-block; animation: phone-turn .9s var(--ease-out); }
   @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
@@ -5796,15 +5808,15 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .deck.is-phone-view:not(.is-editing) #stage .on-touch { display: none; }   /* (8 px on the miniature, and the bar's own tip says the same) */
   .deck.is-phone-view:not(.is-editing) > .toast { background: var(--color-surface); backdrop-filter: none; top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* controls on the slide shrink with it (a quarter of their size): a finger-sized hit area around them, about 26-44 px on the phone */
-  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls input[type="range"] { height: 180px; margin-block: -68px; }
-  .deck.is-phone-view:not(.is-editing) :is(.fx-adjust button, .fx-what-if .wi-controls button) { position: relative; }
-  .deck.is-phone-view:not(.is-editing) :is(.fx-adjust button, .fx-what-if .wi-controls button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: 110px; height: 108px; transform: translate(-50%, -50%); }
-  .deck.is-phone-view:not(.is-editing) .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: -12px; transform: translateY(-50%); }   /* (−: out to the left, +: out to the right, so the two never overlap) */
-  .deck.is-phone-view:not(.is-editing) .fx-adjust button:not([data-fx-change^="-"])::after { left: -12px; transform: translateY(-50%); }
-  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-chips button { position: relative; }
-  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-chips button::after { content: ''; position: absolute; inset: -60px -6px; }
-  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls .wi-step::after { width: 64px; height: 180px; }   /* (tall, not wide: the slider next to it keeps its ends) */
-  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls .wi-reset::after { width: calc(100% + 24px); height: 180px; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls input[type="range"] { height: 180px; margin-block: -68px; }
+  .deck.is-phone-view:not(.is-editing) > .stage :is(.fx-adjust button, .fx-what-if .wi-controls button) { position: relative; }
+  .deck.is-phone-view:not(.is-editing) > .stage :is(.fx-adjust button, .fx-what-if .wi-controls button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: 110px; height: 108px; transform: translate(-50%, -50%); }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: -12px; transform: translateY(-50%); }   /* (−: out to the left, +: out to the right, so the two never overlap) */
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-adjust button:not([data-fx-change^="-"])::after { left: -12px; transform: translateY(-50%); }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-chips button { position: relative; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-chips button::after { content: ''; position: absolute; inset: -60px -6px; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-step::after { width: 64px; height: 180px; }   /* (tall, not wide: the slider next to it keeps its ends) */
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-reset::after { width: calc(100% + 24px); height: 180px; }
   /* the end of the talk (js 08-talk-end phoneList): the grid's tiles are too small here, so the slide stays on top, the slim bar stays, and a two-column list of the slides sits under a Back button */
   .deck.is-phone-view.is-talk-end:not(.is-editing) > .stage .talk-end { display: none; }
   .deck.is-phone-view.is-talk-end:not(.is-editing) .controls { display: flex; }
@@ -5844,12 +5856,14 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   /* a tablet held upright (up to 1024 px): the words in a column a reader's eye can follow, the bar no wider than it needs */
   @media (min-width: 601px) {
     .deck.is-phone-view:not(.is-editing) > .phone-text { padding-inline: max(32px, calc((100% - 720px) / 2)); }
-    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.3); line-height: 1.55; padding-top: 28px; }   /* (a tablet: bigger words, so the room under the picture is not empty) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text { --stat-sp: .38rem; }   /* (a space in the tablet's larger words, for the stats' hanging indent) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.3); line-height: 1.55; padding-top: 28px; padding-bottom: 56px; }   /* (a tablet: the last line, "Up next", clears the fade above the bar; bigger words, so the room under the picture is not empty) */
     .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2rem; }
     .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: var(--fs-base); }
     .deck.is-phone-view:not(.is-editing) .controls { left: 0; right: 0; width: min(720px, calc(100% - 32px)); margin-inline: auto; }
   }
   @media (min-width: 700px) {
+    .deck.is-phone-view:not(.is-editing) > .phone-text { --stat-sp: .44rem; }
     .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.5); }   /* (a tablet upright: the picture fills the width, the words below it grow with the room) */
     .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2.3rem; }
     .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: calc(var(--fs-base) * 1.1); }
@@ -5868,6 +5882,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage { -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }   /* (round 213: the slide is narrower than the screen here, and a picture that runs off its edge (the orb of the title) fades out instead of stopping at a hard line) */
     .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage > .scene.hero-art { -webkit-mask-image: linear-gradient(to right, #000 76%, transparent); mask-image: linear-gradient(to right, #000 76%, transparent); }   /* (round 215: the orb of a title slide is cut by the slide's own edge: it fades out well before it, so no vertical edge shows; the words end 360 px from that edge) */
   }
+}
+@media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } }   /* (the pill's border keeps air around the counter) */
+@media (prefers-reduced-motion: no-preference) {
+  .deck.is-phone-view:not(.is-editing) .controls #btnNext.is-next-due { animation: phone-next-due 1.6s var(--ease-out) 2; }   /* (the last click of a slide: Next breathes twice; the words say what a tap does) */
+  @keyframes phone-next-due { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-accent) 35%, transparent); } }
 }
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -12587,6 +12606,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "presenter.exitButton": "Exit (Esc)",
   "presenter.fullscreenTip": "Full screen (F)",
   "presenter.nextLabel": "Next",
+  "presenter.afterClick": "After this click",
   "presenter.nextClickLabel": "Next click",
   "presenter.clicksOne": "The next click goes to the next slide",
   "presenter.clicksLeftOne": "1 click left",
@@ -16083,6 +16103,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "phone.more": "More",
   "phone.allSlides": "All slides",
   "phone.upNext": "Up next: {title}",
+  "phone.nextSlideTap": "Tap for the next slide: {title}",
   "phone.scrubJumped": "Slide {n}",
   "phone.scrubBack": "Back to {n}",
   "phone.openOnline": "Open the link",
@@ -19721,6 +19742,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
 "phone.upNext": "Hierna: {title}",
+"phone.nextSlideTap": "Tik voor de volgende dia: {title}",
 "phone.scrubJumped": "Dia {n}",
 "phone.scrubBack": "Terug naar {n}",
 "phone.openOnline": "Open de link",
@@ -20235,6 +20257,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "more.setupHeading": "Klaarzetten en oefenen",
 "presenter.nextClickLabel": "Volgende klik",
 "presenter.nextLabel": "Volgende",
+"presenter.afterClick": "Na deze klik",
 "presenter.notesBigger": "Grotere notitietekst",
 "presenter.notesLabel": "Notities",
 "presenter.notesSmaller": "Kleinere notitietekst",
@@ -21791,6 +21814,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.upNext": "Ensuite : {title}",
+"phone.nextSlideTap": "Touchez pour la diapositive suivante : {title}",
 "phone.scrubJumped": "Diapositive {n}",
 "phone.scrubBack": "Retour à {n}",
 "phone.openOnline": "Ouvrez le lien",
@@ -22305,6 +22329,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "more.setupHeading": "Préparer et répéter",
 "presenter.nextClickLabel": "Clic suivant",
 "presenter.nextLabel": "Suivante",
+"presenter.afterClick": "Après ce clic",
 "presenter.notesBigger": "Notes plus grandes",
 "presenter.notesLabel": "Notes",
 "presenter.notesSmaller": "Notes plus petites",
@@ -42399,6 +42424,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     const phoneNextWord = panel.querySelector('.presenter-phone-next > span'), phoneNextKey = zoomsOut ? 'presenter.phoneShowAll' : 'controls.next';   // (the last Next opens the closing grid: the button says so)
     if (phoneNextWord && phoneNextWord.dataset.ui !== phoneNextKey) { phoneNextWord.dataset.ui = phoneNextKey; phoneNextWord.textContent = ui(phoneNextKey); }
     const cueLine = panel.querySelector('.presenter-cue');
+    const cueWords = cueLine.querySelector('b');
+    cueLine.classList.toggle('is-on-next', !!cueWords && !!upNext.textContent && cueWords.textContent === upNext.textContent && matchMedia(PRESENTER_PHONE_LAYOUT).matches);   // (a phone: Next names the click already, so the line over it keeps only the chips)
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
   }
 
@@ -42626,6 +42653,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
             '<span class="presenter-clicks-count"></span></span></div>' +
           '<div class="presenter-cue"></div>' +
         '</div>' +
+        '<div class="presenter-preview-caption" aria-hidden="true" data-ui="presenter.afterClick"></div>' +   // (a tablet lying down only: names the picture)
         '<div class="presenter-preview-box"><div class="presenter-preview still-slide"></div></div>' +   // (the box is the room; the picture fits it at 16:9, centred)
         presenterStatesHtml() + audienceView.html() +   // (the live states and the audience picture float over the picture's corners: a state coming or going moves nothing)
       '</div>');
@@ -42709,7 +42737,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         '<div class="presenter-nav" role="group" data-ui-aria-label="controls.label">' +
           '<button type="button" class="presenter-nav-back" data-ui-aria-label="controls.previous" data-ui-title="controls.previous">' + uiIcon('back') + '</button>' +
           '<span class="presenter-nav-count"></span>' +
-          '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '</button>' +
+          '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '<span class="presenter-nav-next-label" aria-hidden="true" data-ui="controls.next"></span></button>' +
         '</div>' +
         '<div class="presenter-tools" role="group" data-ui-aria-label="presenter.toolsLabel">' +
           presenterToolHtml('black', 'screenBlack', 'presenter.blackButton', 'presenter.blackTooltip') +
@@ -56548,7 +56576,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return '<p class="rv-line"><b>' + head + '</b>' + tail + '</p>\n';
   }
   const readingText = {
-    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
+    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"]:not([data-phone-aria]), [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     WRITTEN_NUMBER: '.fx-odometer.is-rolled > .fx-odometer-number, :is(.fx-waffle, .fx-gauge, .fx-timer).fx-live:not(.fx-first) :is(.fx-waffle-big, .fx-gauge-value, .timer-clock, .timer-clock *)',   // (parts a counting copy hides on screen: the slide's own end value is what is read)
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
@@ -56723,6 +56751,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (lines.some(line => !line)) return '';
       if (parts.slice(1).every(part => part.tagName === 'SMALL')) return joinedLine(lines[0], parts.slice(1).map((part, i) => ({ html: lines[i + 1], sign: this.isSign(part) })));   // (small parts beside the lead are one line, as in leadWithSmalls)
       if ((lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
+      if (parts.length > 2 && /^(B|STRONG)$/.test(parts[1].tagName)) return '<p class="rv-pair"><b>' + lines[0] + '</b> <b class="rv-name">' + lines[1] + '</b> ' + lines.slice(2).join(' ') + '</p>\n';   // (a number, a bold name, then its words: the name gets its own line on a phone)
       return '<p class="rv-pair"><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
@@ -57889,7 +57918,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         stage.addEventListener('input', redraw);
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
-      if (!on) this.closeMenu();
+      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on === this.on) return;
       this.on = on;
@@ -57952,6 +57981,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** A tap on the words (not on a link, a control or a selection) is Next while the slide has a click to come, and on the first slide ("Swipe left to start") it starts the talk. */
     tap(event) {
       if (event.target.closest('a, button, input, select, textarea, summary, label') || String(getSelection()).length) return;
+      if (this.pressMs > 450) { this.pressMs = 0; return; }   // (a long press is reading or selecting, never Next; the stage lets go at 400 ms too)
       const scene = currentScene();
       if (scene && (state.step < stepsOf(scene) || state.currentIndex < scenes.length - 1)) goNext();   // (a tap goes on: the next click, and on the last click the next slide; the last slide stays)
     },
@@ -57993,6 +58023,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.box.setAttribute('role', 'region');
         this.box.setAttribute('aria-label', ui('phone.words'));
         this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else this.tap(event); });
+        this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
+        this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
@@ -58017,14 +58049,35 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
-      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
+      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui(more ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) })) + '</p>');   // (on the last click the line says what a tap does)
+      this.pulseNext(next >= 0 && !more);
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
         this.fadeEdges(wrap);
       });
+      this.hideStageWords(scene);
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
+    },
+    /** A screen reader on a phone hears the words panel, so the slide's own texts above it are marked aria-hidden (data-phone-aria, run-time only); a control, a quiz and a played effect stay reachable. `scene` null (or the editor open) takes the marks off. */
+    hideStageWords(scene) {
+      stage.querySelectorAll('[data-phone-aria]').forEach(node => { node.removeAttribute('aria-hidden'); node.removeAttribute('data-phone-aria'); });
+      if (!scene || !this.on || deck.classList.contains('is-editing')) return;
+      const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex], [role="button"]';
+      scene.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, table').forEach(node => {
+        if (node.closest('[aria-hidden="true"]') || node.closest(PHONE_PLAY + ', .fx-quiz') || node.matches(FOCUSABLE) || node.querySelector(FOCUSABLE) || node.closest(FOCUSABLE)) return;
+        node.setAttribute('aria-hidden', 'true');
+        node.setAttribute('data-phone-aria', '');
+      });
+    },
+    /** On the last click of a slide the Next button breathes twice (once per slide and click; never with reduced motion). */
+    pulseNext(due) {
+      const button = byId('btnNext'), key = state.currentIndex + ':' + state.step;
+      if (!due || motion.reduced) { button.classList.remove('is-next-due'); this.pulsedKey = ''; return; }
+      if (this.pulsedKey === key) return;
+      this.pulsedKey = key;
+      button.classList.remove('is-next-due'); void button.offsetWidth; button.classList.add('is-next-due');
     },
     /** The words that stand in for a heading on a slide without one: its quote, or the kind of break. */
     stand(scene) {
@@ -58116,6 +58169,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         lead.textContent = count[1] + '0' + (count[3] || '');
         requestAnimationFrame(step);
       });
+      const stats = [...this.box.querySelectorAll('.phone-stat > b:first-child')];
+      this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number: every label starts in the same column, and one that wraps stays beside its number)
     },
     /** A list that comes line by line (coach ticks, a checklist, a showcase): a line already shown leads with a check, a line still to come is dimmed; the lines are matched by their words, so a line a click took away is simply not found. */
     markProgress(scene) {
