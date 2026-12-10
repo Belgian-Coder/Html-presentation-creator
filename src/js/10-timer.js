@@ -88,10 +88,21 @@
       transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen from the talk's start)
       this.render();
     },
+    /** Gives the Start / Pause / Resume button the room of its longest word, so Start moves nothing beside it. */
+    sizeButton(button) {
+      const style = getComputedStyle(button), spare = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+      let widest = 0;
+      ['presenter.start', 'presenter.pause', 'presenter.resume'].forEach(key => { button.textContent = ui(key); widest = Math.max(widest, button.getBoundingClientRect().width - spare); });
+      button.style.minWidth = ((widest + (style.boxSizing === 'border-box' ? spare : 0)) / parseFloat(style.fontSize)).toFixed(2) + 'em';
+      button.style.textAlign = 'center';
+      button.dataset.sized = '1';
+    },
     /** Pause button text and timer colour. */
     render() {
       if (!presenter.panel) return;
-      presenter.panel.querySelector('.presenter-pause').textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
+      const button = presenter.panel.querySelector('.presenter-pause');
+      if (!button.dataset.sized && button.offsetParent) this.sizeButton(button);
+      button.textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
       presenter.panel.querySelector('.presenter-timer').classList.toggle('is-paused', this.paused);
     },
   };

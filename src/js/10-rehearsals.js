@@ -158,7 +158,7 @@
         if (this.endKept && presenter.panel) { presenter.panel.dataset.previewStep = ''; updatePresenterView(); }   // (the summary at the closing grid draws again with its "saved" line)
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         const sheet = kept && !talkEnd.element && presenter.panel && presenter.panel.querySelector('.presenter-main');   // (a kept rehearsal: a small sheet with the time against the plan; at the closing grid the toast stays)
-        this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice's result never pushes See report away)
+        this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else if (!this.endKept || voice) showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice result never pushes See report away; at the closing grid the summary has the report button, so no toast there)
         if (!presenterTimer.paused) { presenterTimer.togglePause(); presenterTimer.resumeOnAdvance = true; }   // (the talk clock stops with the rehearsal, and runs again at the first Next after it)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {

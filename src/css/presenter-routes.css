@@ -188,6 +188,10 @@
   .presenter-nav-count { font-size: clamp(.875rem, 1.55vh, 1.8rem); }
   .presenter-tools > button { font-size: clamp(.875rem, 1.65vh, 1.8rem); }
   .presenter-state { font-size: var(--fs-base); }
+  .presenter-setup .presenter-setup-open { font-size: var(--fs-md); min-height: 44px; }   /* (round 225: the Set up row, the header icons and the Notes label grow with the rest of the column) */
+  .presenter-setup-slot { min-height: 44px; }
+  .presenter-head > button .ic { width: 1.5em; height: 1.5em; }
+  .presenter-notes-label { font-size: var(--label-fs); }
 }
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }

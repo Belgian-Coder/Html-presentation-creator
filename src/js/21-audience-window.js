@@ -80,8 +80,9 @@
     deck.classList.add('is-audience');
     fullscreenHint = document.createElement('button');
     fullscreenHint.className = 'fullscreen-hint';
-    fullscreenHint.dataset.ui = 'audience.fullscreenHint';   // the text comes from the interface texts
-    fullscreenHint.textContent = ui('audience.fullscreenHint');
+    const hintKey = isTouchScreen() ? 'audience.fullscreenHintTouch' : 'audience.fullscreenHint';   // (a touch screen has no F key: it says Tap)
+    fullscreenHint.dataset.ui = hintKey;   // the text comes from the interface texts
+    fullscreenHint.textContent = ui(hintKey);
     fullscreenHint.addEventListener('click', () => { hideFullscreenHint(); toggleFullscreen(); });
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);

@@ -233,7 +233,9 @@
     sendToPeer('blank', { on: !!on, white: !!on && !!white });
   }
   /** Shows the black or white screen here (a message, a snapshot, a resumed talk). */
+  let blankHinted = false;   // (Esc on a black screen of the presenter view said how to end it)
   function showBlank(on, white) {
+    if (!on) blankHinted = false;
     deck.classList.toggle('is-blank', !!on);
     deck.classList.toggle('is-white', !!on && !!white);
   }

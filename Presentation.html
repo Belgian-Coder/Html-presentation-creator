@@ -4535,6 +4535,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y)) * .6));
   --pv-slide-w: calc(var(--pv-slide-h) * 16 / 9); }
 .deck.is-presenter .glow { display: none; }
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 521px) { .deck.is-presenter { --pv-pad-x: 20px; } .deck.is-presenter .presenter-next-row { flex-basis: calc(100cqi * 9 / 16 * .62 + 3.2em); } }   /* (round 225: a tablet upright: the slide being shown is the larger picture, the next one the smaller) */
 /* the presenter's own look (the default): calm dark colours for everything around the slide, whatever the slides' theme, so a light
    theme never lights up a dark room; the slide and every picture of one keep the theme (--deck-*: css/base). Settings › Look turns it
    off (js 10b presenterLook: data-presenter-look="match") */
@@ -4572,10 +4573,12 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* the top bar of the side column: Slides and Keys at the left, Full screen and Exit in the corner */
 .presenter-head { display: flex; align-items: center; gap: 6px; padding: 2px; }
 .presenter-head .presenter-nav-fullscreen { margin-left: auto; }
+.presenter-route-chip { min-width: 0; max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent); background: color-mix(in srgb, var(--color-accent) 14%, transparent); font-size: var(--fs-sm); font-weight: 600; color: var(--color-text); }   /* (round 225: the talk version that plays) */
+.presenter-route-chip[hidden] { display: none; }
 .presenter-head > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 9px; border-radius: var(--r-sm);
   font-size: var(--fs-md); white-space: nowrap; color: var(--color-text-muted); transition: var(--state-transition); }
 .presenter-head > button:hover, .presenter-head > button[aria-expanded="true"] { color: var(--color-text); background: var(--color-surface); }
-.presenter-head .presenter-open-drawer + .presenter-exit { margin-left: auto; }   /* (no Full screen: Exit takes the corner) */
+.presenter-head .presenter-open-drawer ~ .presenter-exit { margin-left: auto; }   /* (no Full screen: Exit takes the corner) */
 .presenter-head > button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 /* the time card: the planned time left in large type, coloured by the pace; under it the time since the start, the pace and the clock */
@@ -4596,6 +4599,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-timer { cursor: pointer; color: var(--color-text); }
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-pace { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; }
+.presenter-pace.is-waiting { flex: 1 1 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presenter-pace.is-waiting::before { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .presenter-pace::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pace-color, var(--color-text-muted)); }
 .presenter-pace b { color: var(--pace-color, var(--color-text)); font-weight: 600; white-space: nowrap; }
 .presenter-pace span { opacity: .7; align-self: flex-start; }   /* (a long line wraps in its own words: the dot stays at the end of the first part, never alone on a line) */
@@ -4695,7 +4700,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
 .presenter-setup-slot { display: contents; }
 @media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
-  .presenter-setup-slot.is-open { display: block; position: relative; min-height: 34px; z-index: 30; }
+  .presenter-setup-slot { display: block; position: relative; min-height: 34px; }   /* (round 225: the row keeps its height when the box goes away at the first Next, Start or Rehearse: nothing under it moves) */
+  .presenter-setup-slot.is-open { z-index: 30; }
   .presenter-setup-slot.is-open > .presenter-setup.is-open { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; background: var(--color-presenter-background); border-style: solid; box-shadow: var(--shadow-pop); }
 }   /* (round 221: the open Set up box floats over the column from its own row, so the Next picture, the time card and Coming up stay where they are) */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
@@ -4939,6 +4945,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .presenter-nav-count { font-size: clamp(.875rem, 1.55vh, 1.8rem); }
   .presenter-tools > button { font-size: clamp(.875rem, 1.65vh, 1.8rem); }
   .presenter-state { font-size: var(--fs-base); }
+  .presenter-setup .presenter-setup-open { font-size: var(--fs-md); min-height: 44px; }   /* (round 225: the Set up row, the header icons and the Notes label grow with the rest of the column) */
+  .presenter-setup-slot { min-height: 44px; }
+  .presenter-head > button .ic { width: 1.5em; height: 1.5em; }
+  .presenter-notes-label { font-size: var(--label-fs); }
 }
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }
@@ -5103,7 +5113,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (min-height: 501px) and (max-height: 520px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } }   /* (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) */
+@media (min-height: 501px) and (max-height: 520px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) */
 
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }
@@ -13154,6 +13164,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "checks.scriptErrorsTip": "A slide script failed; the slides keep working. Last error: {last}. Details are in the browser console (F12).",
   "audience.windowTitle": "Audience",
   "audience.fullscreenHint": "Click here or press F for full screen",
+  "audience.fullscreenHintTouch": "Tap here for full screen",
   "print.noNotes": "No notes.",
   "print.credits": "Picture credits",
   "toast.scriptError": "A slide script failed (details in the console, F12). Next and Back keep working.",
@@ -13869,6 +13880,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "overlay.close": "Close overlay",
   "overlay.help": "B: background · G: safe areas · A: left, centre or right · H: this help",
   "overlay.waiting": "Broadcast overlay · waiting for a lower third · B: background · H: help",
+  "overlay.waitingTouch": "Broadcast overlay · waiting for a lower third",
   "lesson.extraHelp": "Extra help",
   "transcript.extraSlide": "Extra help: {title}",
   "editor.lessonRight": "This is the right answer",
@@ -19481,6 +19493,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "slides.backupNumber": "R{number}",
 "audience.windowTitle": "Publiek",
 "audience.fullscreenHint": "Klik hier of druk op F voor volledig scherm",
+"audience.fullscreenHintTouch": "Tik hier voor volledig scherm",
 "print.noNotes": "Geen notities.",
 "print.credits": "Beeldbronnen",
 "toast.scriptError": "Een script van een dia liep fout (details in de console, F12). Volgende en Terug blijven werken.",
@@ -20653,6 +20666,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "overlay.close": "Overlay sluiten",
 "overlay.help": "B: achtergrond · G: veilige zones · A: links, midden of rechts · H: deze hulp",
 "overlay.waiting": "Uitzendoverlay · wacht op een naambalk · B: achtergrond · H: hulp",
+"overlay.waitingTouch": "Uitzendoverlay · wacht op een naambalk",
 "overlay.hide": "Naambalk verbergen",
 "overlay.rowLabel": "Overlay",
 "overlay.seconds": "{n} seconden",
@@ -21599,6 +21613,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "slides.backupNumber": "R{number}",
 "audience.windowTitle": "Public",
 "audience.fullscreenHint": "Cliquez ici ou appuyez sur F pour le plein écran",
+"audience.fullscreenHintTouch": "Touchez ici pour le plein écran",
 "print.noNotes": "Pas de notes.",
 "print.credits": "Crédits des images",
 "toast.scriptError": "Un script de diapositive a échoué (détails dans la console, F12). Suivante et Précédente fonctionnent toujours.",
@@ -22771,6 +22786,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "overlay.close": "Fermer l’incrustation",
 "overlay.help": "B : arrière-plan · G : zones sûres · A : gauche, centre ou droite · H : cette aide",
 "overlay.waiting": "Incrustation vidéo · en attente d’un bandeau · B : arrière-plan · H : aide",
+"overlay.waitingTouch": "Incrustation vidéo · en attente d’un bandeau",
 "overlay.hide": "Masquer le bandeau",
 "overlay.rowLabel": "Incrustation",
 "overlay.seconds": "{n} secondes",
@@ -38837,7 +38853,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     sendToPeer('blank', { on: !!on, white: !!on && !!white });
   }
   /** Shows the black or white screen here (a message, a snapshot, a resumed talk). */
+  let blankHinted = false;   // (Esc on a black screen of the presenter view said how to end it)
   function showBlank(on, white) {
+    if (!on) blankHinted = false;
     deck.classList.toggle('is-blank', !!on);
     deck.classList.toggle('is-white', !!on && !!white);
   }
@@ -39928,7 +39946,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
     else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
-    else if (presenter.panel && isBlank()) showToast(ui('blank.escHint'));   // (like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
+    else if (presenter.panel && isBlank()) { if (!blankHinted) showToast(ui('blank.escHint')); blankHinted = true; }   // (once for each black screen, not at every Esc)   // (like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
+    else if (!presenter.panel && isBlank()) setBlank(false);   // (a viewer's or the audience's window: the first Esc shows the slide again)
     else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
     else if (presenter.panel) closePresenterView();
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
@@ -40414,10 +40433,21 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen from the talk's start)
       this.render();
     },
+    /** Gives the Start / Pause / Resume button the room of its longest word, so Start moves nothing beside it. */
+    sizeButton(button) {
+      const style = getComputedStyle(button), spare = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+      let widest = 0;
+      ['presenter.start', 'presenter.pause', 'presenter.resume'].forEach(key => { button.textContent = ui(key); widest = Math.max(widest, button.getBoundingClientRect().width - spare); });
+      button.style.minWidth = ((widest + (style.boxSizing === 'border-box' ? spare : 0)) / parseFloat(style.fontSize)).toFixed(2) + 'em';
+      button.style.textAlign = 'center';
+      button.dataset.sized = '1';
+    },
     /** Pause button text and timer colour. */
     render() {
       if (!presenter.panel) return;
-      presenter.panel.querySelector('.presenter-pause').textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
+      const button = presenter.panel.querySelector('.presenter-pause');
+      if (!button.dataset.sized && button.offsetParent) this.sizeButton(button);
+      button.textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
       presenter.panel.querySelector('.presenter-timer').classList.toggle('is-paused', this.paused);
     },
   };
@@ -40750,7 +40780,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (this.endKept && presenter.panel) { presenter.panel.dataset.previewStep = ''; updatePresenterView(); }   // (the summary at the closing grid draws again with its "saved" line)
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         const sheet = kept && !talkEnd.element && presenter.panel && presenter.panel.querySelector('.presenter-main');   // (a kept rehearsal: a small sheet with the time against the plan; at the closing grid the toast stays)
-        this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice's result never pushes See report away)
+        this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else if (!this.endKept || voice) showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice result never pushes See report away; at the closing grid the summary has the report button, so no toast there)
         if (!presenterTimer.paused) { presenterTimer.togglePause(); presenterTimer.resumeOnAdvance = true; }   // (the talk clock stops with the rehearsal, and runs again at the first Next after it)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
@@ -42637,7 +42667,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
-    panel.querySelector('.presenter-pace').innerHTML = text;
+    const paceLine = panel.querySelector('.presenter-pace');
+    paceLine.innerHTML = text;
+    paceLine.classList.toggle('is-waiting', presenterTimer.waitingForFirstAdvance);   // (before the start the line stays on one row, so Start moves nothing under it)
+    if (presenterTimer.waitingForFirstAdvance) paceLine.title = paceLine.textContent; else paceLine.removeAttribute('title');
     updateCountdown(panel);
     deck.dataset.pace = presenterTimer.waitingForFirstAdvance ? 'on-time' : status;
 
@@ -43048,6 +43081,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     notesView.highlightStep(state.step);
     voiceFollow.check();   // ("Next?" goes on another slide or click)
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
+    const routeChip = panel.querySelector('.presenter-route-chip');
+    if (routeChip) { routeChip.hidden = !talkRoutes.active; if (talkRoutes.active) { routeChip.textContent = talkRoutes.active.name; routeChip.title = talkRoutes.active.name; } }   // (which talk version plays)
     drawToolButtons(panel);
     presenterStates.render(panel);   // the live states in the time card
     presenterSetup.render(panel);   // the set-up box: until the first Next, or from More
@@ -43225,6 +43260,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       '<div class="presenter-head">' +
         '<button type="button" class="presenter-open-drawer" data-drawer="slides-drawer" aria-expanded="false" data-ui-title="slides.buttonTip">' + uiIcon('grid') + '<span data-ui="slides.title"></span></button>' +
         '<button type="button" class="presenter-open-drawer" data-drawer="keys-drawer" aria-expanded="false" data-ui-aria-label="keys.title" data-ui-title="keys.buttonTip">' + uiIcon('keyboard') + '</button>' +
+        '<span class="presenter-route-chip" hidden></span>' +   // (the talk version that plays, when one does)
         (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="presenter.fullscreenTip">' + uiIcon('fullscreen') + '</button>' : '') +
         '<button type="button" class="presenter-exit close-x" data-ui-title="presenter.exitButton" data-ui-aria-label="presenter.exitButton"></button>' +   // (leaving is never hidden in a list)
       '</div>');
@@ -44341,9 +44377,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const keep = new Set(list);
       Array.from(this.cache.keys()).forEach(index => { if (!keep.has(index)) this.cache.delete(index); });
       const row = strip.querySelector('.presenter-upnext-row');
+      const noteTip = index => { const note = scenes[index].querySelector('.speaker-notes p'), words = note ? note.textContent.trim().replace(/\s+/g, ' ') : ''; return words ? ' title="' + escapeHtml(words.length > 140 ? words.slice(0, 137) + '…' : words) + '"' : ''; };   // (hover or focus: the first line of that slide's notes)
       row.innerHTML = list.map((index, at) => {
         const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
-        return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '" aria-label="' +
+        return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '"' + noteTip(index) + ' aria-label="' +
           escapeHtml(ui('upnext.go', { number: slideNumberText(index) }) + ' · ' + slideHeadingOf(scenes[index]) + (starts ? ' · ' + ui('upnext.chapter') : '')) + '">' +
           '<span class="presenter-upnext-picture still-slide"></span>' +
           '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b><span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span></span></button>';
@@ -47714,7 +47751,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         '<div class="ov-third" aria-live="polite"><span class="ov-chapter"></span><div class="ov-plate"><b class="ov-name"></b><span class="ov-role"></span></div></div>' +
         '<div class="ov-caption" hidden></div>' +
         '<div class="ov-help" hidden data-ui="overlay.help"></div>' +
-        '<div class="ov-start" data-ui="overlay.waiting"></div>';
+        '<div class="ov-start" data-ui="' + (isTouchScreen() ? 'overlay.waitingTouch' : 'overlay.waiting') + '"></div>';
       deck.appendChild(box);
       applyInterfaceTexts(box);
       this.startTimer = setTimeout(() => this.dropStartLabel(), CONFIG.overlayLabelMs);   // (blank until a lower third comes: it says what it is for a while)
@@ -98310,8 +98347,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     deck.classList.add('is-audience');
     fullscreenHint = document.createElement('button');
     fullscreenHint.className = 'fullscreen-hint';
-    fullscreenHint.dataset.ui = 'audience.fullscreenHint';   // the text comes from the interface texts
-    fullscreenHint.textContent = ui('audience.fullscreenHint');
+    const hintKey = isTouchScreen() ? 'audience.fullscreenHintTouch' : 'audience.fullscreenHint';   // (a touch screen has no F key: it says Tap)
+    fullscreenHint.dataset.ui = hintKey;   // the text comes from the interface texts
+    fullscreenHint.textContent = ui(hintKey);
     fullscreenHint.addEventListener('click', () => { hideFullscreenHint(); toggleFullscreen(); });
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
