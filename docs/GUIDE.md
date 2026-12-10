@@ -1205,7 +1205,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view. Settin
 | **Talk** | Language of the slides, talk version, **Talk length** (with *Time per slide, plans and exports* folded), rehearsals, reading view and notes. Narrated and booth play: narrated presenting, play by itself (booth mode) |
 | **Screens and devices** | Connect, Tech check, clicker, projector check. Phone remote and devices: phone as remote, Stream Deck and Logitech Spotlight |
 | **Voice and captions** | Live captions (language, microphone, offline download), translated captions, transcript, next slide by voice, read aloud, on-device models. Caption timing and place: pause, place, size and rows |
-| **Look** | Theme and colours, spotlight, calm motion |
+| **Look** | Theme and colours (ten themes, and **Match the system**: a light and a dark theme that follow the light or dark mode of your device, a sun and a moon on their tiles; pick a tile to change its side), spotlight, calm motion |
 | **Sharing and print** | Print, handout and PDF; Save a copy with these settings; import a settings file |
 | **Advanced** | What this browser keeps (with **Reset everything kept in this browser**), one-key shortcuts, slide layouts, texts |
 
