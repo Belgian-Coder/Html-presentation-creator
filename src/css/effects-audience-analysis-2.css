@@ -95,6 +95,7 @@
 .fx-waterfall.fx-live .link.is-on { transform: none; }
 .scene .fx-waterfall.fx-live li[data-reveal-step] { transform: none; transition: opacity .25s var(--ease-out); }
 .fx-waterfall li.is-counting > span:not(.fx-waterfall-count) { display: none; }   /* (while it counts, a run-time copy stands in for the number) */
+.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum):not(.fx-waterfall-count) { display: none; }   /* (a total that differs from the bars: the sum shows) */
 .fx-waterfall.fx-live li em { display: block; opacity: 0; transform: translateY(10px); transition: opacity .4s var(--ease-out), transform .5s var(--ease-out); }
 .fx-waterfall.fx-live li.is-now em { opacity: 1; transform: none; transition-delay: .35s; }
 .fx-waterfall.fx-live li.is-now b { color: var(--color-text); }

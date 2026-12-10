@@ -229,7 +229,7 @@
 .fx-pyramid > li.is-revealed::after { transition: transform .3s var(--ease-pop) .7s; }
 @keyframes fx-pyramid-drop {
   0% { transform: translateY(-190px); opacity: 0; animation-timing-function: ease-in; }
-  18% { opacity: 1; }
+  34% { opacity: 1; }
   52% { transform: translateY(0); animation-timing-function: ease-out; }
   70% { transform: translateY(-26px); animation-timing-function: ease-in; }
   84% { transform: translateY(0); animation-timing-function: ease-out; }

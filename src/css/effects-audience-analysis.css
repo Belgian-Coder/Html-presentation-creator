@@ -254,7 +254,7 @@
 .fx-cube { position: relative; width: 100%; --cube: 440px; }
 /* markers for the three clicks: take no room */
 .fx-cube > [data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.fx-cube .fx-cube-face { --tint: var(--color-accent); display: grid; align-content: start; justify-items: center; gap: 10px; padding: 28px; min-height: 190px; text-align: center;
+.fx-cube .fx-cube-face { --tint: var(--color-accent); display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; justify-items: center; gap: 10px; padding: 28px; min-height: 190px; text-align: center;
   background: linear-gradient(color-mix(in srgb, var(--tint) 10%, var(--color-surface)), var(--color-surface) 60%); border: 2px solid var(--tint); border-radius: calc(18px * var(--radius-scale));
   box-shadow: inset 0 6px 0 var(--tint); }   /* (a clean surface with its own colour as the edge and a band at the top: no murky tint) */
 .fx-cube .fx-cube-face:nth-child(2) { --tint: var(--color-teal); }

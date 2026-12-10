@@ -92,8 +92,8 @@
         return;
       }
       // the room of the end number is kept before the start number is written, and a shorter number is padded with figure spaces (as wide
-      // as a digit): neither the number nor anything beside it moves while it counts, nor while it waits for its click
-      const endText = countUpText(element, target), padded = value => countUpText(element, value).padStart(endText.length, '\u2007');
+      // as a digit) unless it sits at the start edge: neither the number nor anything beside it moves while it counts, nor while it waits for its click
+      const endText = countUpText(element, target), startAligned = /^(left|start)$/.test(getComputedStyle(element).textAlign), padded = value => (startAligned ? countUpText(element, value) : countUpText(element, value).padStart(endText.length, '\u2007'));   // (a number at the start edge needs no padding: the held room keeps it still)
       holdCountUpRoom(element, endText);
       element.textContent = padded(from);
       if (waiting) { stopCountUp(element); return; }

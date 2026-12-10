@@ -92,7 +92,7 @@
      A long word ("Samenvatting", "Vorstellungsgespräch") in a narrow box gets the heading smaller (a run-time --word-fit
      zoom, css 7z, never saved), down to WORD_FIT_FLOOR; only a word too long even then breaks (with a hyphen where the
      browser knows the language). */
-  const WORD_HEADS = ':is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b';
+  const WORD_HEADS = ':is(.card, .agenda-item, .process-steps > li, .roadmap > li, .fx-cube-face) > b';
   const WORD_FIT_FLOOR = .6;
   /** Fits a box's heading now: the zoom at which its longest word is as wide as the box at most. */
   function fitWordHead(head) { fitWordHeads([head]); }

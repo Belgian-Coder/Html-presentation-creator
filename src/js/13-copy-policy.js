@@ -98,10 +98,10 @@
   }
 
   /** The fonts block of a copy to share (no editor) with only the fonts it uses: the theme's (as shown now) and any
-      font named in its slides or text styles. The full file keeps them all, so opening it brings every font back. */
+      font named in its slides, text styles or kept themes. The full file keeps them all, so opening it brings every font back. */
   function usedFontFaces(cssText, copy) {
     const theme = getComputedStyle(root), block = id => (copy.getElementById(id) || {}).outerHTML || '';
-    const named = ['--font-display', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(' ') + block('deck') + block('deckTextStyles');
+    const named = ['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(' ') + block('deck') + block('deckTextStyles') + block('deckThemes');   // (Settings › Look can still switch to any theme the copy keeps)
     return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.includes(family) ? rule : ''; });
   }
 

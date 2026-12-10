@@ -49,6 +49,14 @@ test('a shared copy keeps only the fonts the theme or its slides name', () => {
   assert.match(kept, /'Lora'/);
   assert.doesNotMatch(kept, /Unused/);
   assert.match(kept, /url\(d\)/);   // a rule without a family stays
+  // the numbers font and the fonts of a kept theme stay too (Settings can switch to that theme)
+  const css2 = "@font-face { font-family: 'Newsreader'; src: url(n); }\n@font-face { font-family: 'Fraunces'; src: url(f); }\n@font-face { font-family: 'Unused'; src: url(u); }";
+  const themed = { getPropertyValue: token => (token === '--font-numbers' ? '"Newsreader", serif' : '') };
+  const copy2 = { getElementById: id => (id === 'deckThemes' ? { outerHTML: '<script id="deckThemes">{"A":{"--font-display":"\\"Fraunces\\", serif"}}</script>' } : null) };
+  const kept2 = load(['usedFontFaces'], { getComputedStyle: () => themed, root: {} }).usedFontFaces(css2, copy2);
+  assert.match(kept2, /Newsreader/);
+  assert.match(kept2, /Fraunces/);
+  assert.doesNotMatch(kept2, /Unused/);
   assert.match(kept, /\.x \{ color: red; \}/);
 });
 

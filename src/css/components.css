@@ -198,7 +198,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 260px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
-.process-steps span { color: var(--color-text-muted); font-size: 1em; }
+.process-steps li > span { color: var(--color-text-muted); font-size: 1em; }
 /* the steps line up the same way: number, title and text each on one line across the row (subgrid) */
 .process-steps:not(:has(> li > b ~ * ~ *)) { grid-template-rows: auto auto 1fr; --step-rows: subgrid; --step-span: span 3; }
 .process-steps li { grid-row: var(--step-span, auto); grid-template-rows: var(--step-rows, none); }

@@ -114,7 +114,7 @@
 .fx-what-if .wi-controls button, .fx-what-if .wi-chips button { font-family: var(--font-body); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); cursor: pointer; transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), color .2s var(--ease-out); }
 .fx-what-if .wi-controls .wi-step { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 2rem; line-height: 1; }
 .fx-what-if .wi-controls .wi-reset { flex: none; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 1.4rem; font-weight: 600; }
-.fx-what-if .wi-controls .wi-reset:disabled { opacity: .45; cursor: default; }
+.fx-what-if .wi-controls .wi-reset:disabled { opacity: 1; color: var(--color-text-muted); border-color: var(--color-line); background: transparent; cursor: default; }   /* (a calm outline, not a washed-out button) */
 .fx-what-if .wi-controls button:not(:disabled):hover, .fx-what-if .wi-chips button:hover { border-color: var(--color-accent); }
 @media (pointer: coarse) {   /* (a finger: 44 screen px around the steps, Reset and the preset chips, whatever the slide is scaled to; the phone view's own pads, which are bigger, win) */
   .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button) { position: relative; z-index: 1; }   /* (above the chart and the slider next to them, so their pads are the touch target) */
