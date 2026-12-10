@@ -787,6 +787,28 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('settings 224: did not start');
     });
 
+    await part('editor225', 3, async () => {
+    // ---- round 225 editor desk: Undo back to the opened file says so at once; the slide list buttons share one four-column grid; the View menu's two panel rows have different icons; More options rows have space between them
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(1500);
+    await press('e'); await waitFor(`!!document.querySelector('.editor-canvas')`, 10000); await sleep(900);
+    await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(500);
+    const status = () => evaluate(`document.querySelector('.editor-status').classList.contains('is-unsaved')`);
+    await evaluate(`document.querySelector('[data-action=duplicate-slide]').click(); 1`); await sleep(600);
+    check(await status(), 'editor: a change did not show as not saved');
+    await evaluate(`document.activeElement && document.activeElement.blur(); document.querySelector('[data-action=undo]').click(); 1`); await sleep(500);
+    check(!await status(), 'editor: Undo back to the opened file still says Not saved yet half a second later');
+    const widths = await evaluate(`[...document.querySelectorAll('.editor-slide-actions .editor-icon-strip > button')].map(b => Math.round(b.getBoundingClientRect().width))`);
+    check(widths.length === 7 && Math.max(...widths) - Math.min(...widths) <= 1, 'editor: the slide list buttons are not one even grid: ' + JSON.stringify(widths));
+    const gap = await evaluate(`(d => { d.open = true; const [a, b] = [...d.querySelectorAll(':scope > label.editor-check')].slice(0, 2).map(e => e.getBoundingClientRect()); return b.top - a.bottom; })(document.querySelector('details[data-more=slideTalk]'))`);
+    check(gap >= 6, 'editor: the More options rows touch (' + gap + ' px between Hide and Extra slide)');
+    await evaluate(`[...document.querySelectorAll('.editor-menubar button')].find(b => b.textContent.trim() === 'View')?.click(); 1`); await sleep(400);
+    const icons = await evaluate(`['pin-left', 'pin-right'].map(id => (document.querySelector('[data-command="' + id + '"] svg') || {}).innerHTML || '')`);
+    check(icons[0] && icons[1] && icons[0] !== icons[1], 'editor: View > the slide list and the settings panel rows share one icon');
+    await press('Escape'); await sleep(300);
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

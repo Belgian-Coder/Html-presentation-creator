@@ -65,9 +65,12 @@
         each.nextElementSibling.hidden = !show;
       });
       fitMenuOnScreen(menu, true);   // (a longer menu scrolls inside the window)
-      if (open) {   // (the first rows of the opened submenu come into view; the menu is moved no further, so its top and the row you pressed stay: the rest scrolls by hand)
-        const box = menu.getBoundingClientRect(), rows = head.nextElementSibling.querySelectorAll('button'), last = rows[Math.min(2, rows.length - 1)];
-        if (last) menu.scrollTop += Math.max(0, last.getBoundingClientRect().bottom - box.bottom + 8);
+      if (open) {   // (as many rows of the opened submenu as fit come into view, the row you pressed staying in view; the rest scrolls by hand)
+        const box = menu.getBoundingClientRect(), rows = head.nextElementSibling.querySelectorAll('button'), last = rows[rows.length - 1];
+        if (last) {
+          const wanted = Math.max(0, last.getBoundingClientRect().bottom - box.bottom + 8), room = Math.max(0, head.getBoundingClientRect().top - box.top - 4);
+          menu.scrollTop += Math.min(wanted, room);
+        }
       }
     },
     /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */

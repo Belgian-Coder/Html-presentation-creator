@@ -41,6 +41,10 @@
 /* Image › Brightness, Contrast, Colour: three sliders side by side */
 /* Style › More text options: a folded group (a line with ▸ / ▾) */
 .editor-more-text { display: grid; gap: 8px; }
+.editor-more-text > :not(summary) { margin-top: 10px; }   /* (a details may not lay out as a grid: the gap between its rows is a margin) */
+.editor-more-text > .editor-route-ticks { padding-top: 10px; border-top: 1px solid var(--color-line); }
+.editor-more-text > .editor-route-ticks > span { flex-basis: 100%; }   /* (In versions: on its own row, the ticks and Talk versions… under it) */
+.editor-more-text > .editor-route-ticks > button { margin-top: 2px; }
 .editor-more-text > summary { cursor: pointer; color: var(--color-teal); font-size: var(--fs-sm); padding: 4px 0; }
 .editor-more-text[open] > summary { margin-bottom: 2px; }
 /* ✂ Crop on the slide (19 openCrop): the whole picture over the slide, the part that stays in a frame (the rest dimmed), a floating bar of shapes.

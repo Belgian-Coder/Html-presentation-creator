@@ -43,9 +43,10 @@
 .outline-grip .ic { width: 16px; height: 16px; }
 .outline-list b { padding: 1px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .outline-content { grid-column: 3 / -1; display: block; font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }   /* the slide's words, under its line */
-.trans-bar { align-items: stretch; }
+.trans-bar { align-items: center; }
 .trans-progress { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
-.trans-progress button { display: grid; gap: 6px; min-width: 12em; padding: 10px 14px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface, var(--color-background)); transition: var(--state-transition); }
+.trans-progress button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 12em; padding: 7px 12px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface, var(--color-background)); transition: var(--state-transition); }
+.trans-progress .trans-meter { flex: 1 0 100%; order: 3; }   /* (name and count on one line while they fit, the meter under them: a language card is two lines high) */
 .trans-progress button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .trans-progress button[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
 .trans-meter { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 14%, transparent); overflow: hidden; }

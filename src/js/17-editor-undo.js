@@ -133,6 +133,7 @@
       const now = Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkAgain: step.inkTaken });   // (inkTaken: the talk's lines Keep drawings took, js 17-editor-ink)
       this.future.push(now);
       this.restore(step);
+      this.settleSoon();
       showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'undo');   // (what went back, and where)
     },
     /** Redo: the last undone step done again, and said in a message. */
@@ -144,7 +145,13 @@
       editorCanvas.lastDuplicate = null;
       this.history.push(Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
       this.restore(step);
+      this.settleSoon();
       showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
+    },
+    /** After Undo or Redo: a moment later the work is compared with the opened file, so the status says "All changes are in the file" at once when it is back to it. */
+    settleSoon() {
+      clearTimeout(this.settleTimer);
+      this.settleTimer = setTimeout(() => { if (this.dirty && this.model && this.element) this.flushDraft(true); }, 120);
     },
     /** A change: undo step first, then the change, then the screen and the draft. */
     edit(change, options) {
@@ -188,16 +195,16 @@
     },
 
     /** Writes the draft now (instead of after the short wait). */
-    flushDraft() {
+    flushDraft(cleanOnly) {   // (cleanOnly: only notice that the work is back to the opened file; a draft that is still needed waits for its own timer)
       if (!this.dirty || !this.model) return Promise.resolve();
-      clearTimeout(this.draftTimer);
-      if (this.draftIdle) { cancelIdleCallback(this.draftIdle); this.draftIdle = 0; }
-      this.draftPending = false;
+      if (!cleanOnly) { clearTimeout(this.draftTimer); if (this.draftIdle) { cancelIdleCallback(this.draftIdle); this.draftIdle = 0; } this.draftPending = false; }
       const started = performance.now();
       const html = this.serialize();
       // the file as it was opened: kept whole, or (after a restored draft) only its fingerprint
       if (this.cleanHtml !== undefined && !this.cleanPrint) this.cleanPrint = textFingerprint(this.cleanHtml);
       const backToClean = this.cleanHtml !== undefined ? html === this.cleanHtml : !!this.cleanPrint && textFingerprint(html) === this.cleanPrint;
+      if (cleanOnly && !backToClean) return Promise.resolve();
+      if (cleanOnly) { clearTimeout(this.draftTimer); if (this.draftIdle) { cancelIdleCallback(this.draftIdle); this.draftIdle = 0; } this.draftPending = false; }
       if (backToClean) {   // nothing really changed (an automatic tidy-up, or undone again): no draft, nothing unsaved
         this.dirty = false;
         this.renderStatus();
