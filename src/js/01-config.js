@@ -17,7 +17,8 @@
     sceneResetAfterLeaveMs: 600,                      // a slide that left is reset once its fade-out is done
     fontWaitMs: 1500,                                 // at start-up the slides wait unseen at most this long for the theme's fonts (loadThemeFonts)
     presenterDrawGapMs: 100,                          // the presenter's side panel draws at most this often (keys pressed in a burst draw it once)
-    warmUpAfterMs: 1800,                              // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle)
+    warmUpAfterMs: 800,                               // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle): a presenter who moves on after a second finds it ready
+    poll: { staggerMs: 100, growMs: 1000 },           // a poll's bars: time between two bars, and one bar's growth (as css .fx-poll .poll-fill)
     slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds

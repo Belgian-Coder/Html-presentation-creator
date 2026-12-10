@@ -251,9 +251,9 @@
       if (!percent) return;
       const fx = el._fx || (el._fx = { raf: 0 });
       cancelAnimationFrame(fx.raf);
-      const target = Number(percent.dataset.value) || 0, delay = (Number(percent.style.getPropertyValue('--i')) || 0) * 140, begin = performance.now();
+      const target = Number(percent.dataset.value) || 0, delay = (Number(percent.style.getPropertyValue('--i')) || 0) * CONFIG.poll.staggerMs, begin = performance.now();
       const frame = now => {
-        const part = clamp((now - begin - delay) / 1300, 0, 1);
+        const part = clamp((now - begin - delay) / CONFIG.poll.growMs, 0, 1);
         percent.textContent = percentText(part < 1 ? Math.round(target * (1 - Math.pow(1 - part, 3))) : target);
         fx.raf = part < 1 ? requestAnimationFrame(frame) : 0;
       };
