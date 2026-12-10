@@ -107,7 +107,8 @@
 .stat .stat-label { color: var(--color-text-muted); margin-top: 12px; font-size: 1.5rem; }
 .stat.key-figure .stat-value { color: var(--color-accent); }
 :where(.scene > .content > .stats) > .stat { min-height: var(--stat-min, 330px); box-sizing: border-box; }   /* (a row of figures under a heading fills its share of the slide; :where so a slide's own height wins) */
-:where(.stats > .stat:first-child:nth-last-child(n+4), .stats > .stat:first-child:nth-last-child(n+4) ~ .stat) { --stat-pad-top: 32px; --stat-pad-side: 28px; --stat-pad-bottom: 28px; --stat-max: 5.6rem; --stat-min: 240px; --stat-label: 1.8rem; }   /* (four or more in a row: the old size) */   /* amber number, flashes when its count ends */
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(n+4 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(n+4 of .stat) ~ .stat) { --stat-pad-top: 32px; --stat-pad-side: 28px; --stat-pad-bottom: 28px; --stat-max: 5.6rem; --stat-min: 240px; --stat-label: 1.8rem; }   /* (four or more in a row: the old size) */
+.stats.is-wordy > .stat { --stat-pad-top: 32px; --stat-pad-side: 32px; --stat-pad-bottom: 24px; --stat-max: 5.6rem; --stat-min: 0px; --stat-label: 1.8rem; }   /* (a figure with a long caption: the sizes before round 223; the script sets is-wordy, see markWordyRows) */
 
 /* ---------------------------------------------------------------------------
    Checks and a dashboard card

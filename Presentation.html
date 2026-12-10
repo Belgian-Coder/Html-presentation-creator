@@ -481,36 +481,41 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 :where(.scene) :is(ul, ol):not(.big-list) > li[data-level="2"] { margin-left: 1.6em; font-size: .9em; list-style-type: circle; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
-.cards, .stats, .agenda { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 16px; }
-.cards > .card, .stats > .stat, .agenda > .agenda-item { grid-column-end: span var(--item-span, var(--auto-span, 20)); }
+.cards, .stats, .agenda { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); column-gap: 0; row-gap: 16px; margin-left: -8px; margin-right: -8px; }   /* (no column gap: 60 gaps of 16 px would be 944 px wide at least; each item has 8 px at its sides instead, and the row reaches 8 px out, so the outer edges stay in line) */
+.cards > .card, .stats > .stat, .agenda > .agenda-item { grid-column-end: span var(--item-span, var(--auto-span, 20)); margin-left: 8px; margin-right: 8px; }
 .cards.cols-4 { --item-span: 15; }
 .cards.cols-5 { --item-span: 12; }
 /* A row of cards, figures or agenda items is 60 thin columns and each item spans 60 / (items in a row). The span follows the number of
    items by sibling counts (never :has()): up to 3 stay three across, 4 go four across, 5 five across, 6 two rows of 3, so a fourth item
    never wraps alone. A quiz of 4 answers is 2 by 2. --item-span on the row (cols-4, cols-5, Per row in the editor) wins over the count. */
 :where(.scene) :is(.cards, .stats, .agenda)[style*="--per-row"] { --item-span: calc(60 / var(--per-row)); }
-:where(.cards > .card:first-child:nth-last-child(4), .cards > .card:first-child:nth-last-child(4) ~ .card) { --auto-span: 15; }
-:where(.cards > .card:first-child:nth-last-child(5), .cards > .card:first-child:nth-last-child(5) ~ .card) { --auto-span: 12; }
-:where(.cards > .card:first-child:nth-last-child(7), .cards > .card:first-child:nth-last-child(7) ~ .card) { --auto-span: 15; }
-:where(.cards > .card:first-child:nth-last-child(8), .cards > .card:first-child:nth-last-child(8) ~ .card) { --auto-span: 15; }
-:where(.cards > .card:first-child:nth-last-child(10), .cards > .card:first-child:nth-last-child(10) ~ .card) { --auto-span: 12; }
-:where(.stats > .stat:first-child:nth-last-child(4), .stats > .stat:first-child:nth-last-child(4) ~ .stat) { --auto-span: 15; }
-:where(.stats > .stat:first-child:nth-last-child(5), .stats > .stat:first-child:nth-last-child(5) ~ .stat) { --auto-span: 12; }
-:where(.stats > .stat:first-child:nth-last-child(7), .stats > .stat:first-child:nth-last-child(7) ~ .stat) { --auto-span: 15; }
-:where(.stats > .stat:first-child:nth-last-child(8), .stats > .stat:first-child:nth-last-child(8) ~ .stat) { --auto-span: 15; }
-:where(.stats > .stat:first-child:nth-last-child(10), .stats > .stat:first-child:nth-last-child(10) ~ .stat) { --auto-span: 12; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(4), .agenda > .agenda-item:first-child:nth-last-child(4) ~ .agenda-item) { --auto-span: 15; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(5), .agenda > .agenda-item:first-child:nth-last-child(5) ~ .agenda-item) { --auto-span: 20; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(7), .agenda > .agenda-item:first-child:nth-last-child(7) ~ .agenda-item) { --auto-span: 15; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(8), .agenda > .agenda-item:first-child:nth-last-child(8) ~ .agenda-item) { --auto-span: 15; }
-:where(.agenda > .agenda-item:first-child:nth-last-child(10), .agenda > .agenda-item:first-child:nth-last-child(10) ~ .agenda-item) { --auto-span: 12; }
-:where(.cards.quiz-answers > .card:first-child:nth-last-child(4), .cards.quiz-answers > .card:first-child:nth-last-child(4) ~ .card) { --auto-span: 30; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card) { --auto-span: 12; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(7 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(7 of .card) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(8 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(8 of .card) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(10 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(10 of .card) ~ .card) { --auto-span: 12; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(4 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(4 of .stat) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(5 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(5 of .stat) ~ .stat) { --auto-span: 12; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(7 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(7 of .stat) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(8 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(8 of .stat) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(10 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(10 of .stat) ~ .stat) { --auto-span: 12; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(4 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(4 of .agenda-item) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(5 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(5 of .agenda-item) ~ .agenda-item) { --auto-span: 20; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(7 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(7 of .agenda-item) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(8 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(8 of .agenda-item) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(10 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(10 of .agenda-item) ~ .agenda-item) { --auto-span: 12; }
+:where(.cards.quiz-answers > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards.quiz-answers > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card) { --auto-span: 30; }
 /* card sizes by how many are in a row (round 223: a row of three is a quarter bigger, so it fills the slide; cols-4 and cols-5 keep the sizes of the slides made before): --card-pad, --card-b, --card-text, --card-icon, --card-min; the row's own cols-4 / cols-5 set the same */
 .cards.cols-4 > .card { --card-pad: 32px; --card-b: 2.2rem; --card-text: 1.75rem; --card-icon: 72px; --card-min: 0px; }
 .cards.cols-5 > .card { --card-pad: 24px; --card-b: 1.8rem; --card-text: 1.5rem; --card-icon: 72px; --card-min: 0px; }   /* (the sizes of the slides made before round 223) */
-:where(.cards > .card:first-child:nth-last-child(4), .cards > .card:first-child:nth-last-child(4) ~ .card) { --card-pad: 36px; --card-b: 2.4rem; --card-text: 1.95rem; --card-icon: 72px; --card-min: 290px; }
-:where(.cards > .card:first-child:nth-last-child(5), .cards > .card:first-child:nth-last-child(5) ~ .card) { --card-pad: 26px; --card-b: 1.95rem; --card-text: 1.6rem; --card-icon: 60px; --card-min: 240px; }
-:where(.cards > .card:first-child:nth-last-child(n+6), .cards > .card:first-child:nth-last-child(n+6) ~ .card) { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }   /* (two rows or more: no minimum height, so they fit the slide) */
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card) { --card-pad: 36px; --card-b: 2.4rem; --card-text: 1.95rem; --card-icon: 72px; --card-min: 290px; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card) { --card-pad: 26px; --card-b: 1.95rem; --card-text: 1.6rem; --card-icon: 60px; --card-min: 240px; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(n+6 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(n+6 of .card) ~ .card) { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }   /* (two rows or more: no minimum height, so they fit the slide) */
+/* long text (the script sets .is-wordy on a row whose longest item has many words, see markWordyRows): the sizes of the slides made before round 223, so long text keeps its room; short text keeps the bigger look */
+.cards.is-wordy:not(.cols-4, .cols-5) > .card { --card-pad: 40px; --card-b: 2.4rem; --card-text: 1.9rem; --card-icon: 72px; --card-min: 0px; }
+.cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card { --card-pad: 32px; --card-b: 2.2rem; --card-text: 1.75rem; --card-min: 0px; }
+.cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card { --card-pad: 24px; --card-b: 1.8rem; --card-text: 1.5rem; --card-icon: 60px; --card-min: 0px; }
+.cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(n+6 of .card), .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(n+6 of .card) ~ .card { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }
 .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding-top: var(--card-pad, 52px); padding-right: var(--card-pad, 52px); padding-bottom: var(--card-pad, 52px); padding-left: var(--card-pad, 52px); display: grid; gap: 16px; align-content: start; min-width: 0; }
 .card b { font-family: var(--font-display); font-size: var(--card-b, 3rem); line-height: 1.15; text-wrap: balance; }
 .card span { color: var(--color-text-muted); font-size: var(--card-text, 2.4rem); line-height: 1.35; text-wrap: pretty; }   /* (pretty: no lone last word) */
@@ -619,6 +624,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* five steps: the five columns are about 250 px wide, so the words are a little smaller (no step title breaks inside a word) */
 .process-steps > li:first-child:nth-last-child(5), .process-steps > li:first-child:nth-last-child(5) ~ li { padding: 26px 18px; font-size: .86em; min-height: 260px; }
 .process-steps > li:first-child:nth-last-child(n+6), .process-steps > li:first-child:nth-last-child(n+6) ~ li { padding: 24px 18px; font-size: .8em; min-height: 220px; }
+/* long text in the steps: the sizes before round 223 (the script sets is-wordy, see markWordyRows) */
+.process-steps.is-wordy { font-size: 1.8rem; }
+.process-steps.is-wordy > li { padding: 32px; min-height: 240px; }
+.process-steps.is-wordy > li:first-child:nth-last-child(n+5), .process-steps.is-wordy > li:first-child:nth-last-child(n+5) ~ li { padding: 24px 18px; font-size: .8em; min-height: 220px; }
+.compare-columns.is-wordy .compare-column { min-height: 300px; }
+.compare-columns.is-wordy .compare-column ul { font-size: 2.4rem; }   /* (long lists: the sizes before round 223) */
 /* a step that waits for its click: a faint numbered outline in its place (the slide shows the way ahead), that fills in on the click */
 .scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; background: transparent; background-image: none; box-shadow: none; border: 2px dashed color-mix(in srgb, var(--color-text) 16%, transparent); }
 .scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed)::before { color: color-mix(in srgb, var(--color-text) 28%, transparent); }
@@ -836,7 +847,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .picture-popout-close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media print { .picture-popout { display: none; } }
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
-.agenda { gap: 18px; counter-reset: agenda-item; }   /* (the columns: components.css, by the number of items) */
+.agenda { row-gap: 18px; counter-reset: agenda-item; }   /* (the columns: components.css, by the number of items) */
 .agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: var(--agenda-min, 300px); box-sizing: border-box; padding-top: var(--agenda-pad-v, 48px); padding-bottom: var(--agenda-pad-v, 48px); padding-left: var(--agenda-pad-h, 40px); padding-right: var(--agenda-pad-h, 40px); counter-increment: agenda-item; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
 .agenda-item:hover, .agenda-item:focus-visible { border-color: var(--color-accent); transform: translateY(-4px); }
 .agenda-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
@@ -853,8 +864,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .agenda-number { font-family: var(--font-mono); font-size: var(--agenda-number, 2.2rem); font-weight: 700; color: var(--color-accent); margin-bottom: 18px; }
 /* the number counts the items itself (an empty .agenda-number): a copied or moved item never repeats a number; a typed number (older files) stays as typed */
 .agenda-number:empty::before { content: counter(agenda-item, decimal-leading-zero); }
-:where(.agenda > .agenda-item:first-child:nth-last-child(4), .agenda > .agenda-item:first-child:nth-last-child(4) ~ .agenda-item) { --agenda-pad-v: 36px; --agenda-pad-h: 28px; --agenda-b: 2.4rem; --agenda-small: 1.8rem; --agenda-number: 1.9rem; --agenda-min: 260px; }   /* (four across, and five or more in smaller type) */
-:where(.agenda > .agenda-item:first-child:nth-last-child(n+5), .agenda > .agenda-item:first-child:nth-last-child(n+5) ~ .agenda-item) { --agenda-pad-v: 28px; --agenda-pad-h: 24px; --agenda-b: 2.2rem; --agenda-small: 1.7rem; --agenda-number: 1.7rem; --agenda-min: 170px; }
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(4 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(4 of .agenda-item) ~ .agenda-item) { --agenda-pad-v: 36px; --agenda-pad-h: 28px; --agenda-b: 2.4rem; --agenda-small: 1.8rem; --agenda-number: 1.9rem; --agenda-min: 260px; }   /* (four across, and five or more in smaller type) */
+:where(.agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(n+5 of .agenda-item), .agenda > .agenda-item:nth-child(1 of .agenda-item):nth-last-child(n+5 of .agenda-item) ~ .agenda-item) { --agenda-pad-v: 28px; --agenda-pad-h: 24px; --agenda-b: 2.2rem; --agenda-small: 1.7rem; --agenda-number: 1.7rem; --agenda-min: 170px; }
 .agenda-item.is-visited { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .agenda-item.is-visited .agenda-number::after { content: " ✓"; color: var(--color-teal); }
 /* morph template: two cards that swap places and change size between two slides */
@@ -3682,7 +3693,8 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .stat .stat-label { color: var(--color-text-muted); margin-top: 12px; font-size: 1.5rem; }
 .stat.key-figure .stat-value { color: var(--color-accent); }
 :where(.scene > .content > .stats) > .stat { min-height: var(--stat-min, 330px); box-sizing: border-box; }   /* (a row of figures under a heading fills its share of the slide; :where so a slide's own height wins) */
-:where(.stats > .stat:first-child:nth-last-child(n+4), .stats > .stat:first-child:nth-last-child(n+4) ~ .stat) { --stat-pad-top: 32px; --stat-pad-side: 28px; --stat-pad-bottom: 28px; --stat-max: 5.6rem; --stat-min: 240px; --stat-label: 1.8rem; }   /* (four or more in a row: the old size) */   /* amber number, flashes when its count ends */
+:where(.stats > .stat:nth-child(1 of .stat):nth-last-child(n+4 of .stat), .stats > .stat:nth-child(1 of .stat):nth-last-child(n+4 of .stat) ~ .stat) { --stat-pad-top: 32px; --stat-pad-side: 28px; --stat-pad-bottom: 28px; --stat-max: 5.6rem; --stat-min: 240px; --stat-label: 1.8rem; }   /* (four or more in a row: the old size) */
+.stats.is-wordy > .stat { --stat-pad-top: 32px; --stat-pad-side: 32px; --stat-pad-bottom: 24px; --stat-max: 5.6rem; --stat-min: 0px; --stat-label: 1.8rem; }   /* (a figure with a long caption: the sizes before round 223; the script sets is-wordy, see markWordyRows) */
 
 /* ---------------------------------------------------------------------------
    Checks and a dashboard card
@@ -3861,7 +3873,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .scene :is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b { min-width: 0; zoom: var(--word-fit, 1); }   /* (no wider than its box, whatever its longest word; the fitted size: run time only, never saved) */
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
 .content > .chart > .chart-drawing { max-width: calc(100% - max(0px, (var(--title-scale, 1) - 1) * 4.6rem * 2.5)); }   /* (a theme with bigger titles (Forest): the chart is as much lower as the title is taller, so it keeps its margin at the bottom; its drawings are about 2.5 times as wide as high) */
-.stat .stat-label { font-size: var(--stat-label, 2.2rem); line-height: 1.3; min-height: 2.6em; }   /* (a caption read from the back of the room; two lines high, so the figures of a row stand on one line and the labels are as long in every language) */   /* (a caption read from the back of the room) */
+.stat .stat-label { font-size: var(--stat-label, 2.2rem); line-height: 1.3; min-height: 2.6em; }   /* (a caption read from the back of the room; two lines high, so the figures of a row stand on one line and the labels are as long in every language) */
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
    figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
@@ -5432,7 +5444,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
-.connect-hub li.is-unavailable { opacity: .62; }   /* (the Second window on a single screen: greyed, its note says Needs a second screen) */
+.connect-hub li.is-unavailable .connect-text > :not(small) { opacity: .62; }   /* (the Second window on a single screen: its name is greyed, the note says Needs a second screen and keeps its full colour, so it reads) */
 .connect-hub li > button:disabled { opacity: .55; cursor: default; }
 .connect-group { display: grid; gap: 6px; }
 .connect-group h3 { margin: 0; font-size: var(--fs-base); }
@@ -5891,7 +5903,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   @media (min-width: 601px) { .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { padding-top: 72px; padding-bottom: 18px; } }   /* (a tablet: the box ends under the pill's top, so "Up next" stands above the pill with a gap) */
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; width: 100%; max-width: 100%; border-radius: 0; }   /* (a strip as wide as the phone: no word of the phone text shows beside it) */
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] .cap-tools { right: calc(12px / (var(--stage-scale, 1) * var(--bar-shrink, 1) * var(--touch-zoom, 1))); }   /* (the size buttons keep a thumb's room from the screen edge) */
-  .deck.is-phone-view.has-live-captions:not(.is-editing, .is-presenter) > .phone-text { padding-bottom: var(--cap-reserve, 28px); }   /* (--cap-reserve: the strip's height, set by liveCaptions.place; the words and Up next stay above it) */   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
+  .deck.is-phone-view.has-live-captions:not(.is-editing, .is-presenter) > .phone-text { padding-bottom: var(--cap-reserve, 28px); }   /* (--cap-reserve: the strip's height, set by liveCaptions.place; the words and Up next stay above it; the strip is docked just above the Back / Next bar) */
   .phone-text .phone-start { margin: auto 0; text-align: center; font-size: 1.3em; color: var(--color-text-muted); }   /* (a title slide whose words hold only the start line: it stands in the middle of the free room above "Up next", the slide above stays where it is on every slide) */
   .phone-text .phone-rotate-row { margin: 1em 0 .6em; }
   .phone-text .phone-rotate-row + .phone-next { padding-top: calc(1.2em + 12px); }
@@ -37219,10 +37231,19 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (room && wide > room + 1) head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
     });
   }
+  /** Rows of cards, figures, steps and compare columns whose longest item holds many words get `is-wordy` (the sizes before round 223, so long text keeps its room; short text keeps the bigger look). Counts words only: no layout is read. */
+  const WORDY_ROWS = [['.cards:not(.quiz-answers)', ':scope > .card', 16], ['.stats', ':scope > .stat .stat-label', 7], ['.process-steps', ':scope > li', 14], ['.compare-columns', ':scope > .compare-column', 30]];
+  function markWordyRows(container) {
+    WORDY_ROWS.forEach(([row, item, limit]) => container.querySelectorAll(row).forEach(list => {
+      const longest = Math.max(0, ...Array.from(list.querySelectorAll(item)).map(part => (part.textContent.match(/\S+/g) || []).length));
+      list.classList.toggle('is-wordy', longest >= limit);
+    }));
+  }
   /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again;
       each waiting slide among them is shown once for the measuring (not once per title). */
   function fitHeroTitles(container) {
     if (!container) return;
+    markWordyRows(container);
     const titles = Array.from(container.querySelectorAll('.hero h1, .fx-fill-word')).filter(title => title.isConnected);
     const heads = Array.from(container.querySelectorAll(WORD_HEADS)).filter(head => head.isConnected);
     if (!titles.length && !heads.length) return;
@@ -74466,6 +74487,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       copy.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());   // effects: what their script added (section 7)
       copy.querySelectorAll('.fx-live, [data-fx-adjustable]').forEach(element => { element.classList.remove('fx-live'); element.removeAttribute('data-fx-adjustable'); });
       effects.forEach(effect => (effect.canvasFlags || []).forEach(flag => copy.querySelectorAll('.' + flag).forEach(element => element.classList.remove(flag))));   // (the layout classes of canvasDrawing effects: run-time only)
+      copy.querySelectorAll('.is-wordy').forEach(row => { row.classList.remove('is-wordy'); if (!row.getAttribute('class')) row.removeAttribute('class'); });   // (long text in a row of cards, figures or steps: markWordyRows, run-time only)
       copy.querySelectorAll('.list-cols-2, .list-cols-3').forEach(list => list.classList.remove('list-cols-2', 'list-cols-3'));   // (a long list's columns: listColumns, run-time only)
       // a count-up as its end number: not one that is counting or rolling (odometer strips) while the canvas plays or is paused
       copy.querySelectorAll('.count-up').forEach(number => { const end = parseFloat(number.dataset.to); if (Number.isFinite(end)) number.textContent = countUpText(number, end); });
