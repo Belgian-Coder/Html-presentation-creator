@@ -25,6 +25,8 @@
       this.expecting = { started, keys: ['keydown', 'pointerdown'] };
       this.expecting.keys.forEach(type => window.addEventListener(type, started, true));
     },
+    /** Something else has opened before the start screen showed (a window, a menu): the screen stays away. */
+    stayAway() { if (this.expecting) this.started = true; },
     /** Stops listening for the first key or click. */
     stopExpecting() {
       if (!this.expecting) return;
@@ -33,7 +35,7 @@
     },
     /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself) and not when the person has already begun (a key, a click, a change). */
     onOpen() {
-      const begun = this.started || editor.dirty || editor.element.classList.contains('has-dialog') || Array.from(editor.element.querySelectorAll('[role="menu"]')).some(menu => menu.getClientRects().length > 0);   // (a window or menu on screen counts as started too)
+      const begun = this.started || editor.dirty || editor.element.classList.contains('has-dialog') || Array.from(document.querySelectorAll('[role="dialog"], dialog[open]')).some(box => box.getClientRects().length > 0 && !box.closest('.editor-welcome')) || Array.from(editor.element.querySelectorAll('[role="menu"]')).some(menu => menu.getClientRects().length > 0);   // (a window or menu on screen counts as started too)
       this.stopExpecting();
       this.started = false;
       let seen = true;

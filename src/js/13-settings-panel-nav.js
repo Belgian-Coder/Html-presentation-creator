@@ -102,6 +102,7 @@
       const list = byId('settingsSections'), searching = list.classList.contains('is-searching');
       byId('modelsSection').hidden = !byId('settingsModels').childElementCount;   // (On-device models: shown once the list is drawn into it)
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
+      list.querySelectorAll('.settings-more').forEach(more => { const alone = !more.hidden && !Array.from(more.parentElement.children).some(card => card.matches('section:not([hidden], .is-filtered-out)')); more.classList.toggle('is-alone', alone); if (alone) more.open = true; });   // (a page whose cards all sit in its fold (a copy without the presenter view): the fold is open, with no More line)
       byId('settingsNav').classList.toggle('is-searching', searching);   // (one dot per page: the search's, not also the attention one)
       Array.from(byId('settingsNav').children).forEach(button => {
         // (a card inside an empty, hidden More fold does not count)
@@ -190,9 +191,9 @@
     /** The best result for Enter: the one that fits the words best (resultScore: a whole word of a row's or card's own name before a hint that holds it; page order breaks a tie). */
     firstHit() {
       const query = byId('settingsSearch').value;
-      let best = null, bestScore = 0;
+      let best = null, bestScore = -9;
       this.results.forEach(row => {
-        const score = this.resultScore(row, query);
+        const score = this.resultScore(row, query) - (row.closest('.settings-more, .settings-fold') ? 1.5 : 0);   // (a card in a rarely used fold comes after one named as well on the page: "caption" is the live captions, not their timing)
         if (score > bestScore) { bestScore = score; best = row; }
       });
       return best;
@@ -241,7 +242,10 @@
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
       if (searching && this.rehearsalsStale) this.renderRehearsals();
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
-      byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui(isTouchScreen() ? 'settings.searchCountTouch' : 'settings.searchCount', { count: found }) : ui('settings.searchEmpty');
+      const status = byId('settingsSearchStatus'), empty = searching && !found;
+      status.classList.toggle('is-nomatch', empty);   // (no match: centred, with a magnifier)
+      if (empty) { status.innerHTML = uiIcon('search') + '<span></span>'; status.lastElementChild.textContent = ui('settings.searchEmpty'); }
+      else status.textContent = !searching ? '' : ui(isTouchScreen() ? 'settings.searchCountTouch' : 'settings.searchCount', { count: found });
       this.renderSuggestions(query);
       this.markWords(query, searching);
       list.scrollTop = 0;

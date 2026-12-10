@@ -4217,18 +4217,19 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
-.review-download .is-short { display: none; }
+.review-download .is-short, .review-open .is-short { display: none; }
+.review-open .is-short.has-unsent::after { content: ""; display: inline-block; width: .5em; height: .5em; margin-left: .4em; border-radius: 50%; background: var(--color-accent); vertical-align: .05em; }
 .review-tip { position: absolute; top: var(--review-bar-bottom, 56px); right: 10px; z-index: 44; box-sizing: border-box; max-width: min(calc(100% - 20px), 22em); margin: 0; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.35; text-align: left; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }   /* (the one-time line that says how to comment: left-aligned, with a × that puts it away) */
 .review-tip-x { pointer-events: auto; flex: none; min-width: 28px; min-height: 28px; margin: -4px -8px -4px 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--color-text-muted); font: inherit; font-size: 1.2em; line-height: 1; cursor: pointer; }
 .review-tip-x:hover { color: var(--color-text); }
 .review-tip-x:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-@media (pointer: coarse) { .review-tip-x { min-width: 44px; min-height: 44px; margin: -12px -14px -12px 0; } }
+@media (pointer: coarse), (max-width: 600px) { .review-tip-x { min-width: 44px; min-height: 44px; margin: -12px -14px -12px 0; } }
 .review-tip[hidden] { display: none; }
 /* a big screen: the bar and the window grow with the window, like the controls bar and Settings (the tokens, not zoom: the window's place is worked out in pixels) */
 @media (min-width: 1900px) { .review-bar, .review-panel { --review-zoom: 1.25; --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; } .review-bar { top: 12px; right: 12px; } }
 @media (min-width: 2400px) { .review-bar, .review-panel { --review-zoom: 1.6; --fs-xs: 1.2rem; --fs-sm: 1.3rem; --fs-md: 1.4rem; } .review-bar { top: 16px; right: 16px; } }
 /* a phone: the bar is one tidy row (the badge, Comments, a short Download) */
-@media (max-width: 600px) { .review-bar { left: 10px; flex-wrap: nowrap; gap: 4px; padding: 5px 6px; } .review-bar .review-badge { flex: none; padding: 2px 8px; } .review-bar .review-open { flex: 1 1 auto; min-width: 0; padding-inline: 8px; } .review-bar button { white-space: nowrap; padding-inline: 10px; } .review-download .is-long { display: none; } .review-download .is-short { display: inline; } }
+@media (max-width: 600px) { .review-bar { left: 10px; flex-wrap: nowrap; gap: 4px; padding: 5px 6px; } .review-bar .review-badge { flex: none; padding: 2px 8px; } .review-bar .review-open { flex: 1 1 auto; min-width: 0; padding-inline: 8px; } .review-bar button { white-space: nowrap; padding-inline: 10px; } .review-download .is-long, .review-open .is-long { display: none; } .review-download .is-short, .review-open .is-short { display: inline; } }
 @media print { .review-bar, .review-panel, .review-pins { display: none !important; } }
 
 /* booth mode: no controls and no mouse cursor while the deck plays by itself */
@@ -4409,7 +4410,12 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 /* a phone: no progress track, buttons on one line, the pause note below the bar */
 @media (max-width: 479px) { .lesson-progress-long { display: none; } .lesson-progress-short { display: inline; } .lesson-progress:not(.is-sure) .lesson-restart-text { display: none; } .lesson-progress:not(.is-sure) .lesson-restart-icon { display: inline; font-size: var(--fs-lg); line-height: 1; } .lesson-progress:not(.is-sure) button { min-width: 36px; padding-inline: 8px; } .deck.is-lesson-sure .narrated-transcript-button { visibility: hidden; }
-  .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
+  .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; }
+  /* round 220: the count stays at the bottom (the controls bar) and in the screen reader's bar; the top holds one chip, Start over, not a pill around a ringed button */
+  .lesson-progress-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lesson-progress { padding: 0; gap: 0; border: 0; background: none; backdrop-filter: none; }
+  .lesson-progress button { background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); }
+  .lesson-progress:not(.is-sure) .lesson-restart-text { display: inline; } .lesson-progress:not(.is-sure) .lesson-restart-icon { margin-right: 6px; } .lesson-progress:not(.is-sure) button { padding-inline: 12px; } }
 /* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
 @media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: var(--fs-sm); transition: opacity var(--duration-medium) var(--ease-out); } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } .lesson-feedback:not(.is-prompt) { bottom: 8px; padding: 8px 14px; } .lesson-feedback.is-prompt { top: auto; bottom: 8px; } .deck:not(.is-idle) .lesson-feedback.is-prompt { bottom: 76px; } .lesson-feedback b { font-size: var(--fs-base); } .lesson-feedback p { font-size: var(--fs-md); } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
@@ -5951,6 +5957,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 ::highlight(settings-hit) { background-color: rgb(255 196 0 / .4); color: inherit; text-decoration: underline; text-decoration-thickness: 2px; }   /* (js markWords: the words typed, where they are found) */
 .settings-search-status { margin: 0 2px 8px; }
 .settings-search-status:empty { display: none; }
+.settings-search-status.is-nomatch { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 18px 2px 4px; text-align: center; }
+.settings-search-status.is-nomatch > svg { width: 28px; height: 28px; opacity: .6; }
+.settings-search-suggest.is-nomatch, .settings-search-status.is-nomatch + .settings-search-suggest { justify-content: center; text-align: center; }
+.settings-search-status.is-nomatch + .settings-search-suggest > .settings-note { text-align: center; }
 /* no match: up to three near ones as buttons (js renderSuggestions) */
 .settings-search-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 2px 12px; }
 .settings-search-suggest[hidden] { display: none; }
@@ -6052,6 +6062,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
 :is(.settings-more, .settings-fold)[open] > summary::before { rotate: 90deg; }
 .settings-more > section { margin-top: 12px; }
+.settings-more.is-alone > summary { display: none; }
+.settings-more.is-alone > section:first-of-type { margin-top: 0; }
 .settings-fold { margin-top: 12px; }
 .settings-fold > summary { margin-left: -12px; }
 .settings-fold[open] > summary { margin-bottom: 8px; }
@@ -6282,8 +6294,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .captions-translate h4 { margin: 14px 0 4px; }
 .captions-targets { display: grid; gap: 6px; }
-.captions-detail { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
-.captions-detail-fold:has(> .captions-detail[hidden]) { display: none; }   /* (What the browser says: only when it said something) */
 /* The On-device models list (js 16 onDeviceModels): Settings › Speech, and the editor's On-device AI window. */
 .models-browser { margin: 4px 0 8px; font-size: var(--fs-md); color: var(--color-text-muted); }
 .models-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
@@ -7106,6 +7116,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor:not(.is-compact) .editor-dialog > .editor-dialog-card { max-height: calc(100% - 16px); }
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
 .editor-dialog-card.is-wide { width: min(1500px, calc(100% - 40px)); }
+@media (min-width: 1800px) and (min-height: 900px) { .editor-dialog-card.is-wide { width: min(1800px, calc(100% - 40px)); } .is-wide .share-cards { gap: 10px; } .is-wide .share-card { padding: 12px; gap: 8px; } }   /* (Share and export on a big screen: wider and tighter, so the three rows of cards fit without a scroll) */
 .editor-dialog-card:focus { outline: none; }   /* (a window that takes the keyboard itself, quietFocus: the ring is for a button the keyboard moves to) */
 .editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; letter-spacing: normal; }   /* (not the deck's title spacing) */
 .editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-lg); position: relative; z-index: 3; }   /* (above the + New slide tabs' cover shadow: Cancel is never cut) */
@@ -12148,7 +12159,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       </section>
       <!-- PRESENTER-ONLY-END -->
       </details>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetDevicesHint"></p><button id="btnClickerReset" data-ui="settings.resetDevices"></button></div>
+      <div class="settings-page-foot" data-presenter-tool><p class="settings-note" data-ui="settings.resetDevicesHint"></p><button id="btnClickerReset" data-ui="settings.resetDevices"></button></div>
       </div>
       <div class="settings-page" data-page="voice" hidden>
       <section id="captionsSection" data-keywords="settings.kw.speech">
@@ -12162,7 +12173,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
         <p class="captions-sample" id="captionsSample" data-ui="settings.captionsSample"></p>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
-        <details class="settings-fold captions-detail-fold"><summary data-ui="settings.captionsDetails"></summary><p class="settings-note captions-detail" id="captionsDetail" hidden></p></details>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
       </section>
       <section class="captions-translate" id="captionsTranslate" hidden data-keywords="settings.kw.translate">
@@ -12955,11 +12965,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "settings.talkReset": "Slide times and talk length are back as the file has them.",
   "settings.moreTalk": "Narrated and booth play",
   "settings.moreDevices": "Phone remote and devices",
-  "settings.moreVoice": "Caption timing and place",
+  "settings.moreVoice": "More caption settings",
   "settings.resetTalk": "Reset times and talk length",
   "settings.resetDevices": "Forget clicker keys",
   "settings.resetLook": "Reset the look",
-  "settings.captionsDetails": "What the browser says",
   "settings.printWhat": "What",
   "settings.printKindSlides": "Slides",
   "settings.printKindLines": "Handout with writing lines",
@@ -14293,6 +14302,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "review.open": "Comments ({count})",
   "review.openUnsent": "Comments ({count}, {unsent} not sent yet)",
   "review.openSent": "Comments ({count}, sent)",
+  "review.openShort": "Comments {count}",
   "review.openTooltip": "Add a comment on this slide, or see the comments you wrote",
   "review.download": "Download my comments",
   "review.downloadShort": "Download",
@@ -19077,11 +19087,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.talkReset": "De tijden per dia en de lengte van de presentatie staan weer zoals in het bestand.",
 "settings.moreTalk": "Ingesproken en standmodus",
 "settings.moreDevices": "Telefoon en apparaten",
-"settings.moreVoice": "Timing en plaats van de ondertitels",
+"settings.moreVoice": "Meer ondertitelinstellingen",
 "settings.resetTalk": "Tijden en lengte terugzetten",
 "settings.resetDevices": "Clickertoetsen vergeten",
 "settings.resetLook": "Uiterlijk terugzetten",
-"settings.captionsDetails": "Wat de browser zegt",
 "settings.printWhat": "Wat",
 "settings.printKindSlides": "Dia’s",
 "settings.printKindLines": "Hand-out met schrijflijnen",
@@ -19550,6 +19559,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "narrated.otherLanguage": "Sommige dia’s hebben geen uitleg in deze taal: daar hoor je het origineel ({language}).",
 "review.badge": "Kopie om na te lezen",
 "review.open": "Opmerkingen ({count})",
+"review.openShort": "Opmerkingen {count}",
 "review.openTooltip": "Zet een opmerking bij deze dia, of bekijk de opmerkingen die je schreef",
 "review.download": "Mijn opmerkingen downloaden",
 "review.downloadShort": "Downloaden",
@@ -21147,11 +21157,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.talkReset": "Les durées des diapositives et de l’exposé sont revenues à celles du fichier.",
 "settings.moreTalk": "Présentation narrée et mode stand",
 "settings.moreDevices": "Téléphone et appareils",
-"settings.moreVoice": "Rythme et place des sous-titres",
+"settings.moreVoice": "Plus de réglages des sous-titres",
 "settings.resetTalk": "Réinitialiser les durées",
 "settings.resetDevices": "Oublier les touches du présentateur",
 "settings.resetLook": "Réinitialiser l’apparence",
-"settings.captionsDetails": "Ce que dit le navigateur",
 "settings.printWhat": "Quoi",
 "settings.printKindSlides": "Diapositives",
 "settings.printKindLines": "Document avec lignes pour écrire",
@@ -21620,6 +21629,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "narrated.otherLanguage": "Certaines diapositives n’ont pas de narration dans cette langue : vous y entendez l’original ({language}).",
 "review.badge": "Copie à relire",
 "review.open": "Commentaires ({count})",
+"review.openShort": "Commentaires {count}",
 "review.openTooltip": "Ajouter un commentaire sur cette diapositive, ou voir vos commentaires",
 "review.download": "Télécharger mes commentaires",
 "review.downloadShort": "Télécharger",
@@ -39300,7 +39310,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (!settingsPanel.isOpen()) return false;
     if (event.key === 'Escape') {
       event.preventDefault();
-      if (event.target.id === 'settingsSearch' && event.target.value) settingsPanel.search('');   // (Esc in the search field empties it first)
+      if (byId('settingsSearch').value) { settingsPanel.search(''); if (event.target.id === 'settingsSearch' || !isTouchScreen()) byId('settingsSearch').focus({ preventScroll: true }); }   // (Esc with words in the search, whichever part has the keyboard, empties it first; the next Esc closes)
       else settingsPanel.close();
       return true;
     }
@@ -49452,14 +49462,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** Lets the browser download `content` (text or bytes) as a file. */
   function downloadFile(fileName, content, mimeType) {
-    const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+    const blob = new Blob([content], { type: mimeType }), url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = fileName;
     document.body.appendChild(link);
     link.click();
     link.remove();
-    document.dispatchEvent(new Event('deck-file-made'));   // (the editor's Share and export notes what was made)
+    document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: blob.size } }));   // (the editor's Share and export notes what was made, and how big)
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
@@ -50317,6 +50327,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const list = byId('settingsSections'), searching = list.classList.contains('is-searching');
       byId('modelsSection').hidden = !byId('settingsModels').childElementCount;   // (On-device models: shown once the list is drawn into it)
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
+      list.querySelectorAll('.settings-more').forEach(more => { const alone = !more.hidden && !Array.from(more.parentElement.children).some(card => card.matches('section:not([hidden], .is-filtered-out)')); more.classList.toggle('is-alone', alone); if (alone) more.open = true; });   // (a page whose cards all sit in its fold (a copy without the presenter view): the fold is open, with no More line)
       byId('settingsNav').classList.toggle('is-searching', searching);   // (one dot per page: the search's, not also the attention one)
       Array.from(byId('settingsNav').children).forEach(button => {
         // (a card inside an empty, hidden More fold does not count)
@@ -50405,9 +50416,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The best result for Enter: the one that fits the words best (resultScore: a whole word of a row's or card's own name before a hint that holds it; page order breaks a tie). */
     firstHit() {
       const query = byId('settingsSearch').value;
-      let best = null, bestScore = 0;
+      let best = null, bestScore = -9;
       this.results.forEach(row => {
-        const score = this.resultScore(row, query);
+        const score = this.resultScore(row, query) - (row.closest('.settings-more, .settings-fold') ? 1.5 : 0);   // (a card in a rarely used fold comes after one named as well on the page: "caption" is the live captions, not their timing)
         if (score > bestScore) { bestScore = score; best = row; }
       });
       return best;
@@ -50456,7 +50467,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
       if (searching && this.rehearsalsStale) this.renderRehearsals();
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
-      byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui(isTouchScreen() ? 'settings.searchCountTouch' : 'settings.searchCount', { count: found }) : ui('settings.searchEmpty');
+      const status = byId('settingsSearchStatus'), empty = searching && !found;
+      status.classList.toggle('is-nomatch', empty);   // (no match: centred, with a magnifier)
+      if (empty) { status.innerHTML = uiIcon('search') + '<span></span>'; status.lastElementChild.textContent = ui('settings.searchEmpty'); }
+      else status.textContent = !searching ? '' : ui(isTouchScreen() ? 'settings.searchCountTouch' : 'settings.searchCount', { count: found });
       this.renderSuggestions(query);
       this.markWords(query, searching);
       list.scrollTop = 0;
@@ -54023,6 +54037,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (typeof raw === 'object') { try { return JSON.stringify(raw).slice(0, 120); } catch (error) { return String(raw); } }
     return String(raw);
   }
+  /** A model's language or pair in words, in `language` ("en-US" as "English (United States)", "nl \u2192 fr" as "Dutch \u2192 French"); a code it does not know stays. */
+  function modelSubjectName(subject, language) {
+    const text = String(subject || '');
+    if (!text) return '';
+    let names = null;
+    try { names = new Intl.DisplayNames([language || 'en'], { type: 'language', languageDisplay: 'standard' }); } catch (error) { return text; }
+    const one = code => { try { return names.of(code.trim()) || code.trim(); } catch (error) { return code.trim(); } };   // (an unknown code stays as it is)
+    return text.split(/\s*\u2192\s*/).map(one).join(' \u2192 ');
+  }
   /** What the browser said, grouped by answer in the order first met: [{ answer (its own words, '' none), subjects (['nl-BE', 'nl-NL']) }]. items: [{ subject, raw }]. */
   function modelSaysGroups(items) {
     const groups = [];
@@ -55262,9 +55285,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const text = this.stateText();
       if (state.textContent !== text) state.textContent = text;   // (a status line: a screen reader hears it again at each write)
       state.dataset.mode = liveCaptions.machine.mode;
-      const detail = byId('captionsDetail'), said = liveCaptions.isSupported() ? this.detailText() : '';
-      detail.hidden = !said;
-      detail.textContent = said;
       const download = byId('btnCaptionsDownload'), label = this.downloadLabel();
       download.hidden = !label;
       download.textContent = label;
@@ -55543,7 +55563,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(label) + '</button>' : '') + '</td></tr>';
         }
         return head + '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (group === 'gemini' && first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') + '</th>' +
-          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '"' + (said ? ' title="' + escapeHtml(said) + '"' : '') + '>' + escapeHtml(words) + '</span>' + bar +
+          '<td' + (row.subject ? ' title="' + escapeHtml(row.subject) + '"' : '') + '>' + escapeHtml(modelSubjectName(row.subject, interfaceTexts.english ? 'en' : interfaceLanguage())) + '</td><td><span class="models-state is-' + view.tone + '"' + (said ? ' title="' + escapeHtml(said) + '"' : '') + '>' + escapeHtml(words) + '</span>' + bar +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td class="models-act">' + button + '</td></tr>';
       }).join('');
@@ -62584,6 +62604,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
+      editorWelcome.stayAway();   // (a window opened before the start screen showed: it stays away, however the window was opened)
       this.dialogOpenedAt = performance.now();
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
@@ -93008,6 +93029,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.expecting = { started, keys: ['keydown', 'pointerdown'] };
       this.expecting.keys.forEach(type => window.addEventListener(type, started, true));
     },
+    /** Something else has opened before the start screen showed (a window, a menu): the screen stays away. */
+    stayAway() { if (this.expecting) this.started = true; },
     /** Stops listening for the first key or click. */
     stopExpecting() {
       if (!this.expecting) return;
@@ -93016,7 +93039,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself) and not when the person has already begun (a key, a click, a change). */
     onOpen() {
-      const begun = this.started || editor.dirty || editor.element.classList.contains('has-dialog') || Array.from(editor.element.querySelectorAll('[role="menu"]')).some(menu => menu.getClientRects().length > 0);   // (a window or menu on screen counts as started too)
+      const begun = this.started || editor.dirty || editor.element.classList.contains('has-dialog') || Array.from(document.querySelectorAll('[role="dialog"], dialog[open]')).some(box => box.getClientRects().length > 0 && !box.closest('.editor-welcome')) || Array.from(editor.element.querySelectorAll('[role="menu"]')).some(menu => menu.getClientRects().length > 0);   // (a window or menu on screen counts as started too)
       this.stopExpecting();
       this.started = false;
       let seen = true;
@@ -93209,8 +93232,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
     pending: null,   // what the last Save asked for, until a file is written
     /** A file was written (a download or a chosen save place): what the last Save asked for is now made. */
-    commit() {
-      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now() };
+    commit(event) {
+      const size = event && event.detail && event.detail.size;   // (a download knows its size; a file written into a chosen place does not say)
+      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now(), size: size > 0 ? size : 0 };
       this.pending = null;
     },
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
@@ -93267,7 +93291,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' + this.lastHtml(card) +
-        '<div class="share-actions"><button type="button"' + (n ? '' : ' class="is-primary"') + ' data-go="1">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
+        '<div class="share-actions"><button type="button"' + (n ? '' : ' class="is-primary"') + ' data-go="1" aria-label="' + escapeHtml(ui(card.go || 'share.save').replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
     },
@@ -93276,7 +93300,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const made = this.made[card.id];
       if (!made) return '';
       const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time })) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
+      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time }) + (made.size ? ' \u00b7 ' + (made.size < 1e6 ? Math.max(1, Math.round(made.size / 1e3)) + ' KB' : (Math.round(made.size / 1e5) / 10) + ' MB') : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
     },
     /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
     laterHtml(card) {
@@ -93335,7 +93359,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editorCommands.runCommand('reading-version');
     },
   };
-  document.addEventListener('deck-file-made', () => editorShare.commit());
+  document.addEventListener('deck-file-made', event => editorShare.commit(event));
   /* ---- Export as video ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
      and the pace, then opens a preview copy of the work at #?video=1080&format=mp4&pace=0. That tab (videoRecorder) asks for a Start
@@ -97224,7 +97248,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       open.focus();   // (the keyboard goes back to the button that opened it)
     },
     /** Another slide: stops picking a place and draws its pins. */
-    slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
+    slideChanged() { this.stopPicking(); this.placing = null; dropToasts(); this.refresh(); },   // ("Comment added." is about the slide left: it never stays over the next one's title)
     /* ---- Keyboard placement: an element picker. The elements of the slide that a place can name become tab stops;
        Tab (or the arrow keys) moves between them, Enter pins the comment to the one in focus, Esc stops. ---- */
     picking: null,       // while picking: [[element, its tabindex before]]
@@ -97359,7 +97383,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     refresh() {
       if (!this.bar) return;
       const here = this.onThisSlide(), count = this.comments.length, unsent = this.comments.filter(item => !this.sent.has(item.id)).length;
-      this.bar.querySelector('.review-open').textContent = ui(!count ? 'review.open' : unsent ? 'review.openUnsent' : 'review.openSent', { count, unsent });   // (not sent yet until Download)
+      const open = this.bar.querySelector('.review-open'), full = ui(!count ? 'review.open' : unsent ? 'review.openUnsent' : 'review.openSent', { count, unsent });   // (not sent yet until Download)
+      open.innerHTML = '<span class="is-long"></span><span class="is-short"></span>';   // (a phone shows "Comments 1" with a dot while some are not sent: the full words stay as the button's name)
+      open.querySelector('.is-long').textContent = full;
+      open.querySelector('.is-short').textContent = ui(count ? 'review.openShort' : 'review.open', { count });
+      open.querySelector('.is-short').classList.toggle('has-unsent', unsent > 0 && count > 0);
+      open.setAttribute('aria-label', full);
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);

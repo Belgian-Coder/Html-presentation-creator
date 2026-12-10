@@ -306,7 +306,7 @@
     if (!settingsPanel.isOpen()) return false;
     if (event.key === 'Escape') {
       event.preventDefault();
-      if (event.target.id === 'settingsSearch' && event.target.value) settingsPanel.search('');   // (Esc in the search field empties it first)
+      if (byId('settingsSearch').value) { settingsPanel.search(''); if (event.target.id === 'settingsSearch' || !isTouchScreen()) byId('settingsSearch').focus({ preventScroll: true }); }   // (Esc with words in the search, whichever part has the keyboard, empties it first; the next Esc closes)
       else settingsPanel.close();
       return true;
     }

@@ -83,6 +83,10 @@
 ::highlight(settings-hit) { background-color: rgb(255 196 0 / .4); color: inherit; text-decoration: underline; text-decoration-thickness: 2px; }   /* (js markWords: the words typed, where they are found) */
 .settings-search-status { margin: 0 2px 8px; }
 .settings-search-status:empty { display: none; }
+.settings-search-status.is-nomatch { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 18px 2px 4px; text-align: center; }
+.settings-search-status.is-nomatch > svg { width: 28px; height: 28px; opacity: .6; }
+.settings-search-suggest.is-nomatch, .settings-search-status.is-nomatch + .settings-search-suggest { justify-content: center; text-align: center; }
+.settings-search-status.is-nomatch + .settings-search-suggest > .settings-note { text-align: center; }
 /* no match: up to three near ones as buttons (js renderSuggestions) */
 .settings-search-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 2px 12px; }
 .settings-search-suggest[hidden] { display: none; }
@@ -184,6 +188,8 @@
 .settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
 :is(.settings-more, .settings-fold)[open] > summary::before { rotate: 90deg; }
 .settings-more > section { margin-top: 12px; }
+.settings-more.is-alone > summary { display: none; }
+.settings-more.is-alone > section:first-of-type { margin-top: 0; }
 .settings-fold { margin-top: 12px; }
 .settings-fold > summary { margin-left: -12px; }
 .settings-fold[open] > summary { margin-bottom: 8px; }

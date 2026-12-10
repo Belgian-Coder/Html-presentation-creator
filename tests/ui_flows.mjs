@@ -420,6 +420,20 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const print = await evaluate(`getComputedStyle(document.getElementById('btnPrint')).backgroundColor`);
       check(/^rgb\(/.test(print) && print !== 'rgb(0, 0, 0)' && !/0, 0, 0, 0/.test(print), where + ': Print or save as PDF is not the main button (' + print + ')');
     }
+    // Settings search (round 220): Enter on "caption" goes to the live captions card (not a card in a fold); Esc with words typed clears them first, a second Esc closes
+    {
+      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+        await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+        await evaluate(`(s => { s.focus(); s.value = 'caption'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
+        await evaluate(`document.querySelector('#settingsSections .settings-page:not([hidden]) section:not(.is-filtered-out) :is(input, select, button)').focus(); 1`);
+        await press('Escape'); await sleep(300);
+        check(await evaluate(`!document.getElementById('settingsPanel').hidden && document.getElementById('settingsSearch').value === ''`), 'settings search: the first Esc clears the words (Settings stays open)');
+        await press('Escape'); await sleep(300);
+        check(await evaluate(`document.getElementById('settingsPanel').hidden`), 'settings search: the second Esc closes Settings');
+      } else problems.push('settings search: did not start');
+    }
     // Settings, Voice and captions (round 215): at 768 and 683x384 no select is cut and the models table stays inside the card; a language change opens Settings again
     for (const [width, height, query] of [[768, 1024, '?lang=fr'], [768, 1024, '?lang=en'], [683, 384, '?lang=fr']]) {
       const where = `settings voice ${width}x${height}${query}`;

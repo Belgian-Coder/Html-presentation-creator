@@ -347,9 +347,6 @@
       const text = this.stateText();
       if (state.textContent !== text) state.textContent = text;   // (a status line: a screen reader hears it again at each write)
       state.dataset.mode = liveCaptions.machine.mode;
-      const detail = byId('captionsDetail'), said = liveCaptions.isSupported() ? this.detailText() : '';
-      detail.hidden = !said;
-      detail.textContent = said;
       const download = byId('btnCaptionsDownload'), label = this.downloadLabel();
       download.hidden = !label;
       download.textContent = label;

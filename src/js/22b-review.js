@@ -1,5 +1,5 @@
 //@ Section 22b: reviewMode, the comment bar of a review copy.
-//@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, ui, sync, downloadFile, fitStageToWindow, fileSlug, fileStem, outputStem (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-files-import, 21-audience-window)
+//@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, dropToasts, ui, sync, downloadFile, fitStageToWindow, fileSlug, fileStem, outputStem (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-files-import, 21-audience-window)
 //@ where: shared
   /* ===========================================================================
      22b. REVIEW COPY
@@ -209,7 +209,7 @@
       open.focus();   // (the keyboard goes back to the button that opened it)
     },
     /** Another slide: stops picking a place and draws its pins. */
-    slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
+    slideChanged() { this.stopPicking(); this.placing = null; dropToasts(); this.refresh(); },   // ("Comment added." is about the slide left: it never stays over the next one's title)
     /* ---- Keyboard placement: an element picker. The elements of the slide that a place can name become tab stops;
        Tab (or the arrow keys) moves between them, Enter pins the comment to the one in focus, Esc stops. ---- */
     picking: null,       // while picking: [[element, its tabindex before]]
@@ -344,7 +344,12 @@
     refresh() {
       if (!this.bar) return;
       const here = this.onThisSlide(), count = this.comments.length, unsent = this.comments.filter(item => !this.sent.has(item.id)).length;
-      this.bar.querySelector('.review-open').textContent = ui(!count ? 'review.open' : unsent ? 'review.openUnsent' : 'review.openSent', { count, unsent });   // (not sent yet until Download)
+      const open = this.bar.querySelector('.review-open'), full = ui(!count ? 'review.open' : unsent ? 'review.openUnsent' : 'review.openSent', { count, unsent });   // (not sent yet until Download)
+      open.innerHTML = '<span class="is-long"></span><span class="is-short"></span>';   // (a phone shows "Comments 1" with a dot while some are not sent: the full words stay as the button's name)
+      open.querySelector('.is-long').textContent = full;
+      open.querySelector('.is-short').textContent = ui(count ? 'review.openShort' : 'review.open', { count });
+      open.querySelector('.is-short').classList.toggle('has-unsent', unsent > 0 && count > 0);
+      open.setAttribute('aria-label', full);
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);

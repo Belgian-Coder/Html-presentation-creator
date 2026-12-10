@@ -5,14 +5,14 @@
 
   /** Lets the browser download `content` (text or bytes) as a file. */
   function downloadFile(fileName, content, mimeType) {
-    const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+    const blob = new Blob([content], { type: mimeType }), url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = fileName;
     document.body.appendChild(link);
     link.click();
     link.remove();
-    document.dispatchEvent(new Event('deck-file-made'));   // (the editor's Share and export notes what was made)
+    document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: blob.size } }));   // (the editor's Share and export notes what was made, and how big)
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
