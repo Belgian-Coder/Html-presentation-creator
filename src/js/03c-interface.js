@@ -97,6 +97,7 @@
   function dropToasts() {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
   }
+  const toastCentre = { at: '' };   // (where the editor wants messages centred, e.g. "640px": written on each message, never on the deck)
   /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
     dropToasts();
@@ -119,6 +120,7 @@
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
+    if (toastCentre.at) toast.style.setProperty('--canvas-mid', toastCentre.at);   // (the editor: over the slide area, css 13)
     const upNext = deck.classList.contains('is-phone-view') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it)
     if (upNext) { const at = upNext.getBoundingClientRect(); if (at.height && at.top > 0 && at.top < innerHeight) toast.style.bottom = Math.ceil(innerHeight - at.top + 6) + 'px'; }
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)

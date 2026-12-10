@@ -24145,6 +24145,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function dropToasts() {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
   }
+  const toastCentre = { at: '' };   // (where the editor wants messages centred, e.g. "640px": written on each message, never on the deck)
   /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
     dropToasts();
@@ -24167,6 +24168,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
+    if (toastCentre.at) toast.style.setProperty('--canvas-mid', toastCentre.at);   // (the editor: over the slide area, css 13)
     const upNext = deck.classList.contains('is-phone-view') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it)
     if (upNext) { const at = upNext.getBoundingClientRect(); if (at.height && at.top > 0 && at.top < innerHeight) toast.style.bottom = Math.ceil(innerHeight - at.top + 6) + 'px'; }
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
@@ -59687,6 +59689,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const editedName = this.selected && this.selected.getAttribute('data-name');
       this.element.hidden = true;
       deck.classList.remove('is-editing');
+      fitStageToWindow();   // (the window may have been resized while the editor was open)
       editorTabLock.drop();
       stage.inert = false;
       const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
@@ -72938,15 +72941,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (event.target.closest('[data-action="bold"], [data-action="accent"], [data-action="plain"]')) event.preventDefault();
       });
       editorElement.querySelector('.editor-panel-body').addEventListener('focusin', () => { this.recordedInput = null; });   // a new field: a new undo step
-      let fitAt = 0, fitTimer = 0, fitSize = '';   // (a drag of the window edge: the slide is fitted at once, then at most every 100 ms, and not at all while the canvas area keeps its size)
+      let fitAt = 0, fitTimer = 0;   // (a drag of the window edge: the slide is fitted at once, then at most every 100 ms, and not at all while the canvas area keeps its size)
       const refit = () => {
         fitTimer = 0;
-        if (!editor.isOpen()) return;
-        const area = this.stageElement.closest('.editor-canvas-scroll'), size = area ? area.offsetWidth + 'x' + area.offsetHeight : '';
-        if (size && size === fitSize) return;
-        fitSize = size;
+        if (!editor.isOpen() || !this.stageElement) return;
+        if (!this.refitIfResized()) return;
         fitAt = performance.now();
-        this.fit();
         if (!editor.element.querySelector('.editor-dialog').hidden) scaleThumbnails(editor.element.querySelector('.editor-template-grid'));
       };
       window.addEventListener('resize', () => {
@@ -73121,10 +73121,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       area.scrollLeft += along(box.left, box.right, view.left, area.clientWidth);
       area.scrollTop += along(box.top, box.bottom, view.top, area.clientHeight);
     },
+    /** Fits the slide again only when the canvas area has another size than at the last fit (the window edge dragged, a dock opened); true when it did. */
+    refitIfResized() {
+      const area = this.stageElement && this.stageElement.closest('.editor-canvas-scroll');
+      if (!area || area.offsetWidth + 'x' + area.offsetHeight === this.fitSize) return false;
+      this.fit();
+      return true;
+    },
     /** Scales the slide to fit the canvas area (at the zoom chosen). */
     fit() {
       const box = this.stageElement.parentElement;
       const area = this.stageElement.closest('.editor-canvas-scroll');   // its outer size: the scroll bars of a zoomed slide do not count
+      this.fitSize = area.offsetWidth + 'x' + area.offsetHeight;   // (refitIfResized compares with it)
       const scale = Math.min((area.offsetWidth - 32) / CONFIG.stage.width, (area.offsetHeight - 32) / CONFIG.stage.height);
       this.scale = Math.max(.1, scale) * this.zoom;
       box.style.width = CONFIG.stage.width * this.scale + 'px';
@@ -89229,7 +89237,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });   // (the editor behind takes no clicks)
       layer.addEventListener('keydown', event => this.onKey(event));
       modalWindow.wire(layer.querySelector('.editor-tour-card'));   // (Tab stays inside the card)
-      this.onResize = () => this.place();
+      let frame = 0;
+      this.onResize = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (this.layer) this.place(); }); };   // (one placement a frame while the window edge is dragged)
       window.addEventListener('resize', this.onResize);
       editor.element.appendChild(layer);
       this.show(0);
@@ -90005,8 +90014,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editorTouch.docksChanged();
       requestAnimationFrame(() => {
         const box = element.querySelector('.editor-canvas').getBoundingClientRect();
-        deck.style.setProperty('--canvas-mid', box.left + box.width / 2 + 'px');   // (messages are centred over the slide area)
-        if (editorCanvas.stageElement) editorCanvas.fit();   // the slide gets the room
+        const mid = box.left + box.width / 2 + 'px';   // (messages are centred over the slide area: written on the messages, never on the deck, where it made the whole page lay out its styles again at every step of a resize)
+        toastCentre.at = mid;
+        deck.querySelectorAll(':scope > .toast').forEach(toast => toast.style.setProperty('--canvas-mid', mid));
+        if (editorCanvas.stageElement) editorCanvas.refitIfResized();   // the slide gets the room (not again while the canvas area keeps its size)
         if (focused) requestAnimationFrame(() => this.keepFocus(focused));
       });
     },
@@ -92766,9 +92777,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
       editor.element.append(ring, bubble);
-      const onResize = () => this.placeCoach(editorTour.firstVisible(COACH_MARKS[index][0]) || target, ring, bubble);   // (the part is looked up again: the slide list is open a moment later)
+      const place = () => this.placeCoach(editorTour.firstVisible(COACH_MARKS[index][0]) || target, ring, bubble);   // (the part is looked up again: the slide list is open a moment later)
+      let frame = 0;
+      const onResize = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (this.coach && this.coach.ring === ring) place(); }); };   // (a drag of the window edge: one placement a frame, not one a resize event)
       window.addEventListener('resize', onResize);
-      if (!index) setTimeout(onResize, 400);   // (the slide list slides open first)
+      if (!index) setTimeout(place, 400);   // (the slide list slides open first)
       this.coach = { ring, bubble, onResize };
       if (this.openedDock && editorTouch.drawers.left) {   // (a drawer on a touch screen: a tap beside it goes to what is under the finger and closes the drawer, never a first tap lost on the dimming layer)
         editor.element.classList.add('has-coach-dock');
@@ -92780,7 +92793,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.coach.watch = new MutationObserver(() => { if (!dock.classList.contains('is-open')) { this.openedDock = false; this.showCoach(index + 1); } });
         this.coach.watch.observe(dock, { attributes: true, attributeFilter: ['class'] });
       }
-      onResize();
+      place();
       bubble.querySelector('.coach-next').focus({ preventScroll: true });
     },
     /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window; its arrow points at the part's middle. */
@@ -96522,7 +96535,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /** Scales the 1600 x 900 stage to fit its container (the window, or the presenter's main area). */
   function fitStageToWindow() {
     phoneView.check();   // (a phone held upright: the slide at the top, its words below)
-    deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));   // (a phone lying down: how far the slide shrinks while the bar shows, css/controls)
+    if (editorIsOpen()) return;   // (the editor draws its own slide: the hidden stage is fitted when the editor closes; two values on the deck made every step of a window drag style the whole page again, 3 s for 40 steps with 150 slides)
+    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));   // (a phone lying down: how far the slide shrinks while the bar shows, css/controls)
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room)
     const height = container === deck ? window.innerHeight : container.clientHeight;

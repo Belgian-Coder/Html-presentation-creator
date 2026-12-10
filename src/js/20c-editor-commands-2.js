@@ -120,7 +120,8 @@
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });   // (the editor behind takes no clicks)
       layer.addEventListener('keydown', event => this.onKey(event));
       modalWindow.wire(layer.querySelector('.editor-tour-card'));   // (Tab stays inside the card)
-      this.onResize = () => this.place();
+      let frame = 0;
+      this.onResize = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (this.layer) this.place(); }); };   // (one placement a frame while the window edge is dragged)
       window.addEventListener('resize', this.onResize);
       editor.element.appendChild(layer);
       this.show(0);

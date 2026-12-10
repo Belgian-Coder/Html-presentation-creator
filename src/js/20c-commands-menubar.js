@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys), spelling, docks, status bar.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menus)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /* ======== MENU BAR ======== */
 
@@ -350,8 +350,10 @@
       editorTouch.docksChanged();
       requestAnimationFrame(() => {
         const box = element.querySelector('.editor-canvas').getBoundingClientRect();
-        deck.style.setProperty('--canvas-mid', box.left + box.width / 2 + 'px');   // (messages are centred over the slide area)
-        if (editorCanvas.stageElement) editorCanvas.fit();   // the slide gets the room
+        const mid = box.left + box.width / 2 + 'px';   // (messages are centred over the slide area: written on the messages, never on the deck, where it made the whole page lay out its styles again at every step of a resize)
+        toastCentre.at = mid;
+        deck.querySelectorAll(':scope > .toast').forEach(toast => toast.style.setProperty('--canvas-mid', mid));
+        if (editorCanvas.stageElement) editorCanvas.refitIfResized();   // the slide gets the room (not again while the canvas area keeps its size)
         if (focused) requestAnimationFrame(() => this.keepFocus(focused));
       });
     },

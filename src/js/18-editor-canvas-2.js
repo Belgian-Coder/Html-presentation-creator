@@ -15,10 +15,18 @@
       area.scrollLeft += along(box.left, box.right, view.left, area.clientWidth);
       area.scrollTop += along(box.top, box.bottom, view.top, area.clientHeight);
     },
+    /** Fits the slide again only when the canvas area has another size than at the last fit (the window edge dragged, a dock opened); true when it did. */
+    refitIfResized() {
+      const area = this.stageElement && this.stageElement.closest('.editor-canvas-scroll');
+      if (!area || area.offsetWidth + 'x' + area.offsetHeight === this.fitSize) return false;
+      this.fit();
+      return true;
+    },
     /** Scales the slide to fit the canvas area (at the zoom chosen). */
     fit() {
       const box = this.stageElement.parentElement;
       const area = this.stageElement.closest('.editor-canvas-scroll');   // its outer size: the scroll bars of a zoomed slide do not count
+      this.fitSize = area.offsetWidth + 'x' + area.offsetHeight;   // (refitIfResized compares with it)
       const scale = Math.min((area.offsetWidth - 32) / CONFIG.stage.width, (area.offsetHeight - 32) / CONFIG.stage.height);
       this.scale = Math.max(.1, scale) * this.zoom;
       box.style.width = CONFIG.stage.width * this.scale + 'px';

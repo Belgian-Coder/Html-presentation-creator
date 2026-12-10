@@ -109,9 +109,11 @@
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
       editor.element.append(ring, bubble);
-      const onResize = () => this.placeCoach(editorTour.firstVisible(COACH_MARKS[index][0]) || target, ring, bubble);   // (the part is looked up again: the slide list is open a moment later)
+      const place = () => this.placeCoach(editorTour.firstVisible(COACH_MARKS[index][0]) || target, ring, bubble);   // (the part is looked up again: the slide list is open a moment later)
+      let frame = 0;
+      const onResize = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (this.coach && this.coach.ring === ring) place(); }); };   // (a drag of the window edge: one placement a frame, not one a resize event)
       window.addEventListener('resize', onResize);
-      if (!index) setTimeout(onResize, 400);   // (the slide list slides open first)
+      if (!index) setTimeout(place, 400);   // (the slide list slides open first)
       this.coach = { ring, bubble, onResize };
       if (this.openedDock && editorTouch.drawers.left) {   // (a drawer on a touch screen: a tap beside it goes to what is under the finger and closes the drawer, never a first tap lost on the dimming layer)
         editor.element.classList.add('has-coach-dock');
@@ -123,7 +125,7 @@
         this.coach.watch = new MutationObserver(() => { if (!dock.classList.contains('is-open')) { this.openedDock = false; this.showCoach(index + 1); } });
         this.coach.watch.observe(dock, { attributes: true, attributeFilter: ['class'] });
       }
-      onResize();
+      place();
       bubble.querySelector('.coach-next').focus({ preventScroll: true });
     },
     /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window; its arrow points at the part's middle. */
