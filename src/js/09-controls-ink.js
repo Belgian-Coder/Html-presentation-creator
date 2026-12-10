@@ -96,7 +96,7 @@
     /** The lines of the slide on screen that its click shows (a line drawn on a later click waits for it). */
     shown() { return (this.strokes.get(state.currentIndex) || []).filter(line => line.step <= state.step); },
     /** The lines of every slide by slide name (the editor's Keep drawings in the file). */
-    byName() { return new Map(Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines])); },
+    byName() { return new Map(Array.from(this.strokes).filter(([index]) => scenes[index]).map(([index, lines]) => [scenes[index].dataset.name, lines])); },
     /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
       const box = stage.getBoundingClientRect();
@@ -106,7 +106,7 @@
     /** Starts a line where the pen or highlighter touches. */
     start(event) {
       if (event.pointerType === 'pen') this.penAt = event.timeStamp;
-      if (!this.mode) return;
+      if (!this.mode || !scenes[state.currentIndex]) return;   // (a talk with no slides: nothing to draw on)
       event.preventDefault();
       if (!inkTakes(event, this.pointer, this.penAt)) return;
       this.pointer = event.pointerId;
@@ -175,7 +175,7 @@
     },
     /** Keeps the lines of slide `index` in this browser (the presenting window only: the audience window gets them from it). */
     keep(index) {
-      if (sync.isAudience) return;
+      if (sync.isAudience || !scenes[index]) return;
       const name = scenes[index].dataset.name, lines = this.strokes.get(index);
       this.store().then(db => db && idbRun(db, 'slides', 'readwrite', store => (lines ? store.put(lines, name) : store.delete(name)))).catch(() => {});
     },

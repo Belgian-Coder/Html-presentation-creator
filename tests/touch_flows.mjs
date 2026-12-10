@@ -1067,6 +1067,21 @@ try {
   check(!await evaluate(`!!document.querySelector('.fullscreen-hint')`), 'swipe hint 226: the swipe hint showed after the viewer had already swiped');
   });
 
+  await part('editor226', 1, async () => {
+    // ---- 19. Round 226: closing the touch editor ends its toast room and the history step of an open sheet (the Back button then leaves the page's own history alone)
+    if (!await device(390, 844)) { problems.push('editor 226: the presentation did not start'); return; }
+    await evaluate(`document.getElementById('btnEditor').click(); 1`);
+    if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push('editor 226: the editor did not open'); return; }
+    await sleep(1500);
+    await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
+    await evaluate(`document.querySelector('.editor-more-button')?.click(); 1`); await sleep(700);
+    const open = await evaluate(`({ sheet: !!(history.state && history.state.sheet) })`);
+    check(open.sheet, 'editor 226: an open More sheet did not take its own history step: ' + JSON.stringify(open));
+    await evaluate(`document.getElementById('deck').style.setProperty('--toast-room', '60px'); document.querySelector('.editor-more-menu [data-more="close"]')?.click(); 1`); await sleep(1500);
+    const after = await evaluate(`({ editor: !!document.querySelector('.editor') && !document.querySelector('.editor').hidden, room: document.getElementById('deck').style.getPropertyValue('--toast-room'), sheet: !!(history.state && history.state.sheet) })`);
+    check(!after.editor && !after.room && !after.sheet, 'editor 226: closing the touch editor left its toast room or its sheet history step behind: ' + JSON.stringify(after));
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

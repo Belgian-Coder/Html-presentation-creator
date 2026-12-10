@@ -126,3 +126,11 @@
     const walk = items => items.forEach(row => { if (Array.isArray(row)) walk(row[1]); else if (typeof row === 'string' && row !== '-' && !MENU_OF[row]) MENU_OF[row] = menuId; });
     walk(rows);
   });
+  /** Commands that only Share and export, the palette or a key reach: filed where a person looks for them (else they would all sit under Edit). */
+  ['export-carousel', 'export-clean', 'export-no-presenter', 'export-pdf', 'export-pptx', 'export-slides-only', 'export-transcript', 'export-video', 'narrated-copy', 'print-cues', 'print-handout', 'print-lines',
+    'reading-version', 'record-take', 'review-copy', 'save-one-language', 'save-pictures', 'show-pack', 'transcripts'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'file'; });
+  ['crop-image', 'replace-image', 'replace-logo'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'format'; });
+  ['slide-in-versions', 'transition-all'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'slide'; });
+  ['stagger'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'animate'; });
+  ['tab-slide'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'view'; });
+  ['play', 'caption-bigger', 'caption-smaller'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'view'; });   // (presenting and the live captions are about how the talk is seen)

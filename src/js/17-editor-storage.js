@@ -123,9 +123,9 @@
   }
   /** What a draft holds, in one line: the first slide's title and the number of slides ('' when it cannot be told). */
   async function draftSummary(draft) {
-    const text = await draftText(draft), slides = (text.match(/<section\b[^>]*\bclass="[^"]*\bscene\b[^>]*>/g) || []).filter(tag => !/\bdata-name="template-/.test(tag));   // (the layouts are no slides)
-    const first = /\bdata-title="([^"]*)"/.exec(slides[0] || '');
-    const title = first ? first[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim().slice(0, 60) : '';
+    const doc = new DOMParser().parseFromString(await draftText(draft), 'text/html');   // (a real reading: a "<section class=scene" in a comment or a string is no slide)
+    const slides = Array.from(doc.querySelectorAll('#stage > section.scene')).filter(scene => !/^template-/.test(scene.getAttribute('data-name') || ''));   // (the layouts are no slides)
+    const title = slides.length ? (slides[0].getAttribute('data-title') || '').trim().slice(0, 60) : '';
     return slides.length ? ui(title ? 'editor.draftWhat' : 'editor.draftWhatNoTitle', { title, count: slides.length }) : '';
   }
   /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */

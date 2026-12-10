@@ -17,6 +17,8 @@
      <script id="deckUiTextsLang">): they are used when the slides are shown in
      that language (<html lang>, set by section 4b); a key without one is English.
      =========================================================================== */
+  /** The keys of the editor's own words: English while the editor is open. */
+  const EDITOR_TEXT_KEY = /^(cmd|editor|menu)\./;
   const interfaceTexts = {
     fromFile: null,         // the table in the file
     changed: null,          // texts changed in this browser (key -> text), read once and kept
@@ -63,7 +65,7 @@
     template(key) {
       const changed = this.overrides();
       if (hasOwn(changed, key) && typeof changed[key] === 'string') return changed[key];
-      const own = this.translated();
+      const own = EDITOR_TEXT_KEY.test(key) && editorIsOpen() ? null : this.translated();   // (the editor is English: its own texts are never the slides' language, even where the table has one)
       if (own && hasOwn(own, key) && typeof own[key] === 'string') return own[key];
       const table = this.file();
       if (hasOwn(table, key)) return table[key];

@@ -454,6 +454,13 @@
       editor.closeDialog();
       return true;
     },
+    /** The editor closed: the touch wording of the texts, the toast room and the sheet's history step end with it. */
+    onClose() {
+      interfaceTexts.adapt = null;
+      const deckElement = document.getElementById('deck');
+      if (deckElement) deckElement.style.removeProperty('--toast-room');
+      if (this.backEntry) { this.backEntry = false; if (history.state && history.state.sheet) { this.ownBack = true; history.back(); } }
+    },
     /** A sheet opened or closed: while one is open the page has one history step of its own, so the back button closes the sheet. */
     sheetsChanged() {
       const open = this.compact && this.sheetOpen();

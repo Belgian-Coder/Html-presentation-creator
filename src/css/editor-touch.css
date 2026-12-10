@@ -210,4 +210,4 @@
 /* a finger has no tooltip: the open Properties tab shows its name beside its icon; with 600 px or more every tab does */
 .editor.is-touch .editor-tabs button.is-selected { flex: 0 0 auto; }
 .editor.is-touch .editor-tabs button.is-selected .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; }
-@media (min-width: 600px) { .editor.is-touch .editor-tabs button { flex: 1 1 auto; } .editor.is-touch .editor-tabs .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; } }
+@media (min-width: 600px) and (max-width: 899px), (min-width: 2000px) { .editor.is-touch .editor-tabs button { flex: 1 1 auto; } .editor.is-touch .editor-tabs .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; } }   /* (in the docked panel of a laptop only the open tab names itself: seven names do not fit 300 to 420 px, they were cut mid-letter) */
