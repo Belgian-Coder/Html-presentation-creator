@@ -28,7 +28,7 @@
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
       const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video']), notes = count(['note']), untitled = count(['title']);
-      const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
+      const translations = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0), samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => countText(number, one, many);
       const tips = groups.filter(group => group.kind === 'tip').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (starter tips still in the notes)
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
@@ -36,6 +36,7 @@
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
         empty ? part(empty, 'editor.checkEmptyOne', 'editor.checkGroupEmpty') : '',
         eye ? part(eye, 'editor.checkSummaryEye', 'editor.checkSummaryEyes') : '',
+        translations ? part(translations, 'editor.checkSummaryTranslation', 'editor.checkSummaryTranslations') : '',
         captionless ? part(captionless, 'editor.checkSummaryCaption', 'editor.checkSummaryCaptions') : '',
         unspoken ? part(unspoken, 'editor.checkSummaryNarration', 'editor.checkSummaryNarrations') : '',
         tips ? part(tips, 'editor.checkSummaryTip', 'editor.checkSummaryTips') : '',
@@ -122,8 +123,8 @@
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (deckButtons[group.kind] ? '<div class="editor-buttons"><button data-action="' + deckButtons[group.kind][0] + '">' + escapeHtml(ui(deckButtons[group.kind][1], { minutes: deckElement.getAttribute('data-talk-minutes'), count: this.starterTips().length })) + '</button></div>' : '') +
-           (group.kind === 'translation' ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button></div>' : '') +
-          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: this.checkSlideName(group.scene) })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
+           (group.kind === 'translation' ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkTranslate"></button></div>' : '') +
+          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="' + (group.kind === 'eye' ? 'editor.checkShow' : 'editor.checkGo') + '" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: this.checkSlideName(group.scene) })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +

@@ -35,11 +35,17 @@
   .deck.is-editing .settings-panel.is-side-sheet { place-items: stretch end; background: linear-gradient(to right, transparent 40%, rgb(0 0 0 / .35)); }
   .deck.is-editing .is-side-sheet .settings-card { width: min(480px, 42vw); height: auto; margin: 8px; padding: 14px 16px 12px; gap: 10px; --ui-shift: 0px; }
   .deck.is-editing .is-side-sheet .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
-  .deck.is-editing .is-side-sheet .settings-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .deck.is-editing .is-side-sheet .settings-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-bottom: 2px; }   /* (one row that scrolls sideways, as on a phone: the pages keep the height) */
+  .deck.is-editing .is-side-sheet .settings-nav::-webkit-scrollbar { display: none; }
+  .deck.is-editing .is-side-sheet .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
+  .deck.is-editing .is-side-sheet .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
+  .deck.is-editing .is-side-sheet .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
+  .deck.is-editing .is-side-sheet .settings-nav button > span { white-space: nowrap; }
   .deck.is-editing .is-side-sheet .settings-nav button { flex: none; padding: 4px 10px; }
   .deck.is-editing .is-side-sheet .settings-nav .ic { display: none; }
   .deck.is-editing .is-side-sheet .settings-side { gap: 8px; }
 }
+@media (min-width: 1600px) { .deck.is-editing .is-side-sheet .settings-card { width: min(760px, 42vw); } }   /* (a big screen: a roomier sheet, the colour tiles keep their names whole) */
 .editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-md); white-space: nowrap; transition: var(--state-transition); }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor button:where(:not(.scene *)):disabled { opacity: var(--disabled-opacity); cursor: default; }

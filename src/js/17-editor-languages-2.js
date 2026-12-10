@@ -132,11 +132,11 @@
     /** Opens the window (adding: with the new language's fields open). */
     openWindow(adding) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe', flow: true });
+      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe', flow: true, xl: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
-          '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
+          '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button><button type="button" class="trans-tool" data-trans="next-todo"></button>' +
           '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
           '<span class="trans-machine"><button type="button" class="trans-tool" data-trans="machine"></button></span><button type="button" class="trans-tool" data-trans="glossary"></button>' +
           '<span class="trans-io trans-buttons"><button type="button" data-trans="io-menu" aria-expanded="false" aria-haspopup="true"></button><span class="trans-io-menu" hidden><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
@@ -156,8 +156,9 @@
       box.querySelector('.trans-progress').setAttribute('aria-label', ui('editor.transLanguage'));
       say('only', 'editor.transShow'); say('code', 'editor.transAddCode'); say('pick', 'editor.transAddPick'); say('name', 'editor.transAddName');
       say('original', 'editor.transOriginal'); say('translation', 'editor.transTranslation');
-      [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
+      [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['next-todo', 'editor.transNextTodo'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
         ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport'], ['io-menu', 'editor.transIoMenu']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
+      box.querySelector('[data-trans="next-todo"]').title = ui('editor.transNextTodoTip');
       const codes = box.querySelector('#transLanguageCodes');
       Object.keys(LANGUAGE_NAMES).forEach(code => codes.appendChild(new Option(LANGUAGE_NAMES[code], code)));
       box.querySelector('.trans-code').addEventListener('input', event => {   // (a known code fills in its name)
@@ -172,6 +173,7 @@
       box.addEventListener('keydown', event => {
         const menu = box.querySelector('.trans-io-menu');
         if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the Export / Import list closes only the list)
+        if (event.key === 'ArrowDown' && event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); this.nextTodo(); return; }   // (Alt+Down: the next text still to do)
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; this.building = null; grid.replaceChildren(); translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
@@ -180,6 +182,16 @@
       this.signature = '';
       this.render();
       if (adding || !this.list().length) this.showAdd();
+    },
+    /** Goes to the next text still to translate (after the one with the keyboard, else the first; round to the start): shown and its field focused. */
+    nextTodo() {
+      const box = this.box, rows = box ? Array.from(box.querySelectorAll('.trans-row.is-missing:not([hidden])')) : [];
+      if (!rows.length) { this.say(ui('editor.transNoneLeft')); return; }
+      const here = document.activeElement && document.activeElement.closest ? document.activeElement.closest('.trans-row') : null;
+      const next = (here && rows.find(row => here.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING)) || rows[0];
+      next.scrollIntoView({ block: 'center' });
+      const field = next.querySelector('.trans-chips:not([hidden]), textarea:not([hidden])');
+      if (field) field.focus({ preventScroll: true });
     },
     /** Opens the Add a language fields: a list of language names (the ones the deck has not got; Other… types a code), the first one picked. */
     showAdd() {
@@ -292,7 +304,7 @@
       line.classList.toggle('is-missing', this.missing(row, this.target));
       line.querySelector('.trans-chip').textContent = ui(this.missing(row, this.target) ? 'editor.transToDo' : 'editor.transDone');
       const warn = line.querySelector('.trans-warn');   // (the original has formatting that the translation lost)
-      warn.hidden = !(row.kind === 'text' && translation && this.INLINE_TAG_TEST.test(original) && !this.INLINE_TAG_TEST.test(translation));
+      warn.hidden = !(row.kind === 'text' && translation && this.INLINE_TAG_TEST.test(original) && this.tagKey(original) !== this.tagKey(translation));   // (all of the original's marks gone, or one missing or added)
       warn.textContent = ui('editor.transLostFormat');
       warn.title = ui('editor.transLostFormatTip');
       field.lang = this.target;   // (the spelling check of the translation's language)
@@ -317,7 +329,7 @@
       box.replaceChildren(...box.parts.map((part, at) => {
         if (!part.tag) return document.createTextNode(this.htmlText(part.raw));
         const chip = document.createElement('span');
-        chip.className = 'trans-tag';
+        chip.className = 'trans-tag' + (/^<\//.test(part.raw) ? ' is-close' : '');
         chip.contentEditable = 'false';
         chip.dataset.part = String(at);
         chip.textContent = labels[at];
@@ -326,6 +338,8 @@
       }));
       box.dataset.shown = translation;
     },
+    /** The formatting tags of some HTML as one sorted text ("b,/b,span"): two texts with the same marks give the same text. */
+    tagKey(html) { return (String(html).match(new RegExp(this.INLINE_TAG_TEST.source, 'gi')) || []).map(tag => tag.replace(/^<(\/?)\s*([a-z]+)[\s\S]*$/i, '$1$2').toLowerCase()).filter(tag => !/^\/?br$/.test(tag)).sort().join(','); },
     /** A piece of HTML as the text it shows ("&amp;" is "&"). */
     htmlText(raw) { const box = document.createElement('textarea'); box.innerHTML = raw; return box.value; },
     /** Makes the chip field after the textarea `field`: one line of text with chips; its value is its HTML (joinFormatting), written into the textarea when the keyboard leaves it. */

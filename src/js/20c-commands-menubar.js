@@ -40,7 +40,7 @@
       if (row === '-') return '<hr>';
       if (row.heading) {   // (a heading with a note: one small grey line says what its greyed rows wait for, instead of a tooltip on each)
         const why = row.note ? this.blockedReason(row.note) : '';
-        return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>' + (why ? '<p class="editor-menu-note" role="presentation">' + escapeHtml(ui('menu.noteSelectText')) + '</p>' : '');
+        return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>' + (why ? '<p class="editor-menu-note" role="presentation">' + escapeHtml(ui(row.note === 'text' ? 'menu.noteSelectText' : 'menu.noteSelectElement')) + '</p>' : '');
       }
       if (Array.isArray(row)) {
         const rows = menuRowsHtml(row[1], inner => this.menuRowHtml(inner));
@@ -65,7 +65,10 @@
         each.nextElementSibling.hidden = !show;
       });
       fitMenuOnScreen(menu, true);   // (a longer menu scrolls inside the window)
-      if (open) head.parentElement.scrollIntoView({ block: 'nearest' });
+      if (open) {   // (the first rows of the opened submenu come into view; the menu is moved no further, so its top and the row you pressed stay: the rest scrolls by hand)
+        const box = menu.getBoundingClientRect(), rows = head.nextElementSibling.querySelectorAll('button'), last = rows[Math.min(2, rows.length - 1)];
+        if (last) menu.scrollTop += Math.max(0, last.getBoundingClientRect().bottom - box.bottom + 8);
+      }
     },
     /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */
     menuRows() { return Array.from(this.menu.box.querySelectorAll('[data-command], .menu-sub-head')).filter(row => !row.closest('[hidden]')); },

@@ -97,7 +97,7 @@
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
     /** Opens the Talk versions window. */
     open() {
-      editor.openDialog(ui('route.title'), { done: true, icon: 'route' });
+      editor.openDialog(ui('route.title'), { done: true, icon: 'route', xl: true });
       this.render();
     },
     /** Draws the window: a tab per version (the full talk first), then the chosen version's name, length and slides. */

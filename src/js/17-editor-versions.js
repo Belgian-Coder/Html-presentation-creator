@@ -315,12 +315,14 @@
     /** The first slide of each version as a still picture, one after the other (each file is read and parsed in turn). */
     async fillThumbnails(list, entries) {
       const rows = Array.from(list.querySelectorAll('.editor-version'));   // (a heading between the groups is no row)
+      scaleThumbnails(list);   // (each picture is scaled to its box as the box changes size)
       const cache = this.thumbCache || (this.thumbCache = new Map());   // (a kept version never changes: its picture is made once, and copied at every later opening; each parse of a big file took 50 ms)
       for (let index = 0; index < entries.length; index++) {
         const box = rows[index].querySelector('.editor-thumb'), stage = box.querySelector('.editor-thumb-stage'), key = entries[index].id + '@' + entries[index].at, made = cache.get(key);   // (an "opened" copy keeps its id and is written again, with a new time)
         if (made) {
           stage.appendChild(made.picture.cloneNode(true));
           this.paintTheme(box, made.theme);
+          fitHeroTitles(stage);   // (a cover title fits its slide as in the slide list: not cut at the right)
           continue;
         }
         const html = await this.load(entries[index]);
@@ -332,6 +334,7 @@
           const picture = editorCanvas.stillCopyOf(scene, readAssetsOf(other)), theme = this.themeOf(other);
           stage.appendChild(picture);
           this.paintTheme(box, theme);   // (in that version's own theme)
+          fitHeroTitles(stage);
           if (cache.size >= 40) cache.delete(cache.keys().next().value);
           cache.set(key, { picture: picture.cloneNode(true), theme });
         });

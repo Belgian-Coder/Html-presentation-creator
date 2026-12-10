@@ -31,6 +31,9 @@
 .trans-row textarea[hidden], .trans-chips[hidden] { display: none; }
 .trans-chips { box-sizing: border-box; min-height: 2.6em; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-surface); color: var(--color-text); font-size: .92rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 .trans-chips:focus { outline: none; border-color: var(--color-text-muted); box-shadow: 0 0 0 1px var(--color-text-muted); }   /* (the look of the editor's other fields) */
+.trans-tag::before { content: "‹"; opacity: .7; margin-right: 2px; }   /* (a mark is a small coloured tag with its name: an opening one is filled, a closing one is an outline, so they read as a pair) */
+.trans-tag.is-close { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+.trans-tag.is-close::before { content: none; }
 .trans-tag { display: inline-block; margin: 0 2px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-text); font: 600 .78em/1.5 var(--font-mono); vertical-align: 1px; user-select: none; cursor: default; }
 .trans-io { position: relative; display: inline-flex; margin-left: auto; }
 .trans-io[hidden] { display: none; }
@@ -41,3 +44,9 @@
 .trans-machine .trans-model { max-width: 15em; }
 .trans-bar { align-items: center; }
 .trans-only select { max-width: 12em; }
+/* touch and narrow windows: a row's actions sit in one line under its texts (not three tall buttons in a column), so a row is about half as high */
+.editor.is-touch .trans-head, .editor.is-compact .trans-head { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr); }
+.editor.is-touch .trans-row, .editor.is-compact .trans-row { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr); }
+.editor.is-touch .trans-row .trans-actions, .editor.is-compact .trans-row .trans-actions { grid-column: 2 / -1; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.editor.is-touch .trans-row .trans-actions button { min-height: 44px; }
+@media (max-width: 760px) { .editor.is-touch .trans-row, .editor.is-compact .trans-row { grid-template-columns: minmax(0, 1fr); } .editor.is-touch .trans-row .trans-actions, .editor.is-compact .trans-row .trans-actions { grid-column: 1; } }

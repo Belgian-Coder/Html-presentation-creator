@@ -171,7 +171,7 @@
 .editor-canvas.is-pan-ready .editor-canvas-scroll, .editor-canvas.is-pan-ready .editor-canvas-scroll * { cursor: grab !important; }
 .editor-canvas.is-panning .editor-canvas-scroll, .editor-canvas.is-panning .editor-canvas-scroll * { cursor: grabbing !important; }
 
-.tl-corner { font-size: var(--fs-xs); color: var(--color-text-muted); }
+.tl-corner { font-size: var(--fs-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .editor .tl-twist { width: 18px; padding: 0; border: 0; background: none; color: var(--color-text-muted); text-align: center; flex: none; }
 .tl-step { width: 46px; padding: 1px 4px !important; font-size: var(--fs-xs) !important; }
 .tl-lane .tl-label { padding-left: 28px; }
