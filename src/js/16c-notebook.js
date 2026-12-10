@@ -52,10 +52,15 @@
       const scene = scenes.find(candidate => candidate.dataset.name === name);
       return scene ? titleOf(scene) : name;
     },
+    /** The slide's own heading ("See it"), not its chapter's title: what the viewer reads on the slide (the chapter's title when the slide has no heading). */
+    headingOf(name) {
+      const scene = scenes.find(candidate => candidate.dataset.name === name);
+      return scene ? slideHeadingOf(scene) : name;
+    },
     /** "3. Key numbers" (with "click 2" after a click): how an item is named in the list and in the files. */
-    label(item) {
+    label(item, heading) {   // (heading: the slide's own heading, not its chapter title)
       const at = scenes.findIndex(scene => scene.dataset.name === item.name);
-      const title = at >= 0 ? this.titleOf(item.name) : item.title;
+      const title = at >= 0 ? (heading ? this.headingOf(item.name) : this.titleOf(item.name)) : item.title;
       return (at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '') + title + (item.step > 0 ? ' (' + ui('notebook.click', { number: item.step }) + ')' : '');
     },
     /** Keeps one item changed: marked and note (a spot with neither goes). */
@@ -147,7 +152,7 @@
       const list = this.items(), spot = this.spotOpen, here = this.find(list, spot);
       element.querySelector('.notebook-warn').hidden = this.persists();
       const title = element.querySelector('.notebook-here-title');
-      title.textContent = spot ? ui('notebook.thisSlide', { title: this.label({ name: spot.name, step: spot.step, title: this.titleOf(spot.name) }) }) : '';
+      title.textContent = spot ? ui('notebook.thisSlide', { title: this.label({ name: spot.name, step: spot.step, title: this.titleOf(spot.name) }, true) }) : '';
       element.querySelector('.notebook-here').hidden = !spot;
       const field = element.querySelector('.notebook-text');
       if (document.activeElement !== field || field.getAttribute('data-spot') !== (spot ? spot.name + '|' + spot.step : '')) { field.value = here ? here.note : ''; field.setAttribute('data-spot', spot ? spot.name + '|' + spot.step : ''); }
@@ -164,12 +169,12 @@
         const row = document.createElement('li');
         const head = document.createElement('div');
         head.className = 'notebook-item-title';
-        head.textContent = (item.marked ? '★ ' : '') + this.label(item);
+        head.textContent = (item.marked ? '★ ' : '') + this.label(item, true);
         row.appendChild(head);
         if (item.note.trim()) { const text = document.createElement('p'); text.className = 'notebook-item-note'; text.textContent = item.note; row.appendChild(text); }
         const buttons = document.createElement('div');
         buttons.className = 'notebook-actions';
-        const make = (key, action, disabled) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = ui(key); button.setAttribute('aria-label', labelValue(ui(key), this.label(item))); button.disabled = !!disabled; button.addEventListener('click', action); buttons.appendChild(button); return button; };
+        const make = (key, action, disabled) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = ui(key); button.setAttribute('aria-label', labelValue(ui(key), this.label(item, true))); button.disabled = !!disabled; button.addEventListener('click', action); buttons.appendChild(button); return button; };
         make('notebook.go', () => this.jump(item), !scenes.some(scene => scene.dataset.name === item.name));
         make('notebook.edit', () => { this.flushNote(); this.spotOpen = { name: item.name, step: item.step }; this.render(); this.dialog.querySelector('.notebook-text').focus(); });
         make('notebook.remove', () => { if (this.spotOpen && this.spotOpen.name === item.name && this.spotOpen.step === item.step) clearTimeout(this.saveTimer); this.change({ name: item.name, step: item.step }, { marked: false, note: '' }); });

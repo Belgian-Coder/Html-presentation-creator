@@ -1,5 +1,5 @@
 //@ Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init.
-//@ uses: remoteCodec, remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost, CONFIG, root, storage, DECK_ID, PAGE_PARAMS, applyInterfaceTexts, ui, settingsPanel (from 12d-phone-remote-codec, 12d-phone-remote, 01-config, 02-state, 03-helpers, 05-sync, 04-texts, 13-settings-panel)
+//@ uses: remoteCodec, remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost, CONFIG, root, storage, DECK_ID, PAGE_PARAMS, applyInterfaceTexts, ui, settingsPanel, shownTitle (from 12d-phone-remote-codec, 12d-phone-remote, 01-config, 02-state, 03-helpers, 05-sync, 04-texts, 13-settings-panel)
 //@ where: shared
   const REMOTE_START_HASH = location.hash;   // (read before the first slide changes the address: a phone opened from a QR link carries the laptop's code there)
 
@@ -29,6 +29,7 @@
       remoteSupport.scanner().then(can => {
         this.element.querySelector('.remote-scan').hidden = !can;
         this.element.querySelector('.remote-noscanner').hidden = can;
+        this.element.querySelector('.remote-paste').open = !can;   // (no camera: typing the code is the way in, so it is open)
       });
       if (remoteCodec.parseChunk(hash)) this.takeOffer(hash);
     },
@@ -37,12 +38,13 @@
       const element = this.element = document.createElement('div');
       element.className = 'remote-page';
       element.innerHTML =
-        '<section data-screen="pair"><h1 data-ui="remote.phoneTitle"></h1><p data-ui="remote.phoneHow"></p>' +
+        '<section data-screen="pair"><p class="remote-deck"></p><h1 data-ui="remote.phoneTitle"></h1><p class="remote-lead" data-ui="remote.phoneNext"></p>' +   // (the talk's title, the page's name, what happens next, then the big scan button)
           '<button class="remote-scan remote-big" data-ui="remote.scanLaptop" hidden></button>' +
           '<p class="remote-noscanner remote-note" data-ui="remote.phoneNoScanner" hidden></p>' +
           '<video class="remote-video" playsinline muted hidden></video>' +
-          '<label class="remote-paste"><span data-ui="remote.pasteLabel"></span><textarea rows="3" spellcheck="false" autocomplete="off"></textarea></label>' +
-          '<button class="remote-use" data-ui="remote.useCode"></button></section>' +
+          '<p class="remote-note" data-ui="remote.phoneHow"></p>' +
+          '<details class="remote-paste"><summary data-ui="remote.pasteLabel"></summary><textarea rows="3" spellcheck="false" autocomplete="off"></textarea>' +
+          '<button class="remote-use" data-ui="remote.useCode"></button></details></section>' +
         '<section data-screen="answer"><h1 data-ui="remote.answerTitle"></h1><p data-ui="remote.answerHow"></p>' +
           '<div class="remote-qr"></div><p class="remote-count"></p>' +
           '<p class="remote-note" data-ui="remote.typedHow"></p><p class="remote-typed" translate="no"></p>' +
@@ -60,6 +62,7 @@
         '<p class="remote-status" role="status" aria-live="polite"></p>';
       document.body.appendChild(element);
       applyInterfaceTexts(element);
+      element.querySelector('.remote-deck').textContent = shownTitle();
       element.addEventListener('keydown', event => event.stopPropagation());   // (the hidden slides take no keys typed here)
       const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
       on('.remote-scan', () => remoteScanner.start(element.querySelector('.remote-video'), 'environment', text => this.takeOffer(text)).catch(() => this.say('remote.noCamera')));

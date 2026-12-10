@@ -73,3 +73,19 @@
 .remote-nav .remote-forward { background: #2f5fd0; border-color: #2f5fd0; }
 .remote-page [aria-pressed="true"] { background: #f3f4f6; color: #111418; }
 @media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } .remote-pointer { box-sizing: border-box; width: auto; max-width: 100%; height: calc(100dvh - 236px); align-self: center; } }   /* (lying down: the pad is as tall as fits, Back and Next stay in view) */
+/* the remote page wears the talk's own colours (the tokens of the deck's theme), and its first screen leads with the one big button */
+.remote-page { background-color: var(--color-background); color: var(--color-text); }
+.remote-page :is(button, select) { border-color: var(--color-line); background-color: var(--color-surface); }
+.remote-page button:active { background-color: var(--color-surface-2, var(--color-line)); }
+.remote-page :is(button, select, textarea):focus-visible, .remote-page summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.remote-page :is(.remote-big, .remote-forward) { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
+.remote-page textarea { border-color: var(--color-line); background-color: var(--color-surface); }
+.remote-page :is(.remote-note, .remote-next, .remote-steps, .remote-status, .remote-head) { color: var(--color-text-muted); }
+.remote-page :is(.remote-clock, .remote-next b) { color: var(--color-text); }
+.remote-page :is(.remote-notes, .remote-pointer) { background-color: var(--color-surface); border-color: var(--color-line); color: var(--color-text); }
+.remote-page [aria-pressed="true"] { background-color: var(--color-text); color: var(--color-background); }
+.remote-page .remote-deck { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
+.remote-page .remote-lead { font-size: var(--fs-lg); line-height: 1.4; }
+.remote-page .remote-paste { display: block; }
+.remote-page .remote-paste summary { cursor: pointer; display: flex; align-items: center; min-height: 48px; color: var(--color-text-muted); }
+.remote-page .remote-paste[open] > :is(textarea, button) { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; }

@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
+let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
 const { call, evaluate, waitFor, errors, close, key } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 minutes in four shards, about 7 alone, more under load)
 const problems = [], warnings = new Map();
 const CLOSE = '#btnCloseSettings';
@@ -947,6 +947,7 @@ try {
       if (lying) {
         check(one.mine === '10000', `poll vote ${w}x${h}: the tapped row has no vote mark (${one.mine})`);
         check(/added/i.test(one.toast), `poll vote ${w}x${h}: no line says a vote was added (${one.toast})`);
+        check(await evaluate(`${rows}[0].getAttribute('data-your-vote') === 'Your vote'`), `poll vote ${w}x${h}: the tapped row does not say "Your vote"`);
         const b = await place(1); await tap(b[0], b[1]);
         const two = await read();
         check(two.mine === '01000', `poll vote ${w}x${h}: the mark did not move to the row tapped last (${two.mine})`);
@@ -962,6 +963,42 @@ try {
     await evaluate(`location.hash = '#in-the-room'`); await sleep(1800);
     const room = await evaluate(`document.querySelector('.phone-text')?.innerText || ''`);
     check(room.includes('Laser pointer') && !/Hold Ctrl|Press D or H|Press L or Z/.test(room), 'phone words 224: the in-the-room words still name keys (' + room.slice(0, 120).replace(/\s+/g, ' ') + ')');
+  });
+
+  // round 224: a quiz is answered by touch (pick, right or wrong, Next goes on), a 195 px screen keeps Back, Next and the menu, a viewer's menu has My notes and Bookmark, the notebook is touch sized
+  await part('round-224-touch', 2, async () => {
+    if (!await device(390, 844, '#quiz')) { problems.push('quiz 224: the phone did not start'); return; }
+    const stepped = () => evaluate(`!!document.querySelector('#stage > section.scene.is-active .is-revealed')`);
+    check(!await stepped() && await tapOn('.phone-choice[data-index="0"]'), 'quiz 224: no answer button on the quiz slide, or the slide went on at the start');
+    await sleep(300);
+    check(!await stepped(), 'quiz 224: a tap on an answer moved the slide on a click');
+    check(await evaluate(`document.querySelector('.phone-choice[data-index="0"]').classList.contains('is-wrong') && !document.querySelector('.phone-choice.is-right')`), 'quiz 224: a wrong answer is not marked, or the right one is given away before its click');
+    await tapOn('.phone-choice[data-index="2"]'); await sleep(300);
+    check(await evaluate(`document.querySelectorAll('.phone-choice.is-picked').length === 1`), 'quiz 224: a second tap changed the answer');
+    await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900);
+    check(await stepped() && await evaluate(`document.querySelector('.phone-choice[data-index="1"]').classList.contains('is-right')`), 'quiz 224: Next did not show the right answer on the slide and in the words');
+    if (await device(195, 422, '#poll')) {
+      await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900);
+      const bar = await evaluate(`['btnPrevious', 'btnNext', 'btnPhoneMore'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }).concat([getComputedStyle(document.getElementById('slideCounter')).display === 'none'])`);
+      check(bar.every(Boolean), 'zoom 224: at 195 px the bar does not hold Back, Next and the menu inside the screen (and nothing else): ' + bar);
+    }
+    // a viewer's copy (no editor, no presenter view): the menu has My notes and Bookmark; the notebook is touch sized
+    const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+    let html = readFileSync(page, 'utf8');
+    for (const kind of ['EDITOR', 'PRESENTER']) html = html.replace(new RegExp('/\\* ' + kind + '-ONLY-START[\\s\\S]*?' + kind + '-ONLY-END \\*/|<!-- ' + kind + '-ONLY-START -->[\\s\\S]*?<!-- ' + kind + '-ONLY-END -->', 'g'), '');
+    const viewer = join(mkdtempSync(join(tmpdir(), 'deck-viewer-')), 'Viewer.html');
+    writeFileSync(viewer, html);
+    const before = page;
+    page = viewer;
+    const opened = await device(390, 844, '#numbers');
+    page = before;
+    if (!opened) { problems.push('viewer 224: the copy did not start'); return; }
+    await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
+    check(await evaluate(`!!document.querySelector('.phone-menu [data-do="notes"]') && !!document.querySelector('.phone-menu [data-do="bookmark"]')`), 'viewer 224: the menu has no My notes or Bookmark this slide');
+    await tapOn('.phone-menu [data-do="notes"]'); await sleep(600);
+    const book = await evaluate(`({ title: document.querySelector('.notebook-here-title').textContent, resize: getComputedStyle(document.querySelector('.notebook-text')).resize, small: [...document.querySelectorAll('.notebook button')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).length })`);
+    check(/^This slide: 5\. The numbers$/.test(book.title), 'viewer 224: the notebook names the chapter, not the slide: ' + book.title);
+    check(book.resize === 'none' && book.small === 0, 'viewer 224: the notebook has a resize grip or buttons under 44 px: ' + JSON.stringify(book));
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
