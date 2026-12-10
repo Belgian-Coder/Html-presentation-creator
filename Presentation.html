@@ -2214,8 +2214,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes fx-fill-shine { 0%, 31% { background-position: 100% 0, 0% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); } 100% { background-position: 0% 0, 0% 0; } }
 
 /* ---- fx-word-cloud: words of different sizes; they fly in, settle, and float ---- */
-.fx-word-cloud { list-style: none; margin: 0 auto; padding: 0; max-width: 1080px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
-.fx-word-cloud > li { margin: 0; line-height: 1.05; font-size: 2.6rem; color: var(--color-text); }
+.fx-word-cloud { list-style: none; margin: 0 auto; padding: 0; max-width: 1080px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+.fx-word-cloud > li { margin: 0; padding: .05em .1em; line-height: 1.05; font-size: 2.6rem; color: var(--color-text); }
 .fx-word-cloud > li[data-weight="1"] { font-size: 1.8rem; color: var(--color-text-muted); }
 .fx-word-cloud > li[data-weight="2"] { font-size: 2.6rem; }
 .fx-word-cloud > li[data-weight="3"] { font-size: 3.7rem; color: var(--color-teal); }
@@ -3904,6 +3904,13 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* the demo's two drawn pictures are dark navy; on a light theme they are turned to a light version of themselves (the amber and
    teal stay amber and teal, darker), so no dark panel or grey veil sits on a pale slide. Only these two pictures: a picture of your own is never changed */
 :is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.1); }
+:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) img[data-asset="img/demo-versions.svg"] { -webkit-mask-image: radial-gradient(ellipse 75% 78% at 50% 50%, #000 66%, transparent 100%); mask-image: radial-gradient(ellipse 75% 78% at 50% 50%, #000 66%, transparent 100%); }   /* (the pale panel fades into the slide instead of ending in a hard edge) */
+/* chapter slides: a soft accent glow sweeps behind the number once as the slide comes in (gone at the end, so the end state is the number alone) */
+.scene.hero-art .section-number { position: relative; isolation: isolate; }
+.scene.hero-art .section-number::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: -15%; bottom: -15%; pointer-events: none; opacity: 0; background-image: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 38%, transparent), transparent); }
+.scene.is-visible.hero-art .section-number::before { animation: chapter-glow 1.6s var(--ease-out) calc(var(--scene-enter-delay, 0ms) + 200ms) both; }
+@keyframes chapter-glow { 0% { opacity: 0; transform: translateX(-35%); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateX(35%); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible.hero-art .section-number::before { animation: none; } }
 /* ===========================================================================
    8. CONTROLS BAR (outside the stage, at the bottom of the window)
    Previous / Next buttons, one clickable segment per slide (chapter title on
@@ -5729,6 +5736,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text p.phone-stat > b:first-child { display: inline-block; min-width: 2.4ch; margin-right: 14px; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
+  .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: 4rem; line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
+  .phone-text.is-chapter h2 { font-size: 2rem; margin-top: .1em; }
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }
   .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
   .phone-text ul, .phone-text ol { padding-left: 1.3em; }
@@ -9782,7 +9791,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       <h2 class="reveal" style="--order:1" data-tr-nl="Een dia aanpassen in <span class='highlight'>vier stappen</span>" data-tr-fr="Modifier une diapositive en <span class='highlight'>quatre étapes</span>">Change a slide in <span class="highlight">four steps</span></h2>
       <ol class="process-steps">
         <li data-reveal-step="1"><b data-tr-nl="Druk op E" data-tr-fr="Appuyez sur E">Press E</b><span data-tr-nl="De editor opent op deze dia" data-tr-fr="L’éditeur s’ouvre sur cette diapositive">The editor opens on this slide</span></li>
-        <li data-reveal-step="2"><b>+ New slide</b><span data-tr-nl="Kies een van 97 layouts" data-tr-fr="Choisissez parmi 97 mises en page">Pick one of 97 layouts</span></li>
+        <li data-reveal-step="2"><b>+&nbsp;New&nbsp;slide</b><span data-tr-nl="Kies een van 97 layouts" data-tr-fr="Choisissez parmi 97 mises en page">Pick one of 97 layouts</span></li>
         <li data-reveal-step="3"><b data-tr-nl="Typ eroverheen" data-tr-fr="Tapez par-dessus">Type over the words</b><span data-tr-nl="Of sleep er een foto op" data-tr-fr="Ou déposez-y une photo">Or drop a picture on it</span></li>
         <li data-reveal-step="4"><b>Ctrl+S</b><span data-tr-nl="Bewaart in hetzelfde bestand" data-tr-fr="Enregistre dans le même fichier">Saves into the same file</span></li>
       </ol>
@@ -57951,12 +57960,17 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
-      const onSlide = reading.onSlide;   // (the slide's own heading is in the picture above: the words skip it, and its kicker, and a screen reader still finds it)
+      const chapter = reading.onSlide && !!scene.querySelector(':scope > .content > .section-number + h2');   // (a chapter slide: its number and title are all it says, so the words show them large)
+      const onSlide = reading.onSlide && !chapter;   // (the slide's own heading is in the picture above: the words skip it, and its kicker, and a screen reader still finds it)
+      const stood = !reading.onSlide && /^Template: /.test(reading.title) ? this.stand(scene) : '';
+      if (stood) reading.title = stood;   // (a layout preview without a heading: its own words, not "Template: quote")
+      this.box.classList.toggle('is-chapter', chapter);
       this.box.innerHTML = (reading.title ? '<h2' + (onSlide ? ' class="sr-only"' : '') + '>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
+      if (stood) { const lead = stood.replace(/\u2026$/, ''); const dup = [...this.box.querySelectorAll('blockquote, p')].find(node => { const text = node.textContent.replace(/\s+/g, ' ').trim(); return text === stood || (lead !== stood && text.startsWith(lead)); }); if (dup) dup.remove(); else { const lone = this.box.querySelector('p.rv-pair > b:first-child'); if (lone && lone.textContent.trim() === stood) lone.remove(); } }   // (the words that stand in for the heading are said once)
       this.tidy(scene);
       this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
@@ -57975,10 +57989,22 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
     },
+    /** The words that stand in for a heading on a slide without one: its quote, or the kind of break. */
+    stand(scene) {
+      const node = scene.querySelector('blockquote.quote, .break-timer .eyebrow');
+      const words = node ? readingText.text(node) : '';
+      return words.length > 90 ? words.slice(0, 87).trimEnd() + '\u2026' : words;
+    },
+    /** The name of a step item without a heading (a pin, a cycle step, a branch, a layer): its own short words, or its first part's. */
+    leafName(item) {
+      if (!item.matches('li, .venn-circle') || item.matches('.fx-quiz *, .fx-poll *') || item.querySelector('[data-cue-hidden]')) return '';
+      const first = item.firstElementChild && item.firstElementChild.tagName !== 'IMG' && readingText.text(item.firstElementChild) ? item.firstElementChild : item;
+      return readingText.text(first, true);
+    },
     /** The steps still to come, greyed, as their headings only (never a quiz's answers or a poll): a list under "Tap or swipe for more". */
     upcomingHtml(scene) {
       const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.fx-quiz, .fx-poll'));
-      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6'), name = head ? readingText.text(head, true) : ''; return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
+      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6, .layer'), name = head ? readingText.text(head, true) : this.leafName(item); return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
     },
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */

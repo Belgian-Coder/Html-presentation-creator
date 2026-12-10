@@ -144,12 +144,17 @@
       }
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
-      const onSlide = reading.onSlide;   // (the slide's own heading is in the picture above: the words skip it, and its kicker, and a screen reader still finds it)
+      const chapter = reading.onSlide && !!scene.querySelector(':scope > .content > .section-number + h2');   // (a chapter slide: its number and title are all it says, so the words show them large)
+      const onSlide = reading.onSlide && !chapter;   // (the slide's own heading is in the picture above: the words skip it, and its kicker, and a screen reader still finds it)
+      const stood = !reading.onSlide && /^Template: /.test(reading.title) ? this.stand(scene) : '';
+      if (stood) reading.title = stood;   // (a layout preview without a heading: its own words, not "Template: quote")
+      this.box.classList.toggle('is-chapter', chapter);
       this.box.innerHTML = (reading.title ? '<h2' + (onSlide ? ' class="sr-only"' : '') + '>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
+      if (stood) { const lead = stood.replace(/\u2026$/, ''); const dup = [...this.box.querySelectorAll('blockquote, p')].find(node => { const text = node.textContent.replace(/\s+/g, ' ').trim(); return text === stood || (lead !== stood && text.startsWith(lead)); }); if (dup) dup.remove(); else { const lone = this.box.querySelector('p.rv-pair > b:first-child'); if (lone && lone.textContent.trim() === stood) lone.remove(); } }   // (the words that stand in for the heading are said once)
       this.tidy(scene);
       this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
@@ -168,10 +173,22 @@
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
     },
+    /** The words that stand in for a heading on a slide without one: its quote, or the kind of break. */
+    stand(scene) {
+      const node = scene.querySelector('blockquote.quote, .break-timer .eyebrow');
+      const words = node ? readingText.text(node) : '';
+      return words.length > 90 ? words.slice(0, 87).trimEnd() + '\u2026' : words;
+    },
+    /** The name of a step item without a heading (a pin, a cycle step, a branch, a layer): its own short words, or its first part's. */
+    leafName(item) {
+      if (!item.matches('li, .venn-circle') || item.matches('.fx-quiz *, .fx-poll *') || item.querySelector('[data-cue-hidden]')) return '';
+      const first = item.firstElementChild && item.firstElementChild.tagName !== 'IMG' && readingText.text(item.firstElementChild) ? item.firstElementChild : item;
+      return readingText.text(first, true);
+    },
     /** The steps still to come, greyed, as their headings only (never a quiz's answers or a poll): a list under "Tap or swipe for more". */
     upcomingHtml(scene) {
       const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.fx-quiz, .fx-poll'));
-      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6'), name = head ? readingText.text(head, true) : ''; return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
+      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6, .layer'), name = head ? readingText.text(head, true) : this.leafName(item); return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
     },
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */

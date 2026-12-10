@@ -154,3 +154,10 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* the demo's two drawn pictures are dark navy; on a light theme they are turned to a light version of themselves (the amber and
    teal stay amber and teal, darker), so no dark panel or grey veil sits on a pale slide. Only these two pictures: a picture of your own is never changed */
 :is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.1); }
+:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) img[data-asset="img/demo-versions.svg"] { -webkit-mask-image: radial-gradient(ellipse 75% 78% at 50% 50%, #000 66%, transparent 100%); mask-image: radial-gradient(ellipse 75% 78% at 50% 50%, #000 66%, transparent 100%); }   /* (the pale panel fades into the slide instead of ending in a hard edge) */
+/* chapter slides: a soft accent glow sweeps behind the number once as the slide comes in (gone at the end, so the end state is the number alone) */
+.scene.hero-art .section-number { position: relative; isolation: isolate; }
+.scene.hero-art .section-number::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: -15%; bottom: -15%; pointer-events: none; opacity: 0; background-image: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 38%, transparent), transparent); }
+.scene.is-visible.hero-art .section-number::before { animation: chapter-glow 1.6s var(--ease-out) calc(var(--scene-enter-delay, 0ms) + 200ms) both; }
+@keyframes chapter-glow { 0% { opacity: 0; transform: translateX(-35%); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateX(35%); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible.hero-art .section-number::before { animation: none; } }
