@@ -6127,6 +6127,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-fold[open] > summary { margin-bottom: 8px; }
 /* the theme tiles, the colour swatches and the time table */
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(112px, calc(50% - 5px)), calc((100% - 40px) / 5)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone; never more than five a row, so ten themes fill two rows) */
+#themePane .gallery-tile { position: relative; }
+#themePane .theme-side { position: absolute; top: 5px; left: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 0 0 1px var(--color-line); }   /* (Match the system: a sun on the light-mode theme, a moon on the dark-mode one) */
+#themePane .theme-side .ic { width: 13px; height: 13px; }
 #themePane { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* (the ten themes: five a row above 600 px, two below, never one tile alone in a row; round 222) */
 @media (max-width: 600px) { #themePane { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .theme-current { flex: 1; color: var(--color-text-muted); }
@@ -12313,6 +12316,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         <h3 data-ui="settings.themeHeading"></h3>
         <p class="settings-note" id="settingsThemeNote" data-ui="settings.themeNote"></p>
         <div class="theme-pane" id="themePane" role="group" data-ui-aria-label="settings.themeHeading"></div>
+        <label class="check-field"><input type="checkbox" id="themeAuto"><span><b data-ui="settings.themeAuto"></b><small id="themeAutoHint"></small></span></label>
         <div class="settings-actions">
           <span class="theme-current" id="themeCurrent"></span>
           <button id="btnDeleteTheme" data-ui="settings.deleteTheme"></button>
@@ -13035,6 +13039,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "settings.title": "Settings",
   "dialog.close": "Close (Esc)",
   "settings.themeHeading": "Theme and colours",
+  "settings.themeAuto": "Match the system",
+  "settings.themeAutoHint": "Follow the light or dark mode of this device: a light theme by day, a dark one at night.",
+  "settings.themeAutoHintOn": "Follows this device: {light} in light mode (sun), {dark} in dark mode (moon). Pick a theme to change its side.",
+  "settings.themeSideLight": "used in light mode",
+  "settings.themeSideDark": "used in dark mode",
   "settings.themeNote": "Pick a theme, or change single colours. Changes apply at once and are saved in this browser (also for the audience window).",
   "settings.themeCurrent": "Theme: {name}",
   "settings.coloursHeading": "Single colours",
@@ -19190,6 +19199,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "confirm.switchThemeLosesColours": "Je gewijzigde kleuren zijn niet bewaard als thema. Toch overschakelen naar \"{name}\"?",
 "settings.title": "Instellingen",
 "settings.themeHeading": "Thema en kleuren",
+"settings.themeAuto": "Het systeem volgen",
+"settings.themeAutoHint": "De lichte of donkere modus van dit apparaat volgen: overdag een licht thema, ’s nachts een donker.",
+"settings.themeAutoHintOn": "Volgt dit apparaat: {light} in lichte modus (zon), {dark} in donkere modus (maan). Kies een thema om die kant te wijzigen.",
+"settings.themeSideLight": "gebruikt in lichte modus",
+"settings.themeSideDark": "gebruikt in donkere modus",
 "settings.themeNote": "Kies een thema, of wijzig losse kleuren. Wijzigingen gelden meteen en worden bewaard in deze browser (ook voor het publieksvenster).",
 "settings.themeNoteEditor": "Kies een thema, of wijzig losse kleuren. Wijzigingen gelden meteen; Save schrijft ze in het bestand.",
 "settings.themeCurrent": "Thema: {name}",
@@ -21277,6 +21291,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "confirm.switchThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Passer à « {name} » quand même ?",
 "settings.title": "Réglages",
 "settings.themeHeading": "Thème et couleurs",
+"settings.themeAuto": "Suivre le système",
+"settings.themeAutoHint": "Suivre le mode clair ou sombre de cet appareil : un thème clair le jour, un thème sombre la nuit.",
+"settings.themeAutoHintOn": "Suit cet appareil : {light} en mode clair (soleil), {dark} en mode sombre (lune). Choisissez un thème pour changer ce côté.",
+"settings.themeSideLight": "utilisé en mode clair",
+"settings.themeSideDark": "utilisé en mode sombre",
 "settings.themeNote": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt et sont enregistrés dans ce navigateur (aussi pour la fenêtre du public).",
 "settings.themeNoteEditor": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt ; Save les écrit dans le fichier.",
 "settings.themeCurrent": "Thème : {name}",
@@ -23398,6 +23417,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       oneScreenOk: 'oneScreenOk',                     // "I use one screen" was pressed on the one-screen warning: it stays away
       theme: 'theme',                                 //   so two presentations never share settings
       themes: 'themes',
+      themeAuto: 'themeAuto',                         // Settings › Look › Match the system: { light, dark } theme names, or off (null)
       backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it
       estimates: 'estimates',
       talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Talk › Talk length (data-talk-minutes of the file otherwise)
@@ -24235,6 +24255,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     code: '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
     palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     present: '<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>',
     eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
     pipette: '<path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>',
@@ -49570,11 +49592,43 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.cssDefaults[token] = getComputedStyle(root).getPropertyValue(token).trim();
       });
       this.apply();
+      if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {   // (Match the system: the device changed mode, the colours follow at once)
+        if (!this.auto()) return;
+        this.apply();
+        if (settingsPanel.isOpen()) settingsPanel.render();
+        updatePresenterView();
+      });
     },
     overrides() { return storage.read(CONFIG.storageKeys.colors) || {}; },
     hasOverrides() { return Object.keys(this.overrides()).length > 0; },
-    /** The theme chosen in this browser, else the "active" theme of the HTML. */
+    /** "Match the system": the light and the dark theme this browser follows ({ light, dark }), or null while a single theme is chosen. */
+    auto() {
+      const kept = storage.read(CONFIG.storageKeys.themeAuto);
+      return kept && themeLibrary.colorsOf(kept.light) && themeLibrary.colorsOf(kept.dark) ? { light: kept.light, dark: kept.dark } : null;
+    },
+    /** True while the device asks for dark colours (prefers-color-scheme). */
+    systemDark() { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); },
+    /** Match the system on: the theme for the device's mode now; off: the theme on screen now stays as the chosen one. */
+    setAuto(on) {
+      if (!on) { const name = this.activeThemeName(); storage.write(CONFIG.storageKeys.themeAuto, null); if (name) storage.write(CONFIG.storageKeys.theme, name); this.apply(); return; }
+      const now = this.activeThemeName(), usable = themeLibrary.usableNames(), side = dark => (now && isDarkColor(themeLibrary.colorsOf(now)['--color-background']) === dark ? now : usable.find(name => name === (dark ? 'Dark' : 'Light')) || usable.find(name => isDarkColor(themeLibrary.colorsOf(name)['--color-background']) === dark) || now);
+      storage.write(CONFIG.storageKeys.themeAuto, { light: side(false), dark: side(true) });
+      storage.write(CONFIG.storageKeys.colors, null);
+      this.apply();
+    },
+    /** Match the system on: theme `name` becomes the light or the dark side, whichever kind it is. */
+    chooseSide(name) {
+      const kept = this.auto(), colours = themeLibrary.colorsOf(name);
+      if (!kept || !colours) return;
+      kept[isDarkColor(colours['--color-background']) ? 'dark' : 'light'] = name;
+      storage.write(CONFIG.storageKeys.themeAuto, kept);
+      storage.write(CONFIG.storageKeys.colors, null);
+      this.apply();
+    },
+    /** The theme chosen in this browser (while matching the system: the one for the device's mode), else the "active" theme of the HTML. */
     activeThemeName() {
+      const kept = this.auto();
+      if (kept) return this.systemDark() ? kept.dark : kept.light;
       const chosen = storage.read(CONFIG.storageKeys.theme);
       if (themeLibrary.colorsOf(chosen)) return chosen;
       return themeLibrary.colorsOf(themeLibrary.builtIn.active) ? themeLibrary.builtIn.active : null;
@@ -49623,7 +49677,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
       }
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
-      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
+      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides() || this.auto();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
       slideComponents.measureAgain();   // (other fonts or title sizes: the slide on screen fits its cover title again now, the others when they come or in free moments)
@@ -49637,7 +49691,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Shows changes ({ token: value }) or a theme (its name) without keeping them: the function it returns puts the theme, colours and fonts back. */
     tryOut(values) {
-      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors], before = keys.map(key => storage.read(key));
+      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors, CONFIG.storageKeys.themeAuto], before = keys.map(key => storage.read(key));
       this.trial = true;   // (a try-out leaves the editor's own colours alone: apply skips the --chrome-* ones)
       if (typeof values === 'string') this.useTheme(values); else this.set(values);
       this.trial = false;
@@ -49645,12 +49699,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Uses theme `name` without single colour changes. */
     useTheme(name) {
+      storage.write(CONFIG.storageKeys.themeAuto, null);   // (a theme picked by name is one theme: Match the system goes off)
       storage.write(CONFIG.storageKeys.theme, name);
       storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
       this.apply();
     },
     /** Back to the theme the HTML file starts with. */
     reset() {
+      storage.write(CONFIG.storageKeys.themeAuto, null);
       storage.write(CONFIG.storageKeys.colors, null);
       storage.write(CONFIG.storageKeys.theme, null);
       this.apply();
@@ -50944,7 +51000,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
       const panes = [   // [id, the tile's value, keep it, try it out, [its card's name, its own name] for the Undo message]
-        ['themePane', tile => tile.dataset.name, name => glide(() => colorSettings.useTheme(name)), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
+        ['themePane', tile => tile.dataset.name, name => glide(() => (colorSettings.auto() ? colorSettings.chooseSide(name) : colorSettings.useTheme(name))), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
         ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors), tile => [ui('theme.paletteHeading'), this.palettes()[tile.dataset.index].name]],
         ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens), tile => [ui('theme.fontsHeading'), fontPairingName(FONT_PAIRINGS[tile.dataset.index])]],
       ];
@@ -50964,6 +51020,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         else byId(id).querySelector('.is-current')?.focus();
         this.undoToast(ui('settings.undoChanged', { name, value: chosen }), () => this.putThemeState(before));
       }));
+      byId('themeAuto').addEventListener('change', () => {   // Match the system: on follows the device's light or dark mode between two themes (a tile picked then sets that side); the message with Undo comes from wireUndo
+        colorSettings.setAuto(byId('themeAuto').checked);
+        this.render();
+      });
       const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };
       byId('paletteAccent').addEventListener('click', event => colorPicker.open(event.currentTarget, this.paletteSource().accent, value => startFrom(value, this.paletteSource().dark)));
       byId('paletteDark').addEventListener('click', () => startFrom(this.paletteSource().accent, true));
@@ -50971,11 +51031,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
 
     /** The theme and single colours this browser keeps now (themeState and putThemeState: the Undo of a theme, palette, font or colour). */
-    themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]; },
+    themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors), storage.read(CONFIG.storageKeys.themeAuto)]; },
     /** Keeps the theme and colours of themeState again and shows them. */
-    putThemeState([theme, colours]) {
+    putThemeState([theme, colours, auto]) {
       storage.write(CONFIG.storageKeys.theme, theme);
       storage.write(CONFIG.storageKeys.colors, colours);
+      storage.write(CONFIG.storageKeys.themeAuto, auto === undefined ? null : auto);
       colorSettings.apply();
     },
     /** The accent and the kind of page (dark or light) the palette suggestions are made for. */
@@ -51095,6 +51156,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const active = colorSettings.activeThemeName();
       const custom = colorSettings.hasOverrides() || !active;
       byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
+      const auto = colorSettings.auto();   // (Match the system: a sun on the theme used in light mode, a moon on the one for dark mode)
+      byId('themeAuto').checked = !!auto;
+      byId('themeAutoHint').textContent = auto ? ui('settings.themeAutoHintOn', { light: themeLibrary.labelOf(auto.light), dark: themeLibrary.labelOf(auto.dark) }) : ui('settings.themeAutoHint');
+      byId('themePane').classList.toggle('is-auto', !!auto);
+      if (auto) [['sun', auto.light, 'settings.themeSideLight'], ['moon', auto.dark, 'settings.themeSideDark']].forEach(([icon, name, key]) => {
+        const tile = Array.from(byId('themePane').querySelectorAll('.gallery-tile')).find(item => item.dataset.name === name);
+        if (tile) { tile.insertAdjacentHTML('beforeend', '<span class="theme-side" aria-hidden="true">' + uiIcon(icon) + '</span>'); tile.title += ' (' + ui(key) + ')'; }
+      });
       byId('themeCurrent').textContent = custom ? ui('settings.themeCurrent', { name: ui('theme.customNotSaved') }) : '';   // (a ticked tile already says which theme)
       const deletable = !custom && themeLibrary.isInBrowser(active);
       byId('btnDeleteTheme').disabled = byId('btnDeleteTheme').hidden = !deletable;   // (a built-in theme cannot be deleted: no button for it)

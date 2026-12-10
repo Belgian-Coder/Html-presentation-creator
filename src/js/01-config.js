@@ -167,6 +167,7 @@
       oneScreenOk: 'oneScreenOk',                     // "I use one screen" was pressed on the one-screen warning: it stays away
       theme: 'theme',                                 //   so two presentations never share settings
       themes: 'themes',
+      themeAuto: 'themeAuto',                         // Settings › Look › Match the system: { light, dark } theme names, or off (null)
       backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it
       estimates: 'estimates',
       talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Talk › Talk length (data-talk-minutes of the file otherwise)
