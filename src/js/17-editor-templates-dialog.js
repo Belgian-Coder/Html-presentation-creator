@@ -179,7 +179,7 @@
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
         if (options && options.quietFocus) { const card = dialog.querySelector('.editor-dialog-card'); card.tabIndex = -1; card.focus({ preventScroll: true }); return; }   // (a window of cards: the keyboard is in the window, on no button: no ring that looks like a chosen card; Tab goes to the first choice)
-        if (editorTouch.on) { button.focus({ preventScroll: true }); return; }   // (a tablet: no keyboard coming up by itself; the window's button takes the focus, so a screen reader goes in)
+        if (editorTouch.on) { const card = dialog.querySelector('.editor-dialog-card'); card.tabIndex = -1; card.focus({ preventScroll: true }); return; }   // (a tablet: no keyboard coming up by itself; the window itself takes the focus, so a screen reader goes in and no button shows a ring after a tap)
         let first = dialog.querySelector('.editor-template-grid :is(button, input, select, textarea, [tabindex="0"]):not([disabled])') || button;
         if (first.type === 'radio' && !first.checked && first.name) first = dialog.querySelector('input[type="radio"][name="' + CSS.escape(first.name) + '"]:checked') || first;   // (a radio group: the chosen one, as Tab would)
         first.focus({ preventScroll: true });

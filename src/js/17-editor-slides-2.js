@@ -92,8 +92,11 @@
     /** The status bar: the file name, saved or not, and the open slide. */
     renderStatus() {
       if (!this.element) return;
-      setPlainText(this.element.querySelector('.editor-file > span'), currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
+      const fileChip = this.element.querySelector('.editor-file');
+      setPlainText(fileChip.querySelector(':scope > span'), currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
+      fileChip.title = currentFileName();   // (below 1100 px wide the chip is hidden: the Save button's tooltip and the page title keep the name)
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusDownloaded', { file: currentFileName() }) : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
+      runSafely('first steps', () => editorFirstRun.update());
       const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
       if (justSaved) { status.classList.add('is-saved-now'); setTimeout(() => status.classList.remove('is-saved-now'), 2000); }
@@ -302,7 +305,7 @@
       const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
         (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
         (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
-      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label">' + escapeHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
+      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label" title="' + escapeHtml(chapter.text) + '">' + escapeHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
         '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
       item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
       return item;

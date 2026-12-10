@@ -84,9 +84,10 @@
       const others = this.barObstacles(ours);
       const under = top => others.filter(rect => rect.left < left + width && rect.right > left && rect.top < top + height && rect.bottom > top);
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
+      const lowerHalf = box.top + box.height / 2 > area.top + area.height / 2;   // (an element in the lower half: the bar keeps above it, hopping higher, rather than cover it from below)
       // above the selection, else below it; a text in the way (the kicker over a title): past it, above or below the whole block, a few times at most
       // (above: at most one bar's height and 24 px higher than its own place, so it hops over a kicker line above a title, else it floats far from what it belongs to: then below it)
-      const clear = (top, up) => { const start = top; for (let tries = 0; tries < 4 && fits(top) && !(up && start - top > height + 24); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
+      const clear = (top, up) => { const start = top; for (let tries = 0; tries < 4 && fits(top) && !(up && start - top > (lowerHalf ? height * 3 : height + 24)); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
       // (never over another element: it would take the clicks meant for that one, e.g. a right-click)
       return { left, top: clear(box.top - height - (free ? handle * 3.6 : 10), true) ?? clear(box.bottom + (grip ? handle * 3 : 10), false) ?? area.top + 4 };
     },

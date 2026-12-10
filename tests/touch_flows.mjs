@@ -356,6 +356,16 @@ try {
         const rings = await evaluate(RINGS);
         check(!rings.length, `menus ${w}: after the menu sheet closed a ring like the keyboard focus shows on ` + rings.join(', '));
       }
+      {   // (round 221: a dialog opened by a tap keeps its focus on the window itself: no ring on its x like the keyboard's)
+        await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+        await tapOn('.editor-compact-slides'); await sleep(500);
+        if (await tapOn('[data-action="add-slide"]')) {
+          await sleep(900);
+          const inDialog = await evaluate(RINGS);
+          check(!inDialog.length, `menus ${w}: with a dialog opened by a tap a control shows a ring like the keyboard focus: ` + inDialog.join(', '));
+          await tapOn('[data-action="close-dialog"]'); await sleep(400);
+        }
+      }
     }
     });
 

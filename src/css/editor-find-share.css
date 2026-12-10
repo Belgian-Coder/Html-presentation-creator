@@ -110,6 +110,9 @@
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
+.share-choices.is-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: stretch; }   /* (two choices: one segmented control, the chosen one raised) */
+.editor-template-grid .share-box .share-choices.is-two button { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
+.share-top { position: absolute; top: 14px; right: 14px; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }   /* (the first card: the one most people want) */
 .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
 .editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
 .editor-template-grid .share-box .share-more-private { display: inline-flex; align-items: center; width: auto; min-height: 32px; margin-block: -7px; padding: 4px 8px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; line-height: inherit; text-decoration: underline; white-space: nowrap; cursor: pointer; }   /* (a link inside a line of text with a real box: its text fits, 32 px high; the negative margin keeps the line from growing) */
@@ -201,6 +204,8 @@ html.is-reopening { background: var(--color-presenter-background); }
 .new-how-pick .new-minutes { width: 7ch; }
 .new-how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .editor-template-grid button.new-how-card { align-content: start; gap: 6px; padding: 18px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); color: var(--color-text); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.editor-template-grid button.new-how-card.is-quiet { padding: 10px 14px; border-color: transparent; background: none; }   /* (the demo is open: Save as a new file is a quiet second choice) */
+.new-how-card.is-quiet .ic { width: 20px; height: 20px; }
 .new-how-card .ic { width: 26px; height: 26px; color: var(--color-text-muted); }
 .new-how-card b { font-size: var(--fs-base); }
 .new-how-card small { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-text-muted); }

@@ -23,6 +23,7 @@
           for (let up = Number(button && button.dataset.depth) || 0; up > 0 && node && node.parentElement && node.parentElement !== this.scene; up--) node = node.parentElement;
           if (node && node !== element) this.selectElement(node);
         },
+        'table-as-chart': () => editorTools.tableAsChart(element && element.closest('table.data-table')),
         'table-add-row': () => this.editTable('add-row'), 'table-add-column': () => this.editTable('add-column'),
         'table-remove-row': () => this.editTable('remove-row'), 'table-remove-column': () => this.editTable('remove-column'),
         'table-highlight-row': () => { const row = element && element.closest('table.data-table tbody tr'); if (row) this.change(() => row.classList.toggle('is-highlight')); },

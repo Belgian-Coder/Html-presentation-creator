@@ -44,7 +44,7 @@
       }
       if (Array.isArray(row)) {
         const rows = menuRowsHtml(row[1], inner => this.menuRowHtml(inner));
-        return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
+        return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0] === 'menu.subAlign' && editorTools.group.filter(item => item.isConnected).length < 2 ? 'menu.subAlignSlide' : row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
           '<div class="menu-sub-rows" role="group" hidden>' + rows + '</div></div>' : '';
       }
       const command = this.commandById(row);

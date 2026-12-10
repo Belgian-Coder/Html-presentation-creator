@@ -323,6 +323,7 @@ js/20e-editor-code.js
 js/20e-editor-code-2.js
 js/20e-editor-help.js
 js/20e-editor-welcome.js
+js/20e-editor-first-run.js
 js/20e-editor-share.js
 js/20e-editor-video-export.js
 js/20e-editor-take.js

@@ -18,7 +18,7 @@
         if (!event.shiftKey && key === 'k') { event.preventDefault(); this.openLinkField(); return true; }
         if (step) { event.preventDefault(); this.runAction(step > 0 ? 'text-bigger' : 'text-smaller'); return true; }
       }
-      if (((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && key === 'k') || (!typing && event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey)) {
+      if (((event.ctrlKey || event.metaKey) && !event.altKey && ((!event.shiftKey && key === 'k') || (event.shiftKey && key === 'p'))) || (!typing && event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey)) {
         event.preventDefault();
         this.openPalette();
         return true;
@@ -37,6 +37,7 @@
       if (needs === 'redo') return editor.future.length ? '' : ui('cmd.needsRedo');
       if (needs === 'several') return editorTools.group.filter(item => item.isConnected).length >= 2 ? '' : ui('cmd.needsSeveral');   // (Shift+click)
       if (!element) return ui('cmd.needsElement');
+      if (needs === 'grouped' && !element.closest('[data-group]')) return ui('cmd.needsGroup');
       if (needs === 'free' && !editorCanvas.isFree(element)) return ui('cmd.needsFree');
       if (needs === 'text' && !(element.isContentEditable || element.querySelector('[contenteditable="true"]'))) return ui('cmd.needsText');
       if (needs === 'list' && !element.closest('.big-list')) return ui('cmd.needsList');

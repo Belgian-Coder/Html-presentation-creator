@@ -348,7 +348,10 @@
           editorCanvas.writeBack();
           block.removeAttribute('data-move-block');
           const first = editor.selected;
-          second = editor.insertSlide(first, first);
+          const plain = first.querySelector(':scope > .content h1') && editor.templateScenes().find(layout => layout.getAttribute('data-name') === 'template-title-bullets');   // (a title slide's overflow starts from Title and bullet points, not from a second title slide)
+          second = editor.insertSlide(plain || first, first);
+          const list = plain && second.querySelector(':scope > .content > ul.big-list'), carried = first.querySelector('[data-move-block]');
+          if (list && carried) list.replaceWith(carried.cloneNode(true));
           first.querySelectorAll('[data-move-block]').forEach(moved => moved.remove());
           second.querySelectorAll(':scope > .content > *').forEach(child => {
             const moved = child.matches('[data-move-block]') ? child : child.querySelector('[data-move-block]');
@@ -362,6 +365,10 @@
         }, { render: false });
       } finally { editor.nextLabel = null; }
       editor.select(second);
+      requestAnimationFrame(() => requestAnimationFrame(() => runSafely('numbers at once', () => {   // (a chart that moved: its numbers open right away)
+        const data = editorCanvas.scene && second && editorCanvas.scene.dataset.name === second.getAttribute('data-name') && editorCanvas.scene.querySelector(':scope > .content .chart');
+        if (data && block.matches('.chart')) editorCanvas.openNumbers(data);
+      })));
       requestAnimationFrame(() => requestAnimationFrame(() => {   // (the new slide shows in the slide list, with a short pulse)
         const line = editor.element && editor.element.querySelector('.editor-slide-list > li.is-selected');
         if (!line) return;

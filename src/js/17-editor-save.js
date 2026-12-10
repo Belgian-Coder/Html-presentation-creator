@@ -230,6 +230,7 @@
       const html = this.serialize({ savedAt });
       downloadFile(currentFileName(), html, 'text/html');
       this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
+      runSafely('first steps', () => editorFirstRun.update());
       showToast(instead ? ui('editor.savedToDownloads', { file: currentFileName() }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
       editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
     },

@@ -111,6 +111,32 @@
       });
     },
     /** A paste as one undo step named "Paste": what came in stays selected and the Element tab shows its settings. */
+    /** Turns a table into a chart (one undo step): its first column names the bars, the number columns (up to 4) are the series. A table with no numbers stays. */
+    tableAsChart(table) {
+      if (!table || !editorCanvas.scene || !editorCanvas.scene.contains(table)) return;
+      const rows = Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim())).filter(row => row.length > 1);
+      if (rows.length < 2) { showToast(ui('editor.tableAsChartNone')); return; }
+      const head = rows[0], width = Math.min(Math.max(...rows.map(row => row.length)), 5), body = rows.slice(1, 13);
+      if (!body.some(row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok))) { showToast(ui('editor.tableAsChartNone')); return; }
+      const text = width > 2 ? '| ' + head.slice(1, width).map(name => name || ui('chart.seriesName', { n: 1 })).join(' | ') + '\n' + body.map(row => (row[0] || '–') + ' | ' + Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0').join(' | ')).join('\n')
+        : body.map(row => (row[0] || '–') + ': ' + (row[1] || '0')).join('\n');
+      editor.nextLabel = ui('editor.tableAsChartLabel');
+      try {
+        editorCanvas.change(() => {
+          const holder = document.createElement('template');
+          holder.innerHTML = editorCanvas.blockHtml('chart');
+          const chart = holder.content.querySelector('.chart');
+          if (!chart) return;
+          editorCanvas.writeChartRows(chart, text);
+          chart.querySelectorAll('[data-sample]').forEach(node => node.removeAttribute('data-sample'));
+          if (table.hasAttribute('style')) chart.setAttribute('style', table.getAttribute('style'));   // (the same place in the build order)
+          if (table.classList.contains('reveal')) chart.classList.add('reveal');
+          table.replaceWith(chart);
+          editorCanvas.selected = chart;
+          this.group = [];
+        }, { rerender: true });
+      } finally { editor.nextLabel = null; }
+    },
     pasteChange(work) {
       editor.nextLabel = ui('cmd.paste');
       try {
@@ -281,7 +307,11 @@
           }
           this.group = [];
         });
-        showToast(ui(listed ? 'editor.pastedList' : 'editor.pastedTable'));
+        if (listed) showToast(ui('editor.pastedList'));
+        else {
+          const pasted = editorCanvas.selected;   // (the new table: the message offers it as a chart)
+          showToast(ui('editor.pastedTable'), undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
+        }
         return;
       }
       this.pasteChange(() => {

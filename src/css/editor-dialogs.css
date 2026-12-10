@@ -136,7 +136,7 @@
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
 /* + New slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-elevated); box-shadow: 0 -20px 0 var(--color-elevated); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
-.editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; max-width: 100%; border-radius: var(--r-pill); flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }   /* (one row that scrolls sideways: a new tab such as Recent never pushes the layouts down) */
+.editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; max-width: 100%; border-radius: 20px; flex-wrap: wrap; row-gap: 3px; }   /* (the chips wrap onto a second row: none is cut off at 1024 wide, the mark follows by --seg-y) */
 .editor-template-tabs > .editor-segments::-webkit-scrollbar { display: none; }
 .editor-template-tabs > .editor-segments.is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }   /* (more chips to the right: a fade says so) */
 .editor-template-tabs > .editor-segments.is-cut-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
