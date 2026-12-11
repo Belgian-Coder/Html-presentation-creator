@@ -1006,6 +1006,38 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(await evaluate(`(b => b.matches(':hover') && getComputedStyle(b.querySelector('.chapter-tip')).opacity === '1')(document.querySelectorAll('.controls .chapter-bar button')[3])`), 'final 226: hovering a chapter bar segment shows no card');
     });
 
+    await part('final227', 2, async () => {
+    // ---- round 227 final: the pace tick and the chapter fill agree with the pace words (a talk 4 minutes in on the first slide of chapter 2 is behind: the tick is past the fill),
+    //      Coming up fills the strip at large sizes (no wide empty band, nothing past the right edge, captions inside) and Hold moves nothing
+    const presenterAt = async (width, height) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
+    };
+    if (!await presenterAt(1920, 1080)) { problems.push('final 227: the presenter view did not open'); return; }
+    await evaluate(`window.__off = 0; const real = Date.now.bind(Date); Date.now = () => real() + window.__off; document.querySelector('.presenter-pause').click(); 1`); await sleep(400);
+    for (let i = 0; i < 6; i++) { await press('ArrowRight'); await sleep(250); }
+    await evaluate(`window.__off += 240000; 1`); await sleep(2500);
+    const pace = await evaluate(`(bar => { const segments = [...bar.children].map(s => [parseFloat(s.style.getPropertyValue('--fill')) || 0, parseFloat(s.style.getPropertyValue('--weight')) || 0]); const total = segments.reduce((sum, s) => sum + s[1], 0); return { tick: parseFloat(bar.style.getPropertyValue('--tick')) || 0, fill: segments.reduce((sum, s) => sum + s[0] * s[1], 0) / total, words: document.querySelector('.presenter-pace')?.textContent || '' }; })(document.querySelector('.presenter-time-bar'))`);
+    check(pace.tick - pace.fill > 0.08, 'final 227: four minutes on one slide after six quick ones, the pace tick is only ' + Math.round((pace.tick - pace.fill) * 100) + ' percent of the bar past the fill (' + JSON.stringify(pace) + ')');
+    for (const [width, height] of [[1920, 1080], [1920, 1200], [2560, 1440]]) {
+      if (!await presenterAt(width, height)) { problems.push(`final 227: the presenter view did not open at ${width}x${height}`); continue; }
+      await sleep(800);
+      const up = await evaluate(`(() => { const u = document.querySelector('.presenter-upnext'), ub = u.getBoundingClientRect(), tiles = [...u.querySelectorAll('.presenter-upnext-tile')].filter(t => t.getClientRects().length); let bottom = 0, right = 0; tiles.forEach(t => { const r = t.getBoundingClientRect(); bottom = Math.max(bottom, r.bottom); right = Math.max(right, r.right); }); return { n: tiles.length, band: Math.round(ub.bottom - bottom), spare: Math.round(ub.right - right), over: u.scrollHeight - u.clientHeight }; })()`);
+      check(up.n >= 3 && up.band >= 0 && up.band <= 40 && up.spare <= 12 && up.over <= 0, `final 227: Coming up at ${width}x${height} leaves a band of ${up.band} px, ${up.spare} px at the right, or runs ${up.over} px past its box: ` + JSON.stringify(up));
+      const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene')) && !e.closest('.presenter-setup-slot, .presenter-states, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-pace, .presenter-time-bar, .presenter-elapsed')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`);
+      const before = JSON.parse(await rects());
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1000);
+      const after = JSON.parse(await rects());
+      check(before.length === after.length && before.every((line, i) => line === after[i]), `final 227: Hold moved or resized something at ${width}x${height}`);
+    }
+    });
+
     await part('editor227', 3, async () => {
     // ---- round 227 editor polish: at 1366x768 the slide keeps 70 percent of the width (the slide list folds to its tab), the bar button is not a second "Insert",
     //      the selection bar never lies on what is selected, Share and export has one picture per card and one option style, the AI menu says "needs internet" once,
@@ -1013,6 +1045,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     const { result: { identifier: aiStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.Summarizer = { availability: async () => 'downloadable', create: async () => ({ summarize: async t => t }) }; window.Rewriter = window.Summarizer;` });
+    let stubOn = true;
+    try {
     const openEditor = async () => {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       if (!await openDeck({ call, waitFor }, page)) return false;
@@ -1024,7 +1058,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     };
     if (!await openEditor()) { problems.push('editor 227: the editor did not open'); return; }
     const share = await evaluate(`document.querySelector('.editor-canvas').getBoundingClientRect().width / innerWidth`);
-    check(share >= 0.68, `editor 227: at 1366x768 the slide area takes ${Math.round(share * 100)} percent of the width (70 or more expected: the slide list folds to its tab)`);
+    check(share >= 0.68, `editor 227: at 1366x768 the slide area takes ${Math.round(share * 100)} percent of the width (68 or more expected: the slide list folds to its tab)`);
     check(await evaluate(`(b => !!b && b.textContent.trim() !== 'Insert' && b.textContent.trim() !== '')(document.querySelector('.editor-bar [data-action="insert-menu"]'))`), 'editor 227: the bar button is named like the Insert menu');
     // the selection bar never lies on the box it belongs to
     await evaluate(`document.querySelector('.editor-stage')?.scrollIntoView(); 1`);
@@ -1054,7 +1088,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const names = await evaluate(`[...document.querySelectorAll('.editor-slide-list .editor-slide-title')].map(e => [e.title, getComputedStyle(e).whiteSpace, e.textContent]).filter(t => t[0] !== t[2])`);
     check(!names.length, 'editor 227: a slide list name has no tooltip with the whole name');
     check(await evaluate(`getComputedStyle(document.querySelector('.editor-slide-list .editor-slide-title')).whiteSpace === 'normal'`), 'editor 227: a slide list name is still cut to one line');
-    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: aiStub });
+    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: aiStub }); stubOn = false;
     // the form view chosen on a phone: back to the slide when the window grows to desktop size
     await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -1071,6 +1105,35 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setDeviceMetricsOverride', { width: 1500, height: 800, deviceScaleFactor: 1, mobile: false }); await sleep(700);
     check(await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: the form view picked by hand on a desktop window went away at a resize');
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    // no jump of the slide list at 1440 and 1536 px: the slide keeps its room there too
+    for (const [width, height] of [[1440, 900], [1536, 864]]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(900);
+      const room = await evaluate(`document.querySelector('.editor-canvas').getBoundingClientRect().width / innerWidth`);
+      check(room >= 0.68, `editor 227: at ${width}x${height} the slide area takes ${Math.round(room * 100)} percent of the width (68 or more expected)`);
+    }
+    // the tab of a folded list says whether it is open and the keyboard goes into the list
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(700);
+    check(await evaluate(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'false'`), 'editor 227: the folded slide list tab has no aria-expanded false');
+    await evaluate(`document.querySelector('.editor-edge-tab.is-left').click(); 1`); await sleep(700);
+    check(await evaluate(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'true' && document.activeElement.matches('.editor-slide-list > li')`), 'editor 227: opening the slide list from its tab does not say expanded or move the keyboard into the list');
+    // pinning the panel narrow stores only that side: a wide window still shows the list
+    await evaluate(`document.querySelector('.editor [data-action="pin-right"]').click(); 1`); await sleep(500);
+    check(await evaluate(`!('left' in JSON.parse(localStorage.getItem('presentation-editor.layout') || '{}'))`), 'editor 227: pinning the panel at 1366 also stored the slide list as unpinned');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(900);
+    check(await evaluate(`!document.querySelector('.editor').classList.contains('left-unpinned')`), 'editor 227: at 1920 the slide list is folded after the panel was unpinned at 1366');
+    // a tablet held upright: the form view picked by hand stays when it turns to landscape
+    await call('Emulation.setDeviceMetricsOverride', { width: 768, height: 1024, deviceScaleFactor: 1, mobile: true });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    if (!await openEditor()) { problems.push('editor 227: the editor did not open on a tablet'); return; }
+    if (!await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`)) await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`);
+    await sleep(500);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: true }); await sleep(900);
+    check(await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: a form view picked by hand on an upright tablet went away when it turned to landscape');
+    } finally {   // (a failed or early-ending check leaves no stub, no touch emulation and no phone size behind)
+      if (stubOn) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: aiStub }).catch(() => {});
+      await call('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {});
+      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }).catch(() => {});
+    }
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

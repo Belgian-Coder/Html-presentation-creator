@@ -355,6 +355,8 @@
       const element = editor.element, had = document.activeElement;
       const focused = had && had !== document.body && element.contains(had) ? had : null;   // (a part the new layout hides drops the keyboard: given back below)
       // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
+      const docks = defaultDocks(window.innerWidth);
+      ['left', 'right'].forEach(side => { if (!(side in this.chosen)) this.layout[side] = docks[side]; });   // (a side nobody pinned by hand follows the window width, also after a resize)
       const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
       if (this.menu && this.menu.sheet !== this.menuSheetKind()) { const id = this.menu.id; this.closeMenu(); this.openMenu(id); }   // (a menu open while the window became a sheet's size, or back: drawn again as that, with its header and close)
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
@@ -386,8 +388,8 @@
     },
     /** Pins or unpins the slide list (left) or the panel (right), remembered in this browser. */
     pin(side) {
-      this.layout[side] = !this.layout[side];
-      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.layout)); } catch (e) { /* not remembered */ }
+      this.layout[side] = this.chosen[side] = !this.layout[side];
+      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.chosen)); } catch (e) { /* not remembered */ }
       this.closeDock(side);
       this.applyLayout();
       if (this.layout[side] && window.innerWidth < (side === 'left' ? 1100 : 760)) showToast(ui('editor.pinNoRoom'));   // (folded for now: say why)

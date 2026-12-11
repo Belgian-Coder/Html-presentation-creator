@@ -26,10 +26,16 @@
 
   /** A chapter's segment: { fill (0 to 1), status } from its planned and used ms and where it is ('past', 'current' or 'ahead');
       `statusOf(ms over the plan)` gives the pace word. The chapter on show keeps the talk's own pace colour ('') until it runs over. */
-  function chapterSegment(plannedMs, usedMs, where, statusOf) {
+  function chapterSegment(plannedMs, usedMs, where, statusOf, positionMs) {
     if (where === 'ahead' || (where === 'past' && !usedMs)) return { fill: 0, status: 'idle' };   // (a chapter jumped over was never timed)
     if (where === 'past') return { fill: 1, status: statusOf(usedMs - plannedMs) };
-    return { fill: plannedMs ? Math.min(1, usedMs / plannedMs) : 1, status: usedMs > plannedMs ? statusOf(usedMs - plannedMs) : '' };
+    const placed = positionMs === undefined ? usedMs : positionMs;   // (the chapter on show fills to where the plan puts the slide, so the tick shows the gap)
+    return { fill: plannedMs ? Math.min(1, placed / plannedMs) : 1, status: usedMs > plannedMs ? statusOf(usedMs - plannedMs) : '' };
+  }
+
+  /** Where the plan says the talk is by now, 0 to 1 ('' before the timer ran): the timer's time over the planned time of the counted chapters. */
+  function paceTickOf(elapsedMs, plannedTotalMs) {
+    return plannedTotalMs > 0 && elapsedMs > 0 ? Math.min(1, elapsedMs / plannedTotalMs) : '';
   }
 
   /** "0:10 over" or "0:20 under" of a timed chapter ('' when level, or while it runs within its plan). */
@@ -68,7 +74,10 @@
       if (where === 'current' && talkEnd.element) where = 'past';   // (the talk ended: its last chapter is done)
       const plannedMs = run.indexes.reduce((sum, index) => sum + timePlan.durationMs(index), 0);
       const usedMs = presenterTimer.initialized ? run.indexes.reduce((sum, index) => sum + paceTracker.spentOn(index), 0) : 0;
-      return Object.assign(run, { plannedMs, usedMs, where }, chapterSegment(plannedMs, usedMs, where, ms => paceTracker.status(ms)));
+      const before = run.indexes.filter(index => talkPosition(index) < here);   // (slides of this chapter the plan has passed; the slide on show adds the time spent on it, up to its own plan)
+      const positionMs = where === 'current' && usedMs ? before.reduce((sum, index) => sum + timePlan.durationMs(index), 0)
+        + Math.min(timePlan.durationMs(reference), paceTracker.spentOn(reference)) : undefined;
+      return Object.assign(run, { plannedMs, usedMs, where }, chapterSegment(plannedMs, usedMs, where, ms => paceTracker.status(ms), positionMs));
     });
   }
 
@@ -101,8 +110,8 @@
         if (segment.getAttribute('aria-label') !== label) segment.setAttribute('aria-label', label);
         if (segment.tabIndex !== (at === rover ? 0 : -1) && !bar.contains(document.activeElement)) segment.tabIndex = at === rover ? 0 : -1;
       });
-      const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0), usedTotal = chapters.reduce((sum, chapter) => sum + chapter.usedMs, 0);
-      const tick = plannedTotal > 0 && usedTotal > 0 ? String(Math.round(Math.min(1, usedTotal / plannedTotal) * 1000) / 1000) : '';   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
+      const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0);
+      const at = paceTickOf(presenterTimer.initialized ? presenterTimer.elapsedMs() : 0, plannedTotal), tick = at === '' ? '' : String(Math.round(at * 1000) / 1000);   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
       if (bar.style.getPropertyValue('--tick') !== tick) { if (tick) bar.style.setProperty('--tick', tick); else bar.style.removeProperty('--tick'); }
       if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
     },
@@ -211,24 +220,39 @@
         this.fillSoon(panel);
       }, { timeout: 600 });
     },
-    /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
+    /** The height of the label and of a caption line at this window's type size (measured on probes in the strip's column: the strip's own parts are hidden until it has room). */
+    textHeights(strip) {
+      const probe = cls => { const item = document.createElement('div'); item.className = cls; item.innerHTML = '<b>0</b><span>Ag</span>'; item.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0'; strip.parentElement.appendChild(item); const height = item.offsetHeight; item.remove(); return height; };
+      return { label: probe('presenter-label') || 16, caption: probe('presenter-upnext-caption') || 20 };
+    },
+    /** The rows and columns of tiles that fill the room best: { columns, rows, tile } (the covered area is biggest; tiles under 100 px, or 110 px in two rows or more, are too small), or null. */
+    layoutFor(width, height, label, caption) {
+      const gap = this.GAP, room = height - label - 8, perTile = caption + 5, wide = Math.max(260, Math.round(innerHeight * .22));
+      const fits = [];
+      for (let rows = 1; rows <= 3; rows++) {
+        const byHeight = ((room + gap) / rows - gap - perTile) * 16 / 9;
+        for (let columns = this.COUNT; columns <= 6; columns++) {
+          const tile = Math.floor(Math.min(wide, (width - gap * (columns - 1)) / columns, byHeight)), count = columns * rows, score = count * tile * (tile * 9 / 16 + perTile);   // (the room the pictures and captions take)
+          if (tile < (rows === 1 ? 100 : 110) || count > 12) continue;
+          fits.push({ columns, rows, tile, count, score });
+        }
+      }
+      const most = Math.max(0, ...fits.map(one => one.score));
+      return fits.filter(one => one.score >= most * .97).sort((one, other) => other.tile - one.tile || other.count - one.count)[0] || null;   // (as much room used within 3 percent: the one with the bigger pictures)
+    },
+    /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): as many rows and columns of the biggest pictures as fill it, captions inside; hidden without room. */
     fit(panel, width, height) {
-      const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      let columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
-      const wide = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (columns - 1)) / columns);
-      const twoRowTile = Math.min(wide, ((height - 22 + this.GAP) / 2 - 26 - this.GAP) * 16 / 9);
-      const rows = twoRowTile >= 130 ? 2 : 1;   // (room for two rows of pictures, even smaller ones: a tall screen shows twice the slides instead of a dead band)
-      if (rows === 2) columns = Math.max(columns, Math.floor((width + this.GAP) / (twoRowTile + this.GAP)));   // (smaller pictures: more of them in a row, so no row is left half full)
-      const count = columns * rows;
+      const strip = panel.querySelector('.presenter-upnext'), heights = this.textHeights(strip);
+      const best = this.layoutFor(width, height, heights.label, heights.caption);
+      const count = best ? best.count : this.COUNT;
       if (count !== this.count) { this.count = count; this.key = ''; this.render(panel); }
-      const tile = rows === 2 ? twoRowTile : Math.min(wide, (height - chrome) * 16 / 9);
-      strip.style.setProperty('--upnext-n', columns);
-      this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
+      this.room = !!best;
       strip.classList.toggle('has-room', this.room);
       strip.classList.toggle('is-compact', !this.room && height >= 46);   // (too little for pictures but room for a line: the titles only, in French too)
-      if (!this.room) return;
-      strip.style.setProperty('--upnext-tile', Math.floor(tile) + 'px');
-      strip.style.setProperty('--upnext-scale', Math.floor(tile) / CONFIG.stage.width);
+      strip.style.setProperty('--upnext-n', best ? best.columns : this.COUNT);
+      if (!best) return;
+      strip.style.setProperty('--upnext-tile', best.tile + 'px');
+      strip.style.setProperty('--upnext-scale', best.tile / CONFIG.stage.width);
       this.fillSoon(panel);
     },
     /** Wires the tiles (a press goes to that slide) and the room watch (once per presenter view). */

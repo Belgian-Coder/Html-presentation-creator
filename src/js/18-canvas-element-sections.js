@@ -240,7 +240,7 @@
     /** The click effects this element can have: no Leave or Fade out with a click animation, no emphasis on an element with its own animation,
         Gets circled, Gets a tick, Blur and Glow only where they fit. */
     effectChoices(element) {
-      return EFFECTS.filter(effect => !(this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(effect)) && !(EMPHASIS_EFFECTS.includes(effect) && element.hasAttribute('data-animation')) && !(effect === 'circled' && !this.canBeCircled(element)) && !(effect === 'tick' && !element.matches('.big-list > li')) && !(['blur', 'glow'].includes(effect) && !this.effectFits(element, effect)));
+      return EFFECTS.filter(effect => !(this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(effect)) && !(EMPHASIS_EFFECTS.includes(effect) && element.hasAttribute('data-animation')) && !(effect === 'circled' && !this.canBeCircled(element)) && !(effect === 'tick' && !element.matches('.big-list > li')) && !(['blur', 'glow', 'strike'].includes(effect) && !this.effectFits(element, effect)));
     },
     /** The keyframe editor of animation `name`: its frames, timing, origin and trigger, under Advanced in the Element tab. */
     keyframeEditorHtml(name, definition) {

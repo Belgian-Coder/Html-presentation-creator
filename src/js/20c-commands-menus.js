@@ -10,12 +10,16 @@
       .map(part => part.html).join('');
   }
 
+  /** Which docks are pinned at first for a window `width` px wide: the settings from 1100 px, the slide list from 1600 px (below that the slide keeps the room and the list is one click away on its tab; round 227). */
+  function defaultDocks(width) { return { left: width >= 1600, right: width >= 1100 }; }
+
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
-    // the settings from 1100 px wide, the slide list too from 1440 px (below that the slide keeps the room and the list is one click away on its tab; round 227); 📌 shows or hides one (remembered)
-    layout: { left: window.innerWidth >= 1440, right: window.innerWidth >= 1100 },
+    // the settings from 1100 px wide, the slide list too from 1600 px (defaultDocks); 📌 shows or hides one (remembered: only the side you chose, the other follows the window width)
+    layout: defaultDocks(window.innerWidth),
+    chosen: {},        // the sides pinned or unpinned by hand: { left, right } (a side not in it follows the window width)
 
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
@@ -42,12 +46,16 @@
         this.altAlone = false;
       }, true);
       // a layout chosen before keeps its meaning (a side not in it is hidden); nothing chosen yet (a new user): both shown
-      try { const stored = localStorage.getItem(LAYOUT_KEY); if (stored !== null) Object.assign(this.layout, { left: false, right: false }, JSON.parse(stored || '{}')); } catch (e) { /* no storage: both shown */ }
+      try { const stored = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}'); ['left', 'right'].forEach(side => { if (typeof stored[side] === 'boolean') this.chosen[side] = this.layout[side] = stored[side]; }); } catch (e) { /* no storage: both follow the window */ }
       element.querySelectorAll('.editor-edge-tab').forEach(tab => {
         const side = tab.dataset.dock;
         tab.addEventListener('pointerenter', event => { if (event.pointerType === 'touch') return; clearTimeout(this.dockClose && this.dockClose[side]); this.dockOpenTimer = setTimeout(() => this.openDock(side), CONFIG.editor.dockOpenMs); });
         tab.addEventListener('pointerleave', event => { clearTimeout(this.dockOpenTimer); if (event.pointerType !== 'touch') this.closeDockSoon(side); });   // (a finger leaves at every tap)
-        tab.addEventListener('click', () => { clearTimeout(this.dockOpenTimer); this.openDock(side); });
+        tab.addEventListener('click', () => {
+          clearTimeout(this.dockOpenTimer);
+          this.openDock(side);
+          if (side === 'left') setTimeout(() => { const open = element.querySelector('.editor-slide-list > li.is-selected'); if (open && this.dockOf('left').classList.contains('is-open')) open.focus({ preventScroll: false }); }, 120);   // (after the slide-in has made the list visible; the keyboard goes into the list, to the slide on show)
+        });
       });
       element.querySelectorAll('.editor-dock').forEach(dock => {
         const side = dock.dataset.dock;

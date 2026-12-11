@@ -929,12 +929,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .progress[data-reveal-step].is-revealed:not([data-cue-early]) .progress-fill { animation: progress-fill 1.2s var(--ease-out) both; animation-delay: 150ms; }
 
 /* Text fill (editor, Style): a gradient through the letters (--text-gradient), also through the words inside it */
-:where(.scene) [style*="--text-gradient"]:not([data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"]) { background-image: var(--text-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-/* (the Highlight and Strike click effects colour the text themselves: no fill there) text by word or letter: each part paints its own piece */
+:where(.scene) [style*="--text-gradient"]:not([data-reveal-effect="highlight"], [data-reveal-effect="underline"]) { background-image: var(--text-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* (the Highlight and Underline click effects paint the text's own background: no fill there; Strike only draws a line, so the fill stays) text by word or letter: each part paints its own piece */
 :where(.scene) [data-split][style*="--text-gradient"] :is(.split-word, .split-part) { background-image: inherit; }
 :where(.scene) [data-split][style*="--text-gradient"] .split-part { -webkit-background-clip: text; background-clip: text; }
 /* Text fill › Outline (editor, Style): only the edges of the letters, in the text colour (--text-outline; also the words inside it) */
-:where(.scene) [style*="--text-outline"]:not([data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"]) { -webkit-text-fill-color: transparent; -webkit-text-stroke: max(1.5px, .03em) currentColor; }
+:where(.scene) [style*="--text-outline"]:not([data-reveal-effect="highlight"], [data-reveal-effect="underline"]) { -webkit-text-fill-color: transparent; -webkit-text-stroke: max(1.5px, .03em) currentColor; }
 /* 🖍 Marker (editor, text bar): a highlighter stroke behind the words, drawn in when they appear (with the slide or on its click) */
 .marker { background-image: linear-gradient(transparent 56%, color-mix(in srgb, var(--color-accent) 42%, transparent) 56%, color-mix(in srgb, var(--color-accent) 42%, transparent) 92%, transparent 92%);
   background-repeat: no-repeat; background-size: 100% 100%; padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -2224,7 +2224,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-swap .fx-swap-new .split-part { opacity: 0; }
 /* a thicker strike for big text (the click effect strike colours it rose) */
 .fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"] { text-decoration-thickness: .07em; }
-.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"].is-revealed { text-decoration-thickness: .07em; animation: fx-swap-drop .35s var(--ease-drop) .3s both; }
+.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"].is-revealed { animation: fx-swap-drop .35s var(--ease-drop) .3s both; }
 @keyframes fx-swap-drop { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(.9em) rotate(7deg); } }
 /* the new word: each letter appears as written, after the old word has gone */
 .scene .fx-swap .fx-swap-new[data-reveal-step][data-split][data-split-effect].is-revealed .split-part { animation: fx-swap-write 1ms linear both; animation-delay: calc(500ms + var(--i, 0) * var(--split-stagger, 110ms) / 3); }
@@ -5224,9 +5224,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 112px; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
 .presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
 .presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
-.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - (var(--upnext-n, 3) - 1) * 10px) / var(--upnext-n, 3)); }
+.presenter-upnext.is-compact .presenter-upnext-row { grid-template-columns: repeat(var(--upnext-n, 3), minmax(0, 1fr)); }
+.presenter-upnext.is-compact .presenter-upnext-tile { width: auto; }
 @media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
-.presenter-upnext-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.presenter-upnext-row { display: grid; grid-template-columns: repeat(var(--upnext-n, 3), var(--upnext-tile, 200px)); justify-content: space-between; gap: 10px; }   /* (the columns fill the width: the spare room goes between the pictures) */
 .presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: var(--r-sm); }
 .presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), var(--shadow-pop); transition: var(--state-transition); }
@@ -6983,7 +6984,13 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor.left-unpinned .editor-edge-tab.is-left, .editor.right-unpinned .editor-edge-tab.is-right { display: grid; place-items: center; grid-row: 2 / 4; z-index: 31; border-radius: 0; border-width: 0 1px; padding: 0; background: var(--color-surface); }
 .editor .editor-edge-tab.is-left { grid-column: 1; }
 .editor .editor-edge-tab.is-right { grid-column: 3; }
-.editor-edge-tab span { writing-mode: vertical-rl; rotate: 180deg; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.editor-edge-tab { align-content: center; gap: 10px; }
+.editor-edge-tab::before { content: '\203A'; font-size: 1.5rem; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (an arrow toward the slide: this is a door, not a label) */
+.editor-edge-tab.is-right::before { content: '\2039'; }
+.editor.left-unpinned .editor-edge-tab.is-left { box-shadow: inset -3px 0 0 var(--color-accent); }
+.editor.right-unpinned .editor-edge-tab.is-right { box-shadow: inset 3px 0 0 var(--color-accent); }
+.editor-edge-tab:hover span, .editor-edge-tab[aria-expanded="true"] span { color: var(--color-text); }
+.editor-edge-tab span { writing-mode: vertical-rl; rotate: 180deg; font-size: var(--fs-sm); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text); }
 .editor-edge-tab.is-right span { rotate: 0deg; }
 .editor.left-unpinned .editor-slides, .editor.right-unpinned .editor-panel { grid-row: 2 / 4; z-index: 32; background: var(--color-presenter-background); box-shadow: 0 0 40px rgba(0, 0, 0, .5); transition: translate var(--motion-quick) var(--ease-out), visibility var(--motion-quick); visibility: hidden; }
 .editor.left-unpinned .editor-slides { grid-column: 1 / 3; justify-self: start; width: 236px; translate: -100% 0; }
@@ -16713,7 +16720,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.animate": "Animate: In, Emphasis, Out (the pointer over one plays it)",
   "cmd.hintTitle": "An empty slide. To start:",
   "cmd.hintDoubleClick": "double-click anywhere: a text box there",
-  "cmd.hintInsert": "+ Insert (top bar): images, shapes, charts, lists …",
+  "cmd.hintInsert": "+ Add (top bar): images, shapes, charts, lists …",
   "cmd.hintFind": "Ctrl+K: find any action",
   "cmd.hintFindTouch": "Find: any action, in your own words",
   "editor.record": "● Record",
@@ -17897,7 +17904,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.adjustContrast": "Contrast",
   "editor.adjustSaturation": "Colour",
   "editor.adjustReset": "Brightness, contrast and colour as they were",
-  "cmd.panelStartHint": "Click anything on the slide to change it, or + Insert (top bar) to add something. Below: this slide's own settings.",
+  "cmd.panelStartHint": "Click anything on the slide to change it, or + Add (top bar) to add something. Below: this slide's own settings.",
   "cmd.findReplace": "Find and replace text…",
   "cmd.overflowPicked": "This block runs off the slide: make it smaller, remove it, or Place it freely (Layout).",
   "editor.moreTextOptions": "More text options (font, weight, slant, spacing, …)",
@@ -18085,7 +18092,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.kindShape": "a shape",
   "cmd.kindText": "a text",
   "cmd.otherKindWhere": "Element › of {kind} (it gets selected)",
-  "cmd.otherKindNone": "insert {kind} first (+ Insert)",
+  "cmd.otherKindNone": "insert {kind} first (+ Add)",
   "cmd.tipPicture": "Picture: drag a corner to size it; ✂ Crop, Look and Frame are in the panel; drop another picture on the slide to add it.",
   "cmd.tipChart": "Chart: double-click it to edit its numbers.",
   "cmd.tipNumber": "Number: double-click it to change it; “How it counts” can make it roll like a counter.",
@@ -19323,7 +19330,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "share.again": "Opnieuw maken",
 "editor.otherTabEditing": "Dit bestand is ook in een ander tabblad open in de editor: wie het laatst bewaart, wint.",
 "editor.otherTabClose": "Sluit de editor hier",
-"menu.aiNetNote": "Sommige hiervan downloaden het AI-model één keer: de eerste keer is internet nodig.",
 "menu.noteSelectText": "Selecteer eerst een tekst",
 "menu.noteSelectElement": "Selecteer eerst iets op de dia",
 "menu.secSelection": "Selectie",
@@ -21472,7 +21478,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "share.again": "Refaire",
 "editor.otherTabEditing": "Ce fichier est aussi ouvert dans l’éditeur d’un autre onglet : le dernier enregistrement l’emporte.",
 "editor.otherTabClose": "Fermer l’éditeur ici",
-"menu.aiNetNote": "Certains téléchargent le modèle d’IA une seule fois : Internet est nécessaire la première fois.",
 "menu.noteSelectText": "Sélectionnez d’abord un texte",
 "menu.noteSelectElement": "Sélectionnez d’abord un élément de la diapositive",
 "menu.secSelection": "Sélection",
@@ -44378,10 +44383,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** A chapter's segment: { fill (0 to 1), status } from its planned and used ms and where it is ('past', 'current' or 'ahead');
       `statusOf(ms over the plan)` gives the pace word. The chapter on show keeps the talk's own pace colour ('') until it runs over. */
-  function chapterSegment(plannedMs, usedMs, where, statusOf) {
+  function chapterSegment(plannedMs, usedMs, where, statusOf, positionMs) {
     if (where === 'ahead' || (where === 'past' && !usedMs)) return { fill: 0, status: 'idle' };   // (a chapter jumped over was never timed)
     if (where === 'past') return { fill: 1, status: statusOf(usedMs - plannedMs) };
-    return { fill: plannedMs ? Math.min(1, usedMs / plannedMs) : 1, status: usedMs > plannedMs ? statusOf(usedMs - plannedMs) : '' };
+    const placed = positionMs === undefined ? usedMs : positionMs;   // (the chapter on show fills to where the plan puts the slide, so the tick shows the gap)
+    return { fill: plannedMs ? Math.min(1, placed / plannedMs) : 1, status: usedMs > plannedMs ? statusOf(usedMs - plannedMs) : '' };
+  }
+
+  /** Where the plan says the talk is by now, 0 to 1 ('' before the timer ran): the timer's time over the planned time of the counted chapters. */
+  function paceTickOf(elapsedMs, plannedTotalMs) {
+    return plannedTotalMs > 0 && elapsedMs > 0 ? Math.min(1, elapsedMs / plannedTotalMs) : '';
   }
 
   /** "0:10 over" or "0:20 under" of a timed chapter ('' when level, or while it runs within its plan). */
@@ -44420,7 +44431,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (where === 'current' && talkEnd.element) where = 'past';   // (the talk ended: its last chapter is done)
       const plannedMs = run.indexes.reduce((sum, index) => sum + timePlan.durationMs(index), 0);
       const usedMs = presenterTimer.initialized ? run.indexes.reduce((sum, index) => sum + paceTracker.spentOn(index), 0) : 0;
-      return Object.assign(run, { plannedMs, usedMs, where }, chapterSegment(plannedMs, usedMs, where, ms => paceTracker.status(ms)));
+      const before = run.indexes.filter(index => talkPosition(index) < here);   // (slides of this chapter the plan has passed; the slide on show adds the time spent on it, up to its own plan)
+      const positionMs = where === 'current' && usedMs ? before.reduce((sum, index) => sum + timePlan.durationMs(index), 0)
+        + Math.min(timePlan.durationMs(reference), paceTracker.spentOn(reference)) : undefined;
+      return Object.assign(run, { plannedMs, usedMs, where }, chapterSegment(plannedMs, usedMs, where, ms => paceTracker.status(ms), positionMs));
     });
   }
 
@@ -44453,8 +44467,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (segment.getAttribute('aria-label') !== label) segment.setAttribute('aria-label', label);
         if (segment.tabIndex !== (at === rover ? 0 : -1) && !bar.contains(document.activeElement)) segment.tabIndex = at === rover ? 0 : -1;
       });
-      const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0), usedTotal = chapters.reduce((sum, chapter) => sum + chapter.usedMs, 0);
-      const tick = plannedTotal > 0 && usedTotal > 0 ? String(Math.round(Math.min(1, usedTotal / plannedTotal) * 1000) / 1000) : '';   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
+      const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0);
+      const at = paceTickOf(presenterTimer.initialized ? presenterTimer.elapsedMs() : 0, plannedTotal), tick = at === '' ? '' : String(Math.round(at * 1000) / 1000);   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
       if (bar.style.getPropertyValue('--tick') !== tick) { if (tick) bar.style.setProperty('--tick', tick); else bar.style.removeProperty('--tick'); }
       if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
     },
@@ -44563,24 +44577,39 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.fillSoon(panel);
       }, { timeout: 600 });
     },
-    /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
+    /** The height of the label and of a caption line at this window's type size (measured on probes in the strip's column: the strip's own parts are hidden until it has room). */
+    textHeights(strip) {
+      const probe = cls => { const item = document.createElement('div'); item.className = cls; item.innerHTML = '<b>0</b><span>Ag</span>'; item.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0'; strip.parentElement.appendChild(item); const height = item.offsetHeight; item.remove(); return height; };
+      return { label: probe('presenter-label') || 16, caption: probe('presenter-upnext-caption') || 20 };
+    },
+    /** The rows and columns of tiles that fill the room best: { columns, rows, tile } (the covered area is biggest; tiles under 100 px, or 110 px in two rows or more, are too small), or null. */
+    layoutFor(width, height, label, caption) {
+      const gap = this.GAP, room = height - label - 8, perTile = caption + 5, wide = Math.max(260, Math.round(innerHeight * .22));
+      const fits = [];
+      for (let rows = 1; rows <= 3; rows++) {
+        const byHeight = ((room + gap) / rows - gap - perTile) * 16 / 9;
+        for (let columns = this.COUNT; columns <= 6; columns++) {
+          const tile = Math.floor(Math.min(wide, (width - gap * (columns - 1)) / columns, byHeight)), count = columns * rows, score = count * tile * (tile * 9 / 16 + perTile);   // (the room the pictures and captions take)
+          if (tile < (rows === 1 ? 100 : 110) || count > 12) continue;
+          fits.push({ columns, rows, tile, count, score });
+        }
+      }
+      const most = Math.max(0, ...fits.map(one => one.score));
+      return fits.filter(one => one.score >= most * .97).sort((one, other) => other.tile - one.tile || other.count - one.count)[0] || null;   // (as much room used within 3 percent: the one with the bigger pictures)
+    },
+    /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): as many rows and columns of the biggest pictures as fill it, captions inside; hidden without room. */
     fit(panel, width, height) {
-      const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      let columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
-      const wide = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (columns - 1)) / columns);
-      const twoRowTile = Math.min(wide, ((height - 22 + this.GAP) / 2 - 26 - this.GAP) * 16 / 9);
-      const rows = twoRowTile >= 130 ? 2 : 1;   // (room for two rows of pictures, even smaller ones: a tall screen shows twice the slides instead of a dead band)
-      if (rows === 2) columns = Math.max(columns, Math.floor((width + this.GAP) / (twoRowTile + this.GAP)));   // (smaller pictures: more of them in a row, so no row is left half full)
-      const count = columns * rows;
+      const strip = panel.querySelector('.presenter-upnext'), heights = this.textHeights(strip);
+      const best = this.layoutFor(width, height, heights.label, heights.caption);
+      const count = best ? best.count : this.COUNT;
       if (count !== this.count) { this.count = count; this.key = ''; this.render(panel); }
-      const tile = rows === 2 ? twoRowTile : Math.min(wide, (height - chrome) * 16 / 9);
-      strip.style.setProperty('--upnext-n', columns);
-      this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
+      this.room = !!best;
       strip.classList.toggle('has-room', this.room);
       strip.classList.toggle('is-compact', !this.room && height >= 46);   // (too little for pictures but room for a line: the titles only, in French too)
-      if (!this.room) return;
-      strip.style.setProperty('--upnext-tile', Math.floor(tile) + 'px');
-      strip.style.setProperty('--upnext-scale', Math.floor(tile) / CONFIG.stage.width);
+      strip.style.setProperty('--upnext-n', best ? best.columns : this.COUNT);
+      if (!best) return;
+      strip.style.setProperty('--upnext-tile', best.tile + 'px');
+      strip.style.setProperty('--upnext-scale', best.tile / CONFIG.stage.width);
       this.fillSoon(panel);
     },
     /** Wires the tiles (a press goes to that slide) and the room watch (once per presenter view). */
@@ -75903,10 +75932,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Where a text's size and line height go: a shape's text takes them from its shape (so they scale from its 28 px). */
     /** Gets circled draws its ring as the element's ::after, outside its box: not on a picture, a frame that cuts what
         sticks out (overflow), or an element whose ::after is already its own (a roadmap line, a quote mark, a date's stroke). */
-    /** A click effect that only some elements can have: Gets ticked (a point of a list), Gets circled (see below). */
+    /** A click effect that only some elements can have: Gets ticked (a point of a list), Gets circled (see below), Strike (words only). */
     effectFits(element, effect) {
       if (effect === 'tick') return element.matches('.big-list > li');
       if (effect === 'circled') return this.canBeCircled(element);
+      if (effect === 'strike' && effect !== element.getAttribute('data-reveal-effect')) return !element.matches('img, video, .image-frame, .video-frame, .qr-code') && !!element.textContent.trim();   // (a line through words: not on a picture or a shape without text; kept if it has it already)
       // a duotone image (an SVG filter in its look): Chrome cannot animate a filter list with one in it (kept if it has it already)
       if (['blur', 'glow'].includes(effect) && effect !== element.getAttribute('data-reveal-effect') && element.style.getPropertyValue('--image-look').trim().startsWith('url(')) return false;
       return true;
@@ -76835,7 +76865,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The click effects this element can have: no Leave or Fade out with a click animation, no emphasis on an element with its own animation,
         Gets circled, Gets a tick, Blur and Glow only where they fit. */
     effectChoices(element) {
-      return EFFECTS.filter(effect => !(this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(effect)) && !(EMPHASIS_EFFECTS.includes(effect) && element.hasAttribute('data-animation')) && !(effect === 'circled' && !this.canBeCircled(element)) && !(effect === 'tick' && !element.matches('.big-list > li')) && !(['blur', 'glow'].includes(effect) && !this.effectFits(element, effect)));
+      return EFFECTS.filter(effect => !(this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(effect)) && !(EMPHASIS_EFFECTS.includes(effect) && element.hasAttribute('data-animation')) && !(effect === 'circled' && !this.canBeCircled(element)) && !(effect === 'tick' && !element.matches('.big-list > li')) && !(['blur', 'glow', 'strike'].includes(effect) && !this.effectFits(element, effect)));
     },
     /** The keyframe editor of animation `name`: its frames, timing, origin and trigger, under Advanced in the Element tab. */
     keyframeEditorHtml(name, definition) {
@@ -91261,12 +91291,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       .map(part => part.html).join('');
   }
 
+  /** Which docks are pinned at first for a window `width` px wide: the settings from 1100 px, the slide list from 1600 px (below that the slide keeps the room and the list is one click away on its tab; round 227). */
+  function defaultDocks(width) { return { left: width >= 1600, right: width >= 1100 }; }
+
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
-    // the settings from 1100 px wide, the slide list too from 1440 px (below that the slide keeps the room and the list is one click away on its tab; round 227); 📌 shows or hides one (remembered)
-    layout: { left: window.innerWidth >= 1440, right: window.innerWidth >= 1100 },
+    // the settings from 1100 px wide, the slide list too from 1600 px (defaultDocks); 📌 shows or hides one (remembered: only the side you chose, the other follows the window width)
+    layout: defaultDocks(window.innerWidth),
+    chosen: {},        // the sides pinned or unpinned by hand: { left, right } (a side not in it follows the window width)
 
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
@@ -91293,12 +91327,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.altAlone = false;
       }, true);
       // a layout chosen before keeps its meaning (a side not in it is hidden); nothing chosen yet (a new user): both shown
-      try { const stored = localStorage.getItem(LAYOUT_KEY); if (stored !== null) Object.assign(this.layout, { left: false, right: false }, JSON.parse(stored || '{}')); } catch (e) { /* no storage: both shown */ }
+      try { const stored = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}'); ['left', 'right'].forEach(side => { if (typeof stored[side] === 'boolean') this.chosen[side] = this.layout[side] = stored[side]; }); } catch (e) { /* no storage: both follow the window */ }
       element.querySelectorAll('.editor-edge-tab').forEach(tab => {
         const side = tab.dataset.dock;
         tab.addEventListener('pointerenter', event => { if (event.pointerType === 'touch') return; clearTimeout(this.dockClose && this.dockClose[side]); this.dockOpenTimer = setTimeout(() => this.openDock(side), CONFIG.editor.dockOpenMs); });
         tab.addEventListener('pointerleave', event => { clearTimeout(this.dockOpenTimer); if (event.pointerType !== 'touch') this.closeDockSoon(side); });   // (a finger leaves at every tap)
-        tab.addEventListener('click', () => { clearTimeout(this.dockOpenTimer); this.openDock(side); });
+        tab.addEventListener('click', () => {
+          clearTimeout(this.dockOpenTimer);
+          this.openDock(side);
+          if (side === 'left') setTimeout(() => { const open = element.querySelector('.editor-slide-list > li.is-selected'); if (open && this.dockOf('left').classList.contains('is-open')) open.focus({ preventScroll: false }); }, 120);   // (after the slide-in has made the list visible; the keyboard goes into the list, to the slide on show)
+        });
       });
       element.querySelectorAll('.editor-dock').forEach(dock => {
         const side = dock.dataset.dock;
@@ -91833,6 +91871,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const element = editor.element, had = document.activeElement;
       const focused = had && had !== document.body && element.contains(had) ? had : null;   // (a part the new layout hides drops the keyboard: given back below)
       // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
+      const docks = defaultDocks(window.innerWidth);
+      ['left', 'right'].forEach(side => { if (!(side in this.chosen)) this.layout[side] = docks[side]; });   // (a side nobody pinned by hand follows the window width, also after a resize)
       const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
       if (this.menu && this.menu.sheet !== this.menuSheetKind()) { const id = this.menu.id; this.closeMenu(); this.openMenu(id); }   // (a menu open while the window became a sheet's size, or back: drawn again as that, with its header and close)
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
@@ -91864,8 +91904,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Pins or unpins the slide list (left) or the panel (right), remembered in this browser. */
     pin(side) {
-      this.layout[side] = !this.layout[side];
-      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.layout)); } catch (e) { /* not remembered */ }
+      this.layout[side] = this.chosen[side] = !this.layout[side];
+      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.chosen)); } catch (e) { /* not remembered */ }
       this.closeDock(side);
       this.applyLayout();
       if (this.layout[side] && window.innerWidth < (side === 'left' ? 1100 : 760)) showToast(ui('editor.pinNoRoom'));   // (folded for now: say why)
@@ -96347,6 +96387,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!element) return;
       if (editor.panelStale && !this.panelHidden()) editor.renderPanel();   // (docked or opened after a selection made while it was hidden)
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
+      element.querySelectorAll('.editor-edge-tab').forEach(tab => tab.setAttribute('aria-expanded', String(open(tab.dataset.dock))));   // (the folded list's tab says whether its list is out)
       const sheetOpen = this.sheet && open('right');   // (only the properties sheet makes the slide room: + Insert and the menus lie over it, the slide never changes its zoom under a menu)
       const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured)
       if (!open('right')) properties.classList.remove('is-tall');
@@ -97695,7 +97736,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   const FORM_KEYS = ['data-form-key', 'data-form-list', 'data-form-row', 'data-form-host', 'data-form-fx'];   // (the attributes that say where a field lives in the canvas copy)
   const editorForm = {
     on: false,          // the form shows instead of the slide
-    pickedWide: false,  // the form view was picked by hand in a desktop-size window (it then stays at any size)
+    pickedWide: false,  // the form view was picked by hand (it then stays at any size, also when the tablet turns to landscape)
     chosen: false,      // a view was picked in this page (the phone's default is only for the first opening)
     element: null,
     doc: null,          // the document inside it: the cards
@@ -97784,7 +97825,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Form view (true) or Slide view (false); `chosen` false: the editor's default, not a pick. */
     setView(form, chosen = true) {
       if (chosen) this.chosen = true;
-      if (chosen) this.pickedWide = form && window.innerWidth >= 900 && window.innerHeight >= 500;   // (picked by hand on a wide window: it stays when the window changes)
+      if (chosen) this.pickedWide = form;   // (picked by hand, at any size, also on a tablet held upright: it stays when the window turns or changes)
       if (form && editorOutline.on) editorOutline.setView(false);   // (one view in the place of the slide at a time)
       if (!editor.element || form === this.on) { this.drawSwitch(); return; }
       const active = document.activeElement;

@@ -170,10 +170,11 @@
     /** Where a text's size and line height go: a shape's text takes them from its shape (so they scale from its 28 px). */
     /** Gets circled draws its ring as the element's ::after, outside its box: not on a picture, a frame that cuts what
         sticks out (overflow), or an element whose ::after is already its own (a roadmap line, a quote mark, a date's stroke). */
-    /** A click effect that only some elements can have: Gets ticked (a point of a list), Gets circled (see below). */
+    /** A click effect that only some elements can have: Gets ticked (a point of a list), Gets circled (see below), Strike (words only). */
     effectFits(element, effect) {
       if (effect === 'tick') return element.matches('.big-list > li');
       if (effect === 'circled') return this.canBeCircled(element);
+      if (effect === 'strike' && effect !== element.getAttribute('data-reveal-effect')) return !element.matches('img, video, .image-frame, .video-frame, .qr-code') && !!element.textContent.trim();   // (a line through words: not on a picture or a shape without text; kept if it has it already)
       // a duotone image (an SVG filter in its look): Chrome cannot animate a filter list with one in it (kept if it has it already)
       if (['blur', 'glow'].includes(effect) && effect !== element.getAttribute('data-reveal-effect') && element.style.getPropertyValue('--image-look').trim().startsWith('url(')) return false;
       return true;

@@ -105,7 +105,13 @@
 .editor.left-unpinned .editor-edge-tab.is-left, .editor.right-unpinned .editor-edge-tab.is-right { display: grid; place-items: center; grid-row: 2 / 4; z-index: 31; border-radius: 0; border-width: 0 1px; padding: 0; background: var(--color-surface); }
 .editor .editor-edge-tab.is-left { grid-column: 1; }
 .editor .editor-edge-tab.is-right { grid-column: 3; }
-.editor-edge-tab span { writing-mode: vertical-rl; rotate: 180deg; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.editor-edge-tab { align-content: center; gap: 10px; }
+.editor-edge-tab::before { content: '\203A'; font-size: 1.5rem; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (an arrow toward the slide: this is a door, not a label) */
+.editor-edge-tab.is-right::before { content: '\2039'; }
+.editor.left-unpinned .editor-edge-tab.is-left { box-shadow: inset -3px 0 0 var(--color-accent); }
+.editor.right-unpinned .editor-edge-tab.is-right { box-shadow: inset 3px 0 0 var(--color-accent); }
+.editor-edge-tab:hover span, .editor-edge-tab[aria-expanded="true"] span { color: var(--color-text); }
+.editor-edge-tab span { writing-mode: vertical-rl; rotate: 180deg; font-size: var(--fs-sm); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text); }
 .editor-edge-tab.is-right span { rotate: 0deg; }
 .editor.left-unpinned .editor-slides, .editor.right-unpinned .editor-panel { grid-row: 2 / 4; z-index: 32; background: var(--color-presenter-background); box-shadow: 0 0 40px rgba(0, 0, 0, .5); transition: translate var(--motion-quick) var(--ease-out), visibility var(--motion-quick); visibility: hidden; }
 .editor.left-unpinned .editor-slides { grid-column: 1 / 3; justify-self: start; width: 236px; translate: -100% 0; }

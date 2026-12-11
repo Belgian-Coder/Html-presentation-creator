@@ -26,7 +26,7 @@
   const FORM_KEYS = ['data-form-key', 'data-form-list', 'data-form-row', 'data-form-host', 'data-form-fx'];   // (the attributes that say where a field lives in the canvas copy)
   const editorForm = {
     on: false,          // the form shows instead of the slide
-    pickedWide: false,  // the form view was picked by hand in a desktop-size window (it then stays at any size)
+    pickedWide: false,  // the form view was picked by hand (it then stays at any size, also when the tablet turns to landscape)
     chosen: false,      // a view was picked in this page (the phone's default is only for the first opening)
     element: null,
     doc: null,          // the document inside it: the cards
@@ -115,7 +115,7 @@
     /** Form view (true) or Slide view (false); `chosen` false: the editor's default, not a pick. */
     setView(form, chosen = true) {
       if (chosen) this.chosen = true;
-      if (chosen) this.pickedWide = form && window.innerWidth >= 900 && window.innerHeight >= 500;   // (picked by hand on a wide window: it stays when the window changes)
+      if (chosen) this.pickedWide = form;   // (picked by hand, at any size, also on a tablet held upright: it stays when the window turns or changes)
       if (form && editorOutline.on) editorOutline.setView(false);   // (one view in the place of the slide at a time)
       if (!editor.element || form === this.on) { this.drawSwitch(); return; }
       const active = document.activeElement;

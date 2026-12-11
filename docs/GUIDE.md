@@ -124,10 +124,10 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 |---|---|
 | Top bar | **Slides** (G) and the keyboard button (K or ?) open their drawers. **Full screen** and **Exit** sit in the corner |
 | Next | A chip (*Next slide*, *2 clicks left*) and what the next click does, on one line. Under it a large picture of the next slide, or of the slide after the next click. *waits for your click* means an effect rests until you click |
-| Time card | The planned time left in large type, in the colour of your pace: ahead (teal), on schedule, behind (amber), far behind (rose). Past zero it turns rose (*+00:40 over*). Under it the time since your first Next (click it to pause), the pace and the clock. The bar along the bottom has one piece per chapter (slides in a row with the same title), as wide as its planned time. Each piece fills in the colour of its pace; the chapter you are in breathes softly. Point at a piece, or Tab to the bar and use the arrow keys, to see its name and *2:10 of 3:00* |
+| Time card | The planned time left in large type, in the colour of your pace: ahead (teal), on schedule, behind (amber), far behind (rose). Past zero it turns rose (*+00:40 over*). Under it the time since your first Next (click it to pause), the pace and the clock. The bar along the bottom has one piece per chapter (slides in a row with the same title), as wide as its planned time. Each piece fills in the colour of its pace; the chapter you are in fills to where the plan puts the slide you are on, and a thin tick shows where the plan says the talk should be by now (the timer over the planned time). A gap between the fill and the tick is the time you are ahead or behind, as the pace words say; the chapter you are in breathes softly. Point at a piece, or Tab to the bar and use the arrow keys, to see its name and *2:10 of 3:00* |
 | Live states | Small pills that float over the bottom edge of the Next picture, so the *Next slide* line keeps its whole width and **Hold** moves and resizes nothing; a pill may wrap to two rows so **Release** is never cut off (on a phone the chip covers the cue line, which the Next button repeats; with no audience window it says *Hold screen on*): *Audience on hold*, *Rehearsing* (with *REC 0:12* while your voice is recorded), *Coach listening*, *Camera on*, *Live captions* and *Offline*. Each has a dot and, where it can, **Stop** (or **Release**) |
 | Speaker | Who speaks, with the time of their turn (*2:10 of 6:00*) |
-| Coming up | When the side column has room, the three slides after the one the Next picture shows, as small pictures above the buttons. A chapter of more than one slide that starts has an amber edge. Click one to go there |
+| Coming up | When the side column has room, the slides after the one the Next picture shows, as small pictures above the buttons: one row on a small screen, up to three rows on a tall one. The pictures are as big as the room allows, with their captions inside, and the rows fill the width. A chapter of more than one slide that starts has an amber edge. Click one to go there |
 | Notes | Your speaker notes, large, under the slide. **A−** and **A+** change the size |
 
 **Buttons.** One row at the bottom of the side column: **‹**, the slide number (*4 / 38*), **›**, then **Black**, **Pen**, **Spotlight**, **Zoom**, **Hold** and **More**. Each is an icon over a short word; in a narrow window only the icons show (point at one for its name). A button that is on is lit. **Start** or **Pause** for the timer is in the time card.
@@ -384,9 +384,9 @@ Press **E** (or click the pencil button). The editor changes the file itself. It
 | Left: slides list | Click a slide to edit it. Drag to reorder. **+ New slide**, **Duplicate**, **Glide**, **Overview** (**O**), **Delete**, ↑ ↓, **Move to…** |
 | Middle: the slide | Click a text and type. Click anything else to select it |
 | Right: panel | Seven tabs in one row of icons (the open one shows its name): Element, Layers, Animations, Slide, All slides, Comments, Code |
-| Top bar | Menus (File, Edit, Insert, Format, Slide, Animate, Arrange, View, AI, Help; AI only when the browser has on-device AI), Undo and Redo, **+ Insert**, **Find**, the language switcher, **Present from this slide**, **Save**, **Close (Esc)** |
+| Top bar | Menus (File, Edit, Insert, Format, Slide, Animate, Arrange, View, AI, Help; AI only when the browser has on-device AI), Undo and Redo, **+ Add**, **Find**, the language switcher, **Present from this slide**, **Save**, **Close (Esc)** |
 
-The slides list and the panel hide at the edge. Point at their tab to open them. The pin button keeps one open.
+The slide list is pinned beside the slide from 1600 px wide, the panel from 1100 px. Below that they hide at the edge, so the slide keeps its room: point at the tab (or click it, or press Enter on it) to open one; a click on the slide closes it. The tab shows whether its list is open, and opening the slide list from its tab puts the keyboard on the slide on show. The pin button keeps one open; a side you pinned by hand stays as you chose it, the other follows the window width.
 
 **Esc and an empty deck.** With nothing selected and no window open, Esc closes an editor you have not changed yet; after a change, press Esc twice (a hint says so). A file without slides shows "This deck has no slides" on the canvas with a **+ New slide** button. A very long cover title shrinks, down to 44 px, until all of it shows.
 
@@ -620,10 +620,10 @@ Tips for single layouts:
 
 **Find and replace.** **Ctrl+H** (or **Ctrl+F**) opens a small bar over the slide. It counts the matches ("3 of 12") and lights them on the slide. **Enter** and **Shift+Enter** go to the next and previous one. **Replace** or **Replace all** change them (one undo step). **F7** checks spelling text by text (Shift+F7 goes back, Esc stops).
 
-**+ Insert.** The *Insert* menu or the top-bar button adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, image, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more).
-- **Gallery.** The **+ Insert** button opens a gallery with three tabs (Blocks, Shapes, Icons). Each tile shows the real block. Pointing at one shows a dashed ghost on the slide where it will land. Drag a tile onto the slide to place it there.
+**+ Add.** The *Insert* menu or the top-bar button adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, image, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more).
+- **Gallery.** The **+ Add** button opens a gallery with three tabs (Blocks, Shapes, Icons). Each tile shows the real block. Pointing at one shows a dashed ghost on the slide where it will land. Drag a tile onto the slide to place it there.
 
-![+ Insert](editor-insert.png)
+![+ Add](editor-insert.png)
 
 **Icons.** *Insert › More media › Icon from the library…* opens 2,100+ line icons to search by name or word. Choose a colour and size first; recently used icons come first. A click puts one on the slide. There you can resize it, recolour it, change its line thickness and let it draw itself in. **Replace icon** swaps the drawing.
 
@@ -1157,7 +1157,7 @@ Choose the whole talk or one version, and one zip or separate downloads.
 
 Chrome and Edge have a small AI model built in. The editor uses it for writing help. It runs on your computer: your texts and pictures never leave it, and after a one-time download it works offline. A tool hides when your browser cannot do it.
 
-**AI menu.** It has the assistant at the top, then **Rewrite**, **Write** and **Deck**. *AI › On-device AI…* shows what works here and downloads the model. The menu is left out when the browser has no on-device AI at all.
+**AI menu.** It has the assistant at the top, then **Rewrite**, **Write** and **Deck**. *AI › On-device AI…* shows what works here and downloads the model. The menu is left out when the browser has no on-device AI at all. A note on top says that some rows download the model once, so they need internet the first time; the rows themselves carry no globe.
 
 **Elsewhere in the editor.** *Slides from my notes* (Slide › More ways to add), *Translate the whole deck* (Slide › Languages) and *Proofread every slide* (Check my slides) use the same model.
 

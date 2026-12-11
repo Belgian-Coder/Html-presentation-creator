@@ -83,12 +83,12 @@
 .scene .progress[data-reveal-step].is-revealed:not([data-cue-early]) .progress-fill { animation: progress-fill 1.2s var(--ease-out) both; animation-delay: 150ms; }
 
 /* Text fill (editor, Style): a gradient through the letters (--text-gradient), also through the words inside it */
-:where(.scene) [style*="--text-gradient"]:not([data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"]) { background-image: var(--text-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-/* (the Highlight and Strike click effects colour the text themselves: no fill there) text by word or letter: each part paints its own piece */
+:where(.scene) [style*="--text-gradient"]:not([data-reveal-effect="highlight"], [data-reveal-effect="underline"]) { background-image: var(--text-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* (the Highlight and Underline click effects paint the text's own background: no fill there; Strike only draws a line, so the fill stays) text by word or letter: each part paints its own piece */
 :where(.scene) [data-split][style*="--text-gradient"] :is(.split-word, .split-part) { background-image: inherit; }
 :where(.scene) [data-split][style*="--text-gradient"] .split-part { -webkit-background-clip: text; background-clip: text; }
 /* Text fill › Outline (editor, Style): only the edges of the letters, in the text colour (--text-outline; also the words inside it) */
-:where(.scene) [style*="--text-outline"]:not([data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"]) { -webkit-text-fill-color: transparent; -webkit-text-stroke: max(1.5px, .03em) currentColor; }
+:where(.scene) [style*="--text-outline"]:not([data-reveal-effect="highlight"], [data-reveal-effect="underline"]) { -webkit-text-fill-color: transparent; -webkit-text-stroke: max(1.5px, .03em) currentColor; }
 /* 🖍 Marker (editor, text bar): a highlighter stroke behind the words, drawn in when they appear (with the slide or on its click) */
 .marker { background-image: linear-gradient(transparent 56%, color-mix(in srgb, var(--color-accent) 42%, transparent) 56%, color-mix(in srgb, var(--color-accent) 42%, transparent) 92%, transparent 92%);
   background-repeat: no-repeat; background-size: 100% 100%; padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
