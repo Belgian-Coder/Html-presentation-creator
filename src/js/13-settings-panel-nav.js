@@ -336,15 +336,14 @@
       field.setAttribute('aria-activedescendant', row.id);
       row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     },
-    /** Enter on a result: a switch turns over, a button is pressed, a choice, slider or field gets the keyboard; a card found as a whole opens on its page with the keyboard on its first control. The results of a row stay. */
+    /** Enter on a result: a button is pressed, a switch, choice, slider or field gets the keyboard; a card found as a whole opens on its page with the keyboard on its first control. The results of a row stay. */
     useResult(row) {
       if (!row) return;
       const control = row.matches('button') ? row : row.querySelector('input:not([type=hidden], :disabled), select:not(:disabled), button:not([hidden], :disabled)');
       const main = row.matches('.settings-head') && row.querySelector('.head-switch input[type=checkbox]:not(:disabled)');
-      if (main) { this.undoBefore.set(main, this.valueOf(main)); main.click(); return; }   // (a card that is one switch: Enter turns it, the results stay)
+      if (main) { main.focus(); return; }   // (a card that is one switch: Enter moves the keyboard to it; Space turns it)
       if (row.matches('.settings-head') || !control) { this.search(''); this.reveal(row); return; }   // (a whole card: to it, on its page)
-      if (this.undoable(control)) this.undoBefore.set(control, this.valueOf(control));   // (its change gets the Undo message too)
-      if (control.matches('button, input[type=checkbox], input[type=radio]')) control.click();
+      if (control.matches('button')) control.click();   // (a button is pressed; a switch or choice only gets the keyboard, so Enter never changes a setting)
       else control.focus();
     },
     /** True when this browser keeps slide times or a talk length of its own. */

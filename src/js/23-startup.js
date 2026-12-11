@@ -160,6 +160,7 @@
     if (!page || sync.isAudience) return;
     settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'talk';
     settingsPanel.open();
+    setTimeout(() => { const select = byId('slideLanguage'); if (settingsPanel.isOpen() && select && select.getClientRects().length) select.focus({ preventScroll: true }); }, 450);   // (the keyboard comes back to the choice that was changed)
   }
 
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */
