@@ -1,5 +1,5 @@
 //@ Section 10: speakers of the chapters, production cues, the cue sheet rows and table.
-//@ uses: scenes, mainSlideCount, previousSlideIndex, nextSlideIndex, timePlan, paceTracker, notesOf, CONFIG, ui, escapeHtml (from 02-state, 10-talk-routes, 10-timer, 10-stills-print, 01-config, 04-texts, 03-helpers)
+//@ uses: scenes, mainSlideCount, previousSlideIndex, nextSlideIndex, timePlan, paceTracker, notesOf, CONFIG, ui, escapeHtml, slideWordsHtml, shownLanguage, slidesNotEnglish (from 02-state, 10-talk-routes, 10-timer, 10-stills-print, 01-config, 04-texts, 03-helpers, 04b-languages)
 //@ where: shared
   /* ---- Speakers: who presents which chapter ----
      A chapter is the slides in a row with the same data-title. It goes to a speaker with data-speaker="Anna" on its FIRST slide
@@ -168,9 +168,9 @@
     const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], withSpeakers ? ['cue-speaker', ui('cuesheet.speaker')] : null, ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
     const body = rows.map(row => {
       const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : none('cuesheet.noClicks');
-      return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + escapeHtml(row.title) + '</td>' +
+      return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + slideWordsHtml(row.title) + '</td>' +
         (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks" data-label="' + escapeHtml(ui('cuesheet.clicks')) + '">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +
-        '<td class="cue-notes" data-label="' + escapeHtml(ui('cuesheet.notes')) + '">' + (row.notes || none('print.noNotes')) + '</td>' +
+        '<td class="cue-notes" data-label="' + escapeHtml(ui('cuesheet.notes')) + '">' + (row.notes ? (slidesNotEnglish() ? '<div lang="' + escapeHtml(shownLanguage()) + '">' + row.notes + '</div>' : row.notes) : none('print.noNotes')) + '</td>' +
         '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: row.by })) + '</span></td></tr>';
     }).join('');
     return '<table class="cue-table"><colgroup>' + columns.map(([name]) => '<col class="' + name + '-col">').join('') + '</colgroup><thead><tr>' +

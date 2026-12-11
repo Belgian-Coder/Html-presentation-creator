@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui (from 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
+//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui, markInterface (from 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
@@ -59,6 +59,7 @@
         deck.appendChild(this.element);
       }
       this.element.setAttribute('aria-label', ui('keys.title'));
+      markInterface(this.element);   // (the key list is English whatever language the slides are in)
       const head = sheetHead(() => this.close());   // (its title and a Close button: Tab stays between it and the list)
       head.querySelector('h2').textContent = ui('keys.title');
       const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)

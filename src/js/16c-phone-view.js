@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons)
+//@ uses: root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons, 04b-languages)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -229,7 +229,7 @@
       if (!hero || more || scene.querySelector('.fx-poll, .fx-quiz, table, ul, ol, figure, img, video')) return;
       const seen = new Set([...hero.querySelectorAll('.eyebrow, .tagline, .subtitle, p, h1')].map(line => readingText.text(line).replace(/\s+/g, ' ')).filter(Boolean));
       this.box.querySelectorAll('p:not(.phone-next):not(.phone-more)').forEach(p => { if (seen.has(p.textContent.replace(/\s+/g, ' ').trim())) p.remove(); });
-      if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', '<p class="phone-start">' + escapeHtml(ui('phone.tapStart')) + '</p>');
+      if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', '<p class="phone-start">' + englishHtml(ui('phone.tapStart')) + '</p>');
     },
     /** The words glide in from the side the slide came from (a swipe left brings the next slide's words in from the right): 120 ms, a short slide and fade; none under reduced motion. */
     glide(way) {
@@ -261,7 +261,7 @@
       if (stood) reading.title = stood;   // (a layout preview without a heading: its own words, not "Template: quote")
       this.box.classList.toggle('is-chapter', chapter);
       this.box.innerHTML = (reading.title ? '<h2 aria-level="1"' + (onSlide ? ' class="sr-only"' : '') + '>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
-        (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
+        (more ? '<p class="phone-more">' + englishHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.replace(/\s+/g, ' ').trim() === this.said(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
@@ -275,9 +275,9 @@
       this.pollButtons(scene);
       this.quizButtons(scene);
       if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
-      if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
+      if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"' + (slidesNotEnglish() ? ' lang="en"' : '') + '><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
-      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui(more || !stepsOf(scene) ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) })) + '</p>');   // (on the last click the line says what a tap does)
+      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + uiHtml(more || !stepsOf(scene) ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) }) + '</p>');   // (on the last click the line says what a tap does)
       this.pulseNext(next >= 0 && !more && stepsOf(scene) > 0);   // (only a slide that has clicks has a last click: a simple slide keeps "Up next")
       this.box.querySelectorAll('.rv-table tr').forEach(row => { const cells = [...row.children].slice(1); if (cells.length && cells.every(cell => /^(\u2026|\.\.\.)$/.test(cell.textContent.trim()))) row.remove(); });   // (a chart's "More on the next clicks | \u2026" row is no data: "Tap or swipe for more" says it)
       this.chartBars(scene);
@@ -404,6 +404,7 @@
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
+      markInterface(hint);   // (English, in the words of a slide in its own language)
       hint.setAttribute('role', 'status');   // (the line after a pick is spoken, whatever button has the focus)
       list.appendChild(hint);
       return list;
@@ -430,7 +431,7 @@
           button.append(figure, bar);
         }
         if (chip) chip.remove();
-        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.append('\u2713'); const word = document.createElement('span'); word.className = 'phone-word'; word.textContent = ' ' + ui('phone.yourVote'); mark.appendChild(word); button.insertBefore(mark, button.querySelector('.phone-pct')); }
+        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.append('\u2713'); const word = document.createElement('span'); word.className = 'phone-word'; markInterface(word); word.textContent = ' ' + ui('phone.yourVote'); mark.appendChild(word); button.insertBefore(mark, button.querySelector('.phone-pct')); }
       });
       list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
     },
@@ -485,6 +486,7 @@
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
+      markInterface(hint);   // (English, in the words of a slide in its own language)
       hint.setAttribute('role', 'status');
       list.appendChild(hint);
       return list;
@@ -507,7 +509,7 @@
         letter.textContent = button.dataset.letter;
         words.textContent = button.dataset.words;
         button.append(letter, ' ', words);   // (a space between: the words of the button read "A A folder", as its name does)
-        if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.append(verdict === 'right' ? '\u2713' : '\u2717'); const word = document.createElement('span'); word.className = 'phone-word'; word.textContent = ' ' + said; chip.appendChild(word); button.appendChild(chip); }
+        if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.append(verdict === 'right' ? '\u2713' : '\u2717'); const word = document.createElement('span'); word.className = 'phone-word'; markInterface(word); word.textContent = ' ' + said; chip.appendChild(word); button.appendChild(chip); }
       });
       list.querySelector('.phone-vote-hint').textContent = picked == null && shown ? '' : ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
     },
@@ -620,6 +622,7 @@
         tag.className = 'phone-tag';
         tag.setAttribute('aria-hidden', 'true');
         tag.textContent = ui(myth ? 'phone.myth' : 'phone.fact');
+        markInterface(tag);
         said.after(tag);
         const words = document.createElement('span');
         words.className = 'phone-struck';

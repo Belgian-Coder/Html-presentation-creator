@@ -293,11 +293,11 @@
     drawRecordings(box, inEditor, items) {
       if (!items.length) return;
       const runs = rehearsals.saved(), byId = new Map(items.map(item => [item.id, item]));
-      const slideText = name => { const found = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(name) + '"] .rehearsal-head span'); return found ? found.textContent : name; };
+      const headingOf = name => { const found = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(name) + '"] .rehearsal-head span'); return found ? found.textContent : name; };
       const hear = (card, item, startMs, name) => {   // (plays from startMs and marks the card as the one heard)
         box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard'));
         card.classList.add('is-heard');
-        this.playAt(item, startMs, ui('rehearse.playing', { when: rehearsals.whenText(item.at), slide: slideText(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
+        this.playAt(item, startMs, ui('rehearse.playing', { when: rehearsals.whenText(item.at), slide: headingOf(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
       };
       this.addPlayer(box);
       box.querySelectorAll('.rehearsal-slide[data-name]').forEach(card => {

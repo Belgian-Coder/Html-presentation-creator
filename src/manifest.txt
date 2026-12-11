@@ -76,6 +76,7 @@ markup/controls.html
 markup/settings.html
 data/themes.html
 data/ui-texts.html
+data/slide-texts.html
 data/animations.html
 data/text-styles.html
 data/tables-blocks.html

@@ -1,5 +1,5 @@
 //@ Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click.
-//@ uses: chartSeriesColours, chartSeriesOf, chartRowsOf, chartGroupAdd, chartAmount, chartGroupFrom, CHART_SIZE, chartRowLabels, chartTextWidth, clamp, chartLabelLayout, CHART_LABEL, chartTicks, chartAxisTop, chartZeroTicks, percentText, chartLegendSvg, chartStagger, chartGridSvg, escapeHtml, chartLabelBox, chartSpread, chartTargetSvg, chartSeriesLayers, chartLabelSvg, ui, chartCrowded, chartShow, chartNotesDraw (from 07-components-charts-2, 07-components-charts, 07-chart-helpers, 03-helpers, 05b-numbers, 07-components-charts-3, 04-texts)
+//@ uses: chartSeriesColours, chartSeriesOf, chartRowsOf, chartGroupAdd, chartAmount, chartGroupFrom, CHART_SIZE, chartRowLabels, chartTextWidth, clamp, chartLabelLayout, CHART_LABEL, chartTicks, chartAxisTop, chartZeroTicks, percentText, chartLegendSvg, chartStagger, chartGridSvg, escapeHtml, chartLabelBox, chartSpread, chartTargetSvg, chartSeriesLayers, chartLabelSvg, ui, chartCrowded, chartShow, chartNotesDraw, slideText, slideTextLang (from 07-components-charts-2, 07-components-charts, 07-chart-helpers, 03-helpers, 05b-numbers, 07-components-charts-3, 04-texts, 04b-languages)
 //@ where: shared
   /* ---- Stacked bars ----
      data-chart="stacked" (upright), "hstacked" or "hbar" with data-stack (in rows, a benchmark): one bar per row, one section per value column. A section's colour is on
@@ -203,7 +203,7 @@
         svg += chartLabelSvg('chart-label is-row', frame.column - 14, (centre(i) - lines.length * lineHeight / 2 + frame.labels.size * .88).toFixed(1), frame.labels.size, lines, row.label);
       });
     } else rows.forEach((row, i) => { svg += chartLabelSvg('chart-label', centre(i).toFixed(1), legend.height + baseHeight - 12, labelSet.size, labelSet.lines[i], row.label); });
-    if (dropped.length) svg += '<text class="chart-label is-negative-note" x="' + (width / 2) + '" y="' + (height - 10) + '" style="text-anchor:middle; font-size:20px">' + escapeHtml(dropped.slice(0, 3).join(', ') + (dropped.length > 3 ? ', \u2026' : '') + ' (' + ui('chart.negativeNotShown') + ')') + '</text>';
+    if (dropped.length) svg += '<text class="chart-label is-negative-note" x="' + (width / 2) + '" y="' + (height - 10) + '"' + (slideTextLang() ? ' lang="' + slideTextLang() + '"' : '') + ' style="text-anchor:middle; font-size:20px">' + escapeHtml(dropped.slice(0, 3).join(', ') + (dropped.length > 3 ? ', \u2026' : '') + ' (' + slideText('chart.negativeNotShown') + ')') + '</text>';
     chartCrowded[legend.rows > 1 ? 'add' : 'delete'](figure);
     chartShow(figure, svg + legend.svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, setup.reveal, avoid);

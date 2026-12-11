@@ -1,5 +1,5 @@
 //@ Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version).
-//@ uses: assetUrl, deck, stage, state, escapeHtml, ui, countUpText, cueAccess, CUE_HELD_BACK, mediaCaptions (from 02-state, 03-helpers, 04-texts, 05b-numbers, 05c-count-ups, 06-behaviours, 07-components-media)
+//@ uses: assetUrl, deck, stage, state, escapeHtml, ui, countUpText, cueAccess, CUE_HELD_BACK, mediaCaptions, slideText, uiHtml, englishHtml (from 02-state, 03-helpers, 04-texts, 05b-numbers, 05c-count-ups, 06-behaviours, 07-components-media, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      16c. READING VIEW AND AUDIENCE NOTEBOOK (outside the editor and presenter marks, so every copy has them)
@@ -137,7 +137,7 @@
       const url = this.cx.backgroundUrl(name);
       if (!url) { this.cx.gaps.add('picture'); return ''; }
       const alt = (element.getAttribute('data-background-alt') || '').replace(/\s+/g, ' ').trim();
-      return '<figure class="background"><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt) + '"><figcaption' + (alt ? '' : ' class="no-description"') + '>' + escapeHtml(alt ? ui('reading.backgroundOf', { description: alt }) : ui('reading.backgroundNone')) + '</figcaption></figure>\n';
+      return '<figure class="background"><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt) + '"><figcaption' + (alt ? '' : ' class="no-description"') + '>' + (alt ? uiHtml('reading.backgroundOf', { description: alt }) : englishHtml(ui('reading.backgroundNone'))) + '</figcaption></figure>\n';
     },
     /** An element with a background picture (a block): the picture as a figure, before its content. */
     elementHtml(element) { return this.backgroundHtml(element) + this.elementBody(element); },
@@ -157,7 +157,7 @@
       if (/^H[1-6]$/.test(tag)) return element === cx.title || !this.text(element) ? '' : '<' + cx.headingTag + '>' + this.inlineHtml(element) + '</' + cx.headingTag + '>\n';
       if (tag === 'UL' || tag === 'OL') {
         const mythList = !!element.querySelector(':scope > li[data-reveal-effect="strike"]') && Array.from(element.children).every(item => item.matches('li[data-reveal-effect="strike"], li[data-reveal-effect="pop"]'));   // (a list of crossed-out myths and their facts: said as such)
-        const verdict = item => { const effect = item.getAttribute('data-reveal-effect'); return mythList && (effect === 'strike' || effect === 'pop') ? '<span class="sr-only" data-verdict="' + effect + '">(' + escapeHtml(ui(effect === 'strike' ? 'reading.myth' : 'reading.fact')) + ') </span>' : ''; };
+        const verdict = item => { const effect = item.getAttribute('data-reveal-effect'); return mythList && (effect === 'strike' || effect === 'pop') ? '<span class="sr-only" data-verdict="' + effect + '">(' + escapeHtml(slideText(effect === 'strike' ? 'myth' : 'fact')) + ') </span>' : ''; };
         const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: verdict(item) + (this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
         const kind = tag === 'OL' ? 'ol' : 'ul';
         const lines = [];   // (sub-points, data-level="2": a list inside the point before them)
@@ -173,7 +173,7 @@
       }
       if (element.matches('.qr-code')) {
         const link = element.getAttribute('data-qr') || '';
-        return link ? '<p>' + escapeHtml(ui('reading.qr')) + ' ' + this.linkHtml(link, escapeHtml(link)) + '</p>\n' : '';
+        return link ? '<p>' + englishHtml(ui('reading.qr')) + ' ' + this.linkHtml(link, escapeHtml(link)) + '</p>\n' : '';
       }
       if (tag === 'PRE') return '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
       if (tag === 'BLOCKQUOTE') return '<blockquote>\n' + this.blockHtml(element) + '</blockquote>\n';
@@ -243,10 +243,10 @@
     pictureHtml(image, caption) {
       const url = this.cx.imageUrl(image);
       const alt = (image.getAttribute('alt') || '').replace(/\s+/g, ' ').trim();
-      if (!url) { this.cx.gaps.add('picture'); return '<p>' + escapeHtml(ui('reading.pictureMissing', { description: alt || ui('reading.noDescription') })) + '</p>\n'; }
+      if (!url) { this.cx.gaps.add('picture'); return '<p>' + (alt ? uiHtml('reading.pictureMissing', { description: alt }) : englishHtml(ui('reading.pictureMissing', { description: ui('reading.noDescription') }))) + '</p>\n'; }
       const shown = caption || (alt ? (this.cx.altCaption ? escapeHtml(alt) : '') : '');
       return '<figure><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt) + '"' + (image.getAttribute('lang') ? ' lang="' + escapeHtml(image.getAttribute('lang')) + '"' : '') + '>' +
-        (shown ? '<figcaption>' + shown + '</figcaption>' : alt ? '' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
+        (shown ? '<figcaption>' + shown + '</figcaption>' : alt ? '' : '<figcaption class="no-description">' + englishHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
     },
     /** A figure: its content, then its caption as the figure's own caption. */
     figureHtml(figure) {
@@ -275,8 +275,8 @@
         if (width >= 60 && !svg.closest('.shape, .icon-art, .logo, button')) this.cx.gaps.add('drawing');   // (an icon or a shape is decoration; a big drawing is content)
         return '';
       }
-      return (described.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawing', { description: described.join('. ') })) + '</p>\n' : '') +
-        (drawn.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawingWords', { words: drawn.join(', ') })) + '</p>\n' : '');
+      return (described.length ? '<p class="drawing">' + uiHtml('reading.drawing', { description: described.join('. ') }) + '</p>\n' : '') +
+        (drawn.length ? '<p class="drawing">' + uiHtml('reading.drawingWords', { words: drawn.join(', ') }) + '</p>\n' : '');
     },
     /** The captions of a video or sound as a transcript under it: one line a cue, with its time. */
     transcriptHtml(media) {
@@ -288,6 +288,6 @@
         return hours ? hours + ':' + String(Math.floor(whole / 60) % 60).padStart(2, '0') + ':' + rest : Math.floor(whole / 60) + ':' + rest;
       };
       const tag = this.cx.headingTag;
-      return '<div class="transcript">\n<' + tag + '>' + escapeHtml(ui('reading.transcript')) + '</' + tag + '>\n' +
+      return '<div class="transcript">\n<' + tag + '>' + englishHtml(ui('reading.transcript')) + '</' + tag + '>\n' +
         cues.map(cue => '<p><span class="time">' + time(cue.start) + '</span> ' + escapeHtml(cue.text).replace(/\n/g, '<br>') + '</p>').join('\n') + '\n</div>\n';
     },

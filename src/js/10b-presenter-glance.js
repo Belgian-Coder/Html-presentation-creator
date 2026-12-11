@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar), the Coming up filmstrip (upNextStrip) and the talk's time per chapter once it ended (talkSummary, Save report).
-//@ uses: presenter, rehearsals, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast (from 10-timer, 10-rehearsals, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface)
+//@ uses: presenter, rehearsals, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast, slideWordsHtml, labelByParts (from 10-timer, 10-rehearsals, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface, 04b-languages)
 //@ where: presenter-only
   /* ---- The presenter view at a glance ----
      A chapter is the slides in a row with the same title (data-title), in the order of the talk being presented (a talk version,
@@ -120,8 +120,7 @@
         if (segment.style.getPropertyValue('--weight') !== weight) segment.style.setProperty('--weight', weight);
         if (segment.dataset.status !== chapter.status) segment.dataset.status = chapter.status;
         segment.classList.toggle('is-current', chapter.where === 'current');
-        const label = chapter.title + ': ' + chapterTimeWords(chapter);
-        if (segment.getAttribute('aria-label') !== label) segment.setAttribute('aria-label', label);
+        labelByParts(segment, [[chapter.title, false], [': ' + chapterTimeWords(chapter), true]]);   // (the chapter in the slides' language, its time in English)
         if (segment.tabIndex !== (at === rover ? 0 : -1) && !bar.contains(document.activeElement)) segment.tabIndex = at === rover ? 0 : -1;
       });
       const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0);
@@ -210,12 +209,13 @@
       const noteTip = index => { const note = scenes[index].querySelector('.speaker-notes p'), words = note ? note.textContent.trim().replace(/\s+/g, ' ') : ''; return words ? ' title="' + escapeHtml(words.length > 140 ? words.slice(0, 137) + '…' : words) + '"' : ''; };   // (hover or focus: the first line of that slide's notes)
       row.innerHTML = list.map((index, at) => {
         const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
-        return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '"' + noteTip(index) + ' aria-label="' +
-          escapeHtml(slideNumberText(index) + ' ' + slideHeadingOf(scenes[index]) + ', ' + ui('upnext.go', { number: slideNumberText(index) }).toLowerCase() + (starts ? ', ' + ui('upnext.chapter') : '')) + '">' +
+        return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '"' + noteTip(index) + '>' +
           '<span class="presenter-upnext-picture still-slide"></span>' +
-          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b><span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span></span></button>';
+          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + slideWordsHtml(slideHeadingOf(scenes[index])) + '</span></button>';
       }).join('');
       row.querySelectorAll('.presenter-upnext-tile').forEach(tile => {
+        const index = Number(tile.dataset.index), starts = tile.classList.contains('is-chapter-start');   // ("6 <heading>, go to slide 6": the number and the words in English, the heading in the slides' language)
+        labelByParts(tile, [[slideNumberText(index) + ' ', true], [slideHeadingOf(scenes[index]), false], [', ' + ui('upnext.go', { number: slideNumberText(index) }).toLowerCase(), true]].concat(starts ? [[', ' + ui('upnext.chapter'), true]] : []));   // (the visible number and heading first: a voice user says what they see)
         const picture = this.cache.get(Number(tile.dataset.index));
         if (picture) tile.firstElementChild.appendChild(picture);
       });
@@ -367,7 +367,7 @@
       return '<ol class="presenter-summary-chart">' + chapters.map((chapter, at) => {
         const planned = formatMinutesSeconds(chapter.plannedMs / 1000), used = formatMinutesSeconds(Math.floor(chapter.usedMs / 1000));
         const shown = this.shown(chapter);
-        return '<li data-status="' + (shown ? chapter.status : 'idle') + '"' + (shown ? '' : ' class="is-skipped"') + ' style="--row:' + at + '"><span class="presenter-summary-name">' + escapeHtml(chapter.title) + '</span>' +
+        return '<li data-status="' + (shown ? chapter.status : 'idle') + '"' + (shown ? '' : ' class="is-skipped"') + ' style="--row:' + at + '"><span class="presenter-summary-name">' + slideWordsHtml(chapter.title) + '</span>' +
           '<span class="presenter-summary-bars" aria-hidden="true"><i class="is-planned" style="--share:' + (chapter.plannedMs / scale).toFixed(3) + '"></i><i class="is-real" style="--share:' + (shown ? chapter.usedMs / scale : 0).toFixed(3) + '"></i></span>' +
           '<span class="presenter-summary-time">' + escapeHtml(shown ? ui('timebar.used', { used, planned }) : ui('summary.notShown')) + '</span></li>';
       }).join('') + '</ol>';
@@ -428,9 +428,9 @@
       const chapters = this.chapters();
       if (!chapters) return;
       const pace = talkTimeText(talkEnd.talkMs, this.shownPlanMs()), now = new Date(), title = shownTitle();
-      const rows = chapters.map(chapter => '<tr><th scope="row">' + escapeHtml(chapter.title) + '</th><td>' + formatMinutesSeconds(chapter.plannedMs / 1000) + '</td><td>' +
+      const rows = chapters.map(chapter => '<tr><th scope="row">' + slideWordsHtml(chapter.title) + '</th><td>' + formatMinutesSeconds(chapter.plannedMs / 1000) + '</td><td>' +
         (this.shown(chapter) ? formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)) : '–') + '</td><td>' + escapeHtml(this.shown(chapter) ? chapterOffWords(chapter) : ui('summary.notShown')) + '</td></tr>').join('');
-      const slides = chapters.flatMap(chapter => chapter.indexes).map(index => '<tr><td>' + escapeHtml(slideNumberText(index)) + '</td><td>' + escapeHtml(titleOf(scenes[index])) + '</td><td>' +
+      const slides = chapters.flatMap(chapter => chapter.indexes).map(index => '<tr><td>' + escapeHtml(slideNumberText(index)) + '</td><td>' + slideWordsHtml(titleOf(scenes[index])) + '</td><td>' +
         formatMinutesSeconds(timePlan.durationMs(index) / 1000) + '</td><td>' + (paceTracker.spentOn(index) >= 1000 ? formatMinutesSeconds(Math.floor(paceTracker.spentOn(index) / 1000)) : '–') + '</td></tr>').join('');
       const head = cells => '<tr>' + cells.map(cell => '<th scope="col">' + escapeHtml(cell) + '</th>').join('') + '</tr>';
       const html = '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -442,7 +442,7 @@
         '.is-planned{background:#d5dde0}.is-real{background:#2a9d8f}[data-status=behind] .is-real{background:#d99a1e}[data-status=well-behind] .is-real{background:#cf5b48}[data-status=idle] .is-real{background:transparent}' +
         '.presenter-summary-time{color:#5a6b70;font-size:.9rem;white-space:nowrap}.legend{display:flex;gap:16px;margin:16px 0 10px;font-size:.85rem;color:#5a6b70}.legend span::before{content:"";display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:6px}' +
         '.legend .is-planned{background:none}.legend .is-planned::before{background:#d5dde0}.legend .is-real{background:none}.legend .is-real::before{background:#2a9d8f}</style></head><body>' +
-        '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml([ui('summary.reportTitle'), formatDay(now)].concat(pace).join(' · ')) + '</p>' +
+        '<h1>' + slideWordsHtml(title) + '</h1><p>' + escapeHtml([ui('summary.reportTitle'), formatDay(now)].concat(pace).join(' · ')) + '</p>' +
         '<h2>' + escapeHtml(ui('summary.title')) + '</h2><div class="legend"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' + this.chartHtml(chapters) +
         '<h2>' + escapeHtml(ui('summary.chapter')) + '</h2><table>' + head([ui('summary.chapter'), ui('summary.planned'), ui('summary.real'), ui('summary.difference')]) + rows + '</table>' +
         '<h2>' + escapeHtml(ui('summary.slide')) + '</h2><table>' + head(['#', ui('summary.slide'), ui('summary.planned'), ui('summary.real')]) + slides + '</table></body></html>\n';

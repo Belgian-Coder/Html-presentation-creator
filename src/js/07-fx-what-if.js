@@ -1,5 +1,5 @@
 //@ Effects: what-if (a safe formula reader, the slider and presets, linked measures and a small chart).
-//@ uses: clamp, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart (from 03-helpers, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry)
+//@ uses: clamp, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart, slideText, markSlideText (from 03-helpers, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry, 04b-languages)
 //@ where: shared
   /* ---- Layouts what-if and uncertainty chart: a tiny safe formula reader and two chart effects ----
      The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
@@ -225,10 +225,6 @@
     });
     return path.trim();
   }
-  /** A label inside a chart title: its first word starts small when it is a plain capitalised word ("Seconds" to "seconds"); a name with other capitals (PowerPoint, USD) stays as written. */
-  function whatIfTitleWords(label) {
-    return String(label).replace(/^\p{Lu}\p{Ll}*(?![\p{L}\p{N}])/u, word => /^\p{Lu}\p{Ll}+$/u.test(word) ? word.toLowerCase() : word);
-  }
   /** The chart of a what-if: the chosen measure over the whole slider with the baseline marked, and the moving "now" marker. Returns { figure, move(index, words) }.
       `rows` = { measure: { look, decimals, label, name }, input: { look, decimals, label } }. */
   function whatIfChart(el, model, series, rows) {
@@ -236,14 +232,14 @@
     const WIDTH = 600, HEIGHT = 310, TOP = 34, BOTTOM = HEIGHT - 66;
     const figure = whatIfPart('figure', 'wi-chart');
     const caption = whatIfPart('figcaption', '');
-    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: whatIfTitleWords(rows.input.label) });   // ("Length by seconds per slide": a word in the middle of the title starts small; PowerPoint or USB stay as they are)
-    figure.appendChild(caption);
+    caption.textContent = slideText('whatif.chartTitle', { measure: rows.measure.label, input: rows.input.label });   // ("Length of the talk (Seconds per slide)": the same in every language)
+    figure.appendChild(markSlideText(caption));
     const svg = chartSvg('svg', { viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT, class: 'wi-svg', 'aria-hidden': 'true' });
     figure.appendChild(svg);
     if (!finite.length) return { figure, move() {} };
     const topValue = Math.max(...finite), bottomValue = Math.min(...finite), { low, high } = whatIfRange(bottomValue, topValue);
     const highText = rows.measure.look.format(topValue, rows.measure.decimals), lowText = rows.measure.look.format(bottomValue, rows.measure.decimals);
-    const baseText = ui('fx.whatif.baseMark') + ' ' + rows.input.look.format(slider.at(slider.baseIndex), rows.input.decimals);
+    const baseText = slideText('whatif.baseMark') + ' ' + rows.input.look.format(slider.at(slider.baseIndex), rows.input.decimals);
     const measure = chartLabelMeasure(el, 'wi-lab');   // (the left margin and the room of the baseline note are measured, not guessed)
     const left = Math.ceil(Math.max(measure.width(highText), measure.width(lowText))) + 16, baseWidth = measure.width(baseText);
     const x = index => left + 12 + (index / slider.count) * (WIDTH - left - 24);
@@ -320,7 +316,7 @@
     wi.shown.forEach(entry => {
       const value = whatIfShownValue(entry.values[at], entry.decimals), start = whatIfShownValue(entry.values[base], entry.decimals);   // (the change is the one between the numbers on show: 5 min to 0 min is −5 min, −100%)
       entry.live.textContent = entry.look.format(value, entry.decimals);
-      entry.delta.replaceChildren(document.createTextNode(ui('fx.whatif.base', { value: entry.look.format(start, entry.decimals) })));
+      entry.delta.replaceChildren(document.createTextNode(slideText('whatif.base', { value: entry.look.format(start, entry.decimals) })));
       entry.delta.classList.remove('is-up', 'is-down');
       if (at === base || !Number.isFinite(value) || !Number.isFinite(start)) return;
       const change = value - start, percent = start === 0 ? '' : ' (' + (change < 0 ? '−' : '+') + percentText(String(Math.round(Math.abs(change / start) * 1000) / 10).replace('.', documentDecimalMark())) + ')';
@@ -352,8 +348,9 @@
       if (name) button.setAttribute('aria-label', name);
       return button;
     };
-    const less = makeButton('wi-step', '−', ui('fx.whatif.less')), more = makeButton('wi-step', '+', ui('fx.whatif.more')), reset = makeButton('wi-reset', ui('fx.whatif.reset'), '');
-    reset.title = ui('fx.whatif.resetTip');
+    const less = makeButton('wi-step', '−', slideText('whatif.less')), more = makeButton('wi-step', '+', slideText('whatif.more')), reset = makeButton('wi-reset', slideText('whatif.reset'), '');
+    reset.title = slideText('whatif.resetTip');
+    [less, more, reset].forEach(markSlideText);   // (the words are the slides' language: they say so when the stage keeps the original's)
     const range = document.createElement('input');
     range.type = 'range';
     range.min = '0'; range.max = String(slider.count); range.step = '1'; range.value = String(slider.baseIndex);
@@ -405,7 +402,7 @@
       parts.rowWritten.after(liveInput);
       parts.row.classList.add('has-live');
       const shown = measures.map(measure => {
-        const live = whatIfPart('span', 'wi-live'), delta = whatIfPart('i', 'wi-delta');
+        const live = whatIfPart('span', 'wi-live'), delta = markSlideText(whatIfPart('i', 'wi-delta'));
         measure.entry.written.after(live);
         measure.entry.item.classList.add('has-live');
         measure.entry.item.appendChild(delta);

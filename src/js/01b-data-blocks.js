@@ -6,9 +6,9 @@
      at start-up one toast names it; the page reads a safe default instead (for the one-entry-per-line blocks, ASSETS and INTERFACE TEXTS:
      the lines that can still be read); and every save, copy and draft writes that block's text back exactly as it was in the file
      (editor.buildCopy, serialize and buildPresentationCopy ask `dataBlocks`). deck.py validate reports such a block as an error. */
-  const DATA_BLOCK_IDS = ['deckAssets', 'deckUiTexts', 'deckThemes', 'deckAnimations', 'deckTextStyles', 'deckTables', 'deckBlocks'];
+  const DATA_BLOCK_IDS = ['deckAssets', 'deckUiTexts', 'deckSlideTexts', 'deckThemes', 'deckAnimations', 'deckTextStyles', 'deckTables', 'deckBlocks'];
   /** The names of the blocks as the file's banners and the toast call them. */
-  const DATA_BLOCK_NAMES = { deckAssets: 'ASSETS', deckUiTexts: 'INTERFACE TEXTS', deckThemes: 'THEMES', deckAnimations: 'ANIMATIONS', deckTextStyles: 'TEXT STYLES', deckTables: 'deckTables', deckBlocks: 'deckBlocks' };
+  const DATA_BLOCK_NAMES = { deckAssets: 'ASSETS', deckUiTexts: 'INTERFACE TEXTS', deckSlideTexts: 'SLIDE TEXTS', deckThemes: 'THEMES', deckAnimations: 'ANIMATIONS', deckTextStyles: 'TEXT STYLES', deckTables: 'deckTables', deckBlocks: 'deckBlocks' };
   /** The blocks written one "name": "text" entry per line: a broken one still gives the lines that can be read. */
   const DATA_BLOCK_LINES = ['deckAssets', 'deckUiTexts'];
 

@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: notesWithoutSamples, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG (from 03d-zip, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media)
+//@ uses: notesWithoutSamples, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml (from 03d-zip, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -203,10 +203,10 @@
     /** The print copy: a small page that opens the audience copy at its print address (the audience copy prints itself there). */
     printLauncher(audience) {
       const link = encodeURI(audience) + '#print-pdf';
-      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+      return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         '<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.printTitle')) + '</title>\n<meta http-equiv="refresh" content="0; url=' + escapeHtml(link) + '">\n' +
         '<style>body { font: 18px/1.5 system-ui, sans-serif; max-width: 30em; margin: 12vh auto; padding: 2em; border: 1px solid #d7d8de; border-radius: 16px; box-shadow: 0 12px 40px rgb(0 0 0 / .08); } h1 { margin-top: 0; letter-spacing: -.02em; } a { display: inline-block; padding: .5em 1.2em; border-radius: 99px; background: #0b57d0; color: #fff; text-decoration: none; }</style>\n</head>\n<body>\n' +
-        '<h1>' + escapeHtml(editorTitle()) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
+        '<h1>' + slideWordsHtml(editorTitle()) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
     },
 
     /** The version's name for the files' words. */
@@ -248,16 +248,16 @@
         notes: scene => Array.from((this.notesIn(scene) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words)
           const text = part.textContent.replace(/\s+/g, ' ').trim();
           const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
-          return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) + '</p>' : '';
+          return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + slideWordsHtml(text) + '</p>' : '';
         }).join(''),
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
       const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), formatDay(now) + ' ' + formatClockTime(now)];
-      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
+      return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\n@page { @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #666; } }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 24px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #111; }\nheader p { margin: 0; color: #555; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
         'td.cue-number { width: 2.2em; text-align: right; font-weight: 700; }\ntd.cue-title { font-weight: 700; width: 11em; }\ntd.cue-time { white-space: nowrap; width: 5.5em; }\n.cue-time span { display: block; }\nol { margin: 0; padding: 0; list-style: none; }\n.cue-clicks li b { display: inline-block; min-width: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.cue-none { color: #777; }\n@media (max-width: 600px) { table, tbody, tr, td { display: block; } thead, colgroup { display: none; } tr { margin: 0 0 10px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 8px; } th, td { border: 0; padding: 2px 0; } td.cue-number { width: auto; text-align: left; } td.cue-title { width: auto; font-size: 1.1em; } td.cue-time { width: auto; white-space: normal; } .cue-time b, .cue-time span { display: inline; } .cue-time span { margin-left: .5em; } td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; } }\n</style>\n</head>\n<body>\n' +
-        '<header><h1>' + escapeHtml(editorTitle()) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
+        '<header><h1>' + slideWordsHtml(editorTitle()) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
         (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + escapeHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
     },
 

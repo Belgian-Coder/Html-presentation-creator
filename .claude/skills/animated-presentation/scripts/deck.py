@@ -17,7 +17,7 @@ Read:
                                attributes and slide titles: [attr] rows), with its slide and place
   templates                    the ready-made slide layouts in the file
   assets [--json]              the embedded images/videos/sounds: name, type, size, used where
-  block NAME                   a data block: themes, animations, text-styles, tables, blocks, ui-texts, custom-css, custom-js,
+  block NAME                   a data block: themes, animations, text-styles, tables, blocks, ui-texts, slide-texts, custom-css, custom-js,
                                starters, sample-words, icon-library (packed in the file: read and written as JSON)
   validate [--json]            checks the file; exit code 1 when there are errors
 Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run shows what would change):
@@ -53,7 +53,7 @@ from html.parser import HTMLParser
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 BLOCKS = {   # short name -> (selector attribute, id, kind)
     'themes': ('deckThemes', 'json'), 'animations': ('deckAnimations', 'json'), 'text-styles': ('deckTextStyles', 'json'),
-    'ui-texts': ('deckUiTexts', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
+    'ui-texts': ('deckUiTexts', 'json'), 'slide-texts': ('deckSlideTexts', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
     'custom-js': ('deckCustomJs', 'text'), 'tables': ('deckTables', 'json'), 'blocks': ('deckBlocks', 'json'),
     'starters': ('deckStarters', 'json'), 'sample-words': ('deckSampleWords', 'json'), 'icon-library': ('deckIconLibrary', 'json'),
 }
@@ -859,7 +859,7 @@ def check_data_blocks(deck, slides, errors, warnings):
         if not node and short in EDITOR_BLOCKS:
             continue
         if not node:
-            (warnings if short in ('custom-css', 'custom-js', 'text-styles', 'tables', 'blocks', 'ui-texts-lang') else errors).append('no %s block (id="%s")' % (short, element_id))
+            (warnings if short in ('custom-css', 'custom-js', 'text-styles', 'tables', 'blocks', 'slide-texts') else errors).append('no %s block (id="%s")' % (short, element_id))
             continue
         if kind == 'json':
             try:

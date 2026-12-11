@@ -1,6 +1,6 @@
 //@ Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text).
 //@ inside: const readingText = { ... } (from 16c-reading-text; the object ends here)
-//@ uses: deck, stage, state, escapeHtml, ui, documentDecimalMark, percentText, parseWrittenNumber, formatWrittenNumber, chartRowsOf, chartSeriesOf, effectNumber, pollVotes, pollFigures, chartShown, chartNumberText, chartUnitOf, chartTargetWords, chartMultiSetup, chartNotesOf, chartStackTotals, chartText, waterfallRows
+//@ uses: deck, stage, state, escapeHtml, ui, documentDecimalMark, percentText, parseWrittenNumber, formatWrittenNumber, chartRowsOf, chartSeriesOf, effectNumber, pollVotes, pollFigures, chartShown, chartNumberText, chartUnitOf, chartTargetWords, chartMultiSetup, chartNotesOf, chartStackTotals, chartText, waterfallRows, slideText, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 04b-languages)
 //@ where: shared
     /** A table with its structure: head, body groups and foot as written, column and row spans, header scopes. A table with
         no head and no header cell at all gets its first row as the header row (a row that is all header cells too). */
@@ -34,16 +34,17 @@
     /** A table from rows of plain values: columns (the header; null = no header row, the first cells are the row headers), rows ([first cell (a row header), other cells]). */
     dataTableHtml(caption, columns, rows) {
       if (!rows.length) return '';
-      return '<div class="rv-table"><table><caption>' + escapeHtml(caption) + '</caption>\n' + (columns ? '<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n' : '') + '<tbody>\n' +
-        rows.map(row => '<tr><th scope="row">' + escapeHtml(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + escapeHtml(this.minusText(value)) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
+      const html = (value, number) => (value && value.english !== undefined ? englishHtml(value.english) : value && value.html !== undefined ? value.html : escapeHtml(number ? this.minusText(value) : value));   // (the interface's words say lang="en": interfaceWords)
+      return '<div class="rv-table"><table><caption>' + html(caption) + '</caption>\n' + (columns ? '<thead>\n<tr>' + columns.map(column => '<th scope="col">' + html(column) + '</th>').join('') + '</tr>\n</thead>\n' : '') + '<tbody>\n' +
+        rows.map(row => '<tr><th scope="row">' + html(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + html(value, true) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
     },
     /** A cell's number with a real minus sign (U+2212) in place of a hyphen before a digit. */
     minusText(value) { return String(value == null ? '' : value).replace(/(^|[\s(])[-\u2010\u2011\u2013](?=\s?[\d.,])/g, '$1\u2212'); },
     /** The donut, the funnel and the waterfall in the reading view (the reading version of the editor uses the same): null for any other element. */
     numbersEffectHtml(element) {
-      if (element.matches('.fx-donut')) return this.donutHtml(element, ui('reading.donut'));
-      if (element.matches('.fx-funnel')) return this.funnelHtml(element, ui('reading.funnel'));
-      if (element.matches('.fx-waterfall')) return this.waterfallHtml(element, ui('reading.waterfall'));
+      if (element.matches('.fx-donut')) return this.donutHtml(element, interfaceWords(ui('reading.donut')));
+      if (element.matches('.fx-funnel')) return this.funnelHtml(element, interfaceWords(ui('reading.funnel')));
+      if (element.matches('.fx-waterfall')) return this.waterfallHtml(element, interfaceWords(ui('reading.waterfall')));
       if (element.matches('.fx-what-if.fx-live') && element._wi) return this.whatIfHtml(element);
       if (element.matches('.fx-line-draw')) return this.lineDrawHtml(element);
       if (element.matches('.fx-matrix')) return this.matrixHtml(element);
@@ -74,7 +75,7 @@
       if (element.matches('.fx-balance')) {
         const pans = Array.from(element.querySelectorAll(':scope > .bal-pan')).map(pan => {
           const items = Array.from(pan.querySelectorAll('.bal-item')).filter(item => !this.skipped(item)).map(item => this.text(item)).filter(Boolean).reverse();   // (the newest weight lies on top, as on the slide)
-          return this.text(pan.querySelector('.bal-plate')) ? '<p>' + escapeHtml(ui('reading.labelThen', { label: this.text(pan.querySelector('.bal-plate')), words: items.join(', ') })) + '</p>\n' : '';
+          return this.text(pan.querySelector('.bal-plate')) ? '<p>' + slideWordsHtml(ui('reading.labelThen', { label: this.text(pan.querySelector('.bal-plate')), words: items.join(', ') })) + '</p>\n' : '';
         });
         return pans.join('');
       }
@@ -92,7 +93,7 @@
     matrixHtml(element) {
       const axis = name => this.text(element.querySelector(':scope > .fx-axis-' + name));
       const lines = Array.from(element.querySelectorAll('.fx-quad')).filter(quad => !this.skipped(quad)).map(quad => [this.text(quad.querySelector('.fx-quad-name')), Array.from(quad.querySelectorAll('.fx-chip')).filter(chip => !this.skipped(chip)).map(chip => [this.text(chip), []])]);
-      return (axis('y') || axis('x') ? '<p>' + escapeHtml(ui('reading.matrixAxes', { y: axis('y'), x: axis('x') })) + '</p>\n' : '') + this.listHtml(lines);
+      return (axis('y') || axis('x') ? '<p>' + uiHtml('reading.matrixAxes', { y: axis('y'), x: axis('x') }) + '</p>\n' : '') + this.listHtml(lines);
     },
     /** An interval chart: the reference line, then each row as "estimate (low to high)" under its group. */
     intervalHtml(element) {
@@ -106,7 +107,7 @@
         const row = [spans.length ? ui('reading.labelThen', { label: name, words }) : name, []];
         (group ? group[1] : lines).push(row);
       });
-      return (written ? '<p>' + escapeHtml(ui('reading.intervalRef', { value: this.minusText(written), label: label ? ' (' + label + ')' : '' })) + '</p>\n' : '') + this.listHtml(lines);
+      return (written ? '<p>' + uiHtml('reading.intervalRef', { value: this.minusText(written), label: label ? ' (' + label + ')' : '' }) + '</p>\n' : '') + this.listHtml(lines);
     },
     /** A bubble chart: each bubble with its three numbers named by the axes. */
     bubbleHtml(element) {
@@ -122,19 +123,19 @@
       if (!levels) return '';
       const digits = levels.split('').map(Number), most = digits.indexOf(Math.max(...digits)), least = digits.indexOf(Math.min(...digits));
       const where = at => ({ week: Math.floor(at / 7) + 1, day: at % 7 + 1 });
-      return '<p>' + escapeHtml(ui('reading.heatmapSummary', { weeks: Math.ceil(digits.length / 7), mostWeek: where(most).week, mostDay: where(most).day, leastWeek: where(least).week, leastDay: where(least).day })) + '</p>\n';
+      return '<p>' + uiHtml('reading.heatmapSummary', { weeks: Math.ceil(digits.length / 7), mostWeek: where(most).week, mostDay: where(most).day, leastWeek: where(least).week, leastDay: where(least).day }) + '</p>\n';
     },
     /** A phone or laptop mock-up, a browser window: one line (its address) and the descriptions of any pictures put in it. */
     mockHtml(element) {
       const address = this.text(element.querySelector('.fx-url'));
       const pictures = Array.from(element.querySelectorAll('img[alt]')).filter(image => image.getAttribute('alt').trim() && !this.skipped(image)).map(image => this.pictureHtml(image)).join('');
-      return '<p>' + escapeHtml(ui(element.matches('.fx-browser') ? (address ? 'reading.mockBrowser' : 'reading.mockBrowserBare') : 'reading.mockDevices', { address })) + '</p>\n' + pictures;
+      return '<p>' + uiHtml(element.matches('.fx-browser') ? (address ? 'reading.mockBrowser' : 'reading.mockBrowserBare') : 'reading.mockDevices', { address }) + '</p>\n' + pictures;
     },
     /** A live what-if: the slider's value and every measure with the number the slider gives now (the slide's own live read-outs). */
     whatIfHtml(element) {
       const wi = element._wi, label = part => this.text(part && part.querySelector(':scope > b'));
       const rows = [[label(element.querySelector('.wi-input')), wi.liveInput.textContent]].concat(wi.shown.filter(entry => !this.skipped(entry.entry.item)).map(entry => [label(entry.entry.item), entry.live.textContent]));
-      return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || ui('reading.colValue'), null, rows.filter(row => row[0] && row[1]));   // (no header row: the slide's own labels say what each number is)
+      return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || interfaceWords(ui('reading.colValue')), null, rows.filter(row => row[0] && row[1]));   // (no header row: the slide's own labels say what each number is)
     },
     /** A waterfall: every bar with its change and the running total, in the deck's number marks with a real minus; the one computed total, as the chart shows it. */
     waterfallHtml(element, name) {
@@ -144,7 +145,7 @@
         const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em')), change = row.to - row.from;
         return [label, row.kind === 'start' || row.kind === 'total' ? number(row.to) : (change >= 0 ? '+' : '\u2212') + number(Math.abs(change)), number(row.to), note];
       });
-      return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
+      return this.dataTableHtml(name, [interfaceWords(ui('reading.colItem')), interfaceWords(ui('reading.colChange')), interfaceWords(ui('reading.colRunning')), interfaceWords(ui('reading.colNote'))], rows);
     },
     /** A donut: each part with its number and share, then the total the ring shows in its middle. */
     donutHtml(element, name) {
@@ -154,15 +155,15 @@
       const like = parsed.find(number => number.ok && (number.decimals || number.group)) || parsed[0];
       const decimals = Math.max(0, ...parsed.map(number => number.decimals));
       const totalText = formatWrittenNumber(total, { decimals, mark: like.mark, group: String(Math.floor(total)).length >= 5 ? like.group || (like.mark === ',' ? '.' : ',') : '' });
-      const rows = items.map((item, index) => [item.label, item.written, parsed[index].value < 0 ? ui('chart.negativeNotShown') : this.shareText(parsed[index].value, total)]);
-      return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.concat([[ui('reading.total'), totalText, total ? percentText(100) : '']]));
+      const rows = items.map((item, index) => [item.label, item.written, parsed[index].value < 0 ? slideText('chart.negativeNotShown') : this.shareText(parsed[index].value, total)]);
+      return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [interfaceWords(ui('reading.colItem')), interfaceWords(ui('reading.colValue')), interfaceWords(ui('reading.colShare'))], rows.concat([[interfaceWords(ui('reading.total')), totalText, total ? percentText(100) : '']]));
     },
     /** A funnel: each stage with its number, its share of the stage before (the badge on the slide) and of the first stage. */
     funnelHtml(element, name) {
       const rows = Array.from(element.querySelectorAll(':scope > ol > li, :scope > ul > li')).filter(item => !this.skipped(item)).map(item => [this.text(item.querySelector('b')), this.text(item.querySelector('span'))]);
       if (!rows.length) return '';
       const values = rows.map(row => effectNumber(row[1]));
-      return this.dataTableHtml(name, [ui('reading.colStage'), ui('reading.colValue'), ui('reading.colOfPrevious'), ui('reading.colOfFirst')],
+      return this.dataTableHtml(name, [interfaceWords(ui('reading.colStage')), interfaceWords(ui('reading.colValue')), interfaceWords(ui('reading.colOfPrevious')), interfaceWords(ui('reading.colOfFirst'))],
         rows.map((row, index) => row.concat([index ? this.shareText(values[index], values[index - 1]) : '', this.shareText(values[index], values[0])])));
     },
     /** The share of the total, one decimal at most, as the slides' language writes it ("56.5%", "56,5%" in Dutch, "56,5 %" in French). */
@@ -170,7 +171,7 @@
     /** One number with its label (waffle, gauge, odometer): a table of one row. */
     oneValueHtml(name, label, value) {
       if (!value) return '';
-      return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colValue')], [[label || name, value]]);
+      return this.dataTableHtml(name, [interfaceWords(ui('reading.colItem')), interfaceWords(ui('reading.colValue'))], [[label || name, value]]);
     },
     /** A chart (figure.chart): its rows as a table, under the kind of chart. */
     chartHtml(figure) {
@@ -183,26 +184,26 @@
       const kindName = ui({ line: 'chart.kindLine', pie: 'chart.kindPie', hbar: 'chart.kindBarsH', stacked: figure.getAttribute('data-stack') === 'percent' ? 'chart.kindStacked100' : 'chart.kindStacked', hstacked: 'chart.kindStackedH', area: 'chart.kindArea' }[kind] || (many ? 'chart.kindBar' : 'chart.kindBarOne'));
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
-      const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');
+      const valueHead = interfaceWords(ui('reading.colValue')) + (unit ? ' (' + unit + ')' : '');
       const setup = many && !cut ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words; a story chart part shown has neither: they would name columns not yet shown)
       const totals = setup && /^h?stacked$/.test(kind) && setup.totals && !setup.percent ? chartStackTotals(setup) : null;   // (stacked bars: the sum each bar shows at its end)
       const mark = unit.trim(), inHead = many && mark ? ' (' + mark + ')' : '', bare = text => (inHead && String(text).endsWith(mark) ? String(text).slice(0, -mark.length).trim() : text);   // (several columns: the unit stands once in each header, not in every cell)
-      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + inHead + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []).concat(totals ? [ui('reading.total') + inHead] : []);
+      const columns = [interfaceWords(ui('reading.colItem'))].concat(many ? series.map(item => item.name + inHead + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [interfaceWords(ui('reading.colShare'))] : []).concat(totals ? [interfaceWords(ui('reading.total')) + inHead] : []);
       if (setup && setup.target !== null) notes.push(chartTargetWords(figure, setup));
       if (setup && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
       if (many && !cut && figure.hasAttribute('data-story')) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
       chartNotesOf(rows).filter(item => item.s < series.length).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
-      return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => bare(chartShown(value, unit))) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [bare(totals[rows.indexOf(row)])] : [])).concat(cut ? [[ui('reading.chartMore')].concat(columns.slice(1).map(() => '\u2026'))] : [])) +
+      return '<p class="effect">' + englishHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => bare(chartShown(value, unit))) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? slideText('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [bare(totals[rows.indexOf(row)])] : [])).concat(cut ? [[interfaceWords(ui('reading.chartMore'))].concat(columns.slice(1).map(() => '\u2026'))] : [])) +
         notes.map(note => '<p>' + escapeHtml(note) + '</p>\n').join('');
     },
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
-      if (polls.some(poll => this.skipped(poll.querySelector('.poll-votes')))) return this.dataTableHtml(ui('reading.poll'), null, polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
+      if (polls.some(poll => this.skipped(poll.querySelector('.poll-votes')))) return this.dataTableHtml(interfaceWords(ui('reading.poll')), null, polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
       const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
       const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
-      return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
-        rows.map((row, index) => [row[0] + (figures.winners[index] ? ' (' + ui('reading.winner') + ')' : ''), row[1], percentText(String(figures.percents[index]).replace('.', documentDecimalMark()))]));
+      return this.dataTableHtml(interfaceWords(ui('reading.poll')), [interfaceWords(ui('reading.colAnswer')), interfaceWords(ui('reading.colVotes')), interfaceWords(ui('reading.colShare'))],
+        rows.map((row, index) => [figures.winners[index] ? { html: escapeHtml(row[0]) + ' ' + englishHtml('(' + ui('reading.winner') + ')') } : row[0], row[1], percentText(String(figures.percents[index]).replace('.', documentDecimalMark()))]));
     },
   };
 

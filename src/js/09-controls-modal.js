@@ -120,15 +120,12 @@
 
   document.addEventListener('keydown', event => modalWindow.onDocumentKey(event), true);
 
-  /* ---- Settings, Tech check and Connect: opening one also makes its fixed texts, once. ---- */
-  const authorWindow = {
-    /** Runs `show` (the window's opening), then fills the window's fixed texts (once). */
-    open(owner, show) {
-      show();
-      const element = owner.element || owner.dialog;
-      if (element && !element.textsMade) { applyInterfaceTexts(element); element.textsMade = true; }
-    },
-  };
+  /** Settings, Tech check, Phone as remote and Connect: runs `show` (the window's opening), then fills the window's fixed texts (once). */
+  function openWithTexts(owner, show) {
+    show();
+    const element = owner.element || owner.dialog;
+    if (element && !element.textsMade) { applyInterfaceTexts(element); element.textsMade = true; }
+  }
 
   /* ---- Buttons: they drop focus after a click, so a clicker's Space/Enter never fires them twice ---- */
   function setUpButtons() {

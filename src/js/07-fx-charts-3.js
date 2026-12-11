@@ -1,5 +1,5 @@
 //@ Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list).
-//@ uses: multiplesCells, chartText, revealStepOf, chartStagger, chartSvg, chartNumberText, chartNiceText, chartInstant, effects, chartTicks, ui, chartSpread, chartUnits, chartPointsText, chartTextWidth (from 07-fx-analysis, 07-chart-helpers, 03-helpers, 07-components-charts-2, 07-effects-registry, 07-components-charts, 04-texts)
+//@ uses: multiplesCells, chartText, revealStepOf, chartStagger, chartSvg, chartNumberText, chartNiceText, chartInstant, effects, chartTicks, ui, chartSpread, chartUnits, chartPointsText, chartTextWidth, slideText, markSlideText (from 07-fx-analysis, 07-chart-helpers, 03-helpers, 07-components-charts-2, 07-effects-registry, 07-components-charts, 04-texts, 04b-languages)
 //@ where: shared
   /* ---- Four comparison charts (radar, slope, dumbbell, bubble): shared helpers ----
      The HTML as written is the list `<ul><li><b>Name</b><span>numbers</span></li></ul>` (a data-highlight on an item marks the one in the accent
@@ -52,6 +52,7 @@
     words.className = 'fx-c3-caption';
     words.setAttribute('data-fx-runtime', '');
     words.textContent = caption || '';
+    markSlideText(words);   // (its words are the slides' language)
     const svg = chartSvg('svg', { viewBox: '0 0 ' + width + ' ' + height, width, height, class: 'fx-c3-plot ' + className });
     svg.setAttribute('data-fx-runtime', '');
     svg.setAttribute('aria-hidden', 'true');
@@ -132,7 +133,7 @@
       if (!good.some(row => row.highlight)) good[0].highlight = true;
       const top = parseFloat(el.getAttribute('data-max')) || Math.max(...good.map(row => Math.max(...row.values.slice(0, count))));
       const ticks = chartTicks(0, top), high = ticks.high, cy = 250, { cx, radius } = radarFit(axes, el);
-      const svg = chartPlot(el, 1280, 500, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
+      const svg = chartPlot(el, 1280, 500, 'fx-radar-plot', slideText('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
       const at = (index, size) => { const angle = -Math.PI / 2 + index * 2 * Math.PI / count; return [cx + Math.cos(angle) * size, cy + Math.sin(angle) * size]; };
       const ring = size => Array.from({ length: count }, (value, index) => at(index, size).map(number => number.toFixed(1)).join(',')).join(' ');
       ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'polygon', { class: 'ring', points: ring(value / high * radius) }));
@@ -168,7 +169,7 @@
       const ahead = axes.filter((name, k) => others.every(row => hi.values[k] > row.values[k]));
       const last = rows.indexOf(good.reduce((late, row) => (row.step > late.step ? row : late), good[0]));
       const group = chartGroup(svg, 'key take', last, delays[last] + 0.5);
-      const words = ahead.length === axes.length ? ui('chart.radarAheadAll', { count: axes.length }) : ahead.length ? ui('chart.radarAhead', { n: ahead.length, count: axes.length }) : ui('chart.radarAheadNone', { count: axes.length });
+      const words = ahead.length === axes.length ? slideText('chart.radarAheadAll', { count: axes.length }) : ahead.length ? slideText('chart.radarAhead', { n: ahead.length, count: axes.length }) : slideText('chart.radarAheadNone', { count: axes.length });
       chartAdd(group, 'line', { class: 'divider', x1: 840, y1: top, x2: 1240, y2: top });
       const big = chartWrap(words, 340, 44, el).slice(0, 2);   // (measured in the body face: the heavier title face gets the spare room)
       big.forEach((line, at) => chartAdd(group, 'text', { class: 'take-big', x: 840, y: top + 62 + at * 50 }, line));
@@ -193,7 +194,7 @@
       const left = 440, right = 840, top = 84, base = CHART3_HEIGHT - 28, span = high > low ? high - low : 1;
       const at = value => base - (value - low) / span * (base - top);
       const spreadLeft = chartSpread(good.map(row => at(row.values[0])), 44, top - 8, base + 8), spreadRight = chartSpread(good.map(row => at(row.values[1])), 44, top - 8, base + 8);
-      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-slope-plot', ui('chart.captionSlope', { from: el.getAttribute('data-from') || '', to: el.getAttribute('data-to') || '', items: good.map(row => row.label).join(', ') }));
+      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-slope-plot', slideText('chart.captionSlope', { from: el.getAttribute('data-from') || '', to: el.getAttribute('data-to') || '', items: good.map(row => row.label).join(', ') }));
       [[left, el.getAttribute('data-from')], [right, el.getAttribute('data-to')]].forEach(([x, text]) => {
         chartAdd(svg, 'line', { class: 'axis', x1: x, y1: top - 30, x2: x, y2: base + 14 });
         if (text) chartAdd(svg, 'text', { class: 'head', x, y: 36, 'text-anchor': 'middle' }, text);
@@ -236,7 +237,7 @@
       const widestLabel = Math.max(...good.map(row => chartTextWidth(row.label, 26, el) * 1.1));   // (the names: as much room on the left as the longest needs, within limits)
       const x0 = Math.min(470, Math.max(220, Math.ceil(widestLabel) + 40)), x1 = Math.max(x0 + 360, Math.min(1130, Math.floor(1268 - widestGap - 20 - widestNumber - 26 - 12))), rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
       const at = value => x0 + (value - ticks.low) / (ticks.high - ticks.low) * (x1 - x0);
-      const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot', ui('chart.captionDumbbell', { a: el.getAttribute('data-a') || '', b: el.getAttribute('data-b') || '', items: good.map(row => row.label).join(', ') }));
+      const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot', slideText('chart.captionDumbbell', { a: el.getAttribute('data-a') || '', b: el.getAttribute('data-b') || '', items: good.map(row => row.label).join(', ') }));
       const names = [el.getAttribute('data-a'), el.getAttribute('data-b')];
       names.forEach((name, k) => {
         if (!name) return;
@@ -280,7 +281,7 @@
       const xt = chartLiftAxis(chartTicks(Math.min(0, ...xs), Math.max(...xs) * 1.05), xs), yt = chartLiftAxis(chartTicks(Math.min(0, ...ys), Math.max(...ys) * 1.05), ys), biggest = Math.max(...sizes, 1e-9);
       const xu = chartUnits(good[0].tokens[0]), yu = chartUnits(good[0].tokens[1]), left = 110, right = 1240, top = 20, base = 392;
       const px = value => left + (value - xt.low) / (xt.high - xt.low) * (right - left), py = value => base - (value - yt.low) / (yt.high - yt.low) * (base - top);
-      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', ui('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
+      const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', slideText('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
       yt.list.forEach(value => {
         chartAdd(svg, 'line', { class: value === yt.low ? 'axis' : 'grid', x1: left, y1: py(value).toFixed(1), x2: right, y2: py(value).toFixed(1) });
         chartAdd(svg, 'text', { class: 'tick', x: left - 14, y: (py(value) + 7).toFixed(1), 'text-anchor': 'end' }, yu.pre + chartSigned(value) + yu.post);

@@ -59,6 +59,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/starters.html: deckStarters, deckSampleWords
 - data/themes.html: deckThemes
 - data/ui-texts.html: deckUiTexts
+- data/slide-texts.html: deckSlideTexts
 - data/animations.html: deckAnimations
 - data/text-styles.html: deckTextStyles
 - data/tables-blocks.html: deckTables, deckBlocks
@@ -67,10 +68,10 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +12 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, +60 more
 - js/03b-icons.js: UI_ICONS, uiIcon
-- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, markInterface, toastButtonText, presenterHint, dropToasts, toastCentre, +18 more
+- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, markInterface, toastButtonText, presenterHint, dropToasts, toastCentre, +19 more
 - js/03d-zip.js: zipWriter, zipTextFiles
-- js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, shownTitle, settleTitle, applyInterfaceTexts
-- js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages
+- js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, shownTitle, settleTitle, INTERFACE_CONTROLS, applyInterfaceTexts
+- js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages, slideTextTable, shownLanguage, slidesNotEnglish, slideTextCode, slideText, slideTextLang, markSlideText, slideWordsSpan, slideWordsHtml, uiHtml, +6 more
 - js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, +17 more
 - js/05b-numbers.js: documentDecimalMark, writtenLanguage, writtenDecimalSign, numberLanguage, numberGroupFrom, sampleNumberIn, percentText, numberGroupMark, numberText, moneyText, parseWrittenNumber, formatWrittenNumber
 - js/05c-count-ups.js: countUpText, countUpMarks, fitCountUp, adoptCountUpUnit, fittedFontPx, countUpRange, holdCountUpRoom, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
@@ -101,7 +102,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-live-screen.js: LIVE_CORNERS, LIVE_RELAY, LIVE_WHOLE, parseLiveCrop, liveCropText, liveCropFit, liveBoxToSource, liveCropFromDrag, liveFrameSize, liveErrorKey, liveScreen. Effects: live-screen. Methods: liveScreen.supported, liveScreen.run, liveScreen.corner, liveScreen.part, liveScreen.button, liveScreen.build, liveScreen.enter, liveScreen.leave, liveScreen.render, liveScreen.fit, liveScreen.start, liveScreen.toggleCamera, liveScreen.pause, liveScreen.stop, liveScreen.clearMedia, liveScreen.setCrop, liveScreen.cropMode, liveScreen.dragStart, liveScreen.tell, liveScreen.peerElement, liveScreen.attach, liveScreen.sendFrames, liveScreen.frame, liveScreen.message, liveScreen.updateRow, liveScreen.liveOf
 - js/07-fx-live-camera.js: CAMERA_CORNERS, CAMERA_SIZES, CAMERA_SHAPES, CAMERA_LOOK, cameraLookOf, cameraNext, cameraErrorKey, cameraBubble, liveCamera. Effects: camera
 - js/07-fx-applause.js: APPLAUSE, applausePart, applauseScore, applauseSample, applauseMeter. Effects: applause
-- js/07-fx-what-if.js: formulaTokens, formulaParse, formulaRun, whatIfDecimals, whatIfSlider, whatIfModel, whatIfSeries, whatIfLook, whatIfParts, whatIfPart, chartLabelMeasure, whatIfRange, whatIfCurvePath, whatIfTitleWords, +7 more. Effects: what-if
+- js/07-fx-what-if.js: formulaTokens, formulaParse, formulaRun, whatIfDecimals, whatIfSlider, whatIfModel, whatIfSeries, whatIfLook, whatIfParts, whatIfPart, chartLabelMeasure, whatIfRange, whatIfCurvePath, whatIfChart, +6 more. Effects: what-if
 - js/07-fx-interval.js: intervalRows, intervalReference, intervalSpan, intervalProblems, intervalAxis, intervalNumber. Effects: interval
 - js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +6 more. Effects: pyramid
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines, intervalParse
@@ -114,7 +115,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, phoneScrub, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, +10 more
 - js/09-controls-pointer.js: spotlightRadiusMinPx, spotlightRadiusMaxPx, spotlightSettings, pointerTools, laserDot
 - js/09-controls-ink.js: INK_KINDS, INK_MAX_POINTS, INK_PEN_REST_MS, inkLines, inkTakes, inkPathData, inkPathsHtml, inkSvgHtml, ink, isOverSlide, setUpPointerTools, toggleFullscreen, toggleForcedMotion
-- js/09-controls-modal.js: focusReturn, modalWindow, authorWindow, setUpButtons, phoneWidth, pullSheet, sheetHead, slideJump
+- js/09-controls-modal.js: focusReturn, modalWindow, openWithTexts, setUpButtons, phoneWidth, pullSheet, sheetHead, slideJump
 - js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, +3 more
 - js/09-controls-touch.js: touchView, setUpTouch
 - js/09-controls-tips.js: controlTips

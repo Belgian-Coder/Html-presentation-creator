@@ -1,5 +1,5 @@
 //@ Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access).
-//@ uses: presenter, scrollChapterListTo, state, editor, motion, mediaCaptions, KEYS, hasEditor, keyRowHtml, escapeHtml (from 10-timer, 10b-presenter-view, 02-state, 17-editor-core, 05-sync, 07-components-media, 09-controls-input, 03-helpers)
+//@ uses: presenter, scrollChapterListTo, state, editor, motion, mediaCaptions, KEYS, hasEditor, keyRowHtml, escapeHtml, slideWordsHtml (from 10-timer, 10b-presenter-view, 02-state, 17-editor-core, 05-sync, 07-components-media, 09-controls-input, 03-helpers, 04b-languages)
 //@ where: presenter-only
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
@@ -200,7 +200,7 @@
         picture.appendChild(pictureStage);
         const caption = document.createElement('span');
         caption.className = 'slide-card-caption';
-        caption.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(slideHeadingOf(scene));
+        caption.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b>' + slideWordsHtml(slideHeadingOf(scene));   // (the heading in the slides' language)
         card.append(picture, caption);
         card.addEventListener('click', () => {
           card.blur();

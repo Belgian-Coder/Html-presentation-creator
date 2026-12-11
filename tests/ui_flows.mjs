@@ -1774,6 +1774,74 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
+    await part('final231', 1, async () => {
+    // ---- Round 231 final: under ?lang=nl a slide never shows English words drawn by an effect (the what-if), and no slide words sit inside an English (lang="en") part of the
+    //      interface: main view, presenter view (its drawers too), reading view and phone view. The words of the slides are found from their titles, headings and notes.
+    const SLIDE_WORDS_UNDER_EN = `(() => {
+      const words = new Set();
+      document.querySelectorAll('#stage > section.scene').forEach(s => {
+        if (s.dataset.title) words.add(s.dataset.title.trim());
+        const h = s.querySelector('h1, h2'); if (h) words.add(h.textContent.trim().replace(/\\s+/g, ' '));
+        const n = s.querySelector('aside.speaker-notes p'); if (n) words.add(n.textContent.trim().replace(/\\s+/g, ' ').slice(0, 30));
+      });
+      const list = [...words].filter(w => w.length >= 8), hits = [];
+      const name = e => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/)[0] : '');
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode, p = node.parentElement, t = node.nodeValue.replace(/\\s+/g, ' ').trim();
+        if (!t || !p || p.closest('#stage, .scene, script, style, template, .stills, [hidden]')) continue;
+        if (!list.some(w => t.includes(w) || (t.length >= 12 && w.includes(t)))) continue;
+        const c = p.closest('[lang]');
+        if (c && c.getAttribute('lang') === 'en') hits.push(name(p.parentElement || p) + ' > ' + name(p) + ' (lang=en on ' + name(c) + '): ' + t.slice(0, 40));
+      }
+      document.querySelectorAll('[aria-label]').forEach(el => {
+        if (el.closest('#stage, .scene')) return;
+        const a = el.getAttribute('aria-label'), c = el.closest('[lang]');
+        if (list.some(w => a.includes(w)) && c && c.getAttribute('lang') === 'en') hits.push('[aria-label] ' + name(el) + ': ' + a.slice(0, 40));
+      });
+      return [...new Set(hits)];
+    })()`;
+    const startAt = async (query, width = 1366, height = 768, touch = false) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: touch ? 2 : 1, mobile: touch });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      const started = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active, .reading-view')`, 60000);
+      await sleep(1800);
+      return started;
+    };
+    const underEnglish = async where => { const hits = await evaluate(SLIDE_WORDS_UNDER_EN); check(!hits.length, where + ': slide words inside an English part: ' + hits.slice(0, 4).join(' | ')); };
+    // M1: the what-if slide in Dutch draws its own words in Dutch (Baseline, Reset, "by" were English) and says their language
+    if (await startAt('?lang=nl#what-if')) {
+      for (let i = 0; i < 4; i++) { await press('ArrowRight'); await sleep(500); }
+      await sleep(1500);
+      const drawn = JSON.parse(await evaluate(`(e => JSON.stringify(e ? { text: e.textContent.replace(/\\s+/g, ' '), labels: [...e.querySelectorAll('[aria-label], [title]')].map(b => (b.getAttribute('aria-label') || '') + ' ' + (b.title || '')).join(' '), reset: (e.querySelector('.wi-reset')?.closest('[lang]') || {}).lang || '' } : null))(document.querySelector('section.scene.is-active .fx-what-if'))`));
+      check(drawn && !/\b(by|baseline|reset|less|more)\b/i.test(drawn.text + ' ' + drawn.labels), 'final 231 what-if nl: English words drawn on the slide: ' + (drawn ? (drawn.text + ' ' + drawn.labels).match(/\b(by|baseline|reset|less|more)\b/ig) : 'no what-if'));
+      check(drawn && drawn.reset === 'nl', 'final 231 what-if nl: the Reset button does not say lang="nl" (' + (drawn && drawn.reset) + ')');
+    } else problems.push('final 231 what-if nl: did not start');
+    // M2: main view, talk end, presenter view and its drawers
+    if (await startAt('?lang=nl')) {
+      await underEnglish('final 231 main view nl');
+      await evaluate(`document.body.focus(); 1`); await press('ArrowRight'); await sleep(400);
+      const said = await evaluate(`(r => r ? JSON.stringify([r.getAttribute('lang'), [...r.querySelectorAll('[lang=en]')].map(s => s.textContent).join(' '), r.textContent]) : '[]')(document.getElementById('srAnnouncer'))`);
+      check(/Slide \d+ of \d+/.test(JSON.parse(said)[1] || '') && !JSON.parse(said)[1].includes(JSON.parse(said)[2].split('. Slide')[0]), 'final 231 announcer nl: "Slide N of M" says lang="en", the slide title does not (' + said + ')');
+      await press('p'); await sleep(2500);
+      await underEnglish('final 231 presenter view nl');
+      check(await evaluate(`document.querySelector('.presenter-main')?.getAttribute('lang') === 'nl' && document.querySelector('.presenter-view')?.getAttribute('lang') === 'en'`), 'final 231 presenter view nl: the view says lang="en" and its slide area the slides\' language');
+      await press('g'); await sleep(900);
+      await underEnglish('final 231 presenter slides drawer nl');
+      await press('Escape'); await sleep(400);
+    } else problems.push('final 231 main view nl: did not start');
+    if (await startAt('?view=reading&lang=nl')) await underEnglish('final 231 reading view nl');
+    else problems.push('final 231 reading view nl: did not start');
+    if (await startAt('?lang=nl', 390, 844, true)) {
+      await call('Page.reload', {}); await sleep(3000);
+      check(await evaluate(`document.getElementById('deck').classList.contains('is-phone-view')`), 'final 231 phone view nl: the phone view did not start');
+      await underEnglish('final 231 phone view nl');
+    } else problems.push('final 231 phone view nl: did not start');
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

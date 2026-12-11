@@ -1,5 +1,5 @@
 //@ Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile.
-//@ uses: chartPart, effects, clamp, glide, CONFIG, seededRandom, revealStepOf (from 07-effects-registry, 03-helpers, 01-config, 07-chart-helpers)
+//@ uses: chartPart, effects, clamp, glide, CONFIG, seededRandom, revealStepOf, slideText (from 07-effects-registry, 03-helpers, 01-config, 07-chart-helpers, 04b-languages)
 //@ where: shared
   /* ---- fx-balance: the beam tips with the weight (data-weight) of the items dropped on each pan ---- */
   effects.push({
@@ -190,7 +190,7 @@
     /** A click: what moved (the phone came forward, or the screens went on to their next stop). */
     spoken(el, step) {
       const phone = el.querySelector('.fx-click[data-reveal-step]');
-      return ui(phone && revealStepOf(phone) === step ? 'sr.fx.phoneForward' : 'sr.fx.screensOn');
+      return slideText(phone && revealStepOf(phone) === step ? 'said.phoneForward' : 'said.screensOn');
     },
     /** The slide comes: the turn starts again (not with Back or less motion). */
     enter(el, scene, info) {

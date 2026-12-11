@@ -38,7 +38,7 @@ test('the Insert menu fade is an overlay, not a mask that lets the buttons show 
 test('the new slide from a layout selects its title; the editor says lang="en"; the draft counts real slides', () => {
   assert.ok(/editorCanvas\.selectElement\(title\)/.test(method('src/js/17-editor-slides.js', 'welcomeNewSlide')));
   assert.ok(/setAttribute\('lang', 'en'\)/.test(read('src/js/17-editor-screen.js')));
-  assert.ok(/open\(\) \{/.test(read('src/js/20e-editor-welcome.js')));
+  assert.ok(/editor\.element\.appendChild\(layer\)/.test(method('src/js/20e-editor-welcome.js', 'open')), 'the start screen sits inside the editor, which says lang="en"');
   const summary = read('src/js/17-editor-storage.js');
   assert.ok(/new DOMParser\(\)\.parseFromString\(withoutBinary\(await draftText\(draft\)\)/.test(summary) && !/text\.match\(\/<section/.test(summary));
 });

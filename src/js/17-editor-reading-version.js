@@ -1,5 +1,5 @@
 //@ Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes).
-//@ uses: notesWithoutSamples, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, ui, pictureCreditsOf, creditHtml (from 13-copy-policy, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
+//@ uses: notesWithoutSamples, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, ui, pictureCreditsOf, creditHtml, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 13-copy-policy, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
 //@ where: editor-only
   /** File › Share and export… › Reading version: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
   const readingVersion = {
@@ -73,16 +73,16 @@
       const deckTitle = editorTitle();   // (the same title as every other output)
       const lang = editorLanguages.code() || model.documentElement.getAttribute('lang') || document.documentElement.getAttribute('lang') || 'en';
       const contents = chapters.map((chapter, number) => '<li><a href="#chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</a>' +
-        (chapter.slides.length > 1 ? ' <span class="count">(' + escapeHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');
+        (chapter.slides.length > 1 ? ' <span class="count">(' + englishHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');
       const body = chapters.map((chapter, number) => '<section class="chapter" aria-labelledby="chapter-' + (number + 1) + '">\n<h2 id="chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</h2>\n' +
         chapter.slides.map(([scene, index]) => this.slideHtml(scene, index, context)).join('\n') + '\n</section>').join('\n');
-      const made = ui('reading.made', { date: new Date().toLocaleDateString(lang), count: ordered.length });
+      const made = ui('reading.made', { date: new Date().toLocaleDateString('en'), count: ordered.length });   // (an English sentence: an English date)
       const credits = this.creditsHtml(ordered);
       return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         '<meta name="color-scheme" content="light dark">\n<title>' + escapeHtml(deckTitle) + '</title>\n<style>\n' + this.css() + '\n</style>\n</head>\n<body>\n' +
         '<header>\n<h1>' + escapeHtml(deckTitle) + '</h1>\n<p class="meta">' + escapeHtml(made) + '</p>\n</header>\n' +
-        '<nav aria-labelledby="contents">\n<h2 id="contents">' + escapeHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents +
-        (credits ? '\n<li><a href="#picture-credits">' + escapeHtml(ui('print.credits')) + '</a></li>' : '') + '\n</ol>\n</nav>\n' +
+        '<nav aria-labelledby="contents">\n<h2 id="contents">' + englishHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents +
+        (credits ? '\n<li><a href="#picture-credits">' + englishHtml(ui('print.credits')) + '</a></li>' : '') + '\n</ol>\n</nav>\n' +
         '<main>\n' + body + '\n' + credits + '</main>\n</body>\n</html>\n';
     },
 
@@ -90,7 +90,7 @@
     creditsHtml(ordered) {
       const credits = pictureCreditsOf(ordered);
       if (!credits.length) return '';
-      return '<section class="chapter" aria-labelledby="picture-credits">\n<h2 id="picture-credits">' + escapeHtml(ui('print.credits')) + '</h2>\n<ul>\n' +
+      return '<section class="chapter" aria-labelledby="picture-credits">\n<h2 id="picture-credits">' + englishHtml(ui('print.credits')) + '</h2>\n<ul>\n' +
         credits.map(credit => '<li>' + creditHtml(credit.text) + ' <span class="count">(' + credit.slides.map(index => '<a href="#slide-' + (index + 1) + '">' + (index + 1) + '</a>').join(', ') + ')</span></li>').join('\n') + '\n</ul>\n</section>\n';
     },
 
@@ -159,9 +159,9 @@
       if (aside) {
         const lines = readingText.within(context, () => Array.from(aside.querySelectorAll('p, li')).map(line => readingText.inlineHtml(line.cloneNode(true))).filter(Boolean));   // (a bold or linked phrase reads the context render has cleared; the copy is out of the notes, which the reading skips)
         if (!lines.length && readingText.text(aside)) lines.push(escapeHtml(readingText.text(aside)));
-        if (lines.length) notes = '<div class="notes"' + (aside.getAttribute('lang') ? ' lang="' + escapeHtml(aside.getAttribute('lang')) + '"' : '') + '>\n<h4>' + escapeHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
+        if (lines.length) notes = '<div class="notes"' + (aside.getAttribute('lang') ? ' lang="' + escapeHtml(aside.getAttribute('lang')) + '"' : '') + '>\n<h4>' + englishHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
       }
-      const gaps = context.gaps.size ? '<p class="not-included">' + escapeHtml(ui('reading.notIncluded', { list: Array.from(context.gaps).map(gap => ui('reading.gap_' + gap)).join(', ') })) + '</p>\n' : '';
+      const gaps = context.gaps.size ? '<p class="not-included">' + englishHtml(ui('reading.notIncluded', { list: Array.from(context.gaps).map(gap => ui('reading.gap_' + gap)).join(', ') })) + '</p>\n' : '';
       return '<section class="slide"' + (context.fallbackLang ? ' lang="' + escapeHtml(context.fallbackLang) + '"' : '') + ' aria-labelledby="' + context.anchors.get(scene.getAttribute('data-name')) + '">\n<h3 id="' + context.anchors.get(scene.getAttribute('data-name')) + '"' + (headingLang ? ' lang="' + escapeHtml(headingLang) + '"' : '') + '>' +
         escapeHtml((index + 1) + '. ' + heading) + '</h3>\n' + content + gaps + notes + '</section>';
     },
@@ -198,14 +198,14 @@
       donut(element, name) { return this.donutHtml(element, name); },
       'bar-race'(element, name) {
         const table = element.querySelector('table');
-        return table ? '<p class="effect">' + escapeHtml(ui('reading.barRace')) + '</p>\n' + this.tableHtml(table, name) : '';
+        return table ? '<p class="effect">' + englishHtml(ui('reading.barRace')) + '</p>\n' + this.tableHtml(table, name) : '';
       },
       waffle(element, name) { return this.oneValueHtml(name, this.text(element.querySelector('.fx-waffle-label')), this.text(element.querySelector('.fx-waffle-big'))); },
       gauge(element, name) { return this.oneValueHtml(name, this.text(element.querySelector('.fx-gauge-label')), this.text(element.querySelector('.fx-gauge-value'))); },
       odometer(element, name) { return this.oneValueHtml(name, this.text(element.querySelector('.fx-odometer-label')), this.text(element.querySelector('.fx-odometer-number'))); },
       'line-draw'(element, name) {
         const rows = Array.from(element.querySelectorAll('li')).map(item => [this.text(item.querySelector('span')), this.text(item.querySelector('b')), item.getAttribute('data-callout') || '']);
-        return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colNote')], rows);
+        return this.dataTableHtml(name, [interfaceWords(ui('reading.colItem')), interfaceWords(ui('reading.colValue')), interfaceWords(ui('reading.colNote'))], rows);
       },
       funnel(element, name) { return this.funnelHtml(element, name); },
       heatmap(element, name) {
@@ -213,13 +213,13 @@
         if (!levels) return '';
         const rows = [];
         for (let start = 0; start < levels.length; start += 7) rows.push([ui('reading.week', { number: rows.length + 1 })].concat(levels.slice(start, start + 7).split('')));
-        const columns = [ui('reading.colWeek')].concat([1, 2, 3, 4, 5, 6, 7].map(number => ui('reading.day', { number })));
+        const columns = [interfaceWords(ui('reading.colWeek'))].concat([1, 2, 3, 4, 5, 6, 7].map(number => ui('reading.day', { number })));
         return this.dataTableHtml(ui('reading.heatmap', { name }), columns, rows.map(row => row.concat(new Array(8 - row.length).fill(''))));
       },
       multiples(element, name) {   // (every panel by period, a blank period stays empty: the full table the slide itself does not print)
         const labels = multiplesLabels(element);
         const panels = multiplesPanels(element), width = Math.max(labels.length, ...panels.map(panel => panel.tokens.length));
-        const head = [ui('reading.colItem')].concat(Array.from({ length: width }, (value, at) => labels[at] || String(at + 1)));
+        const head = [interfaceWords(ui('reading.colItem'))].concat(Array.from({ length: width }, (value, at) => labels[at] || String(at + 1)));
         return this.dataTableHtml(name, head, panels.map(panel => [panel.title].concat(Array.from({ length: width }, (value, at) => panel.tokens[at] || ''))));
       },
       waterfall(element, name) { return this.waterfallHtml(element, name); },   // (every bar with its change and the running total; the one computed total, as the chart shows it)
@@ -230,7 +230,7 @@
         const rows = [rowOf(ui('reading.baseline'), slider.baseIndex)].concat(parts.presets.map(preset => rowOf(preset.label + (preset.text ? ' (' + preset.text + ')' : ''), slider.indexOf(parseWrittenNumber(preset.text).value))));
         const intro = ui('reading.whatif', { input: parts.rowLabel || slider.name, from: input.look.format(slider.lo, input.decimals), to: input.look.format(slider.hi, input.decimals), step: formatChartNumber(slider.step), base: input.look.format(slider.at(slider.baseIndex), input.decimals) });
         return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name })) + ' ' + escapeHtml(intro) + '</p>\n' +
-          this.dataTableHtml(name, [ui('reading.colItem'), parts.rowLabel || slider.name].concat(measures.map(measure => measure.label)), rows);
+          this.dataTableHtml(name, [interfaceWords(ui('reading.colItem')), parts.rowLabel || slider.name].concat(measures.map(measure => measure.label)), rows);
       },
       interval(element, name) {   // (every row with its group, estimate and ends; the reference line in words)
         let group = '';
@@ -240,22 +240,22 @@
           rows.push([row.label, group, row.estimate.text, row.low.text, row.high.text]);
         });
         const reference = intervalReference(element);
-        return (reference ? '<p class="effect">' + escapeHtml(ui('reading.intervalRef', { value: formatChartNumber(reference.value), label: reference.label ? ' (' + reference.label + ')' : '' })) + '</p>\n' : '') +
-          this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colGroup'), ui('reading.colEstimate'), ui('reading.colLow'), ui('reading.colHigh')], rows);
+        return (reference ? '<p class="effect">' + uiHtml('reading.intervalRef', { value: formatChartNumber(reference.value), label: reference.label ? ' (' + reference.label + ')' : '' }) + '</p>\n' : '') +
+          this.dataTableHtml(name, [interfaceWords(ui('reading.colItem')), interfaceWords(ui('reading.colGroup')), interfaceWords(ui('reading.colEstimate')), interfaceWords(ui('reading.colLow')), interfaceWords(ui('reading.colHigh'))], rows);
       },
       poll(element) { return element.closest('.fx-poll-list') ? '' : this.pollHtml(element, [element]); },
       ranking(element, name) {
         const rows = Array.from(element.querySelectorAll('.rank-row')).map((row, index) => [String(index + 1), this.text(row.querySelector('.rank-name')), this.text(row.querySelector('.rank-note'))]);
-        return this.dataTableHtml(name, [ui('reading.colRank'), ui('reading.colItem'), ui('reading.colNote')], rows);
+        return this.dataTableHtml(name, [interfaceWords(ui('reading.colRank')), interfaceWords(ui('reading.colItem')), interfaceWords(ui('reading.colNote'))], rows);
       },
       wheel(element, name) {
         const names = Array.from(element.querySelectorAll('.wheel-names li')).map(item => this.text(item)).filter(Boolean);
-        return names.length ? '<p>' + escapeHtml(ui('reading.effectWith', { name }) + ' ' + names.join(', ') + '.') + '</p>\n' : '';
+        return names.length ? '<p>' + englishHtml(ui('reading.effectWith', { name })) + ' ' + slideWordsHtml(names.join(', ') + '.') + '</p>\n' : '';
       },
       'word-cloud'(element, name) {
         const words = Array.from(element.querySelectorAll('li')).map((item, index) => ({ word: this.text(item), weight: Number(item.getAttribute('data-weight')) || 1, index })).filter(item => item.word);
         words.sort((a, b) => b.weight - a.weight || a.index - b.index);
-        return words.length ? '<p>' + escapeHtml(ui('reading.wordCloud', { name }) + ' ' + words.map(item => item.word).join(', ') + '.') + '</p>\n' : '';
+        return words.length ? '<p>' + englishHtml(ui('reading.wordCloud', { name })) + ' ' + slideWordsHtml(words.map(item => item.word).join(', ') + '.') + '</p>\n' : '';
       },
     },
   };

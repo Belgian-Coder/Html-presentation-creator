@@ -1,5 +1,5 @@
 //@ Section 7: charts with several series, the shared parts (stacked bars are in charts-4, the drawings in charts-multi): units and amounts, legend, target line, delta label, series colours, one series per click.
-//@ uses: chartUnitScale, moneyText, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE (from 07-chart-helpers, 05b-numbers, 04-texts, 07-components-charts-3, 05-sync, 03-helpers, 07-components-charts)
+//@ uses: chartUnitScale, moneyText, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, slideText (from 07-chart-helpers, 05b-numbers, 04-texts, 07-components-charts-3, 05-sync, 03-helpers, 07-components-charts, 04b-languages)
 //@ where: shared
   /* ---- Charts with several series ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
@@ -68,7 +68,7 @@
     return out;
   }
   /** A difference in percentage points as words: "1 pt", "22 pts". */
-  function chartPointsText(diff) { return ui(Math.abs(diff) === 1 ? 'chart.point' : 'chart.points', { n: chartNumberText(Math.abs(diff)) }); }
+  function chartPointsText(diff) { return slideText(Math.abs(diff) === 1 ? 'chart.point' : 'chart.points', { n: chartNumberText(Math.abs(diff)) }); }
   /** The difference of `value` to `base` as text and whether it is good news: percents in points ("+10 pts"), a base above 0 in whole percent ("+12%", "−5%"),
       else the plain difference in the unit of `token`; `better` "lower" makes a drop the good news. */
   function chartDeltaOf(value, base, token, unit, better) {

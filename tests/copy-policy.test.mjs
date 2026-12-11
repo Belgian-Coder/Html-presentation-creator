@@ -29,9 +29,10 @@ const FIXTURE = `
   <script id="deckBlocks">{"blocks":[{"html":"<img data-asset=\\"img/block.png\\">BLOCK-private"}]}</script>
   <script id="deckAnimations">{"fade":"ANIMATION-private"}</script>
   <script id="deckUiTexts">{"editor.save":"EDITORTEXT-private","cmd.x":"x","fx.set.a":"a","fx.hint.b":"b","chart.kindBar":"Bars","nav.next":"Next"}</script>
+  <script id="deckUiTextsLang">{"nl":{"nav.next":"OLDLANG-gone"}}</script>
 </div>`;
 
-const ALL = ['REHEARSAL', 'ROLES-private', 'CUES-private', 'ROUTES-private', 'TALK-private', 'LANGS-private', 'GUIDES-private', 'RID-private', 'NOTE-private', 'REVIEWIDS-private', 'HOME-private',
+const ALL = ['OLDLANG-gone', 'REHEARSAL', 'ROLES-private', 'CUES-private', 'ROUTES-private', 'TALK-private', 'LANGS-private', 'GUIDES-private', 'RID-private', 'NOTE-private', 'REVIEWIDS-private', 'HOME-private',
   'SAMPLE-private', 'TIP-private', 'MARK-private', 'TTS-kept', 'TTS-under-recording', 'NOTES-private', 'SPEAKER-private', 'TABLE-private', 'BLOCK-private', 'ANIMATION-private', 'EDITORTEXT-private', 'slideTemplates', 'NEEDS-EDITOR', 'NEEDS-PRESENTER'];
 const SENTINEL = { REHEARSAL: 'audio/rehearsal.webm' };   // (a sentinel that is not its own text)
 const VIEW = ['view', 'showPack', 'review', 'narrated'];   // (no editor)
@@ -47,6 +48,7 @@ const GONE = {
   'TIP-private': [...VIEW, 'slidesOnly', 'preview'],   // (a starter's example tip: only the author's own files keep it, to change it)
   'NOTES-private': ['slidesOnly', 'review', 'narrated'], 'SPEAKER-private': ['slidesOnly', 'review', 'narrated'],
   'TTS-under-recording': ['narrated'],
+  'OLDLANG-gone': ['save', 'newFile', 'oneLanguage', ...VIEW, 'noPresenter', 'slidesOnly', 'preview', 'new'],   // (the Dutch and French interface table of an older file: no copy keeps it, the own save neither)
   'NEEDS-EDITOR': VIEW, 'NEEDS-PRESENTER': ['noPresenter', 'review', 'narrated'],   // (a key hint for a part the copy has not got)   // (a narrated copy: spoken words only where no recording plays)
 };
 const DESTINATIONS = {

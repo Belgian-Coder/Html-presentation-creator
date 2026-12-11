@@ -1,5 +1,5 @@
 //@ Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing.
-//@ uses: escapeHtml, ui (from 03-helpers, 04-texts)
+//@ uses: escapeHtml, ui, slideText, slideTextLang (from 03-helpers, 04-texts, 04b-languages)
 //@ where: shared
   /* ---- QR code: a small QR encoder (byte mode, error correction level M, versions 1 to 10).
      Up to 213 characters. It follows the QR standard (ISO/IEC 18004); a junior never needs to
@@ -236,6 +236,7 @@
     const quiet = 4, size = modules.length + quiet * 2;
     let path = '';
     modules.forEach((row, y) => row.forEach((dark, x) => { if (dark) path += 'M' + (x + quiet) + ' ' + (y + quiet) + 'h1v1h-1z'; }));
-    element.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + escapeHtml(ui('components.qrLabel', { link })) +
-      '" shape-rendering="crispEdges"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
+    const lang = slideTextLang();   // (the label is in the slides' language: it says so when the stage keeps the original's)
+    element.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + escapeHtml(slideText('qr.label', { link })) + '"' + (lang ? ' lang="' + lang + '"' : '') +
+      ' shape-rendering="crispEdges"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
   }
