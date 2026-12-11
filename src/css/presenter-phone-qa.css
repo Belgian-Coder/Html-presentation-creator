@@ -85,6 +85,7 @@
   .deck.is-presenter .presenter-setup-slot > .presenter-cue-light { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; box-sizing: border-box; }   /* (round 230: the production cue light shares the kept row of the Set up box: no empty band of its own under the time card) */
   .deck.is-presenter .presenter-window-pop { left: 8px; right: 8px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .deck.is-presenter .presenter-rows { display: contents; }   /* (the rows are items of the column itself, so the captions row can stick above the tools) */
+  .deck.is-presenter .presenter-solo-hint { display: none; }   /* (a phone has no room for the hint: the rows are the column's own items there) */
   .deck.is-presenter .presenter-captions-row:not([hidden]) { position: sticky; bottom: 62px; z-index: 2; padding-block: 4px; background: var(--color-presenter-background); }   /* (own line right above the tools: its Stop never runs under More) */
   .deck.is-presenter .presenter-captions-row .presenter-captions-stop { white-space: nowrap; padding-inline: 10px; }
   .deck.is-presenter .presenter-captions-row:not(.show-mic) .mic-picker { display: none; }

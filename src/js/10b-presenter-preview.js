@@ -130,6 +130,7 @@
 
   /** Scales the next-slide preview (and the private Q&A preview) to its box. */
   let previewBoxWidth = 0;   // (the box's width as its ResizeObserver last saw it: reading clientWidth after every slide change laid the page out again)
+  let soloHintWanted = false;   // (set while the hint waits for the presenter view to exist)
   let soloToastShown = false;   // (the "audience window" hint on a small screen shows once a session, not at every P)
   /** Fits the next-slide preview to its box (measure: read the box width first). */
   function scaleNextSlidePreview(measure) {
@@ -300,7 +301,7 @@
     if (solo) {
       if (!peerWindow()) {
         sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
-        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) })?.setAttribute('data-solo-hint', ''); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; soloHintWanted = true; }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
       }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }
@@ -321,9 +322,10 @@
         }, CONFIG.presenter.connectTimeoutMs);
       }
     }
-    if (presenter.panel) { updatePresenterView(); return; }
+    if (presenter.panel) { updatePresenterView(); showSoloHint(); return; }
     buildPresenterPanel();
     const panel = presenter.panel;
+    showSoloHint();
     requestAnimationFrame(() => requestAnimationFrame(() => {   // (after the first drawn frame: asking whether a button shows would lay the page out inside the click, 30 ms)
       if (presenter.panel !== panel) return;
       const active = document.activeElement;   // (the button or key that opened it is gone: the keyboard lands on Next, whose Space and Enter still go on, WCAG 2.4.3)
@@ -335,7 +337,25 @@
   }
 
   /** The audience window connected: the hint that none was opened (a laptop with a small screen) goes away. */
-  function closeSoloHint() { deck.querySelectorAll('.toast[data-solo-hint]').forEach(fadeOut); }
+  function closeSoloHint() { soloHintWanted = false; document.querySelectorAll('.presenter-solo-hint').forEach(fadeOut); }
+
+  /** Shows the small-screen hint as one quiet line in the kept row under the time card (never a message over the slide or the Find field), once, for 12 seconds. */
+  function showSoloHint() {
+    const rows = soloHintWanted && presenter.panel ? presenter.panel.querySelector('.presenter-rows') : null;
+    if (!rows) return;
+    soloHintWanted = false;
+    const line = document.createElement('div'), words = document.createElement('span'), button = document.createElement('button');
+    line.className = 'presenter-solo-hint';
+    line.setAttribute('role', 'status');
+    words.textContent = ui('toast.soloAudience');
+    button.type = 'button';
+    button.textContent = authorUi('presenter.openAudienceButton');
+    button.addEventListener('click', () => { fadeOut(line); showPresenterView(true); });
+    line.append(words, button);
+    markInterface(line);
+    rows.appendChild(line);
+    setTimeout(() => { if (line.isConnected) fadeOut(line); }, 12000);
+  }
 
   /** True on a phone or small tablet while no audience window was ever opened: the screen itself is what the audience sees (mirrored or shared). */
   function soloMirror() { return soloScreen() && audienceConnection.status() === 'closed' && !audienceConnection.openedAt; }

@@ -90,11 +90,12 @@ test('sendSnapshot tells a window that joins late whether the closing grid is op
 test('showPresenterView on a one-screen device keeps following a still-linked audience window, and a mouse laptop is offered the audience window', () => {
   const run = (linked, mouse = true) => {
     const sync = { isAudience: false, helloReceived: true }, toasts = [];
-    load(['showPresenterView'], {
+    const context = load(['showPresenterView'], {
       sync, soloToastShown: false, location: { protocol: 'file:' }, soloScreen: () => true, peerWindow: () => (linked ? { focus() {} } : null), presenter: { panel: {} }, updatePresenterView() {}, deck: { querySelector: () => null },
-      window: { matchMedia: () => ({ matches: mouse }) }, showToast: (text, x, action) => { toasts.push(action && action.label); return { setAttribute() {} }; }, ui: key => key, authorUi: key => key,
-    }).showPresenterView();
-    return [sync.helloReceived, toasts.length];
+      window: { matchMedia: () => ({ matches: mouse }) }, showToast: () => {}, showSoloHint() {}, ui: key => key, authorUi: key => key,
+    });
+    context.showPresenterView();
+    return [sync.helloReceived, context.soloHintWanted ? 1 : 0];   // (the hint is asked for; it is drawn once the presenter view exists)
   };
   assert.deepEqual(run(true), [true, 0]);     // (reset here, the presenter stopped following its audience window)
   assert.deepEqual(run(false), [false, 1]);   // (no window yet, a mouse: the toast offers one)

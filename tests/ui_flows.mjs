@@ -1331,13 +1331,20 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Page.navigate', { url: pathToFileURL(page).href });
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 229: the page did not reload'); return; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
-    check(await evaluate(`!!document.querySelector('.toast[data-solo-hint]')`), 'presenter 229: the small-screen hint did not show (the check cannot run)');
+    check(await evaluate(`!!document.querySelector('.presenter-solo-hint')`), 'presenter 229: the small-screen hint did not show (the check cannot run)');
+    // round 230: the hint is one quiet line in the side column's kept row; it never overlaps the slide area or the private Find field (/), and the Next row, the time card and the speaker box keep their places
+    const soloBefore = await evaluate(`[...document.querySelectorAll('.presenter-side > *')].map(e => Math.round(e.getBoundingClientRect().top) + ':' + Math.round(e.getBoundingClientRect().height)).join(' ')`);
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: '/', code: 'Slash', windowsVirtualKeyCode: 191 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: '/', code: 'Slash', windowsVirtualKeyCode: 191 }); await sleep(600);
+    const soloBox = await evaluate(`(() => { const hint = document.querySelector('.presenter-solo-hint'); if (!hint) return null; const a = hint.getBoundingClientRect(), hit = [...document.querySelectorAll('.presenter-main, .qa-input, .presenter-main h1, .presenter-main h2')].filter(e => e.getClientRects().length).filter(e => { const r = e.getBoundingClientRect(); return r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom; }).map(e => e.className || e.tagName); return { hit, isToast: !!document.querySelector('.toast'), side: [...document.querySelectorAll('.presenter-side > *')].map(e => Math.round(e.getBoundingClientRect().top) + ':' + Math.round(e.getBoundingClientRect().height)).join(' ') }; })()`);
+    check(soloBox && soloBox.hit.length === 0, 'presenter 230: the small-screen hint overlaps ' + JSON.stringify(soloBox && soloBox.hit));
+    check(soloBox && !soloBox.isToast && soloBox.side === soloBefore, 'presenter 230: the small-screen hint is a toast or moved the side column: ' + soloBefore + ' -> ' + (soloBox && soloBox.side));
+    await press('Escape'); await sleep(300);
     const known2 = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
     await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);
     await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="audience"]')); 1` });
     await sleep(4000);
-    check(await evaluate(`!document.querySelector('.toast[data-solo-hint]')`), 'presenter 229: the small-screen hint stays after the audience window connected');
+    check(await evaluate(`!document.querySelector('.presenter-solo-hint')`), 'presenter 229: the small-screen hint stays after the audience window connected');
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known2.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     // a short rehearsal (3 of 26 slides): the sheet says so, offers the report first, and lists the slides furthest from the plan with a sign; Hold sits in the kept row under the time card, not over the Next picture
