@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: storage, peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline, screenPlacement (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone, 12c-screens)
+//@ uses: closeSoloHint, storage, peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline, screenPlacement (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone, 12c-screens)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
@@ -33,6 +33,7 @@
     onHello() {
       this.lastAnswerAt = performance.now();
       this.otherSlideCount = 0;
+      closeSoloHint();   // (the hint "no audience window opened" is out of date now)
       screenPlacement.onAudienceHello();   // (its screen, or its size as the window for screen sharing: section 12c)
     },
     /** Called every presenter refresh; asks at most once per CONFIG.checks.pingEveryMs. */

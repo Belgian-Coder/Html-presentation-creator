@@ -54,7 +54,7 @@ const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'availa
   translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
 const KEYS = { Escape: 27, ArrowDown: 40, End: 35, ArrowRight: 39, ArrowLeft: 37 };
 
-const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 10 });
+const { call, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: 10 });
 const problems = [];
 /** Presses one key (a letter, or a name in KEYS). */
 const press = async k => { const code = KEYS[k] ? k : 'Key' + k.toUpperCase(); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await sleep(120); };
@@ -1226,6 +1226,59 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await sleep(300);
     const cover = await evaluate(`(() => { const t = document.querySelector('.toast'); if (!t) return 0; const a = t.getBoundingClientRect(); return [...document.querySelectorAll('.presenter-side button, .presenter-setup-open')].filter(b => b.getClientRects().length).filter(b => { const r = b.getBoundingClientRect(); return r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; }).length; })()`);
     check(cover === 0, 'presenter 228: a message covers ' + cover + ' controls of the side column');
+    });
+
+    await part('presenter229', 3, async () => {
+    // ---- round 229 presenter: the reading window opened from the presenter (More > Connect > Reading view) shows the words of the slide, not "no text to read"
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 229: the page did not load'); return; }
+    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+    const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+    await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
+    await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);
+    await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="reading"]')); 1` }); await sleep(2500);
+    const target = (await send('Target.getTargets')).result.targetInfos.find(t => t.type === 'page' && !known.has(t.targetId));
+    if (!target) { problems.push('presenter 229: the reading window did not open from the presenter'); return; }
+    const { sessionId } = (await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result;
+    await sleep(1500);
+    const words = (await send('Runtime.evaluate', { expression: `(document.querySelector('.rv-page') || document.body).innerText.replace(/\\s+/g, ' ')`, returnByValue: true }, sessionId)).result?.result?.value || '';
+    check(words.length > 20 && !/no text to read/i.test(words), 'presenter 229: the reading window opened from the presenter shows no words: ' + words.slice(0, 120));
+    await send('Target.closeTarget', { targetId: target.targetId }).catch(() => {});
+    // the hint "no audience window opened" (a small screen with a mouse) goes away when the audience window connects
+    await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, screenWidth: 600, screenHeight: 800, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 229: the page did not reload'); return; }
+    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+    check(await evaluate(`!!document.querySelector('.toast[data-solo-hint]')`), 'presenter 229: the small-screen hint did not show (the check cannot run)');
+    const known2 = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+    await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
+    await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);
+    await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="audience"]')); 1` });
+    await sleep(4000);
+    check(await evaluate(`!document.querySelector('.toast[data-solo-hint]')`), 'presenter 229: the small-screen hint stays after the audience window connected');
+    for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known2.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    // a short rehearsal (3 of 26 slides): the sheet says so, offers the report first, and lists the slides furthest from the plan with a sign; Hold sits in the kept row under the time card, not over the Next picture
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 229: the page did not reload for the rehearsal'); return; }
+    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+    await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(500);
+    await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
+    const placed = await evaluate(`(() => { const s = document.querySelector('.presenter-states'), p = document.querySelector('.presenter-preview-box'); if (!s || !p || !s.getClientRects().length) return null; const a = s.getBoundingClientRect(), b = p.getBoundingClientRect(); return { inSlot: !!s.closest('.presenter-setup-slot'), overPicture: a.top < b.bottom && a.bottom > b.top }; })()`);
+    check(placed && placed.inSlot && !placed.overPicture, 'presenter 229: the Hold chip is not in the kept row under the time card or covers the Next picture: ' + JSON.stringify(placed));
+    await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(500);
+    await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(500);
+    for (let i = 0; i < 3; i++) { await sleep(3300); await press('ArrowRight'); }
+    await sleep(3300);
+    await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(1500);
+    const sheet = await evaluate(`(() => { const e = document.querySelector('.rehearsal-sheet'); if (!e) return null; return { partial: !!e.querySelector('.rehearsal-sheet-partial'), primary: e.querySelector('.is-primary')?.textContent || '', focus: document.activeElement?.textContent || '', title: e.querySelector('h3')?.textContent || '', lines: [...e.querySelectorAll('li')].map(li => li.textContent) }; })()`);
+    if (!sheet) problems.push('presenter 229: no sheet after a short rehearsal');
+    else {
+      check(sheet.partial, 'presenter 229: a rehearsal of 3 slides out of 26 does not say it is short');
+      check(/report|rapport/i.test(sheet.primary) && sheet.focus === sheet.primary, 'presenter 229: after a short rehearsal the report is not the main button with the focus: ' + sheet.primary + ' / ' + sheet.focus);
+      check(!/slowest/i.test(sheet.title) && sheet.lines.every(line => /[+\u2212]\d/.test(line)), 'presenter 229: the sheet lists slides without their difference from the plan: ' + JSON.stringify([sheet.title, sheet.lines]));
+    }
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

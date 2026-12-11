@@ -1,5 +1,5 @@
 //@ Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView.
-//@ uses: storage, CONFIG, presenter, ui, fitStageToWindow, audienceConnection, extraWindows, audienceHold, focusReturn, state, ink (from 03-helpers, 01-config, 10-timer, 04-texts, 21-audience-window, 12-checks, 12c-extra-windows, 12b-hold-log, 09-controls-modal, 02-state, 09-controls-bar)
+//@ uses: isWhite, uiIcon, storage, CONFIG, presenter, ui, fitStageToWindow, audienceConnection, extraWindows, audienceHold, focusReturn, state, ink (from 03-helpers, 01-config, 10-timer, 04-texts, 21-audience-window, 12-checks, 12c-extra-windows, 12b-hold-log, 09-controls-modal, 02-state, 09-controls-bar)
 //@ where: presenter-only
   /* ---- Phone presenter extras ----
      The smaller slide preview (a toggle next to A- A+, remembered) and, while an audience output is connected (the audience window or an
@@ -24,6 +24,8 @@
       panel.classList.toggle('is-small-preview', small);
       const button = panel.querySelector('.presenter-preview-size');
       button.setAttribute('aria-pressed', String(small));
+      const glyph = small ? 'fullscreen' : 'minimize';   // (arrows out when the slide is small, in when it is normal)
+      if (button.dataset.glyph !== glyph) { button.dataset.glyph = glyph; button.innerHTML = '<span aria-hidden="true">' + uiIcon(glyph) + '</span>'; }
       button.title = ui(small ? 'presenter.previewBig' : 'presenter.previewSmall');
       button.setAttribute('aria-label', button.title);
       if (!later) fitStageToWindow();
@@ -86,7 +88,7 @@
     },
     /** A small live word on the rows that have a state (Connect: is an audience window open; Record my voice: on or off), drawn when the list opens. */
     renderStatus(list) {
-      const words = { '.presenter-connect': ui(peerWindow() ? 'more.statusWindowOpen' : 'more.statusWindowNone'), '.presenter-rehearse-voice': ui(rehearsalAudio.wanted() ? 'more.statusOn' : 'more.statusOff') };
+      const words = { '.presenter-connect': ui(peerWindow() ? 'more.statusWindowOpen' : 'more.statusWindowNone'), '.presenter-rehearse-voice': ui(rehearsalAudio.wanted() ? 'more.statusOn' : 'more.statusOff'), '.presenter-white': ui(isWhite() ? 'more.statusOn' : 'more.statusOff') };
       Object.keys(words).forEach(selector => {
         const row = list.querySelector(selector);
         if (!row) return;

@@ -1254,6 +1254,18 @@ try {
     }
   });
 
+  await part('presenter229', 3, async () => {
+  // ---- round 229: the phone presenter's More sheet in Dutch keeps each label whole (the status word sits on a second line); the notes row's size button shows an icon, not a bare rectangle
+  if (!await device(390, 844, '?lang=nl')) { problems.push('phone presenter 229: the presentation did not start'); return; }
+  await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+  const icon = await evaluate(`!!document.querySelector('.presenter-notes-label .presenter-preview-size svg')`);
+  check(icon, 'phone presenter 229: the notes row size button has no icon');
+  await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]')?.click(); 1`); await sleep(700);
+  const rows = await evaluate(`[...document.querySelectorAll('.presenter-more-status')].filter(n => n.getClientRects().length).map(n => { const b = n.closest('button'), label = b.querySelector(':scope > span'), a = label.getBoundingClientRect(), c = n.getBoundingClientRect(); return { name: label.textContent.trim(), cut: label.scrollWidth > label.clientWidth + 1, below: c.top >= a.bottom - 1 }; })`);
+  check(rows.length >= 3, 'phone presenter 229: the More sheet shows ' + rows.length + ' status words (3 expected: White screen, Connect, Voice)');
+  check(rows.every(row => !row.cut && row.below), 'phone presenter 229: a status word squeezes its label: ' + JSON.stringify(rows.filter(row => row.cut || !row.below)));
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

@@ -44,3 +44,7 @@ test('isHint (round 222): a hint is left out of a reading without hints, but a b
   reading.cx = { noHints: true, thisDevice: true };
   assert.equal(reading.isHint(at('bt')), false);   // (this device's own line is chosen by otherDeviceLine)
 });
+
+test('SKIP (round 229): the stage\'s own aria-hidden (a window that shows no slides) never hides the slide from the reading', () => {
+  assert.match(readingText.SKIP, /\[aria-hidden="true"\]:not\(\[data-phone-aria\], #stage\)/);
+});

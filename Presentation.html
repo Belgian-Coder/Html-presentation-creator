@@ -4632,6 +4632,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 }   /* (round 221: a wide window: the states (Audience on hold, Rehearsing) sit over the bottom edge of the Next picture (round 221 final: the top edge covered the next slide's heading), out of the layout, so the title line stays whole and Hold moves and resizes nothing; the pill is opaque and may wrap to two rows so Release is never cut off) */
 .presenter-next-row > .presenter-states .presenter-state { max-height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
 .presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
+.presenter-setup-slot > .presenter-states { position: absolute; inset: 0; z-index: 3; margin: 0; min-height: 0; flex-wrap: nowrap; align-items: center; overflow: hidden; background: var(--color-presenter-background); }   /* (round 229: Hold, Rehearsing and the like sit in the set-up row's kept room once the talk runs: nothing is covered and nothing moves) */
+.presenter-setup-slot > .presenter-states .presenter-state { max-height: 100%; min-width: 0; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); }
+.presenter-setup-slot > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
 .presenter-state i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-rose); animation: rehearse-dot 1.6s ease-out infinite; }
 .presenter-state:is([data-state="coach"], [data-state="offline"]) { padding-right: 10px; }   /* (no Stop button) */
@@ -5024,16 +5027,19 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-more-group button[hidden], .deck.is-presenter .presenter-more-group button kbd { display: none; }   /* (the drawings' items only once you drew; no keys on a phone) */
   .deck.is-presenter .presenter-more-group button > span { flex: 0 1 auto; white-space: normal; }
   .deck.is-presenter .presenter-more-group button { border: 1px solid var(--color-line); background: var(--color-surface); gap: 8px; flex: 1 1 calc(50% - 8px); min-height: 44px; box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; display: inline-flex; align-items: center; justify-content: center; }
+  .deck.is-presenter .presenter-more-group button:has(> .presenter-more-status) { flex-wrap: wrap; row-gap: 0; }   /* (round 229: the live word goes on a second muted line, so the label keeps its room in Dutch and French) */
+  .deck.is-presenter .presenter-more-group button > .presenter-more-status { flex: 0 0 100%; margin: 0; text-align: center; line-height: 1.1; }
   .deck.is-presenter .presenter-more-panel :is(.presenter-chapters-toggle, .presenter-zoom-more):not([hidden]) { display: inline-flex; }   /* (no edge tabs on a phone) */
   .deck.is-presenter .presenter-tools .presenter-more-panel > .presenter-more-close { display: inline-grid; justify-self: end; }
   .deck.is-presenter .presenter-more-panel > .presenter-more-title { position: absolute; left: 16px; top: 22px; display: block; font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }   /* (round 221: the sheet is named, so the band beside the close button is not empty) */
-  .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; }
+  .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; place-items: center; }
+  .deck.is-presenter .presenter-notes-label .presenter-preview-size .ic { width: 18px; height: 18px; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }
   .deck.is-presenter.is-blank .presenter-main::after { padding: 4px 10px; border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.3; width: auto; }   /* (the small slide: the black-state words wrap inside the badge) */
   .deck.is-presenter .presenter-audience-inset { display: none; }   /* (a small slide: the corner picture of what the audience sees would cover half of it; the Black and Hold buttons show the state) */
   /* Set up: one line ("Set up ›") until pressed, then a sheet from the bottom with Done */
-  .deck.is-presenter .presenter-setup-slot { display: block; min-height: 44px; }   /* (round 228: the row keeps its height when the talk starts, as on a wide window: nothing under it moves at Start) */
+  .deck.is-presenter .presenter-setup-slot { display: block; position: relative; min-height: 44px; }   /* (round 228: the row keeps its height when the talk starts, as on a wide window: nothing under it moves at Start) */
   .deck.is-presenter .presenter-setup:not(.is-open) { padding: 0; border: 0; }
   .deck.is-presenter .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .deck.is-presenter .presenter-setup.is-open > .presenter-setup-open { display: none; }
   .deck.is-presenter .presenter-setup .presenter-setup-open { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; cursor: pointer;
@@ -16612,14 +16618,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "rehearse.askText": "Record your runs to compare them with your plan? They stay on this device.",
   "rehearse.askYes": "Yes, record",
   "rehearse.askNo": "No thanks",
-  "rehearse.started": "Rehearsal started: every slide and click is timed. Press Rehearse again to stop.",
+  "rehearse.started": "Rehearsal started: every slide and click is timed. Press Stop to end.",
   "rehearse.kept": "Rehearsal kept: {slides} slides in {time}.",
   "rehearse.keptAtEnd": "Rehearsal kept: {slides} slides timed.",
   "rehearse.seeReport": "See report",
   "rehearse.sheetTitle": "Rehearsal kept",
   "rehearse.sheetTotal": "{slides} slides in {time}. Plan for these slides: {plan}.",
-  "rehearse.sheetSlowest": "Slowest slides",
-  "rehearse.sheetSlide": "{slide}: {time} (plan {plan})",
+  "rehearse.sheetSlowest": "Furthest from plan",
+  "rehearse.sheetSlide": "{slide}: {time} (plan {plan}, {diff})",
+  "rehearse.sheetPartial": "Only {slides} of {total} slides: too short to use as the plan.",
   "rehearse.sheetUse": "Use these times as the plan",
   "rehearse.sheetUsed": "The plan now follows this rehearsal for {count} slides.",
   "rehearse.sheetClose": "Close",
@@ -20979,8 +20986,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "rehearse.seeReport": "Rapport bekijken",
 "rehearse.sheetTitle": "Repetitie bewaard",
 "rehearse.sheetTotal": "{slides} dia’s in {time}. Planning voor deze dia’s: {plan}.",
-"rehearse.sheetSlowest": "Langzaamste dia’s",
-"rehearse.sheetSlide": "{slide}: {time} (planning {plan})",
+"rehearse.sheetSlowest": "Verst van de planning",
+"rehearse.sheetSlide": "{slide}: {time} (planning {plan}, {diff})",
+"rehearse.sheetPartial": "Slechts {slides} van {total} dia’s: te kort om als planning te gebruiken.",
 "rehearse.sheetUse": "Gebruik deze tijden als planning",
 "rehearse.sheetUsed": "De planning volgt nu deze repetitie voor {count} dia’s.",
 "rehearse.sheetClose": "Sluiten",
@@ -20988,7 +20996,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "rehearse.speakerLineOne": "{name}: planning {plan} · laatste doorloop {last} (1 doorloop)",
 "rehearse.speakerPlan": "{name}: planning {plan}",
 "rehearse.startNow": "Repetitie starten",
-"rehearse.started": "Repetitie gestart: elke dia en klik wordt getimed. Druk opnieuw op Oefenen om te stoppen.",
+"rehearse.started": "Repetitie gestart: elke dia en klik wordt getimed. Druk op Stop om te eindigen.",
 "rehearse.statusOnTime": "op tijd",
 "rehearse.shorterThanPlan": "{time} korter dan gepland",
 "rehearse.longerThanPlan": "{time} langer dan gepland",
@@ -23133,8 +23141,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "rehearse.seeReport": "Voir le rapport",
 "rehearse.sheetTitle": "Répétition gardée",
 "rehearse.sheetTotal": "{slides} diapositives en {time}. Prévu pour ces diapositives : {plan}.",
-"rehearse.sheetSlowest": "Diapositives les plus lentes",
-"rehearse.sheetSlide": "{slide} : {time} (prévu {plan})",
+"rehearse.sheetSlowest": "Les plus éloignées du plan",
+"rehearse.sheetSlide": "{slide} : {time} (prévu {plan}, {diff})",
+"rehearse.sheetPartial": "Seulement {slides} diapositives sur {total} : trop court pour servir de plan.",
 "rehearse.sheetUse": "Utiliser ces durées comme plan",
 "rehearse.sheetUsed": "Le plan suit maintenant cette répétition pour {count} diapositives.",
 "rehearse.sheetClose": "Fermer",
@@ -23142,7 +23151,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "rehearse.speakerLineOne": "{name} : prévu {plan} · dernier passage {last} (1 passage)",
 "rehearse.speakerPlan": "{name} : prévu {plan}",
 "rehearse.startNow": "Lancer la répétition",
-"rehearse.started": "Répétition lancée : chaque diapositive et chaque clic sont chronométrés. Appuyez à nouveau sur Répéter pour arrêter.",
+"rehearse.started": "Répétition lancée : chaque diapositive et chaque clic sont chronométrés. Appuyez sur Stop pour terminer.",
 "rehearse.statusOnTime": "à l’heure",
 "rehearse.shorterThanPlan": "{time} de moins que prévu",
 "rehearse.longerThanPlan": "{time} de plus que prévu",
@@ -24886,6 +24895,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     filePlus: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/>',
     move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
     screenBlack: '<rect x="2" y="3" width="20" height="14" rx="2" fill="currentColor"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+    minimize: '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
+    screenWhite: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
     screenHold: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M10 7.5v5"/><path d="M14 7.5v5"/>',
     spotlight: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="m4.9 19.1 1.4-1.4"/><path d="m17.7 6.3 1.4-1.4"/>',
     zoomIn: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/>',
@@ -41003,7 +41014,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       Object.keys(measured).forEach(name => { if (measured[name].planCount > 0) times[name] = Math.max(1, Math.round(measured[name].planMs / 1000)); });
       return times;
     },
-    /** The sheet after a kept rehearsal: its time against the plan, the three slowest slides, and a button that takes its times as the plan. */
+    /** The sheet after a kept rehearsal: its time against the plan, the three slides furthest from the plan, and a button that takes its times as the plan. */
     showSheet(host, kept, voice) {
       const old = host.querySelector('.rehearsal-sheet');
       if (old) old.remove();
@@ -41014,27 +41025,31 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       sheet.setAttribute('aria-label', ui('rehearse.sheetTitle'));
       addNode(sheet, 'h2', '', ui('rehearse.sheetTitle'));
       addNode(sheet, 'p', 'rehearsal-sheet-total', ui('rehearse.sheetTotal', { slides: rows.length, time: formatMinutesSeconds(kept.totalMs / 1000), plan: formatMinutesSeconds(planMs / 1000) }));
+      const partial = rows.length * 2 < mainSlideCount;   // (a short run, only a few of the slides: its times are no plan; the report is the default)
+      if (partial) addNode(sheet, 'p', 'rehearsal-sheet-partial', ui('rehearse.sheetPartial', { slides: rows.length, total: mainSlideCount }));
       if (rows.length) {
         addNode(sheet, 'h3', '', ui('rehearse.sheetSlowest'));
         const list = addNode(sheet, 'ol');
-        rows.slice().sort((first, second) => second.ms - first.ms).slice(0, 3).forEach(row => addNode(list, 'li', '', ui('rehearse.sheetSlide', { slide: slideNumberText(row.index) + '. ' + slideHeadingOf(row.scene), time: formatMinutesSeconds(row.ms / 1000), plan: formatMinutesSeconds(timePlan.seconds[row.index]) })));
+        const away = row => row.ms / 1000 - timePlan.seconds[row.index];   // (seconds over (+) or under (-) the plan)
+        const signed = seconds => (seconds < 0 ? '\u2212' : '+') + formatMinutesSeconds(Math.abs(seconds));
+        rows.slice().sort((first, second) => Math.abs(away(second)) - Math.abs(away(first))).slice(0, 3).forEach(row => addNode(list, 'li', '', ui('rehearse.sheetSlide', { slide: slideNumberText(row.index) + '. ' + slideHeadingOf(row.scene), time: formatMinutesSeconds(row.ms / 1000), plan: formatMinutesSeconds(timePlan.seconds[row.index]), diff: signed(away(row)) })));
       }
       if (voice) addNode(sheet, 'p', 'rehearsal-sheet-voice', voice);
       const actions = addNode(sheet, 'div', 'rehearsal-sheet-actions');
       const close = () => { sheet.remove(); const again = presenter.panel && presenter.panel.querySelector('.presenter-rehearse'); if (again) again.focus(); };
-      const use = addNode(actions, 'button', 'is-primary', ui('rehearse.sheetUse'));
+      const use = addNode(actions, 'button', partial ? '' : 'is-primary', ui('rehearse.sheetUse'));
       use.addEventListener('click', () => {
         const times = this.planTimes(kept);
         timePlan.setMany(times);
         close();
         showToast(ui('rehearse.sheetUsed', { count: Object.keys(times).length }));
       });
-      const report = addNode(actions, 'button', '', ui('rehearse.seeReport'));
+      const report = addNode(actions, 'button', partial ? 'is-primary' : '', ui('rehearse.seeReport'));
       report.addEventListener('click', () => { close(); settingsPanel.openAt('rehearsalView'); });
       const done = addNode(actions, 'button', '', ui('rehearse.sheetClose'));
       done.addEventListener('click', close);
       sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } else if (event.key === 'Tab') trapTab(sheet, event); });
-      (rows.length ? use : done).focus();
+      (rows.length ? (partial ? report : use) : done).focus();
     },
     /** The Rehearse button of the presenter view: on (a red dot) while a rehearsal is recorded. */
     renderButton() {
@@ -43365,7 +43380,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (solo) {
       if (!peerWindow()) {
         sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
-        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) }); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) }); deck.querySelector('.toast:last-of-type')?.setAttribute('data-solo-hint', ''); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
       }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }
@@ -43398,6 +43413,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }
     }));
   }
+
+  /** The audience window connected: the hint that none was opened (a laptop with a small screen) goes away. */
+  function closeSoloHint() { deck.querySelectorAll('.toast[data-solo-hint]').forEach(fadeOut); }
 
   /** True on a phone or small tablet while no audience window was ever opened: the screen itself is what the audience sees (mirrored or shared). */
   function soloMirror() { return soloScreen() && audienceConnection.status() === 'closed' && !audienceConnection.openedAt; }
@@ -43592,7 +43610,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         '<button type="button" class="presenter-more-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         group('more.nowHeading',
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
-          item('white', 'square', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
+          item('white', 'screenWhite', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
           item('zoom-more', 'zoomIn', 'presenter.zoomButton', 'presenter.zoomTooltip', '', 'aria-pressed="false"') +   // (a phone only: the tools row has no Zoom there; a tap on the preview then zooms where you tap)
           item('hold-type', 'comment', 'hold.messageButton') +   // shows the hold message field, to type it before Hold
           item('reset', 'rotateCcw', 'presenter.reset') +
@@ -43897,6 +43915,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       panel.classList.toggle('is-small-preview', small);
       const button = panel.querySelector('.presenter-preview-size');
       button.setAttribute('aria-pressed', String(small));
+      const glyph = small ? 'fullscreen' : 'minimize';   // (arrows out when the slide is small, in when it is normal)
+      if (button.dataset.glyph !== glyph) { button.dataset.glyph = glyph; button.innerHTML = '<span aria-hidden="true">' + uiIcon(glyph) + '</span>'; }
       button.title = ui(small ? 'presenter.previewBig' : 'presenter.previewSmall');
       button.setAttribute('aria-label', button.title);
       if (!later) fitStageToWindow();
@@ -43959,7 +43979,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** A small live word on the rows that have a state (Connect: is an audience window open; Record my voice: on or off), drawn when the list opens. */
     renderStatus(list) {
-      const words = { '.presenter-connect': ui(peerWindow() ? 'more.statusWindowOpen' : 'more.statusWindowNone'), '.presenter-rehearse-voice': ui(rehearsalAudio.wanted() ? 'more.statusOn' : 'more.statusOff') };
+      const words = { '.presenter-connect': ui(peerWindow() ? 'more.statusWindowOpen' : 'more.statusWindowNone'), '.presenter-rehearse-voice': ui(rehearsalAudio.wanted() ? 'more.statusOn' : 'more.statusOff'), '.presenter-white': ui(isWhite() ? 'more.statusOn' : 'more.statusOff') };
       Object.keys(words).forEach(selector => {
         const row = list.querySelector(selector);
         if (!row) return;
@@ -44278,6 +44298,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         updatePresenterView();
       });
     },
+    /** Where the strip sits: in the kept, empty row of the set-up box once the talk runs (nothing is covered, nothing moves), else over the Next row. */
+    place(panel) {
+      const strip = panel.querySelector('.presenter-states'), slot = panel.querySelector('.presenter-setup-slot'), box = panel.querySelector('.presenter-setup'), home = panel.querySelector('.presenter-next-row');
+      if (!strip || !slot || !home) return;
+      const free = !strip.hidden && !box.classList.contains('is-open') && box.hidden && !matchMedia('(max-height: 520px) and (orientation: landscape)').matches && getComputedStyle(slot).display !== 'contents';
+      if (free && strip.parentElement !== slot) slot.appendChild(strip);
+      else if (!free && strip.parentElement !== home) home.insertBefore(strip, home.querySelector('.presenter-audience-inset'));
+    },
     /** Shows the states that are on (only touches the page when one starts or ends). */
     render(panel) {
       const on = this.current(), key = Object.keys(on).filter(name => on[name]).join(' '), solo = soloMirror();
@@ -44288,8 +44316,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.lastSolo = solo;
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
-      const row = strip.parentElement;
-      if (row) row.classList.toggle('has-states', !!key);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
+      this.place(panel);
+      const row = panel.querySelector('.presenter-next-row');
+      if (row) row.classList.toggle('has-states', !!key && strip.parentElement === row);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
@@ -44341,6 +44370,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const asking = rehearsals.recordAlways() === null;   // (the record question waits in the box: a dot on the closed line says so)
       panel.querySelector('.rehearse-ask').hidden = !asking;
       panel.querySelector('.presenter-setup-dot').hidden = !asking || this.open;
+      presenterStates.place(panel);   // (the strip lives in this row's room only while the box is away)
     },
   };
 
@@ -45491,6 +45521,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     onHello() {
       this.lastAnswerAt = performance.now();
       this.otherSlideCount = 0;
+      closeSoloHint();   // (the hint "no audience window opened" is out of date now)
       screenPlacement.onAudienceHello();   // (its screen, or its size as the window for screen sharing: section 12c)
     },
     /** Called every presenter refresh; asks at most once per CONFIG.checks.pingEveryMs. */
@@ -57663,7 +57694,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return '<p class="rv-line"><b>' + head + '</b>' + tail + '</p>\n';
   }
   const readingText = {
-    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"]:not([data-phone-aria]), [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
+    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"]:not([data-phone-aria], #stage), [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     WRITTEN_NUMBER: '.fx-odometer.is-rolled > .fx-odometer-number, :is(.fx-waffle, .fx-gauge, .fx-timer).fx-live:not(.fx-first) :is(.fx-waffle-big, .fx-gauge-value, .timer-clock, .timer-clock *)',   // (parts a counting copy hides on screen: the slide's own end value is what is read)
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
