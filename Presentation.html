@@ -5453,7 +5453,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 :is(.second-window, .tech-check):not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
 :is(.second-window, .tech-check)[hidden] { display: none; }
 :is(.second-card, .tech-check-card) { width: min(var(--card-width, 560px), 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; gap: 12px; padding: 20px 24px; border-radius: var(--r-xl); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: var(--color-presenter-background, var(--color-background)); box-shadow: var(--shadow-dialog), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); outline: none; animation: ui-in var(--motion-base) var(--ease-out); }
-.tech-check-card { --card-width: 680px; }
+.tech-check-card { --card-width: 640px; }
 :is(.second-bar, .tech-check-bar) { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
 :is(.second-bar, .tech-check-bar) h2 { flex: 1; margin: 0; font: 700 1.35rem/1.2 var(--font-display); letter-spacing: var(--title-tracking, 0); }
 .second-note, .second-none { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
@@ -5477,6 +5477,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
+.connect-hub .connect-last { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 10px 0 20px; background: var(--color-presenter-background, var(--color-background)); border-top: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); }   /* (the Tech check step stays in view at the foot of a short window) */
 .connect-hub li.is-unavailable .connect-text > :not(small) { opacity: .62; }   /* (the Second window on a single screen: its name is greyed, the note says Needs a second screen and keeps its full colour, so it reads) */
 .connect-hub li > button:disabled { opacity: .55; cursor: default; }
 .connect-group { display: grid; gap: 6px; }
@@ -6139,6 +6140,8 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .settings-now { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
 .settings-now:empty { min-height: 30px; margin-top: -4px; }   /* (kept: the first chip, such as the slides' language, must not push the search and the pages down) */
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
+.settings-card .settings-chip { cursor: pointer; }
+.settings-card .settings-chip:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */
 .settings-chip > span { color: var(--color-text-muted); }
 .settings-chip > b { font-weight: 600; }
 .settings-card .settings-chip.is-attention { border-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); }
@@ -12618,7 +12621,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
             <p class="settings-note" data-ui="theme.paletteNote"></p>
             <div class="settings-actions palette-start">
               <span class="swatch-chip-label" data-ui="theme.paletteStart"></span>
-              <button type="button" class="swatch-chip" id="paletteAccent" aria-haspopup="dialog"></button>
+              <button type="button" class="swatch-chip" id="paletteAccent" aria-haspopup="dialog" data-ui-aria-label="theme.paletteStart"></button>
               <span class="pill-group" role="group" data-ui-aria-label="theme.paletteMode">
                 <button type="button" id="paletteDark" data-ui="theme.paletteDark"></button>
                 <button type="button" id="paletteLight" data-ui="theme.paletteLight"></button>
@@ -13496,6 +13499,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "settings.coloursHardOne": "1 colour is hard to read",
   "settings.coloursHard": "{count} colours are hard to read",
   "settings.fixColours": "Fix",
+  "settings.chipGo": "Go to {name}",
   "settings.total": "Total {time}",
   "settings.realizedNow": "now {time}",
   "settings.realizedTook": "took {time}",
@@ -19699,6 +19703,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.coloursHardOne": "1 kleur is moeilijk leesbaar",
 "settings.coloursHard": "{count} kleuren zijn moeilijk leesbaar",
 "settings.fixColours": "Verbeteren",
+"settings.chipGo": "Ga naar {name}",
 "settings.total": "Totaal {time}",
 "settings.realizedNow": "nu {time}",
 "settings.realizedTook": "duurde {time}",
@@ -21847,6 +21852,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.coloursHardOne": "1 couleur difficile à lire",
 "settings.coloursHard": "{count} couleurs difficiles à lire",
 "settings.fixColours": "Corriger",
+"settings.chipGo": "Aller à {name}",
 "settings.total": "Total {time}",
 "settings.realizedNow": "maintenant {time}",
 "settings.realizedTook": "a pris {time}",
@@ -49639,8 +49645,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.setAttribute('aria-labelledby', 'connectHubTitle');
       modalWindow.wire(element, () => this.close());
       const label = key => escapeHtml(ui(key).replace(/\s*…$/, ''));   // (a row is a noun: "Screens", not "Screens…")
-      const row = item => '<li data-connect="' + item.id + '"' + (item.tip ? ' data-ui-title="' + item.tip + '"' : '') + '><span class="connect-text"><b>' + label(item.label) + '</b><small data-ui="' + item.note + '"></small></span>' +
-        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" data-connect-run="' + item.id + '" data-ui="' + (item.button || 'connect.go') + '"></button></li>';
+      const row = item => '<li data-connect="' + item.id + '"' + (item.tip ? ' data-ui-title="' + item.tip + '"' : '') + '><span class="connect-text"><b id="connectName-' + item.id + '">' + label(item.label) + '</b><small data-ui="' + item.note + '"></small></span>' +
+        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" id="connectRun-' + item.id + '" aria-labelledby="connectRun-' + item.id + ' connectName-' + item.id + '" data-connect-run="' + item.id + '" data-ui="' + (item.button || 'connect.go') + '"></button></li>';
       const list = items => '<ul class="second-open-list">' + items.map(row).join('') + '</ul>';
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
@@ -49650,8 +49656,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
             ? '<details class="connect-group connect-more"><summary><span data-ui="' + heading + '"></span><span class="connect-on" data-ui="connect.isOn" hidden></span></summary>' + list(items) + '</details>'
             : '<section class="connect-group"><h3 data-ui="' + heading + '"></h3>' + list(items) + '</section>').join('') +
           '<section class="connect-group connect-mic"><h3 id="connectMicHeading" data-ui="mic.label"></h3>' + list(this.micRows()) + '</section>' +
-          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b>' + label('tech.button') + '</b><small data-ui="tech.tooltip"></small></span>' +
-            '<button type="button" class="second-open" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
+          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b id="connectName-tech">' + label('tech.button') + '</b><small data-ui="tech.tooltip"></small></span>' +
+            '<button type="button" class="second-open" id="connectRun-tech" aria-labelledby="connectRun-tech connectName-tech" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
         '</div>';
       const picker = microphone.picker(false);   // the choice, its level meter and its test (16-microphone)
       picker.querySelector('.mic-choice > span').hidden = true;   // (the heading says Microphone once; the list is named by it)
@@ -51248,6 +51254,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     page: 'talk',
     /** Shows the page `page` (the others hide) from its top. */
     showPage(page) {
+      if (this.page !== page) this.dropUndoToasts();   // (the Undo of a change on another page is no longer beside what it changed)
       this.page = page;
       this.element.querySelectorAll('.settings-page').forEach(part => { part.hidden = part.dataset.page !== page; });
       this.compactHeader(true);
@@ -51344,7 +51351,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.renderSource();   // (Kept in this browser: what is kept now)
       byId('btnResetEstimates').disabled = !this.talkChanged();
       byId('btnResetVoice').disabled = !Object.keys(liveCaptions.choices()).length;
-      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipGo', { name: ui(label) })) + '"><span>' +
         escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>').join('');
       const now = byId('settingsNow');
       if (now.innerHTML !== chips) now.innerHTML = chips;
@@ -51704,6 +51711,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const chip = document.createElement('button'), hex = document.createElement('output'), badge = document.createElement('b'), detail = document.createElement('small');
         chip.type = 'button';
         chip.className = 'swatch-chip';
+        chip.dataset.uiAriaLabel = labelKey;   // the colour's name is the button's name; applyInterfaceTexts refills it
+        chip.setAttribute('aria-label', ui(labelKey));
         chip.setAttribute('aria-haspopup', 'dialog');
         chip.addEventListener('click', () => {
           const before = this.themeState();   // (Undo: the colour as it was before the picker opened)
@@ -68194,7 +68203,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       try {
         const audience = base + '-talk-with-notes.html';   // (it keeps the presenter view and the notes: a name that never says it is for the audience)
         const files = [
-          { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true }), type: 'text/html;charset=utf-8' },
+          { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true, language: editorLanguages.code() })   /* (the talk opens in the language the README and cue sheet are written in) */, type: 'text/html;charset=utf-8' },
           { name: base + '-print.html', text: this.printLauncher(audience), type: 'text/html;charset=utf-8' },
           { name: base + '-cue-sheet.html', text: this.cueSheet(picked, now), type: 'text/html;charset=utf-8' },
           { name: base + '-media-checklist.txt', text: this.mediaChecklist(picked, now), type: 'text/plain;charset=utf-8' },

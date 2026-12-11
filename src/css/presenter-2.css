@@ -145,7 +145,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 :is(.second-window, .tech-check):not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
 :is(.second-window, .tech-check)[hidden] { display: none; }
 :is(.second-card, .tech-check-card) { width: min(var(--card-width, 560px), 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; gap: 12px; padding: 20px 24px; border-radius: var(--r-xl); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: var(--color-presenter-background, var(--color-background)); box-shadow: var(--shadow-dialog), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); outline: none; animation: ui-in var(--motion-base) var(--ease-out); }
-.tech-check-card { --card-width: 680px; }
+.tech-check-card { --card-width: 640px; }
 :is(.second-bar, .tech-check-bar) { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
 :is(.second-bar, .tech-check-bar) h2 { flex: 1; margin: 0; font: 700 1.35rem/1.2 var(--font-display); letter-spacing: var(--title-tracking, 0); }
 .second-note, .second-none { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
@@ -169,6 +169,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
+.connect-hub .connect-last { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 10px 0 20px; background: var(--color-presenter-background, var(--color-background)); border-top: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); }   /* (the Tech check step stays in view at the foot of a short window) */
 .connect-hub li.is-unavailable .connect-text > :not(small) { opacity: .62; }   /* (the Second window on a single screen: its name is greyed, the note says Needs a second screen and keeps its full colour, so it reads) */
 .connect-hub li > button:disabled { opacity: .55; cursor: default; }
 .connect-group { display: grid; gap: 6px; }

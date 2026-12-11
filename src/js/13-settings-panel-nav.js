@@ -64,6 +64,7 @@
     page: 'talk',
     /** Shows the page `page` (the others hide) from its top. */
     showPage(page) {
+      if (this.page !== page) this.dropUndoToasts();   // (the Undo of a change on another page is no longer beside what it changed)
       this.page = page;
       this.element.querySelectorAll('.settings-page').forEach(part => { part.hidden = part.dataset.page !== page; });
       this.compactHeader(true);
@@ -160,7 +161,7 @@
       this.renderSource();   // (Kept in this browser: what is kept now)
       byId('btnResetEstimates').disabled = !this.talkChanged();
       byId('btnResetVoice').disabled = !Object.keys(liveCaptions.choices()).length;
-      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipGo', { name: ui(label) })) + '"><span>' +
         escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>').join('');
       const now = byId('settingsNow');
       if (now.innerHTML !== chips) now.innerHTML = chips;

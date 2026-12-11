@@ -1136,6 +1136,23 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
+    await part('settings228', 1, async () => {
+    // ---- round 228 settings: every colour swatch and every Connect row button has an accessible name; a status chip says where it goes; a page change drops the Undo message
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('settings 228: the page did not load'); return; }
+    await sleep(1200); await evaluate(`document.body.focus(); 1`);
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(800);
+    const swatches = await evaluate(`[...document.querySelectorAll('.swatch-chip')].map(b => (b.getAttribute('aria-label') || '').trim())`);
+    check(swatches.length >= 8 && swatches.every(name => name.length > 1), 'settings 228: a colour swatch has no accessible name: ' + JSON.stringify(swatches));
+    const chipTitles = await evaluate(`[...document.querySelectorAll('#settingsNow .settings-chip')].map(b => b.title)`);
+    check(chipTitles.every(title => /\S/.test(title)), 'settings 228: a status chip has no tooltip saying where it goes');
+    await evaluate(`document.getElementById('btnConnect') && document.getElementById('btnConnect').click(); 1`); await sleep(900);
+    const hub = await evaluate(`(() => { const d = document.querySelector('.connect-hub'); if (!d) return null; return [...d.querySelectorAll('[data-connect-run]')].map(b => { const ids = (b.getAttribute('aria-labelledby') || '').split(' ').filter(Boolean); return ids.map(id => (document.getElementById(id) || {}).textContent || '').join(' ').trim(); }); })()`);
+    if (!hub) problems.push('settings 228: the Connect window did not open from Settings');
+    else check(hub.length >= 5 && hub.every(name => name.split(' ').length >= 2), 'settings 228: a Connect row button is named only by its verb: ' + JSON.stringify(hub));
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

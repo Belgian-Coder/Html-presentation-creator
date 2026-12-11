@@ -80,8 +80,8 @@
       element.setAttribute('aria-labelledby', 'connectHubTitle');
       modalWindow.wire(element, () => this.close());
       const label = key => escapeHtml(ui(key).replace(/\s*…$/, ''));   // (a row is a noun: "Screens", not "Screens…")
-      const row = item => '<li data-connect="' + item.id + '"' + (item.tip ? ' data-ui-title="' + item.tip + '"' : '') + '><span class="connect-text"><b>' + label(item.label) + '</b><small data-ui="' + item.note + '"></small></span>' +
-        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" data-connect-run="' + item.id + '" data-ui="' + (item.button || 'connect.go') + '"></button></li>';
+      const row = item => '<li data-connect="' + item.id + '"' + (item.tip ? ' data-ui-title="' + item.tip + '"' : '') + '><span class="connect-text"><b id="connectName-' + item.id + '">' + label(item.label) + '</b><small data-ui="' + item.note + '"></small></span>' +
+        '<span class="connect-on" data-ui="connect.isOn" hidden></span><button type="button" id="connectRun-' + item.id + '" aria-labelledby="connectRun-' + item.id + ' connectName-' + item.id + '" data-connect-run="' + item.id + '" data-ui="' + (item.button || 'connect.go') + '"></button></li>';
       const list = items => '<ul class="second-open-list">' + items.map(row).join('') + '</ul>';
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
@@ -91,8 +91,8 @@
             ? '<details class="connect-group connect-more"><summary><span data-ui="' + heading + '"></span><span class="connect-on" data-ui="connect.isOn" hidden></span></summary>' + list(items) + '</details>'
             : '<section class="connect-group"><h3 data-ui="' + heading + '"></h3>' + list(items) + '</section>').join('') +
           '<section class="connect-group connect-mic"><h3 id="connectMicHeading" data-ui="mic.label"></h3>' + list(this.micRows()) + '</section>' +
-          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b>' + label('tech.button') + '</b><small data-ui="tech.tooltip"></small></span>' +
-            '<button type="button" class="second-open" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
+          '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b id="connectName-tech">' + label('tech.button') + '</b><small data-ui="tech.tooltip"></small></span>' +
+            '<button type="button" class="second-open" id="connectRun-tech" aria-labelledby="connectRun-tech connectName-tech" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
         '</div>';
       const picker = microphone.picker(false);   // the choice, its level meter and its test (16-microphone)
       picker.querySelector('.mic-choice > span').hidden = true;   // (the heading says Microphone once; the list is named by it)

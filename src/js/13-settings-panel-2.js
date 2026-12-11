@@ -61,6 +61,8 @@
         const chip = document.createElement('button'), hex = document.createElement('output'), badge = document.createElement('b'), detail = document.createElement('small');
         chip.type = 'button';
         chip.className = 'swatch-chip';
+        chip.dataset.uiAriaLabel = labelKey;   // the colour's name is the button's name; applyInterfaceTexts refills it
+        chip.setAttribute('aria-label', ui(labelKey));
         chip.setAttribute('aria-haspopup', 'dialog');
         chip.addEventListener('click', () => {
           const before = this.themeState();   // (Undo: the colour as it was before the picker opened)
