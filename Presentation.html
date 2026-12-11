@@ -6985,7 +6985,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor .editor-edge-tab.is-left { grid-column: 1; }
 .editor .editor-edge-tab.is-right { grid-column: 3; }
 .editor-edge-tab { align-content: center; gap: 10px; }
-.editor-edge-tab::before { content: '\203A'; font-size: 1.5rem; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (an arrow toward the slide: this is a door, not a label) */
+.editor-edge-tab::before { content: '\203A'; font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (an arrow toward the slide: this is a door, not a label) */
 .editor-edge-tab.is-right::before { content: '\2039'; }
 .editor.left-unpinned .editor-edge-tab.is-left { box-shadow: inset -3px 0 0 var(--color-accent); }
 .editor.right-unpinned .editor-edge-tab.is-right { box-shadow: inset 3px 0 0 var(--color-accent); }
@@ -7001,6 +7001,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor .editor-canvas { grid-row: 2; grid-column: 2; }
 /* the status bar */
 .editor-statusbar { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 16px; padding: 3px 12px; border-top: 1px solid var(--color-line); font-size: var(--fs-sm); color: var(--color-text-muted); user-select: none; }
+.editor:not(.is-touch) .editor-statusbar { box-sizing: border-box; min-height: 33px; }   /* (as tall as it is with the zoom buttons: the form and outline views hide them, and the bar and the slide above it never shift by 4 px) */
 .editor-statusbar .editor-status { margin-left: 0; }
 .editor-statusbar :is(.editor-status, .status-slide, .status-time) { white-space: nowrap; flex-shrink: 0; }   /* (a chip beside them never wraps their words onto two lines: the file name gives way) */
 .editor-statusbar .editor-file { flex: 0 1 auto; min-width: 0; }
@@ -9095,9 +9096,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor .editor-tabs button { flex: 1 1 0; min-width: 0; justify-content: center; }
 .editor .editor-tabs button:hover:not(:disabled) { color: var(--color-text); border-bottom-color: color-mix(in srgb, var(--color-text) 35%, transparent); }
 .editor .editor-tabs button.is-selected { color: var(--color-text); border-bottom-color: var(--color-text); }
-/* a panel with room (a wide screen, a widened panel): the three most-used tabs say their names beside the icon; the others stay icons */
+/* a panel with room (a wide screen, a panel widened to 480 px or more: below that three names and four icons are cut mid-letter): the three most-used tabs say their names beside the icon; the others stay icons */
 .editor .editor-tabs { container-type: inline-size; width: 100%; box-sizing: border-box; }
-@container (min-width: 400px) {
+@container (min-width: 480px) {
   .editor .editor-tabs :is([data-tab="element"], [data-tab="slide"], [data-tab="deck"]) { flex: 2 1 auto; }
   .editor .editor-tabs :is([data-tab="element"], [data-tab="slide"], [data-tab="deck"]) .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; }
 }
@@ -9475,17 +9476,17 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
 .editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .status-view) { display: none; }
 .editor.is-compact .editor-statusbar :is(.editor-status, .status-slide) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor.is-compact .editor-statusbar .status-slide { flex: 1; }
+.editor.is-compact .editor-statusbar .status-slide { flex: 1 0 auto; }   /* (it grows to push the buttons right but never shrinks: the warning beside it gives way, never the slide number) */
 .editor:is(.is-narrow, .is-sheet) .editor-statusbar .editor-status { display: none; }   /* (a phone: no room; the Save button shows the "not saved" dot) */
 .editor.is-compact .editor-timeline { display: none !important; }   /* (the timeline needs a wide screen: Animations tab instead) */
 /* the drawers: the slide list from the left, the properties from the right (lying) or the bottom (upright) */
 .editor.is-compact .editor-edge-tab { display: none !important; }
 .editor.is-compact.left-unpinned { --left-width: 0px; }
 .editor.is-compact.right-unpinned { --right-width: 0px; }
-.editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { position: absolute; top: var(--editor-bar-height, 52px); bottom: 0; grid-row: auto; grid-column: auto; z-index: 70; justify-self: stretch; align-self: stretch; }
+.editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { position: absolute; top: var(--editor-bar-height, 52px); bottom: var(--editor-status-height, 0px); grid-row: auto; grid-column: auto; z-index: 70; justify-self: stretch; align-self: stretch; }
 .editor.is-compact.left-unpinned .editor-slides { left: 0; width: min(340px, 86vw); }
 .editor.is-compact.right-unpinned .editor-panel { right: 0; left: auto; width: min(420px, 92vw); }
-.editor.is-sheet.right-unpinned .editor-panel { left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top: 1px solid var(--color-line); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
+.editor.is-sheet.right-unpinned .editor-panel { bottom: 0; left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top: 1px solid var(--color-line); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
 .editor.is-sheet.right-unpinned .editor-panel.is-open { translate: 0 0; }
 .editor.is-sheet .editor-panel .editor-dock-head { cursor: grab; }
 .editor.is-sheet .editor-panel .editor-dock-head { position: relative; padding-top: 4px; padding-bottom: 2px; justify-content: flex-end; touch-action: none; }   /* (a phone's Properties sheet: no title, Tips and × on the grip's own row) */
@@ -9702,6 +9703,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
    with no room at the slide's left side, or with another element where the grip would stand (is-tight-left), it sits above the block's top-left corner */
 .editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
 .editor.is-touch .editor-selection.can-reorder:is(.is-near-left, .is-tight-left):not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
+.editor.is-touch .editor-selection.can-reorder.is-tight-left:not(.is-free, .is-small) .editor-move { left: auto; top: auto; right: 8px; bottom: 8px; }   /* (a card in a grid: above it is the card above, left of it the card beside: the grip lies inside the card's empty bottom corner, over no words) */
 .editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
 /* ==== Focus mode (js 20f editorFocus): only the slide and a small floating bar ==== */
 .editor.is-focus { grid-template-columns: 0 minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0 0; --left-width: 0px; --right-width: 0px; }
@@ -15582,6 +15584,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.morphNote": "The same name on the next or previous slide makes this element glide there.",
   "editor.sectionLayout": "Layout",
   "editor.placeFreely": "Place freely (drag it anywhere; arrow keys move it)",
+  "editor.placeFreelyTouch": "Place freely (drag it anywhere on the slide)",
   "editor.freeX": "X px",
   "editor.freeY": "Y px",
   "editor.freeW": "Width px",
@@ -19315,6 +19318,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 {
 "nl": {
 "cmd.focus": "Focusmodus",
+"editor.placeFreelyTouch": "Vrij plaatsen (sleep het overal op de dia)",
 "editor.focusOn": "Focusmodus: alleen de dia. Met Esc zie je de panelen weer.",
 "editor.focusBar": "Focusmodus",
 "editor.focusBack": "Vorige dia",
@@ -21463,6 +21467,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 },
 "fr": {
 "cmd.focus": "Mode focus",
+"editor.placeFreelyTouch": "Placer librement (faites-le glisser n’importe où sur la diapositive)",
 "editor.focusOn": "Mode focus : seulement la diapositive. Échap ramène les panneaux.",
 "editor.focusBar": "Mode focus",
 "editor.focusBack": "Diapositive précédente",
@@ -25021,7 +25026,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
     else if (page.bottom - box.bottom >= height + 2 * gap) toast.style.top = Math.round(box.bottom - page.top + gap) + 'px';
     else if (open.closest('.settings-panel')) toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.bottom - page.top - height - gap - 56))) + 'px';   // (Settings, no room outside: low in the sheet over the cards, never over its title, search, tabs or Close)
-    else toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.top - page.top + gap))) + 'px';   // (no room outside: over the window's title, never over its last card's switches)
+    else {
+      const head = card.querySelector('.editor-dialog-head, .share-head, header'), below = head ? head.getBoundingClientRect().bottom - page.top + 4 : 0;   // (an editor window: just under its title bar, which keeps its title and its close button)
+      toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, below || box.top - page.top + gap))) + 'px';   // (no room outside: over the window's first lines, never over its title or its last card's switches)
+    }
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {
@@ -63918,6 +63926,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-wide', !!(options && options.wide));   // (Share and export: room for four or five cards a row)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-xl', !!(options && options.xl));   // (Translations, Talk versions: on a big screen up to 85% of its width and nearly its height)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)
+      if (editorWelcome.layer) editorWelcome.end();   // (the start screen and a window never stack: a key or the palette opened this one over it)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
       editorWelcome.stayAway();   // (a window opened before the start screen showed: it stays away, however the window was opened)
@@ -76000,11 +76009,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       let moved = false, drop = null;   // drop: { node, before } or { free: true }
       element.classList.add('is-editor-dragged');
       const show = (node, style) => { node.hidden = false; Object.assign(node.style, style); };
+      const keepOnSlide = (dx, dy) => [clamp(startBox.left + dx, 0, Math.max(0, CONFIG.stage.width - startBox.width)) - startBox.left, clamp(startBox.top + dy, 0, Math.max(0, CONFIG.stage.height - startBox.height)) - startBox.top];   // (placed freely, the block stays inside the slide: a finger's drop never hangs off its edge)
       const onMove = moveEvent => {
         if (!moved && Math.abs(moveEvent.clientX - downEvent.clientX) + Math.abs(moveEvent.clientY - downEvent.clientY) < 5) return;
         if (!moved) { moved = true; editor.element.classList.add('is-moving'); }
         const point = this.stagePoint(moveEvent);
-        const dx = (moveEvent.clientX - downEvent.clientX) / this.scale, dy = (moveEvent.clientY - downEvent.clientY) / this.scale;
+        const [dx, dy] = keepOnSlide((moveEvent.clientX - downEvent.clientX) / this.scale, (moveEvent.clientY - downEvent.clientY) / this.scale);
         const outside = point.x < parentBox.left - reach || point.x > parentBox.left + parentBox.width + reach || point.y < parentBox.top - reach || point.y > parentBox.top + parentBox.height + reach;
         if (outside || moveEvent.altKey || !others.length) {
           drop = { free: true };
@@ -76035,7 +76045,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const target = drop;
         finish();
         if (!moved || !target) return;
-        if (target.free) this.dropFreely(element, (upEvent.clientX - downEvent.clientX) / this.scale, (upEvent.clientY - downEvent.clientY) / this.scale);
+        if (target.free) this.dropFreely(element, ...keepOnSlide((upEvent.clientX - downEvent.clientX) / this.scale, (upEvent.clientY - downEvent.clientY) / this.scale));
         else this.dropInLayout(element, target);
       };
       window.addEventListener('pointermove', onMove);
@@ -76774,7 +76784,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const { field } = this.panelBuilders();
       let html = '';
       // where it sits, how it turns, its layer, lined up on the slide
-      html += '<h4 data-ui="editor.sectionLayout"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
+      html += '<h4 data-ui="editor.sectionLayout"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui(editorTouch.on ? 'editor.placeFreelyTouch' : 'editor.placeFreely')) + '</span></label>';
       if (this.isFree(element)) {
         const sizes = ['--x', '--y', '--w', '--h'];   // height 0: as high as its content
         html += '<div class="editor-row">' + sizes.map(name => field('editor.free' + name.slice(2).toUpperCase(), '<input type="number" data-element-field="' + name + '"' + placeDisabled + ' value="' + Math.round(this.freeValue(element, name)) + '">')).join('') + '</div>';
@@ -92193,6 +92203,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (this.palette) return;
       editorTools.closeMenu();
       editorLayers.closeHistory();
+      if (editorWelcome.layer) editorWelcome.end();   // (the start screen and the palette never stack)
       // where the keyboard and the selected words were: back there when it closes (Backspace then edits that text again,
       // Bold works on those words)
       const selection = window.getSelection();
@@ -96396,6 +96407,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         element.style.setProperty('--sheet-height', height + 'px');
       }
       if (this.compact || this.on) element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach; the touch zoom chip sits under it)
+      const statusBar = element.querySelector('.editor-statusbar');
+      element.style.setProperty('--editor-status-height', (statusBar && statusBar.offsetHeight ? statusBar.offsetHeight : 0) + 'px');   // (a side drawer ends above the status bar: its time, Strip and zoom stay in reach)
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();
@@ -96822,6 +96835,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const active = document.activeElement;
       const typing = this.on && editor.isOpen() && !!(active && active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active));
       element.classList.toggle('is-typing', typing);
+      if (typing && editorCommands.tipToast && editorCommands.tipToast.isConnected) { fadeOut(editorCommands.tipToast); editorCommands.tipToast = null; }   // (a tip about the element is no help once the keyboard is up: it would stand over the words being typed)
       requestAnimationFrame(() => this.placeToasts());   // (the strip came back or went: the toasts stand above it)
     },
     /** Typing ended (the text lost the keyboard): the whole slide again, when it was zoomed in for typing. */

@@ -309,6 +309,8 @@
         element.style.setProperty('--sheet-height', height + 'px');
       }
       if (this.compact || this.on) element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach; the touch zoom chip sits under it)
+      const statusBar = element.querySelector('.editor-statusbar');
+      element.style.setProperty('--editor-status-height', (statusBar && statusBar.offsetHeight ? statusBar.offsetHeight : 0) + 'px');   // (a side drawer ends above the status bar: its time, Strip and zoom stay in reach)
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();

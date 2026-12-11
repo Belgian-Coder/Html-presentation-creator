@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions).
 //@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
-//@ uses: editor, editorCanvas, state, escapeHtml, editorTools, editorLayers, showToast, deck (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 20-editor-extras, 03c-interface)
+//@ uses: editor, editorCanvas, state, escapeHtml, editorTools, editorLayers, editorWelcome, showToast, deck (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 20-editor-extras, 20e-editor-welcome, 03c-interface)
 //@ where: editor-only
     /* ======== FIND AN ACTION ======== */
 
@@ -191,6 +191,7 @@
       if (this.palette) return;
       editorTools.closeMenu();
       editorLayers.closeHistory();
+      if (editorWelcome.layer) editorWelcome.end();   // (the start screen and the palette never stack)
       // where the keyboard and the selected words were: back there when it closes (Backspace then edits that text again,
       // Bold works on those words)
       const selection = window.getSelection();

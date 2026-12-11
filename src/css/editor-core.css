@@ -106,7 +106,7 @@
 .editor .editor-edge-tab.is-left { grid-column: 1; }
 .editor .editor-edge-tab.is-right { grid-column: 3; }
 .editor-edge-tab { align-content: center; gap: 10px; }
-.editor-edge-tab::before { content: '\203A'; font-size: 1.5rem; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (an arrow toward the slide: this is a door, not a label) */
+.editor-edge-tab::before { content: '\203A'; font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (an arrow toward the slide: this is a door, not a label) */
 .editor-edge-tab.is-right::before { content: '\2039'; }
 .editor.left-unpinned .editor-edge-tab.is-left { box-shadow: inset -3px 0 0 var(--color-accent); }
 .editor.right-unpinned .editor-edge-tab.is-right { box-shadow: inset 3px 0 0 var(--color-accent); }
@@ -122,6 +122,7 @@
 .editor .editor-canvas { grid-row: 2; grid-column: 2; }
 /* the status bar */
 .editor-statusbar { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 16px; padding: 3px 12px; border-top: 1px solid var(--color-line); font-size: var(--fs-sm); color: var(--color-text-muted); user-select: none; }
+.editor:not(.is-touch) .editor-statusbar { box-sizing: border-box; min-height: 33px; }   /* (as tall as it is with the zoom buttons: the form and outline views hide them, and the bar and the slide above it never shift by 4 px) */
 .editor-statusbar .editor-status { margin-left: 0; }
 .editor-statusbar :is(.editor-status, .status-slide, .status-time) { white-space: nowrap; flex-shrink: 0; }   /* (a chip beside them never wraps their words onto two lines: the file name gives way) */
 .editor-statusbar .editor-file { flex: 0 1 auto; min-width: 0; }

@@ -41,11 +41,12 @@
       let moved = false, drop = null;   // drop: { node, before } or { free: true }
       element.classList.add('is-editor-dragged');
       const show = (node, style) => { node.hidden = false; Object.assign(node.style, style); };
+      const keepOnSlide = (dx, dy) => [clamp(startBox.left + dx, 0, Math.max(0, CONFIG.stage.width - startBox.width)) - startBox.left, clamp(startBox.top + dy, 0, Math.max(0, CONFIG.stage.height - startBox.height)) - startBox.top];   // (placed freely, the block stays inside the slide: a finger's drop never hangs off its edge)
       const onMove = moveEvent => {
         if (!moved && Math.abs(moveEvent.clientX - downEvent.clientX) + Math.abs(moveEvent.clientY - downEvent.clientY) < 5) return;
         if (!moved) { moved = true; editor.element.classList.add('is-moving'); }
         const point = this.stagePoint(moveEvent);
-        const dx = (moveEvent.clientX - downEvent.clientX) / this.scale, dy = (moveEvent.clientY - downEvent.clientY) / this.scale;
+        const [dx, dy] = keepOnSlide((moveEvent.clientX - downEvent.clientX) / this.scale, (moveEvent.clientY - downEvent.clientY) / this.scale);
         const outside = point.x < parentBox.left - reach || point.x > parentBox.left + parentBox.width + reach || point.y < parentBox.top - reach || point.y > parentBox.top + parentBox.height + reach;
         if (outside || moveEvent.altKey || !others.length) {
           drop = { free: true };
@@ -76,7 +77,7 @@
         const target = drop;
         finish();
         if (!moved || !target) return;
-        if (target.free) this.dropFreely(element, (upEvent.clientX - downEvent.clientX) / this.scale, (upEvent.clientY - downEvent.clientY) / this.scale);
+        if (target.free) this.dropFreely(element, ...keepOnSlide((upEvent.clientX - downEvent.clientX) / this.scale, (upEvent.clientY - downEvent.clientY) / this.scale));
         else this.dropInLayout(element, target);
       };
       window.addEventListener('pointermove', onMove);

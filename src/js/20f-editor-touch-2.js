@@ -167,6 +167,7 @@
       const active = document.activeElement;
       const typing = this.on && editor.isOpen() && !!(active && active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active));
       element.classList.toggle('is-typing', typing);
+      if (typing && editorCommands.tipToast && editorCommands.tipToast.isConnected) { fadeOut(editorCommands.tipToast); editorCommands.tipToast = null; }   // (a tip about the element is no help once the keyboard is up: it would stand over the words being typed)
       requestAnimationFrame(() => this.placeToasts());   // (the strip came back or went: the toasts stand above it)
     },
     /** Typing ended (the text lost the keyboard): the whole slide again, when it was zoomed in for typing. */

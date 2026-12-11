@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window.
 //@ inside: const editor = { ... } (from 17-editor-panel)
-//@ uses: editor, escapeHtml, deck, LEGACY_CATEGORY, SAMPLE_DATA_LAYOUTS (from 17-editor-core, 03-helpers, 02-state, 17-editor-layouts)
+//@ uses: editor, editorWelcome, escapeHtml, deck, LEGACY_CATEGORY, SAMPLE_DATA_LAYOUTS (from 17-editor-core, 20e-editor-welcome, 03-helpers, 02-state, 17-editor-layouts)
 //@ where: editor-only
     /** The + New slide window (or Change layout): the layouts by category, with search, favourites and a moving preview. */
     openTemplateDialog(changing) {
@@ -170,6 +170,7 @@
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-wide', !!(options && options.wide));   // (Share and export: room for four or five cards a row)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-xl', !!(options && options.xl));   // (Translations, Talk versions: on a big screen up to 85% of its width and nearly its height)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)
+      if (editorWelcome.layer) editorWelcome.end();   // (the start screen and a window never stack: a key or the palette opened this one over it)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
       editorWelcome.stayAway();   // (a window opened before the start screen showed: it stays away, however the window was opened)
