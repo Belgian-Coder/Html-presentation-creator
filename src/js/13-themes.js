@@ -236,6 +236,7 @@
         updatePresenterView();
       });
     },
+    kept: 0,   // counts the choices really kept (not a try-out): a try-out never puts the old look back over a newer choice
     overrides() { return storage.read(CONFIG.storageKeys.colors) || {}; },
     hasOverrides() { return Object.keys(this.overrides()).length > 0; },
     /** "Match the system": the light and the dark theme this browser follows ({ light, dark }), or null while a single theme is chosen. */
@@ -247,6 +248,7 @@
     systemDark() { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); },
     /** Match the system on: the theme for the device's mode now; off: the theme on screen now stays as the chosen one. */
     setAuto(on) {
+      if (!this.trial) this.kept++;
       if (!on) { const name = this.activeThemeName(); storage.write(CONFIG.storageKeys.themeAuto, null); if (name) storage.write(CONFIG.storageKeys.theme, name); this.apply(); return; }
       const now = this.activeThemeName(), usable = themeLibrary.usableNames(), side = dark => (now && isDarkColor(themeLibrary.colorsOf(now)['--color-background']) === dark ? now : usable.find(name => name === (dark ? 'Dark' : 'Light')) || usable.find(name => isDarkColor(themeLibrary.colorsOf(name)['--color-background']) === dark) || now);
       storage.write(CONFIG.storageKeys.themeAuto, { light: side(false), dark: side(true) });
@@ -255,6 +257,7 @@
     },
     /** Match the system on: theme `name` becomes the light or the dark side, whichever kind it is. */
     chooseSide(name) {
+      if (!this.trial) this.kept++;
       const kept = this.auto(), colours = themeLibrary.colorsOf(name);
       if (!kept || !colours) return;
       kept[isDarkColor(colours['--color-background']) ? 'dark' : 'light'] = name;
@@ -321,6 +324,7 @@
     },
     /** Changes colours or look tokens ({ token: value }) on top of the theme. */
     set(values) {
+      if (!this.trial) this.kept++;
       const overrides = Object.assign(this.overrides(), values);
       if (!hasOwn(values, '--color-accent-text') && ['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(values, token))) delete overrides['--color-accent-text'];
       storage.write(CONFIG.storageKeys.colors, overrides);
@@ -332,10 +336,15 @@
       this.trial = true;   // (a try-out leaves the editor's own colours alone: apply skips the --chrome-* ones)
       if (typeof values === 'string') this.useTheme(values); else this.set(values);
       this.trial = false;
-      return () => { keys.forEach((key, at) => storage.write(key, before[at])); this.apply(); };
+      const keptAt = this.kept;
+      return () => {
+        if (this.kept !== keptAt) return;   // (a real choice was kept while the try-out showed, e.g. a tile clicked and the preview of the redrawn tile began before it was saved: it stays, the old look does not come back over it)
+        keys.forEach((key, at) => storage.write(key, before[at])); this.apply();
+      };
     },
     /** Uses theme `name` without single colour changes. */
     useTheme(name) {
+      if (!this.trial) this.kept++;
       storage.write(CONFIG.storageKeys.themeAuto, null);   // (a theme picked by name is one theme: Match the system goes off)
       storage.write(CONFIG.storageKeys.theme, name);
       storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
@@ -343,6 +352,7 @@
     },
     /** Back to the theme the HTML file starts with. */
     reset() {
+      if (!this.trial) this.kept++;
       storage.write(CONFIG.storageKeys.themeAuto, null);
       storage.write(CONFIG.storageKeys.colors, null);
       storage.write(CONFIG.storageKeys.theme, null);
