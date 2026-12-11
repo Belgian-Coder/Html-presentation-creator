@@ -27,11 +27,7 @@
 .trans-pick select, .trans-pick input { width: auto; min-width: 12em; }
 .trans-only { margin: 0; align-self: center; }
 .trans-only input { width: auto; }
-.trans-progress { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.trans-progress li { display: grid; grid-template-columns: minmax(7em, 14em) minmax(80px, 1fr) auto; align-items: center; gap: 10px; font-size: var(--fs-md); }
 .trans-progress li.is-current b { color: var(--color-accent-text, var(--color-accent)); }
-.trans-progress meter { width: 100%; height: 10px; }
-.trans-progress span { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .trans-head, .trans-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr) 8.5rem; gap: 8px; align-items: start; }
 .trans-head { font-size: var(--fs-sm); color: var(--color-text-muted); padding: 0 22px 0 8px; }   /* (22: the table's scrollbar) */
 .trans-table { display: grid; gap: 12px; max-height: min(52vh, 560px); overflow: auto; padding-right: 4px; }
@@ -56,7 +52,7 @@
 .editor:not(.is-compact) .editor-dialog-card.is-flow .trans > * { flex: none; }
 .editor:not(.is-compact) .editor-dialog-card.is-flow .trans > .trans-table { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; align-content: start; }
 .editor-dialog-card.is-flow .trans-slide { content-visibility: auto; contain-intrinsic-size: auto 240px; }
-.editor:not(.is-compact) .editor-dialog-card.is-flow .trans-progress { max-height: 6.5em; overflow: auto; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans-progress { max-height: 7.5em; overflow: auto; padding: 4px; margin: -4px; }   /* (the padding keeps a card's focus ring inside the scroll box) */
 @media (max-width: 760px) { .trans-head { display: none; } .trans-row { grid-template-columns: minmax(0, 1fr); } .trans-kind { padding-top: 0; } .trans-table { max-height: none; overflow: visible; } .editor-lang-select { max-width: 7em; } }
 /* ==== Narration of a slide (js 17 editorNarration): the recording window ==== */
 .narr { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
@@ -151,7 +147,7 @@
 /* + New slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
 .editor-dialog-card.is-layouts-card { width: min(1400px, max(1100px, 70vw), calc(100% - 40px)); }
 .editor-dialog-card.is-fixed-size { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
-.editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
+.editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; padding: 4px; scroll-padding: 4px; }   /* (the padding keeps the first tile's focus ring inside the scroll box) */
 /* + New slide: the live preview of a layout (17 layoutPreview): nothing to adjust or click on it */
 .editor-template-grid .editor-thumb:not(.still-slide) .fx-adjust { display: none; }
 /* New presentation: the starters (17 openNewDialog): the line under a name */
