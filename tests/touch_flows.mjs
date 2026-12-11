@@ -1337,6 +1337,43 @@ try {
   }
   });
 
+  await part('phone230', 1, async () => {
+  // ---- Round 230: the swipe hint stays off a lying phone's answer strip; a tap on a quiz card of a tablet does nothing; Bookmark names the slide's heading; the reading view swipes; My notes buttons keep one row
+  if (!await device(844, 390, '#quiz')) { problems.push('phone 230: the lying phone did not start'); return; }
+  await evaluate(`localStorage.clear(); 1`);
+  await call('Page.reload', {});
+  await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 30000);
+  await sleep(2800);   // (the hint is due 1.8 s after the load)
+  check(await evaluate(`[...document.querySelectorAll('.phone-choice')].some(e => e.getClientRects().length)`) && !await evaluate(`[...document.querySelectorAll('.fullscreen-hint')].some(e => e.getClientRects().length)`), 'phone 230: the swipe hint shows over the lying phone\'s answer strip');
+  if (!await device(1024, 768, '#quiz')) { problems.push('phone 230: the tablet did not start'); return; }
+  const counter = () => evaluate(`document.getElementById('slideCounter').textContent`);
+  const card = await middle(`document.querySelector('#stage .scene.is-active .quiz-answers > *')`);
+  const was = await counter();
+  if (card) { await tap(card[0], card[1]); await sleep(600); }
+  check(card && await counter() === was, 'phone 230: a tap on a quiz card of a tablet moved the slide (' + was + ' to ' + await counter() + ')');
+  const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+  let html = readFileSync(page, 'utf8');
+  for (const kind of ['EDITOR', 'PRESENTER']) html = html.replace(new RegExp('/\\* ' + kind + '-ONLY-START[\\s\\S]*?' + kind + '-ONLY-END \\*/|<!-- ' + kind + '-ONLY-START -->[\\s\\S]*?<!-- ' + kind + '-ONLY-END -->', 'g'), '');
+  const folder = mkdtempSync(join(tmpdir(), 'deck-viewer-')), viewer = join(folder, 'Viewer.html'), before = page;
+  writeFileSync(viewer, html);
+  page = viewer;
+  try {
+    if (!await device(390, 844, '#numbers')) { problems.push('phone 230: the viewer copy did not start'); return; }
+    await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
+    await tapOn('.phone-menu [data-do="bookmark"]'); await sleep(500);
+    const said = await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.textContent).join(' | ')`);
+    check(/Bookmarked: The numbers/.test(said), 'phone 230: Bookmark does not name the slide\'s heading: ' + said);
+    await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
+    await tapOn('.phone-menu [data-do="notes"]'); await sleep(600);
+    const rows = await evaluate(`[...document.querySelectorAll('.notebook-items li, .notebook-all')].map(box => { const tops = [...box.querySelectorAll(':scope > .notebook-actions > button')].map(b => Math.round(b.getBoundingClientRect().top)); return tops.length ? new Set(tops).size : 1; })`);
+    check(rows.length && rows.every(n => n === 1), 'phone 230: My notes buttons wrap onto several rows (' + rows + ')');
+    if (!await device(844, 390, '?view=reading#numbers')) { problems.push('phone 230: the reading view did not start'); return; }
+    const at = () => evaluate(`document.querySelector('.rv-count').textContent`), first = await at();
+    await swipe(600, 250, 200, 250); await sleep(500);
+    check(await at() !== first, 'phone 230: a sideways swipe does not turn the reading view\'s slide');
+  } finally { page = before; try { rmSync(folder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ } }
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

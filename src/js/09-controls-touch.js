@@ -38,7 +38,7 @@
         pointerTools.moveTo(touches[0].clientX, touches[0].clientY);
       }
       else if (touches.length === 1 && !event.target.closest(this.own)) {
-        this.gesture = { kind: 'tap', edge: touches[0].clientX < 24, onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press) || (!deck.classList.contains('is-phone-view') && !!event.target.closest('.fx-poll.is-grown .poll-votes')), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+        this.gesture = { kind: 'tap', edge: touches[0].clientX < 24, onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press) || (!deck.classList.contains('is-phone-view') && (!!event.target.closest('.fx-poll.is-grown .poll-votes') || (onSlide && !!event.target.closest('.quiz-answers > *')))), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
       }
       else this.gesture = null;
     },

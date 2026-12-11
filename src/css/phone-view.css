@@ -93,11 +93,11 @@
   :is(.phone-text, .phone-strip) .phone-choice.is-right b { color: var(--color-success-text, var(--color-text)); }
   :is(.phone-text, .phone-strip) .phone-choice.is-wrong { border-color: var(--color-rose); background-color: color-mix(in srgb, var(--color-rose) 12%, var(--color-surface)); }
   :is(.phone-text, .phone-strip) .phone-choice.is-wrong b { color: var(--color-text); }
-  :is(.phone-text, .phone-strip) .phone-choice[aria-disabled="true"]:not(.is-picked, .is-right) { opacity: .75; cursor: default; }
+  :is(.phone-text, .phone-strip) .phone-choice[aria-disabled="true"]:not(.is-picked, .is-right) { opacity: .6; cursor: default; }
   :is(.phone-text, .phone-strip) .phone-choice.is-picked { animation-name: phone-vote; animation-duration: .35s; animation-timing-function: var(--ease-out); }
   :is(.phone-text, .phone-strip) .phone-choice.is-shaking { animation-name: phone-shake; animation-duration: .5s; animation-timing-function: var(--ease-out); }
   @keyframes phone-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-  :is(.phone-text, .phone-strip) .phone-quiz-question { margin: 0 0 .4em; font-weight: 700; font-size: var(--fs-lg, 1.2em); }
+  :is(.phone-text, .phone-strip) .phone-quiz-question { margin: 0 0 .4em; font-weight: 600; font-size: var(--fs-md); color: var(--color-text-muted); }
   :is(.phone-text, .phone-strip) .phone-vote-hint:empty { display: none; }
   :is(.phone-text, .phone-strip) .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }

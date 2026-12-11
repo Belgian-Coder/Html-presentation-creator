@@ -4252,6 +4252,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .fullscreen-hint.is-keys > span { white-space: nowrap; }
 @media (pointer: fine) and (min-width: 1000px) { .fullscreen-hint.is-keys { left: max(24px, env(safe-area-inset-left, 0px)); bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: none; } }   /* (a desktop window: docked in the bottom corner, never between the slide's cards and the bar) */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .fullscreen-hint.is-keys { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); font-size: var(--fs-sm); padding-block: 6px; opacity: .9; } }   /* (a phone lying down: a small pill low on the slide, gone at the first touch) */
+.deck.has-answer-strip .fullscreen-hint.is-keys { display: none; }   /* (a phone lying down with the answer strip: the pill would cover an answer) */
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; width: min(560px, calc(100vw - 32px)); }   /* (wider than the slide list: the long French labels keep to two lines) */
 .viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
@@ -5875,6 +5876,14 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 @media (max-width: 599px) { .rv-look { position: static; } .rv-look-menu { top: auto; left: 12px; right: 12px; margin-top: 6px; white-space: normal; } }   /* (a phone: the "⋯" menu spans the bar, under its button) */
 .rv-state { flex: 1 0 100%; margin: 0; font-size: var(--fs-md); }
 @media (max-width: 600px) { .rv-state { font-size: var(--fs-sm); line-height: 1.3; } }   /* (a phone: the status line is a small note, the bar stays short) */
+@media (max-height: 500px) {   /* (a phone lying down: one row of header, no picture beside the words, the page gets the height) */
+  .rv-bar { flex-wrap: nowrap; padding-block: 6px 8px; }
+  .rv-names { flex-basis: 0; }
+  .rv-deck { font-size: 1rem; }
+  .rv-state { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (still read aloud by a screen reader) */
+  .rv-slide { display: none; }
+  .rv-page { padding-top: 18px; padding-bottom: 36px; }
+}
 /* Read aloud (js 16c readAloud): the block being read gets a soft band, the sentence a highlight (CSS Custom Highlight API) */
 .rv-page .is-read-aloud { border-radius: var(--r-sm); background: color-mix(in srgb, var(--rv-link) 8%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--rv-link) 8%, transparent); }
 ::highlight(read-aloud) { background-color: color-mix(in srgb, var(--rv-link) 30%, transparent); color: inherit; }
@@ -5928,6 +5937,8 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .notebook-field { display: grid; gap: 4px; }
 .notebook-text { box-sizing: border-box; width: 100%; resize: vertical; font: inherit; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .notebook-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.notebook-items .notebook-actions, .notebook-all > .notebook-actions { flex-wrap: nowrap; }   /* (an item's three buttons and the two downloads: one row each, equal widths, a label may take two lines) */
+.notebook-items .notebook-actions button, .notebook-all > .notebook-actions button { flex: 1 1 0; min-width: 0; padding-inline: 8px; line-height: 1.2; overflow-wrap: anywhere; }
 .notebook button { font: inherit; font-size: var(--fs-base); min-height: 38px; padding: 4px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
 @media (pointer: coarse) { .notebook button { min-height: 44px; touch-action: manipulation; } .notebook-text { resize: none; } }   /* (a finger: 44 px buttons and no resize grip, the field is tall enough) */
 .notebook button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
@@ -6048,11 +6059,11 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   :is(.phone-text, .phone-strip) .phone-choice.is-right b { color: var(--color-success-text, var(--color-text)); }
   :is(.phone-text, .phone-strip) .phone-choice.is-wrong { border-color: var(--color-rose); background-color: color-mix(in srgb, var(--color-rose) 12%, var(--color-surface)); }
   :is(.phone-text, .phone-strip) .phone-choice.is-wrong b { color: var(--color-text); }
-  :is(.phone-text, .phone-strip) .phone-choice[aria-disabled="true"]:not(.is-picked, .is-right) { opacity: .75; cursor: default; }
+  :is(.phone-text, .phone-strip) .phone-choice[aria-disabled="true"]:not(.is-picked, .is-right) { opacity: .6; cursor: default; }
   :is(.phone-text, .phone-strip) .phone-choice.is-picked { animation-name: phone-vote; animation-duration: .35s; animation-timing-function: var(--ease-out); }
   :is(.phone-text, .phone-strip) .phone-choice.is-shaking { animation-name: phone-shake; animation-duration: .5s; animation-timing-function: var(--ease-out); }
   @keyframes phone-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-  :is(.phone-text, .phone-strip) .phone-quiz-question { margin: 0 0 .4em; font-weight: 700; font-size: var(--fs-lg, 1.2em); }
+  :is(.phone-text, .phone-strip) .phone-quiz-question { margin: 0 0 .4em; font-weight: 600; font-size: var(--fs-md); color: var(--color-text-muted); }
   :is(.phone-text, .phone-strip) .phone-vote-hint:empty { display: none; }
   :is(.phone-text, .phone-strip) .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
@@ -24406,12 +24417,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** True when a finger is the main pointer (a phone or tablet): the one touch check; callers outside the core parts may use it too. */
   function isTouchScreen() { return matchMedia('(pointer: coarse)').matches; }
-  /** A short tick of the phone's vibration motor (a swipe, Black, Hold), where the device has one and the screen is touched. */
-  function hapticTick() {
+  /** A short tick of the phone's vibration motor (a swipe, Black, Hold; a pattern of milliseconds for a double pulse), where the device has one and the screen is touched. */
+  function hapticTick(pattern) {
     const now = performance.now();
     if (!navigator.vibrate || !isTouchScreen() || now - (hapticTick.last || -1e3) < 150 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // (one tick per move: a swipe and the slide change it brings are one; none under reduced motion)
     hapticTick.last = now;
-    try { navigator.vibrate(8); } catch (e) { /* no vibration */ }
+    try { navigator.vibrate(pattern || 8); } catch (e) { /* no vibration */ }
   }
   document.addEventListener('touchend', () => { hapticTick.touchedAt = performance.now(); }, { passive: true, capture: true });   // (when a finger last lifted: a step only ticks when a touch made it)
 
@@ -40425,7 +40436,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         pointerTools.moveTo(touches[0].clientX, touches[0].clientY);
       }
       else if (touches.length === 1 && !event.target.closest(this.own)) {
-        this.gesture = { kind: 'tap', edge: touches[0].clientX < 24, onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press) || (!deck.classList.contains('is-phone-view') && !!event.target.closest('.fx-poll.is-grown .poll-votes')), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+        this.gesture = { kind: 'tap', edge: touches[0].clientX < 24, onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press) || (!deck.classList.contains('is-phone-view') && (!!event.target.closest('.fx-poll.is-grown .poll-votes') || (onSlide && !!event.target.closest('.quiz-answers > *')))), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
       }
       else this.gesture = null;
     },
@@ -58464,11 +58475,28 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const look = box.querySelector('.rv-look');   // (text size and colours: one small menu, closed by a press elsewhere or Escape)
       document.addEventListener('pointerdown', event => { if (!look.contains(event.target)) look.open = false; });
       look.addEventListener('keydown', event => { if (event.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); event.stopPropagation(); } });
+      this.swipeOn(box.querySelector('.rv-page'));
       this.fitBar(box);
     },
-    /** A phone: the bar keeps Pause and Previous / Next; the caption language, bookmark, notes and read aloud go into the look menu, whose button becomes "⋯" (it took three rows). */
+    /** A finger swiping sideways over the page turns the slide (paused there, as the Previous and Next buttons do); a table or code box that scrolls sideways keeps its own swipe. */
+    swipeOn(page) {
+      let from = null;
+      page.addEventListener('touchstart', event => { from = event.touches.length === 1 && !event.target.closest('.rv-table, pre') ? [event.touches[0].clientX, event.touches[0].clientY] : null; }, { passive: true });
+      page.addEventListener('touchend', event => {
+        const start = from, point = event.changedTouches[0];
+        from = null;
+        if (!start || event.touches.length) return;
+        const dx = point.clientX - start[0], dy = point.clientY - start[1];
+        if (Math.abs(dx) < CONFIG.swipe.minDistancePx || Math.abs(dx) < Math.abs(dy) * CONFIG.swipe.horizontalRatio) return;
+        const before = this.shownIndex();
+        if (this.following) this.pause();
+        this.move(dx < 0 ? 1 : -1);
+        if (this.shownIndex() !== before) hapticTick();
+      }, { passive: true });
+    },
+    /** A phone: the bar keeps Pause and Previous / Next; the caption language, bookmark, notes and read aloud go into the look menu, whose button becomes "⋯" (it took three rows; a tablet's 899 px too: Read aloud wrapped alone). */
     fitBar(box) {
-      const phone = window.matchMedia('(max-width: 599px)'), look = box.querySelector('.rv-look'), menu = look.querySelector('.rv-look-menu'), summary = look.querySelector('summary');
+      const phone = window.matchMedia('(max-width: 899px)'), look = box.querySelector('.rv-look'), menu = look.querySelector('.rv-look-menu'), summary = look.querySelector('summary');
       const extras = ['.rv-caplang-field', '.rv-mark', '.rv-notes', '.rv-read'].map(selector => box.querySelector(selector));
       const place = () => {
         if (phone.matches) menu.append(...extras); else look.after(...extras);
@@ -59024,7 +59052,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     label(item, heading) {   // (heading: the slide's own heading, not its chapter title)
       const at = scenes.findIndex(scene => scene.dataset.name === item.name);
       const title = at >= 0 ? (heading ? this.headingOf(item.name) : this.titleOf(item.name)) : item.title;
-      return (at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '') + title + (item.step > 0 ? ' (' + ui('notebook.click', { number: item.step }) + ')' : '');
+      return (at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '') + title + (item.step > 0 ? ' (' + (at >= 0 ? ui('phone.clickOf', { n: item.step + 1, total: stepsOf(scenes[at]) + 1 }) : ui('notebook.click', { number: item.step })) + ')' : '');
     },
     /** Keeps one item changed: marked and note (a spot with neither goes). */
     change(spot, values) {
@@ -59044,7 +59072,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!spot) return;
       const marked = this.isMarked(spot);
       this.change(spot, { marked: !marked });
-      const title = this.titleOf(spot.name);
+      const title = this.headingOf(spot.name);   // (the slide's own heading, as My notes names it)
       const message = ui(marked ? 'notebook.bookmarkRemoved' : 'notebook.bookmarkAdded', { title });
       showToast(message);   // (a screen reader hears it, too)
     },
@@ -59601,6 +59629,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
+      hint.setAttribute('role', 'status');   // (the line after a pick is spoken, whatever button has the focus)
       list.appendChild(hint);
       return list;
     },
@@ -59638,8 +59667,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');   // (the row fills with the accent for a moment and the check pops: css phone-vote)
       this.voteTick();
     },
-    /** A short tick of the vibration motor for a vote, only after a real touch (a vote made by a script or a key stays still). */
-    voteTick() { if (performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick(); },
+    /** A short tick of the vibration motor for a vote (a double pulse for a wrong answer), only after a real touch (a vote made by a script or a key stays still). */
+    voteTick(pattern) { if (performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick(pattern); },
     /** This device's one vote of a poll slide goes to the answer `label` (a vote given before is taken back from the slide's row of the old answer: the + and − of those rows); false when that answer has no + to press. */
     castVote(scene, label) {
       this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
@@ -59681,6 +59710,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
+      hint.setAttribute('role', 'status');
       list.appendChild(hint);
       return list;
     },
@@ -59716,7 +59746,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.quizPicks.set(scene.dataset.name, index);
       this.paintQuiz(list, scene, quiz);
       const fresh = list.querySelector('.phone-choice[data-index="' + index + '"]');
-      this.voteTick();
+      this.voteTick(index === quiz.rightIndex ? 0 : [10, 60, 10]);
       if (motion.reduced) return;
       if (index === quiz.rightIndex) this.quizBurst(fresh); else { fresh.classList.add('is-shaking'); setTimeout(() => fresh.classList.remove('is-shaking'), 600); }
     },
@@ -99247,7 +99277,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
-      if (touch && currentScene() && currentScene().querySelector(PHONE_PLAY)) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch: the pill would sit on its controls; the next slide tries again)
+      if (touch && (this.coveredByTouch() || this.isOpen())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch, an answer strip or an open list: the pill would sit on them; the next slide tries again)
       if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
       deck.classList.add('has-key-hint');   // (a phone's words leave room under the pill: css/phone-view)
@@ -99262,11 +99292,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchstart', dismiss, { once: true, passive: true });   // (a finger on the page: the swipe hint has done its work)
     },
+    /** True when the swipe pill would sit on the slide's touch controls: a part played by touch, or the lying screen's answer strip. */
+    coveredByTouch() { return deck.classList.contains('has-answer-strip') || !!(currentScene() && currentScene().querySelector(PHONE_PLAY)); },
     /** Another slide is shown: a hint that waited tries again once the slide has come in. */
     onSlide() {
       if (this.startTimer && isTouchScreen() && !this.firstSlideShown) this.firstSlideShown = true;   // (the slide start-up shows is no swipe)
       else if (this.startTimer && isTouchScreen()) { clearTimeout(this.startTimer); this.startTimer = null; storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the first swipe came before the swipe hint: the viewer knows how to move)
-      if (this.hintElement && isTouchScreen() && currentScene() && currentScene().querySelector(PHONE_PLAY)) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
+      if (this.hintElement && isTouchScreen() && this.coveredByTouch()) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
       if (!this.hintWaits) return;
       this.hintWaits = false;
       setTimeout(() => { if (!storage.read(CONFIG.storageKeys.keyHint)) this.showHint(); }, CONFIG.viewerHint.delayMs);

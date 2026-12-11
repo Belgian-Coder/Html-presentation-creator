@@ -102,7 +102,7 @@
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
-      if (touch && currentScene() && currentScene().querySelector(PHONE_PLAY)) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch: the pill would sit on its controls; the next slide tries again)
+      if (touch && (this.coveredByTouch() || this.isOpen())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch, an answer strip or an open list: the pill would sit on them; the next slide tries again)
       if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
       deck.classList.add('has-key-hint');   // (a phone's words leave room under the pill: css/phone-view)
@@ -117,11 +117,13 @@
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchstart', dismiss, { once: true, passive: true });   // (a finger on the page: the swipe hint has done its work)
     },
+    /** True when the swipe pill would sit on the slide's touch controls: a part played by touch, or the lying screen's answer strip. */
+    coveredByTouch() { return deck.classList.contains('has-answer-strip') || !!(currentScene() && currentScene().querySelector(PHONE_PLAY)); },
     /** Another slide is shown: a hint that waited tries again once the slide has come in. */
     onSlide() {
       if (this.startTimer && isTouchScreen() && !this.firstSlideShown) this.firstSlideShown = true;   // (the slide start-up shows is no swipe)
       else if (this.startTimer && isTouchScreen()) { clearTimeout(this.startTimer); this.startTimer = null; storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the first swipe came before the swipe hint: the viewer knows how to move)
-      if (this.hintElement && isTouchScreen() && currentScene() && currentScene().querySelector(PHONE_PLAY)) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
+      if (this.hintElement && isTouchScreen() && this.coveredByTouch()) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
       if (!this.hintWaits) return;
       this.hintWaits = false;
       setTimeout(() => { if (!storage.read(CONFIG.storageKeys.keyHint)) this.showHint(); }, CONFIG.viewerHint.delayMs);

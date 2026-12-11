@@ -87,12 +87,12 @@
 
   /** True when a finger is the main pointer (a phone or tablet): the one touch check; callers outside the core parts may use it too. */
   function isTouchScreen() { return matchMedia('(pointer: coarse)').matches; }
-  /** A short tick of the phone's vibration motor (a swipe, Black, Hold), where the device has one and the screen is touched. */
-  function hapticTick() {
+  /** A short tick of the phone's vibration motor (a swipe, Black, Hold; a pattern of milliseconds for a double pulse), where the device has one and the screen is touched. */
+  function hapticTick(pattern) {
     const now = performance.now();
     if (!navigator.vibrate || !isTouchScreen() || now - (hapticTick.last || -1e3) < 150 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // (one tick per move: a swipe and the slide change it brings are one; none under reduced motion)
     hapticTick.last = now;
-    try { navigator.vibrate(8); } catch (e) { /* no vibration */ }
+    try { navigator.vibrate(pattern || 8); } catch (e) { /* no vibration */ }
   }
   document.addEventListener('touchend', () => { hapticTick.touchedAt = performance.now(); }, { passive: true, capture: true });   // (when a finger last lifted: a step only ticks when a touch made it)
 
