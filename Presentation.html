@@ -70718,11 +70718,19 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.drawChips();
       this.refresh();
       this.drawModel();
+      this.warmUp();
       if (this.result) this.drawActions(); else this.drawChanges();
       clearInterval(this.watch);
       this.watch = setInterval(() => this.refresh(), 400);
       editorCanvas.refitIfResized();
       panel.querySelector('textarea').focus({ preventScroll: true });
+    },
+    /** Starts the local model and its guide in the background when the panel opens, so the first question does not wait for them. */
+    warmUp() {
+      if (this.warming || this.base || !onDeviceAI.usingLocal()) return;
+      const info = onDeviceAI.modelInfo();
+      if (!info || info.state === 'not-set-up' || info.state === 'unavailable') return;
+      this.warming = this.languageOf().then(language => this.baseSession(language, {})).catch(() => null).finally(() => { this.warming = null; });
     },
     /** Hides the panel; a question on its way stops; the keyboard goes back to what had it before (the slide when that is gone). */
     close(quiet) {
@@ -70788,13 +70796,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const translateTo = aiTranslateTarget(request);
         if (translateTo) { await this.translate(translateTo, scope, { say, note, signal }); return; }
         const model = await this.readModel();
-        if (model.state === 'unavailable') { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
+        if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
         const language = await this.languageOf();
         if (!this.base && ['downloadable', 'unknown'].includes(await onDeviceAI.check('prompt', language.ask))) {   // (a download of a few gigabytes: only when asked for)
           say('');
           if (!(await this.askDownload(signal))) return;
           say(ui('ai.working'));
         }
+        if (this.warming) await this.warming;
         const base = await this.baseSession(language, { onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
         const ctx = this.context(scope);
         session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
@@ -71039,7 +71048,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           if (target) { editorCanvas.selectElement(target); editorTools.splitSlide(); changes.push({ kind: 'split', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe({ type: 'splitSlide' }), path: null, undo: false }); }
         });
       });
-      showToast(countText(changes.length, 'ai.assistantAppliedOne', 'ai.assistantApplied'));
+      if (!this.isOpen()) showToast(countText(changes.length, 'ai.assistantAppliedOne', 'ai.assistantApplied'));   // (the open panel says it in its own status line)
       this.applied = changes;
       this.result = null;
       this.panel.querySelector('.ai-actions').innerHTML = '';
