@@ -1289,6 +1289,16 @@ try {
   check(rows.every(row => !row.cut && row.below), 'phone presenter 229: a status word squeezes its label: ' + JSON.stringify(rows.filter(row => row.cut || !row.below)));
   });
 
+  await part('final229', 1, async () => {
+  // ---- Round 229 final: a part held back for its click stays out of the phone words (the stage is aria-hidden there), and shows once its click has come
+  if (!await device(390, 844, '#captions')) { problems.push('phone final 229: the presentation did not start'); return; }
+  await sleep(1500);
+  const stageHidden = await evaluate(`document.getElementById('stage').getAttribute('aria-hidden') === 'true' || !!document.querySelector('#stage > section.scene.is-active [data-phone-aria]')`);
+  const before = await evaluate(`(document.querySelector('.phone-text') || { innerText: '' }).innerText`);
+  check(stageHidden && /Live captions|speak/i.test(before), 'phone final 229: no words, or the stage is not hidden from a screen reader: ' + before.slice(0, 80));
+  check(!/Bienvenue|Welkom/.test(before), 'phone final 229: a chat bubble held back for click 3 is already in the phone words');
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

@@ -502,7 +502,13 @@
       });
       on('pointermove', event => { if (dragging) { event.stopPropagation(); moveTo(event); } });
       ['pointerup', 'pointercancel'].forEach(type => on(type, event => { if (dragging) moveTo(event, true); dragging = false; event.stopPropagation(); }));
-      ['click', 'dblclick', 'mousedown'].forEach(type => on(type, event => event.stopPropagation()));
+      ['click', 'dblclick', 'mousedown'].forEach(type => on(type, event => { event.stopPropagation(); if (type === 'mousedown') event.preventDefault(); }));   // (a mouse drag leaves no focus on the divider: the arrow keys go on changing slides; Tab still reaches it)
+      this.announce(el);
+    },
+    /** The divider's spoken place follows its drawn one (the start place, the sweep's end, Back). */
+    announce(el) {
+      const divider = el.querySelector('.ba-divider');
+      if (divider && el._fx) divider.setAttribute('aria-valuenow', String(Math.round(parseFloat(el.style.getPropertyValue('--ba-pos')) || parseFloat(getComputedStyle(el).getPropertyValue('--ba-pos')) || 50)));
     },
     /** The other window's divider position (a drag there). */
     message(el, data) {
@@ -520,14 +526,14 @@
       cancelAnimationFrame(fx.frame);
       const instant = fx.fromEnd || info.reduced;
       fx.fromEnd = false;
-      if (step < 1) { el.style.removeProperty('--ba-pos'); return; }
-      if (instant) { el.style.setProperty('--ba-pos', '50%'); return; }
+      if (step < 1) { el.style.removeProperty('--ba-pos'); this.announce(el); return; }
+      if (instant) { el.style.setProperty('--ba-pos', '50%'); this.announce(el); return; }
       const begin = performance.now();
       const tick = now => {
         const seconds = (now - begin) / 1000;
         const place = seconds >= 2.2 ? 50 : this.sweepAt(seconds);
         el.style.setProperty('--ba-pos', place.toFixed(2) + '%');
-        if (seconds < 2.2) fx.frame = requestAnimationFrame(tick);
+        if (seconds < 2.2) fx.frame = requestAnimationFrame(tick); else this.announce(el);
       };
       fx.frame = requestAnimationFrame(tick);
     },

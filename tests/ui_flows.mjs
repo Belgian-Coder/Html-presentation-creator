@@ -1362,6 +1362,42 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
+    await part('final229', 3, async () => {
+    // ---- Round 229 final: a mouse drag on the before/after divider leaves no focus there (the arrow keys go on changing slides); the divider's spoken place follows the sweep
+    await call('Page.navigate', { url: pathToFileURL(page).href + '?templates=1#template-before-after' });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('final 229: the page did not load the layouts'); return; }
+    await sleep(2000); await evaluate(`document.body.focus(); 1`);
+    const baState = () => evaluate(`(() => { const s = document.querySelector('#stage > section.scene.is-active'), d = s.querySelector('.ba-divider'); return { slide: s.dataset.name, now: d && d.getAttribute('aria-valuenow'), pos: s.querySelector('.fx-before-after') ? parseFloat(getComputedStyle(s.querySelector('.fx-before-after')).getPropertyValue('--ba-pos')) : null, focus: !!document.activeElement.closest('.ba-divider') }; })()`);
+    const baStart = await baState();
+    check(baStart.now && Math.abs(+baStart.now - baStart.pos) <= 1, 'final 229: the divider says ' + baStart.now + ' but stands at ' + baStart.pos + ' at the start');
+    await press('ArrowRight'); await sleep(2800);
+    const baSwept = await baState();
+    check(Math.abs(+baSwept.now - baSwept.pos) <= 1, 'final 229: after the sweep the divider says ' + baSwept.now + ' but stands at ' + baSwept.pos);
+    const baAt = await middle(`document.querySelector('#stage > section.scene.is-active .ba-handle')`);
+    if (baAt) {
+      await drag(baAt[0], baAt[1], baAt[0] - 100, baAt[1], 8);
+      const dragged = await baState();
+      check(!dragged.focus, 'final 229: a mouse drag leaves the focus on the before/after divider');
+      await press('ArrowRight'); await sleep(900);
+      const moved = await baState();
+      check(moved.slide !== baSwept.slide, 'final 229: ArrowRight after a mouse drag on the divider did not change the slide');
+    } else problems.push('final 229: no before/after handle');
+    // ---- Round 229 final: Hold before Start on a short window (1366x560): the Next line and the chips stay in step
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('final 229: the page did not reload'); return; }
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 560, deviceScaleFactor: 1, mobile: false });
+    await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await sleep(1500);
+    const holdTie = () => evaluate(`(() => { const s = document.querySelector('.presenter-states'), row = document.querySelector('.presenter-next-row'); if (!s || !row) return null; return { shown: !s.hidden, home: s.parentElement === row, has: row.classList.contains('has-states') }; })()`);
+    await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(700);
+    const startButton = await evaluate(`(b => { if (!b) return false; b.click(); return true; })([...document.querySelectorAll('.presenter-view button, .deck button')].find(b => b.getClientRects().length && /^Start$/.test(b.textContent.trim())))`);
+    if (!startButton) await press('ArrowRight');
+    await sleep(1200);
+    const tie = await holdTie();
+    check(tie && tie.has === (tie.shown && tie.home), 'final 229: Hold then Start: the Next row says has-states=' + (tie && tie.has) + ' but the chips are ' + JSON.stringify(tie));
+    await evaluate(`document.querySelector('.presenter-hold')?.click(); 1`); await sleep(500);
+    await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

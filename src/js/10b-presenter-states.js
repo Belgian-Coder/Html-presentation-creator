@@ -41,6 +41,7 @@
       const free = !strip.hidden && !box.classList.contains('is-open') && box.hidden && !matchMedia('(max-height: 520px) and (orientation: landscape)').matches && getComputedStyle(slot).display !== 'contents';
       if (free && strip.parentElement !== slot) slot.appendChild(strip);
       else if (!free && strip.parentElement !== home) home.insertBefore(strip, home.querySelector('.presenter-audience-inset'));
+      home.classList.toggle('has-states', !strip.hidden && strip.parentElement === home);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
     },
     /** Shows the states that are on (only touches the page when one starts or ends). */
     render(panel) {
@@ -53,8 +54,6 @@
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
       this.place(panel);
-      const row = panel.querySelector('.presenter-next-row');
-      if (row) row.classList.toggle('has-states', !!key && strip.parentElement === row);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];

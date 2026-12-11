@@ -168,7 +168,7 @@
     /** The three themes as tiles: the title slide in each theme's colours and fonts (the logo in its corner), the chosen one marked. */
     drawVariants() {
       const row = this.box.querySelector('.brand-variants'), scene = editor.modelScenes()[0], assets = editor.modelAssets();
-      row.hidden = false;
+      row.hidden = false; row.removeAttribute('aria-hidden');
       row.innerHTML = BRAND_KINDS.map(([kind, label], n) => '<button type="button" class="brand-variant" role="radio" data-kind="' + kind + '" style="--n:' + n + '"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' +
         (this.found.logo ? '<img class="brand-variant-logo" alt="">' : '') + '</div><b>' + escapeHtml(ui(label)) + '</b><small>' + escapeHtml(this.themeName(kind)) + '</small></button>').join('');
       row.querySelectorAll('.brand-variant').forEach(tile => {
@@ -190,6 +190,7 @@
     drawChips() {
       const row = this.box.querySelector('.brand-chips'), brand = this.found.brand, colours = (this.found.colours || []).filter(colour => isHexColor(colour.hex));
       row.hidden = !brand || colours.length < 2;
+      if (row.hidden) row.setAttribute('aria-hidden', 'true');   // (the empty cards show for the layout only: no radiogroup without radios)
       if (row.hidden) { row.replaceChildren(); return; }
       row.innerHTML = '<span class="brand-chips-label"></span>' + colours.map(colour => '<button type="button" class="brand-chip" data-hex="' + escapeHtml(colour.hex) + '" aria-pressed="' + (colour.hex.toLowerCase() === String(brand.accent).toLowerCase()) +
         '" title="' + escapeHtml(colour.hex) + '" aria-label="' + escapeHtml(colour.hex) + '"><span style="background:' + escapeHtml(colour.hex) + '"></span></button>').join('');

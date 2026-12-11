@@ -98,7 +98,7 @@
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
   }
   const toastCentre = { at: '', avoid: null };   // (the editor: where it wants messages centred, e.g. "640px", written on each message and never on the deck; and a function that lifts a message off a card it would cover)
-  /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
+  /** A short message at the bottom of the page (one at a time), with an optional icon and action button; returns its element. */
   function showToast(message, icon, action) {
     dropToasts();
     const toast = document.createElement('div');
@@ -168,9 +168,10 @@
       toast.addEventListener('click', () => { done(); fadeOut(toast); });
     }
     const windows = openWindows();
-    if (toastPlace(windows.length > 0, windows.length > 0) === 'over') { placeToastOver(toast, windows[windows.length - 1]); run(); return; }   // (raised inside a window: shown above it at once)
+    if (toastPlace(windows.length > 0, windows.length > 0) === 'over') { placeToastOver(toast, windows[windows.length - 1]); run(); return toast; }   // (raised inside a window: shown above it at once)
     watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'aria-modal', 'inert'] });   // (childList: a window that closes by going away; inert: one that fades out)
     run();
+    return toast;
   }
   /** Where a message goes: 'over' an open window when it was raised while one was open (it belongs to that window),
       'wait' hidden under a window that opened after it, else 'show'. */

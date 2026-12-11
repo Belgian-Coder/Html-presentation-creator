@@ -300,7 +300,7 @@
     if (solo) {
       if (!peerWindow()) {
         sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
-        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) }); deck.querySelector('.toast:last-of-type')?.setAttribute('data-solo-hint', ''); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) })?.setAttribute('data-solo-hint', ''); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
       }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }

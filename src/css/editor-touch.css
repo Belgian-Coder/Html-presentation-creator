@@ -217,7 +217,7 @@
 .editor.is-touch.is-narrow .layout-tile-tools { top: 8px; bottom: auto; aspect-ratio: 16 / 9; display: block; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-tile-tools button { position: absolute; }
 .editor.is-touch.is-narrow .layout-tile:not(.is-animated) .layout-preview-pill { display: none; }
-.editor.is-touch.is-narrow .editor-template-grid .layout-tile-tools .layout-preview-pill { left: 5px; right: auto; bottom: 5px; }
+.editor.is-touch.is-narrow .editor-template-grid .layout-tile-tools .layout-preview-pill { left: auto; right: 5px; bottom: 5px; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-fav { width: 28px; height: 28px; min-width: 0; min-height: 0; top: 5px; right: 5px; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-fav .ic { width: 14px; height: 14px; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-fav::after { content: ""; position: absolute; inset: -8px; }

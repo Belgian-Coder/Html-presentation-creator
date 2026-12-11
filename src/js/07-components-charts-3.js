@@ -80,7 +80,7 @@
 
   /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column; a takeaway (`attrs`: its colour and end) at its focus. */
   function chartNotesSvg(items, base, story) {
-    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line" pathLength="1"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
+    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
   }
   /** Puts the callouts that `only` accepts (all by default) next to their marks: `anchors` are { i, s, x, y, box }; a callout avoids the plot's edges, the boxes of the numbers, the `avoid` boxes (a story chart's bars) and the callouts placed before it. */
   function chartNotesPlace(figure, svg, anchors, only, avoid = []) {
@@ -97,6 +97,7 @@
       taken.push(spot);
       const set = (selector, values) => Object.entries(values).forEach(([name, value]) => group.querySelector(selector).setAttribute(name, typeof value === 'number' ? value.toFixed(1) : value));
       set('.chart-note-line', { x1: anchor.x, y1: anchor.y, x2: joint.x, y2: joint.y });
+      group.querySelector('.chart-note-line').style.setProperty('--note-len', (Math.hypot(joint.x - anchor.x, joint.y - anchor.y) + 1).toFixed(1));   // (the leader's own length in px: the draw-in does not rely on pathLength)
       set('.chart-note-dot', { cx: anchor.x, cy: anchor.y });
       set('.chart-note-pill', { x: spot.x, y: spot.y, width: spot.w, height: spot.h, rx: spot.h / 2 });
       set('.chart-note-text', { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 + 7 });

@@ -1152,8 +1152,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .still-slide .chart-note[data-series-step]:not(.is-previewing) { opacity: 1 !important; transform: none !important; }
 .chart-note.is-story:not(.is-here) { visibility: hidden; }
 .chart-note.is-story.is-here { animation: chart-fade .5s var(--ease-out) both; }
-.chart-note-line { stroke: var(--chart-hi); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 2; transition: stroke-dashoffset .35s var(--ease-out) .12s; }
-.chart-note[data-series-step]:not(.is-revealed) .chart-note-line { stroke-dashoffset: 1; }   /* (a callout's leader draws in from its mark to the pill on its click; the finished state is the plain line) */
+.chart-note-line { stroke: var(--chart-hi); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: var(--note-len, 1000) 3000; transition: stroke-dashoffset .35s var(--ease-out) .12s; }
+.chart-note[data-series-step]:not(.is-revealed) .chart-note-line { stroke-dashoffset: var(--note-len, 1000); }   /* (a callout's leader draws in from its mark to the pill on its click; the finished state is the plain line) */
 .still-slide .chart-note .chart-note-line { stroke-dashoffset: 0 !important; transition: none; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .chart-note-line { transition: none; stroke-dashoffset: 0 !important; } }
 .chart-note-dot { fill: var(--chart-hi); stroke: var(--color-background); stroke-width: 3; }
@@ -9670,7 +9670,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-touch.is-narrow .layout-tile-tools { top: 8px; bottom: auto; aspect-ratio: 16 / 9; display: block; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-tile-tools button { position: absolute; }
 .editor.is-touch.is-narrow .layout-tile:not(.is-animated) .layout-preview-pill { display: none; }
-.editor.is-touch.is-narrow .editor-template-grid .layout-tile-tools .layout-preview-pill { left: 5px; right: auto; bottom: 5px; }
+.editor.is-touch.is-narrow .editor-template-grid .layout-tile-tools .layout-preview-pill { left: auto; right: 5px; bottom: 5px; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-fav { width: 28px; height: 28px; min-width: 0; min-height: 0; top: 5px; right: 5px; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-fav .ic { width: 14px; height: 14px; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-fav::after { content: ""; position: absolute; inset: -8px; }
@@ -25036,7 +25036,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
   }
   const toastCentre = { at: '', avoid: null };   // (the editor: where it wants messages centred, e.g. "640px", written on each message and never on the deck; and a function that lifts a message off a card it would cover)
-  /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
+  /** A short message at the bottom of the page (one at a time), with an optional icon and action button; returns its element. */
   function showToast(message, icon, action) {
     dropToasts();
     const toast = document.createElement('div');
@@ -25106,9 +25106,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       toast.addEventListener('click', () => { done(); fadeOut(toast); });
     }
     const windows = openWindows();
-    if (toastPlace(windows.length > 0, windows.length > 0) === 'over') { placeToastOver(toast, windows[windows.length - 1]); run(); return; }   // (raised inside a window: shown above it at once)
+    if (toastPlace(windows.length > 0, windows.length > 0) === 'over') { placeToastOver(toast, windows[windows.length - 1]); run(); return toast; }   // (raised inside a window: shown above it at once)
     watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'aria-modal', 'inert'] });   // (childList: a window that closes by going away; inert: one that fades out)
     run();
+    return toast;
   }
   /** Where a message goes: 'over' an open window when it was raised while one was open (it belongs to that window),
       'wait' hidden under a window that opened after it, else 'show'. */
@@ -28122,7 +28123,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column; a takeaway (`attrs`: its colour and end) at its focus. */
   function chartNotesSvg(items, base, story) {
-    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line" pathLength="1"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
+    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
   }
   /** Puts the callouts that `only` accepts (all by default) next to their marks: `anchors` are { i, s, x, y, box }; a callout avoids the plot's edges, the boxes of the numbers, the `avoid` boxes (a story chart's bars) and the callouts placed before it. */
   function chartNotesPlace(figure, svg, anchors, only, avoid = []) {
@@ -28139,6 +28140,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       taken.push(spot);
       const set = (selector, values) => Object.entries(values).forEach(([name, value]) => group.querySelector(selector).setAttribute(name, typeof value === 'number' ? value.toFixed(1) : value));
       set('.chart-note-line', { x1: anchor.x, y1: anchor.y, x2: joint.x, y2: joint.y });
+      group.querySelector('.chart-note-line').style.setProperty('--note-len', (Math.hypot(joint.x - anchor.x, joint.y - anchor.y) + 1).toFixed(1));   // (the leader's own length in px: the draw-in does not rely on pathLength)
       set('.chart-note-dot', { cx: anchor.x, cy: anchor.y });
       set('.chart-note-pill', { x: spot.x, y: spot.y, width: spot.w, height: spot.h, rx: spot.h / 2 });
       set('.chart-note-text', { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 + 7 });
@@ -32168,7 +32170,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       });
       on('pointermove', event => { if (dragging) { event.stopPropagation(); moveTo(event); } });
       ['pointerup', 'pointercancel'].forEach(type => on(type, event => { if (dragging) moveTo(event, true); dragging = false; event.stopPropagation(); }));
-      ['click', 'dblclick', 'mousedown'].forEach(type => on(type, event => event.stopPropagation()));
+      ['click', 'dblclick', 'mousedown'].forEach(type => on(type, event => { event.stopPropagation(); if (type === 'mousedown') event.preventDefault(); }));   // (a mouse drag leaves no focus on the divider: the arrow keys go on changing slides; Tab still reaches it)
+      this.announce(el);
+    },
+    /** The divider's spoken place follows its drawn one (the start place, the sweep's end, Back). */
+    announce(el) {
+      const divider = el.querySelector('.ba-divider');
+      if (divider && el._fx) divider.setAttribute('aria-valuenow', String(Math.round(parseFloat(el.style.getPropertyValue('--ba-pos')) || parseFloat(getComputedStyle(el).getPropertyValue('--ba-pos')) || 50)));
     },
     /** The other window's divider position (a drag there). */
     message(el, data) {
@@ -32186,14 +32194,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       cancelAnimationFrame(fx.frame);
       const instant = fx.fromEnd || info.reduced;
       fx.fromEnd = false;
-      if (step < 1) { el.style.removeProperty('--ba-pos'); return; }
-      if (instant) { el.style.setProperty('--ba-pos', '50%'); return; }
+      if (step < 1) { el.style.removeProperty('--ba-pos'); this.announce(el); return; }
+      if (instant) { el.style.setProperty('--ba-pos', '50%'); this.announce(el); return; }
       const begin = performance.now();
       const tick = now => {
         const seconds = (now - begin) / 1000;
         const place = seconds >= 2.2 ? 50 : this.sweepAt(seconds);
         el.style.setProperty('--ba-pos', place.toFixed(2) + '%');
-        if (seconds < 2.2) fx.frame = requestAnimationFrame(tick);
+        if (seconds < 2.2) fx.frame = requestAnimationFrame(tick); else this.announce(el);
       };
       fx.frame = requestAnimationFrame(tick);
     },
@@ -41077,8 +41085,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       sheet.setAttribute('aria-label', ui('rehearse.sheetTitle'));
       addNode(sheet, 'h2', '', ui('rehearse.sheetTitle'));
       addNode(sheet, 'p', 'rehearsal-sheet-total', ui('rehearse.sheetTotal', { slides: rows.length, time: formatMinutesSeconds(kept.totalMs / 1000), plan: formatMinutesSeconds(planMs / 1000) }));
-      const partial = rows.length * 2 < mainSlideCount;   // (a short run, only a few of the slides: its times are no plan; the report is the default)
-      if (partial) addNode(sheet, 'p', 'rehearsal-sheet-partial', ui('rehearse.sheetPartial', { slides: rows.length, total: mainSlideCount }));
+      const length = talkLength(), partial = rows.length * 2 < length;   // (a short run, only a few of the slides: its times are no plan; the report is the default)
+      if (partial) addNode(sheet, 'p', 'rehearsal-sheet-partial', ui('rehearse.sheetPartial', { slides: rows.length, total: length }));
       if (rows.length) {
         addNode(sheet, 'h3', '', ui('rehearse.sheetSlowest'));
         const list = addNode(sheet, 'ol');
@@ -43432,7 +43440,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (solo) {
       if (!peerWindow()) {
         sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
-        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) }); deck.querySelector('.toast:last-of-type')?.setAttribute('data-solo-hint', ''); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) })?.setAttribute('data-solo-hint', ''); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
       }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }
@@ -44357,6 +44365,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const free = !strip.hidden && !box.classList.contains('is-open') && box.hidden && !matchMedia('(max-height: 520px) and (orientation: landscape)').matches && getComputedStyle(slot).display !== 'contents';
       if (free && strip.parentElement !== slot) slot.appendChild(strip);
       else if (!free && strip.parentElement !== home) home.insertBefore(strip, home.querySelector('.presenter-audience-inset'));
+      home.classList.toggle('has-states', !strip.hidden && strip.parentElement === home);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
     },
     /** Shows the states that are on (only touches the page when one starts or ends). */
     render(panel) {
@@ -44369,8 +44378,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
       this.place(panel);
-      const row = panel.querySelector('.presenter-next-row');
-      if (row) row.classList.toggle('has-states', !!key && strip.parentElement === row);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
@@ -97897,7 +97904,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The three themes as tiles: the title slide in each theme's colours and fonts (the logo in its corner), the chosen one marked. */
     drawVariants() {
       const row = this.box.querySelector('.brand-variants'), scene = editor.modelScenes()[0], assets = editor.modelAssets();
-      row.hidden = false;
+      row.hidden = false; row.removeAttribute('aria-hidden');
       row.innerHTML = BRAND_KINDS.map(([kind, label], n) => '<button type="button" class="brand-variant" role="radio" data-kind="' + kind + '" style="--n:' + n + '"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' +
         (this.found.logo ? '<img class="brand-variant-logo" alt="">' : '') + '</div><b>' + escapeHtml(ui(label)) + '</b><small>' + escapeHtml(this.themeName(kind)) + '</small></button>').join('');
       row.querySelectorAll('.brand-variant').forEach(tile => {
@@ -97919,6 +97926,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     drawChips() {
       const row = this.box.querySelector('.brand-chips'), brand = this.found.brand, colours = (this.found.colours || []).filter(colour => isHexColor(colour.hex));
       row.hidden = !brand || colours.length < 2;
+      if (row.hidden) row.setAttribute('aria-hidden', 'true');   // (the empty cards show for the layout only: no radiogroup without radios)
       if (row.hidden) { row.replaceChildren(); return; }
       row.innerHTML = '<span class="brand-chips-label"></span>' + colours.map(colour => '<button type="button" class="brand-chip" data-hex="' + escapeHtml(colour.hex) + '" aria-pressed="' + (colour.hex.toLowerCase() === String(brand.accent).toLowerCase()) +
         '" title="' + escapeHtml(colour.hex) + '" aria-label="' + escapeHtml(colour.hex) + '"><span style="background:' + escapeHtml(colour.hex) + '"></span></button>').join('');

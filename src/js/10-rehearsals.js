@@ -1,5 +1,5 @@
 //@ Section 10: rehearsals (kept runs): recording, the report view, average times as the plan.
-//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, slideNumberText, scenes, mainSlideCount, timePlan, addNode, rehearsalCoach, showToast (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface)
+//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, slideNumberText, scenes, mainSlideCount, timePlan, addNode, rehearsalCoach, showToast, talkLength (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface, 10-talk-routes)
 //@ where: shared
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
@@ -189,8 +189,8 @@
       sheet.setAttribute('aria-label', ui('rehearse.sheetTitle'));
       addNode(sheet, 'h2', '', ui('rehearse.sheetTitle'));
       addNode(sheet, 'p', 'rehearsal-sheet-total', ui('rehearse.sheetTotal', { slides: rows.length, time: formatMinutesSeconds(kept.totalMs / 1000), plan: formatMinutesSeconds(planMs / 1000) }));
-      const partial = rows.length * 2 < mainSlideCount;   // (a short run, only a few of the slides: its times are no plan; the report is the default)
-      if (partial) addNode(sheet, 'p', 'rehearsal-sheet-partial', ui('rehearse.sheetPartial', { slides: rows.length, total: mainSlideCount }));
+      const length = talkLength(), partial = rows.length * 2 < length;   // (a short run, only a few of the slides: its times are no plan; the report is the default)
+      if (partial) addNode(sheet, 'p', 'rehearsal-sheet-partial', ui('rehearse.sheetPartial', { slides: rows.length, total: length }));
       if (rows.length) {
         addNode(sheet, 'h3', '', ui('rehearse.sheetSlowest'));
         const list = addNode(sheet, 'ol');
