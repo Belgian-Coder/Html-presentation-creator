@@ -125,6 +125,8 @@
 .editor:not(.is-touch) .editor-statusbar { box-sizing: border-box; min-height: 33px; }   /* (as tall as it is with the zoom buttons: the form and outline views hide them, and the bar and the slide above it never shift by 4 px) */
 .editor-statusbar .editor-status { margin-left: 0; }
 .editor-statusbar :is(.editor-status, .status-slide, .status-time) { white-space: nowrap; flex-shrink: 0; }   /* (a chip beside them never wraps their words onto two lines: the file name gives way) */
+.editor-statusbar :is(.status-slide, .status-time) { font-variant-numeric: tabular-nums; }
+.editor-statusbar .status-slide > span:not(.status-position) { display: inline-block; min-width: 7ch; }   /* (the word count changes at every key: the chips after it stay where they are) */
 .editor-statusbar .editor-file { flex: 0 1 auto; min-width: 0; }
 .editor-statusbar .editor-file > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1099px) { .editor-statusbar .editor-file { display: none; } }   /* (a narrow window: the name is in the tooltip of the title; the zoom keeps its gap) */

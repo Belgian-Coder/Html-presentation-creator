@@ -224,15 +224,28 @@
       const skipped = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && scene.hasAttribute('data-skip'));
       return { talk, backups, skipped };
     },
+    /** A slide's title in the language of the pack (the language the editor shows), else the original's. */
+    titleIn(scene) {
+      const code = editorLanguages.code(), translated = code && deckLanguages.translationOf(scene, code);
+      return translated || scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+    },
+    /** A slide's notes without example tips, in the language of the pack when the slide has them translated; null when there are none. */
+    notesIn(scene) {
+      const aside = scene.querySelector('.speaker-notes'), code = editorLanguages.code(), translated = aside && code && deckLanguages.translationOf(aside, code);
+      if (!translated) return notesWithoutSamples(aside);
+      const own = aside.cloneNode(false);
+      own.innerHTML = translated;
+      return notesWithoutSamples(own);
+    },
     /** The cue sheet as a page of its own: one row per slide of the version (no backup slides, none marked Skip), then the backup slides. */
     cueSheet(picked, now) {
       const { talk, backups } = this.slideLists(picked);
-      const slideTitle = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+      const slideTitle = scene => this.titleIn(scene);
       const rows = cueRowsOf(talk, {
         number: (scene, at) => at + 1, title: slideTitle, seconds: plannedSeconds, by: formatMinutesSeconds,
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(scene, this.clickCue),
-        notes: scene => Array.from((notesWithoutSamples(scene.querySelector('.speaker-notes')) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words)
+        notes: scene => Array.from((this.notesIn(scene) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words)
           const text = part.textContent.replace(/\s+/g, ' ').trim();
           const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
           return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) + '</p>' : '';
@@ -263,7 +276,7 @@
       });
       const lists = this.slideLists(picked);
       picked.scenes.forEach(scene => {   // (numbered as the cue sheet does: the talk 1, 2, …, the backup slides B1, B2, …)
-        const title = scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+        const title = this.titleIn(scene);
         const talkAt = lists.talk.indexOf(scene), backupAt = lists.backups.indexOf(scene);
         const place = talkAt >= 0 ? ui('editor.pack.mediaSlide', { number: talkAt + 1, title }) : backupAt >= 0 ? ui('editor.pack.mediaSlide', { number: 'B' + (backupAt + 1), title }) : ui('editor.pack.mediaSlideSkipped', { title });
         add(scene, place);

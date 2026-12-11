@@ -13,7 +13,7 @@ const context = load(
   {
     parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
     rehearsalAudio: { keptNamesOf: () => [] },
-    applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} },
+    applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
     serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
   });
 

@@ -7085,6 +7085,8 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor:not(.is-touch) .editor-statusbar { box-sizing: border-box; min-height: 33px; }   /* (as tall as it is with the zoom buttons: the form and outline views hide them, and the bar and the slide above it never shift by 4 px) */
 .editor-statusbar .editor-status { margin-left: 0; }
 .editor-statusbar :is(.editor-status, .status-slide, .status-time) { white-space: nowrap; flex-shrink: 0; }   /* (a chip beside them never wraps their words onto two lines: the file name gives way) */
+.editor-statusbar :is(.status-slide, .status-time) { font-variant-numeric: tabular-nums; }
+.editor-statusbar .status-slide > span:not(.status-position) { display: inline-block; min-width: 7ch; }   /* (the word count changes at every key: the chips after it stay where they are) */
 .editor-statusbar .editor-file { flex: 0 1 auto; min-width: 0; }
 .editor-statusbar .editor-file > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1099px) { .editor-statusbar .editor-file { display: none; } }   /* (a narrow window: the name is in the tooltip of the title; the zoom keeps its gap) */
@@ -14874,7 +14876,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.captionsPlaceNote": "Where the words show while presenting. Below the media keeps the picture clear; if there is no room below, they move to the top, then the bottom.",
   "editor.captionsPreview": "Show a long caption on the slide",
   "editor.captionsPreviewSample": "This is a long caption: it runs over two or three lines so you can see where the words will sit and whether they cover the picture or other parts of the slide.",
-  "editor.stripToggle": "Slides",
+  "editor.stripToggle": "Slide strip",
   "editor.stripToggleTooltip": "Show or hide the row of slides and the bar of controls under the slide",
   "editor.filmstrip": "Slides (row)",
   "editor.filmSlideLabel": "Slide {number}: {title}",
@@ -61372,7 +61374,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (!editor.model) return shownTitle();
     const code = editorLanguages.code(), title = editor.model.querySelector('title'), first = editor.modelScenes()[0], heading = first && first.querySelector('h1');
     const shown = element => { const translated = code && element && deckLanguages.translationOf(element, code), holder = document.createElement('template'); if (!translated) return element ? element.textContent : ''; holder.innerHTML = translated.replace(/<br\s*\/?>/gi, ' '); return holder.content.textContent; };
-    return outputTitle(shown(title), heading ? heading.getAttribute('aria-label') || shown(heading) : '', ui('deck.untitled'));
+    const own = shown(title), plain = title ? title.textContent.trim() : '';
+    const pageTitle = plain === 'Presentation' && (own === ui('deck.untitled') || /^(Presentatie|Pr[ée]sentation|Präsentation|Presentación)$/i.test(own)) ? plain : own;   // (the default title in the slide language is still the default: the first heading names the files)
+    return outputTitle(pageTitle, heading ? heading.getAttribute('aria-label') || shown(heading) : '', ui('deck.untitled'));
   }
 
   /** The start of every exported file's name (a preview tab: the one it was given): this file's name, or (a default name such as Presentation.html) the talk's title, made safe and short by fileStem; with a talk version (`route`), its name after a dash. */
@@ -62032,7 +62036,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
-      if (options && options.openLanguage) copyDeck.setAttribute('data-open-language', options.openLanguage);   // (a show pack: all translations stay, the talk opens in this one until a viewer picks another)
+      const copyMade = !!options && !options.newDeck && !savedAt && !bakedLanguage && !!(options.newFile || view || noPresenter || review || narrated);   // (a copy for someone else; never the author's own file, nor a one-language copy)
+      const openLanguage = options && options.openLanguage !== undefined ? options.openLanguage : copyMade ? editorLanguages.code() : '';
+      if (openLanguage) copyDeck.setAttribute('data-open-language', openLanguage);   // (a show pack or any copy: all translations stay, the talk opens in the language shown when it was saved until a viewer picks another)
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)
       const assetsBlock = copy.getElementById('deckAssets'), heldAssets = held.find(item => item.element.id === 'deckAssets');
@@ -63096,20 +63102,21 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     remakeSlide(old, source, finish) {
       const content = scene => this.layoutContent(scene);
       const heading = scene => content(scene).querySelector('h1, h2');
-      const pieces = scene => this.layoutPieces(scene);
+      const sample = node => editorTools.isSampleElement(node) || this.isSampleHeading(node);   // (a layout's example words are no author text: they stay behind with the old layout)
+      const pieces = scene => this.layoutPieces(scene).filter(node => scene !== old || !sample(node));
       let titleAsText = null;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
       const made = this.insertSlide(source, old, true);
       if (finish) made.querySelectorAll('.stat-value > small').forEach(unit => unit.remove());   // (a design idea writes its own units: the layout's example unit takes no point's words)
       // the title, the small label, then the texts in order
-      const oldHeading = heading(old), newHeading = heading(made);
+      const oldHeading = heading(old) && !sample(heading(old)) ? heading(old) : null, newHeading = heading(made);
       if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
       else if (oldHeading && oldHeading.textContent.trim() && !finish && pieces(made).length) titleAsText = oldHeading;   // (a layout with no title place, as Quote: the title takes the first text place, the card labels follow)
       else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
       else if (newHeading && !oldHeading && finish) newHeading.remove();   // (a design idea for a slide without a title, e.g. a quote: no example title in its place)
-      const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
+      const oldLabelNode = content(old).querySelector('.eyebrow'), oldLabel = oldLabelNode && !sample(oldLabelNode) ? oldLabelNode : null, labelIsExample = !!oldLabelNode && !oldLabel, newLabel = content(made).querySelector('.eyebrow');
       if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
-      else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
+      else if (newLabel && !labelIsExample) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
       else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
       // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
       // fewer: the rest keep their example), so one point's words never become the next point's line
@@ -68623,15 +68630,28 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const skipped = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && scene.hasAttribute('data-skip'));
       return { talk, backups, skipped };
     },
+    /** A slide's title in the language of the pack (the language the editor shows), else the original's. */
+    titleIn(scene) {
+      const code = editorLanguages.code(), translated = code && deckLanguages.translationOf(scene, code);
+      return translated || scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+    },
+    /** A slide's notes without example tips, in the language of the pack when the slide has them translated; null when there are none. */
+    notesIn(scene) {
+      const aside = scene.querySelector('.speaker-notes'), code = editorLanguages.code(), translated = aside && code && deckLanguages.translationOf(aside, code);
+      if (!translated) return notesWithoutSamples(aside);
+      const own = aside.cloneNode(false);
+      own.innerHTML = translated;
+      return notesWithoutSamples(own);
+    },
     /** The cue sheet as a page of its own: one row per slide of the version (no backup slides, none marked Skip), then the backup slides. */
     cueSheet(picked, now) {
       const { talk, backups } = this.slideLists(picked);
-      const slideTitle = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+      const slideTitle = scene => this.titleIn(scene);
       const rows = cueRowsOf(talk, {
         number: (scene, at) => at + 1, title: slideTitle, seconds: plannedSeconds, by: formatMinutesSeconds,
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(scene, this.clickCue),
-        notes: scene => Array.from((notesWithoutSamples(scene.querySelector('.speaker-notes')) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words)
+        notes: scene => Array.from((this.notesIn(scene) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words)
           const text = part.textContent.replace(/\s+/g, ' ').trim();
           const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
           return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) + '</p>' : '';
@@ -68662,7 +68682,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       });
       const lists = this.slideLists(picked);
       picked.scenes.forEach(scene => {   // (numbered as the cue sheet does: the talk 1, 2, …, the backup slides B1, B2, …)
-        const title = scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+        const title = this.titleIn(scene);
         const talkAt = lists.talk.indexOf(scene), backupAt = lists.backups.indexOf(scene);
         const place = talkAt >= 0 ? ui('editor.pack.mediaSlide', { number: talkAt + 1, title }) : backupAt >= 0 ? ui('editor.pack.mediaSlide', { number: 'B' + (backupAt + 1), title }) : ui('editor.pack.mediaSlideSkipped', { title });
         add(scene, place);
@@ -71069,6 +71089,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           touched.add(element);
         }));
       } finally { editor.nextLabel = null; }
+      const placedOn = Array.from(new Set(fresh.map(item => item.scene))), last = editor.history[editor.history.length - 1];
+      if (placedOn.length === 1) editor.stepAt(placedOn[0]); else if (last) last.where = '';   // (the step names the slide that got the comments, or none when they went to several; never the slide that happened to be open)
       editorComments.showImported(touched);
       const names = Array.from(new Set(fresh.map(item => item.who)));
       showToast([ui('editor.reviewImported', { count: fresh.length, name: names.length > 3 ? names.slice(0, 3).join(', ') + ', …' : names.join(', ') }), unplaced ? ui('editor.reviewUnplacedCount', { count: unplaced }) : '', skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));

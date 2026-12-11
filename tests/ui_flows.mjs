@@ -76,6 +76,7 @@ const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index,
 let partsRun = 0;   // (the parts this run (or shard) ran: the summary line counts them)
 async function part(name, group, body) {
   if (shard && group % shard.count !== shard.index) return;
+  if (process.env.UI_FLOWS_ONLY && !process.env.UI_FLOWS_ONLY.split(',').includes(name)) return;   // (UI_FLOWS_ONLY=editor230: only the named parts, while working on one)
   partsRun++;
   const began = Date.now();
   await body();
@@ -1474,6 +1475,63 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       }
     }
     await call('Emulation.clearDeviceMetricsOverride');
+    });
+
+
+    await part('editor230', 1, async () => {
+    // ---- round 230 editor: Change layout twice keeps no example words as the author's, copies and the show pack follow the language shown (title, cue sheet, opening language), the show pack follows the language
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=nl' });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('editor 230: the presentation did not open'); return; }
+    await sleep(1500);
+    await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
+      const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; document.body.focus(); 1`);
+    await press('e');
+    if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
+    if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) { problems.push('editor 230: the editor did not open'); return; }
+    await sleep(1500);
+    if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(700); await press('Escape'); await sleep(500); }
+    const askAction = async text => {
+      for (let tries = 0; tries < 4 && !await evaluate(`!!document.querySelector('.palette-input')`); tries++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(700); }
+      await evaluate(`(i => { i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('.palette-input')); 1`); await sleep(1500);
+    };
+    const fileText = name => evaluate(`(async () => { const f = window.__files.find(x => ${JSON.stringify(name)} === 'last' ? true : x.name.includes(${JSON.stringify(name)})); return f ? await f.blob.text() : null; })()`);
+    // copies open in the language they were saved in, and their files are named by the talk's title, not by the generic word
+    await askAction('view-only copy with notes');
+    const view = await evaluate(`window.__files.length ? JSON.stringify({ name: window.__files[window.__files.length - 1].name, text: null }) : null`);
+    const viewText = await fileText('last');
+    check(viewText && /data-open-language="nl"/.test(viewText), 'editor 230: a view-only copy saved while the slides show Dutch does not open in Dutch');
+    check(view && !/^Presentatie/i.test(JSON.parse(view).name), 'editor 230: a copy saved in Dutch is named with the generic word: ' + (view && JSON.parse(view).name));
+    // the show pack in Dutch: the cue sheet lists Dutch titles and the title of the files is the talk's
+    await askAction('show pack');
+    if (await waitFor(`!!document.querySelector('.pack-save')`, 8000)) {
+      await evaluate(`document.querySelector('.pack-save').click(); 1`);
+      await waitFor(`window.__files.some(f => /\\.zip$/.test(f.name))`, 60000);
+      const bytes = await evaluate(`(async () => { const f = window.__files.find(x => /\\.zip$/.test(x.name)); return f ? Array.from(new Uint8Array(await f.blob.arrayBuffer())).map(n => n.toString(16).padStart(2, '0')).join('') : null; })()`);
+      if (!bytes) problems.push('editor 230: the show pack made no zip');
+      else {
+        writeFileSync(join(folder, 'pack230.zip'), Buffer.from(bytes, 'hex'));
+        const read = execFileSync('python', ['-I', '-c', "import sys, zipfile\nz = zipfile.ZipFile(sys.argv[1])\nfor n in z.namelist():\n    if n.endswith('cue-sheet.html') or n.endswith('talk-with-notes.html'):\n        t = z.read(n).decode('utf-8')\n        print('FILE ' + n.split('/')[-1] + ' ' + ('OPEN-NL' if 'data-open-language=\"nl\"' in t else 'NO-OPEN') + ' ' + ('WELKOM' if '>Welkom<' in t else 'NO-WELKOM') + ' ' + ('WELCOME' if '>Welcome<' in t else 'NO-WELCOME') + ' ' + ('H1-GENERIC' if '<h1>Presentatie</h1>' in t else 'H1-OK'))", join(folder, 'pack230.zip')], { encoding: 'utf8' });
+        check(/FILE .*cue-sheet.html .* WELKOM NO-WELCOME/.test(read), 'editor 230: the show pack\'s cue sheet in Dutch does not list the Dutch slide titles: ' + read.trim().replace(/\s+/g, ' '));
+        check(/FILE .*cue-sheet.html .* H1-OK/.test(read), 'editor 230: the show pack\'s cue sheet is headed with the generic word: ' + read.trim().replace(/\s+/g, ' '));
+      }
+    } else problems.push('editor 230: the show pack window did not open');
+    // Change layout twice: the first layout's example words are not the author's words
+    await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`);
+    await waitFor(`document.querySelectorAll('.editor-template-grid.is-layouts .layout-tile').length > 4`, 15000); await sleep(500);
+    const textOfSlide = `(s => [...s.querySelectorAll('.content *')].filter(e => !e.children.length && e.textContent.trim()).map(e => e.textContent.trim()).join('|'))(document.querySelector('.editor-stage section.scene'))`;
+    const pick = async name => { await evaluate(`document.querySelector('[data-action="add-template"][data-template="${name}"]').click(); 1`); await sleep(1200); };
+    const changeTo = async name => {
+      await askAction('Change layout'); await waitFor(`document.querySelectorAll('.editor-template-grid .layout-tile').length > 4`, 15000); await sleep(500);
+      await pick(name);
+    };
+    await pick('template-big-number');
+    const clean = await evaluate(textOfSlide);
+    await pick('template-funnel'); await changeTo('template-morph-a'); await changeTo('template-big-number');
+    const chained = await evaluate(textOfSlide), notes = await evaluate(`document.querySelector('.editor-stage section.scene .speaker-notes')?.textContent.trim() || ''`);
+    check(!/Morph|main point|context|customer|Visitors|Conversion|Moves to/.test(chained) && /87%/.test(chained) && !notes, 'editor 230: Change layout twice keeps the first layout\'s example words: "' + chained.slice(0, 120) + '" notes "' + notes.slice(0, 60) + '" (a fresh slide of that layout: "' + clean.slice(0, 80) + '")');
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
