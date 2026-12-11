@@ -1723,6 +1723,57 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
+    await part('a11y232', 2, async () => {
+    // ---- Round 232 accessibility: a control's name starts with the words on it (WCAG 2.5.3), the pause for a self-running slide, Alt+D, one landmark each in the reading view
+    const start = async (query = '') => {
+      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      return waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active, .reading-view')`, 60000);
+    };
+    const plain = text => String(text || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    /** The controls `selector` finds whose accessible name does not start with their own visible words (the words are read from `words`, a function of the element). */
+    const nameProblems = (selector, words) => evaluate(`(() => { const plain = ${plain.toString()}; const words = ${words}; return [...document.querySelectorAll(${JSON.stringify(selector)})].filter(e => e.getClientRects().length).filter(e => { const w = plain(words(e)); return w && !plain(e.getAttribute('aria-label') || '').startsWith(w); }).map(e => e.className + ': ' + e.getAttribute('aria-label') + ' / ' + plain(words(e))).slice(0, 3); })()`);
+    if (!await start()) { problems.push('a11y232: the presentation did not start'); }
+    else {
+      await sleep(1200);
+      await press('p'); await sleep(1500);
+      check(JSON.stringify(await nameProblems('.notes-smaller, .notes-bigger', 'e => e.textContent')) === '[]', 'a11y232: the notes A- and A+ names do not start with their visible text');
+      check(JSON.stringify(await nameProblems('.presenter-upnext-tile', 'e => [...e.querySelectorAll(".presenter-upnext-caption > *")].map(part => part.textContent).join(" ")')) === '[]', 'a11y232: a Coming up tile name does not start with the number and title it shows');
+      const labels = await evaluate(`[document.querySelector('.presenter-notes-pane').getAttribute('aria-label'), document.querySelector('.presenter-notes').getAttribute('aria-label')]`);
+      check(labels[0] && labels[1] && labels[0] !== labels[1], 'a11y232: the two notes landmarks of the presenter view share one name (' + labels + ')');
+      const seg = await evaluate(`(e => e ? Math.round(e.getBoundingClientRect().height) : -1)(document.querySelector('.presenter-time-seg'))`);
+      check(seg >= 24 || seg === -1, 'a11y232: a presenter time bar segment is ' + seg + ' px high (24 px press target)');
+      await press('Escape'); await sleep(500);
+    }
+    if (await start('#title')) {
+      await sleep(1200);
+      // a slide that moves on by itself shows a Pause button (WCAG 2.2.2); a slide that does not has none
+      await evaluate(`document.querySelector('section.scene[data-name="numbers"]').setAttribute('data-advance', '300'); location.hash = '#numbers'; 1`); await sleep(1400);
+      check(await evaluate(`(b => !!b && !b.hidden && b.getClientRects().length > 0 && /Pause/.test(b.getAttribute('aria-label')))(document.getElementById('btnAutoplay'))`), 'a11y232: a slide with data-advance shows no Pause button');
+      await evaluate(`document.getElementById('btnAutoplay')?.click(); 1`); await sleep(300);
+      check(await evaluate(`(b => !!b && b.getAttribute('aria-pressed') === 'true' && /Resume/.test(b.getAttribute('aria-label')))(document.getElementById('btnAutoplay'))`), 'a11y232: Pause does not say it is paused');
+      await evaluate(`document.getElementById('btnAutoplay')?.click(); location.hash = '#title'; 1`); await sleep(1200);
+      check(await evaluate(`!document.getElementById('btnAutoplay') || document.getElementById('btnAutoplay').hidden`), 'a11y232: the Pause button stays on a slide that does not move on by itself');
+      // Alt+D says the slide's words through the live region
+      await evaluate(`document.body.focus(); 1`);
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 1, key: 'd', code: 'KeyD', windowsVirtualKeyCode: 68 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 1, key: 'd', code: 'KeyD', windowsVirtualKeyCode: 68 }); await sleep(600);
+      const said = await evaluate(`document.getElementById('srAnnouncer') ? document.getElementById('srAnnouncer').textContent : ''`);
+      check(said.length > 10, 'a11y232: Alt+D said nothing (' + said + ')');
+      // the editor: the language button and slide rows lead with their visible words
+      await press('e'); await sleep(2200);
+      check(JSON.stringify(await nameProblems('.editor-lang-button', 'e => e.querySelector(".lang-chip").textContent + " " + e.querySelector(".lang-name").textContent')) === '[]', 'a11y232: the editor language button name does not start with its visible words');
+      check(JSON.stringify(await nameProblems('.editor-slide-list li[role=option], li[role=option][data-index]', 'e => (e.querySelector(".editor-chapter-label") ? e.querySelector(".editor-chapter-label").textContent + " " : "") + e.querySelector(".editor-slide-number").textContent + " " + e.querySelector(".editor-slide-title").textContent')) === '[]', 'a11y232: an editor slide row name does not start with its number and title');
+      check(await evaluate(`[...document.querySelectorAll('.editor-panel-body h4')].every(h => h.getAttribute('aria-level') === '2')`), 'a11y232: the editor panel sections are not one level under the slide');
+    } else problems.push('a11y232: the presentation did not start (2)');
+    // the reading view: one main landmark, no stage landmark, captions are a log
+    if (await start('?view=reading')) {
+      await sleep(1200);
+      const landmarks = await evaluate(`JSON.stringify({ main: document.querySelectorAll('main, [role=main]').length, stage: document.getElementById('stage').getAttribute('role'), captions: document.querySelector('.rv-captions').getAttribute('role'), region: !!document.querySelector('.reading-view[role=region]') })`);
+      check(landmarks === '{"main":1,"stage":null,"captions":"log","region":false}', 'a11y232: the reading view landmarks are ' + landmarks);
+    } else problems.push('a11y232: the reading view did not start');
+    await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

@@ -96,7 +96,8 @@
     buildBar() {
       this.bar = document.createElement('div');
       this.bar.className = 'review-bar';
-      this.bar.setAttribute('role', 'toolbar');
+      this.bar.setAttribute('role', 'region');   // (a landmark: the badge and its buttons belong to a named region)
+      this.bar.setAttribute('aria-label', ui('review.badge'));
       this.bar.innerHTML = '<span class="review-badge"></span><button type="button" class="review-open" aria-expanded="false" aria-controls="reviewPanel"></button><button type="button" class="review-download"></button>';
       this.bar.querySelector('.review-badge').textContent = ui('review.badge');
       const download = this.bar.querySelector('.review-download');
@@ -122,7 +123,8 @@
     buildTip() {
       this.tip = document.createElement('p');
       this.tip.className = 'review-tip';
-      this.tip.setAttribute('role', 'note');
+      this.tip.setAttribute('role', 'region');
+      this.tip.setAttribute('aria-label', ui('review.tipLabel'));
       this.tip.innerHTML = '<span></span><button type="button" class="review-tip-x"></button>';
       this.tip.querySelector('button').addEventListener('click', () => { this.tipDone = true; this.drawTip(); });   // (the × puts the line away for the rest of the visit)
     },

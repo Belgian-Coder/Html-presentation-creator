@@ -26,6 +26,7 @@
     chapters: ['c', 'C'],                // presenter view: keep the chapter list open
     mediaCaptions: ['c', 'C'],           // captions of a video or sound on or off (on a slide that has them; there C does not open the chapter list)
     chaptersShift: ['Shift+C'],          // presenter view: the chapter list also with Shift+C (the way to it on a slide whose C is captions; checked by hand, not by isKey)
+    describe: ['Alt+D'],                 // a screen reader says the words of the slide on screen (checked by hand in keyTakenFirst: Alt keys are otherwise left to the browser)
     hold: ['Shift+H'],                   // the audience window shows a hold screen; again: the current slide (checked by hand: H alone is the highlighter)
     mediaPlay: ['k', 'K'],               // pauses or plays the video of the slide on screen (on a slide that has one; there K does not open the key list: use ?)
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open
@@ -407,6 +408,7 @@
     if (presenterSearchKey(event)) return true;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return true;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return true; }   // Ctrl+L: the laser dot stays on
+    if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyD' && !sync.isAudience) { event.preventDefault(); if (!event.repeat) readAloud.describeSlide(); return true; }   // Alt+D: the slide's words through the live region
     if (event.ctrlKey || event.altKey || event.metaKey) return true;
     return false;
   }

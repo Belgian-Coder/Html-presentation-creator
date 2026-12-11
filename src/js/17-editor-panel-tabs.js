@@ -37,6 +37,7 @@
       if (this.panelTab === 'element') runSafely('video trim', () => videoTrim.mount(body));   // (a video's strip of frames and its two handles)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
+      body.querySelectorAll('h4').forEach(heading => { heading.setAttribute('role', 'heading'); heading.setAttribute('aria-level', '2'); });   // (the panel's sections come after the slide on the canvas (h1, h2): no level skipped; the look stays that of h4)
       const top = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;
       if (this.shownTab !== this.panelTab && (this.shownTab !== undefined || top)) body.scrollTop = top;   // (another tab starts at its top; the first drawing is at its top already: no layout read before the editor's first frame)
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)

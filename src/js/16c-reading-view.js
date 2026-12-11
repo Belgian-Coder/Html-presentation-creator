@@ -54,6 +54,8 @@
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
       root.classList.add('is-view-reading');   // (the page scales its rem with the screen, as the operator window)
+      stage.setAttribute('aria-hidden', 'true');
+      stage.removeAttribute('role');   // (the page below is the one main landmark)
       stage.inert = true;   // (the live slide under the page: not read, not reached with Tab; the stage is also aria-hidden in a copy with the presenter view, section 12c)
       document.querySelectorAll('.controls, .fullscreen-hint').forEach(part => { part.inert = true; });   // (the slides' controls bar and the hint, hidden under the page: never the first Tabs, never read first)
       document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
@@ -62,8 +64,6 @@
       this.theme = this.THEMES.includes(prefs.theme) ? prefs.theme : 'slides';   // (first time: the colours of the slides it follows)
       const box = this.box = document.createElement('div');
       box.className = 'reading-view';
-      box.setAttribute('role', 'region');
-      box.setAttribute('aria-label', ui('readview.title'));
       box.innerHTML = this.windowHtml();
       deck.appendChild(box);
       applyInterfaceTexts(box);
@@ -104,8 +104,8 @@
           '<p class="rv-state" role="status"></p>' +
           '<div class="rv-progress" aria-hidden="true"><i></i></div>' +
         '</header>' +
-        '<main class="rv-page" tabindex="-1"></main>' +
-        '<div class="rv-captions" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
+        '<main class="rv-page" tabindex="-1" data-ui-aria-label="readview.title"></main>' +
+        '<div class="rv-captions" role="log" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
     },
     /** The bar's buttons: pause and back to live, previous and next, size, bookmark, notebook and read aloud; the look menu closes by a press elsewhere or Escape. */
     wireControls(box) {

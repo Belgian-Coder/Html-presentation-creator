@@ -3,13 +3,15 @@
 /*@ where: presenter-only */
 /* ==== Chapter time bar (chapterTimeBar): along the bottom of the time card, one segment per chapter as wide as its plan; each fills
    in the colour of its pace (teal ahead, amber behind, rose well behind), the chapter on show in the talk's pace colour, breathing softly ==== */
-.presenter-time-bar { position: absolute; left: var(--r-lg); right: var(--r-lg); bottom: 0; height: 12px; display: flex; align-items: flex-end; gap: 2px; }
-.presenter-time-seg { position: relative; flex: var(--weight, 1) 1 0; min-width: 3px; height: 4px; overflow: hidden; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 10%, transparent); outline: none; transition: height var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
+.presenter-time-bar { position: absolute; left: var(--r-lg); right: var(--r-lg); bottom: 0; height: 24px; display: flex; align-items: flex-end; gap: 2px; }   /* (24 px high: each segment is a 24 px press target; the visible bar is its two pseudo-elements) */
+.presenter-time-seg { --seg-h: 4px; position: relative; flex: var(--weight, 1) 1 0; min-width: 3px; height: 24px; outline: none; }
 .presenter-time-bar[style*="--tick"]::after { content: ""; position: absolute; bottom: 0; left: calc(var(--tick) * 100%); width: 2px; height: 11px; margin-left: -1px; border-radius: 1px; background: var(--color-text); opacity: .75; pointer-events: none; transition: left 1s linear; }   /* (the pace tick: where the plan says the talk is by now) */
 .presenter-time-bar[style*="--ghost"]::before { content: ""; position: absolute; bottom: 0; left: calc(var(--ghost) * 100%); width: 6px; height: 6px; margin-left: -3px; box-sizing: border-box; border-radius: 50%; border-width: 1px; border-style: dashed; border-color: var(--color-text-muted); background: transparent; opacity: .8; pointer-events: none; transition: left 1s linear; }   /* (the ghost runner, round 230: where your last kept rehearsal was at this moment: ahead of it or behind it, at a glance) */
-.presenter-time-bar:hover .presenter-time-seg, .presenter-time-seg:focus-visible { height: 7px; }
-.presenter-time-seg:focus-visible { height: 8px; outline: var(--focus-ring); outline-offset: -2px; }
-.presenter-time-seg::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--fill, 0)); background: var(--seg-color, var(--pace-color, var(--color-teal))); transition: transform 1s linear, background-color var(--duration-medium) var(--ease-out); }   /* (it fills smoothly, second by second) */
+.presenter-time-bar:hover .presenter-time-seg, .presenter-time-seg:focus-visible { --seg-h: 7px; }
+.presenter-time-seg:focus-visible { --seg-h: 8px; }
+.presenter-time-seg::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--seg-h); border-radius: 1px; background: color-mix(in srgb, var(--color-text) 10%, transparent); transition: height var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
+.presenter-time-seg:focus-visible::before { outline: var(--focus-ring); outline-offset: 1px; }
+.presenter-time-seg::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--seg-h); border-radius: 1px; transform-origin: left; transform: scaleX(var(--fill, 0)); background: var(--seg-color, var(--pace-color, var(--color-teal))); transition: transform 1s linear, height var(--motion-base) var(--ease-out), background-color var(--duration-medium) var(--ease-out); }   /* (it fills smoothly, second by second) */
 .presenter-time-seg[data-status="ahead"] { --seg-color: var(--color-teal); }
 .presenter-time-seg[data-status="on-time"] { --seg-color: color-mix(in srgb, var(--color-teal) 70%, var(--color-text)); }
 .presenter-time-seg[data-status="behind"] { --seg-color: var(--color-accent); }
@@ -112,7 +114,7 @@
 }
 /* less motion: the bar jumps, the chapter on show stands still, the bars are there at once */
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .presenter-time-seg, html:not(.force-motion) .presenter-time-seg::after { transition: none; }
+  html:not(.force-motion) .presenter-time-seg::before, html:not(.force-motion) .presenter-time-seg::after { transition: none; }
   html:not(.force-motion) .presenter-time-seg::after, html:not(.force-motion) :is(.presenter-time-tip, .presenter-summary-bars .is-real) { animation: none; }
 }
 html.calm-motion .presenter-time-seg.is-current::after { animation: none; }   /* (Calm motion: no breathing either) */

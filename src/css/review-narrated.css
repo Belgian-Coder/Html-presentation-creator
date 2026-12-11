@@ -59,10 +59,11 @@
 .deck.is-booth:not(.is-presenter) { cursor: none; }   /* the presenter view keeps its pointer, to stop it */
 .deck.is-kiosk :is(#btnEditor, #btnPresenter, #btnSettings) { display: none; }   /* a kiosk (?booth=): visitors never reach the editor, the presenter view or the settings */
 /* the kiosk's Play / Pause (js boothMode.renderKiosk): paused, it says when the show resumes by itself */
-.controls #btnBooth { width: auto; min-width: 40px; grid-auto-flow: column; gap: 8px; padding-inline: 10px; }
-.controls #btnBooth .ic-play, .controls #btnBooth.is-paused .ic-pause { display: none; }
-.controls #btnBooth.is-paused .ic-play { display: block; }
-.controls #btnBooth.is-paused { color: var(--color-accent-text, var(--color-accent)); }
+.controls :is(#btnBooth, #btnAutoplay) { width: auto; min-width: 40px; grid-auto-flow: column; gap: 8px; padding-inline: 10px; }
+.controls :is(#btnBooth, #btnAutoplay) .ic-play, .controls :is(#btnBooth, #btnAutoplay).is-paused .ic-pause { display: none; }
+.controls :is(#btnBooth, #btnAutoplay).is-paused .ic-play { display: block; }
+.controls #btnAutoplay[hidden] { display: none; }
+.controls :is(#btnBooth, #btnAutoplay).is-paused { color: var(--color-accent-text, var(--color-accent)); }
 .kiosk-resume { font-size: .85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .kiosk-resume:empty { display: none; }
 

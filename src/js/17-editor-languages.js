@@ -422,7 +422,7 @@
       const name = this.code() ? this.nameOf(this.code()) : ui('editor.langOriginal', { name: this.originalName() });
       bar.querySelector('.lang-chip').textContent = this.chipOf(this.code());
       bar.querySelector('.lang-name').textContent = this.code() ? name : this.originalName();   // (short in the bar: "(original)" is in the tooltip)
-      bar.setAttribute('aria-label', ui('editor.langSwitchLabel') + ': ' + name);
+      bar.setAttribute('aria-label', (bar.querySelector('.lang-chip').textContent + ' ' + bar.querySelector('.lang-name').textContent).trim() + ', ' + ui('editor.langSwitchLabel'));   // (the words on the button first: label in name)
       bar.title = name + ' · ' + ui('editor.langSwitchTooltip');
       const canvas = editor.element.querySelector('.editor-canvas');
       let note = editor.element.querySelector('.editor-lang-note');

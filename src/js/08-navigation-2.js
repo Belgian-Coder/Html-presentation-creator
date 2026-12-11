@@ -201,13 +201,36 @@
      or the screen is black (B). ---- */
   const selfRunning = {
     timer: null,
+    paused: false,   // the viewer paused the automatic advance (WCAG 2.2.2): kept for this page only
+    /** The Pause / Play button in the controls bar for a slide that moves on by itself (made once; hidden on a slide that does not; a kiosk has its own). */
+    renderButton(seconds) {
+      let button = byId('btnAutoplay');
+      if (!button && !(seconds > 0)) return;
+      if (!button) {
+        button = document.createElement('button');
+        button.id = 'btnAutoplay';
+        button.type = 'button';
+        button.innerHTML = uiIcon('pause', 'ic-pause') + uiIcon('play', 'ic-play');
+        button.addEventListener('click', () => { this.paused = !this.paused; this.schedule(); });
+        byId('btnNarrated').after(button);
+      }
+      const label = ui(this.paused ? 'autoplay.play' : 'autoplay.pause');
+      let own = false;   // (a kiosk, Play narrated and a narrated copy have a Play / Pause of their own; they are made after this part, so a start-up call asks safely)
+      try { own = boothMode.kiosk || narratedPlay.on || deck.hasAttribute('data-narrated'); } catch (error) { own = false; }
+      button.hidden = !(seconds > 0) || own;
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.setAttribute('aria-pressed', String(this.paused));
+      button.classList.toggle('is-paused', this.paused);
+    },
     /** Starts the wait of the current slide's data-advance again (none when it has none, or in the audience window). */
     schedule() {
       clearTimeout(this.timer);
       this.timer = null;
       const scene = currentScene();
       const seconds = scene ? Number(scene.getAttribute('data-advance')) : 0;
-      if (sync.isAudience || !(seconds > 0)) return;
+      if (!sync.isAudience) this.renderButton(seconds);
+      if (sync.isAudience || !(seconds > 0) || this.paused) return;
       this.timer = setTimeout(() => this.fire(), clamp(seconds, 1, CONFIG.selfRunningMaxSeconds) * 1000);
     },
     /** The wait is over: the next click or slide, a loop back to the start, or a new wait while the editor or a black screen holds it. */

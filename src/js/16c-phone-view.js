@@ -260,7 +260,7 @@
       const stood = !reading.onSlide && /^Template: /.test(reading.title) ? this.stand(scene) : '';
       if (stood) reading.title = stood;   // (a layout preview without a heading: its own words, not "Template: quote")
       this.box.classList.toggle('is-chapter', chapter);
-      this.box.innerHTML = (reading.title ? '<h2' + (onSlide ? ' class="sr-only"' : '') + '>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
+      this.box.innerHTML = (reading.title ? '<h2 aria-level="1"' + (onSlide ? ' class="sr-only"' : '') + '>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
@@ -506,7 +506,7 @@
         const letter = document.createElement('i'), words = document.createElement('span');
         letter.textContent = button.dataset.letter;
         words.textContent = button.dataset.words;
-        button.append(letter, words);
+        button.append(letter, ' ', words);   // (a space between: the words of the button read "A A folder", as its name does)
         if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.append(verdict === 'right' ? '\u2713' : '\u2717'); const word = document.createElement('span'); word.className = 'phone-word'; word.textContent = ' ' + said; chip.appendChild(word); button.appendChild(chip); }
       });
       list.querySelector('.phone-vote-hint').textContent = picked == null && shown ? '' : ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');

@@ -252,6 +252,8 @@
         (measured.get(scene) || []).forEach(([element, text, fixes, kind]) => findings.push([scene, element, text, fixes, kind]));
         if (!(scene.getAttribute('data-title') || '').trim()) findings.push([scene, null, ui('editor.checkNoTitle'), [], 'title']);
         const words = wordCount(scene);
+        const advance = Number(scene.getAttribute('data-advance')), needed = this.advanceNeededOf(words);   // (a slide that moves on by itself before it can be read: WCAG 2.2.1; the viewer can pause it, but the slide should wait long enough)
+        if (advance > 0 && advance < needed) findings.push([scene, scene, ui('editor.checkAdvance', { seconds: advance, needed }), ['advance'], 'advance']);
         if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
         scene.querySelectorAll('[data-editor-note]:not([data-editor-note-done])').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
         scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
@@ -281,6 +283,14 @@
         if (silent.length) findings.push([null, null, ui('editor.checkNoNarration', { count: silent.length, names: titles.slice(0, 4).join(', ') + (titles.length > 4 ? ', …' : '') }), [], 'narration', silent.length]);
       }
       return findings;
+    },
+    /** The seconds a slide with `words` words needs before it moves on by itself: about 3 words a second, and 4 s for the eye to settle (at most the longest wait). */
+    advanceNeededOf(words) { return Math.min(CONFIG.selfRunningMaxSeconds, Math.max(5, Math.ceil(words / 3) + 4)); },
+    /** Check my slides' Give it time: the slide waits as long as it takes to read it. One undo step. */
+    fixAdvance(scene) {
+      const needed = this.advanceNeededOf(wordCount(scene));
+      editor.settingsEdit(ui('editor.checkFixAdvance'), () => { editor.changedNodes.add(scene); scene.setAttribute('data-advance', String(needed)); });
+      showToast(ui('editor.checkAdvanceFixed', { seconds: needed }));
     },
     /** The negative numbers in the part-to-whole charts of a slide (pie, ring, funnel, waffle), which cannot show them: [[element, label]]. */
     negativePartsOf(scene) {

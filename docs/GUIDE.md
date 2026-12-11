@@ -1120,6 +1120,7 @@ Choose the whole talk or one version, and one zip or separate downloads. If the 
 - example texts from a layout, and missing translations (in a quiet row);
 - videos and sounds without captions (a quiet row; **Add captions…** opens the file chooser);
 - planned times longer than the talk length.
+- a slide that moves on by itself too quickly to read (**Give it time** sets a wait that fits its words).
 
 ![Check my slides](editor-check.png)
 
@@ -1158,6 +1159,10 @@ Choose the whole talk or one version, and one zip or separate downloads. If the 
 **Reduced motion.** With reduced motion every effect shows its finished state at once, delayed parts included. Only short fades stay: a slide fades in 0.2 s (every transition becomes this fade), a window or menu in 0.12 s. Nothing moves, turns, grows or blurs. Is the Windows setting off? Press **M** to turn animations on.
 
 **Calm motion.** *Settings › Look › Calm motion* stops the endless floating and glowing in the whole presentation. Slides still appear one after the other. Parts rise from half as far, and Cube, Flip and Push become the usual short transition. Numbers show their final value at once instead of counting up. The choice stays in this browser and the audience window follows.
+
+**Easy reading.** *Settings › Look › Easy reading* sets what helps most people read slides with ease in one press: the High contrast theme, a plain open font and Calm motion. Everything stays in this browser, and the message that follows has **Undo**.
+
+**Pause for a slide that moves on by itself.** A slide with *Moves on by itself* shows a **Pause** button in the controls bar. Press it to stop the waiting; press it again to go on. **Alt+D** says the words of the slide on screen through the screen reader's live region.
 
 ## 17. On-device AI (Chrome and Edge)
 
@@ -1343,6 +1348,7 @@ Presenting:
 | F | Full screen on and off |
 | F5 | Full screen, as in PowerPoint |
 | B or . | Black screen (again: back) |
+| Alt+D | Say the words of this slide (for a screen reader) |
 | W | White screen (again: back) |
 | Ctrl (held) or Ctrl+L | Laser pointer (Esc: off) |
 | Shift+H | Hold screen for the audience (presenter view) |

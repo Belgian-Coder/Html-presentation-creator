@@ -211,13 +211,13 @@
   /** The notes under the slide: their label with Next? (voice), A− and A+, then the notes. */
   function presenterNotesHtml() {
     return (
-      '<section class="presenter-notes-pane" data-ui-aria-label="presenter.notesLabel">' +
+      '<section class="presenter-notes-pane" data-ui-aria-label="presenter.notesPaneLabel">' +
         '<div class="presenter-label presenter-notes-label"><span data-ui="presenter.notesLabel"></span>' +
           '<span class="presenter-voice-next" role="status" hidden data-ui="voice.next" data-ui-title="voice.nextTip"></span>' +   // (the last note line was said: voiceFollow, 16-voice-follow)
-          '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmaller">A−</button>' +
-          '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button>' +
+          '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmallerName">A−</button>' +
+          '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBiggerName">A+</button>' +
           '<button type="button" class="presenter-preview-size" aria-pressed="false"><span aria-hidden="true">▭</span></button></div>' +   // (a phone: a smaller slide, more room for the notes)
-        '<div class="presenter-notes" tabindex="0" role="region" data-ui-aria-label="presenter.notesLabel"></div>' +
+        '<div class="presenter-notes" tabindex="0" role="region" data-ui-aria-label="presenter.notesTextLabel"></div>' +
       '</section>');
   }
 

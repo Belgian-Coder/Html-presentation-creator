@@ -194,6 +194,15 @@
       this.scene = scene;
       this.start('slide', sentences);
     },
+    /** Alt+D: says the slide on screen in words through the screen reader's live region (title, then what the audience sees now; no speech of its own). */
+    describeSlide() {
+      const scene = currentScene();
+      if (!scene) return;
+      const reading = readingText.read(scene, true), box = document.createElement('div');
+      box.innerHTML = reading.html;
+      const words = [reading.title].concat(this.blocksOf(box).map(block => block.textContent.replace(/\s+/g, ' ').trim())).filter(Boolean).join('. ');
+      if (words) announce(words.slice(0, 1200), false); else announce(ui('describe.none'), true);
+    },
     /** Reads a page of the reading view aloud, or stops when it is reading. */
     togglePage(page) { if (this.where === 'page' && this.on()) this.stop(); else this.readPage(page); },
     /** Reads the reading view's page (its title and words, not the picture), marking the sentence being read. */

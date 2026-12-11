@@ -211,7 +211,7 @@
       row.innerHTML = list.map((index, at) => {
         const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
         return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '"' + noteTip(index) + ' aria-label="' +
-          escapeHtml(ui('upnext.go', { number: slideNumberText(index) }) + ' · ' + slideHeadingOf(scenes[index]) + (starts ? ' · ' + ui('upnext.chapter') : '')) + '">' +
+          escapeHtml(slideNumberText(index) + ' ' + slideHeadingOf(scenes[index]) + ', ' + ui('upnext.go', { number: slideNumberText(index) }).toLowerCase() + (starts ? ', ' + ui('upnext.chapter') : '')) + '">' +
           '<span class="presenter-upnext-picture still-slide"></span>' +
           '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b><span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span></span></button>';
       }).join('');

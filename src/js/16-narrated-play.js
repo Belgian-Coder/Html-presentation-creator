@@ -432,8 +432,9 @@
     /** The mini player's buttons say their state: captions on, the speed. */
     renderPlayer() {
       const captions = byId('btnNarratedCaptions'), speed = byId('btnNarratedSpeed');
-      if (captions) captions.setAttribute('aria-pressed', String(!this.captionsHidden));
+      if (captions) { captions.setAttribute('aria-pressed', String(!this.captionsHidden)); captions.setAttribute('aria-label', captions.textContent + ' ' + ui('narrated.captionsButton')); }   // (the words on the button first: label in name)
       if (speed) speed.textContent = this.speed.toLocaleString(document.documentElement.lang || undefined) + '×';
+      if (speed) speed.setAttribute('aria-label', speed.textContent + ' ' + ui('narrated.speedButton'));
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */
     setUp() {

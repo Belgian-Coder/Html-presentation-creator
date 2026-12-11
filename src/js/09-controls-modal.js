@@ -199,6 +199,7 @@
         this.element = document.createElement('div');
         this.element.className = 'slide-jump';
         this.element.setAttribute('role', 'dialog');
+        this.element.setAttribute('aria-modal', 'true');   // (Tab stays inside: trapTab)
         this.grip = document.createElement('div');   // (a phone: the list is a sheet; the handle pulls it down to close it)
         this.grip.className = 'sheet-handle';
         this.grip.tabIndex = -1;   // (a touch on it keeps the focus inside the list, which would close at once otherwise)

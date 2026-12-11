@@ -35,6 +35,15 @@
       byId('paletteLight').addEventListener('click', () => startFrom(this.paletteSource().accent, false));
     },
 
+    /** Easy reading: one press sets what helps most people read slides with ease (the High contrast theme, a plain open font, Calm motion); Undo puts it all back. Nothing is fetched. */
+    easyReading() {
+      const before = this.themeState(), calmBefore = calmMotion.isOn();
+      if (themeLibrary.colorsOf('High contrast')) { if (colorSettings.auto()) colorSettings.chooseSide('High contrast'); else colorSettings.useTheme('High contrast'); }
+      colorSettings.set(fontPairingTokens(FONT_PAIRINGS.find(pairing => pairing[1] === 'Red Hat Text')));
+      calmMotion.set(true);
+      this.render();
+      this.undoToast(ui('settings.easyDone'), () => { this.putThemeState(before); calmMotion.set(calmBefore); this.render(); });
+    },
     /** The theme and single colours this browser keeps now (themeState and putThemeState: the Undo of a theme, palette, font or colour). */
     themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors), storage.read(CONFIG.storageKeys.themeAuto)]; },
     /** Keeps the theme and colours of themeState again and shows them. */

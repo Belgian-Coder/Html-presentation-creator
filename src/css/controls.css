@@ -67,7 +67,7 @@
   background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: var(--shadow-pop); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); border-radius: var(--r-md);
   opacity: 0; transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
 .chapter-bar .chapter-tip > b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin: 0 8px 0 2px; }
-.chapter-tip > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chapter-tip > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }   /* (a long title wraps: wider letter spacing (WCAG 1.4.12) never cuts it off) */
 .chapter-thumb { display: none; flex: 0 0 100%; order: -1; position: relative; width: 208px; aspect-ratio: 16 / 9; margin-bottom: 8px; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background); }
 .chapter-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform: scale(.13); transform-origin: 0 0; }
 @media (hover: hover) and (min-width: 601px) { .chapter-thumb { display: block; } }
