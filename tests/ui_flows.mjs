@@ -891,6 +891,17 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); 1`); await sleep(700);
     at = await state();
     check(at.open && !at.focus && at.slides && at.status && !at.bar, 'focus 225: Esc did not bring the panels back (or closed the editor): ' + JSON.stringify(at));
+    // round 226: with an element selected, one Esc also leaves Focus mode (the hint says so)
+    await chord(); await sleep(700);
+    const spot = await evaluate(`(() => { const e = document.querySelector('.editor-stage section.scene.is-active h1, .editor-stage section.scene.is-active h2, .editor-stage section.scene h2, .editor-stage section.scene h1'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + Math.min(r.width / 2, 60), r.y + r.height / 2]; })()`);
+    if (spot) {
+      await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: spot[0], y: spot[1], button: 'left', clickCount: 1 }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: spot[0], y: spot[1], button: 'left', clickCount: 1 }); await sleep(500);
+      await evaluate(`document.activeElement && document.activeElement.blur && document.activeElement.blur(); 1`);
+      const picked = await evaluate(`!!document.querySelector('.editor-stage .is-editor-selected')`);
+      await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); 1`); await sleep(700);
+      at = await state();
+      check(picked && at.open && !at.focus && at.slides, 'focus 226: Esc with a selected element did not leave Focus mode (selected ' + picked + '): ' + JSON.stringify(at));
+    } else problems.push('focus 226: no heading to select on the slide');
     });
 
     await part('wow225', 0, async () => {

@@ -83,6 +83,7 @@
     /** Remembers the state before a change (for undo). */
     record() {
       if (this.oneStep) { if (this.oneStep.recorded) return; this.oneStep.recorded = true; }   // (asOneStep: only the first change records)
+      if (this.cleanHtml === undefined && !this.dirty && !this.cleanPrint && this.model) this.cleanHtml = this.serialize();   // (the file as opened, kept before the first edit changes it, even when the opening's slow step has not run yet)
       const snapshot = this.snapshot();
       snapshot.label = this.nextLabel || ui('editor.historyChange');   // what this undo step takes back (the History list, section 20)
       snapshot.themeChange = !!this.nextThemeChange;

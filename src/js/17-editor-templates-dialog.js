@@ -30,6 +30,7 @@
       }).join('');
       Array.from(grid.children).forEach((tile, index) => {
         const button = tile.firstChild, scene = layouts[index][0];
+        if (scene.querySelector && scene.querySelector('[data-reveal-step], [class*="fx-"]')) tile.classList.add('is-animated');   // (it moves or clicks: its small ▶ stays on the picture without a hover)
         tile.seq = index;   // (the tiles' first order: a search or Recent puts them in DOM order by rank, then by this)
         pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
         layoutPreview.remember(button, scene);   // (hover or keyboard: its live preview)

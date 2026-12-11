@@ -8,6 +8,7 @@
 //   8. Phone lying down 844x390: touch-played slide, 44 px hit areas, the bar waits for a tap; Settings at 683x384 keeps only its tab row.
 //   9. Phone lying down 844x390: the presenter's More sheet reaches every row; the caption size buttons stay on screen at the largest size.
 //  16. Round 213: tablet presenter Next is not under a tool; the phone presenter's Set up row and tool labels (en, nl, fr); Find as a full sheet; the progress bar's scrub bubble; a pair's name on its own line; a tap on slide 1; the lying phone's stage edge fades; forced colours; Settings: search order, no key hint, pull to close.
+//  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
@@ -1084,6 +1085,36 @@ try {
     await evaluate(`document.getElementById('deck').style.setProperty('--toast-room', '60px'); document.querySelector('.editor-more-menu [data-more="close"]')?.click(); 1`); await sleep(1500);
     const after = await evaluate(`({ editor: !!document.querySelector('.editor') && !document.querySelector('.editor').hidden, room: document.getElementById('deck').style.getPropertyValue('--toast-room'), sheet: !!(history.state && history.state.sheet) })`);
     check(!after.editor && !after.room && !after.sheet, 'editor 226: closing the touch editor left its toast room or its sheet history step behind: ' + JSON.stringify(after));
+  });
+
+  await part('keys226', 1, async () => {
+    // ---- 20. Round 226: on a phone, Enter or Space on a focused control acts on it and never moves the slide; the ⋯ menu takes ArrowUp and ArrowDown; a quiz question held back for a click stays hidden
+    if (!await device(390, 844)) { problems.push('keys 226: the phone did not start'); return; }
+    await goTo('title', 300);
+    const where226 = () => evaluate(`JSON.stringify([...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active')), document.querySelectorAll('#stage > section.scene.is-active .is-revealed').length)`);
+    const before = await where226();
+    await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(500);
+    check(await evaluate(`!!document.querySelector('.phone-menu') && !document.querySelector('.phone-menu').hidden && document.activeElement.closest('.phone-menu') !== null`), 'keys 226: the ⋯ menu did not open with its first item focused');
+    await key('ArrowDown', 'ArrowDown', 40); await sleep(150);
+    const second = await evaluate(`[...document.querySelectorAll('.phone-menu button')].indexOf(document.activeElement)`);
+    check(second === 1, 'keys 226: ArrowDown in the ⋯ menu did not move to the second item (' + second + ')');
+    await key('ArrowUp', 'ArrowUp', 38); await sleep(150);
+    check(await evaluate(`[...document.querySelectorAll('.phone-menu button')].indexOf(document.activeElement)`) === 0, 'keys 226: ArrowUp in the ⋯ menu did not go back to the first item');
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(900);
+    check(await where226() === before, 'keys 226: Enter on a ⋯ menu item also moved the slide on (' + before + ' to ' + await where226() + ')');
+    await evaluate(`document.querySelectorAll('.editor-close, #btnCloseSettings, .settings-close').forEach(b => b.click()); 1`); await sleep(500);
+    if (!await device(390, 844, '#quiz')) { problems.push('keys 226: the phone did not restart'); return; }
+    const picked = () => evaluate(`document.querySelectorAll('.phone-choice.is-picked').length`);
+    const stepped = () => evaluate(`!!document.querySelector('#stage > section.scene.is-active .is-revealed')`);
+    await evaluate(`document.querySelector('.phone-choice[data-index="2"]').focus(); 1`);
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(500);   // (with its text, as a real keyboard: the button's own press)
+    check(await picked() === 1 && !await stepped(), 'keys 226: Enter on the third quiz answer did not pick it, or moved the slide on (picked ' + await picked() + ')');
+    // a question held back for its click is not in the words before that click
+    if (!await device(390, 844)) { problems.push('keys 226: the phone did not restart for the question'); return; }
+    await evaluate(`(() => { const h = document.querySelector('[data-name="quiz"] h2'); h.classList.remove('reveal'); h.removeAttribute('style'); h.setAttribute('data-reveal-step', '1'); })(); location.hash = 'quiz'; 1`); await sleep(1800);
+    const heading = await evaluate(`document.querySelector('[data-name="quiz"] h2').textContent.trim().slice(0, 12)`);
+    const leaked = await evaluate(`[...document.querySelectorAll('.phone-quiz-question, .phone-text')].some(e => e.textContent.includes(${JSON.stringify(heading)}))`);
+    check(!leaked, 'keys 226: the phone quiz showed its question before the click that shows it');
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

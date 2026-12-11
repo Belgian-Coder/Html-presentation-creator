@@ -81,7 +81,14 @@
         menu.className = 'phone-menu';
         menu.setAttribute('role', 'menu');
         menu.addEventListener('click', event => { const item = event.target.closest('[data-opens], [data-do]'); if (!item) return; this.closeMenu(); if (item.dataset.do) this.menuAction(item.dataset.do); else byId(item.dataset.opens).click(); });
-        menu.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); } });
+        menu.addEventListener('keydown', event => {
+          if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); }
+          else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {   // (the menu's items: the arrows go along them, round the ends)
+            const items = [...menu.querySelectorAll('button')], at = items.indexOf(document.activeElement);
+            event.preventDefault(); event.stopPropagation();
+            items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+          }
+        });
         document.addEventListener('pointerdown', event => { if (!event.target.closest('.phone-menu, #btnPhoneMore')) this.closeMenu(); }, true);   // (a touch elsewhere closes it)
         deck.appendChild(menu);
       }
@@ -370,7 +377,7 @@
         button.dataset.letter = pair.querySelector('b') ? pair.querySelector('b').textContent.trim() : '';
         list.appendChild(button);
       });
-      const heading = scene.querySelector('h1, h2'), askText = heading ? readingText.text(heading).replace(/\s+/g, ' ').trim() : '';
+      const heading = this.box.querySelector(':scope > h2.sr-only'), askText = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';   // (the cue-aware reading's own title: a question held back for a click is not shown early)
       if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.setAttribute('aria-hidden', 'true'); ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';

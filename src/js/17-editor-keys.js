@@ -77,8 +77,8 @@
       else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
       else if (editorTools.playStep >= 0) editorTools.stopPlaying();
       else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
+      else if (editorFocus.isOn()) editorFocus.set(false);   // Focus mode: Esc brings the panels back (also with a selection, as the hint says; before Esc closes the editor)
       else if (editorCanvas.selected) editorCanvas.selectElement(null);
-      else if (editorFocus.isOn()) editorFocus.set(false);   // Focus mode: Esc brings the panels back (before Esc closes the editor)
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
       else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)

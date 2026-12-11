@@ -103,10 +103,10 @@
   /** The colour class of the n-th row that is not the highlighted one (c1 teal, c2 violet, c3 rose). */
   function chartColour(row, others) { return row.highlight ? 'c0' : 'c' + (1 + (others % 3)); }
 
-  /** Where the radar sits left of its side panel (x 0 to 780): { cx, radius }, as big as the names of the qualities allow (radius 150 to 230). */
+  /** Where the radar sits left of its side panel (x 0 to 780): { cx, radius }, as big as the names of the qualities allow (radius 150 to 200). */
   function radarFit(axes, el) {
     const widths = axes.map(name => chartTextWidth(name, 26, el) * 1.08), count = axes.length;
-    for (let radius = 230; ; radius -= 10) {
+    for (let radius = 200; ; radius -= 10) {
       let left = 0, right = 0;
       axes.forEach((name, index) => {
         const cos = Math.cos(-Math.PI / 2 + index * 2 * Math.PI / count), x = cos * (radius + 30);
@@ -131,8 +131,8 @@
       if (count < 3 || !good.length) return;
       if (!good.some(row => row.highlight)) good[0].highlight = true;
       const top = parseFloat(el.getAttribute('data-max')) || Math.max(...good.map(row => Math.max(...row.values.slice(0, count))));
-      const ticks = chartTicks(0, top), high = ticks.high, cy = 280, { cx, radius } = radarFit(axes, el);
-      const svg = chartPlot(el, 1280, 560, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
+      const ticks = chartTicks(0, top), high = ticks.high, cy = 250, { cx, radius } = radarFit(axes, el);
+      const svg = chartPlot(el, 1280, 500, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
       const at = (index, size) => { const angle = -Math.PI / 2 + index * 2 * Math.PI / count; return [cx + Math.cos(angle) * size, cy + Math.sin(angle) * size]; };
       const ring = size => Array.from({ length: count }, (value, index) => at(index, size).map(number => number.toFixed(1)).join(',')).join(' ');
       ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'polygon', { class: 'ring', points: ring(value / high * radius) }));

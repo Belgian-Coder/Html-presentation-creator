@@ -181,7 +181,9 @@
 .layout-suggested-tag[hidden] { display: none; }
 /* a mouse sees the + Add / Preview / star row only on the tile it is on (a filled star stays); a finger always sees it */
 @media (hover: hover) { .layout-tile :is(.layout-add-pill, .layout-preview-pill, .layout-fav:not(.is-on)) { opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
-  .layout-tile:is(:hover, :focus-within, .is-previewing) :is(.layout-add-pill, .layout-preview-pill, .layout-fav) { opacity: 1; } }
+  .layout-tile:is(:hover, :focus-within, .is-previewing) :is(.layout-add-pill, .layout-preview-pill, .layout-fav) { opacity: 1; }
+  .layout-tile.is-animated .layout-preview-pill { opacity: 1; }   /* (a layout that moves or clicks: a compact ▶ shows at rest, so the gallery says it is alive; hover or focus adds the word) */
+  .editor .layout-tile.is-animated:not(:hover, :focus-within, .is-previewing) .layout-preview-pill em:first-of-type { display: none; } }
 .layout-tile-tools { position: absolute; top: 8px; left: 8px; right: 8px; aspect-ratio: 16 / 9; pointer-events: none; }
 .editor-template-grid .layout-tile-tools button { position: absolute; pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0; white-space: nowrap; }
 .layout-category-pick { display: none; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-md); color: var(--color-text-muted); }

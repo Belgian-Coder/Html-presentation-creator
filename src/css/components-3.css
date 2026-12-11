@@ -2,7 +2,7 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*), --chart-*) of css/base.css and components-media-charts.css; the keyframes chart-fade */
 /*@ where: shared */
 /* story chart (data-story, js 07 charts 3): the state's name stands big behind the marks and fades into the next one; the marks are moved by the script */
-.chart-story-state { fill: var(--color-text-muted); fill-opacity: .3; font-family: var(--font-display); font-weight: 800; letter-spacing: -.02em; text-anchor: end; pointer-events: none; }
+.chart-story-state { fill: var(--color-text-muted); fill-opacity: 1; font-family: var(--font-display); font-weight: 800; letter-spacing: -.02em; text-anchor: end; pointer-events: none; }
 .chart-story-line { stroke-width: 6; }
 .chart-story-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }
 /* callout (a cell's data-note): a pill with a thin leader line to its mark; it comes with its click, a story chart's while its column is on show */
