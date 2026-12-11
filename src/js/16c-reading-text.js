@@ -24,7 +24,7 @@
     return '<p class="rv-line"><b>' + head + '</b>' + tail + '</p>\n';
   }
   const readingText = {
-    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"]:not([data-phone-aria]), [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
+    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"]:not([data-phone-aria], #stage), [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     WRITTEN_NUMBER: '.fx-odometer.is-rolled > .fx-odometer-number, :is(.fx-waffle, .fx-gauge, .fx-timer).fx-live:not(.fx-first) :is(.fx-waffle-big, .fx-gauge-value, .timer-clock, .timer-clock *)',   // (parts a counting copy hides on screen: the slide's own end value is what is read)
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)

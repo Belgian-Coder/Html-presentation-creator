@@ -91,7 +91,7 @@ test('showPresenterView on a one-screen device keeps following a still-linked au
   const run = (linked, mouse = true) => {
     const sync = { isAudience: false, helloReceived: true }, toasts = [];
     load(['showPresenterView'], {
-      sync, soloToastShown: false, location: { protocol: 'file:' }, soloScreen: () => true, peerWindow: () => (linked ? { focus() {} } : null), presenter: { panel: {} }, updatePresenterView() {},
+      sync, soloToastShown: false, location: { protocol: 'file:' }, soloScreen: () => true, peerWindow: () => (linked ? { focus() {} } : null), presenter: { panel: {} }, updatePresenterView() {}, deck: { querySelector: () => null },
       window: { matchMedia: () => ({ matches: mouse }) }, showToast: (text, x, action) => toasts.push(action && action.label), ui: key => key, authorUi: key => key,
     }).showPresenterView();
     return [sync.helloReceived, toasts.length];

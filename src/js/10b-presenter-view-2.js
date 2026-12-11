@@ -182,7 +182,7 @@
         '<button type="button" class="presenter-more-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         group('more.nowHeading',
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
-          item('white', 'square', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
+          item('white', 'screenWhite', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
           item('zoom-more', 'zoomIn', 'presenter.zoomButton', 'presenter.zoomTooltip', '', 'aria-pressed="false"') +   // (a phone only: the tools row has no Zoom there; a tap on the preview then zooms where you tap)
           item('hold-type', 'comment', 'hold.messageButton') +   // shows the hold message field, to type it before Hold
           item('reset', 'rotateCcw', 'presenter.reset') +

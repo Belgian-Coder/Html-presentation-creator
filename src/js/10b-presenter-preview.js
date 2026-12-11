@@ -300,7 +300,7 @@
     if (solo) {
       if (!peerWindow()) {
         sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
-        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) }); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) }); deck.querySelector('.toast:last-of-type')?.setAttribute('data-solo-hint', ''); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
       }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }
@@ -333,6 +333,9 @@
       }
     }));
   }
+
+  /** The audience window connected: the hint that none was opened (a laptop with a small screen) goes away. */
+  function closeSoloHint() { deck.querySelectorAll('.toast[data-solo-hint]').forEach(fadeOut); }
 
   /** True on a phone or small tablet while no audience window was ever opened: the screen itself is what the audience sees (mirrored or shared). */
   function soloMirror() { return soloScreen() && audienceConnection.status() === 'closed' && !audienceConnection.openedAt; }

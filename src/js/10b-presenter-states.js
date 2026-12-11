@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view's live states (presenterStates: the strip in the time card), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides').
-//@ uses: storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, updatePresenterView (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges)
+//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, updatePresenterView (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges)
 //@ where: presenter-only
   /* ---- Live states (the strip in the time card) ----
      One line for whatever runs now and matters mid-talk: the audience held, a rehearsal (with REC and its time while the voice
@@ -34,6 +34,14 @@
         updatePresenterView();
       });
     },
+    /** Where the strip sits: in the kept, empty row of the set-up box once the talk runs (nothing is covered, nothing moves), else over the Next row. */
+    place(panel) {
+      const strip = panel.querySelector('.presenter-states'), slot = panel.querySelector('.presenter-setup-slot'), box = panel.querySelector('.presenter-setup'), home = panel.querySelector('.presenter-next-row');
+      if (!strip || !slot || !home) return;
+      const free = !strip.hidden && !box.classList.contains('is-open') && box.hidden && !matchMedia('(max-height: 520px) and (orientation: landscape)').matches && getComputedStyle(slot).display !== 'contents';
+      if (free && strip.parentElement !== slot) slot.appendChild(strip);
+      else if (!free && strip.parentElement !== home) home.insertBefore(strip, home.querySelector('.presenter-audience-inset'));
+    },
     /** Shows the states that are on (only touches the page when one starts or ends). */
     render(panel) {
       const on = this.current(), key = Object.keys(on).filter(name => on[name]).join(' '), solo = soloMirror();
@@ -44,8 +52,9 @@
       this.lastSolo = solo;
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
-      const row = strip.parentElement;
-      if (row) row.classList.toggle('has-states', !!key);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
+      this.place(panel);
+      const row = panel.querySelector('.presenter-next-row');
+      if (row) row.classList.toggle('has-states', !!key && strip.parentElement === row);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
@@ -97,6 +106,7 @@
       const asking = rehearsals.recordAlways() === null;   // (the record question waits in the box: a dot on the closed line says so)
       panel.querySelector('.rehearse-ask').hidden = !asking;
       panel.querySelector('.presenter-setup-dot').hidden = !asking || this.open;
+      presenterStates.place(panel);   // (the strip lives in this row's room only while the box is away)
     },
   };
 

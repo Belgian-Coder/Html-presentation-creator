@@ -54,16 +54,19 @@
   .deck.is-presenter .presenter-more-group button[hidden], .deck.is-presenter .presenter-more-group button kbd { display: none; }   /* (the drawings' items only once you drew; no keys on a phone) */
   .deck.is-presenter .presenter-more-group button > span { flex: 0 1 auto; white-space: normal; }
   .deck.is-presenter .presenter-more-group button { border: 1px solid var(--color-line); background: var(--color-surface); gap: 8px; flex: 1 1 calc(50% - 8px); min-height: 44px; box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; display: inline-flex; align-items: center; justify-content: center; }
+  .deck.is-presenter .presenter-more-group button:has(> .presenter-more-status) { flex-wrap: wrap; row-gap: 0; }   /* (round 229: the live word goes on a second muted line, so the label keeps its room in Dutch and French) */
+  .deck.is-presenter .presenter-more-group button > .presenter-more-status { flex: 0 0 100%; margin: 0; text-align: center; line-height: 1.1; }
   .deck.is-presenter .presenter-more-panel :is(.presenter-chapters-toggle, .presenter-zoom-more):not([hidden]) { display: inline-flex; }   /* (no edge tabs on a phone) */
   .deck.is-presenter .presenter-tools .presenter-more-panel > .presenter-more-close { display: inline-grid; justify-self: end; }
   .deck.is-presenter .presenter-more-panel > .presenter-more-title { position: absolute; left: 16px; top: 22px; display: block; font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }   /* (round 221: the sheet is named, so the band beside the close button is not empty) */
-  .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; }
+  .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; place-items: center; }
+  .deck.is-presenter .presenter-notes-label .presenter-preview-size .ic { width: 18px; height: 18px; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }
   .deck.is-presenter.is-blank .presenter-main::after { padding: 4px 10px; border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.3; width: auto; }   /* (the small slide: the black-state words wrap inside the badge) */
   .deck.is-presenter .presenter-audience-inset { display: none; }   /* (a small slide: the corner picture of what the audience sees would cover half of it; the Black and Hold buttons show the state) */
   /* Set up: one line ("Set up ›") until pressed, then a sheet from the bottom with Done */
-  .deck.is-presenter .presenter-setup-slot { display: block; min-height: 44px; }   /* (round 228: the row keeps its height when the talk starts, as on a wide window: nothing under it moves at Start) */
+  .deck.is-presenter .presenter-setup-slot { display: block; position: relative; min-height: 44px; }   /* (round 228: the row keeps its height when the talk starts, as on a wide window: nothing under it moves at Start) */
   .deck.is-presenter .presenter-setup:not(.is-open) { padding: 0; border: 0; }
   .deck.is-presenter .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .deck.is-presenter .presenter-setup.is-open > .presenter-setup-open { display: none; }
   .deck.is-presenter .presenter-setup .presenter-setup-open { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; cursor: pointer;

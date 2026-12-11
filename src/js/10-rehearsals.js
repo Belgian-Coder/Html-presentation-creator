@@ -178,7 +178,7 @@
       Object.keys(measured).forEach(name => { if (measured[name].planCount > 0) times[name] = Math.max(1, Math.round(measured[name].planMs / 1000)); });
       return times;
     },
-    /** The sheet after a kept rehearsal: its time against the plan, the three slowest slides, and a button that takes its times as the plan. */
+    /** The sheet after a kept rehearsal: its time against the plan, the three slides furthest from the plan, and a button that takes its times as the plan. */
     showSheet(host, kept, voice) {
       const old = host.querySelector('.rehearsal-sheet');
       if (old) old.remove();
@@ -189,27 +189,31 @@
       sheet.setAttribute('aria-label', ui('rehearse.sheetTitle'));
       addNode(sheet, 'h2', '', ui('rehearse.sheetTitle'));
       addNode(sheet, 'p', 'rehearsal-sheet-total', ui('rehearse.sheetTotal', { slides: rows.length, time: formatMinutesSeconds(kept.totalMs / 1000), plan: formatMinutesSeconds(planMs / 1000) }));
+      const partial = rows.length * 2 < mainSlideCount;   // (a short run, only a few of the slides: its times are no plan; the report is the default)
+      if (partial) addNode(sheet, 'p', 'rehearsal-sheet-partial', ui('rehearse.sheetPartial', { slides: rows.length, total: mainSlideCount }));
       if (rows.length) {
         addNode(sheet, 'h3', '', ui('rehearse.sheetSlowest'));
         const list = addNode(sheet, 'ol');
-        rows.slice().sort((first, second) => second.ms - first.ms).slice(0, 3).forEach(row => addNode(list, 'li', '', ui('rehearse.sheetSlide', { slide: slideNumberText(row.index) + '. ' + slideHeadingOf(row.scene), time: formatMinutesSeconds(row.ms / 1000), plan: formatMinutesSeconds(timePlan.seconds[row.index]) })));
+        const away = row => row.ms / 1000 - timePlan.seconds[row.index];   // (seconds over (+) or under (-) the plan)
+        const signed = seconds => (seconds < 0 ? '\u2212' : '+') + formatMinutesSeconds(Math.abs(seconds));
+        rows.slice().sort((first, second) => Math.abs(away(second)) - Math.abs(away(first))).slice(0, 3).forEach(row => addNode(list, 'li', '', ui('rehearse.sheetSlide', { slide: slideNumberText(row.index) + '. ' + slideHeadingOf(row.scene), time: formatMinutesSeconds(row.ms / 1000), plan: formatMinutesSeconds(timePlan.seconds[row.index]), diff: signed(away(row)) })));
       }
       if (voice) addNode(sheet, 'p', 'rehearsal-sheet-voice', voice);
       const actions = addNode(sheet, 'div', 'rehearsal-sheet-actions');
       const close = () => { sheet.remove(); const again = presenter.panel && presenter.panel.querySelector('.presenter-rehearse'); if (again) again.focus(); };
-      const use = addNode(actions, 'button', 'is-primary', ui('rehearse.sheetUse'));
+      const use = addNode(actions, 'button', partial ? '' : 'is-primary', ui('rehearse.sheetUse'));
       use.addEventListener('click', () => {
         const times = this.planTimes(kept);
         timePlan.setMany(times);
         close();
         showToast(ui('rehearse.sheetUsed', { count: Object.keys(times).length }));
       });
-      const report = addNode(actions, 'button', '', ui('rehearse.seeReport'));
+      const report = addNode(actions, 'button', partial ? 'is-primary' : '', ui('rehearse.seeReport'));
       report.addEventListener('click', () => { close(); settingsPanel.openAt('rehearsalView'); });
       const done = addNode(actions, 'button', '', ui('rehearse.sheetClose'));
       done.addEventListener('click', close);
       sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } else if (event.key === 'Tab') trapTab(sheet, event); });
-      (rows.length ? use : done).focus();
+      (rows.length ? (partial ? report : use) : done).focus();
     },
     /** The Rehearse button of the presenter view: on (a red dot) while a rehearsal is recorded. */
     renderButton() {
