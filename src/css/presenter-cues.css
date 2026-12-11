@@ -5,11 +5,16 @@
 .presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); line-height: 1.3; color: var(--color-text); }
 .presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
 .presenter-speaker.is-soon { border-color: var(--color-accent); }
-.presenter-speaker-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.presenter-speaker-now b { color: var(--color-accent-text, var(--color-accent)); }
-.presenter-speaker-time { margin-left: auto; font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--fs-md); color: var(--color-text-muted); }
+.presenter-speaker-now { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 2px 8px; }
+.presenter-speaker-now b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-accent-text, var(--color-accent)); }
+.presenter-speaker-time { flex: none; margin-left: auto; font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--fs-md); color: var(--color-text-muted); }
 .presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
-.presenter-speaker-open { color: var(--color-text-muted); font-style: italic; overflow-wrap: anywhere; }
+.presenter-speaker-open { color: var(--color-text-muted); font-style: italic; }
+.presenter-speaker-now, .presenter-speaker-next, .presenter-speaker-open { min-height: 1.3em; }
+.presenter-speaker-now, .presenter-speaker-next, .presenter-speaker-open { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (one line each: the box is the same height on every slide and a long line is cut, its full words in the tooltip) */
+.presenter-speaker.is-idle { visibility: hidden; }
+@media (max-height: 520px) { .presenter-speaker-open, .presenter-speaker:not(.is-soon) .presenter-speaker-next { display: none; } }   /* (a low window: the box is one line, two when a handover is near; the room goes to the notes) */
+@media (max-width: 700px) { .presenter-speaker-open { display: none; } }   /* (a phone: who is next is one line; the opening line is in the notes) */
 .presenter-recover { border-color: var(--color-accent); }
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
@@ -61,6 +66,8 @@
 /* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); line-height: 1.3; color: var(--color-text); }
 .presenter-cue-light[hidden] { display: none; }
+.presenter-cue-light > span { min-height: 1.3em; }
+.presenter-cue-light.is-idle { visibility: hidden; }
 .presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }
 .presenter-cue-light[data-state="standby"] { border-color: #ffb300; }
 .presenter-cue-light[data-state="standby"] i { background: #ffb300; animation: cue-pulse 1s ease-in-out infinite; }
@@ -253,4 +260,5 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (max-width: 760px), (max-height: 520px) { .rehearsal-sheet { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; translate: none; width: auto; max-height: calc(100dvh - 16px); z-index: 60; } }   /* (a phone: a sheet on the bottom of the screen, not inside the small slide box) */
 .rehearsal-sheet-actions button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @media (pointer: coarse) { .rehearsal-sheet-actions button { min-height: 44px; } }
+@media (hover: none) and (pointer: coarse) { .deck.is-presenter .presenter-open-drawer[data-drawer="keys-drawer"] { display: none; } }   /* (round 228: a touch screen has no keys to list: the Keys button is gone, the Slides button stays) */
 /* PRESENTER-ONLY-END */

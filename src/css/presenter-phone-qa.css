@@ -27,6 +27,7 @@
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
+  .deck.is-presenter .presenter-next-head { min-height: 28px; box-sizing: border-box; align-items: center; }   /* (round 228: the Next line is as high as its tallest content, the click chip: a slide without clicks moves nothing below it) */
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and Live captions sit side by side in one line) */
   .deck.is-presenter .presenter-next-row { position: relative; }
@@ -62,6 +63,7 @@
   .deck.is-presenter.is-blank .presenter-main::after { padding: 4px 10px; border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.3; width: auto; }   /* (the small slide: the black-state words wrap inside the badge) */
   .deck.is-presenter .presenter-audience-inset { display: none; }   /* (a small slide: the corner picture of what the audience sees would cover half of it; the Black and Hold buttons show the state) */
   /* Set up: one line ("Set up ›") until pressed, then a sheet from the bottom with Done */
+  .deck.is-presenter .presenter-setup-slot { display: block; min-height: 44px; }   /* (round 228: the row keeps its height when the talk starts, as on a wide window: nothing under it moves at Start) */
   .deck.is-presenter .presenter-setup:not(.is-open) { padding: 0; border: 0; }
   .deck.is-presenter .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .deck.is-presenter .presenter-setup.is-open > .presenter-setup-open { display: none; }
   .deck.is-presenter .presenter-setup .presenter-setup-open { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; cursor: pointer;

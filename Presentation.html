@@ -4612,6 +4612,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-pace.is-waiting { flex: 1 1 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container pv-side (max-width: 431px) { .presenter-pace.is-waiting .pace-more { display: none; } }   /* (round 225 final: a narrow column shows "Planned total 15:00" whole, not cut by an ellipsis; the title has the rest) */
 .presenter-pace.is-waiting em { font-style: normal; }
+.presenter-pace em.pace-total { font-style: normal; }
+@container pv-side (max-width: 431px) { .presenter-pace .pace-total { display: none; } }   /* (round 228: a narrow column keeps the pace line on the row it had before Start, so Start moves nothing; the plan total is in the title) */
 .presenter-pace.is-waiting::before { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .presenter-pace::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pace-color, var(--color-text-muted)); }
 .presenter-pace b { color: var(--pace-color, var(--color-text)); font-weight: 600; white-space: nowrap; }
@@ -4646,6 +4648,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-state-stop:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
 .deck.is-presenter .toast { top: auto; left: auto; right: var(--pv-pad-x); transform: none; bottom: calc(var(--pv-pad-y) + 8.2vh + 64px); max-width: calc(var(--presenter-side-width) + 40px); }   /* (round 214: a message sits in the side column just above Back / Next, clear of Find results and the notes; the phone rules below put it over the nav bar) */
+@media (min-width: 700px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) { .deck.is-presenter:not(.is-talk-end) .toast { top: calc(var(--pv-pad-y) + 12px); bottom: auto; left: calc(var(--pv-pad-x) + 12px); right: auto; max-width: min(480px, calc(100vw - var(--presenter-side-width) - var(--pv-pad-x) * 2 - 48px)); } }   /* (round 228: a message sits over the big slide, the audience copy of what the controls already show, never over the Set up row, the chips or the tools) */
 .deck.is-presenter.is-talk-end .toast { bottom: auto; top: calc(var(--pv-pad-y) + 18px); }   /* (the closing grid: a message goes to the top of the frame, never over the lit last slide) */
 
 /* speaker notes of the current slide, under the slide; lines with data-note-step light up at that click */
@@ -4700,6 +4703,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-more-panel button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 4px 8px; border-radius: var(--r-sm); font-size: var(--fs-md); white-space: nowrap; color: var(--color-text); transition: var(--state-transition); }
 .presenter-more-panel button .ic { flex: none; width: 20px; height: 20px; color: var(--color-text-muted); }
 .presenter-more-panel button > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.presenter-more-panel button .presenter-more-status { flex: none; margin-left: auto; font-size: var(--fs-xs); color: var(--color-text-muted); }   /* (round 228: the live word at the right of a row) */
 .presenter-more-panel button kbd { flex: none; margin-left: auto; font-family: var(--font-body); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .presenter-more-panel button:hover { background: var(--color-surface); }
 @media (pointer: coarse) { .presenter-more-panel button kbd { display: none; } }   /* (a finger has no keys: no key hints in the list) */
@@ -4992,6 +4996,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
+  .deck.is-presenter .presenter-next-head { min-height: 28px; box-sizing: border-box; align-items: center; }   /* (round 228: the Next line is as high as its tallest content, the click chip: a slide without clicks moves nothing below it) */
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and Live captions sit side by side in one line) */
   .deck.is-presenter .presenter-next-row { position: relative; }
@@ -5027,6 +5032,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter.is-blank .presenter-main::after { padding: 4px 10px; border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.3; width: auto; }   /* (the small slide: the black-state words wrap inside the badge) */
   .deck.is-presenter .presenter-audience-inset { display: none; }   /* (a small slide: the corner picture of what the audience sees would cover half of it; the Black and Hold buttons show the state) */
   /* Set up: one line ("Set up ›") until pressed, then a sheet from the bottom with Done */
+  .deck.is-presenter .presenter-setup-slot { display: block; min-height: 44px; }   /* (round 228: the row keeps its height when the talk starts, as on a wide window: nothing under it moves at Start) */
   .deck.is-presenter .presenter-setup:not(.is-open) { padding: 0; border: 0; }
   .deck.is-presenter .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .deck.is-presenter .presenter-setup.is-open > .presenter-setup-open { display: none; }
   .deck.is-presenter .presenter-setup .presenter-setup-open { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; cursor: pointer;
@@ -5505,11 +5511,16 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); line-height: 1.3; color: var(--color-text); }
 .presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
 .presenter-speaker.is-soon { border-color: var(--color-accent); }
-.presenter-speaker-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.presenter-speaker-now b { color: var(--color-accent-text, var(--color-accent)); }
-.presenter-speaker-time { margin-left: auto; font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--fs-md); color: var(--color-text-muted); }
+.presenter-speaker-now { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 2px 8px; }
+.presenter-speaker-now b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-accent-text, var(--color-accent)); }
+.presenter-speaker-time { flex: none; margin-left: auto; font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--fs-md); color: var(--color-text-muted); }
 .presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
-.presenter-speaker-open { color: var(--color-text-muted); font-style: italic; overflow-wrap: anywhere; }
+.presenter-speaker-open { color: var(--color-text-muted); font-style: italic; }
+.presenter-speaker-now, .presenter-speaker-next, .presenter-speaker-open { min-height: 1.3em; }
+.presenter-speaker-now, .presenter-speaker-next, .presenter-speaker-open { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (one line each: the box is the same height on every slide and a long line is cut, its full words in the tooltip) */
+.presenter-speaker.is-idle { visibility: hidden; }
+@media (max-height: 520px) { .presenter-speaker-open, .presenter-speaker:not(.is-soon) .presenter-speaker-next { display: none; } }   /* (a low window: the box is one line, two when a handover is near; the room goes to the notes) */
+@media (max-width: 700px) { .presenter-speaker-open { display: none; } }   /* (a phone: who is next is one line; the opening line is in the notes) */
 .presenter-recover { border-color: var(--color-accent); }
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
@@ -5561,6 +5572,8 @@ html.calm-motion .hold-screen::before { animation: none; }
 /* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); line-height: 1.3; color: var(--color-text); }
 .presenter-cue-light[hidden] { display: none; }
+.presenter-cue-light > span { min-height: 1.3em; }
+.presenter-cue-light.is-idle { visibility: hidden; }
 .presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }
 .presenter-cue-light[data-state="standby"] { border-color: #ffb300; }
 .presenter-cue-light[data-state="standby"] i { background: #ffb300; animation: cue-pulse 1s ease-in-out infinite; }
@@ -5753,6 +5766,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (max-width: 760px), (max-height: 520px) { .rehearsal-sheet { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; translate: none; width: auto; max-height: calc(100dvh - 16px); z-index: 60; } }   /* (a phone: a sheet on the bottom of the screen, not inside the small slide box) */
 .rehearsal-sheet-actions button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @media (pointer: coarse) { .rehearsal-sheet-actions button { min-height: 44px; } }
+@media (hover: none) and (pointer: coarse) { .deck.is-presenter .presenter-open-drawer[data-drawer="keys-drawer"] { display: none; } }   /* (round 228: a touch screen has no keys to list: the Keys button is gone, the Slides button stays) */
 /* PRESENTER-ONLY-END */
 /* PRESENTER-ONLY-START: Settings › Screens and devices › Stream Deck and Logitech Spotlight and the device laser dot (section 12e) */
 .device-list { display: grid; gap: 10px; margin: 0 0 8px; }
@@ -14420,6 +14434,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "setup.done": "Done",
   "more.nowHeading": "Now",
   "more.setupHeading": "Set up and rehearse",
+  "more.statusWindowOpen": "Window open",
+  "more.statusWindowNone": "No window",
+  "more.statusOn": "On",
+  "more.statusOff": "Off",
   "connect.button": "Connect…",
   "connect.tooltip": "Screens, screen sharing, audience and extra windows, phone as remote, devices, microphone and the Tech check",
   "connect.title": "Connect",
@@ -20799,6 +20817,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "setup.done": "Klaar",
 "more.nowHeading": "Nu",
 "more.setupHeading": "Klaarzetten en oefenen",
+"more.statusWindowOpen": "Venster open",
+"more.statusWindowNone": "Geen venster",
+"more.statusOn": "Aan",
+"more.statusOff": "Uit",
 "presenter.nextClickLabel": "Volgende klik",
 "presenter.nextLabel": "Volgende",
 "presenter.afterClick": "Na deze klik",
@@ -22949,6 +22971,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "setup.done": "Terminé",
 "more.nowHeading": "Maintenant",
 "more.setupHeading": "Préparer et répéter",
+"more.statusWindowOpen": "Fenêtre ouverte",
+"more.statusWindowNone": "Aucune fenêtre",
+"more.statusOn": "Activé",
+"more.statusOff": "Désactivé",
 "presenter.nextClickLabel": "Clic suivant",
 "presenter.nextLabel": "Suivante",
 "presenter.afterClick": "Après ce clic",
@@ -24237,7 +24263,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** Errors outside runSafely (e.g. in an event handler) are counted too. */
   function setUpErrorReporting() {
-    window.addEventListener('error', event => reportScriptError('page', event.error || event.message));
+    window.addEventListener('error', event => { if (/ResizeObserver loop/.test(event.message || '')) return; reportScriptError('page', event.error || event.message); });   // (a harmless browser note, not a script error)
     window.addEventListener('unhandledrejection', event => reportScriptError('page', event.reason));
   }
 
@@ -42822,7 +42848,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function approximateDuration(ms) {
     const seconds = Math.abs(ms) / 1000;
     if (seconds < 60) return ui('duration.aboutSeconds', { seconds: Math.max(10, Math.round(seconds / 10) * 10) });
-    const halfMinutes = Math.round(seconds / 30) / 2;
+    const halfMinutes = seconds >= 600 ? Math.round(seconds / 60) : Math.round(seconds / 30) / 2;   // (ten minutes and more: whole minutes, never 52,5)
     return ui('duration.aboutMinutes', { minutes: halfMinutes.toLocaleString(String(ui('ui.language') || 'en')) });   // (3,5 in Dutch and French)
   }
 
@@ -42835,12 +42861,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     let text;
     if (presenterTimer.waitingForFirstAdvance) { const [head, ...rest] = ui('pace.waitingForFirstNext', { time: total }).split(' · '); text = escapeHtml(head) + (rest.length ? '<em class="pace-more"> · ' + escapeHtml(rest.join(' · ')) + '</em>' : ''); }   // (a narrow column drops the part after the dot, css; the title keeps all of it)
     else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
-    else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
-    else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
+    else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true" class="pace-total">·</span><em class="pace-total">' + planTotal + '</em>';
+    else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true" class="pace-total">·</span><em class="pace-total">' + planTotal + '</em>';
     const paceLine = panel.querySelector('.presenter-pace');
     paceLine.innerHTML = text;
     paceLine.classList.toggle('is-waiting', presenterTimer.waitingForFirstAdvance);   // (before the start the line stays on one row, so Start moves nothing under it)
-    if (presenterTimer.waitingForFirstAdvance) paceLine.title = paceLine.textContent; else paceLine.removeAttribute('title');
+    paceLine.title = paceLine.textContent;   // (a narrow column cuts the plan total: the title has all of it)
     updateCountdown(panel);
     deck.dataset.pace = presenterTimer.waitingForFirstAdvance ? 'on-time' : status;
 
@@ -43920,8 +43946,20 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const button = presenter.panel.querySelector('.presenter-more');
       if (!open && list.contains(document.activeElement)) button.focus({ preventScroll: true });   // (the keyboard was in the list: it goes back to the button, not to the page)
       if (open) list.querySelectorAll('.presenter-ink-pdf, .presenter-ink-clear').forEach(item => { item.hidden = !ink.any(); });   // (the drawings' items only after something was drawn)
+      if (open) this.renderStatus(list);
       list.hidden = !open;
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    },
+    /** A small live word on the rows that have a state (Connect: is an audience window open; Record my voice: on or off), drawn when the list opens. */
+    renderStatus(list) {
+      const words = { '.presenter-connect': ui(peerWindow() ? 'more.statusWindowOpen' : 'more.statusWindowNone'), '.presenter-rehearse-voice': ui(rehearsalAudio.wanted() ? 'more.statusOn' : 'more.statusOff') };
+      Object.keys(words).forEach(selector => {
+        const row = list.querySelector(selector);
+        if (!row) return;
+        let note = row.querySelector('.presenter-more-status');
+        if (!note) { note = document.createElement('small'); note.className = 'presenter-more-status'; row.insertBefore(note, row.querySelector('kbd')); }
+        if (note.textContent !== words[selector]) note.textContent = words[selector];
+      });
     },
     /** The enabled, visible items of the list, in order. */
     items() {
@@ -43985,26 +44023,30 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const index = state.currentIndex, name = isBackupSlide(index) ? '' : speakers.of(index);
       const ahead = index < 0 || isBackupSlide(index) ? null : speakers.handoffAfter(index);
       const soon = !!ahead && ahead.away <= CONFIG.speakers.warnSlides;
-      let html = '';
-      if (speakers.any() && index >= 0 && (name || soon)) {
+      let html = '', idle = true;
+      if (speakers.any() && index >= 0) {   // (a talk with speakers keeps the box's three lines on every slide: a change of slide moves nothing under it)
+        const turn = name ? speakers.turnOf(index) : [];
         if (name) {
-          const turn = speakers.turnOf(index), used = speakers.usedMs(turn), planned = speakers.planSeconds(turn) * 1000;
+          const used = speakers.usedMs(turn), planned = speakers.planSeconds(turn) * 1000;
           const all = scenes.slice(0, mainSlideCount).map((scene, at) => at).filter(at => speakers.of(at) === name && !isSkipped(scenes[at]));
           const tip = ui('speaker.totalTip', { name, used: formatMinutesSeconds(speakers.usedMs(all) / 1000), planned: formatMinutesSeconds(speakers.planSeconds(all)) });
           const time = planned ? ui('speaker.timeUsed', { used: formatMinutesSeconds(used / 1000), planned: formatMinutesSeconds(planned / 1000) }) : ui('speaker.timeUsedOnly', { used: formatMinutesSeconds(used / 1000) });
           const over = planned > 0 && used > planned + CONFIG.pace.slideMarginMs;
           html += '<div class="presenter-speaker-now"><span class="presenter-speaker-label">' + escapeHtml(ui('speaker.label')) + '</span><b>' + escapeHtml(name) + '</b>' +
             '<span class="presenter-speaker-time' + (over ? ' is-over' : '') + '" title="' + escapeHtml(tip) + '">' + escapeHtml(time) + '</span></div>';
-        }
-        if (soon) {
+        } else html += '<div class="presenter-speaker-now">&nbsp;</div>';
+        if (ahead) {   // (who is next shows all the time: a calm box of the same height, the accent border says it is soon)
           const plan = speakers.planSeconds(speakers.turnOf(ahead.index)), line = speakers.openingLine(ahead.index);
+          const opens = line ? ui('speaker.opens', { line }) : ui('speaker.opensNone');
           html += '<div class="presenter-speaker-next"><b>' + escapeHtml(ui(ahead.away === 1 ? 'speaker.handoffNext' : 'speaker.handoffIn', { name: ahead.name, count: ahead.away })) + '</b>' +
             (plan ? ' · ' + escapeHtml(ui('speaker.handoffPlan', { time: formatMinutesSeconds(plan) })) : '') + '</div>' +
-            '<div class="presenter-speaker-open">' + escapeHtml(line ? ui('speaker.opens', { line }) : ui('speaker.opensNone')) + '</div>';
-        }
+            '<div class="presenter-speaker-open" title="' + escapeHtml(opens) + '">' + escapeHtml(opens) + '</div>';
+        } else html += '<div class="presenter-speaker-next">&nbsp;</div><div class="presenter-speaker-open">&nbsp;</div>';
+        idle = !name && !ahead;
       }
       box.hidden = !html;
       box.classList.toggle('is-soon', soon);
+      box.classList.toggle('is-idle', idle);   // (nothing to say on this slide: the box keeps its room but shows nothing)
       if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }
     },
   };
@@ -44661,7 +44703,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         tile.blur();
         goToSlide(Number(tile.dataset.index));
       });
-      if (typeof ResizeObserver === 'function') new ResizeObserver(entries => { const box = entries[entries.length - 1].contentRect; this.fit(panel, box.width, box.height); }).observe(strip);
+      if (typeof ResizeObserver === 'function') {
+        let last = '', waiting = false;
+        new ResizeObserver(entries => {
+          const box = entries[entries.length - 1].contentRect, size = Math.round(box.width) + 'x' + Math.round(box.height);
+          if (size === last || waiting) return;   // (the same size: nothing to fit; fitting resizes the strip, so it runs after the frame)
+          waiting = true;
+          requestAnimationFrame(() => { waiting = false; last = size; this.fit(panel, box.width, box.height); });
+        }).observe(strip);
+      }
     },
   };
 
@@ -47229,7 +47279,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const answered = item => { const acks = this.acks[item.id] || {}; return this.states[item.id] === 'go' ? !!acks.go : !!acks.standby; };
       const open = live.filter(item => !answered(item));
       const pick = open.find(item => this.states[item.id] === 'go') || open[0] || live[0] || null;
-      light.hidden = !pick;
+      light.hidden = !pick && !productionCues.any();   // (a talk with production cues keeps the light's room, so a cue turning up moves nothing)
+      light.classList.toggle('is-idle', !pick);
       if (!pick) return;
       const mode = answered(pick) ? 'acked' : this.states[pick.id];
       const text = ui(mode === 'go' ? 'operator.lightGo' : mode === 'standby' ? 'operator.lightStandby' : 'operator.lightAcked', { cue: productionCues.label(pick.cue) }) + (open.length > 1 ? ' (+' + (open.length - 1) + ')' : '');

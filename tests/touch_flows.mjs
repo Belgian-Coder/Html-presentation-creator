@@ -187,6 +187,7 @@ try {
       check(await tapOn('.presenter-phone-back'), 'presenter: no visible Back button');
       check(await at() === a, 'presenter: a tap on Back did not return to ' + a + ' (got ' + await at() + ')');
       check(await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`), 'presenter: the tools row is not visible');
+      check(await evaluate(`(b => !b || b.getClientRects().length === 0)(document.querySelector('.presenter-open-drawer[data-drawer="keys-drawer"]'))`), 'presenter 228: a touch screen shows the Keys button (no keys to list)');
       await measure('presenter', '.presenter-controls button, .presenter-phone-next, .presenter-phone-back, .presenter-exit');
     }
   }

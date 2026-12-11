@@ -266,7 +266,15 @@
         tile.blur();
         goToSlide(Number(tile.dataset.index));
       });
-      if (typeof ResizeObserver === 'function') new ResizeObserver(entries => { const box = entries[entries.length - 1].contentRect; this.fit(panel, box.width, box.height); }).observe(strip);
+      if (typeof ResizeObserver === 'function') {
+        let last = '', waiting = false;
+        new ResizeObserver(entries => {
+          const box = entries[entries.length - 1].contentRect, size = Math.round(box.width) + 'x' + Math.round(box.height);
+          if (size === last || waiting) return;   // (the same size: nothing to fit; fitting resizes the strip, so it runs after the frame)
+          waiting = true;
+          requestAnimationFrame(() => { waiting = false; last = size; this.fit(panel, box.width, box.height); });
+        }).observe(strip);
+      }
     },
   };
 
