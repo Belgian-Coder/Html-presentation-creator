@@ -14,7 +14,7 @@
   function approximateDuration(ms) {
     const seconds = Math.abs(ms) / 1000;
     if (seconds < 60) return ui('duration.aboutSeconds', { seconds: Math.max(10, Math.round(seconds / 10) * 10) });
-    const halfMinutes = Math.round(seconds / 30) / 2;
+    const halfMinutes = seconds >= 600 ? Math.round(seconds / 60) : Math.round(seconds / 30) / 2;   // (ten minutes and more: whole minutes, never 52,5)
     return ui('duration.aboutMinutes', { minutes: halfMinutes.toLocaleString(String(ui('ui.language') || 'en')) });   // (3,5 in Dutch and French)
   }
 
@@ -27,12 +27,12 @@
     let text;
     if (presenterTimer.waitingForFirstAdvance) { const [head, ...rest] = ui('pace.waitingForFirstNext', { time: total }).split(' · '); text = escapeHtml(head) + (rest.length ? '<em class="pace-more"> · ' + escapeHtml(rest.join(' · ')) + '</em>' : ''); }   // (a narrow column drops the part after the dot, css; the title keeps all of it)
     else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
-    else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
-    else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
+    else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true" class="pace-total">·</span><em class="pace-total">' + planTotal + '</em>';
+    else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true" class="pace-total">·</span><em class="pace-total">' + planTotal + '</em>';
     const paceLine = panel.querySelector('.presenter-pace');
     paceLine.innerHTML = text;
     paceLine.classList.toggle('is-waiting', presenterTimer.waitingForFirstAdvance);   // (before the start the line stays on one row, so Start moves nothing under it)
-    if (presenterTimer.waitingForFirstAdvance) paceLine.title = paceLine.textContent; else paceLine.removeAttribute('title');
+    paceLine.title = paceLine.textContent;   // (a narrow column cuts the plan total: the title has all of it)
     updateCountdown(panel);
     deck.dataset.pace = presenterTimer.waitingForFirstAdvance ? 'on-time' : status;
 

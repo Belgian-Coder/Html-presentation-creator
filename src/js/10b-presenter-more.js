@@ -80,8 +80,20 @@
       const button = presenter.panel.querySelector('.presenter-more');
       if (!open && list.contains(document.activeElement)) button.focus({ preventScroll: true });   // (the keyboard was in the list: it goes back to the button, not to the page)
       if (open) list.querySelectorAll('.presenter-ink-pdf, .presenter-ink-clear').forEach(item => { item.hidden = !ink.any(); });   // (the drawings' items only after something was drawn)
+      if (open) this.renderStatus(list);
       list.hidden = !open;
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    },
+    /** A small live word on the rows that have a state (Connect: is an audience window open; Record my voice: on or off), drawn when the list opens. */
+    renderStatus(list) {
+      const words = { '.presenter-connect': ui(peerWindow() ? 'more.statusWindowOpen' : 'more.statusWindowNone'), '.presenter-rehearse-voice': ui(rehearsalAudio.wanted() ? 'more.statusOn' : 'more.statusOff') };
+      Object.keys(words).forEach(selector => {
+        const row = list.querySelector(selector);
+        if (!row) return;
+        let note = row.querySelector('.presenter-more-status');
+        if (!note) { note = document.createElement('small'); note.className = 'presenter-more-status'; row.insertBefore(note, row.querySelector('kbd')); }
+        if (note.textContent !== words[selector]) note.textContent = words[selector];
+      });
     },
     /** The enabled, visible items of the list, in order. */
     items() {
@@ -145,26 +157,30 @@
       const index = state.currentIndex, name = isBackupSlide(index) ? '' : speakers.of(index);
       const ahead = index < 0 || isBackupSlide(index) ? null : speakers.handoffAfter(index);
       const soon = !!ahead && ahead.away <= CONFIG.speakers.warnSlides;
-      let html = '';
-      if (speakers.any() && index >= 0 && (name || soon)) {
+      let html = '', idle = true;
+      if (speakers.any() && index >= 0) {   // (a talk with speakers keeps the box's three lines on every slide: a change of slide moves nothing under it)
+        const turn = name ? speakers.turnOf(index) : [];
         if (name) {
-          const turn = speakers.turnOf(index), used = speakers.usedMs(turn), planned = speakers.planSeconds(turn) * 1000;
+          const used = speakers.usedMs(turn), planned = speakers.planSeconds(turn) * 1000;
           const all = scenes.slice(0, mainSlideCount).map((scene, at) => at).filter(at => speakers.of(at) === name && !isSkipped(scenes[at]));
           const tip = ui('speaker.totalTip', { name, used: formatMinutesSeconds(speakers.usedMs(all) / 1000), planned: formatMinutesSeconds(speakers.planSeconds(all)) });
           const time = planned ? ui('speaker.timeUsed', { used: formatMinutesSeconds(used / 1000), planned: formatMinutesSeconds(planned / 1000) }) : ui('speaker.timeUsedOnly', { used: formatMinutesSeconds(used / 1000) });
           const over = planned > 0 && used > planned + CONFIG.pace.slideMarginMs;
           html += '<div class="presenter-speaker-now"><span class="presenter-speaker-label">' + escapeHtml(ui('speaker.label')) + '</span><b>' + escapeHtml(name) + '</b>' +
             '<span class="presenter-speaker-time' + (over ? ' is-over' : '') + '" title="' + escapeHtml(tip) + '">' + escapeHtml(time) + '</span></div>';
-        }
-        if (soon) {
+        } else html += '<div class="presenter-speaker-now">&nbsp;</div>';
+        if (ahead) {   // (who is next shows all the time: a calm box of the same height, the accent border says it is soon)
           const plan = speakers.planSeconds(speakers.turnOf(ahead.index)), line = speakers.openingLine(ahead.index);
+          const opens = line ? ui('speaker.opens', { line }) : ui('speaker.opensNone');
           html += '<div class="presenter-speaker-next"><b>' + escapeHtml(ui(ahead.away === 1 ? 'speaker.handoffNext' : 'speaker.handoffIn', { name: ahead.name, count: ahead.away })) + '</b>' +
             (plan ? ' · ' + escapeHtml(ui('speaker.handoffPlan', { time: formatMinutesSeconds(plan) })) : '') + '</div>' +
-            '<div class="presenter-speaker-open">' + escapeHtml(line ? ui('speaker.opens', { line }) : ui('speaker.opensNone')) + '</div>';
-        }
+            '<div class="presenter-speaker-open" title="' + escapeHtml(opens) + '">' + escapeHtml(opens) + '</div>';
+        } else html += '<div class="presenter-speaker-next">&nbsp;</div><div class="presenter-speaker-open">&nbsp;</div>';
+        idle = !name && !ahead;
       }
       box.hidden = !html;
       box.classList.toggle('is-soon', soon);
+      box.classList.toggle('is-idle', idle);   // (nothing to say on this slide: the box keeps its room but shows nothing)
       if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }
     },
   };

@@ -1136,6 +1136,50 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
+    await part('presenter228', 0, async () => {
+    // ---- round 228 presenter: a change of slide moves nothing in the presenter view (speakers, a production cue, Next lines with and without clicks), at a laptop and a phone size;
+    //      Start moves nothing; a talk an hour over at 2560x1440 (fake clock) shows whole minutes, raises no script error, and the solo hint covers no control
+    const open = async (width, height, mobile) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!mobile });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500);
+      await evaluate(`[...document.querySelectorAll('#stage > section.scene')].forEach((scene, i) => { if (i % 6 === 0) scene.setAttribute('data-speaker', ['Anna', 'Ben', 'Cleo'][(i / 6) % 3 | 0]); if (i === 20) scene.setAttribute('data-cues', 'Sound: music | at start'); }); document.body.focus(); 1`);
+      await press('p'); await sleep(1200);
+      return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
+    };
+    const frame = () => evaluate(`JSON.stringify(['.presenter-speaker', '.presenter-upnext', '.presenter-notes', '.presenter-time-bar', '.presenter-controls', '.presenter-preview', '.presenter-cue-light', '.presenter-next-head', '.presenter-top'].map(selector => { const e = document.querySelector(selector); if (!e || !e.getClientRects().length) return selector + ':-'; const r = e.getBoundingClientRect(); return selector + ':' + Math.round(r.y) + '/' + Math.round(r.height); }))`);
+    for (const [width, height, mobile] of [[1366, 768, false], [390, 844, true]]) {
+      if (!await open(width, height, mobile)) { problems.push(`presenter 228: the presenter view did not open at ${width}x${height}`); continue; }
+      const first = JSON.parse(await frame());
+      await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(500);
+      const started = JSON.parse(await frame());
+      check(first.every((line, i) => line === started[i]), `presenter 228: Start moved or resized something at ${width}x${height}: ` + first.filter((line, i) => line !== started[i]).join(' | '));
+      const seen = new Set();
+      for (let i = 0; i < 26; i++) {
+        const now = JSON.parse(await frame());
+        now.forEach((line, j) => { if (line !== started[j]) seen.add(i + ' ' + line + ' (was ' + started[j] + ')'); });
+        await press('ArrowRight'); await sleep(350);
+      }
+      check(!seen.size, `presenter 228: a slide change moved or resized the presenter view at ${width}x${height}: ` + [...seen].slice(0, 4).join(' | '));
+    }
+    // a talk an hour over at 2560x1440, on a fake clock
+    if (!await open(2560, 1440, false)) { problems.push('presenter 228: the presenter view did not open at 2560x1440'); return; }
+    await evaluate(`window.__off = 0; const real = Date.now.bind(Date); Date.now = () => real() + window.__off; document.querySelector('.presenter-pause').click(); 1`); await sleep(400);
+    for (let i = 0; i < 4; i++) { await press('ArrowRight'); await sleep(250); }
+    await evaluate(`window.__off += 3600000; 1`); await sleep(2500);
+    const over = await evaluate(`({ words: document.querySelector('.presenter-pace')?.textContent || '', checks: document.querySelector('.presenter-checks')?.textContent || '', toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' ') })`);
+    check(!/[0-9],[0-9]|[0-9]\.[0-9]/.test(over.words), 'presenter 228: an hour over, the pace words show a fraction of a minute: ' + over.words);
+    check(!/script/i.test(over.checks + ' ' + over.toast), 'presenter 228: an hour over at 2560x1440 raised a script error: ' + over.checks + ' ' + over.toast);
+    // the solo hint covers no control of the side column
+    await sleep(300);
+    const cover = await evaluate(`(() => { const t = document.querySelector('.toast'); if (!t) return 0; const a = t.getBoundingClientRect(); return [...document.querySelectorAll('.presenter-side button, .presenter-setup-open')].filter(b => b.getClientRects().length).filter(b => { const r = b.getBoundingClientRect(); return r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; }).length; })()`);
+    check(cover === 0, 'presenter 228: a message covers ' + cover + ' controls of the side column');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

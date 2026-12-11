@@ -34,7 +34,7 @@
 
   /** Errors outside runSafely (e.g. in an event handler) are counted too. */
   function setUpErrorReporting() {
-    window.addEventListener('error', event => reportScriptError('page', event.error || event.message));
+    window.addEventListener('error', event => { if (/ResizeObserver loop/.test(event.message || '')) return; reportScriptError('page', event.error || event.message); });   // (a harmless browser note, not a script error)
     window.addEventListener('unhandledrejection', event => reportScriptError('page', event.reason));
   }
 
