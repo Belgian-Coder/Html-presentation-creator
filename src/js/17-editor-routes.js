@@ -291,7 +291,7 @@
         return '<li><label class="editor-check"><input type="checkbox" data-fit-optional="' + at + '"' + (optional.has(this.chapterKey(chapter)) ? ' checked' : '') + '><span>' + escapeHtml(chapter.title) + '</span></label>' +
           '<small>' + formatMinutesSeconds(shown) + (useRehearsals && shown !== own ? ' ' + escapeHtml(ui('fit.planned', { time: formatMinutesSeconds(own) })) : '') + '</small></li>';
       }).join('');
-      let html = '<fieldset class="editor-fit"><legend>' + escapeHtml(ui('fit.title')) + '</legend><p class="editor-note">' + escapeHtml(ui('fit.intro')) + '</p>' +
+      let html = '<section class="editor-fit" role="group" aria-label="' + escapeHtml(ui('fit.title')) + '"><h4 class="editor-fit-title">' + escapeHtml(ui('fit.title')) + '</h4><p class="editor-note">' + escapeHtml(ui('fit.intro')) + '</p>' +
         '<div class="editor-fit-head"><label class="editor-field has-number"><span>' + escapeHtml(ui('fit.minutes')) + '</span><input type="number" min="1" max="600" step="1" data-fit-field="minutes" value="' + (minutes || '') + '"></label>' +
         (haveRehearsed ? '<label class="editor-check"><input type="checkbox" data-fit-field="rehearsed"' + (useRehearsals ? ' checked' : '') + '><span>' + escapeHtml(ui('fit.useRehearsals')) + '</span></label>' : '') + '</div>' +
         '<p class="editor-note">' + escapeHtml(ui('fit.optionalNote')) + '</p><ul class="editor-fit-chapters">' + rows + '</ul>' +
@@ -313,7 +313,7 @@
           '<div class="editor-buttons"><label class="editor-field"><span>' + escapeHtml(ui('fit.applyTo')) + '</span><select data-fit-field="target">' + options + '</select></label>' +
           '<button type="button" class="is-primary" data-fit-act="apply">' + escapeHtml(ui(target ? 'fit.update' : 'fit.create')) + '</button></div></div>';
       }
-      return html + '</fieldset>';
+      return html + '</section>';
     },
     /** A click in the Fit block: Propose, or Apply. True when it was one. */
     onFitClick(event) {
