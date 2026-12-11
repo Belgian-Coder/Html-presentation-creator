@@ -55,7 +55,7 @@
 .settings-now:empty { min-height: 30px; margin-top: -4px; }   /* (kept: the first chip, such as the slides' language, must not push the search and the pages down) */
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
 .settings-card .settings-chip { cursor: pointer; }
-.settings-card .settings-chip:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */
+.settings-card .settings-chip:hover { border-top-color: var(--color-accent); border-right-color: var(--color-accent); border-bottom-color: var(--color-accent); border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */
 .settings-chip > span { color: var(--color-text-muted); }
 .settings-chip > b { font-weight: 600; }
 .settings-card .settings-chip.is-attention { border-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); }

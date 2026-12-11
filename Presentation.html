@@ -4715,6 +4715,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* Rehearse: the question "keep a record of each run?" is a small message (js 10b askToRecordRuns) */
 /* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
 .presenter-setup-slot { display: contents; }
+@media (min-width: 700px) and (max-height: 520px) { .presenter-setup-slot:not(.is-open) { display: block; min-height: 34px; } }   /* (a phone lying down: the Set up row keeps its height when the talk starts, nothing under it moves) */
 @media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
   .presenter-setup-slot { display: block; position: relative; min-height: 34px; }   /* (round 225: the row keeps its height when the box goes away at the first Next, Start or Rehearse: nothing under it moves) */
   .presenter-setup-slot.is-open { z-index: 30; }
@@ -5133,7 +5134,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (min-height: 501px) and (max-height: 600px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } .deck.is-presenter .presenter-next-row.has-states > .presenter-next-head { visibility: hidden; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) (round 226 final: the covered Next line is hidden, not just overlapped: its last letters showed beside the chip) */
+@media (max-height: 600px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; margin-top: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } .deck.is-presenter .presenter-next-row.has-states > .presenter-next-head { visibility: hidden; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) (round 226 final: the covered Next line is hidden, not just overlapped: its last letters showed beside the chip) */
 
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }
@@ -5483,7 +5484,8 @@ html.calm-motion .hold-screen::before { animation: none; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
-.connect-hub .connect-last { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 10px 0 20px; background: var(--color-presenter-background, var(--color-background)); border-top: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); }   /* (the Tech check step stays in view at the foot of a short window) */
+.connect-hub .connect-last { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 10px 0 20px; background-color: var(--color-presenter-background, var(--color-background)); border-top-width: 1px; border-top-style: solid; border-top-color: color-mix(in srgb, var(--color-text) 12%, transparent); }   /* (the Tech check step stays in view at the foot of a short window) */
+@media (max-width: 700px), (max-height: 700px) { .connect-hub .connect-last { position: static; margin-bottom: 0; padding-bottom: 0; } }   /* (a phone or a short window: the Tech check step is the last row of the list, not a footer that takes a quarter of the screen) */
 .connect-hub li.is-unavailable .connect-text > :not(small) { opacity: .62; }   /* (the Second window on a single screen: its name is greyed, the note says Needs a second screen and keeps its full colour, so it reads) */
 .connect-hub li > button:disabled { opacity: .55; cursor: default; }
 .connect-group { display: grid; gap: 6px; }
@@ -5520,6 +5522,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-speaker-now, .presenter-speaker-next, .presenter-speaker-open { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (one line each: the box is the same height on every slide and a long line is cut, its full words in the tooltip) */
 .presenter-speaker.is-idle { visibility: hidden; }
 @media (max-height: 520px) { .presenter-speaker-open, .presenter-speaker:not(.is-soon) .presenter-speaker-next { display: none; } }   /* (a low window: the box is one line, two when a handover is near; the room goes to the notes) */
+@media (max-height: 520px) { .presenter-speaker.is-soon .presenter-speaker-now { display: none; } }   /* (a low window: the box stays one line, so a handover coming near shows its line in place of the name and moves nothing below the box) */
 @media (max-width: 700px) { .presenter-speaker-open { display: none; } }   /* (a phone: who is next is one line; the opening line is in the notes) */
 .presenter-recover { border-color: var(--color-accent); }
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
@@ -5948,6 +5951,8 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-link { margin: .8em 0; }
   .phone-text .phone-link a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 4px 0; }   /* (a link row a finger can hit: its words, and the host it opens under them) */
+  .phone-text .phone-link a { text-decoration: none; }
+  .phone-text .phone-link a > span { text-decoration: underline; }
   .phone-text .phone-link small { font-size: var(--fs-sm); color: var(--color-text-muted); text-decoration: none; overflow-wrap: anywhere; }
   .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */
   .phone-text figure { margin: .8em 0; }
@@ -5984,7 +5989,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   :is(.phone-text, .phone-strip) .phone-vote { position: relative; overflow: hidden; }
   :is(.phone-text, .phone-strip) .phone-vote > span:first-child { flex: 1 1 auto; min-width: 0; }
   :is(.phone-text, .phone-strip) .phone-vote .phone-pct { flex: none; margin-left: auto; font-style: normal; font-weight: 700; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (a poll's answer once the results show: its share on the right, a thin bar along its foot) */
-  :is(.phone-text, .phone-strip) .phone-vote .phone-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(100% * var(--w, 0)); background: color-mix(in srgb, var(--color-accent) 70%, transparent); border-radius: 0 2px 0 0; pointer-events: none; }
+  :is(.phone-text, .phone-strip) .phone-vote .phone-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(100% * var(--w, 0)); background-color: color-mix(in srgb, var(--color-accent) 70%, transparent); border-radius: 0 2px 0 0; pointer-events: none; }
   .deck.is-phone-view:not(.is-editing) > .stage .fx-poll > .fx-adjust { display: none; }   /* (a viewer votes with the answer buttons below: the slide's own tiny - 42 + stay away) */
   :is(.phone-text, .phone-strip) .phone-vote b { flex: none; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; color: var(--color-accent-text, var(--color-accent)); }
   :is(.phone-text, .phone-strip) .phone-vote.is-voted { animation-name: phone-vote, phone-vote-fill; animation-duration: .35s, .7s; animation-timing-function: var(--ease-out); }
@@ -6017,7 +6022,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-text table.is-wrapping :is(th, td) { white-space: normal; }   /* (the widest tables: the cells wrap their words) */
   .phone-text table.is-breaking :is(th, td) { overflow-wrap: anywhere; }   /* (and when a single word is too wide: it breaks) */
   .phone-text :is(td, th).phone-bar-cell { width: 26%; min-width: 3em; border-left: 0; padding-inline: .5em; vertical-align: middle; }   /* (a bar chart's newest year as a thin bar beside its number: the race on the words panel) */
-  .phone-text td.phone-bar-cell i { display: block; height: .45em; width: calc(100% * var(--w, 0)); min-width: 2px; border-radius: 3px; background: var(--color-accent); transition: width var(--motion-base) var(--ease-out); }
+  .phone-text td.phone-bar-cell i { display: block; height: .45em; width: calc(100% * var(--w, 0)); min-width: 2px; border-radius: 3px; background-color: var(--color-accent); transition-property: width; transition-duration: var(--motion-base); transition-timing-function: var(--ease-out); }
   .phone-text td { white-space: nowrap; }   /* (a number and its unit never part: 140 over ms) */
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
@@ -6068,7 +6073,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-menu button { all: unset; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); color: var(--color-text); font: var(--fs-base) var(--font-body); cursor: pointer; }
   .phone-menu button:active { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
   .phone-menu button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-  .phone-menu .phone-menu-badge { margin-left: auto; min-width: 1.6em; padding: 0 .5em; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 700; line-height: 1.7; text-align: center; font-variant-numeric: tabular-nums; }   /* (how many bookmarks and notes My notes holds) */
+  .phone-menu .phone-menu-badge { margin-left: auto; min-width: 1.6em; padding: 0 .5em; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); background-color: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 700; line-height: 1.7; text-align: center; font-variant-numeric: tabular-nums; }   /* (how many bookmarks and notes My notes holds) */
   .chapter-bar .phone-star { display: none; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar .phone-star { display: block; position: absolute; left: 50%; top: 2px; translate: -50% 0; font-style: normal; font-size: 11px; line-height: 1; color: var(--color-accent-text, var(--color-accent)); pointer-events: none; }   /* (a bookmarked slide: a small star over its segment) */
   .phone-menu .ic { width: 20px; height: 20px; flex: none; }
@@ -6112,12 +6117,12 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 }
 @media screen and (pointer: coarse) and (orientation: landscape) {
   /* the answer strip (js 16c phoneView.drawStrip): a lying screen has no words panel, so a quiz or poll slide gets a slim row of 44 px answer buttons over its foot (above the bar's place) */
-  .deck:not(.is-phone-view, .is-editing, .is-presenter) > .phone-strip:not([hidden]) { display: block; position: absolute; z-index: 6; left: 0; right: 0; margin-inline: auto; width: min(720px, calc(100% - 24px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }   /* (always above the bar's place: a touch that wakes the bar never moves the strip under the finger) */
+  @media (max-height: 500px) { .deck:not(.is-phone-view, .is-editing, .is-presenter) > .phone-strip:not([hidden]) { display: block; position: absolute; z-index: 6; left: 0; right: 0; margin-inline: auto; width: min(720px, calc(100% - 24px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }   /* (only a phone lying down: a tablet or a touch board keeps the whole slide, so a screen mirrored to a room shows no answers; always above the bar's place: a touch that wakes the bar never moves the strip under the finger) */
   @media (max-height: 500px) { .deck.has-answer-strip:not(.is-presenter, .is-editing, .is-phone-view) > .stage { --bar-shrink: var(--strip-fit, 1); top: calc(50% - 69px); } }
   .phone-strip .phone-polls { display: flex; gap: 6px; margin: 0; }
   .phone-strip :is(.phone-vote, .phone-choice) { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 12px; gap: 8px; font-size: var(--fs-md); box-shadow: var(--shadow-pop); }
   .phone-strip .phone-vote > span:first-child, .phone-strip .phone-choice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .phone-strip :is(.phone-vote, .phone-choice) b { max-width: 1.1em; overflow: hidden; }   /* (only the check of "Your vote" and "Correct" fits a strip: the colours and aria say the rest) */
+  .phone-strip :is(.phone-vote, .phone-choice) b .phone-word { display: none; }   /* (only the check or cross of "Your vote" and "Correct" fits a strip: the colours and aria say the rest) */
   .phone-strip .phone-vote-hint { display: none; }
 }
 @media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
@@ -6179,7 +6184,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .settings-now:empty { min-height: 30px; margin-top: -4px; }   /* (kept: the first chip, such as the slides' language, must not push the search and the pages down) */
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
 .settings-card .settings-chip { cursor: pointer; }
-.settings-card .settings-chip:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */
+.settings-card .settings-chip:hover { border-top-color: var(--color-accent); border-right-color: var(--color-accent); border-bottom-color: var(--color-accent); border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */
 .settings-chip > span { color: var(--color-text-muted); }
 .settings-chip > b { font-weight: 600; }
 .settings-card .settings-chip.is-attention { border-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); }
@@ -9744,7 +9749,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
    with no room at the slide's left side, or with another element where the grip would stand (is-tight-left), it sits above the block's top-left corner */
 .editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
 .editor.is-touch .editor-selection.can-reorder:is(.is-near-left, .is-tight-left):not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
-.editor.is-touch .editor-selection.can-reorder.is-tight-left:not(.is-free, .is-small) .editor-move { left: auto; top: auto; right: 8px; bottom: 8px; }   /* (a card in a grid: above it is the card above, left of it the card beside: the grip lies inside the card's empty bottom corner, over no words) */
+.editor.is-touch .editor-selection.can-reorder.is-tight-left:not(.is-free, .is-small) .editor-move { left: auto; top: calc(100% - var(--handle) * .625); right: 8px; bottom: auto; }   /* (a card in a grid: above it is the card above, left of it the card beside: the grip straddles the card's bottom edge, half outside, so it covers at most the last line's end) */
 .editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
 /* ==== Focus mode (js 20f editorFocus): only the slide and a small floating bar ==== */
 .editor.is-focus { grid-template-columns: 0 minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0 0; --left-width: 0px; --right-width: 0px; }
@@ -25628,7 +25633,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const found = /[?&]lang=([A-Za-z_-]{2,12})/.exec(location.search + location.hash);
       if (found) return found[1];
       const saved = storage.read(CONFIG.storageKeys.language);
-      return typeof saved === 'string' ? saved : '';
+      if (typeof saved === 'string') return saved;
+      const deckElement = document.getElementById('deck');
+      return (deckElement && deckElement.getAttribute('data-open-language')) || '';   // (a show pack opens in the language it was made in)
     },
     /** At start-up: the language asked for goes into the slides (before they are read for anything else). */
     init() {
@@ -40191,7 +40198,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin, .phone-menu button, .phone-text button')) return true;   // (a phone: the ⋯ menu or a quiz answer takes its own key press)
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin, .phone-menu button, .phone-text button, .phone-strip button')) return true;   // (a phone: the ⋯ menu or a quiz answer takes its own key press)
     // (the keyboard is on a button of the bar or the presenter view, by Tab or back after Settings: Space or Enter presses it)
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-side button:focus-visible, .presenter-notes-pane button:focus-visible')) return true;
     if (textEditor.isTyping()) {
@@ -44704,12 +44711,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         goToSlide(Number(tile.dataset.index));
       });
       if (typeof ResizeObserver === 'function') {
-        let last = '', waiting = false;
+        let last = '', waiting = false, latest = null;
         new ResizeObserver(entries => {
-          const box = entries[entries.length - 1].contentRect, size = Math.round(box.width) + 'x' + Math.round(box.height);
+          latest = entries[entries.length - 1].contentRect;
+          const size = Math.round(latest.width) + 'x' + Math.round(latest.height);
           if (size === last || waiting) return;   // (the same size: nothing to fit; fitting resizes the strip, so it runs after the frame)
           waiting = true;
-          requestAnimationFrame(() => { waiting = false; last = size; this.fit(panel, box.width, box.height); });
+          requestAnimationFrame(() => { waiting = false; const box = latest; last = Math.round(box.width) + 'x' + Math.round(box.height); this.fit(panel, box.width, box.height); });   // (the newest size seen, not the one of the call that asked for the frame)
         }).observe(strip);
       }
     },
@@ -51794,7 +51802,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const chip = document.createElement('button'), hex = document.createElement('output'), badge = document.createElement('b'), detail = document.createElement('small');
         chip.type = 'button';
         chip.className = 'swatch-chip';
-        chip.dataset.uiAriaLabel = labelKey;   // the colour's name is the button's name; applyInterfaceTexts refills it
         chip.setAttribute('aria-label', ui(labelKey));
         chip.setAttribute('aria-haspopup', 'dialog');
         chip.addEventListener('click', () => {
@@ -58998,7 +59005,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** True when the answer strip applies: a finger, a screen lying down (wider than high, so no phone view) and a plain viewing window: a slim row of answer buttons shows on a quiz or poll slide there. */
   function answerStripApplies(view) {
-    return !!view.coarse && view.width > view.height && !view.follows && !view.presenter && !view.narrated && !view.review && !view.editing;
+    return !!view.coarse && view.width > view.height && view.height <= 500 && !view.follows && !view.presenter && !view.narrated && !view.review && !view.editing;
   }
 
   const PHONE_NARROW = 260;   // (below this width, in CSS px, the bar is Back, Next and ⋯ only: css/phone-view.css)
@@ -59048,7 +59055,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         stage.addEventListener('input', redraw);
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
-      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); this.paintStrip(); }
+      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
+      this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
       if (on === this.on) return;
@@ -59185,7 +59193,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const link = p.querySelector('a[href]');
         if (own.has(p.textContent.trim())) p.remove();
         else if (link && p.textContent.startsWith(qr)) {
-          link.textContent = ui('phone.openOnline');
+          link.textContent = '';
+          const words = document.createElement('span');   // (only these words are underlined, not the host under them)
+          words.textContent = ui('phone.openOnline');
+          link.appendChild(words);
           p.textContent = '';
           p.className = 'phone-link';
           p.appendChild(link);
@@ -59278,7 +59289,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const charts = scene.querySelectorAll('figure.chart[data-chart="bar"], figure.chart[data-chart="hbar"]'), tables = this.box.querySelectorAll('.rv-table table');
       if (charts.length !== 1 || tables.length !== 1) return;
       const table = tables[0], rows = [...table.querySelectorAll('tbody tr')];
-      const value = cell => { const text = cell.textContent.replace(/[\s\u00a0]/g, ''), plain = /^-?\d+(,\d+)?$/.test(text) ? text.replace(',', '.') : text.replace(/,/g, ''); return /^-?\d+(\.\d+)?[a-z%\u20ac$\u00a3]*$/i.test(plain) ? parseFloat(plain) : NaN; };
+      const value = cell => { const text = cell.textContent.replace(/[\s\u00a0\u202f]/g, ''); if (!/^-?\d[\d.,]*[a-z%\u20ac$\u00a3]*$/i.test(text)) return NaN; const read = parseWrittenNumber(text); return read.ok ? read.value : NaN; };   // (the deck's own language decides: "1.250" is 1250 in a Dutch deck)
       const values = rows.map(row => row.lastElementChild && row.children.length > 1 ? value(row.lastElementChild) : NaN);
       if (rows.length < 2 || values.some(number => !(number >= 0))) return;
       const top = Math.max(...values) || 1;
@@ -59405,7 +59416,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           button.append(figure, bar);
         }
         if (chip) chip.remove();
-        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.textContent = '\u2713 ' + ui('phone.yourVote'); button.insertBefore(mark, button.querySelector('.phone-pct')); }
+        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.append('\u2713'); const word = document.createElement('span'); word.className = 'phone-word'; word.textContent = ' ' + ui('phone.yourVote'); mark.appendChild(word); button.insertBefore(mark, button.querySelector('.phone-pct')); }
       });
       list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
     },
@@ -59481,7 +59492,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         letter.textContent = button.dataset.letter;
         words.textContent = button.dataset.words;
         button.append(letter, words);
-        if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = (verdict === 'right' ? '\u2713 ' : '\u2717 ') + said; button.appendChild(chip); }
+        if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.append(verdict === 'right' ? '\u2713' : '\u2717'); const word = document.createElement('span'); word.className = 'phone-word'; word.textContent = ' ' + said; chip.appendChild(word); button.appendChild(chip); }
       });
       list.querySelector('.phone-vote-hint').textContent = picked == null && shown ? '' : ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
     },
@@ -61840,6 +61851,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
+      if (options && options.openLanguage) copyDeck.setAttribute('data-open-language', options.openLanguage);   // (a show pack: all translations stay, the talk opens in this one until a viewer picks another)
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)
       const assetsBlock = copy.getElementById('deckAssets'), heldAssets = held.find(item => item.element.id === 'deckAssets');
@@ -68384,7 +68396,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       try {
         const audience = base + '-talk-with-notes.html';   // (it keeps the presenter view and the notes: a name that never says it is for the audience)
         const files = [
-          { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true, language: editorLanguages.code() })   /* (the talk opens in the language the README and cue sheet are written in) */, type: 'text/html;charset=utf-8' },
+          { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true, openLanguage: editorLanguages.code() })   /* (every translation stays; the talk opens in the language the README and cue sheet are written in) */, type: 'text/html;charset=utf-8' },
           { name: base + '-print.html', text: this.printLauncher(audience), type: 'text/html;charset=utf-8' },
           { name: base + '-cue-sheet.html', text: this.cueSheet(picked, now), type: 'text/html;charset=utf-8' },
           { name: base + '-media-checklist.txt', text: this.mediaChecklist(picked, now), type: 'text/plain;charset=utf-8' },
@@ -98885,8 +98897,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function fitStageToWindow() {
     phoneView.check();   // (a phone held upright: the slide at the top, its words below)
     if (editorIsOpen()) return;   // (the editor draws its own slide: the hidden stage is fitted when the editor closes; two values on the deck made every step of a window drag style the whole page again, 3 s for 40 steps with 150 slides)
-    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));
-    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--strip-fit', Math.max(.4, 1 - 138 / window.innerHeight));   // (the same with the answer strip of a quiz or poll above the bar's place)   // (a phone lying down: how far the slide shrinks while the bar shows, css/controls)
+    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));   // (a phone lying down: how far the slide shrinks to leave the bar its room)
+    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--strip-fit', Math.max(.4, 1 - 138 / window.innerHeight));   // (the same with the answer strip of a quiz or poll above the bar's place; a phone lying down: how far the slide shrinks while the bar shows, css/controls)
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room)
     const height = container === deck ? window.innerHeight : container.clientHeight;

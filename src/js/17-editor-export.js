@@ -180,7 +180,7 @@
       try {
         const audience = base + '-talk-with-notes.html';   // (it keeps the presenter view and the notes: a name that never says it is for the audience)
         const files = [
-          { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true, language: editorLanguages.code() })   /* (the talk opens in the language the README and cue sheet are written in) */, type: 'text/html;charset=utf-8' },
+          { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true, openLanguage: editorLanguages.code() })   /* (every translation stays; the talk opens in the language the README and cue sheet are written in) */, type: 'text/html;charset=utf-8' },
           { name: base + '-print.html', text: this.printLauncher(audience), type: 'text/html;charset=utf-8' },
           { name: base + '-cue-sheet.html', text: this.cueSheet(picked, now), type: 'text/html;charset=utf-8' },
           { name: base + '-media-checklist.txt', text: this.mediaChecklist(picked, now), type: 'text/plain;charset=utf-8' },

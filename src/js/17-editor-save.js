@@ -39,6 +39,7 @@
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
+      if (options && options.openLanguage) copyDeck.setAttribute('data-open-language', options.openLanguage);   // (a show pack: all translations stay, the talk opens in this one until a viewer picks another)
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)
       const assetsBlock = copy.getElementById('deckAssets'), heldAssets = held.find(item => item.element.id === 'deckAssets');

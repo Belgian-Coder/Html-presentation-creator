@@ -104,7 +104,7 @@
    with no room at the slide's left side, or with another element where the grip would stand (is-tight-left), it sits above the block's top-left corner */
 .editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
 .editor.is-touch .editor-selection.can-reorder:is(.is-near-left, .is-tight-left):not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
-.editor.is-touch .editor-selection.can-reorder.is-tight-left:not(.is-free, .is-small) .editor-move { left: auto; top: auto; right: 8px; bottom: 8px; }   /* (a card in a grid: above it is the card above, left of it the card beside: the grip lies inside the card's empty bottom corner, over no words) */
+.editor.is-touch .editor-selection.can-reorder.is-tight-left:not(.is-free, .is-small) .editor-move { left: auto; top: calc(100% - var(--handle) * .625); right: 8px; bottom: auto; }   /* (a card in a grid: above it is the card above, left of it the card beside: the grip straddles the card's bottom edge, half outside, so it covers at most the last line's end) */
 .editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
 /* ==== Focus mode (js 20f editorFocus): only the slide and a small floating bar ==== */
 .editor.is-focus { grid-template-columns: 0 minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0 0; --left-width: 0px; --right-width: 0px; }

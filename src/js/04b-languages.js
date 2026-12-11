@@ -132,7 +132,9 @@
       const found = /[?&]lang=([A-Za-z_-]{2,12})/.exec(location.search + location.hash);
       if (found) return found[1];
       const saved = storage.read(CONFIG.storageKeys.language);
-      return typeof saved === 'string' ? saved : '';
+      if (typeof saved === 'string') return saved;
+      const deckElement = document.getElementById('deck');
+      return (deckElement && deckElement.getAttribute('data-open-language')) || '';   // (a show pack opens in the language it was made in)
     },
     /** At start-up: the language asked for goes into the slides (before they are read for anything else). */
     init() {

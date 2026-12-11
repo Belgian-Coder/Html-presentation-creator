@@ -14,6 +14,7 @@
 .presenter-speaker-now, .presenter-speaker-next, .presenter-speaker-open { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (one line each: the box is the same height on every slide and a long line is cut, its full words in the tooltip) */
 .presenter-speaker.is-idle { visibility: hidden; }
 @media (max-height: 520px) { .presenter-speaker-open, .presenter-speaker:not(.is-soon) .presenter-speaker-next { display: none; } }   /* (a low window: the box is one line, two when a handover is near; the room goes to the notes) */
+@media (max-height: 520px) { .presenter-speaker.is-soon .presenter-speaker-now { display: none; } }   /* (a low window: the box stays one line, so a handover coming near shows its line in place of the name and moves nothing below the box) */
 @media (max-width: 700px) { .presenter-speaker-open { display: none; } }   /* (a phone: who is next is one line; the opening line is in the notes) */
 .presenter-recover { border-color: var(--color-accent); }
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */

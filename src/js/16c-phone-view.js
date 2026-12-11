@@ -17,7 +17,7 @@
 
   /** True when the answer strip applies: a finger, a screen lying down (wider than high, so no phone view) and a plain viewing window: a slim row of answer buttons shows on a quiz or poll slide there. */
   function answerStripApplies(view) {
-    return !!view.coarse && view.width > view.height && !view.follows && !view.presenter && !view.narrated && !view.review && !view.editing;
+    return !!view.coarse && view.width > view.height && view.height <= 500 && !view.follows && !view.presenter && !view.narrated && !view.review && !view.editing;
   }
 
   const PHONE_NARROW = 260;   // (below this width, in CSS px, the bar is Back, Next and ⋯ only: css/phone-view.css)
@@ -67,7 +67,8 @@
         stage.addEventListener('input', redraw);
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
-      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); this.paintStrip(); }
+      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
+      this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
       if (on === this.on) return;
@@ -204,7 +205,10 @@
         const link = p.querySelector('a[href]');
         if (own.has(p.textContent.trim())) p.remove();
         else if (link && p.textContent.startsWith(qr)) {
-          link.textContent = ui('phone.openOnline');
+          link.textContent = '';
+          const words = document.createElement('span');   // (only these words are underlined, not the host under them)
+          words.textContent = ui('phone.openOnline');
+          link.appendChild(words);
           p.textContent = '';
           p.className = 'phone-link';
           p.appendChild(link);
@@ -297,7 +301,7 @@
       const charts = scene.querySelectorAll('figure.chart[data-chart="bar"], figure.chart[data-chart="hbar"]'), tables = this.box.querySelectorAll('.rv-table table');
       if (charts.length !== 1 || tables.length !== 1) return;
       const table = tables[0], rows = [...table.querySelectorAll('tbody tr')];
-      const value = cell => { const text = cell.textContent.replace(/[\s\u00a0]/g, ''), plain = /^-?\d+(,\d+)?$/.test(text) ? text.replace(',', '.') : text.replace(/,/g, ''); return /^-?\d+(\.\d+)?[a-z%\u20ac$\u00a3]*$/i.test(plain) ? parseFloat(plain) : NaN; };
+      const value = cell => { const text = cell.textContent.replace(/[\s\u00a0\u202f]/g, ''); if (!/^-?\d[\d.,]*[a-z%\u20ac$\u00a3]*$/i.test(text)) return NaN; const read = parseWrittenNumber(text); return read.ok ? read.value : NaN; };   // (the deck's own language decides: "1.250" is 1250 in a Dutch deck)
       const values = rows.map(row => row.lastElementChild && row.children.length > 1 ? value(row.lastElementChild) : NaN);
       if (rows.length < 2 || values.some(number => !(number >= 0))) return;
       const top = Math.max(...values) || 1;
@@ -424,7 +428,7 @@
           button.append(figure, bar);
         }
         if (chip) chip.remove();
-        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.textContent = '\u2713 ' + ui('phone.yourVote'); button.insertBefore(mark, button.querySelector('.phone-pct')); }
+        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.append('\u2713'); const word = document.createElement('span'); word.className = 'phone-word'; word.textContent = ' ' + ui('phone.yourVote'); mark.appendChild(word); button.insertBefore(mark, button.querySelector('.phone-pct')); }
       });
       list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
     },
@@ -500,7 +504,7 @@
         letter.textContent = button.dataset.letter;
         words.textContent = button.dataset.words;
         button.append(letter, words);
-        if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = (verdict === 'right' ? '\u2713 ' : '\u2717 ') + said; button.appendChild(chip); }
+        if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.append(verdict === 'right' ? '\u2713' : '\u2717'); const word = document.createElement('span'); word.className = 'phone-word'; word.textContent = ' ' + said; chip.appendChild(word); button.appendChild(chip); }
       });
       list.querySelector('.phone-vote-hint').textContent = picked == null && shown ? '' : ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
     },

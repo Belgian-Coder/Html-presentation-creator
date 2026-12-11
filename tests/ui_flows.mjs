@@ -1193,12 +1193,19 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     };
     const frame = () => evaluate(`JSON.stringify(['.presenter-speaker', '.presenter-upnext', '.presenter-notes', '.presenter-time-bar', '.presenter-controls', '.presenter-preview', '.presenter-cue-light', '.presenter-next-head', '.presenter-top'].map(selector => { const e = document.querySelector(selector); if (!e || !e.getClientRects().length) return selector + ':-'; const r = e.getBoundingClientRect(); return selector + ':' + Math.round(r.y) + '/' + Math.round(r.height); }))`);
-    for (const [width, height, mobile] of [[1366, 768, false], [390, 844, true]]) {
+    for (const [width, height, mobile] of [[1366, 768, false], [390, 844, true], [844, 390, true]]) {
       if (!await open(width, height, mobile)) { problems.push(`presenter 228: the presenter view did not open at ${width}x${height}`); continue; }
       const first = JSON.parse(await frame());
       await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(500);
       const started = JSON.parse(await frame());
       check(first.every((line, i) => line === started[i]), `presenter 228: Start moved or resized something at ${width}x${height}: ` + first.filter((line, i) => line !== started[i]).join(' | '));
+      // Hold moves and resizes nothing (the chip covers the Next line)
+      if (await evaluate(`!!document.querySelector('.presenter-hold') && (document.querySelector('.presenter-hold').click(), true)`)) {
+        await sleep(600);
+        const held = JSON.parse(await frame());
+        check(started.every((line, i) => line === held[i]), `presenter 228: Hold moved or resized something at ${width}x${height}: ` + started.filter((line, i) => line !== held[i]).join(' | '));
+        await evaluate(`document.querySelector('.presenter-hold') && document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
+      }
       const seen = new Set();
       for (let i = 0; i < 26; i++) {
         const now = JSON.parse(await frame());

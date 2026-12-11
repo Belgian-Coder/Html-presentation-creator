@@ -169,7 +169,8 @@ html.calm-motion .hold-screen::before { animation: none; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
-.connect-hub .connect-last { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 10px 0 20px; background: var(--color-presenter-background, var(--color-background)); border-top: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); }   /* (the Tech check step stays in view at the foot of a short window) */
+.connect-hub .connect-last { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 10px 0 20px; background-color: var(--color-presenter-background, var(--color-background)); border-top-width: 1px; border-top-style: solid; border-top-color: color-mix(in srgb, var(--color-text) 12%, transparent); }   /* (the Tech check step stays in view at the foot of a short window) */
+@media (max-width: 700px), (max-height: 700px) { .connect-hub .connect-last { position: static; margin-bottom: 0; padding-bottom: 0; } }   /* (a phone or a short window: the Tech check step is the last row of the list, not a footer that takes a quarter of the screen) */
 .connect-hub li.is-unavailable .connect-text > :not(small) { opacity: .62; }   /* (the Second window on a single screen: its name is greyed, the note says Needs a second screen and keeps its full colour, so it reads) */
 .connect-hub li > button:disabled { opacity: .55; cursor: default; }
 .connect-group { display: grid; gap: 6px; }

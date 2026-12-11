@@ -1167,7 +1167,13 @@ try {
       try { rmSync(folder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ }
     }
     // lying phone and tablet: the answer strip of a quiz and a poll; a right answer is never marked before its click
-    for (const [w, h] of [[844, 390], [1024, 768]]) {
+    // a tablet or a touch board (1024 x 768, 1366 x 1024, maybe mirrored to a room) shows no answers over the slide
+    for (const [w, h] of [[1024, 768], [1366, 1024]]) {
+      if (!await device(w, h, '#poll')) { problems.push(`phone 228 ${w}x${h}: the poll did not open`); continue; }
+      await sleep(1000);
+      check(await evaluate(`![...document.querySelectorAll('.phone-strip')].some(strip => strip.getClientRects().length)`), `phone 228 ${w}x${h}: an answer strip shows on a tablet or touch board`);
+    }
+    for (const [w, h] of [[844, 390]]) {
       if (!await device(w, h, '#quiz')) { problems.push(`phone 228 ${w}x${h}: the quiz did not open`); continue; }
       await sleep(1200);
       const strip = await evaluate(`[...document.querySelectorAll('.phone-strip:not([hidden]) .phone-choice')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.height), Math.round(r.top)]; })`);
@@ -1181,6 +1187,10 @@ try {
     if (!await device(844, 390, '#poll')) { problems.push('phone 228: the lying poll did not open'); return; }
     await sleep(1000);
     check(await evaluate(`document.querySelectorAll('.phone-strip:not([hidden]) .phone-vote').length`) === 5, 'phone 228: the lying poll has no answer strip');
+    // Space and Enter on a strip answer press that answer: the talk stays on the slide
+    await evaluate(`document.querySelector('.phone-strip .phone-vote').focus(); 1`);
+    for (const [key, code, vk] of [[' ', 'Space', 32], ['Enter', 'Enter', 13]]) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk, text: key === ' ' ? ' ' : '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk }); await sleep(500); }
+    check(await evaluate(`document.querySelector('#stage > section.scene.is-active')?.dataset.name`) === 'poll', 'phone 228: Space or Enter on a strip answer moved the talk on');
     await goTo('title', 400); await sleep(800);
     check(await evaluate(`!document.querySelector('.phone-strip:not([hidden])')`), 'phone 228: a slide without a quiz or poll shows an answer strip');
   });
