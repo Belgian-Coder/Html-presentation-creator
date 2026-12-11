@@ -1006,6 +1006,73 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(await evaluate(`(b => b.matches(':hover') && getComputedStyle(b.querySelector('.chapter-tip')).opacity === '1')(document.querySelectorAll('.controls .chapter-bar button')[3])`), 'final 226: hovering a chapter bar segment shows no card');
     });
 
+    await part('editor227', 3, async () => {
+    // ---- round 227 editor polish: at 1366x768 the slide keeps 70 percent of the width (the slide list folds to its tab), the bar button is not a second "Insert",
+    //      the selection bar never lies on what is selected, Share and export has one picture per card and one option style, the AI menu says "needs internet" once,
+    //      a slide list name may take two lines, and the form view a phone chose goes back to the slide when the window grows to desktop size
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    const { result: { identifier: aiStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.Summarizer = { availability: async () => 'downloadable', create: async () => ({ summarize: async t => t }) }; window.Rewriter = window.Summarizer;` });
+    const openEditor = async () => {
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      if (!await openDeck({ call, waitFor }, page)) return false;
+      await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
+      if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
+      if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) return false;
+      await sleep(1500); if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await press('Escape'); await sleep(600); }
+      return true;
+    };
+    if (!await openEditor()) { problems.push('editor 227: the editor did not open'); return; }
+    const share = await evaluate(`document.querySelector('.editor-canvas').getBoundingClientRect().width / innerWidth`);
+    check(share >= 0.68, `editor 227: at 1366x768 the slide area takes ${Math.round(share * 100)} percent of the width (70 or more expected: the slide list folds to its tab)`);
+    check(await evaluate(`(b => !!b && b.textContent.trim() !== 'Insert' && b.textContent.trim() !== '')(document.querySelector('.editor-bar [data-action="insert-menu"]'))`), 'editor 227: the bar button is named like the Insert menu');
+    // the selection bar never lies on the box it belongs to
+    await evaluate(`document.querySelector('.editor-stage')?.scrollIntoView(); 1`);
+    const targets = await evaluate(`[...document.querySelectorAll('.editor-stage .scene *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 80 && r.height > 30 && r.top > 60 && r.bottom < innerHeight - 60 && e.children.length && e.getClientRects().length; }).slice(0, 8).map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 8]; })`);
+    let measured = 0;
+    for (const [x, y] of targets) {
+      await mouse('mouseMoved', x, y, { button: 'none' }); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); await sleep(450);
+      const over = await evaluate(`(() => { const b = document.querySelector('.editor-quickbar:not([hidden])'), s = document.querySelector('.editor-stage .editor-selection:not([hidden])'); if (!b || !s) return -1; const q = b.getBoundingClientRect(), o = s.getBoundingClientRect(); return Math.max(0, Math.min(q.right, o.right) - Math.max(q.left, o.left)) * Math.max(0, Math.min(q.bottom, o.bottom) - Math.max(q.top, o.top)); })()`);
+      if (over >= 0) measured++;
+      check(over <= 0, `editor 227: the selection bar lies on the selected element (${Math.round(over)} px2)`);
+    }
+    check(measured > 0, 'editor 227: no click on the slide gave a selection bar to measure');
+    await press('Escape');
+    // the AI menu: no star or globe on every row, one note line on top
+    await evaluate(`document.querySelector('[data-menu-id="ai"]')?.click(); 1`); await sleep(500);
+    const ai = await evaluate(`(() => { const m = document.querySelector('.editor-menubar-menu'); return m ? { rows: m.querySelectorAll('[data-command]').length, icons: m.querySelectorAll('[data-command] > .ic').length, globes: m.querySelectorAll('.net-badge').length, notes: m.querySelectorAll('.editor-menu-note.is-top').length } : null; })()`);
+    if (!ai) problems.push('editor 227: the AI menu did not open with an on-device AI API'); else check(ai.rows > 5 && ai.icons === 0 && ai.globes === 0 && ai.notes === 1, 'editor 227: the AI menu draws a star or globe on its rows, or has no single note: ' + JSON.stringify(ai));
+    await press('Escape');
+    // Share and export: one picture per card, one option style
+    await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);
+    await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent))?.click(); 1`); await sleep(900);
+    const cards = await evaluate(`(() => { const all = [...document.querySelectorAll('.share-cards > .share-card')]; const choices = [...document.querySelectorAll('.share-cards .share-choices')]; return { count: all.length, icons: all.filter(c => c.querySelector('.share-head > .share-ic') && getComputedStyle(c.querySelector('.share-head > .share-ic')).display !== 'none').length, outlined: choices.filter(c => parseFloat(getComputedStyle(c).borderTopWidth) > 0).length, choices: choices.length }; })()`);
+    check(cards.count > 3 && cards.icons === 0 && cards.outlined === 0, 'editor 227: Share and export cards have two icons or more than one option style: ' + JSON.stringify(cards));
+    await press('Escape'); await sleep(400);
+    // a slide list name takes two lines and its tooltip is the whole name
+    await evaluate(`document.querySelector('.editor [data-action="pin-left"]')?.click(); 1`); await sleep(600);
+    const names = await evaluate(`[...document.querySelectorAll('.editor-slide-list .editor-slide-title')].map(e => [e.title, getComputedStyle(e).whiteSpace, e.textContent]).filter(t => t[0] !== t[2])`);
+    check(!names.length, 'editor 227: a slide list name has no tooltip with the whole name');
+    check(await evaluate(`getComputedStyle(document.querySelector('.editor-slide-list .editor-slide-title')).whiteSpace === 'normal'`), 'editor 227: a slide list name is still cut to one line');
+    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: aiStub });
+    // the form view chosen on a phone: back to the slide when the window grows to desktop size
+    await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    if (!await openEditor()) { problems.push('editor 227: the editor did not open on a phone'); return; }
+    if (!await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`)) await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`);
+    await sleep(500);
+    check(await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: the form view did not open on a phone');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await sleep(900);
+    check(!await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: the form view stays after the window grew to desktop size');
+    // picked by hand on a desktop window: it stays
+    await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`); await sleep(500);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1500, height: 800, deviceScaleFactor: 1, mobile: false }); await sleep(700);
+    check(await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: the form view picked by hand on a desktop window went away at a resize');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

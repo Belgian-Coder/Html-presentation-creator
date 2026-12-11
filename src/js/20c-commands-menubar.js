@@ -54,8 +54,14 @@
       const reason = this.blockedReason(needs);
       const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : short !== label ? ' title="' + escapeHtml(ui(label)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) +
+        (COMMAND_ICONS[row] && !this.aiRows ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + this.netBadgeOf(row) +
         (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+    },
+    /** The Internet mark at the end of a row's label; in the AI menu none: it only notes that some row needs it. */
+    netBadgeOf(row) {
+      const kind = typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row];
+      if (this.aiRows) { if (kind === 'always' || kind === 'first') this.aiRows.net = true; return ''; }
+      return internetBadge(kind, true);
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
@@ -99,7 +105,11 @@
       const back = sheet === 'back' ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
       const title = sheet === 'title' ? '<span class="menu-sheet-title">' + escapeHtml(ui(entry[1])) + '</span>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
       const head = sheet ? '<div class="menu-sheet-head" role="presentation">' + back + title + '<button type="button" role="menuitem" class="close-x menu-sheet-close" aria-label="' + escapeHtml(ui('editor.closeButton')) + '"></button></div>' : '';   // (a sheet at every size: its name and a close)
-      box.innerHTML = head + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      this.aiRows = id === 'ai' ? { net: false } : null;   // (the AI menu: no star and no globe on every row; one note line says it once)
+      const rowsHtml = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      const aiNote = this.aiRows && this.aiRows.net ? '<p class="editor-menu-note is-top" role="presentation">' + escapeHtml(ui('menu.aiNetNote')) + '</p>' : '';
+      this.aiRows = null;
+      box.innerHTML = head + aiNote + rowsHtml;
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
