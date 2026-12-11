@@ -268,8 +268,9 @@
       input.min = adjust.min; input.max = adjust.max; input.step = adjust.step || 1;
       const name = adjust.named && adjust.named(element), spoken = name ? ui('fx.adjustNamed', { label: ui(adjust.label || 'fx.adjust'), name }) : ui(adjust.label || 'fx.adjust');   // (a row of a poll: "Votes: PowerPoint", so five fields are not all just "Votes")
       input.setAttribute('aria-label', spoken);
-      bar.querySelector('[data-fx-change="-1"]').setAttribute('aria-label', ui('fx.adjustLess'));
-      bar.querySelector('[data-fx-change="1"]').setAttribute('aria-label', ui('fx.adjustMore'));
+      const votes = name && adjust.label === 'fx.adjustVotes';   // ("One less vote for Slides" on a poll row, "One less: Minutes" elsewhere: five rows never share one name)
+      bar.querySelector('[data-fx-change="-1"]').setAttribute('aria-label', votes ? ui('fx.adjustLessVote', { name }) : ui('fx.adjustLessOf', { what: spoken }));
+      bar.querySelector('[data-fx-change="1"]').setAttribute('aria-label', votes ? ui('fx.adjustMoreVote', { name }) : ui('fx.adjustMoreOf', { what: spoken }));
       input.value = adjust.read(element);
       const apply = value => {
         const clean = clamp(Number(value), adjust.min, adjust.max);

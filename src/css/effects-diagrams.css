@@ -22,7 +22,7 @@
 .fx-equation li:nth-of-type(7) { grid-column: 13; }
 .fx-equation li:nth-of-type(8) { grid-column: 15; }
 .fx-equation li[data-reveal-step] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); opacity: 1; transform: none; }
-.fx-equation .op { grid-row: 1; align-self: center; width: 56px; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 5rem; line-height: 1; color: var(--color-accent); }
+.fx-equation .op { grid-row: 1; align-self: center; width: 56px; text-align: center; font-family: var(--font-body); font-weight: 700; font-size: 5rem; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (the body font has a real bold in every theme; the display font's heavy weight may be missing: thin signs) */
 
 /* start state (the script is running): the signs and the result wait, every slot stays reserved so the row stays centred;
    the parts of the sum start a little outward and slide in (translate only, no layout change) */

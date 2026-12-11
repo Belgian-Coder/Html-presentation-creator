@@ -180,7 +180,7 @@
 @keyframes fx-browser-block { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
 
 /* ---- fx-chat: a chat panel; each click shows "typing..." then the next bubble, which pushes the older ones up ---- */
-.fx-chat { position: relative; box-sizing: border-box; width: 1000px; height: 540px; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 84px 28px 20px; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .25); }
+.fx-chat { position: relative; box-sizing: border-box; width: 1000px; height: 540px; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 80px 28px 14px; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .25); }
 .fx-chat .fx-chat-head { position: absolute; left: 0; right: 0; top: 0; z-index: 2; box-sizing: border-box; height: 70px; display: flex; align-items: center; gap: 12px; padding: 0 24px; font-size: 1.6rem; background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
 .fx-chat .fx-chat-head small { color: var(--color-teal); font-family: var(--font-mono); font-size: .8em; font-weight: 700; }
 .fx-chat .fx-avatar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-violet) 40%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-violet) 70%, transparent); }
@@ -189,6 +189,8 @@
 .fx-chat .fx-msg.me { flex-direction: row-reverse; align-self: flex-end; }
 .fx-chat .fx-bubble { margin: 0; padding: 12px 20px; font-size: 1.55rem; line-height: 1.35; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 5px; }
 .fx-chat .me .fx-bubble { background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 5px calc(20px * var(--radius-scale)); }
+/* older bubbles fade out under the header instead of being cut */
+.fx-chat::before { content: ""; position: absolute; left: 0; right: 0; top: 70px; z-index: 1; height: 26px; pointer-events: none; background: linear-gradient(to bottom, var(--color-surface), transparent); }
 /* the run-time "typing..." bubble */
 .fx-chat .fx-typing { display: none; }
 .fx-chat .fx-typing .fx-bubble { display: flex; gap: 6px; align-items: center; height: 33px; }

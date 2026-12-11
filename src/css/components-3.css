@@ -11,7 +11,10 @@
 .still-slide .chart-note[data-series-step]:not(.is-previewing) { opacity: 1 !important; transform: none !important; }
 .chart-note.is-story:not(.is-here) { visibility: hidden; }
 .chart-note.is-story.is-here { animation: chart-fade .5s var(--ease-out) both; }
-.chart-note-line { stroke: var(--chart-hi); stroke-width: 2.5; stroke-linecap: round; }
+.chart-note-line { stroke: var(--chart-hi); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 2; transition: stroke-dashoffset .35s var(--ease-out) .12s; }
+.chart-note[data-series-step]:not(.is-revealed) .chart-note-line { stroke-dashoffset: 1; }   /* (a callout's leader draws in from its mark to the pill on its click; the finished state is the plain line) */
+.still-slide .chart-note .chart-note-line { stroke-dashoffset: 0 !important; transition: none; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .chart-note-line { transition: none; stroke-dashoffset: 0 !important; } }
 .chart-note-dot { fill: var(--chart-hi); stroke: var(--color-background); stroke-width: 3; }
 .chart-note-pill { fill: var(--color-background); stroke: var(--chart-hi); stroke-width: 2.5; filter: drop-shadow(0 6px 14px rgb(0 0 0 / .28)); }
 .chart-note-text { fill: var(--color-text); font-family: var(--font-body); font-size: 21px; font-weight: 700; text-anchor: middle; }

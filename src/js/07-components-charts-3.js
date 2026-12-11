@@ -80,7 +80,7 @@
 
   /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column; a takeaway (`attrs`: its colour and end) at its focus. */
   function chartNotesSvg(items, base, story) {
-    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
+    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line" pathLength="1"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
   }
   /** Puts the callouts that `only` accepts (all by default) next to their marks: `anchors` are { i, s, x, y, box }; a callout avoids the plot's edges, the boxes of the numbers, the `avoid` boxes (a story chart's bars) and the callouts placed before it. */
   function chartNotesPlace(figure, svg, anchors, only, avoid = []) {

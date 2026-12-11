@@ -23,10 +23,11 @@
   .deck:not(.is-audience, .is-extra) .fx-poll.fx-live .poll-votes { visibility: hidden; }
   .deck:not(.is-audience, .is-extra) .fx-poll.fx-live > .fx-adjust button { width: 48px; height: 48px; }
 }   /* (a finger cannot hover: the presenting window always shows them, a finger wide) */
-@media (pointer: coarse) {   /* (a finger hit area of 44 screen px around each small button, whatever the slide is scaled to; the - grows to the left, the + to the right, so the two never overlap) */
-  .fx-adjust button { position: relative; }
-  .fx-adjust button::after { content: ''; position: absolute; top: 50%; width: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translateY(-50%); left: 0; }
-  .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: 0; }
+/* (a hit area of 44 screen px around each small button for a finger or a mouse, whatever the slide is scaled to; the - grows to the left, the + to the right, so the two never overlap) */
+.fx-adjust button { position: relative; }
+.fx-adjust button::after { content: ''; position: absolute; top: 50%; width: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translateY(-50%); left: 0; }
+.fx-adjust button[data-fx-change^="-"]::after { left: auto; right: 0; }
+@media (pointer: coarse) {
   /* (a phone lying down: the number box between them is a finger's size too, and the three are spread apart; a poll row and the upright phone have their own rules) */
   .deck:not(.is-phone-view, .is-audience, .is-extra) [data-fx-adjustable]:not(.fx-poll) > .fx-adjust { gap: calc(10px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); }
   .deck:not(.is-phone-view, .is-audience, .is-extra) [data-fx-adjustable]:not(.fx-poll) > .fx-adjust input { box-sizing: border-box; min-width: calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); min-height: calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); }

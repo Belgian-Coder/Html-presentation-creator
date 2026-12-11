@@ -54,6 +54,10 @@ test('layout sample words: every English word of a new layout has a French and a
     const html = read('src/templates/' + name).replace(/<(style|script|svg|code|pre)\b[\s\S]*?<\/\1>/g, '').replace(/<aside class="speaker-notes"[\s\S]*?<\/aside>/g, '').replace(/<!--[\s\S]*?-->/g, '');
     const notes = [...html.matchAll(/ data-note="([^"]+)"/g)].map(match => match[1]);   // (a chart's callouts are sample words too)
     notes.forEach(note => { if (!data.words[note]) missing.add(note); });
+    for (const match of html.matchAll(/ (?:data-label|data-hint|data-target-label|aria-label|alt)="([^"]+)"/g)) {   // (a label, a hint, a spoken text and a picture description are sample words too)
+      const word = match[1];
+      if (!SAME.has(word) && !data.words[word]) missing.add(word);
+    }
     let before = '';
     for (const match of html.matchAll(/>([^<>]+)</g)) {
       const word = match[1].split(/\s+/).filter(Boolean).join(' ');
