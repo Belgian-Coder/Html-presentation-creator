@@ -120,7 +120,9 @@
     if (!editor.model) return shownTitle();
     const code = editorLanguages.code(), title = editor.model.querySelector('title'), first = editor.modelScenes()[0], heading = first && first.querySelector('h1');
     const shown = element => { const translated = code && element && deckLanguages.translationOf(element, code), holder = document.createElement('template'); if (!translated) return element ? element.textContent : ''; holder.innerHTML = translated.replace(/<br\s*\/?>/gi, ' '); return holder.content.textContent; };
-    return outputTitle(shown(title), heading ? heading.getAttribute('aria-label') || shown(heading) : '', ui('deck.untitled'));
+    const own = shown(title), plain = title ? title.textContent.trim() : '';
+    const pageTitle = plain === 'Presentation' && (own === ui('deck.untitled') || /^(Presentatie|Pr[ée]sentation|Präsentation|Presentación)$/i.test(own)) ? plain : own;   // (the default title in the slide language is still the default: the first heading names the files)
+    return outputTitle(pageTitle, heading ? heading.getAttribute('aria-label') || shown(heading) : '', ui('deck.untitled'));
   }
 
   /** The start of every exported file's name (a preview tab: the one it was given): this file's name, or (a default name such as Presentation.html) the talk's title, made safe and short by fileStem; with a talk version (`route`), its name after a dash. */

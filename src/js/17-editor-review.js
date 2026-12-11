@@ -122,6 +122,8 @@
           touched.add(element);
         }));
       } finally { editor.nextLabel = null; }
+      const placedOn = Array.from(new Set(fresh.map(item => item.scene))), last = editor.history[editor.history.length - 1];
+      if (placedOn.length === 1) editor.stepAt(placedOn[0]); else if (last) last.where = '';   // (the step names the slide that got the comments, or none when they went to several; never the slide that happened to be open)
       editorComments.showImported(touched);
       const names = Array.from(new Set(fresh.map(item => item.who)));
       showToast([ui('editor.reviewImported', { count: fresh.length, name: names.length > 3 ? names.slice(0, 3).join(', ') + ', …' : names.join(', ') }), unplaced ? ui('editor.reviewUnplacedCount', { count: unplaced }) : '', skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));

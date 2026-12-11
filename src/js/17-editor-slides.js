@@ -151,20 +151,21 @@
     remakeSlide(old, source, finish) {
       const content = scene => this.layoutContent(scene);
       const heading = scene => content(scene).querySelector('h1, h2');
-      const pieces = scene => this.layoutPieces(scene);
+      const sample = node => editorTools.isSampleElement(node) || this.isSampleHeading(node);   // (a layout's example words are no author text: they stay behind with the old layout)
+      const pieces = scene => this.layoutPieces(scene).filter(node => scene !== old || !sample(node));
       let titleAsText = null;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
       const made = this.insertSlide(source, old, true);
       if (finish) made.querySelectorAll('.stat-value > small').forEach(unit => unit.remove());   // (a design idea writes its own units: the layout's example unit takes no point's words)
       // the title, the small label, then the texts in order
-      const oldHeading = heading(old), newHeading = heading(made);
+      const oldHeading = heading(old) && !sample(heading(old)) ? heading(old) : null, newHeading = heading(made);
       if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
       else if (oldHeading && oldHeading.textContent.trim() && !finish && pieces(made).length) titleAsText = oldHeading;   // (a layout with no title place, as Quote: the title takes the first text place, the card labels follow)
       else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
       else if (newHeading && !oldHeading && finish) newHeading.remove();   // (a design idea for a slide without a title, e.g. a quote: no example title in its place)
-      const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
+      const oldLabelNode = content(old).querySelector('.eyebrow'), oldLabel = oldLabelNode && !sample(oldLabelNode) ? oldLabelNode : null, labelIsExample = !!oldLabelNode && !oldLabel, newLabel = content(made).querySelector('.eyebrow');
       if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
-      else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
+      else if (newLabel && !labelIsExample) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
       else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
       // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
       // fewer: the rest keep their example), so one point's words never become the next point's line
