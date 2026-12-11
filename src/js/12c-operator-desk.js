@@ -1,5 +1,5 @@
 //@ Section 12c: operatorDesk, the production cues at the desk and the operator window.
-//@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync, slideHeadingOf, titleOf, nextSlideIndex, makeStillCopy, CONFIG, isTouchScreen (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync)
+//@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync, slideHeadingOf, titleOf, nextSlideIndex, makeStillCopy, CONFIG, isTouchScreen, slideWordsSpan, markInterface (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync, 04b-languages, 03c-interface)
 //@ where: presenter-only
   /* ---- Production cues at the desk (`productionCues` in section 10 says what the file means) ----
      The presenting window works out, at every slide and click, which cues wait, stand by (amber), go (green) or are done. A cue
@@ -171,6 +171,7 @@
       this.settings = { beep: saved.beep === true };
       const box = this.box = document.createElement('div');
       box.className = 'operator';
+      markInterface(box);   // (the operator's window is English; slide titles in it say their own language)
       box.innerHTML =
         '<header class="op-top"><div class="op-where"><small data-ui="operator.slideLabel"></small><b class="op-slide">–</b></div>' +
           '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' + audienceFlag.html('op-flag') +
@@ -259,7 +260,7 @@
         this.put('none', 'waiting', () => { box.querySelector('.op-quiet').textContent = ui(peerWindow() ? 'operator.waiting' : 'operator.noPresenter'); box.querySelector('.op-quiet').hidden = false; });
         return;
       }
-      this.put('slide', data.slide.number + '/' + data.slide.total + '|' + data.slide.title, () => { box.querySelector('.op-slide').textContent = ui('operator.slideOf', { number: data.slide.number, total: data.slide.total }) + ' · ' + data.slide.title; });
+      this.put('slide', data.slide.number + '/' + data.slide.total + '|' + data.slide.title, () => { box.querySelector('.op-slide').replaceChildren(ui('operator.slideOf', { number: data.slide.number, total: data.slide.total }) + ' · ', slideWordsSpan(data.slide.title)); });   // (the title in the slides' language)
       this.put('pictures', [data.cues.length ? 'cues' : 'pics', data.slide.index, data.slide.step, data.next ? data.next.index + ':' + data.next.step : '-'].join('|'), () => this.drawPictures(data));
       const active = data.cues.filter(cue => cue.state === 'go' || cue.state === 'standby').sort((a, b) => (a.state === 'go' ? 0 : 1) - (b.state === 'go' ? 0 : 1));
       const upcoming = data.cues.filter(cue => cue.state === 'wait').slice(0, 8);

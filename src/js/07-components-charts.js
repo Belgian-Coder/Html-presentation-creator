@@ -1,5 +1,5 @@
 //@ Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip.
-//@ uses: parseChartNumber, chartGroupFor, ui, chartCleanColour, chartCellText, revealStepOf, escapeHtml, chartShown, chartNiceMax, chartTargetSvg, chartLabelBox, chartNotesDraw, percentText, chartTargetText, drawMultiChart, chartGroupAdd, chartAxisWord, chartZeroTicks, chartAmount (from 07-chart-helpers, 04-texts, 07-components-charts-4, 07-components-charts-3, 03-helpers, 07-components-charts-2, 05b-numbers)
+//@ uses: parseChartNumber, chartGroupFor, ui, chartCleanColour, chartCellText, revealStepOf, escapeHtml, chartShown, chartNiceMax, chartTargetSvg, chartLabelBox, chartNotesDraw, percentText, chartTargetText, drawMultiChart, chartGroupAdd, chartAxisWord, chartZeroTicks, chartAmount, slideText (from 07-chart-helpers, 04-texts, 07-components-charts-4, 07-components-charts-3, 03-helpers, 07-components-charts-2, 05b-numbers, 04b-languages)
 //@ where: shared
   /* ---- Chart: a bar or line chart from the table inside .chart ----
      <figure class="chart" data-chart="bar" data-unit="%"> with <table><tr><th>Label</th><td>42</td></tr>...</table>.
@@ -28,7 +28,7 @@
     const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
     const cells = head ? Array.from(head.querySelectorAll('th')) : [];
     const count = Math.max(1, ...rows.map(row => row.values.length));
-    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '', ...chartFocusOf(cells[s + 1]) }));
+    return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : slideText('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '', ...chartFocusOf(cells[s + 1]) }));
   }
   /** A series' story highlight: { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
   function chartFocusOf(cell) {
@@ -243,7 +243,7 @@
       if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '"' + chartTip(row, unit, ' (' + percent + ')') + ' d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
       const y = 40 + i * Math.min(64, (svgHeight - 60) / Math.max(1, rows.length));
       svg += '<rect class="chart-key" x="' + (svgHeight + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
-        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : shown.trim().endsWith('%') ? '' : ' (' + percent + ')') + '</text>';
+        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(slideText('chart.negativeNotShown')) + ')' : shown.trim().endsWith('%') ? '' : ' (' + percent + ')') + '</text>';
       angle = end;
     });
     chartShow(figure, svg + '</svg>');

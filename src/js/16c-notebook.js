@@ -1,5 +1,5 @@
 //@ Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML.
-//@ uses: deck, scenes, stepsOf, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, slideHeadingOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, phoneView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode, isTouchScreen (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions)
+//@ uses: deck, scenes, stepsOf, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, slideHeadingOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, phoneView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode, isTouchScreen, slideWordsHtml, uiHtml (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions, 04b-languages)
 //@ where: shared
   /** The style sheet of the notebook's exported web page (audienceNotebook.html). */
   const NOTEBOOK_PAGE_CSS = 'body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } ' +
@@ -57,10 +57,11 @@
       const scene = scenes.find(candidate => candidate.dataset.name === name);
       return scene ? slideHeadingOf(scene) : name;
     },
-    /** "3. Key numbers" (with "click 2" after a click): how an item is named in the list and in the files. */
-    label(item, heading) {   // (heading: the slide's own heading, not its chapter title)
+    /** "3. Key numbers" (with "click 2" after a click): how an item is named in the list and in the files. `asHtml`: HTML, the title in a span with the slides' language. */
+    label(item, heading, asHtml) {   // (heading: the slide's own heading, not its chapter title)
       const at = scenes.findIndex(scene => scene.dataset.name === item.name);
       const title = at >= 0 ? (heading ? this.headingOf(item.name) : this.titleOf(item.name)) : item.title;
+      if (asHtml) return title ? escapeHtml(this.label(item, heading)).replace(escapeHtml(title), () => slideWordsHtml(title)) : escapeHtml(this.label(item, heading));
       return (at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '') + title + (item.step > 0 ? ' (' + (at >= 0 ? ui('phone.clickOf', { n: item.step + 1, total: stepsOf(scenes[at]) + 1 }) : ui('notebook.click', { number: item.step })) + ')' : '');
     },
     /** Keeps one item changed: marked and note (a spot with neither goes). */
@@ -207,7 +208,7 @@
     madeText(date, count) { return ui(count === 1 ? 'notebook.docMadeOne' : 'notebook.docMadeMany', { date, count }); },
     /** The notes as Markdown: the title, then each slide with its link and note. */
     markdown(list) {
-      const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
+      const date = new Date().toLocaleDateString('en');
       const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: shownTitle() })), '', this.mdText(this.madeText(date, list.length)), ''];
       list.forEach(item => {
         lines.push('## ' + (item.marked ? '★ ' : '') + this.mdText(this.label(item, true).replace(/\s+/g, ' ')), '', '[' + this.mdText(ui('notebook.docLink')) + '](' + this.link(item).replace(/[()]/g, bracket => bracket === '(' ? '%28' : '%29') + ')', '');
@@ -217,13 +218,13 @@
     },
     /** The notes as a small web page. */
     html(list) {
-      const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
+      const date = new Date().toLocaleDateString('en');   // (an English sentence: an English date)
       const title = ui('notebook.docTitle', { title: shownTitle() });
-      const body = list.map(item => '<section>\n<h2>' + (item.marked ? '<span aria-label="' + escapeHtml(ui('notebook.docBookmark')) + '">★</span> ' : '') + escapeHtml(this.label(item, true)) + '</h2>\n<p><a href="' + escapeHtml(this.link(item)) + '">' + escapeHtml(ui('notebook.docLink')) + '</a></p>\n' +
+      const body = list.map(item => '<section>\n<h2>' + (item.marked ? '<span aria-label="' + escapeHtml(ui('notebook.docBookmark')) + '">★</span> ' : '') + this.label(item, true, true) + '</h2>\n<p><a href="' + escapeHtml(this.link(item)) + '">' + escapeHtml(ui('notebook.docLink')) + '</a></p>\n' +
         (item.note.trim() ? '<blockquote>' + item.note.trim().split(/\r?\n/).map(line => escapeHtml(line)).join('<br>\n') + '</blockquote>\n' : '') + '</section>').join('\n');
-      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(title) + '</title>\n' +
+      return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(title) + '</title>\n' +   // (an English page: the talk's words say their own language)
         '<style>' + NOTEBOOK_PAGE_CSS + '</style>\n</head>\n<body>\n' +
-        '<h1>' + escapeHtml(title) + '</h1>\n<p>' + escapeHtml(this.madeText(date, list.length)) + '</p>\n' + body + '\n</body>\n</html>\n';
+        '<h1>' + uiHtml('notebook.docTitle', { title: shownTitle() }) + '</h1>\n<p>' + escapeHtml(this.madeText(date, list.length)) + '</p>\n' + body + '\n</body>\n</html>\n';
     },
     /** Downloads the notes as Markdown ('md') or a web page ('html'). */
     download(kind) {

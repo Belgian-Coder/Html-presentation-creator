@@ -1,5 +1,5 @@
 //@ Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers.
-//@ uses: effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter, isTouchScreen (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer)
+//@ uses: effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter, isTouchScreen, slideText (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer, 04b-languages)
 //@ where: shared
   /* ---- fx-livescreen: a live window in the slide ----
      The HTML as written is the placeholder card (the source's name and a note): the editor, thumbnails, print and still copies show it.
@@ -162,7 +162,7 @@
       const status = el.querySelector('.fx-ls-msg');
       if (status) {
         const text = message !== undefined ? message
-          : sync.isAudience ? (on ? '' : ui('fx.ls.waiting'))
+          : sync.isAudience ? (on ? '' : slideText('liveScreen.waiting'))
             : !this.supported() ? ui('fx.ls.unsupported') : '';
         if (message !== undefined || !status.dataset.sticky) status.textContent = text;
         if (message !== undefined) status.dataset.sticky = message ? '1' : '';

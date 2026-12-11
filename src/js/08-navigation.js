@@ -1,5 +1,5 @@
 //@ Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene.
-//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code)
+//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash, uiParts (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      8. NAVIGATION
@@ -16,11 +16,11 @@
     slide(scene, index) {
       if (this.silent()) return;
       const backup = isBackupSlide(index);
-      let text = ui(backup ? 'sr.backupSlide' : 'sr.slide', { title: slideSpokenName(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() });
+      const parts = uiParts(backup ? 'sr.backupSlide' : 'sr.slide', { title: slideSpokenName(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() }, ['title']);   // (the title in the slides' language, "Slide 4 of 16" in English)
       const steps = stepsOf(scene);
-      if (steps > 0 && !state.step) text += ' ' + ui(steps === 1 ? 'sr.clicksOne' : 'sr.clicksMany', { count: steps });
+      if (steps > 0 && !state.step) parts.push([' ' + ui(steps === 1 ? 'sr.clicksOne' : 'sr.clicksMany', { count: steps }), true]);
       this.spoken = { scene, step: state.step };
-      announce(text);
+      announce(parts);
     },
     /** A click step on the current slide: the words of what appears (not the whole slide), "Step 2 of 4." when it has none, "Back to step 1 of 4." going back. */
     step(scene) {
@@ -37,7 +37,8 @@
       });
       const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).map(text => /[.!?…:]$/.test(text) ? text : text + '.').join(' ');   // (no ".." after a full stop)
       const charts = chartStepWords(scene, from, to);   // (a story chart's new state, a callout that came)
-      announce([words, charts, effectSpokenWords(scene, from, to)].join(' ').trim() || ui('sr.step', { step: to, total }));   // (an effect's click item has no words: the effect says what it shows)
+      const said = [words, charts, effectSpokenWords(scene, from, to)].join(' ').trim();   // (the slide's words, and the effects' in the slides' language: SLIDE TEXTS)
+      announce(said || ui('sr.step', { step: to, total }), !said);   // (an effect's click item has no words: the effect says what it shows; nothing at all: "Step 2 of 4", English)
     },
     /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"). */
     textOf(element) {

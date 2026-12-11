@@ -100,13 +100,14 @@
     DEFAULT_TITLE = document.title = shownTitle();
   }
 
+  const INTERFACE_CONTROLS = 'button, input, select, textarea, summary, a, label';   // (a control named from here: its name is the interface's, never slide words)
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */
   function applyInterfaceTexts(container) {
     const attributes = { uiTitle: 'title', uiAriaLabel: 'aria-label', uiPlaceholder: 'placeholder' };
     container.querySelectorAll('[data-ui], [data-ui-title], [data-ui-aria-label], [data-ui-placeholder]').forEach(element => {
       if (element.dataset.ui) element.textContent = ui(element.dataset.ui);
       if (element.dataset.internet) setInternetBadge(element, element.dataset.internet);   // the Needs internet mark (03c-interface)
-      markInterface(element);   // (the interface is English whatever language the slides show: a text inside a slide says so too)
+      if (element.dataset.ui || element.matches(INTERFACE_CONTROLS)) markInterface(element);   // (its own text or a control's name is English whatever language the slides show; a box that only takes a label from here may hold slide words: its window's root says lang="en")
       Object.keys(attributes).forEach(name => {
         if (element.dataset[name]) element.setAttribute(attributes[name], ui(element.dataset[name]));
       });

@@ -1,5 +1,5 @@
 //@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark).
-//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, interfaceTexts, uiIcon, root (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons)
+//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, interfaceTexts, uiIcon, root, slidesNotEnglish (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons, 04b-languages)
 //@ where: shared
   /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
   const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -208,7 +208,8 @@
 
   /** The visually hidden live region (polite) that screen readers listen to: a message, a new slide, a click step. */
   const announcer = { region: null, timer: 0 };
-  /** Says `message` once through the live region (the same words twice in a row are said twice: the region is emptied first). */
+  /** Says `message` once through the live region (the same words twice in a row are said twice: the region is emptied first).
+      `message` is a text (`interfaceText`: English words of the interface) or a list of parts [text, english] (uiParts), each said in its own language. */
   function announce(message, interfaceText) {
     if (!announcer.region) {
       const region = document.createElement('div');
@@ -221,9 +222,20 @@
       announcer.region = region;
     }
     clearTimeout(announcer.timer);
-    if (interfaceText) markInterface(announcer.region); else announcer.region.removeAttribute('lang');   // (an interface message: English; a slide's words: the page's language)
+    const parts = Array.isArray(message) ? message : [[message, !!interfaceText]];
+    announcer.region.removeAttribute('lang');   // (the region speaks the slides' language; an English part of the interface says lang="en" itself)
     announcer.region.textContent = '';
-    announcer.timer = setTimeout(() => { announcer.region.textContent = message; }, 80);   // (a quick run of messages: the last one is said)
+    announcer.timer = setTimeout(() => { announcer.region.replaceChildren(...spokenParts(parts)); }, 80);   // (a quick run of messages: the last one is said)
+  }
+  /** The nodes of a message made of parts [text, english]: an English part says lang="en" when the slides are in another language, slide words take the page's. */
+  function spokenParts(parts) {
+    return parts.filter(part => part && part[0]).map(([text, english]) => {
+      if (!english || !slidesNotEnglish()) return document.createTextNode(text);
+      const span = document.createElement('span');
+      span.setAttribute('lang', 'en');
+      span.textContent = text;
+      return span;
+    });
   }
 
   /** A control that shows its state with a class only (is-current, is-selected, is-active, is-on) says it to a screen reader too, once for the whole interface:

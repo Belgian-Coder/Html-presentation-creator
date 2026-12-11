@@ -11,6 +11,7 @@
     const copy = new DOMParser().parseFromString(originalHtml(), 'text/html'), broken = dataBlocks.brokenIn(copy);
     applySlideSettingsTo(copy);
     applyGlobalSettingsTo(copy);
+    applyCopyPolicy(copy, new Set(['all']));   // (what no copy keeps: an old interface table)
     dataBlocks.restore(copy, broken);   // (a data block that cannot be read keeps its own text: never emptied or reduced)
     giveNewDeckId(copy);
     return serializeDocument(copy);
@@ -58,10 +59,12 @@
      A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
-       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts), noInk (review without withInk).
+       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts), noInk (review without withInk),
+       all (every copy and the file's own save, also Settings' Save a copy).
      A row: [destinations that drop it, kind, what, only on (a selector, 'attr' rows)]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
      block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
+    ['all', 'remove', 'script#deckUiTextsLang'],   // (the Dutch and French interface table of files saved before round 231: the interface is English only now)
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter preview new', 'attr', 'data-transcripts'],   // (the talk's kept transcripts: the speaker's words, like the notes)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
@@ -107,7 +110,7 @@
 
   /** The destinations of a copy (the names COPY_POLICY uses) from serialize's options. */
   function copyDestinations(options) {
-    const o = options || {}, names = [];
+    const o = options || {}, names = ['all'];
     if (o.previewCopy) names.push('preview');
     if (o.newDeck) names.push('new');
     if (o.withoutEditor || o.review || o.narrated) names.push('view');

@@ -1,5 +1,5 @@
 //@ Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, foldSearchText, settingsMatch, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2).
-//@ uses: printOnWhite, byId, whenIdle, CONFIG, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, fileSlug (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation)
+//@ uses: printOnWhite, byId, whenIdle, CONFIG, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, fileSlug, openWithTexts (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation, 09-controls-modal)
 //@ where: shared
   /* ---- The settings panel ---- */
   /** The pages of the panel, in the order of the tasks: the id (data-page of a .settings-page), its icon (UI_ICONS) and the text of its button in the list on the left (a tab strip on a phone).
@@ -92,9 +92,9 @@
         this.element.removeAttribute('style');
       });
     },
-    /** Opens the panel (authorWindow makes its fixed texts once). */
-    open() { authorWindow.open(this, () => this.show()); },
-    /** Shows the panel (open: in English when the editor opened it). */
+    /** Opens the panel (openWithTexts makes its fixed texts once). */
+    open() { openWithTexts(this, () => this.show()); },
+    /** Shows the panel. */
     show() {
       if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
       if (this.element.hidden && !editorIsOpen() && (!this.returnFocus || this.returnFocus === deck)) this.returnFocus = byId('btnSettings');   // (opened with S from the slides: Esc goes back to the Settings button, a place on the page)

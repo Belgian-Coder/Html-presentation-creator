@@ -54,7 +54,7 @@
       this.cropEnd = end;
       crop.draw();
       frameElement.focus();
-      announce(ui('editor.cropNote'));
+      announce(ui('editor.cropNote'), true);
     },
     /** The crop layer over the slide: the whole picture (`source`) and the frame with its eight edges. */
     makeCropLayer(source) {

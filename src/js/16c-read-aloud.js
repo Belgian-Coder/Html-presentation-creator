@@ -108,7 +108,7 @@
     summary(lang) {
       const list = this.voicesOf(lang), local = list.filter(voice => voice.localService).length;
       const name = LANGUAGE_NAMES[captionBase(lang)] || captionBase(lang);
-      return list.length ? ui('speech.voicesCount', { local, online: list.length - local, language: name }) : ui('speech.noVoice', { language: name });   // (English in the editor)
+      return list.length ? ui('speech.voicesCount', { local, online: list.length - local, language: name }) : ui('speech.noVoice', { language: name });
     },
     /** Says `sentences` (texts) one after the other; returns its token. options: lang, voice (a name), rate, onSentence(index) when one
         starts, onEnd(error) when all are said ('' ) or speaking failed ('not-allowed': the browser wants a click first). */

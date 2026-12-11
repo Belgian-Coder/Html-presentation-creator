@@ -151,7 +151,7 @@
     /** A transcript's entry in the Transcripts list: its date, length and number of lines. */
     sessionText(entry) {
       const count = entry.count || (entry.lines || []).length;
-      return ui(count === 1 ? 'subs.sessionItemOne' : 'subs.sessionItem', { date: new Date(entry.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count });
+      return ui(count === 1 ? 'subs.sessionItemOne' : 'subs.sessionItem', { date: new Date(entry.at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count });
     },
     /** Writes a line (in order with the other writes of its transcript). */
     write(session, record) {

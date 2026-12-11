@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block).
-//@ uses: showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers)
+//@ uses: showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface)
 //@ where: presenter-only
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
@@ -8,7 +8,9 @@
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
     const panel = presenter.panel = document.createElement('div');
     panel.className = 'presenter-view';
+    markInterface(panel);   // (English; the slide words in it say their own language)
     panel.innerHTML = presenterPanelHtml();
+    if (slidesNotEnglish()) { panel.querySelector('.presenter-main').setAttribute('lang', shownLanguage()); markInterface(panel.querySelector('.presenter-tool-chip')); }   // (the slide it holds speaks the slides' language; its tool note is English)
     deck.insertBefore(panel, deck.querySelector('.controls'));
     moveStage(panel.querySelector('.presenter-main'));
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
@@ -438,9 +440,9 @@
   /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
   function retitleChapterList() {
     chapterListButtons().forEach((button, index) => {
-      button.querySelector('.chapter-title').textContent = slideHeadingOf(scenes[index]);   // (the slide's own heading: the slides of one chapter differ)
+      button.querySelector('.chapter-title').replaceChildren(slideWordsSpan(slideHeadingOf(scenes[index])));   // (the slide's own heading: the slides of one chapter differ; in the slides' language)
     });
-    if (presenter.panel) presenter.panel.querySelectorAll('.presenter-chapter-head').forEach(head => { head.querySelector('.chapter-name').textContent = titleOf(scenes[+head.dataset.first]); });
+    if (presenter.panel) presenter.panel.querySelectorAll('.presenter-chapter-head').forEach(head => { head.querySelector('.chapter-name').replaceChildren(slideWordsSpan(titleOf(scenes[+head.dataset.first]))); });
   }
 
   /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */

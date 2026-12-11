@@ -1,5 +1,5 @@
 //@ Effects: sankey and decision tree.
-//@ uses: parseWrittenNumber, formatChartNumber, ui, chartSvg, svgTextMeters, effects, chartScopedStyle, chartInstant, revealStepOf, chartText, chartPart, fxRuntimeVars, longestWordLength (from 05b-numbers, 07-chart-helpers, 04-texts, 07-components-charts, 07-effects-registry, 03-helpers)
+//@ uses: parseWrittenNumber, formatChartNumber, ui, chartSvg, svgTextMeters, effects, chartScopedStyle, chartInstant, revealStepOf, chartText, chartPart, fxRuntimeVars, longestWordLength, slideText (from 05b-numbers, 07-chart-helpers, 04-texts, 07-components-charts, 07-effects-registry, 03-helpers, 04b-languages)
 //@ where: shared
   /* ---- fx-sankey: proportional bands from sources through stages to outcomes; each click traces one source's share to the end ---- */
   /** The lines of a sankey text: [{ names: [A, B, C], value, written }] ("A > B: 40" or "A > B > C: 40"), cut at ; or a line break; bad lines are left out, and so are amounts of 0 or less unless `keepAll` (the Element tab keeps them as typed). */
@@ -214,7 +214,7 @@
   }
   /** The amount a traced source adds to a node, in words ("+13 from Partners"; "≈ +9.5 from Social" when it is an estimate; "+13" without a source). */
   function sankeyAmountText(amount, source, guess) {
-    return (guess ? '≈ ' : '') + (source ? ui('fx.sankeyFrom', { n: formatChartNumber(amount), source }) : '+' + formatChartNumber(amount));
+    return (guess ? '≈ ' : '') + (source ? slideText('sankey.from', { n: formatChartNumber(amount), source }) : '+' + formatChartNumber(amount));
   }
   /** A ribbon from (x0, y0) to (x1, y1), `thick` tall, as an SVG path. */
   function sankeyRibbon(x0, y0, x1, y1, thick) {

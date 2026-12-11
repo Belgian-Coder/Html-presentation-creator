@@ -1,5 +1,5 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
-//@ uses: ui, slideHeadingOf, titleOf, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery, isTouchScreen (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
+//@ uses: ui, slideHeadingOf, titleOf, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery, isTouchScreen, shownLanguage, slidesNotEnglish, markInterface (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers, 04b-languages, 03c-interface)
 //@ where: presenter-only
   /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window) ---- */
   const audienceFlag = {
@@ -254,6 +254,8 @@
       applyInterfaceTexts(box);
       this.view = box.querySelector('.pt-view');
       this.body = box.querySelector('.pt-body');
+      markInterface(box);   // (the prompter's own words are English; the notes it scrolls are the slides' language)
+      if (slidesNotEnglish()) this.body.setAttribute('lang', shownLanguage());
       box.addEventListener('click', () => this.toggle());   // (a click or a tap in the window pauses too)
       box.addEventListener('pointerdown', () => this.showHelp());
       this.showHelp();

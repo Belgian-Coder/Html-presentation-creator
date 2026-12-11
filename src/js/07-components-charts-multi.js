@@ -1,5 +1,5 @@
 //@ Section 7: drawing charts with several series: grouped columns and lines (multiColumnScale, multiColumnSeries, multiColumnTarget), horizontal bars (drawMultiHBars) and drawMultiChart, which draws and shows the series of the click.
-//@ uses: ui, clamp, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, chartTicks, chartAxisTop, chartAxisStart, chartAxisWord, chartGroupAdd, chartZeroTicks, chartLabelLayout, chartGridSvg, chartLabelBox, chartLabelSvg, chartShow, chartNotesDraw, chartStoryDraw, drawStackedBars, chartAmount, chartCrowded, chartDeltaSeries, chartHBarSize, chartLegendSvg, chartMultiSetup, chartSeriesLayers, chartSeriesStep, chartSpread, chartStagger, chartStepNow, chartTargetSvg (from 04-texts, 03-helpers, 07-components-charts, 07-chart-helpers, 07-components-charts-3, 07-components-charts-4, 07-components-charts-2)
+//@ uses: ui, clamp, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, chartTicks, chartAxisTop, chartAxisStart, chartAxisWord, chartGroupAdd, chartZeroTicks, chartLabelLayout, chartGridSvg, chartLabelBox, chartLabelSvg, chartShow, chartNotesDraw, chartStoryDraw, drawStackedBars, chartAmount, chartCrowded, chartDeltaSeries, chartHBarSize, chartLegendSvg, chartMultiSetup, chartSeriesLayers, chartSeriesStep, chartSpread, chartStagger, chartStepNow, chartTargetSvg, slideText (from 04-texts, 03-helpers, 07-components-charts, 07-chart-helpers, 07-components-charts-3, 07-components-charts-4, 07-components-charts-2, 04b-languages)
 //@ where: shared
   /** The room of columns or lines with several series: the names at the line ends (`direct`, with their texts `endTexts`) or a legend, a margin for the axis numbers
       (`tickRoom`) and the right edge of the plot (`plotRight`, left of the end names and a bar chart's target label). */
@@ -59,9 +59,9 @@
     mark += '<polyline class="chart-line is-multi" pathLength="1" points="' + points + '"/>';
     const delta = s === chartDeltaSeries(setup) && setup.delta(n - 1);
     if (delta) {
-      const text = delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }), y = yOf(setup.value(n - 1, setup.lead)) - 44;
+      const text = delta.text + ' ' + slideText('chart.vs', { name: series[setup.compare].name }), y = yOf(setup.value(n - 1, setup.lead)) - 44;
       avoid.push(Object.assign(chartLabelBox(figure, text, 22, +last, y, 'above'), { x: +last - chartTextWidth(text, 22, figure) }));
-      word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + y.toFixed(1) + '">' + delta.text + ' ' + escapeHtml(ui('chart.vs', { name: series[setup.compare].name })) + '</text>';
+      word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + y.toFixed(1) + '">' + delta.text + ' ' + escapeHtml(slideText('chart.vs', { name: series[setup.compare].name })) + '</text>';
     }
     if (direct) word += '<text class="chart-end" style="--t:1.3s" x="' + (+last + 24).toFixed(1) + '" y="' + (endY[s] + 7).toFixed(1) + '"><tspan class="chart-end-key" style="fill:var(--sc)">●</tspan> ' + escapeHtml(endTexts[s]) + '</text>';
     return { mark, word };
@@ -150,7 +150,7 @@
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure));
     const ticks = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all)), { low, high } = ticks;
     chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);
-    const deltaTexts = rows.map((row, i) => { const delta = setup.delta(i); return delta ? delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }) : ''; });
+    const deltaTexts = rows.map((row, i) => { const delta = setup.delta(i); return delta ? delta.text + ' ' + slideText('chart.vs', { name: series[setup.compare].name }) : ''; });
     const widthOf = (text, size) => (text ? chartTextWidth(text, size, figure) : 0);
     const valueRoom = Math.min(460, Math.max(60, ...rows.flatMap((row, i) => series.map((x, s) => widthOf(setup.text(i, s), 22) + (s === setup.lead && deltaTexts[i] ? widthOf(deltaTexts[i], 20) + 16 : 0)))) + 22);
     const { column: labelColumn, labels } = chartRowLabels(figure, rows);

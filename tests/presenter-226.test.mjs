@@ -92,7 +92,7 @@ test('showPresenterView on a one-screen device keeps following a still-linked au
     const sync = { isAudience: false, helloReceived: true }, toasts = [];
     const context = load(['showPresenterView'], {
       sync, soloToastShown: false, location: { protocol: 'file:' }, soloScreen: () => true, peerWindow: () => (linked ? { focus() {} } : null), presenter: { panel: {} }, updatePresenterView() {}, deck: { querySelector: () => null },
-      window: { matchMedia: () => ({ matches: mouse }) }, showToast: () => {}, showSoloHint() {}, ui: key => key, authorUi: key => key,
+      window: { matchMedia: () => ({ matches: mouse }) }, showToast: () => {}, showSoloHint() {}, ui: key => key,
     });
     context.showPresenterView();
     return [sync.helloReceived, context.soloHintWanted ? 1 : 0];   // (the hint is asked for; it is drawn once the presenter view exists)

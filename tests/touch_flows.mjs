@@ -474,6 +474,7 @@ try {
   if (await openDeck({ call, waitFor }, page)) {
     await sleep(1200);
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await waitFor(`(p => !!p && !p.getAnimations({ subtree: true }).some(a => a.playState === 'running'))(document.getElementById('settingsPanel'))`, 10000); await sleep(200);   // (a busy shard: the panel's opening glide is over before the tab row is measured)
     // (round 230: below 450 px high the head is one compact row and the sections scroll under it; the tab row stays in view)
     const navBefore = await evaluate(`Math.round(document.getElementById('settingsNav').getBoundingClientRect().top)`);
     await evaluate(`document.getElementById('settingsSections').scrollTop = 300; 1`); await sleep(300);

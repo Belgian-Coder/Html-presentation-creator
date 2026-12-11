@@ -1,5 +1,5 @@
 //@ Section 10b: next-slide preview, notes, countdown and showPresenterView (continues the PRESENTER-ONLY block).
-//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow
+//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow, slideLangOf, markInterface (from 04b-languages, 03c-interface)
 //@ where: presenter-only
   /** The words of "0:21 of 3:40": the plan of the whole talk, or (fewer slides shown) "planned for the slides shown". */
   function talkPlanKey(plan) { return Math.round(plan / 1000) < Math.round(paceTracker.plannedTotalMs() / 1000) ? 'presenter.talkTimeOfShownPlan' : 'presenter.talkTimeOfPlan'; }
@@ -54,10 +54,11 @@
   const notesView = {
     /** Shows the notes of slide `index` (called when the slide changes). */
     show(index) {
-      const box = presenter.panel.querySelector('.presenter-notes');
-      box.innerHTML = notesOf(scenes[index], true) || '<p class="notes-empty">' + escapeHtml(hasEditor() ? ui('notes.none', { tab: ui('editor.tabSlide'), field: ui('editor.slideNotes') }) : ui('notes.noneHere')) + '</p>';
+      const box = presenter.panel.querySelector('.presenter-notes'), notes = notesOf(scenes[index], true);
+      box.innerHTML = notes || '<p class="notes-empty">' + escapeHtml(hasEditor() ? ui('notes.none', { tab: ui('editor.tabSlide'), field: ui('editor.slideNotes') }) : ui('notes.noneHere')) + '</p>';
+      box.setAttribute('lang', notes ? slideLangOf(scenes[index].querySelector('.speaker-notes')) : 'en');   // (the notes are the slide's words, in their language; the empty note is the interface's)
       const tip = box.querySelector('[data-sample]');   // (a starter's example tip, never edited: shown faded, said to be an example, not the speaker's own words)
-      if (tip) tip.insertAdjacentHTML('beforebegin', '<p class="notes-sample-label">' + escapeHtml(ui('notes.sampleTip')) + '</p>');
+      if (tip) tip.insertAdjacentHTML('beforebegin', '<p class="notes-sample-label" lang="en">' + escapeHtml(ui('notes.sampleTip')) + '</p>');
       box.scrollTop = 0;
       box.dataset.step = '';
     },

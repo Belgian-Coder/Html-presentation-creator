@@ -1,5 +1,5 @@
 //@ Section 21: the audience window (?audience=1).
-//@ uses: deck, root, CONFIG, sync, stage, phoneView, editorIsOpen, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui (from 02-state, 01-config, 05-sync, 10-timer, 04-texts, 03-helpers)
+//@ uses: deck, root, CONFIG, sync, stage, phoneView, editorIsOpen, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui, markInterface (from 02-state, 01-config, 05-sync, 10-timer, 04-texts, 03-helpers, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      21. AUDIENCE WINDOW (opened by the presenter view with ?audience=1)
@@ -83,6 +83,7 @@
     const hintKey = isTouchScreen() ? 'audience.fullscreenHintTouch' : 'audience.fullscreenHint';   // (a touch screen has no F key: it says Tap)
     fullscreenHint.dataset.ui = hintKey;   // the text comes from the interface texts
     fullscreenHint.textContent = ui(hintKey);
+    markInterface(fullscreenHint);   // (English over slides in their own language)
     fullscreenHint.addEventListener('click', () => { hideFullscreenHint(); toggleFullscreen(); });
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);

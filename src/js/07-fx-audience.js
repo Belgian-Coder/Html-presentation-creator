@@ -1,5 +1,5 @@
 //@ Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js).
-//@ uses: chartPart, stage, state, clamp, ui, effects, effectSend, runSeed, seededRandom, burstConfettiNow (from 06-behaviours, 02-state, 03-helpers, 04-texts, 07-effects-registry, 07-chart-helpers)
+//@ uses: chartPart, stage, state, clamp, ui, effects, effectSend, runSeed, seededRandom, burstConfettiNow, slideText, markSlideText (from 06-behaviours, 02-state, 03-helpers, 04-texts, 07-effects-registry, 07-chart-helpers, 04b-languages)
 //@ where: shared
   /* ---- fx-timer: exercise countdown ring; real time from timestamps, rose in the last 10 s, pulse and burst at zero ---- */
   effects.push({
@@ -7,7 +7,7 @@
     selector: '.fx-timer',
     cue: 'cue.fx.timer',
     /** The screen reader at its click: its time. */
-    spoken(el) { return ui('sr.timer', { minutes: this.adjust.read(el) }); },
+    spoken(el) { return slideText('said.timer', { minutes: this.adjust.read(el) }); },
     /** A running clock counts real minutes: it is settled as soon as it shows (its pulse and burst are animations). */
     settled() { return true; },
     adjust: {
@@ -181,7 +181,8 @@
       result.setAttribute('data-fx-runtime', '');
       result.innerHTML = '<span class="wheel-status" aria-hidden="true"></span><span class="wheel-name" aria-live="polite" aria-atomic="true"></span><button type="button" class="wheel-reset"></button>';
       const reset = result.querySelector('.wheel-reset');
-      reset.textContent = ui('fx.wheelReset');
+      reset.textContent = slideText('wheel.reset');
+      markSlideText(reset); markSlideText(result.querySelector('.wheel-status'));   // (the slides' language, said when the stage keeps the original's)
       reset.addEventListener('click', event => { event.stopPropagation(); this.newRound(el, true); });
       ['pointerdown', 'dblclick', 'keydown'].forEach(type => reset.addEventListener(type, event => event.stopPropagation()));
       el.appendChild(stage);
@@ -219,7 +220,7 @@
     /** The text under the wheel's result: "Spinning…" while it turns, or nothing. */
     status(el, spinning) {
       const status = el.querySelector('.wheel-result .wheel-status');
-      if (status) status.textContent = spinning ? ui('fx.wheelSpinning') : '';
+      if (status) status.textContent = spinning ? slideText('wheel.spinning') : '';
     },
     /** The angle the wheel ends on after spin number `spin` of a round (the pointer is at the top), the winner, and the names won before it in this round (`past`).
         A name wins once until every name has won; then all are open again (but the last winner). */

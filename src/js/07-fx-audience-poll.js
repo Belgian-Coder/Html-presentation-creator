@@ -1,5 +1,5 @@
 //@ Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js).
-//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength, motion (from 05-sync, 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry)
+//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength, motion, slideText (from 05-sync, 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry, 04b-languages)
 //@ where: shared
   /* ---- fx-scratch: silver foil over the answer; click 1 scratches it away along a path, the mouse can scratch too ---- */
   effects.push({
@@ -9,7 +9,7 @@
     /** The answer under the foil (the hint label and the presenter's cue). */
     target(el) { const answer = el.querySelector('.scratch-text'); return answer ? answer.textContent : ''; },
     /** The screen reader at its click: the answer. */
-    spoken(el) { return ui('sr.scratch', { answer: this.target(el).trim() }); },
+    spoken(el) { return slideText('said.scratch', { answer: this.target(el).trim() }); },
     /** Adds the foil canvas and listens to the mouse on it. */
     build(el) {
       const canvas = chartPart('canvas', 'scratch-foil');
@@ -214,7 +214,7 @@
       const rows = this.rowsOf(el);
       if (rows[0] !== el || step < 1) return '';
       const figures = pollFigures(rows.map(row => this.votes(row))), label = row => (row.querySelector('.poll-label') || row).textContent.trim();
-      return ui('sr.poll', { list: rows.map((row, i) => label(row) + ' ' + percentText(figures.percents[i])).join(', '), winner: rows.filter((row, i) => figures.winners[i]).map(label).join(', ') || '—' });
+      return slideText('said.poll', { list: rows.map((row, i) => label(row) + ' ' + percentText(figures.percents[i])).join(', '), winner: rows.filter((row, i) => figures.winners[i]).map(label).join(', ') || '—' });
     },
     /** The answer rows next to this one (same parent). */
     rowsOf(el) { return Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')); },

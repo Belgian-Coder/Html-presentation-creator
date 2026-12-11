@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: closeSoloHint, storage, peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline, screenPlacement (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone, 12c-screens)
+//@ uses: closeSoloHint, storage, peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline, screenPlacement, openWithTexts, markInterface (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone, 12c-screens, 09-controls-modal, 03c-interface)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
@@ -233,7 +233,7 @@
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the window with every step waiting. */
     open() {
-      authorWindow.open(this, () => {
+      openWithTexts(this, () => {
         if (!this.element) this.build();
         this.reset();
         this.resetStartButton();
@@ -288,6 +288,7 @@
         '</div>';
       deck.appendChild(element);
       applyInterfaceTexts(element);
+      markInterface(element);   // (the whole window is English: its rows are written at run time)
       element.querySelector('.tech-check-close').addEventListener('click', () => this.close());
       element.querySelector('.tech-check-start').addEventListener('click', () => this.start());
       element.querySelector('.tech-check-screens').addEventListener('click', () => screenPlacement.openDialog(false));   // the screens and where the windows show (section 12c)

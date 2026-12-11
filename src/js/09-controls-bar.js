@@ -1,5 +1,5 @@
 //@ Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, isTouchScreen (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers)
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, isTouchScreen, shownLanguage, slidesNotEnglish (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT
@@ -155,6 +155,7 @@
   function updateChapterBarTitles() {
     chapterBarButtons().forEach((button, index) => {
       button.setAttribute('aria-label', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));   // (its heading: the slides of one chapter differ)
+      if (slidesNotEnglish()) button.setAttribute('lang', shownLanguage());   // (its name and tip are the slide's words: the bar around it is English)
       button.querySelector('.chapter-tip > span').textContent = titleOf(scenes[index]);
       button.thumbDrawn = false;   // (the picture is made again when the pointer next comes: a text may have changed)
       button.querySelector('.chapter-thumb').replaceChildren();

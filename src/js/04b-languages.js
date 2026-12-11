@@ -1,5 +1,5 @@
 //@ Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start).
-//@ uses: root, storage, CONFIG, stage, byId, parseJsonOr, deck, showToast, ui, sync, sendToPeer (from 02-state, 03-helpers, 01-config, 03c-interface, 04-texts, 05-sync)
+//@ uses: root, storage, CONFIG, stage, byId, parseJsonOr, deck, showToast, ui, sync, sendToPeer, dataBlocks, hasOwn, escapeHtml (from 02-state, 03-helpers, 01-config, 03c-interface, 04-texts, 05-sync, 01b-data-blocks)
 //@ where: shared
   /* ===========================================================================
      4b. LANGUAGES OF THE SLIDES (the editor's side is editorLanguages, section 17)
@@ -176,8 +176,113 @@
       if (!section || !select) return;
       const list = this.list();
       section.hidden = !list.length;
-      select.replaceChildren(new Option(ui('lang.original', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)));
+      const named = entry => { const option = new Option(entry.name, entry.code); option.setAttribute('lang', entry.code); return option; };   // ("Nederlands" says it is Dutch: a screen reader reads each name in its own language)
+      select.replaceChildren(new Option(ui('lang.original', { name: this.originalName() }), ''), ...list.map(named));
       select.value = this.code;
     },
   };
 
+
+  /* ---- Slide words next to the English interface ----
+     The interface is English; the slides are in the language shown (<html lang>). Two rules keep a screen reader on the right voice:
+     a few words an effect draws ON a slide come from the SLIDE TEXTS block in the slides' language (slideText), and slide words that an
+     English part of the interface shows (a title in the presenter view, a chapter in the bar) say their own language (slideWordsSpan, slideWordsHtml). */
+  const slideTextTable = { value: null };
+  /** The language the slides are shown in ("nl"), as <html lang> says it. */
+  function shownLanguage() { return (root.getAttribute('lang') || 'en').toLowerCase(); }
+  /** True when the slides are shown in another language than the interface's English. */
+  function slidesNotEnglish() { return shownLanguage().split('-')[0] !== 'en'; }
+  /** The language of the SLIDE TEXTS that slideText answers in: the slides' own when the block has it, else English. */
+  function slideTextCode() {
+    if (!slideTextTable.value) slideTextTable.value = dataBlocks.read('deckSlideTexts', {});
+    const base = shownLanguage().split('-')[0];
+    return slideTextTable.value[base] && typeof slideTextTable.value[base] === 'object' ? base : 'en';
+  }
+  /** A word an effect draws on a slide (or says about it), in the slides' language, with {name} parts filled in from `values`; English when that language has none. */
+  function slideText(key, values) {
+    const code = slideTextCode(), table = slideTextTable.value, own = (table[code] || {})[key], english = (table.en || {})[key];
+    const text = typeof own === 'string' ? own : typeof english === 'string' ? english : key;
+    return values ? text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole)) : text;
+  }
+  /** The lang a slide text drawn in the stage must carry ('' when the stage already says it): the stage keeps the original's language while a translation is shown. */
+  function slideTextLang() {
+    const context = ((stage && stage.getAttribute('lang')) || shownLanguage()).split('-')[0], code = slideTextCode();
+    return code === context ? '' : code;
+  }
+  /** Gives `element` (drawn by an effect in a slide) the language of its slide texts when the stage says another; returns it. */
+  function markSlideText(element) {
+    const code = slideTextLang();
+    if (element && code) element.setAttribute('lang', code);
+    return element;
+  }
+  /** A span with slide words for an English part of the interface: it says their language (the slides' one) when that is not English. */
+  function slideWordsSpan(text, className) {
+    const span = document.createElement('span');
+    span.textContent = text;
+    if (className) span.className = className;
+    if (slidesNotEnglish()) span.setAttribute('lang', shownLanguage());
+    return span;
+  }
+  /** The HTML of slide words for an English part of the interface: in a span with their language when the slides are not English. */
+  function slideWordsHtml(text) {
+    return slidesNotEnglish() ? '<span lang="' + escapeHtml(shownLanguage()) + '">' + escapeHtml(text) + '</span>' : escapeHtml(text);
+  }
+  /** The HTML of an interface text whose {name} parts are slide words, for a part in the slides' language (the reading view):
+      the English words say lang="en", the slide words their own (just the text when the slides are English). */
+  function uiHtml(key, values) {
+    const template = escapeHtml(ui(key));
+    const filled = template.replace(/\{(\w+)\}/g, (whole, name) => (values && hasOwn(values, name) ? slideWordsHtml(String(values[name])) : whole));
+    return slidesNotEnglish() ? '<span lang="en">' + filled + '</span>' : filled;
+  }
+  /** The HTML of a plain interface text (no slide words in it) for a part in the slides' language: it says lang="en" when the slides are not English. */
+  function englishHtml(text) { return slidesNotEnglish() ? '<span lang="en">' + escapeHtml(text) + '</span>' : escapeHtml(text); }
+  /** An interface text cut into parts [text, english] for announce(): the {name} parts listed in `slideNames` are slide words (a title), the rest is English. */
+  function uiParts(key, values, slideNames) {
+    const template = ui(key), parts = [];
+    let last = 0, english = '';
+    template.replace(/\{(\w+)\}/g, (whole, name, at) => {
+      english += template.slice(last, at);
+      last = at + whole.length;
+      const value = values && hasOwn(values, name) ? String(values[name]) : whole;
+      if (!slideNames.includes(name)) { english += value; return whole; }
+      if (english) parts.push([english, true]);
+      english = '';
+      parts.push([value, false]);
+      return whole;
+    });
+    english += template.slice(last);
+    if (english) parts.push([english, true]);
+    return parts;
+  }
+  /** The language of a slide's own part (its notes, a picture): the nearest lang around it (a translated part says its own), else the slides'. */
+  function slideLangOf(element) {
+    const own = element && element.closest('[lang]');
+    return (own ? own.getAttribute('lang') : shownLanguage()).toLowerCase();
+  }
+  const labelParts = { count: 0 };   // (the ids of the hidden spans that name an element by parts)
+  /** Names `element` by parts [text, english] (as uiParts gives): with the slides in another language, aria-labelledby points to its own hidden spans,
+      each saying its language; with English slides, a plain aria-label. A mixed aria-label would be read in one voice. */
+  function labelByParts(element, parts) {
+    const text = parts.map(part => part[0]).join('');
+    if (element.dataset.labelParts === text) return element;
+    element.dataset.labelParts = text;
+    const old = element.querySelector(':scope > .label-parts');
+    if (old) old.remove();
+    if (!slidesNotEnglish()) { element.removeAttribute('aria-labelledby'); element.setAttribute('aria-label', text); return element; }
+    const box = document.createElement('span');
+    box.className = 'label-parts';
+    box.hidden = true;
+    const ids = parts.filter(part => part[0].trim()).map(([words, english]) => {
+      const span = box.appendChild(document.createElement('span'));
+      span.id = 'label-part-' + (++labelParts.count);
+      span.setAttribute('lang', english ? 'en' : shownLanguage());
+      span.textContent = words;
+      return span.id;
+    });
+    element.appendChild(box);
+    element.removeAttribute('aria-label');
+    element.setAttribute('aria-labelledby', ids.join(' '));
+    return element;
+  }
+  /** An interface word for a table of the reading text (a column head such as "Votes"): it stays a text where it is joined to others, and says lang="en" where it stands alone. */
+  function interfaceWords(text) { return { english: String(text), toString() { return this.english; } }; }

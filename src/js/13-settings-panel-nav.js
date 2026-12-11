@@ -197,7 +197,7 @@
       byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
     },
 
-    /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: English, Dutch and French). */
+    /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: the key of its English search words). */
     cardText(card) { return this.ownText(card) + ' ' + (card.dataset.keywords ? ui(card.dataset.keywords) : ''); },
     /** The words a card shows (tiles, rows and switches too), without the lists of slides and models it holds. */
     ownText(card) {

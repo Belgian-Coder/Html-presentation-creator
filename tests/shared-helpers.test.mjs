@@ -80,7 +80,8 @@ test('stopRecorder stops a recording recorder once and leaves a stopped one alon
 test('cueTableHtml: one table for the printout and the show pack, a speaker column only when someone speaks, a picture cell on request', () => {
   const ui = (key, values) => key + (values ? JSON.stringify(values) : '');
   const { cueTableHtml } = load(['cueTableHtml'], {
-    ui, escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
+    ui, escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'), slidesNotEnglish: () => false, shownLanguage: () => 'en',
+    slideWordsHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
     formatMinutesSeconds: seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
     productionCues: { sheetHtml: cues => cues.length ? '<ul class="cue-cues"></ul>' : '' },
   });
