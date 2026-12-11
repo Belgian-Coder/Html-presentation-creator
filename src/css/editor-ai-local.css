@@ -1,0 +1,17 @@
+/*@ Section 13: the local AI model part of the On-device AI window (js 17 localAI): the choice of model, its facts, the file picker. */
+/*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== On-device AI: the model ==== */
+.ai-provider { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--r-md); min-width: 0; }
+.ai-provider legend { padding: 0 6px; font-weight: 600; }
+.ai-choice { display: flex; align-items: center; gap: 8px; }
+.ai-model { display: grid; gap: 4px; margin: 0; font-size: var(--fs-md); }
+.ai-model > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ai-model dt { min-width: 7em; color: var(--color-text-muted); }
+.ai-model dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ai-model progress { width: 100%; max-width: 260px; }
+.ai-reason { font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.ai-local-set { display: grid; gap: 8px; }
+.ai-local-set[hidden] { display: none; }
+.ai-local-pick { display: grid; gap: 4px; }
+.ai-local-pick input { max-width: 100%; }

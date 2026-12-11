@@ -47,6 +47,7 @@ css/editor-dialogs-2.css
 css/editor-find-share.css
 css/editor-translate.css
 css/editor-ai.css
+css/editor-ai-local.css
 css/editor-panels.css
 css/editor-gallery-tour.css
 css/editor-design-ideas.css
@@ -246,6 +247,7 @@ js/17-editor-narration.js
 js/17-editor-narration-record.js
 js/17-editor-shrink.js
 js/17-editor-ai.js
+js/17-editor-ai-local.js
 js/17-editor-ai-text.js
 js/17-editor-typography.js
 js/17-editor-ai-writing.js

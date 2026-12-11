@@ -1,0 +1,342 @@
+//@ Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, the guide warmed in the background, a Prompt-API-like session, and the model panel of the On-device AI window.
+//@ uses: onDeviceAI, openIdb, idbRun, ui, escapeHtml, showToast, runSafely (from 17-editor-ai, 03-helpers, 04-texts, 03)
+//@ where: editor-only
+  /* ---- The local AI model ----
+     The runtime pack (local-ai-runtime.js, made by tools/build_ai_runtime.mjs) and a .gguf model are picked once in the On-device AI window
+     and kept as Blobs in IndexedDB (database deck-local-ai, store files: keys runtime and model), so later loads need no picking.
+     The pack is loaded by a blob URL <script> (a global LocalAiRuntime with the wllama glue and the wasm as base64). The model loads from its
+     Blob with one thread (a file:// page has no threads); the GPU is asked for (n_gpu_layers 999) and any GPU error falls back to the CPU (0).
+     localAI.session() answers like a Prompt API session (prompt, promptStreaming, clone, destroy, inputQuota, measureInputUsage), so the
+     assistant and every onDeviceAI.prompt caller work with either provider. The system guide goes first, byte for byte, in every request
+     with cache_prompt, and is warmed in the background when a session holding it is made.
+     onDeviceAI.modelInfo() and the 'ai-model-state' event tell the window and the assistant what the chosen model is doing. */
+  const AI_LOCAL = {
+    database: 'local-ai', store: 'files',           // the IndexedDB database is deck-local-ai (the same for every deck)
+    providerKey: 'deck-local-ai.provider',          // 'local' or 'builtin' (localStorage; the same for every deck)
+    cpuKey: 'deck-local-ai.cpuOnly',                // '1' when the person asked for the CPU only
+    context: 8192,                                  // tokens of context asked from the model
+    answerTokens: 1024,                             // most tokens of one answer
+  };
+
+  /** The provider in use: 'local' when it was chosen, else the browser's own ('builtin'). */
+  function aiProviderChoice(stored) { return stored === 'local' ? 'local' : 'builtin'; }
+  /** What a picked file is by its name: 'model' (.gguf), 'runtime' (.js), or '' for anything else. */
+  function aiLocalFileKind(name) {
+    const lower = String(name || '').toLowerCase();
+    return lower.endsWith('.gguf') ? 'model' : lower.endsWith('.js') ? 'runtime' : '';
+  }
+  /** The parts still missing (['runtime', 'model'], in that order) from `have` ({ runtime, model }: truthy when kept). */
+  function aiLocalMissing(have) { return ['runtime', 'model'].filter(kind => !(have && have[kind])); }
+  /** The model's name for the window: the name in the file's metadata, else the file name without .gguf. */
+  function aiLocalModelName(metaName, fileName) {
+    const name = String(metaName || '').trim();
+    return name || String(fileName || '').replace(/\.gguf$/i, '');
+  }
+  /** True when a failed GPU run is worth one more try on the CPU: the GPU was in use and the person had not pressed Stop. */
+  function aiShouldFallBackToCpu(error, device) { return device === 'gpu' && !(error && error.name === 'AbortError'); }
+  /** A guess of the tokens in `text` (a token is about 3.5 letters), for the input quota. */
+  function aiLocalTokens(text) { return Math.ceil(String(text || '').length / 3.5); }
+  /** The model state in the one shape of onDeviceAI.modelInfo(): { provider, name, device, state, progress, reason }. */
+  function aiModelInfoOf(parts) {
+    const part = parts || {}, states = ['ready', 'downloading', 'loading', 'warming', 'busy', 'unavailable', 'not-set-up'];
+    return {
+      provider: part.provider === 'builtin' || part.provider === 'local' ? part.provider : null,
+      name: String(part.name || ''),
+      device: part.device === 'gpu' || part.device === 'cpu' ? part.device : null,
+      state: states.includes(part.state) ? part.state : 'unavailable',
+      progress: typeof part.progress === 'number' && Number.isFinite(part.progress) ? Math.max(0, Math.min(1, part.progress)) : null,
+      reason: part.reason ? String(part.reason) : null,
+    };
+  }
+  /** The bytes of a base64 text. */
+  function aiLocalBytes(base64) {
+    const text = atob(base64), bytes = new Uint8Array(text.length);
+    for (let at = 0; at < text.length; at++) bytes[at] = text.charCodeAt(at);
+    return bytes;
+  }
+  /** An error the way a stopped browser task throws it. */
+  function aiStopped() { return new DOMException('Stopped', 'AbortError'); }
+  /** The value kept in this browser under `key` ('' when there is none or storage is blocked). */
+  function aiLocalSetting(key) { try { return localStorage.getItem(key) || ''; } catch (error) { return ''; } }
+  /** Keeps `value` under `key` in this browser (nothing when storage is blocked). */
+  function aiLocalSave(key, value) { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (error) { /* storage blocked: the choice lasts until the page closes */ } }
+
+  const localAI = {
+    files: { runtime: null, model: null },   // what is kept: { blob, name, size } each
+    wllama: null,                            // the loaded model (wllama), or null
+    device: null,                            // 'gpu' or 'cpu' once loaded
+    modelName: '',
+    status: 'not-set-up', progress: null, reason: null,
+    active: 0,                               // requests running
+    warmingNow: false, warmKey: '',          // the guide being warmed, and the guide warmed last
+    loading: null, restoring: null, library: null, wasmUrl: '',
+    cpuForced: false,                        // a GPU run failed: the CPU is used until the files or the choice change
+    lastError: '',                           // why the last load or answer failed ('' when it did not)
+
+    /** The browser database of the picked files (made once). */
+    db() { return this.library || (this.library = openIdb(AI_LOCAL.database, 1, { [AI_LOCAL.store]: {} }, 'deck')); },
+    /** Reads the kept files (once). Never rejects: where IndexedDB is blocked, the files only last until the page closes. */
+    init() {
+      if (!this.restoring) {
+        this.restoring = this.db().then(db => Promise.all(['runtime', 'model'].map(kind => idbRun(db, AI_LOCAL.store, 'readonly', store => store.get(kind)))))
+          .then(([runtime, model]) => { this.files.runtime = runtime || this.files.runtime; this.files.model = model || this.files.model; })
+          .catch(() => { /* blocked: nothing kept */ })
+          .then(() => { this.modelName = aiLocalModelName('', this.files.model && this.files.model.name); this.settle(); });
+      }
+      return this.restoring;
+    },
+    /** True when the person asked for the CPU only. */
+    cpuOnly() { return aiLocalSetting(AI_LOCAL.cpuKey) === '1'; },
+    /** Sets or clears "CPU only": a loaded model is let go, so the next request loads it the new way. */
+    setCpuOnly(on) { aiLocalSave(AI_LOCAL.cpuKey, on ? '1' : ''); this.unload(); this.cpuForced = false; this.lastError = ''; this.settle(); },
+    /** Keeps the picked files (the runtime pack and a .gguf, in any order); gives { kept: [kinds], ignored: [names] }. */
+    async choose(fileList) {
+      await this.init();
+      const kept = [], ignored = [], db = await this.db().catch(() => null);
+      for (const file of Array.from(fileList || [])) {
+        const kind = aiLocalFileKind(file.name);
+        if (!kind) { ignored.push(file.name); continue; }
+        this.files[kind] = { blob: file, name: file.name, size: file.size };
+        if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => store.put(this.files[kind], kind)).catch(() => { ignored.push(file.name); });
+        kept.push(kind);
+      }
+      if (kept.length) { this.unload(); this.cpuForced = false; this.lastError = ''; this.modelName = aiLocalModelName('', this.files.model && this.files.model.name); }
+      this.settle();
+      return { kept, ignored };
+    },
+    /** Removes the kept files and lets the model go. */
+    async forget() {
+      await this.init();
+      this.unload();
+      this.files = { runtime: null, model: null };
+      this.modelName = ''; this.lastError = ''; this.warmKey = '';
+      const db = await this.db().catch(() => null);
+      if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => { store.clear(); return null; }).catch(() => {});
+      this.settle();
+    },
+    /** Lets the loaded model go (its memory is freed); the files stay. */
+    unload() {
+      const wllama = this.wllama;
+      this.wllama = null; this.device = null; this.warmKey = '';
+      if (wllama) runSafely('ai local exit', () => Promise.resolve(wllama.exit()).catch(() => {}));
+    },
+
+    /** Moves to `state` (with extras) and tells the window and the assistant. */
+    setState(state, extra = {}) {
+      this.status = state; this.progress = extra.progress === undefined ? null : extra.progress; this.reason = extra.reason || null;
+      onDeviceAI.changed();
+    },
+    /** The state the model is in when nothing is loading: busy, warming, ready, failed or not set up. */
+    settle() {
+      const missing = aiLocalMissing({ runtime: this.files.runtime, model: this.files.model });
+      if (this.loading) return;
+      if (missing.length) this.setState('not-set-up', { reason: ui(missing.length === 2 ? 'ai.localMissingBoth' : missing[0] === 'runtime' ? 'ai.localMissingRuntime' : 'ai.localMissingModel') });
+      else if (this.lastError) this.setState('unavailable', { reason: this.lastError });
+      else if (this.active) this.setState('busy');
+      else if (this.warmingNow) this.setState('warming', { progress: this.progress });
+      else this.setState('ready');
+    },
+    /** The state in the shape of onDeviceAI.modelInfo(). */
+    info() {
+      this.init();
+      return aiModelInfoOf({ provider: 'local', name: this.modelName || (this.files.model ? this.files.model.name : ''), device: this.wllama ? this.device : null, state: this.status, progress: this.progress, reason: this.reason });
+    },
+
+    /** The runtime pack run as a script (once): the LocalAiRuntime global. */
+    async runtime() {
+      if (self.LocalAiRuntime && self.LocalAiRuntime.Wllama) return self.LocalAiRuntime;
+      const url = URL.createObjectURL(new Blob([this.files.runtime.blob], { type: 'text/javascript' }));
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.onload = resolve;
+          script.onerror = () => reject(new Error(ui('ai.localBadRuntime')));
+          script.src = url;
+          document.head.appendChild(script);
+          script.remove();
+        });
+      } finally { URL.revokeObjectURL(url); }
+      if (!(self.LocalAiRuntime && self.LocalAiRuntime.Wllama)) throw new Error(ui('ai.localBadRuntime'));
+      return self.LocalAiRuntime;
+    },
+    /** True when this browser has a WebGPU adapter. */
+    async hasGpu() {
+      try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (error) { return false; }
+    },
+    /** One loaded model with `layers` layers on the GPU (0: the CPU). Frees the runtime again when the load fails. */
+    async start(library, layers) {
+      if (!this.wasmUrl) this.wasmUrl = URL.createObjectURL(new Blob([aiLocalBytes(library.wasmBase64)], { type: 'application/wasm' }));
+      const quiet = () => {};
+      const wllama = new library.Wllama({ default: this.wasmUrl }, { allowOffline: true, logger: { debug: quiet, log: quiet, warn: quiet, error: error => console.error('[local AI]', error) } });
+      try {
+        await wllama.loadModel([new File([this.files.model.blob], this.files.model.name)], { n_ctx: AI_LOCAL.context, n_threads: 1, n_gpu_layers: layers, rpc_workers: 0 });
+      } catch (error) { runSafely('ai local exit', () => Promise.resolve(wllama.exit()).catch(() => {})); throw error; }
+      return wllama;
+    },
+    /** The model, loaded (once at a time): the runtime, then the GPU when there is one, the CPU when the GPU fails. */
+    ensure() {
+      if (this.wllama) return Promise.resolve(this.wllama);
+      if (!this.loading) {
+        this.loading = this.load().finally(() => { this.loading = null; this.settle(); });
+        this.setState('loading');
+      }
+      return this.loading;
+    },
+    /** Loads the runtime and the model; sets `device`. Throws with the plain reason. */
+    async load() {
+      await this.init();
+      if (aiLocalMissing({ runtime: this.files.runtime, model: this.files.model }).length) throw new Error(ui('ai.localNotSetUp'));
+      const began = performance.now();
+      try {
+        const library = await this.runtime();
+        const gpu = !this.cpuOnly() && !this.cpuForced && await this.hasGpu();
+        try {
+          this.wllama = await this.start(library, gpu ? 999 : 0);
+          this.device = gpu ? 'gpu' : 'cpu';
+        } catch (error) {
+          if (!aiShouldFallBackToCpu(error, gpu ? 'gpu' : 'cpu')) throw error;
+          this.wllama = await this.start(library, 0);
+          this.device = 'cpu';
+        }
+        let meta = '';
+        try { meta = this.wllama.getLoadedContextInfo().metadata['general.name']; } catch (error) { /* the name stays the file's */ }
+        this.modelName = aiLocalModelName(meta, this.files.model.name);
+        this.lastError = '';
+        console.info('[local AI] loaded on the ' + this.device + ' in ' + ((performance.now() - began) / 1000).toFixed(1) + ' s');
+        return this.wllama;
+      } catch (error) {
+        this.lastError = ui('ai.localLoadFailed', { reason: (error && error.message) || String(error) });
+        throw new Error(this.lastError);
+      }
+    },
+    /** One chat request on the loaded model: the text so far goes to `onText`; the share of the prompt read to `onProgress`. */
+    async answer(wllama, { messages, schema, signal, onText, onProgress, maxTokens }) {
+      const options = { messages, stream: true, max_tokens: maxTokens || AI_LOCAL.answerTokens, temperature: 0.2, top_p: 0.9, cache_prompt: true,
+        chat_template_kwargs: { enable_thinking: false }, abortSignal: signal, return_progress: !!onProgress };
+      if (schema) options.response_format = { type: 'json_schema', json_schema: { name: 'answer', schema, strict: true } };
+      let text = '';
+      try {
+        for await (const chunk of await wllama.createChatCompletion(options)) {
+          const piece = chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
+          if (piece) { text += piece; if (onText) onText(text); }
+          const progress = chunk.prompt_progress;
+          if (progress && onProgress && progress.total > 0) onProgress(Math.min(1, progress.processed / progress.total));
+        }
+      } catch (error) {
+        if (signal && signal.aborted) throw aiStopped();
+        throw error;
+      }
+      if (signal && signal.aborted) throw aiStopped();
+      return text;
+    },
+    /** The full answer to `request` ({ messages, schema, signal, onText }): loads the model first, and on a failed GPU run tries once on the CPU. */
+    complete(request) {
+      const { signal } = request;
+      if (!signal) return this.completeNow(request);
+      if (signal.aborted) return Promise.reject(aiStopped());
+      let onStop;
+      const stopped = new Promise((resolve, reject) => { onStop = () => reject(aiStopped()); signal.addEventListener('abort', onStop, { once: true }); });   // (Stop answers at once; a request behind the warm-up in the worker is cancelled as it comes up)
+      const work = this.completeNow(request);
+      work.catch(() => {});
+      return Promise.race([work, stopped]).finally(() => signal.removeEventListener('abort', onStop));
+    },
+    /** The work of `complete`. */
+    async completeNow(request) {
+      if (request.signal && request.signal.aborted) throw aiStopped();
+      this.active++; this.settle();
+      const began = performance.now();
+      try {
+        let wllama = await this.ensure();
+        if (request.signal && request.signal.aborted) throw aiStopped();
+        try { return await this.answer(wllama, request); } catch (error) {
+          if (!aiShouldFallBackToCpu(error, this.device) || (request.signal && request.signal.aborted)) throw error;
+          this.unload(); this.cpuForced = true;   // (this page loads the model on the CPU from now on)
+          wllama = await this.ensure();
+          return await this.answer(wllama, request);
+        }
+      } finally { this.active--; this.settle(); console.info('[local AI] answer took ' + ((performance.now() - began) / 1000).toFixed(1) + ' s on the ' + this.device); }
+    },
+    /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background. */
+    warm(system) {
+      if (!system || this.warmKey === system) return;
+      this.warmKey = system;
+      this.warmingNow = true; this.progress = 0; this.settle();
+      const began = performance.now();
+      this.ensure().then(wllama => this.answer(wllama, { messages: [{ role: 'system', content: system }, { role: 'user', content: 'Hello' }], maxTokens: 1,
+        onProgress: share => { this.progress = share; this.setState('warming', { progress: share }); } }))
+        .catch(() => { this.warmKey = ''; })
+        .finally(() => { this.warmingNow = false; this.progress = null; this.settle(); console.info('[local AI] guide warmed in ' + ((performance.now() - began) / 1000).toFixed(1) + ' s'); });
+    },
+    /** A session like the Prompt API's: `system` first in every request, `history` the messages before. */
+    session(system, history = []) {
+      const owner = this, messages = history.slice();
+      const request = (text, options) => ({ messages: (system ? [{ role: 'system', content: system }] : []).concat(messages, [{ role: 'user', content: String(text) }]), schema: options && options.responseConstraint, signal: options && options.signal });
+      return {
+        inputQuota: AI_LOCAL.context - AI_LOCAL.answerTokens, inputUsage: 0,
+        measureInputUsage: text => Promise.resolve(aiLocalTokens(text)),
+        async prompt(text, options = {}) {
+          const answer = await owner.complete(request(text, options));
+          messages.push({ role: 'user', content: String(text) }, { role: 'assistant', content: answer });
+          return answer;
+        },
+        promptStreaming(text, options = {}) {
+          return new ReadableStream({ start(controller) {
+            owner.complete(Object.assign(request(text, options), { onText: sofar => controller.enqueue(sofar) })).then(answer => {
+              messages.push({ role: 'user', content: String(text) }, { role: 'assistant', content: answer });
+              controller.close();
+            }, error => controller.error(error));
+          } });
+        },
+        clone() { return Promise.resolve(owner.session(system, messages)); },
+        destroy() {},
+      };
+    },
+
+    /* ---- The model part of the On-device AI window ---- */
+    /** The words of a state, by the state's name. */
+    stateText(state) {
+      return ui({ ready: 'ai.mstateReady', downloading: 'ai.mstateDownloading', loading: 'ai.mstateLoading', warming: 'ai.mstateWarming', busy: 'ai.mstateBusy', unavailable: 'ai.mstateUnavailable', 'not-set-up': 'ai.mstateNotSetUp' }[state] || 'ai.mstateUnavailable');
+    },
+    /** The window's markup: the two choices, then the chosen model's facts. */
+    panelHtml() {
+      const local = onDeviceAI.usingLocal();
+      const radio = (value, key) => '<label class="ai-choice"><input type="radio" name="ai-provider" value="' + value + '"' + (local === (value === 'local') ? ' checked' : '') + '> <span>' + escapeHtml(ui(key)) + '</span></label>';
+      return '<fieldset class="ai-provider"><legend>' + escapeHtml(ui('ai.providerLegend')) + '</legend>' + radio('builtin', 'ai.providerBuiltin') + radio('local', 'ai.providerLocal') +
+        '<dl class="ai-model" aria-live="polite"></dl>' +
+        '<div class="ai-local-set"><p class="editor-note">' + escapeHtml(ui('ai.localHelp')) + '</p>' +
+        '<label class="ai-local-pick"><span>' + escapeHtml(ui('ai.localPick')) + '</span><input type="file" multiple accept=".js,.gguf" data-ai-local-files></label>' +
+        '<label class="ai-choice"><input type="checkbox" data-ai-local-cpu' + (this.cpuOnly() ? ' checked' : '') + '> <span>' + escapeHtml(ui('ai.localCpuOnly')) + '</span></label>' +
+        '<div class="editor-buttons"><button type="button" data-ai-local-forget>' + escapeHtml(ui('ai.localForget')) + '</button></div></div></fieldset>';
+    },
+    /** Draws the model facts (provider, model, device, state, progress, the reason) and shows the file part for the local model only. */
+    drawModel(box) {
+      const info = onDeviceAI.modelInfo(), rows = [[ui('ai.modelProvider'), ui(info.provider === 'local' ? 'ai.providerLocal' : 'ai.providerBuiltin')], [ui('ai.modelName'), info.name || ui('ai.modelNone')],
+        [ui('ai.modelDevice'), info.device ? ui(info.device === 'gpu' ? 'ai.deviceGpu' : 'ai.deviceCpu') : ui('ai.deviceNone')], [ui('ai.modelState'), this.stateText(info.state)]];
+      box.querySelector('.ai-model').innerHTML = rows.map(row => '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>').join('') +
+        (info.progress !== null && ['downloading', 'warming'].includes(info.state) ? '<progress max="1" value="' + info.progress + '"></progress>' : info.state === 'loading' ? '<progress></progress>' : '') +
+        (info.reason && info.state !== 'ready' ? '<p class="ai-reason">' + escapeHtml(info.reason) + '</p>' : '');
+      box.querySelector('.ai-local-set').hidden = info.provider !== 'local';
+    },
+    /** Wires the model part of the window: the choice, the file picker, CPU only, Forget; redraws on every change of state. */
+    bindPanel(box) {
+      this.drawModel(box);
+      const redraw = () => { if (box.isConnected) this.drawModel(box); else document.removeEventListener('ai-model-state', redraw); };
+      document.addEventListener('ai-model-state', redraw);
+      box.addEventListener('change', async event => {
+        const target = event.target;
+        if (target.matches('[name="ai-provider"]')) { onDeviceAI.setProvider(target.value); this.drawModel(box); }
+        else if (target.matches('[data-ai-local-cpu]')) this.setCpuOnly(target.checked);
+        else if (target.matches('[data-ai-local-files]')) {
+          const result = await this.choose(target.files);
+          target.value = '';
+          showToast(result.kept.length ? ui('ai.localKept') : ui('ai.localNothingKept'));
+          if (result.ignored.length) showToast(ui('ai.localIgnored', { names: result.ignored.join(', ') }));
+        }
+      });
+      box.addEventListener('click', event => {
+        if (!event.target.closest('[data-ai-local-forget]')) return;
+        this.forget().then(() => showToast(ui('ai.localForgotten')));
+      });
+      this.init();
+    },
+  };
