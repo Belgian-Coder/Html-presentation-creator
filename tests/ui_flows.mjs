@@ -1975,7 +1975,17 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('local 232: the presentation did not start'); return; }
-    await sleep(1200); await evaluate(`document.body.focus(); 1`); await press('e'); await waitFor(`!!document.querySelector('#editorMenu-ai')`, 30000); await sleep(500);
+    await evaluate(`localStorage.clear(); sessionStorage.clear(); addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);   // (a part before may have presented in this tab, and a reloaded presenting window opens its presenter view again on purpose)
+    if (!await openDeck({ call, waitFor }, page)) { problems.push('local 232: the presentation did not start again'); return; }
+    await sleep(1200);
+    let editorOpen = false;
+    for (let attempt = 0; attempt < 3 && !editorOpen; attempt++) {   // (an earlier part may leave a dialog or the focus elsewhere: Escape, then E again)
+      if (attempt) { await press('Escape'); await sleep(400); }
+      await evaluate(`document.body.focus(); 1`); await press('e');
+      editorOpen = await waitFor(`!!document.querySelector('#editorMenu-ai')`, 10000);
+    }
+    if (!editorOpen) { problems.push('local 232: the editor did not open: ' + await evaluate(`JSON.stringify({ dialogs: [...document.querySelectorAll('dialog[open], [role=dialog]')].filter(d => d.getClientRects().length).map(d => d.className).slice(0, 3), presenter: !!document.querySelector('.presenter-view:not([hidden])'), active: document.activeElement && document.activeElement.className })`)); return; }
+    await sleep(500);
     await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(300);
     await evaluate(`(b => b && b.click())(document.querySelector('.editor-menubar-menu [data-command="ai-status"]'))`); await sleep(700);
     const facts = () => evaluate(`(box => box ? JSON.stringify({ radios: [...box.querySelectorAll('input[name="ai-provider"]')].map(r => [r.value, r.checked]), rows: [...box.querySelectorAll('.ai-model-facts dd')].map(d => d.textContent), files: !!box.querySelector('[data-ai-local-files]'), filesShown: !!box.querySelector('.ai-local-set') && !box.querySelector('.ai-local-set').hidden, text: box.innerText }) : '')(document.querySelector('.ai-provider'))`);
