@@ -47,7 +47,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-sankey-whatif.css, 193 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 247 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 164 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
-- css/controls.css, 257 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
+- css/controls.css, 258 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
 - css/talk-end-card.css, 19 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it
 - css/review-narrated.css, 256 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
@@ -176,7 +176,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-stills-print.js, 185 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
 - js/10-presenter-bridges.js, 73 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 227 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
-- js/10b-presenter-preview.js [presenter], 347 lines: Section 10b: next-slide preview, notes, countdown and showPresenterView (continues the PRESENTER-ONLY block)
+- js/10b-presenter-preview.js [presenter], 348 lines: Section 10b: next-slide preview, notes, countdown and showPresenterView (continues the PRESENTER-ONLY block)
 - js/10b-presenter-view-2.js [presenter], 466 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
 - js/10b-presenter-more.js [presenter], 358 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/10b-presenter-states.js [presenter], 128 lines: Section 10b: the presenter view's live states (presenterStates: the strip in the time card), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides')
@@ -229,12 +229,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16c-read-aloud.js, 277 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
 - js/16c-notebook.js, 237 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/16c-phone-view.js, 549 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
-- js/17-editor-storage.js [editor], 189 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
+- js/17-editor-storage.js [editor], 193 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 178 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 427 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 379 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-routes-2.js [editor], 276 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
-- js/17-editor-core.js [editor], 499 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
+- js/17-editor-core.js [editor], 501 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
 - js/17-editor-undo.js [editor], 248 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
 - js/17-editor-save.js [editor], 460 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
 - js/17-editor-new.js [editor], 271 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)

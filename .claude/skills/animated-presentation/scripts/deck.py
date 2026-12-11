@@ -723,7 +723,7 @@ FRENCH_KEPT = re.compile(r'(?:https?://|www\.)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|`
 FRENCH_RULES = (   # (what is wrong, pattern): the editor's frenchTypography (round 186) writes these right while typing
     ("a straight ' (write ’)", re.compile(r"[^\W\d_]'")),
     ('a plain space before ; ? ! (write a narrow no-break space, U+202F)', re.compile(r' [;?!]')),
-    ('a plain space before : (write a no-break space, U+00A0)', re.compile(r' :')),
+    ('a plain space before : (write a narrow no-break space, U+202F)', re.compile(r' :')),
     ('a plain space inside « » (write a no-break space, U+00A0)', re.compile('« | »')),
     ('two spaces in a row', re.compile(r'[ \u00a0]{2}(?=\S)')),
 )

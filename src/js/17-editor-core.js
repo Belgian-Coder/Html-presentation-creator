@@ -142,9 +142,11 @@
   function fitMenuOnScreen(menu, anchored) {
     if (!menu || menu.hidden) return;
     fitMenuHeight(menu, anchored);
-    const cue = () => { menu.classList.toggle('is-more-below', menu.scrollHeight - menu.scrollTop - menu.clientHeight > 4); };   // (a fade at the bottom says the menu scrolls on)
+    const cue = () => { menu.classList.remove('is-more-below'); menu.classList.toggle('is-more-below', menu.scrollHeight - menu.scrollTop - menu.clientHeight > 4); };   // (measured without the fade: its own pseudo-element changes the height)
+       // (a fade at the bottom says the menu scrolls on)
     if (!menu.dataset.scrollCue) { menu.dataset.scrollCue = '1'; menu.addEventListener('scroll', cue, { passive: true }); }
     cue();
+    requestAnimationFrame(cue);   // (again after the layout of the menu's items is done)
   }
   /** The height part of fitMenuOnScreen: where the menu goes and how tall it may be. */
   function fitMenuHeight(menu, anchored) {

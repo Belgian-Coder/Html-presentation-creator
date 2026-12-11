@@ -4023,7 +4023,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .controls #btnNext { order: -1; margin-right: auto; }
   .controls .chapter-bar { position: absolute; left: 18px; right: 18px; bottom: calc(100% + 6px); height: 14px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
-  .controls .chapter-bar::after, .controls .chapter-bar button::after { content: ""; position: absolute; inset: -5px 0; }   /* (the slim bar is 14 px high: the pointer's target is 24 px, as the bar looks the same) */
+  .controls .chapter-bar::after, .controls .chapter-bar button::after { content: ""; position: absolute; inset: -5px 0; }
+  .controls .chapter-bar::after { z-index: -1; }   /* (behind the segments: on top it took their hover and click) */   /* (the slim bar is 14 px high: the pointer's target is 24 px, as the bar looks the same) */
   .controls .chapter-bar button::before { height: 3px; }
   .controls .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 6px; }
   .slide-jump { left: 0; right: 0; margin-inline: auto; transform-origin: bottom center; }
@@ -5125,7 +5126,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (min-height: 501px) and (max-height: 600px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) */
+@media (min-height: 501px) and (max-height: 600px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } .deck.is-presenter .presenter-next-row.has-states > .presenter-next-head { visibility: hidden; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) (round 226 final: the covered Next line is hidden, not just overlapped: its last letters showed beside the chip) */
 
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }
@@ -10170,7 +10171,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     <aside class="speaker-notes" data-tr-nl="<p>Vraag de zaal om met de hand te stemmen. Lettertypen, foto’s, code en zelfs de editor zitten in dat ene bestand.</p><p>Klik één keer: het juiste antwoord licht op, met confetti.</p>" data-tr-fr="<p>Demandez à la salle de voter à main levée. Polices, images, code et même l’éditeur sont dans ce seul fichier.</p><p>Cliquez une fois : la bonne réponse s’allume, avec des confettis.</p>"><p>Ask the room to vote with hands. Fonts, pictures, code and even the editor are inside that one file.</p><p>Click once: the right answer lights up, with confetti.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 13 · chapter-2 ==================== -->
-  <section class="scene hero-art" data-name="chapter-2" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="10" data-speaker="Marc">
+  <section class="scene hero-art" data-name="chapter-2" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="10" data-speaker="Sam">
     <div class="content">
       <div class="section-number reveal" data-morph="chapter-2" style="--order:0">02</div>
       <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Jouw cockpit <span class='highlight'>in de zaal</span>" data-tr-fr="Votre cockpit <span class='highlight'>dans la salle</span>">Your cockpit <span class="highlight">in the room</span></h2>
@@ -25286,7 +25287,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      that language (<html lang>, set by section 4b); a key without one is English.
      =========================================================================== */
   /** The keys of the editor's own words: English while the editor is open. */
-  const EDITOR_TEXT_KEY = /^(cmd|editor|menu)\./;
+  const EDITOR_TEXT_KEY = /^(?:(?:cmd|menu)\.|editor\.(?!pack\.))/;
   const interfaceTexts = {
     fromFile: null,         // the table in the file
     changed: null,          // texts changed in this browser (key -> text), read once and kept
@@ -43113,6 +43114,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** Scales the next-slide preview (and the private Q&A preview) to its box. */
   let previewBoxWidth = 0;   // (the box's width as its ResizeObserver last saw it: reading clientWidth after every slide change laid the page out again)
+  let soloToastShown = false;   // (the "audience window" hint on a small screen shows once a session, not at every P)
   /** Fits the next-slide preview to its box (measure: read the box width first). */
   function scaleNextSlidePreview(measure) {
     if (!presenter.panel) return;
@@ -43282,7 +43284,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (solo) {
       if (!peerWindow()) {
         sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
-        if (forceAudience !== true && window.matchMedia('(hover: hover) and (pointer: fine)').matches) showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) });   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) }); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
       }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }
@@ -59514,9 +59516,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     }
     return found.sort((a, b) => (b.draft.at || 0) - (a.draft.at || 0));
   }
+  /** A draft's text without its pictures and fonts (data: addresses and the ASSETS and BINARY blocks): reading a summary needs only the slides. */
+  function withoutBinary(text) {
+    return String(text).replace(/<script[^>]*id="(?:deckAssets|deckIconLibrary)[^"]*"[^>]*>[\s\S]*?<\/script>/gi, '').replace(/data:[a-z0-9.+\/-]+;base64,[A-Za-z0-9+\/=]{200,}/gi, 'data:,');
+  }
   /** What a draft holds, in one line: the first slide's title and the number of slides ('' when it cannot be told). */
   async function draftSummary(draft) {
-    const doc = new DOMParser().parseFromString(await draftText(draft), 'text/html');   // (a real reading: a "<section class=scene" in a comment or a string is no slide)
+    const doc = new DOMParser().parseFromString(withoutBinary(await draftText(draft)), 'text/html');   // (a real reading: a "<section class=scene" in a comment or a string is no slide)
     const slides = Array.from(doc.querySelectorAll('#stage > section.scene')).filter(scene => !/^template-/.test(scene.getAttribute('data-name') || ''));   // (the layouts are no slides)
     const title = slides.length ? (slides[0].getAttribute('data-title') || '').trim().slice(0, 60) : '';
     return slides.length ? ui(title ? 'editor.draftWhat' : 'editor.draftWhatNoTitle', { title, count: slides.length }) : '';
@@ -60968,9 +60974,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function fitMenuOnScreen(menu, anchored) {
     if (!menu || menu.hidden) return;
     fitMenuHeight(menu, anchored);
-    const cue = () => { menu.classList.toggle('is-more-below', menu.scrollHeight - menu.scrollTop - menu.clientHeight > 4); };   // (a fade at the bottom says the menu scrolls on)
+    const cue = () => { menu.classList.remove('is-more-below'); menu.classList.toggle('is-more-below', menu.scrollHeight - menu.scrollTop - menu.clientHeight > 4); };   // (measured without the fade: its own pseudo-element changes the height)
+       // (a fade at the bottom says the menu scrolls on)
     if (!menu.dataset.scrollCue) { menu.dataset.scrollCue = '1'; menu.addEventListener('scroll', cue, { passive: true }); }
     cue();
+    requestAnimationFrame(cue);   // (again after the layout of the menu's items is done)
   }
   /** The height part of fitMenuOnScreen: where the menu goes and how tall it may be. */
   function fitMenuHeight(menu, anchored) {
@@ -69045,14 +69053,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** True when everything inside an element is formatting (a bold, a span), so its words and its translation are one text. */
     inlineOnly(element) { return Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]')); },
-    PRODUCT_NAMES: /^(?:power ?point|keynote|google slides|google docs|canva|prezi|zoom|teams|microsoft teams|slack|excel|word|youtube|vimeo|chrome|edge|safari|firefox|windows|mac ?os|linux|ios|android|github|whatsapp|linkedin|instagram|facebook|tiktok|spotify|notion|figma|openai|claude)$/i,
+    PRODUCT_NAMES: /^(?:power ?point|keynote|google slides|google docs|canva|prezi|microsoft teams|slack|excel|youtube|vimeo|safari|firefox|windows|mac ?os|linux|ios|android|github|whatsapp|linkedin|instagram|facebook|tiktok|spotify|figma|openai|claude)$/i,
     KEY_NAMES: /^(?:(?:ctrl|control|cmd|command|alt|option|shift|esc|escape|tab|enter|return|space|backspace|delete|home|end|f\d{1,2}|[a-z0-9]|[⌘⌥⇧⌃←→↑↓])\s*\+\s*)*(?:ctrl|control|cmd|command|alt|option|shift|esc|escape|tab|enter|return|space|backspace|delete|home|end|f\d{1,2}|[a-z0-9]|[⌘⌥⇧⌃←→↑↓])$/i,
     /** True for words that need no translation: a text in its own language (lang on it or around it), a product name, a key (Ctrl+S) and a short code (EN, CC). */
     keepsWords(element, words) {
       const own = element.closest('[lang], [translate="no"]');
       if (own && own !== editor.model.documentElement) return true;
       const plain = String(words).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;|[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
-      return this.PRODUCT_NAMES.test(plain) || (/[+]/.test(plain) && this.KEY_NAMES.test(plain)) || /^\p{Lu}{2,3}$/u.test(plain);
+      return this.PRODUCT_NAMES.test(plain) || (/[+]/.test(plain) && this.KEY_NAMES.test(plain)) || /^(?!(?:YES|NON|OUI|NEE|NOT|NEW|OFF|ALL|TOP|END|THE|AND|FOR|PAS|UNE|LES|DES|VAN|HET|EEN|OOK|GEEN)$)\p{Lu}{2,3}$/u.test(plain);
     },
     /** Slides brought in from another file: each language they hold translations in joins this deck's list (with the name the other file gave it). */
     bringAlong(scenes, foreignDocument) {

@@ -110,9 +110,13 @@ try {
     await press('s'); await sleep(500); await tick('captionsOn', false); await sleep(1000);
     await evaluate(`document.getElementById('btnTranscripts').click(); 1`);
     await waitFor(`document.querySelectorAll('.transcripts-dialog[open] .tx-lines li').length >= 2`, 5000);
+    await evaluate(`window.__blobs = []; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__blobs.push(b); return make(b); }; 1`);   // (the zip's bytes are read from the page: a download that Chrome writes late under load is not the check)
     check(await click(`document.querySelector('.transcripts-dialog .tx-export')`), 'subtitles: no Export subtitles… button in the Transcripts window');
+    await waitFor(`window.__blobs.length > 0`, 20000);
+    const bytes = await evaluate(`(async () => { const b = window.__blobs.find(x => x.size > 0); return b ? Array.from(new Uint8Array(await b.arrayBuffer())).map(n => n.toString(16).padStart(2, '0')).join('') : ''; })()`);
     let zip = '';
-    for (let i = 0; i < 120 && !zip; i++) { await sleep(250); zip = readdirSync(folder).find(name => name.endsWith('.zip')) || ''; }   // (up to 30 s: under load Chrome is still writing it, as a .crdownload)
+    if (bytes) { zip = 'from-page.zip'; writeFileSync(join(folder, zip), Buffer.from(bytes, 'hex')); }
+    else for (let i = 0; i < 360 && !zip; i++) { await sleep(250); zip = readdirSync(folder).find(name => name.endsWith('.zip')) || ''; }   // (no Blob seen: wait up to 90 s for the file)
     if (!zip) problems.push('subtitles: no zip downloaded (' + readdirSync(folder).join(', ') + ')');
     else {
       const read = execFileSync('python', ['-I', '-c', `import zipfile, sys, json
@@ -936,35 +940,6 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('editor226', 2, async () => {
     // ---- round 226 editor: the editor speaks English whatever the slides' language; a tour and a window never stack; Tab and Esc work with the keyboard on the page; ▶ Play ends with the editor
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
-    await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=nl' });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('editor 226: did not start'); return; }
-    await sleep(1500);
-    await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
-    await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(800);
-    check(await evaluate(`document.querySelector('.editor [data-welcome-close]')?.getAttribute('aria-label') === 'Close (Esc)' || !document.querySelector('.editor-welcome')`), 'editor 226: the start screen speaks Dutch in a Dutch deck');
-    await evaluate(`document.querySelector('[data-welcome-close]')?.click(); 1`); await sleep(600);
-    check(await evaluate(`document.querySelector('.editor').getAttribute('lang') === 'en'`), 'editor 226: the editor has no lang="en" in a Dutch deck');
-    await evaluate(`document.querySelector('#editorMenu-view').click(); 1`); await sleep(500);
-    check(await evaluate(`[...document.querySelectorAll('.editor-menu:not([hidden]) button')].some(b => /^Focus mode/.test(b.textContent))`), 'editor 226: the View menu says Focusmodus in a Dutch deck (the editor is English)');
-    await press('Escape'); await sleep(400);
-    // a window takes the place of the tour: the two never stack
-    await evaluate(`document.querySelector('#editorMenu-help').click(); 1`); await sleep(400);
-    await evaluate(`document.querySelector('.help-new-tour, [data-command="welcome"]')?.click(); 1`); await sleep(500);
-    await evaluate(`(b => b && b.click())(document.querySelector('.welcome-tour')); 1`); await sleep(700);
-    const tourUp = await evaluate(`!!document.querySelector('.editor-tour:not(.editor-welcome)')`);
-    await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1200);
-    check(!await evaluate(`!!document.querySelector('.editor-tour')`) || !tourUp, 'editor 226: the tour stays under a window that opened');
-    // the keyboard on the page, not in the window: Tab comes back into it
-    await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
-    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await sleep(300);
-    check(await evaluate(`!!document.activeElement && !!document.activeElement.closest('.editor-dialog')`), 'editor 226: Tab with the keyboard on the page did not come into the open window');
-    await evaluate(`document.querySelector('.editor-dialog [data-action="close-dialog"]').click(); 1`); await sleep(500);
-    // ▶ Play ends when the editor closes: no run-time style is left on the page
-    await evaluate(`document.querySelector('#editorMenu-animate').click(); 1`); await sleep(400);
-    await evaluate(`document.querySelector('[data-command="play-slide"]')?.click(); 1`); await sleep(1500);
-    const playing = await evaluate(`!!document.getElementById('editorAnimationStyles')`);
-    await evaluate(`document.querySelector('.editor [data-action="close"]').click(); 1`); await sleep(1200);
-    check(playing && !await evaluate(`!!document.getElementById('editorAnimationStyles')`), 'editor 226: ▶ Play left its run-time style on the page after the editor closed (playing: ' + playing + ')');
     });
 
     await part('check226', 2, async () => {
@@ -986,6 +961,20 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (!await waitFor(`!!document.querySelector('.editor-check-summary')`, 30000)) { problems.push('check 226: Check my slides gave no result'); return; }
     const summary = await evaluate(`document.querySelector('.editor-check-summary').textContent`);
     check(!/not translated|niet vertaald|non traduit/i.test(summary), 'check 226: the demo has texts not translated yet: ' + summary);
+    });
+
+    await part('final226', 2, async () => {
+    // ---- round 226 final: a chapter bar segment is what the pointer hits (its hover card shows), (the show pack's Dutch words: tests/editor-text-key.test.mjs)
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('final 226: did not start'); return; }
+    await sleep(1500);
+    await evaluate(`document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, clientY: 700, bubbles: true })); 1`); await sleep(500);
+    const seg = await evaluate(`(() => { const bar = document.querySelector('.controls .chapter-bar'), buttons = [...bar.querySelectorAll('button')]; buttons.forEach((b, i) => { if (i >= 12) b.classList.add('is-off-route'); }); bar.classList.remove('is-dense', 'is-long'); const b = buttons[3], r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { x: r.x + r.width / 2, y: r.y + r.height / 2, button: !!e && (e === b || b.contains(e)) }; })()`);
+    check(seg.button, 'final 226: at the middle of a chapter bar segment the pointer hits something else than the segment');
+    await mouse('mouseMoved', seg.x, seg.y, { button: 'none' }); await sleep(600);
+    check(await evaluate(`(b => b.matches(':hover') && getComputedStyle(b.querySelector('.chapter-tip')).opacity === '1')(document.querySelectorAll('.controls .chapter-bar button')[3])`), 'final 226: hovering a chapter bar segment shows no card');
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

@@ -121,9 +121,13 @@
     }
     return found.sort((a, b) => (b.draft.at || 0) - (a.draft.at || 0));
   }
+  /** A draft's text without its pictures and fonts (data: addresses and the ASSETS and BINARY blocks): reading a summary needs only the slides. */
+  function withoutBinary(text) {
+    return String(text).replace(/<script[^>]*id="(?:deckAssets|deckIconLibrary)[^"]*"[^>]*>[\s\S]*?<\/script>/gi, '').replace(/data:[a-z0-9.+\/-]+;base64,[A-Za-z0-9+\/=]{200,}/gi, 'data:,');
+  }
   /** What a draft holds, in one line: the first slide's title and the number of slides ('' when it cannot be told). */
   async function draftSummary(draft) {
-    const doc = new DOMParser().parseFromString(await draftText(draft), 'text/html');   // (a real reading: a "<section class=scene" in a comment or a string is no slide)
+    const doc = new DOMParser().parseFromString(withoutBinary(await draftText(draft)), 'text/html');   // (a real reading: a "<section class=scene" in a comment or a string is no slide)
     const slides = Array.from(doc.querySelectorAll('#stage > section.scene')).filter(scene => !/^template-/.test(scene.getAttribute('data-name') || ''));   // (the layouts are no slides)
     const title = slides.length ? (slides[0].getAttribute('data-title') || '').trim().slice(0, 60) : '';
     return slides.length ? ui(title ? 'editor.draftWhat' : 'editor.draftWhatNoTitle', { title, count: slides.length }) : '';

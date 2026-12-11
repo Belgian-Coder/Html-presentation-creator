@@ -18,7 +18,7 @@
      that language (<html lang>, set by section 4b); a key without one is English.
      =========================================================================== */
   /** The keys of the editor's own words: English while the editor is open. */
-  const EDITOR_TEXT_KEY = /^(cmd|editor|menu)\./;
+  const EDITOR_TEXT_KEY = /^(?:(?:cmd|menu)\.|editor\.(?!pack\.))/;
   const interfaceTexts = {
     fromFile: null,         // the table in the file
     changed: null,          // texts changed in this browser (key -> text), read once and kept

@@ -40,7 +40,7 @@ test('the new slide from a layout selects its title; the editor says lang="en"; 
   assert.ok(/setAttribute\('lang', 'en'\)/.test(read('src/js/17-editor-screen.js')));
   assert.ok(/inEnglish\(\(\) => this\.openEnglish\(\)\)/.test(read('src/js/20e-editor-welcome.js')));
   const summary = read('src/js/17-editor-storage.js');
-  assert.ok(/new DOMParser\(\)\.parseFromString\(await draftText\(draft\)/.test(summary) && !/text\.match\(\/<section/.test(summary));
+  assert.ok(/new DOMParser\(\)\.parseFromString\(withoutBinary\(await draftText\(draft\)\)/.test(summary) && !/text\.match\(\/<section/.test(summary));
 });
 
 test('the editor keys never read the translated table (cmd., editor., menu.)', () => {

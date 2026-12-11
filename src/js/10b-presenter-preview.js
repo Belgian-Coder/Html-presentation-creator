@@ -130,6 +130,7 @@
 
   /** Scales the next-slide preview (and the private Q&A preview) to its box. */
   let previewBoxWidth = 0;   // (the box's width as its ResizeObserver last saw it: reading clientWidth after every slide change laid the page out again)
+  let soloToastShown = false;   // (the "audience window" hint on a small screen shows once a session, not at every P)
   /** Fits the next-slide preview to its box (measure: read the box width first). */
   function scaleNextSlidePreview(measure) {
     if (!presenter.panel) return;
@@ -299,7 +300,7 @@
     if (solo) {
       if (!peerWindow()) {
         sync.helloReceived = false;   // (an audience window that is still linked goes on being followed)
-        if (forceAudience !== true && window.matchMedia('(hover: hover) and (pointer: fine)').matches) showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) });   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
+        if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; showToast(ui('toast.soloAudience'), null, { label: authorUi('presenter.openAudienceButton'), run: () => showPresenterView(true) }); }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
       }
     } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }

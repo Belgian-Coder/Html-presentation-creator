@@ -66,14 +66,14 @@
     },
     /** True when everything inside an element is formatting (a bold, a span), so its words and its translation are one text. */
     inlineOnly(element) { return Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]')); },
-    PRODUCT_NAMES: /^(?:power ?point|keynote|google slides|google docs|canva|prezi|zoom|teams|microsoft teams|slack|excel|word|youtube|vimeo|chrome|edge|safari|firefox|windows|mac ?os|linux|ios|android|github|whatsapp|linkedin|instagram|facebook|tiktok|spotify|notion|figma|openai|claude)$/i,
+    PRODUCT_NAMES: /^(?:power ?point|keynote|google slides|google docs|canva|prezi|microsoft teams|slack|excel|youtube|vimeo|safari|firefox|windows|mac ?os|linux|ios|android|github|whatsapp|linkedin|instagram|facebook|tiktok|spotify|figma|openai|claude)$/i,
     KEY_NAMES: /^(?:(?:ctrl|control|cmd|command|alt|option|shift|esc|escape|tab|enter|return|space|backspace|delete|home|end|f\d{1,2}|[a-z0-9]|[⌘⌥⇧⌃←→↑↓])\s*\+\s*)*(?:ctrl|control|cmd|command|alt|option|shift|esc|escape|tab|enter|return|space|backspace|delete|home|end|f\d{1,2}|[a-z0-9]|[⌘⌥⇧⌃←→↑↓])$/i,
     /** True for words that need no translation: a text in its own language (lang on it or around it), a product name, a key (Ctrl+S) and a short code (EN, CC). */
     keepsWords(element, words) {
       const own = element.closest('[lang], [translate="no"]');
       if (own && own !== editor.model.documentElement) return true;
       const plain = String(words).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;|[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
-      return this.PRODUCT_NAMES.test(plain) || (/[+]/.test(plain) && this.KEY_NAMES.test(plain)) || /^\p{Lu}{2,3}$/u.test(plain);
+      return this.PRODUCT_NAMES.test(plain) || (/[+]/.test(plain) && this.KEY_NAMES.test(plain)) || /^(?!(?:YES|NON|OUI|NEE|NOT|NEW|OFF|ALL|TOP|END|THE|AND|FOR|PAS|UNE|LES|DES|VAN|HET|EEN|OOK|GEEN)$)\p{Lu}{2,3}$/u.test(plain);
     },
     /** Slides brought in from another file: each language they hold translations in joins this deck's list (with the name the other file gave it). */
     bringAlong(scenes, foreignDocument) {
