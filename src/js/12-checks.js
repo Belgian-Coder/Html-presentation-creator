@@ -163,7 +163,7 @@
         if (this.battery.charging) items.push({ level: 'ok', text: ui('checks.batteryCharging', { percent }), tip: ui('checks.batteryChargingTip') });
         else items.push({ level: percent < CONFIG.checks.lowBatteryPercent ? 'bad' : 'warn', text: ui('checks.battery', { percent }), tip: ui('checks.batteryTip') });
       }
-      const fontFaces = document.fonts ? Array.from(document.fonts) : [];
+      const fontFaces = document.fonts ? Array.from(document.fonts).filter(face => !/KeyArrows/.test(face.family)) : [];   // (KeyArrows only borrows the arrows of a system font: where none of them is installed it says nothing)
       if (fontFaces.some(face => face.status === 'error')) items.push({ level: 'bad', text: ui('checks.fontsMissing'), tip: ui('checks.fontsMissingTip') });
       else if (document.fonts && document.fonts.status === 'loading') items.push({ level: 'warn', text: ui('checks.fontsLoading'), tip: ui('checks.fontsLoadingTip') });   // (fonts that are fine say nothing)
       if (motion.reduced) items.push({ level: 'warn', text: ui('checks.animationsOff'), tip: ui('checks.animationsOffTip') });

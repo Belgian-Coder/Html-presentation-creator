@@ -44,7 +44,7 @@
         else if (event.key === 'Enter') { event.preventDefault(); this.useResult(this.results[this.activeResult]); }
       });
       byId('settingsSections').addEventListener('change', () => this.renderStates());
-      byId('settingsSections').addEventListener('scroll', () => this.compactHeader(), { passive: true });
+      byId('settingsSections').addEventListener('scroll', () => { this.compactHeader(); this.foldFind(false); }, { passive: true });
       byId('btnSettingsFind').addEventListener('click', () => {   // (a phone, the search folded away: back to the top with the keyboard in the search)
         this.compactHeader(true);
         this.element.firstElementChild.classList.add('is-finding');   // (a very low window: the search comes out from behind the magnifier)
@@ -55,14 +55,21 @@
         const button = event.target.closest('button[data-ui-head]');
         if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
       });
-      byId('settingsSearch').addEventListener('blur', event => { if (!event.target.value.trim()) this.element.firstElementChild.classList.remove('is-finding'); });   // (a very low window: an empty search goes back behind the magnifier)
       byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
-        if (chip && chip.dataset.toggle) { this.spring = chip.dataset.toggle; byId(chip.dataset.toggle).click(); this.spring = ''; return; }   // (a switch's chip: the switch itself turns, its change handler, state and Undo message as in the card)
+        if (chip && chip.dataset.toggle) {
+          const box = byId(chip.dataset.toggle);
+          this.spring = chip.dataset.toggle; this.keptChips.add(chip.dataset.jump); this.undoBefore.set(box, box.checked);   // (the chip stays while off; the value before, so the change gets its Undo message)
+          box.click(); this.spring = '';
+          const again = byId('settingsNow').querySelector('[data-toggle="' + box.id + '"]'); if (again) again.focus({ preventScroll: true });
+          return;
+        }   // (a switch's chip: the switch itself turns, its change handler, state and Undo message as in the card)
         if (chip) this.reveal(this.headOf(chip.dataset.jump));
       });
     },
+    /** The switch chips pressed since the panel opened (they stay while their switch is off). */
+    keptChips: new Set(),
     /** The page shown now (one of SETTINGS_GROUPS; Talk first). */
     page: 'talk',
     /** Shows the page `page` (the others hide) from its top. */
@@ -128,6 +135,14 @@
       const want = reset || typing || this.lowWindow() ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
       if (want !== now) card.classList.toggle('is-compact', want);
     },
+    /** A very low window: the empty search goes back behind the magnifier (Escape, or the sections scrolling; never when a press moves the focus, or a shortcut under it would jump away). True when it folded. */
+    foldFind(escape) {
+      const card = this.element.firstElementChild, search = byId('settingsSearch');
+      if (!card.classList.contains('is-finding') || search.value.trim() || (!escape && byId('settingsSections').scrollTop < 24)) return false;
+      card.classList.remove('is-finding');
+      if (escape) byId('btnSettingsFind').focus();
+      return true;
+    },
     /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
     fitNavStrip() {
       const nav = byId('settingsNav'), current = nav.querySelector('.is-current');
@@ -166,13 +181,18 @@
       this.renderSource();   // (Kept in this browser: what is kept now)
       byId('btnResetEstimates').disabled = !this.talkChanged();
       byId('btnResetVoice').disabled = !Object.keys(liveCaptions.choices()).length;
-      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => {
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows() || this.keptChips.has(key))).map(([key, label, , words]) => {
         const box = SETTINGS_TOGGLES[key] && byId(SETTINGS_TOGGLES[key]), toggles = !!box && !box.disabled && !states[key][1];   // (a switch's chip is the switch: on, off, in place; one that needs you (a download) still opens its card)
         return '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + (toggles ? ' is-toggle' : '') + '" ' + (toggles ? 'role="switch" aria-checked="' + box.checked + '" data-toggle="' + box.id + '" data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipToggle', { name: ui(label) })) + '"' : 'data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipGo', { name: ui(label) })) + '"') + '><span>' +
         escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>';
       }).join('');
       const now = byId('settingsNow');
-      if (now.innerHTML !== chips) now.innerHTML = chips;
+      if (now.innerHTML !== chips) {
+        const held = now.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.jump : '';   // (the chip with the keyboard is drawn again: the keyboard stays on it)
+        now.innerHTML = chips;
+        const same = held && now.querySelector('[data-jump="' + held + '"]');
+        if (same) same.focus({ preventScroll: true });
+      }
       if (this.spring) { const sprung = now.querySelector('[data-toggle="' + this.spring + '"]'); if (sprung) sprung.classList.add('is-sprung'); this.spring = ''; }   // (the chip just pressed springs once)
       byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
     },
@@ -415,13 +435,14 @@
     /** The message just shown belongs to Settings: it goes when Settings closes (its Undo works while the panel is open; round 222: it stayed 5 s over the progress line and Coming up). */
     markUndoToast() {
       const card = this.isOpen() ? this.element.querySelector('.settings-card') : null;
-      deck.querySelectorAll('.toast').forEach(toast => {
-        toast.dataset.settingsUndo = '1';
-        if (!card) return;
-        toast.classList.add('is-docked');   // (round 230: a slim strip in the foot of the card, a row of its own below the scrolling cards, never over one)
-        ['top', 'bottom', 'left'].forEach(side => toast.style.removeProperty(side));
-        card.append(toast);
-      });
+      const toast = Array.from(deck.querySelectorAll('.toast')).pop();   // (the one just made: a message of another part, still fading, stays where it is)
+      if (!toast) return;
+      toast.dataset.settingsUndo = '1';
+      if (!card) return;
+      toast.classList.add('is-docked');   // (round 230: a slim strip in the foot of the card, a row of its own below the scrolling cards, never over one)
+      ['top', 'bottom', 'left'].forEach(side => toast.style.removeProperty(side));
+      card.append(toast);
+
     },
     /** Takes the Undo messages of Settings away (the panel closed). */
     dropUndoToasts() { clearTimeout(this.colourUndoTimer); deck.querySelectorAll('.toast[data-settings-undo]').forEach(toast => { if (toast.stopToast) toast.stopToast(); toast.remove(); }); },

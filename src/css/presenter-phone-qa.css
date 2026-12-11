@@ -85,7 +85,7 @@
   .deck.is-presenter .presenter-setup-slot > .presenter-cue-light { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; box-sizing: border-box; }   /* (round 230: the production cue light shares the kept row of the Set up box: no empty band of its own under the time card) */
   .deck.is-presenter .presenter-window-pop { left: 8px; right: 8px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .deck.is-presenter .presenter-rows { display: contents; }   /* (the rows are items of the column itself, so the captions row can stick above the tools) */
-  .deck.is-presenter .presenter-solo-hint { display: none; }   /* (a phone has no room for the hint: the rows are the column's own items there) */
+  .deck.is-presenter .presenter-setup-slot > .presenter-solo-hint { top: 0; z-index: 5; }   /* (round 230: a mouse in a low or narrow window: the hint takes the kept Set up row for its 12 seconds, so nothing moves) */
   .deck.is-presenter .presenter-captions-row:not([hidden]) { position: sticky; bottom: 62px; z-index: 2; padding-block: 4px; background: var(--color-presenter-background); }   /* (own line right above the tools: its Stop never runs under More) */
   .deck.is-presenter .presenter-captions-row .presenter-captions-stop { white-space: nowrap; padding-inline: 10px; }
   .deck.is-presenter .presenter-captions-row:not(.show-mic) .mic-picker { display: none; }
@@ -166,7 +166,10 @@
 
 /* a phone lying down (683 x 384, 844 x 390): Hold and Live captions stay in one line, the captions chip a dot (its word is for a screen reader; the captions row says it), so Hold never moves a row */
 @media (max-height: 520px) and (orientation: landscape) {
-  .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; min-height: 52px; }   /* (the height of the Hold chip: it joining the captions chip moves nothing) */
+  .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and the captions chip stay one line: one joining the other moves nothing) */
+  .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) { min-height: 0; }   /* (round 230: the strip covers the Next line only, never the Set up row under it) */
+  .presenter-phone-nav.has-output .presenter-phone-mid { grid-auto-flow: column; grid-auto-columns: auto; align-items: center; gap: 8px; }   /* (round 230: Hold and the count side by side in the one-line bar: the middle never runs below the window) */
+  .presenter-phone-nav.has-output button.presenter-phone-hold { width: auto; min-width: 64px; padding-inline: 12px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

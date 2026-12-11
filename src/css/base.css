@@ -6,7 +6,7 @@
    Colours, fonts and motion in one place. Everything else uses these names.
    =========================================================================== */
 /* the four arrow keys from ONE system font, so →, ←, ↓ and ↑ on a keycap are the same size (the mono face lacks some of them: a fallback drew them smaller or thinner) */
-@font-face { font-family: "KeyArrows"; src: local("Segoe UI Symbol"), local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("DejaVu Sans"), local("Liberation Sans"); unicode-range: U+2190-2193; }
+@font-face { font-family: "KeyArrows"; src: local("Segoe UI Symbol"), local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("DejaVu Sans"), local("Liberation Sans"), local("Roboto"), local("Noto Sans"); unicode-range: U+2190-2193; }
 :root {
   color-scheme: dark;
 

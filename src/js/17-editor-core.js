@@ -391,6 +391,7 @@
     async loadModel() {
       this.model = await (this.preparedModel || parseOriginalInSteps()).catch(() => new DOMParser().parseFromString(originalHtml(), 'text/html'));
       this.preparedModel = null;
+      this.dropOpenLanguage(this.model);
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
       this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
@@ -407,6 +408,7 @@
         await editorDrafts.remove(key);
         return;
       }
+      this.dropOpenLanguage(model);
       this.model = model;
       this.dirty = true;
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
@@ -417,6 +419,8 @@
       livePages.start();
       this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
     },
+    /** A file opened for editing loses data-open-language (a copy's mark: the author's own file never keeps it). */
+    dropOpenLanguage(model) { const element = model && model.getElementById('deck'); if (element) element.removeAttribute('data-open-language'); },
     /** The file read for the editor ahead, in a free moment once the Edit button is approached (prepareEditorSoon): E then opens without that wait. */
     prepare() {
       if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;

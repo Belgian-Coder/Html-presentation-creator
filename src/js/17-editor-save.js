@@ -39,7 +39,8 @@
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
-      const copyMade = !!options && !options.newDeck && !savedAt && !bakedLanguage && !!(options.newFile || view || noPresenter || review || narrated);   // (a copy for someone else; never the author's own file, nor a one-language copy)
+      const copyMade = !!options && !options.newDeck && !savedAt && !bakedLanguage && !!(view || noPresenter || review || narrated);   // (a copy without the editor, for someone else; never a file the author keeps working in (Save, Save as), nor a one-language copy)
+      copyDeck.removeAttribute('data-open-language');   // (an author's file never keeps it: only the copy made now may carry it)
       const openLanguage = options && options.openLanguage !== undefined ? options.openLanguage : copyMade ? editorLanguages.code() : '';
       if (openLanguage) copyDeck.setAttribute('data-open-language', openLanguage);   // (a show pack or any copy: all translations stay, the talk opens in the language shown when it was saved until a viewer picks another)
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)

@@ -1499,6 +1499,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await evaluate(`document.querySelector('.connect-hub .close-x')?.click(); 1`); await sleep(500);
         const afterWindow = await frame();
         check(!moves(afterStart, afterWindow).length, 'presenter 230 ' + width + 'x' + height + ': opening the ' + id + ' window moved or resized ' + moves(afterStart, afterWindow).slice(0, 3).join(' | '));
+        check(await evaluate(`(() => { const st = document.querySelector('.presenter-states'), sl = document.querySelector('.presenter-setup-slot'); if (!st || st.hidden || !st.getClientRects().length || !sl || sl.contains(st) || !sl.getClientRects().length) return true; const a = st.getBoundingClientRect(), b = sl.getBoundingClientRect(); return a.bottom <= b.top + 1 || a.top >= b.bottom - 1; })()`), 'presenter 230 ' + width + 'x' + height + ': after the ' + id + ' window opened the states strip covers the Set up row');
       }
       const chip = await evaluate(`(c => { const b = c && c.querySelector('.presenter-windows-toggle'), pop = document.querySelector('.presenter-window-pop'); return { shown: !!c && !c.hidden && c.getClientRects().length > 0, button: !!b && b.getClientRects().length > 0, popShut: !!pop && pop.hidden }; })(document.querySelector('.presenter-state[data-state="windows"]'))`);
       check(chip.shown && chip.button && chip.popShut, 'presenter 230 ' + width + 'x' + height + ': the Extra windows chip is not on, or its panel is open by itself ' + JSON.stringify(chip));
@@ -1510,6 +1511,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(!moves(frameBefore, await frame()).length, 'presenter 230 ' + width + 'x' + height + ': opening the panel of the extra windows moved or resized ' + moves(frameBefore, await frame()).slice(0, 3).join(' | '));
         await press('Escape'); await sleep(400);
         check(await evaluate(`document.querySelector('.presenter-window-pop').hidden && !!document.querySelector('.presenter-tools')`), 'presenter 230 ' + width + 'x' + height + ': Esc did not close the panel of the extra windows');
+        await evaluate(`document.querySelector('.presenter-windows-toggle').click(); 1`); await sleep(400);
+        const near = await evaluate(`(() => { const c = document.querySelector('.presenter-windows-toggle').closest('.presenter-state') || document.querySelector('.presenter-windows-toggle'), p = document.querySelector('.presenter-window-pop'); return { gap: Math.round(p.getBoundingClientRect().top - c.getBoundingClientRect().bottom) }; })()`);
+        check(near.gap >= 0 && near.gap <= 24, 'presenter 230 ' + width + 'x' + height + ': the panel of the extra windows does not open under its chip (gap ' + near.gap + ' px)');
+        await mouse('mouseMoved', 3, 3, { button: 'none' }); await mouse('mousePressed', 3, 3); await mouse('mouseReleased', 3, 3); await sleep(300);
+        check(await evaluate(`document.querySelector('.presenter-window-pop').hidden`), 'presenter 230 ' + width + 'x' + height + ': a press outside did not close the panel of the extra windows');
       }
       for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     }
@@ -1605,6 +1611,83 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await pick('template-funnel'); await changeTo('template-morph-a'); await changeTo('template-big-number');
     const chained = await evaluate(textOfSlide), notes = await evaluate(`document.querySelector('.editor-stage section.scene .speaker-notes')?.textContent.trim() || ''`);
     check(!/Morph|main point|context|customer|Visitors|Conversion|Moves to/.test(chained) && /87%/.test(chained) && !notes, 'editor 230: Change layout twice keeps the first layout\'s example words: "' + chained.slice(0, 120) + '" notes "' + notes.slice(0, 60) + '" (a fresh slide of that layout: "' + clean.slice(0, 80) + '")');
+    });
+
+    await part('final230', 3, async () => {
+    // ---- Round 230 final: Save as never writes the opening language into the author's own files; a Settings chip switch keeps the keyboard, stays while off and has its Undo; a shortcut under the revealed search at 683x384 works; the solo hint shows in the low layout; nothing in the bar runs below the window
+    const load = async (width, height, extra = {}, query = '') => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false, ...extra });
+      await call('Page.navigate', { url: query.startsWith('file:') ? query : pathToFileURL(page).href + query });
+      const ok = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000);
+      await sleep(1500); await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} document.body.focus(); 1`);
+      return ok;
+    };
+    // M1: Save as (Ctrl+Shift+S) and Ctrl+S write no data-open-language; a file that carries it loses it on its own save
+    {
+      const marked = join(folder, 'marked-open-language.html');
+      writeFileSync(marked, readFileSync(page, 'utf8').replace('id="deck"', 'id="deck" data-open-language="nl"'));
+      for (const [label, url] of [['a file of the author', ''], ['a file that carries the mark', pathToFileURL(marked).href]]) {
+        if (!await load(1366, 768, {}, url || '?lang=nl')) { problems.push('final 230 M1: the page did not load (' + label + ')'); continue; }
+        await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
+          const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; document.body.focus(); 1`);
+        await press('e');
+        if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
+        if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) { problems.push('final 230 M1: the editor did not open (' + label + ')'); continue; }
+        await sleep(1200);
+        for (const [what, shift] of [['Save', false], ['Save as', true]]) {
+          const count = await evaluate(`window.__files.length`);
+          await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, shiftKey: ${shift}, bubbles: true })); 1`);
+          if (!await waitFor(`window.__files.length > ${count}`, 20000)) { problems.push('final 230 M1: ' + what + ' wrote no file (' + label + ')'); continue; }
+          const text = await evaluate(`(async () => { const f = window.__files[window.__files.length - 1]; return f ? await f.blob.text() : ''; })()`);
+          check(!/<div[^>]*id="deck"[^>]*data-open-language=/.test(text) && !/data-open-language="[a-z]+"[^>]*id="deck"/.test(text), 'final 230 M1: ' + what + ' of ' + label + ' wrote data-open-language into the author\'s file');
+        }
+      }
+    }
+    // M2: Enter on the Calm motion chip: the switch turns, the chip stays (off), the keyboard stays on it, an Undo message appears; Undo brings it back
+    if (await load(1366, 768)) {
+      await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('#settingsNav button[data-page=look]').click(); 1`); await sleep(500);
+      await evaluate(`(e => { if (!e.checked) e.click(); })(document.getElementById('calmMotion')); 1`); await sleep(600);
+      await evaluate(`document.querySelectorAll('.toast').forEach(t => t.remove()); document.querySelector('#settingsNow .settings-chip[data-toggle="calmMotion"]')?.focus(); 1`); await sleep(200);
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(700);   // (a real Enter: it presses the focused button)
+      const chip = await evaluate(`(c => ({ there: !!c, checked: c ? c.getAttribute('aria-checked') : null, focus: !!c && document.activeElement === c, off: !document.getElementById('calmMotion').checked, undo: !!document.querySelector('.toast button') }))(document.querySelector('#settingsNow .settings-chip[data-toggle="calmMotion"]'))`);
+      check(chip.off && chip.there && chip.checked === 'false' && chip.focus && chip.undo, 'final 230 M2: Enter on the Calm motion chip: the chip stays off with the keyboard on it and an Undo message ' + JSON.stringify(chip));
+      await evaluate(`document.querySelector('.toast button')?.click(); 1`); await sleep(700);
+      check(await evaluate(`document.getElementById('calmMotion').checked`), 'final 230 M2: Undo of the chip switch did not turn Calm motion on again');
+      await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(300);
+    } else problems.push('final 230 M2: the page did not load');
+    // M3 and N2: at 683x384 a shortcut under the revealed, empty search works with a mouse press; the first Esc folds the search, the next closes Settings
+    if (await load(683, 384)) {
+      await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+      await evaluate(`document.getElementById('btnSettingsFind').click(); 1`); await sleep(500);
+      const at = await evaluate(`(b => { if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, Math.round(r.top)]; })([...document.querySelectorAll('.settings-card button')].find(b => /Rehearsals/.test(b.textContent) && b.getClientRects().length))`);
+      if (!at) problems.push('final 230 M3: no shortcut under the revealed search at 683x384');
+      else {
+        await mouse('mouseMoved', at[0], at[1], { button: 'none' }); await mouse('mousePressed', at[0], at[1]); await sleep(80);
+        const during = await evaluate(`(b => b ? Math.round(b.getBoundingClientRect().top) : null)([...document.querySelectorAll('.settings-card button')].find(b => /Rehearsals/.test(b.textContent) && b.getClientRects().length))`);
+        await mouse('mouseReleased', at[0], at[1]); await sleep(800);
+        const result = await evaluate(`(h => h ? Math.round(h.getBoundingClientRect().top) : null)([...document.querySelectorAll('#settingsSections h3')].find(h => /Rehears/.test(h.textContent) && h.getClientRects().length))`);
+        check(during !== null && Math.abs(during - at[2]) <= 1, 'final 230 M3: the shortcut jumped under the press (' + at[2] + ' -> ' + during + ')');
+        check(result !== null && result >= 0 && result < 200, 'final 230 M3: a press on the shortcut did nothing (card top ' + result + ')');
+      }
+      await evaluate(`document.getElementById('btnSettingsFind').click(); 1`); await sleep(400);
+      await press('Escape'); await sleep(400);
+      check(await evaluate(`!document.getElementById('settingsPanel').hidden && document.getElementById('settingsSearch').getClientRects().length === 0`), 'final 230 N2: the first Esc did not fold the empty search and keep Settings open');
+      await press('Escape'); await sleep(400);
+      check(await evaluate(`document.getElementById('settingsPanel').hidden`), 'final 230 N2: the second Esc did not close Settings');
+    } else problems.push('final 230 M3: the page did not load');
+    // S1 and N1: a mouse in a 683x384 window gets the solo hint, in the kept Set up row, with its words in a title; N5: the bar's middle stays inside the bar
+    if (await load(683, 384, { screenWidth: 683, screenHeight: 384 })) {
+      await press('p'); await sleep(1800);
+      const hint = await evaluate(`(h => { if (!h) return null; const r = h.getBoundingClientRect(), s = h.querySelector('span'); return { shown: h.getClientRects().length > 0 && getComputedStyle(h).display !== 'none' && r.height >= 20 && r.bottom <= innerHeight && r.right <= innerWidth + 1, title: !!s.title }; })(document.querySelector('.presenter-solo-hint'))`);
+      check(!!hint && hint.shown && hint.title, 'final 230 S1: no solo hint shows at 683x384 with a mouse (or its words have no title) ' + JSON.stringify(hint));
+    } else problems.push('final 230 S1: the page did not load');
+    if (await load(683, 384, { screenWidth: 1366, screenHeight: 768 })) {
+      await press('p'); await sleep(1800);
+      const bar = await evaluate(`(() => { const n = document.querySelector('.presenter-phone-nav'), m = n && n.querySelector('.presenter-phone-mid'); if (!m) return null; const a = n.getBoundingClientRect(), b = m.getBoundingClientRect(); return { inside: b.top >= a.top - 1 && b.bottom <= a.bottom + 1 && b.bottom <= innerHeight, bar: [Math.round(a.top), Math.round(a.bottom)], mid: [Math.round(b.top), Math.round(b.bottom)] }; })()`);
+      check(!!bar && bar.inside, 'final 230 N5: the middle of the Back / Next bar runs outside the bar or the window at 683x384 ' + JSON.stringify(bar));
+    } else problems.push('final 230 N5: the page did not load');
+    await call('Emulation.clearDeviceMetricsOverride');
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

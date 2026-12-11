@@ -309,7 +309,7 @@
     if (event.key === 'Escape') {
       event.preventDefault();
       if (byId('settingsSearch').value) { settingsPanel.search(''); if (event.target.id === 'settingsSearch' || !isTouchScreen()) byId('settingsSearch').focus({ preventScroll: true }); }   // (Esc with words in the search, whichever part has the keyboard, empties it first; the next Esc closes)
-      else settingsPanel.close();
+      else if (!settingsPanel.foldFind(true)) settingsPanel.close();   // (a very low window: the first Esc folds the empty search away)
       return true;
     }
     if (event.key === 'Tab') {

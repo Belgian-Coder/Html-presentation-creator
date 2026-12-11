@@ -254,8 +254,8 @@
 .viewer-keys > .sheet-head { align-items: baseline; }
 .viewer-keys .keys-try { flex: 1; margin-left: 10px; color: var(--color-text-muted); font-size: var(--fs-sm); }
 @media (pointer: coarse) { .viewer-keys .keys-try { display: none; } }   /* (a touch screen has no keys to press) */
-.viewer-keys .keys-group > div.is-pressed { background: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: var(--r-sm); }   /* ("press to try": the pressed key's row and keycap light up a moment, js viewerKeys.light) */
-.viewer-keys kbd.is-pressed { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); translate: 0 1px; }
+.viewer-keys .keys-group > div.is-pressed { background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: var(--r-sm); }   /* ("press to try": the pressed key's row and keycap light up a moment, js viewerKeys.light) */
+.viewer-keys kbd.is-pressed { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); translate: 0 1px; }
 .viewer-keys kbd { transition: var(--state-transition); }
 @media (min-width: 720px) and (min-height: 560px) {   /* a wide, tall window: the two groups side by side, so the whole list shows without scrolling (a short window keeps one column that scrolls) */
   .viewer-keys { width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 120px); }

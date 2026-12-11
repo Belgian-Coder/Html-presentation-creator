@@ -16,7 +16,8 @@ test('the slide list button and the slide strip button of the editor bar have di
 
 test('a copy for someone else opens in the language shown, the author\'s own file never does', () => {
   const save = read('src/js/17-editor-save.js');
-  assert.ok(/copyMade[^\n]*newFile[^\n]*view[^\n]*noPresenter[^\n]*review[^\n]*narrated/.test(save), 'copies are told apart from the own file');
+  assert.ok(/copyMade[^\n]*view[^\n]*noPresenter[^\n]*review[^\n]*narrated/.test(save) && !/copyMade[^\n]*newFile/.test(save), 'copies without the editor are told apart from the own file (Save as is the own file)');
+  assert.ok(/removeAttribute\('data-open-language'\)/.test(save), 'the copy starts without the mark');
   assert.ok(/copyMade[^\n]*!savedAt/.test(save), 'a save of the own file (savedAt) bakes no opening language');
 });
 

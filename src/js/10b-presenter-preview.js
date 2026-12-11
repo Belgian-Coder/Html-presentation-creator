@@ -341,13 +341,14 @@
 
   /** Shows the small-screen hint as one quiet line in the kept row under the time card (never a message over the slide or the Find field), once, for 12 seconds. */
   function showSoloHint() {
-    const rows = soloHintWanted && presenter.panel ? presenter.panel.querySelector('.presenter-rows') : null;
+    const panel = soloHintWanted ? presenter.panel : null, box = panel && panel.querySelector('.presenter-rows');
+    const rows = box && getComputedStyle(box).display === 'contents' ? panel.querySelector('.presenter-setup-slot') : box;   // (a phone layout has no rows box: the hint sits in the kept Set up row)
     if (!rows) return;
     soloHintWanted = false;
     const line = document.createElement('div'), words = document.createElement('span'), button = document.createElement('button');
     line.className = 'presenter-solo-hint';
     line.setAttribute('role', 'status');
-    words.textContent = ui('toast.soloAudience');
+    words.textContent = words.title = ui('toast.soloAudience');   // (the title says all of it when the line is cut)
     button.type = 'button';
     button.textContent = authorUi('presenter.openAudienceButton');
     button.addEventListener('click', () => { fadeOut(line); showPresenterView(true); });

@@ -26,6 +26,16 @@
       if (pop.hidden === !show) return;
       pop.hidden = !show;
       button.setAttribute('aria-expanded', String(show));
+      if (this.popOff) { this.popOff(); this.popOff = null; }
+      if (show) {
+        const chip = button.closest('.presenter-state') || button, box = chip.getBoundingClientRect();   // (the panel opens just under its chip, and closes when the keyboard or a press goes elsewhere)
+        pop.style.top = Math.round(box.bottom + 6) + 'px'; pop.style.bottom = 'auto'; pop.style.maxHeight = Math.max(120, Math.floor(innerHeight - box.bottom - 14)) + 'px';
+        const away = target => { if (pop.contains(target) || button.contains(target)) return; this.togglePop(panel, false); };
+        const press = event => away(event.target), leave = event => { if (event.relatedTarget) away(event.relatedTarget); };
+        document.addEventListener('pointerdown', press, true);
+        pop.addEventListener('focusout', leave);
+        this.popOff = () => { document.removeEventListener('pointerdown', press, true); pop.removeEventListener('focusout', leave); };
+      }
       if (show) { const first = pop.querySelector('.presenter-stage-row:not([hidden]) :is(input, button, select)'); if (first) first.focus(); }
       else if (pop.contains(document.activeElement)) button.focus();
     },
@@ -64,6 +74,9 @@
     placeLight(panel) {
       const light = panel.querySelector('.presenter-cue-light'), slot = panel.querySelector('.presenter-setup-slot'), rows = panel.querySelector('.presenter-rows');
       if (!light || !slot || !rows) return;
+      const key = innerWidth + 'x' + innerHeight + ' ' + slot.className;   // (the layout is asked again only when the window or the box changed, never on every render)
+      if (panel.lightKey === key) return;
+      panel.lightKey = key;
       const inSlot = matchMedia(PHONE_PRESENTER_QUERY).matches && getComputedStyle(slot).display !== 'contents';
       if (inSlot && light.parentElement !== slot) slot.appendChild(light);
       else if (!inSlot && light.parentElement !== rows) rows.appendChild(light);

@@ -16,7 +16,7 @@
    Colours, fonts and motion in one place. Everything else uses these names.
    =========================================================================== */
 /* the four arrow keys from ONE system font, so →, ←, ↓ and ↑ on a keycap are the same size (the mono face lacks some of them: a fallback drew them smaller or thinner) */
-@font-face { font-family: "KeyArrows"; src: local("Segoe UI Symbol"), local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("DejaVu Sans"), local("Liberation Sans"); unicode-range: U+2190-2193; }
+@font-face { font-family: "KeyArrows"; src: local("Segoe UI Symbol"), local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("DejaVu Sans"), local("Liberation Sans"), local("Roboto"), local("Noto Sans"); unicode-range: U+2190-2193; }
 :root {
   color-scheme: dark;
 
@@ -4263,8 +4263,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .viewer-keys > .sheet-head { align-items: baseline; }
 .viewer-keys .keys-try { flex: 1; margin-left: 10px; color: var(--color-text-muted); font-size: var(--fs-sm); }
 @media (pointer: coarse) { .viewer-keys .keys-try { display: none; } }   /* (a touch screen has no keys to press) */
-.viewer-keys .keys-group > div.is-pressed { background: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: var(--r-sm); }   /* ("press to try": the pressed key's row and keycap light up a moment, js viewerKeys.light) */
-.viewer-keys kbd.is-pressed { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); translate: 0 1px; }
+.viewer-keys .keys-group > div.is-pressed { background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: var(--r-sm); }   /* ("press to try": the pressed key's row and keycap light up a moment, js viewerKeys.light) */
+.viewer-keys kbd.is-pressed { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); translate: 0 1px; }
 .viewer-keys kbd { transition: var(--state-transition); }
 @media (min-width: 720px) and (min-height: 560px) {   /* a wide, tall window: the two groups side by side, so the whole list shows without scrolling (a short window keeps one column that scrolls) */
   .viewer-keys { width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 120px); }
@@ -5082,7 +5082,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-setup-slot > .presenter-cue-light { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; box-sizing: border-box; }   /* (round 230: the production cue light shares the kept row of the Set up box: no empty band of its own under the time card) */
   .deck.is-presenter .presenter-window-pop { left: 8px; right: 8px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .deck.is-presenter .presenter-rows { display: contents; }   /* (the rows are items of the column itself, so the captions row can stick above the tools) */
-  .deck.is-presenter .presenter-solo-hint { display: none; }   /* (a phone has no room for the hint: the rows are the column's own items there) */
+  .deck.is-presenter .presenter-setup-slot > .presenter-solo-hint { top: 0; z-index: 5; }   /* (round 230: a mouse in a low or narrow window: the hint takes the kept Set up row for its 12 seconds, so nothing moves) */
   .deck.is-presenter .presenter-captions-row:not([hidden]) { position: sticky; bottom: 62px; z-index: 2; padding-block: 4px; background: var(--color-presenter-background); }   /* (own line right above the tools: its Stop never runs under More) */
   .deck.is-presenter .presenter-captions-row .presenter-captions-stop { white-space: nowrap; padding-inline: 10px; }
   .deck.is-presenter .presenter-captions-row:not(.show-mic) .mic-picker { display: none; }
@@ -5163,7 +5163,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 
 /* a phone lying down (683 x 384, 844 x 390): Hold and Live captions stay in one line, the captions chip a dot (its word is for a screen reader; the captions row says it), so Hold never moves a row */
 @media (max-height: 520px) and (orientation: landscape) {
-  .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; min-height: 52px; }   /* (the height of the Hold chip: it joining the captions chip moves nothing) */
+  .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and the captions chip stay one line: one joining the other moves nothing) */
+  .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) { min-height: 0; }   /* (round 230: the strip covers the Next line only, never the Set up row under it) */
+  .presenter-phone-nav.has-output .presenter-phone-mid { grid-auto-flow: column; grid-auto-columns: auto; align-items: center; gap: 8px; }   /* (round 230: Hold and the count side by side in the one-line bar: the middle never runs below the window) */
+  .presenter-phone-nav.has-output button.presenter-phone-hold { width: auto; min-width: 64px; padding-inline: 12px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
@@ -5490,19 +5493,19 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-prompter-label { flex: 1 1 auto; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-stage-row[hidden] { display: none; }
-.presenter-stage-message { flex: 1 1 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--fs-md); padding: 3px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-stage-message { flex: 1 1 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--fs-md); padding: 3px 8px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-background); color: var(--color-text); }
 .presenter-stage-message:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-stage-notes-label { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
-.presenter-stage-row button { all: unset; cursor: pointer; font-size: var(--fs-md); padding: 3px 8px; white-space: nowrap; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
-.presenter-stage-row button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.presenter-stage-row button { all: unset; cursor: pointer; font-size: var(--fs-md); padding: 3px 8px; white-space: nowrap; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-background); color: var(--color-text); }
+.presenter-stage-row button:hover { background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-stage-row button[hidden] { display: none; }   /* (all: unset above drops the hidden rule) */
 .presenter-stage-row button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the controls of the extra windows (round 230): a panel over the column, opened by the "Extra windows" chip: a window opening adds no row, so the Next picture, the time card and the notes keep their size */
 .presenter-window-pop { position: fixed; z-index: 60; display: grid; gap: 8px; box-sizing: border-box; padding-block: 10px; padding-inline: 12px; width: min(var(--presenter-side-width), calc(100vw - 16px)); max-height: 60vh; overflow: auto; right: var(--pv-pad-x); bottom: calc(var(--pv-pad-y) + 100px);
   border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); background: var(--color-presenter-background); color: var(--color-text); box-shadow: var(--shadow-pop); }
 .presenter-window-pop[hidden] { display: none; }
-.presenter-next-row > .presenter-states .presenter-state[data-state="windows"], .presenter-setup-slot > .presenter-states .presenter-state[data-state="windows"], .presenter-state[data-state="windows"] { background: color-mix(in srgb, var(--color-teal) 16%, var(--color-presenter-background)); border-color: color-mix(in srgb, var(--color-teal) 55%, transparent); }
-.presenter-state[data-state="windows"] i { background: var(--color-teal); animation: none; }
+.presenter-next-row > .presenter-states .presenter-state[data-state="windows"], .presenter-setup-slot > .presenter-states .presenter-state[data-state="windows"], .presenter-state[data-state="windows"] { background-color: color-mix(in srgb, var(--color-teal) 16%, var(--color-presenter-background)); border-color: color-mix(in srgb, var(--color-teal) 55%, transparent); }
+.presenter-state[data-state="windows"] i { background-color: var(--color-teal); animation: none; }
 /* the two windows of the presenter (More: Second window, Tech check) share one dialog: a blurred scrim, a card with a header bar, and the same buttons */
 :is(.second-window, .tech-check) { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); color: var(--color-text); }
 :is(.second-window, .tech-check):not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
@@ -5631,10 +5634,10 @@ html.calm-motion .hold-screen::before { animation: none; }
 /* the small-screen hint (round 230): one quiet line over the cue light's kept row, under the time card; it moves nothing, a live cue paints over it, and it never covers the slide or the Find field */
 .presenter-rows { position: relative; }
 .presenter-cue-light:not(.is-idle) { position: relative; z-index: 1; }
-.presenter-solo-hint { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 2px 10px; border-radius: var(--r-sm); border: 1px dashed var(--color-line); background: var(--color-presenter-background); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.presenter-solo-hint { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 2px 10px; border-radius: var(--r-sm); border-width: 1px; border-style: dashed; border-color: var(--color-line); background-color: var(--color-presenter-background); font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-solo-hint > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.presenter-solo-hint > button { all: unset; cursor: pointer; flex: none; padding: 1px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); color: var(--color-text); font-size: var(--fs-sm); }
-.presenter-solo-hint > button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.presenter-solo-hint > button { all: unset; cursor: pointer; flex: none; padding: 1px 8px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); color: var(--color-text); font-size: var(--fs-sm); }
+.presenter-solo-hint > button:hover { background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-solo-hint > button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }
 .presenter-cue-light[data-state="standby"] { border-color: #ffb300; }
@@ -6256,7 +6259,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
 .settings-card .settings-chip { cursor: pointer; }
 .settings-card .settings-chip:hover { border-top-color: var(--color-accent); border-right-color: var(--color-accent); border-bottom-color: var(--color-accent); border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */
-.settings-chip.is-toggle::after { content: ""; flex: none; width: 24px; height: 14px; border-radius: 7px; box-sizing: border-box; border: 1px solid var(--color-line); background-color: color-mix(in srgb, var(--color-text) 10%, transparent); background-image: radial-gradient(circle at 6px 50%, var(--color-text-muted) 4px, transparent 4.5px); transition: var(--state-transition); }   /* (round 230: a chip that is a switch shows its small track) */
+.settings-chip.is-toggle::after { content: ""; flex: none; width: 24px; height: 14px; border-radius: 7px; box-sizing: border-box; border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-text) 10%, transparent); background-image: radial-gradient(circle at 6px 50%, var(--color-text-muted) 4px, transparent 4.5px); transition: var(--state-transition); }   /* (round 230: a chip that is a switch shows its small track) */
 .settings-chip.is-toggle[aria-checked="true"]::after { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 35%, transparent); background-image: radial-gradient(circle at 16px 50%, var(--color-accent-text, var(--color-accent)) 4px, transparent 4.5px); }
 .settings-chip.is-sprung { animation: chip-spring 460ms cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes chip-spring { 0% { scale: 1; } 30% { scale: .9; } 65% { scale: 1.08; } 100% { scale: 1; } }
@@ -40282,7 +40285,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (event.key === 'Escape') {
       event.preventDefault();
       if (byId('settingsSearch').value) { settingsPanel.search(''); if (event.target.id === 'settingsSearch' || !isTouchScreen()) byId('settingsSearch').focus({ preventScroll: true }); }   // (Esc with words in the search, whichever part has the keyboard, empties it first; the next Esc closes)
-      else settingsPanel.close();
+      else if (!settingsPanel.foldFind(true)) settingsPanel.close();   // (a very low window: the first Esc folds the empty search away)
       return true;
     }
     if (event.key === 'Tab') {
@@ -43579,13 +43582,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** Shows the small-screen hint as one quiet line in the kept row under the time card (never a message over the slide or the Find field), once, for 12 seconds. */
   function showSoloHint() {
-    const rows = soloHintWanted && presenter.panel ? presenter.panel.querySelector('.presenter-rows') : null;
+    const panel = soloHintWanted ? presenter.panel : null, box = panel && panel.querySelector('.presenter-rows');
+    const rows = box && getComputedStyle(box).display === 'contents' ? panel.querySelector('.presenter-setup-slot') : box;   // (a phone layout has no rows box: the hint sits in the kept Set up row)
     if (!rows) return;
     soloHintWanted = false;
     const line = document.createElement('div'), words = document.createElement('span'), button = document.createElement('button');
     line.className = 'presenter-solo-hint';
     line.setAttribute('role', 'status');
-    words.textContent = ui('toast.soloAudience');
+    words.textContent = words.title = ui('toast.soloAudience');   // (the title says all of it when the line is cut)
     button.type = 'button';
     button.textContent = authorUi('presenter.openAudienceButton');
     button.addEventListener('click', () => { fadeOut(line); showPresenterView(true); });
@@ -44475,6 +44479,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (pop.hidden === !show) return;
       pop.hidden = !show;
       button.setAttribute('aria-expanded', String(show));
+      if (this.popOff) { this.popOff(); this.popOff = null; }
+      if (show) {
+        const chip = button.closest('.presenter-state') || button, box = chip.getBoundingClientRect();   // (the panel opens just under its chip, and closes when the keyboard or a press goes elsewhere)
+        pop.style.top = Math.round(box.bottom + 6) + 'px'; pop.style.bottom = 'auto'; pop.style.maxHeight = Math.max(120, Math.floor(innerHeight - box.bottom - 14)) + 'px';
+        const away = target => { if (pop.contains(target) || button.contains(target)) return; this.togglePop(panel, false); };
+        const press = event => away(event.target), leave = event => { if (event.relatedTarget) away(event.relatedTarget); };
+        document.addEventListener('pointerdown', press, true);
+        pop.addEventListener('focusout', leave);
+        this.popOff = () => { document.removeEventListener('pointerdown', press, true); pop.removeEventListener('focusout', leave); };
+      }
       if (show) { const first = pop.querySelector('.presenter-stage-row:not([hidden]) :is(input, button, select)'); if (first) first.focus(); }
       else if (pop.contains(document.activeElement)) button.focus();
     },
@@ -44513,6 +44527,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     placeLight(panel) {
       const light = panel.querySelector('.presenter-cue-light'), slot = panel.querySelector('.presenter-setup-slot'), rows = panel.querySelector('.presenter-rows');
       if (!light || !slot || !rows) return;
+      const key = innerWidth + 'x' + innerHeight + ' ' + slot.className;   // (the layout is asked again only when the window or the box changed, never on every render)
+      if (panel.lightKey === key) return;
+      panel.lightKey = key;
       const inSlot = matchMedia(PHONE_PRESENTER_QUERY).matches && getComputedStyle(slot).display !== 'contents';
       if (inSlot && light.parentElement !== slot) slot.appendChild(light);
       else if (!inSlot && light.parentElement !== rows) rows.appendChild(light);
@@ -45886,7 +45903,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (this.battery.charging) items.push({ level: 'ok', text: ui('checks.batteryCharging', { percent }), tip: ui('checks.batteryChargingTip') });
         else items.push({ level: percent < CONFIG.checks.lowBatteryPercent ? 'bad' : 'warn', text: ui('checks.battery', { percent }), tip: ui('checks.batteryTip') });
       }
-      const fontFaces = document.fonts ? Array.from(document.fonts) : [];
+      const fontFaces = document.fonts ? Array.from(document.fonts).filter(face => !/KeyArrows/.test(face.family)) : [];   // (KeyArrows only borrows the arrows of a system font: where none of them is installed it says nothing)
       if (fontFaces.some(face => face.status === 'error')) items.push({ level: 'bad', text: ui('checks.fontsMissing'), tip: ui('checks.fontsMissingTip') });
       else if (document.fonts && document.fonts.status === 'loading') items.push({ level: 'warn', text: ui('checks.fontsLoading'), tip: ui('checks.fontsLoadingTip') });   // (fonts that are fine say nothing)
       if (motion.reduced) items.push({ level: 'warn', text: ui('checks.animationsOff'), tip: ui('checks.animationsOffTip') });
@@ -51327,6 +51344,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       byId('settingsSections').scrollTop = 0;   // (the next opening starts at the top)
       if (!byId('settingsSearch').value.trim()) byId('settingsSearchSuggest').hidden = true;   // (the places offered by an empty search: not there at the next opening)
       this.element.hidden = true;
+      this.keptChips.clear();
       authorWindow.close(this);
       this.stopThemePreview();
       this.dropUndoToasts();   // (the Undo messages of Settings go with it)
@@ -51598,7 +51616,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         else if (event.key === 'Enter') { event.preventDefault(); this.useResult(this.results[this.activeResult]); }
       });
       byId('settingsSections').addEventListener('change', () => this.renderStates());
-      byId('settingsSections').addEventListener('scroll', () => this.compactHeader(), { passive: true });
+      byId('settingsSections').addEventListener('scroll', () => { this.compactHeader(); this.foldFind(false); }, { passive: true });
       byId('btnSettingsFind').addEventListener('click', () => {   // (a phone, the search folded away: back to the top with the keyboard in the search)
         this.compactHeader(true);
         this.element.firstElementChild.classList.add('is-finding');   // (a very low window: the search comes out from behind the magnifier)
@@ -51609,14 +51627,21 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const button = event.target.closest('button[data-ui-head]');
         if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
       });
-      byId('settingsSearch').addEventListener('blur', event => { if (!event.target.value.trim()) this.element.firstElementChild.classList.remove('is-finding'); });   // (a very low window: an empty search goes back behind the magnifier)
       byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
-        if (chip && chip.dataset.toggle) { this.spring = chip.dataset.toggle; byId(chip.dataset.toggle).click(); this.spring = ''; return; }   // (a switch's chip: the switch itself turns, its change handler, state and Undo message as in the card)
+        if (chip && chip.dataset.toggle) {
+          const box = byId(chip.dataset.toggle);
+          this.spring = chip.dataset.toggle; this.keptChips.add(chip.dataset.jump); this.undoBefore.set(box, box.checked);   // (the chip stays while off; the value before, so the change gets its Undo message)
+          box.click(); this.spring = '';
+          const again = byId('settingsNow').querySelector('[data-toggle="' + box.id + '"]'); if (again) again.focus({ preventScroll: true });
+          return;
+        }   // (a switch's chip: the switch itself turns, its change handler, state and Undo message as in the card)
         if (chip) this.reveal(this.headOf(chip.dataset.jump));
       });
     },
+    /** The switch chips pressed since the panel opened (they stay while their switch is off). */
+    keptChips: new Set(),
     /** The page shown now (one of SETTINGS_GROUPS; Talk first). */
     page: 'talk',
     /** Shows the page `page` (the others hide) from its top. */
@@ -51682,6 +51707,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const want = reset || typing || this.lowWindow() ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
       if (want !== now) card.classList.toggle('is-compact', want);
     },
+    /** A very low window: the empty search goes back behind the magnifier (Escape, or the sections scrolling; never when a press moves the focus, or a shortcut under it would jump away). True when it folded. */
+    foldFind(escape) {
+      const card = this.element.firstElementChild, search = byId('settingsSearch');
+      if (!card.classList.contains('is-finding') || search.value.trim() || (!escape && byId('settingsSections').scrollTop < 24)) return false;
+      card.classList.remove('is-finding');
+      if (escape) byId('btnSettingsFind').focus();
+      return true;
+    },
     /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
     fitNavStrip() {
       const nav = byId('settingsNav'), current = nav.querySelector('.is-current');
@@ -51720,13 +51753,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.renderSource();   // (Kept in this browser: what is kept now)
       byId('btnResetEstimates').disabled = !this.talkChanged();
       byId('btnResetVoice').disabled = !Object.keys(liveCaptions.choices()).length;
-      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => {
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows() || this.keptChips.has(key))).map(([key, label, , words]) => {
         const box = SETTINGS_TOGGLES[key] && byId(SETTINGS_TOGGLES[key]), toggles = !!box && !box.disabled && !states[key][1];   // (a switch's chip is the switch: on, off, in place; one that needs you (a download) still opens its card)
         return '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + (toggles ? ' is-toggle' : '') + '" ' + (toggles ? 'role="switch" aria-checked="' + box.checked + '" data-toggle="' + box.id + '" data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipToggle', { name: ui(label) })) + '"' : 'data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipGo', { name: ui(label) })) + '"') + '><span>' +
         escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>';
       }).join('');
       const now = byId('settingsNow');
-      if (now.innerHTML !== chips) now.innerHTML = chips;
+      if (now.innerHTML !== chips) {
+        const held = now.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.jump : '';   // (the chip with the keyboard is drawn again: the keyboard stays on it)
+        now.innerHTML = chips;
+        const same = held && now.querySelector('[data-jump="' + held + '"]');
+        if (same) same.focus({ preventScroll: true });
+      }
       if (this.spring) { const sprung = now.querySelector('[data-toggle="' + this.spring + '"]'); if (sprung) sprung.classList.add('is-sprung'); this.spring = ''; }   // (the chip just pressed springs once)
       byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
     },
@@ -51969,13 +52007,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The message just shown belongs to Settings: it goes when Settings closes (its Undo works while the panel is open; round 222: it stayed 5 s over the progress line and Coming up). */
     markUndoToast() {
       const card = this.isOpen() ? this.element.querySelector('.settings-card') : null;
-      deck.querySelectorAll('.toast').forEach(toast => {
-        toast.dataset.settingsUndo = '1';
-        if (!card) return;
-        toast.classList.add('is-docked');   // (round 230: a slim strip in the foot of the card, a row of its own below the scrolling cards, never over one)
-        ['top', 'bottom', 'left'].forEach(side => toast.style.removeProperty(side));
-        card.append(toast);
-      });
+      const toast = Array.from(deck.querySelectorAll('.toast')).pop();   // (the one just made: a message of another part, still fading, stays where it is)
+      if (!toast) return;
+      toast.dataset.settingsUndo = '1';
+      if (!card) return;
+      toast.classList.add('is-docked');   // (round 230: a slim strip in the foot of the card, a row of its own below the scrolling cards, never over one)
+      ['top', 'bottom', 'left'].forEach(side => toast.style.removeProperty(side));
+      card.append(toast);
+
     },
     /** Takes the Undo messages of Settings away (the panel closed). */
     dropUndoToasts() { clearTimeout(this.colourUndoTimer); deck.querySelectorAll('.toast[data-settings-undo]').forEach(toast => { if (toast.stopToast) toast.stopToast(); toast.remove(); }); },
@@ -61776,6 +61815,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     async loadModel() {
       this.model = await (this.preparedModel || parseOriginalInSteps()).catch(() => new DOMParser().parseFromString(originalHtml(), 'text/html'));
       this.preparedModel = null;
+      this.dropOpenLanguage(this.model);
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
       this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
@@ -61792,6 +61832,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         await editorDrafts.remove(key);
         return;
       }
+      this.dropOpenLanguage(model);
       this.model = model;
       this.dirty = true;
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
@@ -61802,6 +61843,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       livePages.start();
       this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
     },
+    /** A file opened for editing loses data-open-language (a copy's mark: the author's own file never keeps it). */
+    dropOpenLanguage(model) { const element = model && model.getElementById('deck'); if (element) element.removeAttribute('data-open-language'); },
     /** The file read for the editor ahead, in a free moment once the Edit button is approached (prepareEditorSoon): E then opens without that wait. */
     prepare() {
       if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
@@ -62167,7 +62210,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
-      const copyMade = !!options && !options.newDeck && !savedAt && !bakedLanguage && !!(options.newFile || view || noPresenter || review || narrated);   // (a copy for someone else; never the author's own file, nor a one-language copy)
+      const copyMade = !!options && !options.newDeck && !savedAt && !bakedLanguage && !!(view || noPresenter || review || narrated);   // (a copy without the editor, for someone else; never a file the author keeps working in (Save, Save as), nor a one-language copy)
+      copyDeck.removeAttribute('data-open-language');   // (an author's file never keeps it: only the copy made now may carry it)
       const openLanguage = options && options.openLanguage !== undefined ? options.openLanguage : copyMade ? editorLanguages.code() : '';
       if (openLanguage) copyDeck.setAttribute('data-open-language', openLanguage);   // (a show pack or any copy: all translations stay, the talk opens in the language shown when it was saved until a viewer picks another)
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
