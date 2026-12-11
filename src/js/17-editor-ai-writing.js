@@ -38,6 +38,7 @@
     leftOut(id) {
       const deckApi = this.DECK_TOOLS[id];   // (Slides from my notes, Translate the whole deck, the assistant: 17-editor-ai-deck)
       if (!deckApi && !this.TOOLS[id]) return false;
+      if (id === 'ai-assistant' && onDeviceAI.usingLocal()) return false;   // (the assistant opens with the local model too, and says plainly when it is not set up)
       if (!this.waiting && onDeviceAI.any()) {
         const first = !onDeviceAI.checkedAt;
         onDeviceAI.refresh();

@@ -1947,7 +1947,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await sleep(1200); await evaluate(`document.body.focus(); 1`); await press('e'); await waitFor(`!!document.querySelector('#editorMenu-ai')`, 30000); await sleep(500);
     await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(300);
     await evaluate(`(b => b && b.click())(document.querySelector('.editor-menubar-menu [data-command="ai-status"]'))`); await sleep(700);
-    const facts = () => evaluate(`(box => box ? JSON.stringify({ radios: [...box.querySelectorAll('input[name="ai-provider"]')].map(r => [r.value, r.checked]), rows: [...box.querySelectorAll('.ai-model dd')].map(d => d.textContent), files: !!box.querySelector('[data-ai-local-files]'), filesShown: !!box.querySelector('.ai-local-set') && !box.querySelector('.ai-local-set').hidden, text: box.innerText }) : '')(document.querySelector('.ai-provider'))`);
+    const facts = () => evaluate(`(box => box ? JSON.stringify({ radios: [...box.querySelectorAll('input[name="ai-provider"]')].map(r => [r.value, r.checked]), rows: [...box.querySelectorAll('.ai-model-facts dd')].map(d => d.textContent), files: !!box.querySelector('[data-ai-local-files]'), filesShown: !!box.querySelector('.ai-local-set') && !box.querySelector('.ai-local-set').hidden, text: box.innerText }) : '')(document.querySelector('.ai-provider'))`);
     const first = JSON.parse(await facts() || '{}');
     check(first.radios && first.radios.length === 2 && first.radios[0][1] && !first.radios[1][1], 'local 232: the window should offer Chrome built-in (chosen) and the local model: ' + JSON.stringify(first.radios));
     check(first.files && !first.filesShown, 'local 232: the file picker should stay hidden while Chrome built-in is chosen');
@@ -1955,6 +1955,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const second = JSON.parse(await facts() || '{}');
     check(second.rows && second.rows[0] === 'Local model (a file on this computer)' && second.rows[3] === 'Not set up', 'local 232: with no files the local model should say "Not set up": ' + JSON.stringify(second.rows));
     check(second.filesShown && /runtime pack/i.test(second.text) && /\.gguf/.test(second.text), 'local 232: the window should say to pick the runtime pack and a .gguf file');
+    check(await evaluate(`(box => !!box.querySelector('dl.ai-model-facts') && !box.querySelector('dl [aria-live], dl progress, dl p') && !box.querySelector('dl').hasAttribute('aria-live') && box.querySelector('.ai-model-live').getAttribute('role') === 'status' && box.querySelector('.ai-model-live').textContent === 'Not set up')(document.querySelector('.ai-provider'))`), 'local 232: the facts list must not be live (one status line says the state) and hold no progress or paragraph');
+    check(await evaluate(`[...document.querySelectorAll('.ai-provider .ai-choice input')].every(i => i.getBoundingClientRect().width < 40)`), 'local 232: the radios and the CPU-only checkbox must not stretch');
+    await press('Escape'); await sleep(300);
+    await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(400);
+    check(await evaluate(`!!document.querySelector('.editor-menubar-menu [data-command="ai-assistant"]')`), 'local 232: with the local model chosen and not set up, AI > AI assistant must stay in the menu');
+    await press('Escape'); await sleep(200);
+    await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(300);
+    await evaluate(`(b => b && b.click())(document.querySelector('.editor-menubar-menu [data-command="ai-status"]'))`); await sleep(600);
     await evaluate(`(r => r.click())(document.querySelector('input[name="ai-provider"][value="builtin"]'))`); await sleep(400);
     const third = JSON.parse(await facts() || '{}');
     check(third.rows && third.rows[1] === 'Gemini Nano (Chrome)', 'local 232: Chrome built-in should name Gemini Nano (Chrome): ' + JSON.stringify(third.rows));

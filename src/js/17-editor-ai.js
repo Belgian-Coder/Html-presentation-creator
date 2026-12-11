@@ -95,7 +95,7 @@
     /** True when the assistant and the Prompt API callers use the local model (the choice is kept in this browser). */
     usingLocal() { return aiProviderChoice(aiLocalSetting(AI_LOCAL.providerKey)) === 'local'; },
     /** Chooses 'builtin' or 'local' for every Prompt API caller, and tells whoever shows the model. */
-    setProvider(provider) { aiLocalSave(AI_LOCAL.providerKey, aiProviderChoice(provider) === 'local' ? 'local' : ''); if (this.usingLocal()) localAI.init(); this.changed(); },
+    setProvider(provider) { aiLocalSave(AI_LOCAL.providerKey, aiProviderChoice(provider) === 'local' ? 'local' : ''); if (this.usingLocal()) localAI.init(); else localAI.unload(); this.changed(); },   // (leaving the local model frees its memory)
     /** Tells the window and the assistant that the model, its state or its progress changed ('ai-model-state'). */
     changed() { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('ai-model-state')); },
     /** The model the assistant uses now: { provider: 'builtin'|'local'|null, name, device: 'gpu'|'cpu'|null, state: 'ready'|'downloading'|'loading'|'warming'|'busy'|'unavailable'|'not-set-up', progress: 0..1|null, reason }. */

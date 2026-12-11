@@ -8507,14 +8507,17 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor.is-touch .ai-head button { min-width: 44px; }
 .editor-assistant [hidden] { display: none !important; }   /* (.editor button resets would show Stop) */
 /* ==== On-device AI: the model ==== */
-.ai-provider { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--r-md); min-width: 0; }
+.ai-provider { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); border-bottom-right-radius: var(--r-md); min-width: 0; }
 .ai-provider legend { padding: 0 6px; font-weight: 600; }
 .ai-choice { display: flex; align-items: center; gap: 8px; }
-.ai-model { display: grid; gap: 4px; margin: 0; font-size: var(--fs-md); }
-.ai-model > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.ai-model dt { min-width: 7em; color: var(--color-text-muted); }
-.ai-model dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.ai-model progress { width: 100%; max-width: 260px; }
+.ai-choice input { width: auto; flex: none; margin: 0; }
+.ai-model-facts { display: grid; gap: 4px; margin: 0; font-size: var(--fs-md); }
+.ai-model-facts > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ai-model-facts dt { min-width: 7em; color: var(--color-text-muted); }
+.ai-model-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ai-model-progress { width: 100%; max-width: 260px; }
+.ai-model-progress[hidden], .ai-reason[hidden] { display: none; }
+.ai-model-live { margin: 0; }
 .ai-reason { font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-local-set { display: grid; gap: 8px; }
 .ai-local-set[hidden] { display: none; }
@@ -14901,7 +14904,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "ai.providerLocal": "Local model (a file on this computer)",
   "ai.nameChrome": "Gemini Nano (Chrome)",
   "ai.nameEdge": "Edge built-in model",
-  "ai.nanoDownload": "The built-in model is not downloaded yet. Download it in the table below.",
+  "ai.nanoDownload": "The built-in model is not downloaded yet. Download it once in AI › On-device AI…",
   "ai.nanoUnavailable": "Chrome says the built-in model cannot run on this computer or in this language.",
   "ai.modelProvider": "Model from",
   "ai.modelName": "Model",
@@ -14918,7 +14921,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "ai.mstateBusy": "Answering",
   "ai.mstateUnavailable": "Not available",
   "ai.mstateNotSetUp": "Not set up",
-  "ai.localHelp": "Pick two files once: the runtime pack local-ai-runtime.js and a .gguf model. This browser keeps both, so you pick them only once. Recommended models: Gemma 4 E2B-it Q4_0 (2.84 GB, the best answers) or Qwen3.5-2B Q4_0 (1.21 GB, the small choice). Nothing is sent anywhere.",
+  "ai.localHelp": "Pick two files once: the runtime pack local-ai-runtime.js (you make it once with tools/build_ai_runtime.mjs: see section 17 of the guide) and a .gguf model. This browser keeps both, so you pick them only once. Recommended models: Gemma 4 E2B-it Q4_0 (2.84 GB, the best answers) or Qwen3.5-2B Q4_0 (1.21 GB, the small choice). Nothing is sent anywhere.",
   "ai.localPick": "Runtime pack and model file",
   "ai.localCpuOnly": "Use the processor only (slower, works on every computer)",
   "ai.localForget": "Forget the model",
@@ -14929,6 +14932,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "ai.localNoPictures": "The local model reads text only, not pictures.",
   "ai.localBadRuntime": "The runtime pack could not be started. Pick local-ai-runtime.js again.",
   "ai.localLoadFailed": "The local model could not be loaded: {reason}",
+  "ai.localSaving": "Saving the file in this browser. A large model takes a while.",
+  "ai.localNotSaved": "This browser could not store {names}. It works until you close the page; pick it again next time.",
   "ai.localKept": "Kept in this browser.",
   "ai.localNothingKept": "Pick a .js runtime pack or a .gguf model file.",
   "ai.localIgnored": "Not used (not a .js or .gguf file): {names}",
@@ -68398,7 +68403,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** True when the assistant and the Prompt API callers use the local model (the choice is kept in this browser). */
     usingLocal() { return aiProviderChoice(aiLocalSetting(AI_LOCAL.providerKey)) === 'local'; },
     /** Chooses 'builtin' or 'local' for every Prompt API caller, and tells whoever shows the model. */
-    setProvider(provider) { aiLocalSave(AI_LOCAL.providerKey, aiProviderChoice(provider) === 'local' ? 'local' : ''); if (this.usingLocal()) localAI.init(); this.changed(); },
+    setProvider(provider) { aiLocalSave(AI_LOCAL.providerKey, aiProviderChoice(provider) === 'local' ? 'local' : ''); if (this.usingLocal()) localAI.init(); else localAI.unload(); this.changed(); },   // (leaving the local model frees its memory)
     /** Tells the window and the assistant that the model, its state or its progress changed ('ai-model-state'). */
     changed() { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('ai-model-state')); },
     /** The model the assistant uses now: { provider: 'builtin'|'local'|null, name, device: 'gpu'|'cpu'|null, state: 'ready'|'downloading'|'loading'|'warming'|'busy'|'unavailable'|'not-set-up', progress: 0..1|null, reason }. */
@@ -68795,8 +68800,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     const name = String(metaName || '').trim();
     return name || String(fileName || '').replace(/\.gguf$/i, '');
   }
-  /** True when a failed GPU run is worth one more try on the CPU: the GPU was in use and the person had not pressed Stop. */
-  function aiShouldFallBackToCpu(error, device) { return device === 'gpu' && !(error && error.name === 'AbortError'); }
+  /** True when a failed GPU run is worth one more try on the CPU: the GPU was in use, the person had not pressed Stop, and the error is about the device or its memory (not a prompt that is too long or a bad grammar). */
+  function aiShouldFallBackToCpu(error, device) {
+    if (device !== 'gpu' || (error && error.name === 'AbortError')) return false;
+    const text = String((error && (error.name + ' ' + error.message)) || error || '');
+    if (/context|n_ctx|grammar|schema|token|too (long|large|much)|exceed|quota|json/i.test(text)) return false;
+    return /gpu|device|adapter|webgpu|vulkan|out of memory|\boom\b|alloc|buffer|memory|lost|shader|pipeline/i.test(text);
+  }
+  /** True when `messages` ({ content }) are more than the model can read in one request (a guess of the tokens, from the letters). */
+  function aiLocalTooLong(messages, limit) { return (messages || []).reduce((sum, item) => sum + aiLocalTokens(item && item.content), 0) > limit; }
   /** A guess of the tokens in `text` (a token is about 3.5 letters), for the input quota. */
   function aiLocalTokens(text) { return Math.ceil(String(text || '').length / 3.5); }
   /** The model state in the one shape of onDeviceAI.modelInfo(): { provider, name, device, state, progress, reason }. */
@@ -68833,6 +68845,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     active: 0,                               // requests running
     warmingNow: false, warmKey: '',          // the guide being warmed, and the guide warmed last
     loading: null, restoring: null, library: null, wasmUrl: '',
+    generation: 0, loadingGeneration: 0,                           // counts every unload: a load that began before it is out of date and lets its model go
+    saving: false,                           // a picked file is being written to IndexedDB
     cpuForced: false,                        // a GPU run failed: the CPU is used until the files or the choice change
     lastError: '',                           // why the last load or answer failed ('' when it did not)
 
@@ -68852,34 +68866,48 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     cpuOnly() { return aiLocalSetting(AI_LOCAL.cpuKey) === '1'; },
     /** Sets or clears "CPU only": a loaded model is let go, so the next request loads it the new way. */
     setCpuOnly(on) { aiLocalSave(AI_LOCAL.cpuKey, on ? '1' : ''); this.unload(); this.cpuForced = false; this.lastError = ''; this.settle(); },
-    /** Keeps the picked files (the runtime pack and a .gguf, in any order); gives { kept: [kinds], ignored: [names] }. */
+    /** Keeps the picked files (the runtime pack and a .gguf, in any order); gives { kept: [kinds], ignored: [names], unsaved: [names] }
+        (unsaved: used until the page closes, but this browser could not store them). */
     async choose(fileList) {
       await this.init();
-      const kept = [], ignored = [], db = await this.db().catch(() => null);
-      for (const file of Array.from(fileList || [])) {
-        const kind = aiLocalFileKind(file.name);
-        if (!kind) { ignored.push(file.name); continue; }
-        this.files[kind] = { blob: file, name: file.name, size: file.size };
-        if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => store.put(this.files[kind], kind)).catch(() => { ignored.push(file.name); });
-        kept.push(kind);
-      }
-      if (kept.length) { this.unload(); this.cpuForced = false; this.lastError = ''; this.modelName = aiLocalModelName('', this.files.model && this.files.model.name); }
+      const kept = [], ignored = [], unsaved = [], db = await this.db().catch(() => null);
+      this.saving = true; this.settle();
+      try {
+        for (const file of Array.from(fileList || [])) {
+          const kind = aiLocalFileKind(file.name);
+          if (!kind) { ignored.push(file.name); continue; }
+          if (kept.length === 0) { this.unload(); this.cpuForced = false; this.lastError = ''; }   // (the old model goes before the new file is stored)
+          this.files[kind] = { blob: file, name: file.name, size: file.size };
+          if (kind === 'runtime') this.forgetRuntime();
+          if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => store.put(this.files[kind], kind)).catch(() => { unsaved.push(file.name); });
+          kept.push(kind);
+        }
+        if (kept.length && db && !unsaved.length) { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ } }
+      } finally { this.saving = false; }
+      if (kept.length) this.modelName = aiLocalModelName('', this.files.model && this.files.model.name);
       this.settle();
-      return { kept, ignored };
+      return { kept, ignored, unsaved };
+    },
+    /** Lets the runtime pack's script and its wasm go (a new pack was picked, or the files were forgotten). */
+    forgetRuntime() {
+      try { self.LocalAiRuntime = undefined; } catch (error) { /* stays */ }
+      if (this.wasmUrl) { URL.revokeObjectURL(this.wasmUrl); this.wasmUrl = ''; }
     },
     /** Removes the kept files and lets the model go. */
     async forget() {
       await this.init();
       this.unload();
       this.files = { runtime: null, model: null };
-      this.modelName = ''; this.lastError = ''; this.warmKey = '';
+      this.forgetRuntime();
+      this.modelName = ''; this.lastError = ''; this.warmKey = ''; this.cpuForced = false;
       const db = await this.db().catch(() => null);
       if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => { store.clear(); return null; }).catch(() => {});
       this.settle();
     },
-    /** Lets the loaded model go (its memory is freed); the files stay. */
+    /** Lets the loaded model go (its memory is freed) and calls off a load that is running (it lets its model go when it ends); the files stay. */
     unload() {
       const wllama = this.wllama;
+      this.generation++;
       this.wllama = null; this.device = null; this.warmKey = '';
       if (wllama) runSafely('ai local exit', () => Promise.resolve(wllama.exit()).catch(() => {}));
     },
@@ -68893,6 +68921,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     settle() {
       const missing = aiLocalMissing({ runtime: this.files.runtime, model: this.files.model });
       if (this.loading) return;
+      if (this.saving) { this.setState('loading', { reason: ui('ai.localSaving') }); return; }
       if (missing.length) this.setState('not-set-up', { reason: ui(missing.length === 2 ? 'ai.localMissingBoth' : missing[0] === 'runtime' ? 'ai.localMissingRuntime' : 'ai.localMissingModel') });
       else if (this.lastError) this.setState('unavailable', { reason: this.lastError });
       else if (this.active) this.setState('busy');
@@ -68906,9 +68935,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
 
     /** The runtime pack run as a script (once): the LocalAiRuntime global. */
-    async runtime() {
+    async runtime(file) {
       if (self.LocalAiRuntime && self.LocalAiRuntime.Wllama) return self.LocalAiRuntime;
-      const url = URL.createObjectURL(new Blob([this.files.runtime.blob], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob([file.blob], { type: 'text/javascript' }));
       try {
         await new Promise((resolve, reject) => {
           const script = document.createElement('script');
@@ -68927,47 +68956,54 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (error) { return false; }
     },
     /** One loaded model with `layers` layers on the GPU (0: the CPU). Frees the runtime again when the load fails. */
-    async start(library, layers) {
+    async start(library, layers, file) {
       if (!this.wasmUrl) this.wasmUrl = URL.createObjectURL(new Blob([aiLocalBytes(library.wasmBase64)], { type: 'application/wasm' }));
       const quiet = () => {};
       const wllama = new library.Wllama({ default: this.wasmUrl }, { allowOffline: true, logger: { debug: quiet, log: quiet, warn: quiet, error: error => console.error('[local AI]', error) } });
       try {
-        await wllama.loadModel([new File([this.files.model.blob], this.files.model.name)], { n_ctx: AI_LOCAL.context, n_threads: 1, n_gpu_layers: layers, rpc_workers: 0 });
+        await wllama.loadModel([new File([file.blob], file.name)], { n_ctx: AI_LOCAL.context, n_threads: 1, n_gpu_layers: layers, rpc_workers: 0 });
       } catch (error) { runSafely('ai local exit', () => Promise.resolve(wllama.exit()).catch(() => {})); throw error; }
       return wllama;
     },
     /** The model, loaded (once at a time): the runtime, then the GPU when there is one, the CPU when the GPU fails. */
     ensure() {
       if (this.wllama) return Promise.resolve(this.wllama);
-      if (!this.loading) {
-        this.loading = this.load().finally(() => { this.loading = null; this.settle(); });
+      if (!this.loading || this.loadingGeneration !== this.generation) {   // (none running, or one that was called off: a new one starts when the old one has ended)
+        const previous = this.loading, own = (previous ? previous.catch(() => {}) : Promise.resolve()).then(() => this.load()).finally(() => { if (this.loading === own) this.loading = null; this.settle(); });
+        this.loading = own; this.loadingGeneration = this.generation;
         this.setState('loading');
       }
       return this.loading;
     },
-    /** Loads the runtime and the model; sets `device`. Throws with the plain reason. */
+    /** Loads the runtime and the model; sets `device`. Throws with the plain reason. A load called off meanwhile (unload, Forget, a new file) lets its model go and throws 'Stopped'. */
     async load() {
       await this.init();
       if (aiLocalMissing({ runtime: this.files.runtime, model: this.files.model }).length) throw new Error(ui('ai.localNotSetUp'));
-      const began = performance.now();
+      const own = this.generation, files = { runtime: this.files.runtime, model: this.files.model }, began = performance.now();
+      const stale = () => this.generation !== own;
+      const keep = async (wllama) => { if (!stale()) return wllama; await Promise.resolve(wllama.exit()).catch(() => {}); throw aiStopped(); };
       try {
-        const library = await this.runtime();
+        const library = await this.runtime(files.runtime);
+        if (stale()) throw aiStopped();
         const gpu = !this.cpuOnly() && !this.cpuForced && await this.hasGpu();
+        if (stale()) throw aiStopped();
+        let wllama, device = gpu ? 'gpu' : 'cpu';
         try {
-          this.wllama = await this.start(library, gpu ? 999 : 0);
-          this.device = gpu ? 'gpu' : 'cpu';
+          wllama = await keep(await this.start(library, gpu ? 999 : 0, files.model));
         } catch (error) {
-          if (!aiShouldFallBackToCpu(error, gpu ? 'gpu' : 'cpu')) throw error;
-          this.wllama = await this.start(library, 0);
-          this.device = 'cpu';
+          if (!gpu || stale() || (error && error.name === 'AbortError')) throw error;
+          wllama = await keep(await this.start(library, 0, files.model));
+          device = 'cpu';
         }
+        this.wllama = wllama; this.device = device;
         let meta = '';
-        try { meta = this.wllama.getLoadedContextInfo().metadata['general.name']; } catch (error) { /* the name stays the file's */ }
-        this.modelName = aiLocalModelName(meta, this.files.model.name);
+        try { meta = wllama.getLoadedContextInfo().metadata['general.name']; } catch (error) { /* the name stays the file's */ }
+        this.modelName = aiLocalModelName(meta, files.model.name);
         this.lastError = '';
         console.info('[local AI] loaded on the ' + this.device + ' in ' + ((performance.now() - began) / 1000).toFixed(1) + ' s');
-        return this.wllama;
+        return wllama;
       } catch (error) {
+        if (error && error.name === 'AbortError') throw error;   // (called off: not a failure to show)
         this.lastError = ui('ai.localLoadFailed', { reason: (error && error.message) || String(error) });
         throw new Error(this.lastError);
       }
@@ -69006,6 +69042,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The work of `complete`. */
     async completeNow(request) {
       if (request.signal && request.signal.aborted) throw aiStopped();
+      if (aiLocalTooLong(request.messages, AI_LOCAL.context - AI_LOCAL.answerTokens)) throw new DOMException(ui('ai.tooMuch'), 'QuotaExceededError');
       this.active++; this.settle();
       const began = performance.now();
       try {
@@ -69013,9 +69050,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (request.signal && request.signal.aborted) throw aiStopped();
         try { return await this.answer(wllama, request); } catch (error) {
           if (!aiShouldFallBackToCpu(error, this.device) || (request.signal && request.signal.aborted)) throw error;
-          this.unload(); this.cpuForced = true;   // (this page loads the model on the CPU from now on)
-          wllama = await this.ensure();
-          return await this.answer(wllama, request);
+          this.unload(); this.cpuForced = true;   // (the model loads on the CPU; if that fails too, the GPU is tried again next time)
+          try { wllama = await this.ensure(); return await this.answer(wllama, request); } catch (again) { this.cpuForced = false; throw again; }
         }
       } finally { this.active--; this.settle(); console.info('[local AI] answer took ' + ((performance.now() - began) / 1000).toFixed(1) + ' s on the ' + this.device); }
     },
@@ -69060,24 +69096,30 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     stateText(state) {
       return ui({ ready: 'ai.mstateReady', downloading: 'ai.mstateDownloading', loading: 'ai.mstateLoading', warming: 'ai.mstateWarming', busy: 'ai.mstateBusy', unavailable: 'ai.mstateUnavailable', 'not-set-up': 'ai.mstateNotSetUp' }[state] || 'ai.mstateUnavailable');
     },
-    /** The window's markup: the two choices, then the chosen model's facts. */
+    /** The window's markup: the two choices, then the chosen model's facts (a list), one calm status line for changes of state, the progress and the reason. */
     panelHtml() {
       const local = onDeviceAI.usingLocal();
       const radio = (value, key) => '<label class="ai-choice"><input type="radio" name="ai-provider" value="' + value + '"' + (local === (value === 'local') ? ' checked' : '') + '> <span>' + escapeHtml(ui(key)) + '</span></label>';
       return '<fieldset class="ai-provider"><legend>' + escapeHtml(ui('ai.providerLegend')) + '</legend>' + radio('builtin', 'ai.providerBuiltin') + radio('local', 'ai.providerLocal') +
-        '<dl class="ai-model" aria-live="polite"></dl>' +
+        '<dl class="ai-model-facts"></dl><p class="editor-note ai-model-live" role="status"></p><progress class="ai-model-progress" hidden></progress><p class="ai-reason" hidden></p>' +
         '<div class="ai-local-set"><p class="editor-note">' + escapeHtml(ui('ai.localHelp')) + '</p>' +
         '<label class="ai-local-pick"><span>' + escapeHtml(ui('ai.localPick')) + '</span><input type="file" multiple accept=".js,.gguf" data-ai-local-files></label>' +
         '<label class="ai-choice"><input type="checkbox" data-ai-local-cpu' + (this.cpuOnly() ? ' checked' : '') + '> <span>' + escapeHtml(ui('ai.localCpuOnly')) + '</span></label>' +
         '<div class="editor-buttons"><button type="button" data-ai-local-forget>' + escapeHtml(ui('ai.localForget')) + '</button></div></div></fieldset>';
     },
-    /** Draws the model facts (provider, model, device, state, progress, the reason) and shows the file part for the local model only. */
+    /** Draws the model facts (provider, model, device, state), the progress and the reason in place; the status line (spoken) changes only when the state does. */
     drawModel(box) {
       const info = onDeviceAI.modelInfo(), rows = [[ui('ai.modelProvider'), ui(info.provider === 'local' ? 'ai.providerLocal' : 'ai.providerBuiltin')], [ui('ai.modelName'), info.name || ui('ai.modelNone')],
         [ui('ai.modelDevice'), info.device ? ui(info.device === 'gpu' ? 'ai.deviceGpu' : 'ai.deviceCpu') : ui('ai.deviceNone')], [ui('ai.modelState'), this.stateText(info.state)]];
-      box.querySelector('.ai-model').innerHTML = rows.map(row => '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>').join('') +
-        (info.progress !== null && ['downloading', 'warming'].includes(info.state) ? '<progress max="1" value="' + info.progress + '"></progress>' : info.state === 'loading' ? '<progress></progress>' : '') +
-        (info.reason && info.state !== 'ready' ? '<p class="ai-reason">' + escapeHtml(info.reason) + '</p>' : '');
+      box.querySelector('.ai-model-facts').innerHTML = rows.map(row => '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>').join('');
+      const live = box.querySelector('.ai-model-live'), say = info.provider + ' ' + info.state + ' ' + (info.device || '');
+      if (live.dataset.said !== say) { live.dataset.said = say; live.textContent = this.stateText(info.state); }
+      const bar = box.querySelector('.ai-model-progress'), measured = info.progress !== null && ['downloading', 'warming'].includes(info.state);
+      bar.hidden = !(measured || info.state === 'loading');
+      if (measured) { bar.max = 1; bar.value = info.progress; } else bar.removeAttribute('value');
+      const reason = box.querySelector('.ai-reason');
+      reason.textContent = info.reason && info.state !== 'ready' ? info.reason : '';
+      reason.hidden = !reason.textContent;
       box.querySelector('.ai-local-set').hidden = info.provider !== 'local';
     },
     /** Wires the model part of the window: the choice, the file picker, CPU only, Forget; redraws on every change of state. */
@@ -69092,7 +69134,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         else if (target.matches('[data-ai-local-files]')) {
           const result = await this.choose(target.files);
           target.value = '';
-          showToast(result.kept.length ? ui('ai.localKept') : ui('ai.localNothingKept'));
+          showToast(result.unsaved.length ? ui('ai.localNotSaved', { names: result.unsaved.join(', ') }) : result.kept.length ? ui('ai.localKept') : ui('ai.localNothingKept'));
           if (result.ignored.length) showToast(ui('ai.localIgnored', { names: result.ignored.join(', ') }));
         }
       });
@@ -69317,6 +69359,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     leftOut(id) {
       const deckApi = this.DECK_TOOLS[id];   // (Slides from my notes, Translate the whole deck, the assistant: 17-editor-ai-deck)
       if (!deckApi && !this.TOOLS[id]) return false;
+      if (id === 'ai-assistant' && onDeviceAI.usingLocal()) return false;   // (the assistant opens with the local model too, and says plainly when it is not set up)
       if (!this.waiting && onDeviceAI.any()) {
         const first = !onDeviceAI.checkedAt;
         onDeviceAI.refresh();

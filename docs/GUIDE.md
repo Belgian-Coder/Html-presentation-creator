@@ -1172,14 +1172,14 @@ Chrome and Edge have a small AI model built in. The editor uses it for writing h
 
 **A local model instead of Gemini Nano.** Gemini Nano is weak in Dutch and French. In *AI › On-device AI…* you can choose **Local model (a file on this computer)** instead. It runs a model file (a `.gguf`) in the browser, on the graphics card when there is one and on the processor when not (much slower; the window says which). Nothing is sent anywhere, and Presentation.html does not grow: you pick two files once and this browser keeps them.
 
-1. Make the runtime pack once (needs Node.js). In a terminal, run these two commands; they work from any folder:
-   `npm install --ignore-scripts --prefix D:\Projects\Html-presentation-creator\.work\ai-runtime-build @wllama/wllama@4.0.0 esbuild`
-   `node D:\Projects\Html-presentation-creator\tools\build_ai_runtime.mjs`
-   The second command writes `D:\Projects\Html-presentation-creator\.work\ai-runtime\local-ai-runtime.js` (about 15 MB). Add `--modules FOLDER` or `--out FILE` to use other folders.
+1. Make the runtime pack once (needs Node.js). In a terminal opened in the project folder (the one with `Presentation.html`), run these two commands:
+   `npm install --ignore-scripts --prefix .work/ai-runtime-build @wllama/wllama@4.0.0 esbuild`
+   `node tools/build_ai_runtime.mjs`
+   The second command writes `.work/ai-runtime/local-ai-runtime.js` in that folder (about 15 MB). Add `--modules FOLDER` or `--out FILE` to use other folders. The window says where the pack comes from too.
 2. Download a model file. Recommended: Gemma 4 E2B-it Q4_0 (2.84 GB, the best answers) or Qwen3.5-2B Q4_0 (1.21 GB, the small choice).
 3. Choose **Local model**, press **Choose files**, and pick the runtime pack and the `.gguf` together. The window shows the model, the device (graphics card or processor), the state and the progress. **Use the processor only** skips the graphics card. **Forget the model** removes both files from this browser.
 
-The assistant reads its guide in the background when it opens, so the first answer comes sooner. If the graphics card fails, the model loads again on the processor by itself.
+The assistant reads its guide in the background when it opens, so the first answer comes sooner. If the graphics card fails, the model loads again on the processor by itself. A question that is too long for the model gets the usual "too much text" message instead.
 
 **Elsewhere in the editor.** *Slides from my notes* (Slide › More ways to add), *Translate the whole deck* (Slide › Languages) and *Proofread every slide* (Check my slides) use the same model.
 

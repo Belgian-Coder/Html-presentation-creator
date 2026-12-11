@@ -2,14 +2,17 @@
 /*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== On-device AI: the model ==== */
-.ai-provider { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--r-md); min-width: 0; }
+.ai-provider { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); border-bottom-right-radius: var(--r-md); min-width: 0; }
 .ai-provider legend { padding: 0 6px; font-weight: 600; }
 .ai-choice { display: flex; align-items: center; gap: 8px; }
-.ai-model { display: grid; gap: 4px; margin: 0; font-size: var(--fs-md); }
-.ai-model > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.ai-model dt { min-width: 7em; color: var(--color-text-muted); }
-.ai-model dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.ai-model progress { width: 100%; max-width: 260px; }
+.ai-choice input { width: auto; flex: none; margin: 0; }
+.ai-model-facts { display: grid; gap: 4px; margin: 0; font-size: var(--fs-md); }
+.ai-model-facts > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ai-model-facts dt { min-width: 7em; color: var(--color-text-muted); }
+.ai-model-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ai-model-progress { width: 100%; max-width: 260px; }
+.ai-model-progress[hidden], .ai-reason[hidden] { display: none; }
+.ai-model-live { margin: 0; }
 .ai-reason { font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-local-set { display: grid; gap: 8px; }
 .ai-local-set[hidden] { display: none; }
