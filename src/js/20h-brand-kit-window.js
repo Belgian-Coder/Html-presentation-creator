@@ -21,7 +21,7 @@
       grid.innerHTML = '<div class="brand-kit"><p class="editor-note is-tip"></p><button type="button" class="brand-drop">' + uiIcon('upload') + '<b></b><small></small></button>' +
         (mine ? '' : '<label class="brand-colour"><span></span><input type="color" class="brand-colour-input" value="#3b6fd8"></label>') +
         (mine ? '<label class="editor-field brand-name-field"><span></span><input class="brand-name" autocomplete="name" maxlength="80"></label>' : '') +
-        '<p class="editor-note brand-status" role="status" aria-live="polite"></p><div class="brand-chips" role="group" hidden></div><div class="brand-variants" role="radiogroup" hidden>' + '<span class="brand-variant-slot"></span>'.repeat(BRAND_KINDS.length) + '</div>' +
+        '<p class="editor-note brand-status" role="status" aria-live="polite"></p><div class="brand-chips" role="group" hidden></div><div class="brand-variants" role="radiogroup" hidden>' + BRAND_KINDS.map(([, label]) => '<span class="brand-variant-slot">' + escapeHtml(ui(label)) + '</span>').join('') + '</div>' +
         '<div class="editor-buttons"><button type="button" class="is-primary brand-apply" disabled></button></div></div>';
       const box = this.box = grid.querySelector('.brand-kit'), drop = box.querySelector('.brand-drop');
       box.querySelector('.is-tip').textContent = ui(mine ? 'brand.mineIntro' : 'brand.intro');
