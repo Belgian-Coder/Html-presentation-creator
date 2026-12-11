@@ -77,8 +77,8 @@
 .fx-swap .fx-swap-new { color: var(--color-accent); }
 .fx-swap .fx-swap-new .split-part { opacity: 0; }
 /* a thicker strike for big text (the click effect strike colours it rose) */
-.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"] { background-size: 0% .07em; }
-.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"].is-revealed { background-size: 100% .07em; animation: fx-swap-drop .35s var(--ease-drop) .3s both; }
+.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"] { text-decoration-thickness: .07em; }
+.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"].is-revealed { text-decoration-thickness: .07em; animation: fx-swap-drop .35s var(--ease-drop) .3s both; }
 @keyframes fx-swap-drop { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(.9em) rotate(7deg); } }
 /* the new word: each letter appears as written, after the old word has gone */
 .scene .fx-swap .fx-swap-new[data-reveal-step][data-split][data-split-effect].is-revealed .split-part { animation: fx-swap-write 1ms linear both; animation-delay: calc(500ms + var(--i, 0) * var(--split-stagger, 110ms) / 3); }

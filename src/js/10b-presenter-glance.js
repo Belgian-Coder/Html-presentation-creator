@@ -101,6 +101,9 @@
         if (segment.getAttribute('aria-label') !== label) segment.setAttribute('aria-label', label);
         if (segment.tabIndex !== (at === rover ? 0 : -1) && !bar.contains(document.activeElement)) segment.tabIndex = at === rover ? 0 : -1;
       });
+      const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0), usedTotal = chapters.reduce((sum, chapter) => sum + chapter.usedMs, 0);
+      const tick = plannedTotal > 0 && usedTotal > 0 ? String(Math.round(Math.min(1, usedTotal / plannedTotal) * 1000) / 1000) : '';   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
+      if (bar.style.getPropertyValue('--tick') !== tick) { if (tick) bar.style.setProperty('--tick', tick); else bar.style.removeProperty('--tick'); }
       if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
     },
     /** The tip of segment `at`: the chapter's title and its time, under the bar at its middle (kept inside the window), never over the pace line above the bar. */
@@ -211,12 +214,14 @@
     /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      const columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
+      let columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
       const wide = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (columns - 1)) / columns);
-      const rows = height - 22 + this.GAP >= 2 * (wide * 9 / 16 + 26 + this.GAP) ? 2 : 1;   // (room for two rows of pictures: a tall screen shows twice the slides instead of empty space)
+      const twoRowTile = Math.min(wide, ((height - 22 + this.GAP) / 2 - 26 - this.GAP) * 16 / 9);
+      const rows = twoRowTile >= 130 ? 2 : 1;   // (room for two rows of pictures, even smaller ones: a tall screen shows twice the slides instead of a dead band)
+      if (rows === 2) columns = Math.max(columns, Math.floor((width + this.GAP) / (twoRowTile + this.GAP)));   // (smaller pictures: more of them in a row, so no row is left half full)
       const count = columns * rows;
       if (count !== this.count) { this.count = count; this.key = ''; this.render(panel); }
-      const tile = rows === 2 ? wide : Math.min(wide, (height - chrome) * 16 / 9);
+      const tile = rows === 2 ? twoRowTile : Math.min(wide, (height - chrome) * 16 / 9);
       strip.style.setProperty('--upnext-n', columns);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);

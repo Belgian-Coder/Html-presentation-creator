@@ -820,6 +820,35 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     });
 
+    await part('present227', 3, async () => {
+    // ---- round 227: Coming up fills a tall presenter column (no dead band under the Speaker row), the black-screen label is one line at the bottom, a struck-out line is drawn above the words, the thank-you slide's words sit above the fireworks
+    const open227 = async (width, height) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+      return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
+    };
+    if (!await open227(1920, 1080)) problems.push('present 227: the presenter view did not open at 1920x1080');
+    else {
+      const band = await evaluate(`(() => { const sp = document.querySelector('.presenter-speaker'), up = document.querySelector('.presenter-upnext > *:not([hidden])'); if (!sp || !up) return 0; return Math.round(up.getBoundingClientRect().top - sp.getBoundingClientRect().bottom); })()`);
+      check(band <= 40, 'present 227: a ' + band + ' px dead band between the Speaker row and Coming up at 1920x1080');
+      await press('b'); await sleep(500);
+      const label = await evaluate(`(m => { const a = getComputedStyle(m, '::after'); return a.bottom + '|' + a.top; })(document.querySelector('.presenter-main'))`);
+      check(/^10px\|/.test(label), 'present 227: the black-screen label is not at the bottom of the slide area (' + label + ')');
+    }
+    if (await open227(1366, 768)) {
+      const strike = await evaluate(`(() => { const scene = document.querySelector('#stage > section.scene.is-active'), p = document.createElement('p'); p.textContent = 'Crossed out'; p.setAttribute('data-reveal-step', '1'); p.setAttribute('data-reveal-effect', 'strike'); p.classList.add('is-revealed'); scene.appendChild(p); const c = getComputedStyle(p); const out = c.textDecorationLine + '|' + c.textDecorationColor + '|' + c.backgroundImage; p.remove(); return out; })()`);
+      check(/line-through/.test(strike) && !/gradient/.test(strike) && !/rgba\(0, 0, 0, 0\)/.test(strike), 'present 227: a struck-out line is not drawn above the words (' + strike + ')');
+      const above = await evaluate(`(c => c ? getComputedStyle(c).position + '|' + getComputedStyle(c).zIndex : 'none')(document.querySelector('#stage .scene[data-name="thanks"] .thanks-contact > div'))`);
+      check(above === 'relative|1', 'present 227: the thank-you words are not above the fireworks (' + above + ')');
+    } else problems.push('present 227: the page did not open at 1366x768');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    });
+
     await part('settings224', 2, async () => {
     // ---- round 224: a low presenter window (More panel inside the window, every tool in view, no tab of a closed drawer showing) and Settings ("/" and the empty search's shortcuts, a steady scrollbar gutter)
     const open = async (width, height) => {

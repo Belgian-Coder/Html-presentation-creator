@@ -187,6 +187,7 @@
 .thanks-qr .qr-link { margin: -4px 0 0; max-width: 420px; text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
 /* the demo's thank-you slide: one burst of fireworks behind the words as it comes on (the fireworks effect, with nothing of its own to show) */
 .thanks-contact > .fx-fireworks { position: absolute; inset: 0; pointer-events: none; }
+.thanks-contact > :not(.fx-fireworks) { position: relative; z-index: 1; }   /* (the words and the QR code stay above the rocket trails and sparks) */
 
 /* a picture over the whole slide (.image-frame.is-bleed, the demo's AI slide): under the words, slowly zooming (data-ken-burns); a veil of the
    theme's background on the words' side keeps them readable in every theme */

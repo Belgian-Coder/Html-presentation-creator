@@ -22,8 +22,8 @@
 .still-slide [data-reveal-step][data-reveal-effect="fade-out"]:not(.is-previewing), .still-slide [data-reveal-step][data-reveal-effect="leave"]:not(.is-previewing) { opacity: calc(.12 * var(--element-opacity, 1)) !important; }
 .still-slide [data-reveal-effect="highlight"]:not(.is-previewing) { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
 .still-slide [data-reveal-step]:is([data-reveal-effect="wipe"], [data-reveal-effect="wipe-down"], [data-reveal-effect="iris"]):not(.is-previewing) { clip-path: none !important; }   /* (whole in a still copy) */
-.still-slide [data-reveal-effect="strike"]:not(.is-previewing) { background-size: 100% 4px !important; color: var(--color-text-muted); }
-.still-slide li[data-reveal-effect="strike"]:not(.is-previewing) > span { background-size: 100% 4px !important; }
+.still-slide [data-reveal-effect="strike"]:not(.is-previewing) { text-decoration-color: var(--color-rose) !important; color: var(--color-text-muted); }
+.still-slide li[data-reveal-effect="strike"]:not(.is-previewing) > span { text-decoration-color: var(--color-rose) !important; }
 .still-slide [data-reveal-effect="underline"]:not(.is-previewing) { background-size: 100% .12em !important; }
 .still-slide [data-reveal-step][data-reveal-effect="circled"]::after { --circle-drawn: 100%; }
 .still-slide .big-list > li[data-reveal-step][data-reveal-effect="tick"]::before { content: "✓"; background: var(--color-accent); }   /* (ticked in a still copy) */   /* (its ring whole in a still copy; ▶ Preview draws it with an animation) */

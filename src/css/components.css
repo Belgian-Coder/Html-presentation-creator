@@ -251,12 +251,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene [data-reveal-step][data-reveal-effect="fade-out"].is-revealed { opacity: calc(.12 * var(--element-opacity, 1)); }
 .scene [data-reveal-step][data-reveal-effect="highlight"] { transition: color var(--duration-medium) var(--ease-out), background-color var(--duration-medium) var(--ease-out); border-radius: calc(10px * var(--radius-scale)); }
 .scene [data-reveal-step][data-reveal-effect="highlight"].is-revealed { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
-.scene [data-reveal-step][data-reveal-effect="strike"] { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px;   /* (longhands: a card keeps its own background colour) */ transition: background-size .5s var(--ease-out), color .5s var(--ease-out); }
-.scene [data-reveal-step][data-reveal-effect="strike"].is-revealed { background-size: 100% 4px; color: var(--color-text-muted); }
+.scene [data-reveal-step][data-reveal-effect="strike"] { text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: max(2px, .07em); transition: text-decoration-color .5s var(--ease-out), color .5s var(--ease-out); }
+.scene [data-reveal-step][data-reveal-effect="strike"].is-revealed { text-decoration-color: var(--color-rose); color: var(--color-text-muted); }
 /* a list point with its words in a span: the line crosses out the words only, not the bullet or the empty rest of the row */
-.scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { background-image: none; }
-.scene li[data-reveal-step][data-reveal-effect="strike"] > span { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .5s var(--ease-out); }
-.scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { background-size: 100% 4px; }
+.scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { text-decoration: none; }
+.scene li[data-reveal-step][data-reveal-effect="strike"] > span { text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: max(2px, .07em); transition: text-decoration-color .5s var(--ease-out); }
+.scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { text-decoration-color: var(--color-rose); }
 /* a crossed-out line that wraps: the line is a block with the bullet inline and the words inline, so each wrapped line gets its own strike (a flex item would be one box, one stroke between the lines) */
 .big-list li[data-reveal-step][data-reveal-effect="strike"] { display: block; padding-left: 32px; text-indent: -32px; }
 .big-list li[data-reveal-step][data-reveal-effect="strike"]::before { display: inline-block; margin-right: 18px; text-indent: 0; vertical-align: baseline; }
