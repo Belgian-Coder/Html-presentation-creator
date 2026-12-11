@@ -1177,6 +1177,62 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(heights.size === 1, 'editor 228: the status bar changes height between views: ' + [...heights].join(', '));
     });
 
+    await part('editor229', 2, async () => {
+    // ---- round 229 editor: the first + New slide tile and the selected language card keep their whole focus ring inside the box that scrolls them, language cards sit side by side,
+    //      Translations keeps its rare buttons in More, Find an action finds Focus mode and no empty "Find in slides" row, and a phone shows ▶ only on layouts that move
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    if (!await openDeck({ call, waitFor }, page)) { problems.push('editor 229: the presentation did not open'); return; }
+    await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
+    if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
+    if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) { problems.push('editor 229: the editor did not open'); return; }
+    await sleep(1500);
+    if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(700); await press('Escape'); await sleep(500); }
+    const ringOf = `(() => { const probe = document.createElement('i'); probe.style.cssText = 'outline: var(--focus-ring); outline-offset: var(--focus-offset); position: fixed;'; document.body.appendChild(probe); const s = getComputedStyle(probe); const out = (parseFloat(s.outlineWidth) || 0) + (parseFloat(s.outlineOffset) || 0); probe.remove(); return Math.max(out, 3); })()`;
+    const askPalette = async text => {
+      await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(500);
+      await evaluate(`(i => { i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.palette-input')); 1`); await sleep(300);
+      return evaluate(`[...document.querySelectorAll('.palette-row .palette-label')].map(l => l.textContent.trim())`);
+    };
+    // Find an action: the commands that only the menus had, and no "Find in slides (0)" row
+    const focusRows = await askPalette('focus mode');
+    check(focusRows[0] === 'Focus mode', 'editor 229: Find an action does not find Focus mode first: ' + JSON.stringify(focusRows.slice(0, 3)));
+    const nothing = await evaluate(`document.querySelector('.palette-input').value = 'xyzzyq'; document.querySelector('.palette-input').dispatchEvent(new Event('input', { bubbles: true })); [...document.querySelectorAll('.palette-row')].length`);
+    check(nothing === 0, 'editor 229: Find an action shows a row for words that match nothing (' + nothing + ')');
+    await press('Escape'); await sleep(400);
+    const fullRows = await askPalette('full screen'); await press('Escape'); await sleep(300);
+    check(fullRows.includes('Full screen'), 'editor 229: Find an action does not find Full screen: ' + JSON.stringify(fullRows.slice(0, 3)));
+    // + New slide: the first tile's ring stays inside the box that scrolls the layouts
+    await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`);
+    if (!await waitFor(`document.querySelectorAll('.editor-template-grid.is-layouts .layout-tile').length > 4`, 15000)) problems.push('editor 229: + New slide did not show its layouts');
+    else {
+      await sleep(800);
+      const tiles = await evaluate(`(() => { const ring = ${ringOf}; const grid = document.querySelector('.editor-template-grid.is-layouts'); const g = grid.getBoundingClientRect(); const right = g.left + grid.clientWidth;
+        const buttons = [...grid.querySelectorAll('.layout-tile:not([hidden]) > button')].filter(b => b.getClientRects().length).slice(0, 8).map(b => b.getBoundingClientRect());
+        const strip = getComputedStyle(grid.querySelector('.layout-tile > button')).paddingBottom;
+        return { ring, left: buttons[0].left - ring - g.left, right: right - (buttons[3].right + ring), visibleRows: Math.round((g.bottom - g.top) / (buttons[0].height + 12) * 10) / 10, strip: parseFloat(strip) }; })()`);
+      check(tiles.left >= -0.5, 'editor 229: the first + New slide tile\'s focus ring is cut at the left by ' + (-tiles.left) + ' px');
+      check(tiles.right >= -0.5, 'editor 229: the fourth + New slide tile\'s focus ring is cut at the right by ' + (-tiles.right) + ' px');
+      check(tiles.strip <= 12, 'editor 229: a + New slide tile still keeps ' + tiles.strip + ' px under its name for buttons that now sit on the picture');
+      await press('Escape'); await sleep(500);
+    }
+    // Translations: language cards side by side, the selected card's ring inside the box, rare buttons in More
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(500);
+    await evaluate(`(i => { i.value = 'translations'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('.palette-input')); 1`);
+    if (!await waitFor(`document.querySelectorAll('.trans-progress button').length >= 2`, 15000)) problems.push('editor 229: the Translations window did not show two language cards');
+    else {
+      await sleep(600);
+      const cards = await evaluate(`(() => { const ring = 3; const list = document.querySelector('.trans-progress'); const l = list.getBoundingClientRect(); const b = [...list.querySelectorAll('button')].map(x => x.getBoundingClientRect()); const pressed = list.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+        const menu = document.querySelector('.trans-io-menu');
+        return { gap: b[1].left - b[0].right, left: pressed.left - ring - l.left, top: pressed.top - ring - l.top, bottom: l.bottom - (pressed.bottom + ring), inMore: ['add', 'remove', 'machine', 'glossary', 'csv', 'import'].every(n => menu.contains(document.querySelector('[data-trans="' + n + '"]'))), menuHidden: menu.hidden }; })()`);
+      check(cards.gap >= 0 && cards.gap <= 24, 'editor 229: the language cards are ' + cards.gap + ' px apart (expected under 24)');
+      check(cards.left >= -0.5 && cards.top >= -0.5 && cards.bottom >= -0.5, 'editor 229: the selected language card\'s ring is cut: ' + JSON.stringify(cards));
+      check(cards.inMore && cards.menuHidden, 'editor 229: Translations does not keep Add, Remove, Translate what is left, Glossary and Export in a closed More list: ' + JSON.stringify(cards));
+      await press('Escape'); await sleep(400);
+    }
+    });
+
     await part('presenter228', 0, async () => {
     // ---- round 228 presenter: a change of slide moves nothing in the presenter view (speakers, a production cue, Next lines with and without clicks), at a laptop and a phone size;
     //      Start moves nothing; a talk an hour over at 2560x1440 (fake clock) shows whole minutes, raises no script error, and the solo hint covers no control

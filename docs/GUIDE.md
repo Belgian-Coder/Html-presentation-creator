@@ -486,14 +486,14 @@ The slide list is pinned beside the slide from 1600 px wide, the panel from 1100
 - **Fast.** Cards fill in as you scroll, so long decks stay fast.
 - **Editing.** Points have ↑ ↓ × and **+ Add point** (on a phone one **⋯** button opens them). **Find** lights the matches in the fields too. **Edit on slide** (the switch at the bottom) shows the slide itself. Every change is a normal change, so Undo works.
 
-**Focus mode.** *View › Focus mode* (or **Ctrl+Shift+F**) hides the bars, the slide list, the panel and the status bar, so only the slide stays, with a small bar to go to the previous or next slide, fit the slide, or leave. **Esc** also leaves it. On a tablet lying down the slide strip starts switched off (the **Strip** button brings it back) and is hidden while the slide list is open.
+**Focus mode.** *View › Focus mode* (or **Ctrl+Shift+F**) hides the bars, the slide list, the panel and the status bar, so only the slide stays, with a small bar to go to the previous or next slide, fit the slide, or leave. **Esc** also leaves it. On a tablet lying down the slide strip starts switched off (the **Slides** button brings it back) and is hidden while the slide list is open.
 
 **Outline view.** *View › More views › Outline view* (or **Ctrl+K**, *outline*) shows every slide's title and its points as one text. Type to change them; **Enter** adds a point, **Tab** and **Shift+Tab** change its level, **Alt+↑ ↓** or the grip move a slide or a point, and a point moved up to the top level starts a new slide. A new point under a point that comes on a click comes one click later. Pasted Markdown keeps its levels: `#` lines start slides, `-` lines are points, and indented `-` lines are sub-points. The slides follow after a short pause, one undo step per burst of typing; pictures, cards, charts and other parts stay as they are and show as small chips. **Esc** goes back to the slide.
 
 **Editing on a tablet or phone.** **Slides** and **Properties** slide the slide list and settings in. **⋯** holds the menus, *Find* and *Close*.
 - **Touch.** Tap an element to select it. Double-tap a text (or tap **✎ Edit text**) to type. **✓ Done** ends typing. Hold a finger on an element for its menu; a ring fills while you hold.
 - **Move and zoom.** Drag to move, pinch to zoom, pan with two fingers (**✋ Pan** lets one finger pan). Pinching shows the zoom.
-- **Strip.** Held upright (or lying down with room), a tablet shows the selected element's bar and a row of all slides under the slide. **Strip** switches that row off or on.
+- **Slides.** Held upright (or lying down with room), a tablet shows the selected element's bar and a row of all slides under the slide. **Slides** switches that row off or on.
 - **Sheets.** The Menu, pickers and Properties come up from the bottom as sheets. Drag the handle down to close, up to make it tall; a tap beside it, Esc, the back button or the **×** closes it. A menu shown as a sheet always has its name and a **×** on top. The language is in the Menu sheet.
 - **Download.** The Save button says **Download** there. Open the downloaded copy from your Files app to keep working.
 - **Timeline.** It needs a wide screen. On a phone use the Animations tab.
@@ -903,6 +903,7 @@ Click a counting number and the **Counts up to** field in the Element tab has th
 
 **Add a language.** The language switcher in the top bar (next to Find) shows the slides in another language. Choose **Add a language…**, then type over the greyed texts on the canvas. A greyed text shows the original until translated. *Slide › Languages › Add a language of the slides…* does the same.
 - **Switch.** *View › More views › Show the next language of the slides* cycles through them.
+- **The Translations window.** The bar holds the language cards, *Show* and *Next to do*; **More** holds *Add a language*, *Remove this language*, *Translate what is left*, the glossary and the CSV or XLIFF export and import. A mouse sees *Copy original* and *Translate* on the row it is on and on rows still to do.
 - **Safe.** Typing in another language never changes the original. Translations are saved in the same file on the text they belong to, so duplicating, moving or editing a slide keeps them.
 - **Pick it by name.** The window lists the languages by name (*Nederlands (nl)*). **Other (type its code)…** takes any other code, or a name in English, in the language of the slides or of your browser (*Frans*, *Néerlandais*).
 - **Spelling and money.** The canvas spells and hyphenates in each language. Money in charts is written its way (*€12,480.50*, *€ 12.480,50*, *12 480,50 €*).

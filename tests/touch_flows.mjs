@@ -1254,6 +1254,29 @@ try {
     }
   });
 
+  await part('editor229', 3, async () => {
+    // ---- round 229 editor on a phone: + New slide shows ▶ Preview only on a layout that moves or clicks, the star is a small badge, and a tile keeps no strip under its name
+    if (!await device(390, 844)) { problems.push('editor 229: the presentation did not start on a phone'); return; }
+    await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
+    if (!await waitFor(`!!document.querySelector('.editor-canvas, .editor')`, 10000)) { problems.push('editor 229: the editor did not open on a phone'); return; }
+    await sleep(1500);
+    await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
+    await evaluate(`(b => b && b.click())(document.querySelector('[data-action="add-slide"]')); 1`);
+    if (!await waitFor(`document.querySelectorAll('.layout-tile').length > 4`, 15000)) { problems.push('editor 229: + New slide did not show its layouts on a phone'); return; }
+    await sleep(800);
+    const tiles = await evaluate(`(() => { const visible = [...document.querySelectorAll('.layout-tile')].filter(t => t.getClientRects().length);
+      const shown = (tile, selector) => { const e = tile.querySelector(selector); return !!e && getComputedStyle(e).display !== 'none'; };
+      const still = visible.filter(t => !t.classList.contains('is-animated')), moving = visible.filter(t => t.classList.contains('is-animated'));
+      const star = visible[0].querySelector('.layout-fav').getBoundingClientRect();
+      return { still: still.length, moving: moving.length, stillWithPlay: still.filter(t => shown(t, '.layout-preview-pill')).length, movingWithoutPlay: moving.filter(t => !shown(t, '.layout-preview-pill')).length,
+        strip: parseFloat(getComputedStyle(visible[0].querySelector(':scope > button')).paddingBottom), star: Math.round(star.width) }; })()`);
+    check(tiles.still > 0 && tiles.stillWithPlay === 0, 'editor 229: ' + tiles.stillWithPlay + ' of ' + tiles.still + ' still layouts show ▶ Preview on a phone');
+    check(tiles.movingWithoutPlay === 0, 'editor 229: ' + tiles.movingWithoutPlay + ' layouts that move show no ▶ Preview on a phone');
+    check(tiles.strip <= 12, 'editor 229: a phone tile keeps ' + tiles.strip + ' px under its name');
+    check(tiles.star <= 32, 'editor 229: the star badge on a phone tile is ' + tiles.star + ' px wide');
+  });
+
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
