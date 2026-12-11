@@ -1885,6 +1885,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(await evaluate(`!!document.querySelector('.ai-model-name').textContent && !!document.querySelector('.ai-model-state').textContent && document.querySelector('.ai-model-state').getAttribute('role') === 'status'`), 'assistant232: the model line (name and state) is missing');
       check(await evaluate(`document.querySelectorAll('.ai-chip').length === 3 && /Translate to/.test(document.querySelectorAll('.ai-chip')[2].textContent)`), 'assistant232: the quick-start chips are missing');
       check(await evaluate(`document.querySelector('.ai-scope-select').value === 'slide' && /slide/.test(document.querySelector('.ai-looked').textContent)`), 'assistant232: with nothing selected the scope is not This slide');
+      // Wider and Narrower: a click, no drag (a single pointer way to set the width); Home and End on the edge
+      const widthBefore = (await rect('.editor-assistant')).width;
+      await evaluate(`document.querySelector('.editor-assistant [data-ai="wider"]').click(); 1`); await sleep(300);
+      const widthWider = (await rect('.editor-assistant')).width;
+      await evaluate(`document.querySelector('.editor-assistant [data-ai="narrower"]').click(); 1`); await sleep(300);
+      check(widthWider > widthBefore + 20 && Math.abs((await rect('.editor-assistant')).width - widthBefore) < 2, `assistant232: Wider and Narrower did not change the width (${Math.round(widthBefore)} -> ${Math.round(widthWider)})`);
       // Esc closes and the keyboard leaves the panel
       await press('Escape'); await sleep(400);
       check(await evaluate(`!!document.querySelector('.editor-assistant')?.hidden && !document.querySelector('.editor-assistant').contains(document.activeElement) && document.activeElement !== document.body && !document.querySelector('.editor').classList.contains('has-assistant')`), 'assistant232: Esc did not close the panel and give the keyboard back');
@@ -1919,12 +1925,37 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('.editor-slide-list li')?.click(); 1`); await sleep(400);
       await evaluate(`document.querySelector('.ai-chip:nth-child(2)')?.click(); 1`);
       check(await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000), 'assistant232: Make this shorter gave no proposal');
-      await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(800);
+      check(await evaluate(`document.activeElement === document.querySelector('.editor-assistant textarea')`), 'assistant232: after a quick-start chip the keyboard is not in the ask field (it fell to the page)');
+      check(await evaluate(`(i => !!i && i.getBoundingClientRect().width < 40)(document.querySelector('.ai-action-list input[type="checkbox"]'))`), 'assistant232: the tick boxes of the proposal are stretched to the full width');
+      check(await evaluate(`!document.querySelector('[data-ai="ask"]').disabled && document.querySelector('[data-ai="stop"]').hidden`), 'assistant232: after the answer Ask is not ready or Stop is still shown');
+      await evaluate(`document.querySelector('[data-ai="apply"]')?.focus(); document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(800);
+      check(await evaluate(`document.activeElement === document.querySelector('.ai-changes .ai-heading')`), 'assistant232: after Apply the keyboard did not go to the list of changes');
       check(await evaluate(`[...document.querySelectorAll('.editor-stage *')].some(e => e.textContent.trim() === 'Short words')`), 'assistant232: Apply did not put the new words on the slide');
-      await evaluate(`document.querySelector('.ai-changes [data-ai-undo]')?.click(); 1`); await sleep(700);
+      await evaluate(`(b => { b?.focus(); b?.click(); })(document.querySelector('.ai-changes [data-ai-undo]')); 1`); await sleep(700);
       check(await evaluate(`![...document.querySelectorAll('.editor-stage *')].some(e => e.textContent.trim() === 'Short words')`), 'assistant232: Undo of one change left the new words');
+      check(await evaluate(`document.activeElement === document.querySelector('.ai-changes .ai-heading') && /one step at a time/.test(document.querySelector('.ai-changes .editor-note').textContent)`), 'assistant232: after Undo the keyboard did not stay in the list, or the note still says Ctrl+Z takes back all');
+      // the list follows Ctrl+Z and Redo: the first Ctrl+Z takes back the Undo step (the change is done again), the second takes back Apply
+      await evaluate(`document.querySelector('.editor-assistant .ai-changes .ai-heading')?.blur(); document.body.focus(); 1`);
+      const ctrlZ = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await sleep(900); };
+      await ctrlZ();
+      check(await evaluate(`!!document.querySelector('.ai-changes [data-ai-undo]') && !document.querySelector('.ai-changes .is-undone')`), 'assistant232: Ctrl+Z of the Undo step left the change listed as undone');
+      await ctrlZ();
+      check(await evaluate(`!!document.querySelector('.ai-changes .is-undone') && !document.querySelector('.ai-changes [data-ai-undo]')`), 'assistant232: Ctrl+Z of Apply left its changes listed as active');
       await press('Escape'); await sleep(300);
     }
+    // 200% zoom on a 1366x768 laptop is a 683x384 window: the conversation keeps a few lines and the proposal's Apply can be reached
+    if (await startEditor(683, 384, false)) {
+      if (await openPanel()) {
+        await evaluate(`document.querySelector('.ai-chip:nth-child(2)')?.click(); 1`);
+        check(await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000), 'assistant232: at 200% zoom the proposal did not come');
+        const body = await rect('.ai-body');
+        check(body && body.height >= 80, `assistant232: at 200% zoom the conversation is ${body && Math.round(body.height)} px tall (80 or more expected)`);
+        await evaluate(`document.querySelector('[data-ai="apply"]')?.scrollIntoView({ block: 'nearest' }); 1`); await sleep(300);
+        const apply = await rect('[data-ai="apply"]'), box = await rect('.editor-assistant');
+        check(apply && box && apply.top >= box.top - 1 && apply.bottom <= box.bottom + 1 && apply.bottom <= 385 && apply.height > 10, `assistant232: at 200% zoom Apply cannot be reached (${apply && Math.round(apply.top)}-${apply && Math.round(apply.bottom)} in a panel ${box && Math.round(box.top)}-${box && Math.round(box.bottom)})`);
+        await press('Escape'); await sleep(300);
+      } else problems.push('assistant232: the panel did not open at 200% zoom');
+    } else problems.push('assistant232: the editor did not open at 683x384');
     // a phone: the panel is a bottom sheet
     if (await startEditor(390, 844, true)) {
       if (await openPanel()) {

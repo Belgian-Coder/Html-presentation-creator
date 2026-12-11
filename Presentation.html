@@ -8438,53 +8438,55 @@ html.is-reopening { background: var(--color-presenter-background); }
 .ai-scope legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
 .ai-scope label { display: inline-flex; align-items: center; gap: 6px; }   /* (the dot before its words, like every radio of the editor) */
 .ai-scope label input { flex: none; width: auto; min-width: 0; margin: 0; }
-.ai-download-ask { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--color-accent); border-radius: 8px; }   /* (the assistant asks before a download of a few gigabytes) */
+.ai-download-ask { display: grid; gap: 6px; padding: 10px 12px; border-width: 1px; border-style: solid; border-color: var(--color-accent); border-radius: 8px; }   /* (the assistant asks before a download of a few gigabytes) */
 .ai-download-ask p { margin: 0; }
 .ai-log { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .ai-log:empty { display: none; }
 .ai-actions:empty { display: none; }
 .ai-action-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .ai-action-list label { display: flex; gap: 8px; align-items: flex-start; }
+.editor .ai-action-list input { width: auto; flex: none; min-width: 0; margin: 2px 0 0; }   /* (the editor's field rule stretches inputs to the full width: a tick box stays a tick box) */
 /* the AI assistant as a docked panel (js 17 aiAssistant): beside the slide in the right column, a bottom sheet on a phone */
 .editor { --assistant-width: 380px; }
-.editor .editor-assistant { grid-row: 2 / 4; grid-column: 3; z-index: 42; position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; padding: 12px 14px; box-sizing: border-box; overflow: hidden;
-  border-left: 1px solid var(--color-line); background: var(--color-presenter-background); outline: none; }
+.editor .editor-assistant { grid-row: 2 / 4; grid-column: 3; z-index: 42; position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; padding: 12px 14px; box-sizing: border-box; overflow-x: hidden; overflow-y: auto;   /* (a short window: the whole panel scrolls, the conversation keeps a few lines) */
+  border-left-width: 1px; border-left-style: solid; border-left-color: var(--color-line); background-color: var(--color-presenter-background); outline: none; }
 .editor .editor-assistant[hidden] { display: none; }
-.editor-assistant.is-entering { animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-assistant.is-entering { animation-name: ui-in; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); }
 .editor.has-assistant:not(.is-sheet):not(.is-narrow) { --right-width: var(--assistant-width); }
 .editor.has-assistant:not(.is-sheet):not(.is-narrow):not(.is-compact.right-unpinned) .editor-panel { display: none; }   /* (the assistant takes the place of the panel while it is open) */
 .editor.has-assistant:not(.is-sheet):not(.is-narrow) .editor-edge-tab.is-right { display: none; }
 .editor.is-focus .editor-assistant { display: none; }
 .ai-resize { position: absolute; left: -4px; top: 0; bottom: 0; width: 9px; cursor: col-resize; z-index: 2; touch-action: none; }
-.ai-resize::after { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background var(--motion-quick) var(--ease-out); }
-.ai-resize:hover::after, .ai-resize:focus-visible::after { background: var(--color-accent); }
-.ai-resize:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.ai-resize::after { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: transparent; transition-property: background-color; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
+.ai-resize:hover::after, .ai-resize:focus-visible::after { background-color: var(--color-accent); }
+.ai-resize:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
 .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ai-head b { font-size: var(--fs-md); font-weight: 700; }
-.editor .ai-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }
-.editor .ai-head button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
-.ai-model { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); font-size: var(--fs-sm); }
+.editor .ai-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent; background-color: transparent; color: var(--color-text-muted); }
+.editor .ai-head button:hover { background-color: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
+.ai-model { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; background-color: var(--color-surface); font-size: var(--fs-sm); }
+.ai-model, .ai-change-list li { border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); }
 .ai-model-name { font-weight: 600; }
-.ai-model-device { padding: 0 6px; border: 1px solid var(--color-line); border-radius: var(--r-pill); font-size: var(--fs-xs); color: var(--color-text-muted); }
+.ai-model-device { padding: 0 6px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ai-model-state { color: var(--color-text-muted); }
 .ai-model-state.is-ready { color: var(--color-teal); font-weight: 600; }
 .ai-model-state.is-unavailable { color: var(--color-rose); }
 .ai-model-bar { flex: 1 1 100%; height: 6px; }
 .ai-model-reason { flex: 1 1 100%; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ai-model-reason[hidden], .ai-model-bar[hidden], .ai-model-device[hidden] { display: none; }
-.editor-assistant .ai-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; gap: 10px; align-content: start; padding-block: 2px; outline: none; }
+.editor-assistant .ai-body { flex: 1 1 auto; min-height: 8em; overflow: auto; display: grid; gap: 10px; align-content: start; padding-block: 2px; outline: none; }
 .editor-assistant .ai-body > * { min-width: 0; }
 .ai-empty[hidden] { display: none; }
 .ai-empty { display: grid; gap: 10px; }
 .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.editor .ai-chip { border-radius: var(--r-pill); padding: 4px 12px; white-space: normal; text-align: start; }
+.editor .ai-chip { border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 4px 12px; white-space: normal; text-align: start; }
 .ai-heading { margin: 0; font-size: var(--fs-md); font-weight: 700; }
 .ai-diff { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
 .ai-diff del { color: var(--color-text-muted); }
 .ai-diff ins { text-decoration: none; font-weight: 600; }
 .ai-change-slide h4 { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--color-text-muted); font-weight: 600; }
 .ai-change-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
-.ai-change-list li { display: grid; gap: 4px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); font-size: var(--fs-sm); }
+.ai-change-list li { display: grid; gap: 4px; padding: 6px 8px; background-color: var(--color-surface); font-size: var(--fs-sm); }
 .ai-change-list li.is-undone .ai-change-text { color: var(--color-text-muted); text-decoration: line-through; }
 .ai-change-text { overflow-wrap: anywhere; }
 .ai-change-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -8493,15 +8495,18 @@ html.is-reopening { background: var(--color-presenter-background); }
 .ai-compose { display: grid; gap: 6px; }
 .ai-scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); }
 .ai-scope-row label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.editor .ai-scope-select { width: auto; max-width: 100%; border-radius: var(--r-pill); padding: 2px 10px; }
+.editor .ai-scope-select { width: auto; max-width: 100%; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 2px 10px; }
 .ai-looked { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-compose textarea { width: 100%; resize: vertical; max-height: 30vh; }
 .editor-assistant .ai-progress { margin: 0; }
 @media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .editor-assistant.is-entering { animation: none; } }
 .calm-motion .editor-assistant.is-entering { animation: none; }
 /* a phone and an upright tablet: a bottom sheet above the status bar, the slide stays above it */
-.editor:is(.is-sheet, .is-narrow) .editor-assistant { position: absolute; left: 0; right: 0; bottom: var(--editor-status-height, 0px); top: auto; grid-row: auto; grid-column: auto; z-index: 70; height: min(72%, 560px); border-left: 0; border-top: 1px solid var(--color-line);
-  border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -12px 32px -18px rgb(0 0 0 / .45); }
+.editor:is(.is-sheet, .is-narrow) .editor-assistant { position: absolute; left: 0; right: 0; bottom: var(--editor-status-height, 0px); top: auto; grid-row: auto; grid-column: auto; z-index: 70; height: min(72%, 560px); border-left-width: 0; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line);
+  border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: 0 -12px 32px -18px rgb(0 0 0 / .45); }
+@media (max-height: 520px) { .editor:is(.is-sheet, .is-narrow) .editor-assistant { height: min(94%, 560px); } }   /* (200% zoom on a laptop: nearly all the height) */
+.ai-head-buttons { display: inline-flex; align-items: center; gap: 2px; }
+.editor:is(.is-sheet, .is-narrow) .ai-width { display: none; }   /* (the sheet has the full width: nothing to widen) */
 .editor:is(.is-sheet, .is-narrow) .ai-resize { display: none; }
 .editor.is-touch .editor-assistant :is(button, select) { min-height: 44px; }
 .editor.is-touch .ai-head button { min-width: 44px; }
@@ -14973,6 +14978,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "ai.modelNotSetUp": "Not set up",
   "ai.modelProgress": "Model download",
   "ai.resize": "Resize the assistant",
+  "ai.wider": "Make the assistant wider",
+  "ai.narrower": "Make the assistant narrower",
+  "ai.undoStepNote": "Each Undo above is a step of its own: Ctrl+Z takes back one step at a time.",
+  "ai.applySkippedOne": "1 text was edited meanwhile and was left as it is.",
+  "ai.applySkipped": "{count} texts were edited meanwhile and were left as they are.",
   "ai.close": "Close the assistant",
   "ai.assistantConversation": "Assistant answers",
   "ai.quickStart": "Quick start",
@@ -70472,7 +70482,21 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return node || null;
   }
 
+  /** An interface text as HTML where only the {names} listed in `words` are slide words (they say their own language); the rest is English. */
+  function aiFillHtml(key, values, words) {
+    return escapeHtml(ui(key)).replace(/\{(\w+)\}/g, (whole, name) => !values || !Object.prototype.hasOwnProperty.call(values, name) ? whole : (words || []).includes(name) ? slideWordsHtml(String(values[name])) : escapeHtml(String(values[name])));
+  }
+  /** Which of the changes Apply made are taken back, from the undo history: `state` is { length (steps now), appliedAt (steps when Apply ended), labelOk (the step Apply made is still there) }. A change is undone when Ctrl+Z went past Apply, or its own Undo step is still in the history. */
+  function aiChangeStates(changes, state) {
+    const gone = state.length < state.appliedAt || !state.labelOk;
+    return changes.map(change => gone || (typeof change.undoneAt === 'number' && state.length >= change.undoneAt));
+  }
+
   const aiAssistant = {
+    askId: 0,          // the number of the newest ask (an older one that ends later leaves the buttons alone)
+    listening: false,  // the model-state listener is added once
+    appliedAt: 0,      // the undo steps there were when Apply ended
+    appliedLabel: '',  // the label of the step Apply made
     base: null,        // { key, session, quota, layouts } the session that holds the guide (cloned for each request)
     controller: null,
     request: '',
@@ -70498,7 +70522,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The session with the guide (made once per language; the layout list cut to what fits half the input quota). Needs a click for a download. */
     async baseSession(language, hooks) {
-      const key = language.ask + ' ' + language.name;
+      const provider = onDeviceAI.usingLocal() ? 'local' : 'builtin';
+      const key = provider + ' ' + language.ask + ' ' + language.name;
       if (this.base && this.base.key === key) return this.base;
       if (this.base) runSafely('ai session', () => this.base.session.destroy());
       this.base = null;
@@ -70517,9 +70542,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           }
         }
         const session = await onDeviceAI.create('prompt', Object.assign({}, options, { initialPrompts: [{ role: 'system', content: aiAssistantGuide(info()) }] }));
-        this.base = { key, session, quota, layouts: layouts.map(item => item.name) };
+        this.base = { key, provider, session, quota, layouts: layouts.map(item => item.name) };
         return this.base;
       } finally { runSafely('ai session', () => probe.destroy()); }
+    },
+    /** Lets go of the guide session when the other model (Chrome's or the local one) is chosen now. */
+    dropStaleBase() {
+      if (!this.base || this.base.provider === (onDeviceAI.usingLocal() ? 'local' : 'builtin')) return;
+      runSafely('ai session', () => this.base.session.destroy());
+      this.base = null;
     },
     /** What the model is told about the deck now, and what the answer may point to. */
     context(scope) {
@@ -70608,7 +70639,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const texts = aiWriting.textsOf(scene).filter(element => element === twin || twin.contains(element));
       if (!texts.length) return null;
       const first = texts[0].textContent.replace(/\s+/g, ' ').trim();
-      return { scene, elements: [twin], count: texts.length, label: texts.length === 1 ? '“' + (first.length > 40 ? first.slice(0, 38) + '…' : first) + '”' : countText(texts.length, 'ai.lookedTextsOne', 'ai.lookedTexts') };
+      return { scene, elements: [twin], count: texts.length, quoted: texts.length === 1, label: texts.length === 1 ? '“' + (first.length > 40 ? first.slice(0, 38) + '…' : first) + '”' : countText(texts.length, 'ai.lookedTextsOne', 'ai.lookedTexts') };
     },
     /** The scope in use now (the chip's choice, else automatic). */
     scopeNow() { return aiChooseScope(this.chosenScope, !!this.pick, this.panel ? this.panel.querySelector('textarea').value : this.request); },
@@ -70617,17 +70648,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const panel = this.panel;
       if (!panel || panel.hidden) return;
       if (!editor.isOpen() || !panel.isConnected) { this.close(true); return; }
+      this.followHistory();
       const inside = panel.contains(document.activeElement);
       if (!inside || !this.pick || this.pick.scene !== editor.selected) this.pick = this.readPick();
       const scope = this.scopeNow(), select = panel.querySelector('.ai-scope-select'), scene = editor.selected;
       const name = scene ? editorLanguages.titleOf(scene) || scene.getAttribute('data-name') : '';
-      const looked = scope === 'selection' && this.pick ? ui('ai.lookedSelection', { name, what: this.pick.label }) : scope === 'deck' ? ui('ai.lookedDeck', { count: editor.modelScenes().length }) : ui('ai.lookedSlide', { name });
+      const looked = scope === 'selection' && this.pick ? aiFillHtml('ai.lookedSelection', { name, what: this.pick.label }, this.pick.quoted ? ['name', 'what'] : ['name']) : scope === 'deck' ? aiFillHtml('ai.lookedDeck', { count: editor.modelScenes().length }, []) : aiFillHtml('ai.lookedSlide', { name }, ['name']);
       const key = [scope, !!this.pick, looked].join('|');
       if (key === this.signature) return;
       this.signature = key;
       select.querySelector('[value="selection"]').disabled = !this.pick;
       select.value = scope;
-      panel.querySelector('.ai-looked').textContent = looked;
+      panel.querySelector('.ai-looked').innerHTML = looked;
     },
 
     /* ---- The model: name, device and state ---- */
@@ -70672,7 +70704,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       panel.setAttribute('role', 'region');
       panel.setAttribute('aria-labelledby', 'aiAssistantTitle');
       panel.innerHTML = '<div class="ai-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-label="' + escapeHtml(ui('ai.resize')) + '" aria-valuemin="280" aria-valuemax="640"></div>' +
-        '<header class="ai-head"><b id="aiAssistantTitle">' + escapeHtml(ui('ai.assistantTitle')) + '</b><button type="button" data-ai="close" aria-label="' + escapeHtml(ui('ai.close')) + '" title="' + escapeHtml(ui('ai.close')) + '">' + uiIcon('close') + '</button></header>' +
+        '<header class="ai-head"><b id="aiAssistantTitle">' + escapeHtml(ui('ai.assistantTitle')) + '</b><span class="ai-head-buttons">' +
+        '<button type="button" class="ai-width" data-ai="wider" aria-label="' + escapeHtml(ui('ai.wider')) + '" title="' + escapeHtml(ui('ai.wider')) + '">&#8249;</button><button type="button" class="ai-width" data-ai="narrower" aria-label="' + escapeHtml(ui('ai.narrower')) + '" title="' + escapeHtml(ui('ai.narrower')) + '">&#8250;</button>' +
+        '<button type="button" data-ai="close" aria-label="' + escapeHtml(ui('ai.close')) + '" title="' + escapeHtml(ui('ai.close')) + '">' + uiIcon('close') + '</button></span></header>' +
         '<div class="ai-model"><span class="ai-model-name"></span><span class="ai-model-device" hidden></span><span class="ai-model-state" role="status" aria-live="polite"></span>' +
         '<progress class="ai-model-bar" max="1" hidden aria-label="' + escapeHtml(ui('ai.modelProgress')) + '"></progress><span class="ai-model-reason" hidden></span></div>' +
         '<div class="ai-body" tabindex="-1" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
@@ -70687,13 +70721,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       textarea.value = this.request;
       panel.addEventListener('click', event => {
         const chip = event.target.closest('[data-ai-chip]');
-        if (chip) { textarea.value = chip.dataset.aiChip; this.ask(textarea.value.trim()); return; }
+        if (chip) { textarea.value = chip.dataset.aiChip; textarea.focus({ preventScroll: true }); this.ask(textarea.value.trim()); return; }
         const what = event.target.closest('[data-ai]');
         if (what) {
           if (what.dataset.ai === 'ask') this.ask(textarea.value.trim());
           else if (what.dataset.ai === 'stop') this.stop();
           else if (what.dataset.ai === 'apply') this.apply();
           else if (what.dataset.ai === 'close') this.close();
+          else if (what.dataset.ai === 'wider') this.widen(40);
+          else if (what.dataset.ai === 'narrower') this.widen(-40);
           return;
         }
         const change = event.target.closest('[data-ai-show], [data-ai-undo]');
@@ -70707,14 +70743,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       textarea.addEventListener('input', () => { this.request = textarea.value; this.refresh(); });
       panel.querySelector('.ai-resize').setAttribute('aria-valuenow', String(parseInt(getComputedStyle(editor.element).getPropertyValue('--assistant-width'), 10) || 380));
       this.buildResizer(panel.querySelector('.ai-resize'));
-      document.addEventListener('ai-model-state', () => this.drawModel());
+      if (!this.listening) { this.listening = true; document.addEventListener('ai-model-state', () => { this.dropStaleBase(); this.drawModel(); }); }
     },
     /** Esc closes the panel; Ctrl+Enter asks. */
     onKey(event, textarea) {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); return; }
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.target === textarea) { event.preventDefault(); this.ask(textarea.value.trim()); }
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.target === textarea) { event.preventDefault(); if (!this.controller) this.ask(textarea.value.trim()); }   // (not while a question is on its way: its Stop button is the way out)
     },
-    /** The edge of the panel that sets its width: drag it, or the left and right arrow keys. */
+    /** The edge of the panel that sets its width: drag it, the left and right arrow keys (Home: narrowest, End: widest), or the Wider and Narrower buttons. */
     buildResizer(handle) {
       const set = width => {
         const room = editor.element.getBoundingClientRect().width, limit = Math.max(280, Math.min(640, Math.round(room * 0.55)));
@@ -70732,7 +70768,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const stop = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', stop); handle.removeEventListener('pointercancel', stop); };
         handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', stop); handle.addEventListener('pointercancel', stop);
       });
+      this.widen = by => set(now() + by);   // (the Wider and Narrower buttons: a click, no drag needed)
       handle.addEventListener('keydown', event => {
+        if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); event.stopPropagation(); set(event.key === 'Home' ? 280 : 640); return; }
         const by = event.key === 'ArrowLeft' ? 24 : event.key === 'ArrowRight' ? -24 : 0;
         if (!by) return;
         event.preventDefault(); event.stopPropagation();
@@ -70825,12 +70863,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.stop();
       this.pick = this.panel.contains(document.activeElement) && this.pick ? this.pick : this.readPick();
       const scope = aiChooseScope(this.chosenScope, !!this.pick, request);
-      const controller = this.controller = new AbortController(), signal = controller.signal, box = this.panel;
+      const controller = this.controller = new AbortController(), signal = controller.signal, box = this.panel, mine = ++this.askId;
       const progress = box.querySelector('.ai-progress'), log = box.querySelector('.ai-log'), stop = box.querySelector('[data-ai="stop"]'), go = box.querySelector('[data-ai="ask"]');
       const say = text => { if (this.controller === controller) progress.textContent = text; };
       const note = text => { const line = document.createElement('li'); line.textContent = text; log.appendChild(line); };
-      log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; box.querySelector('.ai-changes').innerHTML = ''; this.result = null;
+      log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = [];
       box.querySelector('.ai-empty').hidden = true;
+      if (document.activeElement === go) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard)
       go.disabled = true; stop.hidden = false;
       this.drawModel();
       let session = null;
@@ -70869,7 +70908,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       } finally {
         if (session && this.base && session !== this.base.session) runSafely('ai session', () => session.destroy());
         if (this.controller === controller) this.controller = null;
-        go.disabled = false; stop.hidden = true;
+        if (this.askId === mine) {   // (a newer question owns the buttons now)
+          if (document.activeElement === stop) box.querySelector('textarea').focus({ preventScroll: true });   // (Stop hides: the keyboard goes to the ask field, not to the page)
+          go.disabled = false; stop.hidden = true;
+        }
         this.drawModel();
       }
     },
@@ -70877,6 +70919,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     async translate(target, scope, run) {
       const { say, signal } = run, source = editorLanguages.originalCode().split('-')[0], name = AI_LANGUAGE_ENGLISH[target] || LANGUAGE_NAMES[target] || target;
       if (target === source) { say(ui('ai.translateSame', { language: name })); return; }
+      const model = await this.readModel();
+      if (!onDeviceAI.has('translator') && (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local'))) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (no translator and no model to ask: said, not "nothing came back")
       const ctx = this.context(scope);
       let rows = aiPickRows(editorLanguages.rows().filter(row => !row.wordless), scope, ctx.scene, ctx.picked);
       if (scope !== 'selection') rows = rows.filter(row => /^(missing|outdated)$/.test(translationMarks.status(row.element, target)));   // (what is translated, and unchanged since, stays)
@@ -70885,31 +70929,37 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const translateText = async text => {
         if (!known.has(text)) {
           const masked = aiMaskPlaceholders(text);
-          const raw = String(await onDeviceAI.translate(masked.text, source, target, { signal, onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) })).trim();
-          const back = aiRestorePlaceholders(raw, masked.tokens);
+          let back = null;
+          for (let attempt = 0; attempt < 2 && !(back && back.ok && back.text); attempt++) {   // (a model may lose a mark once: one more try, then the text is left)
+            const raw = String(await onDeviceAI.translate(masked.text, source, target, { signal, onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) })).trim();
+            back = aiRestorePlaceholders(raw, masked.tokens);
+          }
           if (!back.ok || !back.text) throw new Error(ui('ai.translateLost'));
           known.set(text, back.text);
         }
         return known.get(text);
       };
       const slides = new Map();
-      let done = 0, failed = 0;
+      let done = 0, failed = 0, firstError = null;
       for (const row of rows) {
         if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         say(ui('ai.translating', { number: done + failed + 1, count: rows.length, language: name }));
         try {
+          const words = deckLanguages.readUnit(row.element), path = aiPathIn(row.scene, row.element);   // (the words as they are when the translation starts: Apply checks they are still these)
           const value = await machineTranslation.part(row, translateText, target);
           if (!value) continue;
           if (!slides.has(row.scene)) slides.set(row.scene, []);
-          slides.get(row.scene).push({ path: aiPathIn(row.scene, row.element), kind: row.kind, value, words: deckLanguages.readUnit(row.element) });
+          slides.get(row.scene).push({ path, kind: row.kind, value, words });
           done++;
         } catch (error) {
           if (error && error.name === 'AbortError') throw error;
           failed++;
+          firstError = firstError || error;
         }
       }
+      if (!done && firstError) { say(aiFailedText(firstError)); return; }   // (nothing came back: the first reason, not "nothing to do")
       const actions = Array.from(slides.entries()).map(([scene, items]) => ({ type: 'translateSlide', language: target, name, slide: scene.getAttribute('data-name'), title: editorLanguages.titleOf(scene) || scene.getAttribute('data-name'), items }));
-      this.result = { actions, rejected: [], message: '', ctx };
+      this.result = { actions, rejected: [], message: '', ctx, source };
       say(done ? countText(done, 'ai.translateDoneOne', 'ai.translateDone', { language: name }) + (failed ? ' ' + countText(failed, 'ai.translateFailedOne', 'ai.translateFailed') : '') : ui('ai.assistantNothing'));
       this.drawActions();
     },
@@ -70933,38 +70983,57 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
 
     /* ---- The proposal and the change list ---- */
-    /** One action in words. */
-    describe(action) {
+    /** One action as its interface text: [key, values, the {names} that are slide words]. */
+    describeParts(action) {
       const short = value => { const text = String(value || ''); return text.length > 90 ? text.slice(0, 88) + '…' : text; };
-      if (action.type === 'translateSlide') return countText(action.items.length, 'ai.actTranslateSlideOne', 'ai.actTranslateSlide', { slide: short(action.title), language: action.name });
-      if (action.type === 'addSlide') return ui('ai.actAddSlide', { layout: action.layout, title: short(action.title || action.texts[0]) });
-      if (action.type === 'rewrite') return ui('ai.actRewrite', { text: short(action.text) });
-      if (action.type === 'setNotes') return ui('ai.actNotes', { text: short(action.text) });
-      if (action.type === 'reorder') return ui('ai.actReorder', { slide: action.slide, position: action.position });
-      if (action.type === 'splitSlide') return ui('ai.actSplit');
-      if (action.type === 'suggestChart') return ui('ai.actChart', { title: short(action.title), count: action.data.length });
-      return ui('ai.actTranslate', { language: LANGUAGE_NAMES[action.language] || action.language });
+      if (action.type === 'translateSlide') return [action.items.length === 1 ? 'ai.actTranslateSlideOne' : 'ai.actTranslateSlide', { count: action.items.length, slide: short(action.title), language: action.name }, ['slide']];
+      if (action.type === 'addSlide') return ['ai.actAddSlide', { layout: action.layout, title: short(action.title || action.texts[0]) }, ['title']];
+      if (action.type === 'rewrite') return ['ai.actRewrite', { text: short(action.text) }, ['text']];
+      if (action.type === 'setNotes') return ['ai.actNotes', { text: short(action.text) }, ['text']];
+      if (action.type === 'reorder') return ['ai.actReorder', { slide: action.slide, position: action.position }, []];
+      if (action.type === 'splitSlide') return ['ai.actSplit', {}, []];
+      if (action.type === 'suggestChart') return ['ai.actChart', { title: short(action.title), count: action.data.length }, ['title']];
+      return ['ai.actTranslate', { language: LANGUAGE_NAMES[action.language] || action.language }, []];
     },
+    /** One action in words. */
+    describe(action) { const [key, values] = this.describeParts(action); return ui(key, values); },
+    /** One action as HTML: its slide words say their own language. */
+    describeHtml(action) { const [key, values, words] = this.describeParts(action); return aiFillHtml(key, values, words); },
     /** Lists the proposed changes, each with a tick box, and the button that applies them. */
     drawActions() {
       const result = this.result, list = this.panel.querySelector('.ai-actions');
       this.panel.querySelector('.ai-changes').innerHTML = '';
       if (!result) { list.innerHTML = ''; return; }
-      const detail = action => action.type === 'translateSlide' ? '<details><summary>' + escapeHtml(ui('ai.showTexts')) + '</summary><ul class="ai-diff">' + action.items.map(item => '<li><del>' + escapeHtml(item.words.replace(/<[^>]*>/g, '')) + '</del> <ins>' + escapeHtml(item.value.replace(/<[^>]*>/g, '')) + '</ins></li>').join('') + '</ul></details>' : '';
-      list.innerHTML = '<h4 class="ai-heading" aria-level="2">' + escapeHtml(ui('ai.proposal')) + '</h4>' + (result.actions.length ? '<ul class="ai-action-list">' + result.actions.map((action, at) => '<li><label><input type="checkbox" checked data-ai-pick="' + at + '"> ' + escapeHtml(this.describe(action)) + '</label>' + detail(action) + '</li>').join('') + '</ul>' : '') +
+      const from = result.source || editorLanguages.originalCode().split('-')[0];
+      const detail = action => action.type === 'translateSlide' ? '<details><summary>' + escapeHtml(ui('ai.showTexts')) + '</summary><ul class="ai-diff">' + action.items.map(item => '<li><del lang="' + escapeHtml(from) + '">' + escapeHtml(machineTranslation.plainOf(item.words)) + '</del> <ins lang="' + escapeHtml(action.language) + '">' + escapeHtml(machineTranslation.plainOf(item.value)) + '</ins></li>').join('') + '</ul></details>' : '';
+      list.innerHTML = '<h4 class="ai-heading" aria-level="2">' + escapeHtml(ui('ai.proposal')) + '</h4>' + (result.actions.length ? '<ul class="ai-action-list">' + result.actions.map((action, at) => '<li><label><input type="checkbox" checked data-ai-pick="' + at + '"> ' + this.describeHtml(action) + '</label>' + detail(action) + '</li>').join('') + '</ul>' : '') +
         (result.rejected.length ? '<p class="editor-note">' + escapeHtml(countText(result.rejected.length, 'ai.assistantRejectedOne', 'ai.assistantRejected')) + ' ' + escapeHtml(Array.from(new Set(result.rejected.map(item => ui(item.reason)))).join(' ')) + '</p>' : '') +
         (result.actions.length ? '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button></div>' : '');
     },
     /** The changes made, a heading per slide, each with Show (selects it on the slide) and Undo (this change only). */
     drawChanges() {
-      const box = this.panel.querySelector('.ai-changes');
+      const box = this.panel.querySelector('.ai-changes'), was = document.activeElement, inside = box.contains(was);
+      const mark = inside && was.dataset ? (was.dataset.aiShow !== undefined ? '[data-ai-show="' + was.dataset.aiShow + '"]' : was.dataset.aiUndo !== undefined ? '[data-ai-undo="' + was.dataset.aiUndo + '"]' : '') : '';
       if (!this.applied.length) { box.innerHTML = ''; return; }
       const groups = aiGroupBySlide(this.applied.map((change, at) => Object.assign({ at }, change)));
-      box.innerHTML = '<h4 class="ai-heading" aria-level="2">' + escapeHtml(ui('ai.changesMade')) + '</h4>' + groups.map(group => '<section class="ai-change-slide" aria-label="' + escapeHtml(group.title) + '"><h4 aria-level="3">' + escapeHtml(group.title) + '</h4><ul class="ai-change-list">' +
-        group.items.map(change => '<li class="' + (change.undone ? 'is-undone' : '') + '"><span class="ai-change-text">' + escapeHtml(change.text) + '</span><span class="ai-change-buttons">' +
+      box.innerHTML = '<h4 class="ai-heading" tabindex="-1" aria-level="2">' + escapeHtml(ui('ai.changesMade')) + '</h4>' + groups.map(group => '<section class="ai-change-slide" aria-label="' + escapeHtml(group.title) + '"><h4 aria-level="3">' + slideWordsHtml(group.title) + '</h4><ul class="ai-change-list">' +
+        group.items.map(change => '<li class="' + (change.undone ? 'is-undone' : '') + '"><span class="ai-change-text">' + (change.html || escapeHtml(change.text)) + '</span><span class="ai-change-buttons">' +
           '<button type="button" data-ai-show="' + change.at + '" aria-label="' + escapeHtml(ui('ai.showChange', { what: change.text })) + '">' + escapeHtml(ui('ai.show')) + '</button>' +
           (change.undone ? '<span class="ai-undone">' + escapeHtml(ui('ai.undone')) + '</span>' : change.undo === false ? '' : '<button type="button" data-ai-undo="' + change.at + '" aria-label="' + escapeHtml(ui('ai.undoChange', { what: change.text })) + '">' + escapeHtml(ui('ai.undo')) + '</button>') + '</span></li>').join('') + '</ul></section>').join('') +
-        '<p class="editor-note">' + escapeHtml(ui('ai.undoAllNote')) + '</p>';
+        '<p class="editor-note">' + escapeHtml(ui(this.applied.some(change => change.undone) ? 'ai.undoStepNote' : 'ai.undoAllNote')) + '</p>';
+      if (inside) {   // (the button that had the keyboard is gone: the next one, else the heading, takes it)
+        const again = (mark && box.querySelector(mark)) || box.querySelector('[data-ai-undo]') || box.querySelector('.ai-heading');
+        if (again) again.focus({ preventScroll: true });
+      }
+    },
+    /** The list follows Ctrl+Z and Redo: a change shows as undone while the undo history says so. */
+    followHistory() {
+      if (!this.applied.length || this.result) return;
+      const step = editor.history[this.appliedAt - 1];
+      const states = aiChangeStates(this.applied, { length: editor.history.length, appliedAt: this.appliedAt, labelOk: !!step && step.label === this.appliedLabel });
+      if (states.every((value, at) => value === !!this.applied[at].undone)) return;
+      states.forEach((value, at) => { this.applied[at].undone = value; });
+      this.drawChanges();
     },
     /** Show: the slide opens and the changed text is selected on it. */
     show(change) {
@@ -70992,7 +71061,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         }
       } else if (change.kind === 'reorder') {
         const rest = editor.modelScenes().filter(each => each !== scene);
-        if (scene) { editor.nextLabel = label; try { editor.moveSlide(scene, rest[change.from] || null); } finally { editor.nextLabel = null; } ok = true; }
+        if (scene && editor.modelScenes().indexOf(scene) === change.to) { editor.nextLabel = label; try { editor.moveSlide(scene, rest[change.from] || null); } finally { editor.nextLabel = null; } ok = true; }
       } else if (scene && change.kind === 'notes') {
         const notes = scene.querySelector(':scope > aside.speaker-notes'), now = notes ? notes.outerHTML : '';
         if (now === change.after) {
@@ -71011,18 +71080,23 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const mine = change.items.filter(item => { const element = aiAtPath(scene, item.path); return element && element.getAttribute('data-tr-' + change.language) === item.after; });
         if (mine.length) {
           editor.nextLabel = label;
+          const last = change.addedLanguage && !this.applied.some(other => other !== change && other.kind === 'translate' && other.language === change.language && other.addedLanguage && !other.undone);   // (the last change that brought the language takes it from the list again)
           try {
-            editor.edit(() => mine.forEach(item => {
-              const element = aiAtPath(scene, item.path);
-              if (item.before === null) element.removeAttribute('data-tr-' + change.language); else element.setAttribute('data-tr-' + change.language, item.before);
-              if (item.stateBefore === null) element.removeAttribute(translationMarks.ATTRIBUTE); else element.setAttribute(translationMarks.ATTRIBUTE, item.stateBefore);
-            }), { node: scene });
+            editor.edit(() => {
+              mine.forEach(item => {
+                const element = aiAtPath(scene, item.path);
+                if (item.before === null) element.removeAttribute('data-tr-' + change.language); else element.setAttribute('data-tr-' + change.language, item.before);
+                if (item.stateBefore === null) element.removeAttribute(translationMarks.ATTRIBUTE); else element.setAttribute(translationMarks.ATTRIBUTE, item.stateBefore);
+              });
+              if (last && !editor.model.querySelector('[data-tr-' + change.language + ']')) editorLanguages.writeList(editorLanguages.list().filter(entry => entry.code !== change.language));
+            }, { node: scene });
           } finally { editor.nextLabel = null; }
           ok = true;
         }
       }
       if (!ok) { showToast(ui('ai.cannotUndo')); return; }
       change.undone = true;
+      change.undoneAt = editor.history.length;
       this.drawChanges();
       showToast(ui('ai.changeUndone'));
     },
@@ -71034,8 +71108,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!picked.length) return;
       const ctx = result.ctx, scene = ctx.scene;
       if (scene && !scene.isConnected && picked.some(action => action.type !== 'translateSlide')) { showToast(ui('ai.textGone')); return; }
-      const changes = [], titleOf = each => editorLanguages.titleOf(each) || each.getAttribute('data-name');
-      let translate = null;
+      const changes = [], titleOf = each => editorLanguages.titleOf(each) || each.getAttribute('data-name'), addedNow = new Set(), fromApply = this.panel.querySelector('.ai-actions').contains(document.activeElement);
+      let translate = null, skipped = 0;
       editor.asOneStep(ui('ai.history', { tool: ui('ai.assistantTitle') }), () => {
         let after = scene;
         const edits = picked.filter(action => ['rewrite', 'setNotes', 'addSlide', 'suggestChart'].includes(action.type));
@@ -71046,57 +71120,62 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
             const before = element.innerHTML, path = aiPathIn(scene, element), range = aiRangeAt(element, 0, element.textContent.length);
             range.deleteContents(); range.insertNode(element.ownerDocument.createTextNode(action.text)); element.normalize();
             element.removeAttribute('data-sample');
-            changes.push({ kind: 'rewrite', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), path, before, after: element.innerHTML });
+            changes.push({ kind: 'rewrite', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), path, before, after: element.innerHTML });
           } else if (action.type === 'setNotes' && scene) {
             let notes = scene.querySelector(':scope > aside.speaker-notes');
             const before = notes ? notes.outerHTML : '';
             if (!notes) { notes = scene.ownerDocument.createElement('aside'); notes.className = 'speaker-notes'; scene.appendChild(notes); }
             notes.textContent = '';
             action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = scene.ownerDocument.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
-            changes.push({ kind: 'notes', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), path: aiPathIn(scene, notes), before, after: notes.outerHTML });
+            changes.push({ kind: 'notes', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), path: aiPathIn(scene, notes), before, after: notes.outerHTML });
           } else {
             const made = this.buildSlide(action);
             if (!made) return;
             after = editor.insertSlide(made.scene, after);
-            changes.push({ kind: 'addSlide', slide: after.getAttribute('data-name'), title: titleOf(after), text: this.describe(action), path: null });
+            changes.push({ kind: 'addSlide', slide: after.getAttribute('data-name'), title: titleOf(after), text: this.describe(action), html: this.describeHtml(action), path: null });
           }
         })), { node: scene || undefined, render: false });
         picked.filter(action => action.type === 'translateSlide').forEach(action => runSafely('ai translate', () => {
           const target = this.sceneNamed(action.slide);
           if (!target) return;
-          const items = [];
+          const items = [], fresh = action.items.filter(item => { const element = aiAtPath(target, item.path); return element && deckLanguages.readUnit(element) === item.words; });   // (a text edited since the translation began is not given the old words' translation)
+          skipped += action.items.length - fresh.length;
+          if (!fresh.length) return;
           editor.edit(() => {
-            if (!editorLanguages.list().some(entry => entry.code === action.language) && action.language !== editorLanguages.originalCode()) editorLanguages.writeList(editorLanguages.list().concat([{ code: action.language, name: aiDeck.nameOf(action.language) }]));   // (the language joins data-languages on #deck)
-            action.items.forEach(item => {
+            if (!editorLanguages.list().some(entry => entry.code === action.language) && action.language !== editorLanguages.originalCode()) { editorLanguages.writeList(editorLanguages.list().concat([{ code: action.language, name: aiDeck.nameOf(action.language) }])); addedNow.add(action.language); }   // (the language joins data-languages on #deck)
+            fresh.forEach(item => {
               const element = aiAtPath(target, item.path);
-              if (!element) return;
               const attribute = 'data-tr-' + action.language;
               items.push({ path: item.path, before: element.getAttribute(attribute), stateBefore: element.getAttribute(translationMarks.ATTRIBUTE), after: item.value });
               editorLanguages.store(element, action.language, item.value, 'machine');   // (never the original: only data-tr-<code>)
             });
           }, { node: target, render: false });
-          if (items.length) changes.push({ kind: 'translate', slide: action.slide, title: titleOf(target), text: this.describe(Object.assign({}, action, { items })), path: items[0].path, language: action.language, items });
+          if (items.length) changes.push({ kind: 'translate', slide: action.slide, title: titleOf(target), text: this.describe(Object.assign({}, action, { items })), html: this.describeHtml(Object.assign({}, action, { items })), path: items[0].path, language: action.language, items, addedLanguage: addedNow.has(action.language) });
         }));
         picked.filter(action => action.type === 'reorder').forEach(action => runSafely('ai action', () => {
           const all = editor.modelScenes(), moving = all.find(each => each.getAttribute('data-name') === action.slide);
           if (!moving) return;
           const rest = all.filter(each => each !== moving);
           editor.moveSlide(moving, rest[action.position - 1] || null);
-          changes.push({ kind: 'reorder', slide: action.slide, title: titleOf(moving), text: this.describe(action), path: null, from: all.indexOf(moving) });
+          changes.push({ kind: 'reorder', slide: action.slide, title: titleOf(moving), text: this.describe(action), html: this.describeHtml(action), path: null, from: all.indexOf(moving), to: editor.modelScenes().indexOf(moving) });
         }));
         translate = picked.find(action => action.type === 'translate') || null;
         editor.renderAll();
         if (picked.some(action => action.type === 'splitSlide') && scene && scene.isConnected) runSafely('ai split', () => {   // (drawn first: it needs the list selected on the canvas; still the same undo step)
           const list = editorTools.biggestListOf(scene), [target] = list ? editorTools.canvasTwinsOf(scene, [list]) : [];
-          if (target) { editorCanvas.selectElement(target); editorTools.splitSlide(); changes.push({ kind: 'split', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe({ type: 'splitSlide' }), path: null, undo: false }); }
+          if (target) { editorCanvas.selectElement(target); editorTools.splitSlide(); changes.push({ kind: 'split', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe({ type: 'splitSlide' }), html: this.describeHtml({ type: 'splitSlide' }), path: null, undo: false }); }
         });
       });
       if (!this.isOpen()) showToast(countText(changes.length, 'ai.assistantAppliedOne', 'ai.assistantApplied'));   // (the open panel says it in its own status line)
       this.applied = changes;
+      this.appliedAt = editor.history.length;
+      const made = editor.history[editor.history.length - 1];
+      this.appliedLabel = made ? made.label : '';
       this.result = null;
       this.panel.querySelector('.ai-actions').innerHTML = '';
       this.drawChanges();
-      if (changes.length) this.panel.querySelector('.ai-progress').textContent = countText(changes.length, 'ai.assistantAppliedOne', 'ai.assistantApplied');
+      if (fromApply) { const heading = this.panel.querySelector('.ai-changes .ai-heading'); (heading || this.panel.querySelector('textarea')).focus({ preventScroll: true }); }   // (Apply went away: the keyboard goes to the list of changes)
+      if (changes.length || skipped) this.panel.querySelector('.ai-progress').textContent = (changes.length ? countText(changes.length, 'ai.assistantAppliedOne', 'ai.assistantApplied') : '') + (skipped ? ' ' + countText(skipped, 'ai.applySkippedOne', 'ai.applySkipped') : '');
       if (translate) runSafely('ai translate', () => aiDeck.openTranslate(translate.language));
     },
   };

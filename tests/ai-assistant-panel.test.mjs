@@ -3,7 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const a = load(['AI_LANGUAGE_WORDS', 'AI_LANGUAGE_ENGLISH', 'AI_MASK_PATTERN', 'aiLanguageIn', 'aiTranslateTarget', 'aiChooseScope', 'aiMaskPlaceholders', 'aiRestorePlaceholders', 'aiPickRows', 'aiModelLine', 'aiStateOfAvailability', 'aiGroupBySlide']);
+const a = load(['AI_LANGUAGE_WORDS', 'AI_LANGUAGE_ENGLISH', 'AI_MASK_PATTERN', 'aiLanguageIn', 'aiTranslateTarget', 'aiChooseScope', 'aiMaskPlaceholders', 'aiRestorePlaceholders', 'aiPickRows', 'aiModelLine', 'aiStateOfAvailability', 'aiGroupBySlide', 'aiChangeStates'], {});
+const html = load(['aiFillHtml'], {
+  ui: key => ({ look: 'Looked at: {what} on slide “{name}” ({count})' })[key],
+  escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+  slideWordsHtml: text => '<span lang="nl">' + String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>'
+});
 
 test('aiChooseScope: the selection by default, the chip wins, "all slides" in the words', () => {
   assert.equal(a.aiChooseScope(null, true, 'make this Dutch'), 'selection');
@@ -66,4 +71,20 @@ test('aiModelLine: name, device, state and percent from modelInfo()', () => {
 test('aiGroupBySlide: changes under their slide in order', () => {
   const groups = a.aiGroupBySlide([{ slide: 'a', title: 'A', n: 1 }, { slide: 'b', title: 'B', n: 2 }, { slide: 'a', title: 'A', n: 3 }]);
   assert.deepEqual(plain(groups.map(group => [group.slide, group.items.map(item => item.n)])), [['a', [1, 3]], ['b', [2]]]);
+});
+
+test('aiFillHtml: only the slide words say their language, everything is escaped', () => {
+  assert.equal(html.aiFillHtml('look', { what: 'R&D <b>', name: 'Kosten', count: 2 }, ['name']), 'Looked at: R&amp;D &lt;b&gt; on slide “<span lang="nl">Kosten</span>” (2)');
+  assert.equal(html.aiFillHtml('look', { name: 'x' }, ['name']), 'Looked at: {what} on slide “<span lang="nl">x</span>” ({count})', 'a name without a value stays as it is');
+});
+
+test('aiChangeStates: Ctrl+Z past Apply undoes all, a per-change Undo stays while its step is there, Redo brings them back', () => {
+  const changes = [{}, { undoneAt: 6 }, { undoneAt: 7 }];
+  const states = state => plain(a.aiChangeStates(changes, Object.assign({ appliedAt: 5, labelOk: true }, state)));
+  assert.deepEqual(states({ length: 5 }), [false, false, false]);
+  assert.deepEqual(states({ length: 6 }), [false, true, false]);
+  assert.deepEqual(states({ length: 7 }), [false, true, true]);
+  assert.deepEqual(states({ length: 6 - 2 }), [true, true, true], 'one Ctrl+Z too many: Apply itself is undone');
+  assert.deepEqual(states({ length: 6 }).concat(states({ length: 5, labelOk: false })), [false, true, false, true, true, true], 'a new edit after Ctrl+Z is not the Apply step');
+  assert.deepEqual(states({ length: 5 }), [false, false, false], 'Ctrl+Z of the last Undo step shows its change as done again');
 });
