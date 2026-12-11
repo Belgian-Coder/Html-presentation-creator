@@ -62,7 +62,18 @@
       const own = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.nodeValue).join('');
       // (a heading made of formatted parts, like the letters of "IDEA", is one text: its words are in its parts)
       if (!/\p{L}/u.test(own) && !(/^H[1-6]$/.test(element.tagName) && element.children.length && /\p{L}/u.test(element.textContent))) return false;
-      return Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]'));
+      return this.inlineOnly(element);
+    },
+    /** True when everything inside an element is formatting (a bold, a span), so its words and its translation are one text. */
+    inlineOnly(element) { return Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]')); },
+    PRODUCT_NAMES: /^(?:power ?point|keynote|google slides|google docs|canva|prezi|zoom|teams|microsoft teams|slack|excel|word|youtube|vimeo|chrome|edge|safari|firefox|windows|mac ?os|linux|ios|android|github|whatsapp|linkedin|instagram|facebook|tiktok|spotify|notion|figma|openai|claude)$/i,
+    KEY_NAMES: /^(?:(?:ctrl|control|cmd|command|alt|option|shift|esc|escape|tab|enter|return|space|backspace|delete|home|end|f\d{1,2}|[a-z0-9]|[⌘⌥⇧⌃←→↑↓])\s*\+\s*)*(?:ctrl|control|cmd|command|alt|option|shift|esc|escape|tab|enter|return|space|backspace|delete|home|end|f\d{1,2}|[a-z0-9]|[⌘⌥⇧⌃←→↑↓])$/i,
+    /** True for words that need no translation: a text in its own language (lang on it or around it), a product name, a key (Ctrl+S) and a short code (EN, CC). */
+    keepsWords(element, words) {
+      const own = element.closest('[lang], [translate="no"]');
+      if (own && own !== editor.model.documentElement) return true;
+      const plain = String(words).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;|[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+      return this.PRODUCT_NAMES.test(plain) || (/[+]/.test(plain) && this.KEY_NAMES.test(plain)) || /^\p{Lu}{2,3}$/u.test(plain);
     },
     /** Slides brought in from another file: each language they hold translations in joins this deck's list (with the name the other file gave it). */
     bringAlong(scenes, foreignDocument) {
@@ -139,7 +150,7 @@
           if ((element.getAttribute('alt') || '').trim() || this.hasTranslations(element)) units.push({ element, kind: 'alt', label: 'alt' });
           return;
         }
-        if (this.isTextUnit(element) || (this.hasTranslations(element) && !element.children.length)) {
+        if (this.isTextUnit(element) || (this.hasTranslations(element) && (!element.children.length || this.inlineOnly(element)))) {   // (a bold with its own translation and spans inside is one text)
           const tag = element.tagName;
           units.push({ element, kind: 'text', label: /^H[1-6]$/.test(tag) ? 'heading' : tag === 'LI' ? 'point' : tag === 'BUTTON' || tag === 'A' ? 'button' : tag === 'FIGCAPTION' ? 'caption' : tag === 'TD' || tag === 'TH' ? 'cell' : 'text' });
           return;
@@ -154,7 +165,7 @@
     rows() {
       const rows = [], title = editor.model.querySelector('title'), first = editor.modelScenes()[0];
       if (title && first && (title.textContent.trim() || this.hasTranslations(title))) rows.push({ scene: first, element: title, kind: 'title', label: 'deckTitle', id: 'deck-title' });   // (the deck's title first: the browser tab and Save one language)
-      editor.modelScenes().forEach(scene => this.unitsOf(scene).forEach((unit, at) => rows.push(Object.assign({ scene, id: scene.getAttribute('data-name') + '#' + (at + 1), wordless: !aiDeck.worthTranslating(deckLanguages.readUnit(unit.element)) }, unit))));
+      editor.modelScenes().forEach(scene => this.unitsOf(scene).forEach((unit, at) => rows.push(Object.assign({ scene, id: scene.getAttribute('data-name') + '#' + (at + 1), wordless: !aiDeck.worthTranslating(deckLanguages.readUnit(unit.element)) || this.keepsWords(unit.element, deckLanguages.readUnit(unit.element)) }, unit))));
       return rows;
     },
     /** True when a row still needs a translation in `code` (a part without words never does). */

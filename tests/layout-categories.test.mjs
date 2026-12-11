@@ -48,16 +48,30 @@ test('layout sample words: every English word of a new layout has a French and a
   const starters = read('src/data/starters.html'), start = starters.indexOf('id="deckSampleWords"');
   const data = JSON.parse(starters.slice(starters.indexOf('>', start) + 1, starters.indexOf('</script>', start)));
   assert.deepEqual(data.languages.slice().sort(), ['fr', 'nl']);
-  const SAME = new Set(['Anna Peeters', 'Atlas', 'Backend', 'Beacon', 'Benelux', 'Budget', 'Cache', 'Code', 'Compass', 'DACH', 'Drift', 'Ember', 'Focus', 'Frontend', 'Impact', 'JR', 'Lena Martens', 'MK', 'Mail', 'Mara', 'Nairobi', 'New York', 'Omar Haddad', 'Premium', 'Sofie Claes', 'Sydney', 'São Paulo', 'Timing', 'Tom Peeters', 'UK', 'VS', 'first', 'land']);   // (names, loanwords and the same word in all three languages)
+  const SAME = new Set(['Anna Peeters', 'Atlas', 'Backend', 'Beacon', 'Benelux', 'Budget', 'Cache', 'Code', 'Compass', 'DACH', 'Drift', 'Ember', 'Focus', 'Frontend', 'Impact', 'JR', 'Lena Martens', 'MK', 'Mail', 'Mara', 'Nairobi', 'New York', 'Omar Haddad', 'Premium', 'Sofie Claes', 'Sydney', 'São Paulo', 'Timing', 'Tom Peeters', 'UK', 'VS', 'first']);   // (names, loanwords and the same word in all three languages)
   const missing = new Set();
   for (const name of readdirSync(TEMPLATES).filter(file => file.endsWith('.html'))) {
     const html = read('src/templates/' + name).replace(/<(style|script|svg|code|pre)\b[\s\S]*?<\/\1>/g, '').replace(/<aside class="speaker-notes"[\s\S]*?<\/aside>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+    const notes = [...html.matchAll(/ data-note="([^"]+)"/g)].map(match => match[1]);   // (a chart's callouts are sample words too)
+    notes.forEach(note => { if (!data.words[note]) missing.add(note); });
+    let before = '';
     for (const match of html.matchAll(/>([^<>]+)</g)) {
       const word = match[1].split(/\s+/).filter(Boolean).join(' ');
-      if (!/[A-Za-z]{2}/.test(word) || SAME.has(word) || data.words[word]) continue;
+      const context = before; if (word) before = word;   // (a word that depends on the text before it in its line is listed as "before|word")
+      if (!/[A-Za-z]{2}/.test(word) || SAME.has(word) || data.words[word] || data.words[context + '|' + word]) continue;
       if (/[{}();=@]|npm |\.com|\.js$|@@|tests passed|failed|Compiled|bash/.test(word)) continue;   // (code and addresses)
       missing.add(word);
     }
   }
   assert.deepEqual([...missing], [], 'sample words with no French and Dutch line');
+});
+
+test('layout sample words: every layout name has a French and a Dutch line (the title of a new slide)', () => {
+  const starters = read('src/data/starters.html'), start = starters.indexOf('id="deckSampleWords"');
+  const data = JSON.parse(starters.slice(starters.indexOf('>', start) + 1, starters.indexOf('</script>', start)));
+  const SAME_NAME = new Set([]);
+  const missing = [];
+  for (const name of readdirSync(TEMPLATES).filter(file => file.endsWith('.html')))
+    for (const match of read('src/templates/' + name).matchAll(/data-title="Template: ([^"]+)"/g)) { const title = match[1][0].toUpperCase() + match[1].slice(1); if (!data.words[title] && !SAME_NAME.has(title)) missing.push(title); }
+  assert.deepEqual(missing, [], 'layout names with no French and Dutch line');
 });

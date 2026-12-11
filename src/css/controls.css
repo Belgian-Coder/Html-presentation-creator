@@ -27,6 +27,7 @@
   .controls #btnNext { order: -1; margin-right: auto; }
   .controls .chapter-bar { position: absolute; left: 18px; right: 18px; bottom: calc(100% + 6px); height: 14px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
+  .controls .chapter-bar::after, .controls .chapter-bar button::after { content: ""; position: absolute; inset: -5px 0; }   /* (the slim bar is 14 px high: the pointer's target is 24 px, as the bar looks the same) */
   .controls .chapter-bar button::before { height: 3px; }
   .controls .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 6px; }
   .slide-jump { left: 0; right: 0; margin-inline: auto; transform-origin: bottom center; }

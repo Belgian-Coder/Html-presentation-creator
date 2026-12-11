@@ -15,7 +15,7 @@ test('extract: title, theme, an added slide and a removed slide', () => {
   const to = built.indexOf('  <!-- ==================== END OF THE SLIDES');
   const added = BANNER(String(names.length).padStart(2, '0'), 'added-slide') + lastSection.replace(`data-name="${last}"`, 'data-name="added-slide"');
   const html = (built.slice(0, from) + added + built.slice(to))
-    .replace('<title>Presentation</title>', '<title>My edited talk</title>')
+    .replace(/<title[^>]*>Presentation<\/title>/, '<title>My edited talk</title>')
     .replace('"active": "Dark"', '"active": "Light"');
   writeFileSync(w.saved, html);
   const output = w.run('--extract', w.saved);

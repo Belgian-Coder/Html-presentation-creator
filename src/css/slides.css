@@ -60,6 +60,7 @@
 .hero h1 { min-width: 0; font-size: var(--title-fit, calc(17rem * var(--title-scale, 1))); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .9; overflow-wrap: var(--title-wrap, normal); text-wrap: balance; }   /* (--title-fit: a longer title gets smaller, js fitHeroTitle; .9: room for accents) */
 .hero h1 span { display: inline-block; }
 .scene.is-visible .hero h1 span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 110ms + var(--scene-enter-delay)); }
+.dot-sep { margin-inline: .12em 0; }   /* (a dot between a word and a key cap: the cap's margin gives its right side more air than its left) */
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
 /* a line for keys (on-keys: "Press → to start") and its twin for a finger (on-touch: "Swipe left to start"): the live slide shows the one this screen uses,
    pictures and print the keys line, the editor's canvas both (css/editor-canvas) */
