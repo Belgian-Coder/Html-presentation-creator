@@ -645,16 +645,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(JSON.stringify(before) === JSON.stringify(after), 'settings: the side list changed height with search dots (' + JSON.stringify(before) + ' then ' + JSON.stringify(after) + ')');
     await evaluate(`(f => { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })(document.getElementById('settingsSearch'))`); await sleep(400);
     // Match the system: the theme follows the device's mode, a picked tile sets its side
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await sleep(400);
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await sleep(400);   // (the page's media query follows the emulation on a rendering frame, which a busy shard can delay)
     await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(400);
-    await click(`document.getElementById('themeAuto')`); await sleep(900);
+    await click(`document.getElementById('themeAuto')`); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000); await sleep(400);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark' && await evaluate(`document.querySelectorAll('#themePane .theme-side').length`) === 2, 'match the system: not on in a dark device (a moon and a sun on two tiles)');
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await sleep(700);
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await waitFor(`!matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Light'`, 10000);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Light', 'match the system: the theme did not follow a light device: ' + await evaluate(`document.documentElement.dataset.theme`));
     await click(`document.querySelector('#themePane [data-name="Swiss"]')`); await sleep(900);
     await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Swiss', 'match the system: a light tile did not become the light side');
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await sleep(700);
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark', 'match the system: the dark side was lost after picking the light side');
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: '' }] });
     });
