@@ -473,11 +473,12 @@ try {
   if (await openDeck({ call, waitFor }, page)) {
     await sleep(1200);
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
-    await evaluate(`document.querySelector('.settings-card').scrollTop = 300; 1`); await sleep(300);
-    const at = await evaluate(`(c => { const n = document.getElementById('settingsNav').getBoundingClientRect(), h = document.querySelector('.settings-header').getBoundingClientRect(), s = document.getElementById('settingsSearch').getBoundingClientRect(); return { navTop: n.top - c.getBoundingClientRect().top, headerBottom: h.bottom, searchBottom: s.bottom, scrolls: c.scrollHeight > c.clientHeight }; })(document.querySelector('.settings-card'))`);
-    check(at.scrolls, 'settings 683x384: the card does not scroll');
-    check(at.navTop < 14 && at.navTop >= 0, 'settings 683x384: the tab row does not stay at the top while the page scrolls (' + at.navTop + ' px from the top)');
-    check(at.headerBottom < 10 && at.searchBottom < 10, 'settings 683x384: the title and the search stay on screen while the page scrolls');
+    // (round 230: below 450 px high the head is one compact row and the sections scroll under it; the tab row stays in view)
+    const navBefore = await evaluate(`Math.round(document.getElementById('settingsNav').getBoundingClientRect().top)`);
+    await evaluate(`document.getElementById('settingsSections').scrollTop = 300; 1`); await sleep(300);
+    const at = await evaluate(`(c => { const n = document.getElementById('settingsNav').getBoundingClientRect(); return { navTop: Math.round(n.top), navBottom: Math.round(n.bottom), scrolled: c.scrollTop, scrolls: c.scrollHeight > c.clientHeight }; })(document.getElementById('settingsSections'))`);
+    check(at.scrolls && at.scrolled > 0, 'settings 683x384: the settings sections do not scroll: ' + JSON.stringify(at));
+    check(at.navTop === navBefore && at.navBottom <= 90, 'settings 683x384: the tab row does not stay in view at the top while the sections scroll (' + navBefore + ' then ' + JSON.stringify(at) + ')');
   }
   });
 
