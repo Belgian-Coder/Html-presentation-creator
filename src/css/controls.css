@@ -230,6 +230,7 @@
 .toast.is-waiting::after { animation-play-state: paused; }
 /* a message raised inside an open window: above it (over the editor's tips too), placed beside the window's card (js 3c placeToastOver) */
 .toast.is-over-window { z-index: 130; }
+.deck .settings-card > .toast.is-docked { position: relative; flex: none; left: auto; top: auto; bottom: auto; transform: none; margin: 0 auto; z-index: auto; max-width: 100%; }   /* (round 230: Settings' Undo message sits in the card's foot, a row of its own: the cards above it keep their words) */
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
@@ -250,8 +251,18 @@
 .viewer-keys { outline: 0; padding: 14px 16px 8px; width: min(560px, calc(100vw - 32px)); }   /* (wider than the slide list: the long French labels keep to two lines) */
 .viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .viewer-keys > .sheet-head { margin-bottom: 4px; }
-.viewer-keys .keys-drawer-list > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-.viewer-keys .keys-drawer-list > div { padding: 6px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+.viewer-keys > .sheet-head { align-items: baseline; }
+.viewer-keys .keys-try { flex: 1; margin-left: 10px; color: var(--color-text-muted); font-size: var(--fs-sm); }
+@media (pointer: coarse) { .viewer-keys .keys-try { display: none; } }   /* (a touch screen has no keys to press) */
+.viewer-keys .keys-group > div.is-pressed { background: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: var(--r-sm); }   /* ("press to try": the pressed key's row and keycap light up a moment, js viewerKeys.light) */
+.viewer-keys kbd.is-pressed { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); translate: 0 1px; }
+.viewer-keys kbd { transition: var(--state-transition); }
+@media (min-width: 720px) and (min-height: 560px) {   /* a wide, tall window: the two groups side by side, so the whole list shows without scrolling (a short window keeps one column that scrolls) */
+  .viewer-keys { width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 120px); }
+  .viewer-keys .keys-drawer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
+}
+.viewer-keys .keys-group > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.viewer-keys .keys-group > div { padding: 6px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
 /* keycaps (the viewer's hint and list, the editor's shortcuts sheet) */
 .viewer-keys .keys-list, .shortcuts-sheet .keys-list { flex: none; width: max-content; max-width: 62%; text-align: right; color: var(--color-text-muted); font-size: var(--fs-md); line-height: 1.9; }
 .viewer-keys kbd, .shortcuts-sheet kbd, .clicker-keys-list kbd, .fullscreen-hint kbd { display: inline-block; min-width: 1.5em; margin: 0 1.5px; padding: 1px 7px 2px; border: 1px solid var(--color-line); border-bottom-width: 3px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 var(--fs-xs)/1.5 var(--font-mono); text-align: center; white-space: nowrap; }

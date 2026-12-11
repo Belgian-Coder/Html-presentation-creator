@@ -27,9 +27,11 @@
     'settings.calmHeading': () => [switchState('calmMotion')],   // (no state beside the heading: its switch is there; only the chip at the top)
     'settings.boothHeading': () => [ui('settings.stateSeconds', { seconds: boothMode.settings().slideSeconds })],
     'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
-    'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone')]; },
+    'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone'), false, !count]; },   // (the third part: a neutral state, which a narrow card leaves out)
   };
   /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows), its words (else: the card's state)]; the rest only when not the usual. */
+  /** The chips at the top that are the switch itself: heading key of the card -> id of its switch. */
+  const SETTINGS_TOGGLES = { 'settings.calmHeading': 'calmMotion', 'settings.captionsHeading': 'captionsOn' };
   const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk', () => hasPresenterView()], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
     ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
     ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
@@ -113,9 +115,12 @@
       this.showPage(this.page);   // (the page last shown, from its top; set while still hidden: the panel is laid out once, for its first frame)
       this.element.hidden = false;
       requestAnimationFrame(() => this.fitNavStrip());
-      if (!isTouchScreen()) { byId('settingsSearch').classList.add('is-fresh'); byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting, with a thin ring until a key is pressed; a touch screen opens no keyboard by itself)
+      this.element.firstElementChild.classList.remove('is-finding');
+      if (!isTouchScreen() && !this.lowWindow()) { byId('settingsSearch').classList.add('is-fresh'); byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting, with a thin ring until a key is pressed; a touch screen opens no keyboard by itself)
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
+    /** True in a very low, narrow window (a page zoomed to 200%): the search waits behind the magnifier there (css 10), so it never takes the keyboard on opening. */
+    lowWindow() { return matchMedia('(max-height: 450px) and (max-width: 760px)').matches; },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
         key closed it and goes on to the slides). */
     close(toSlides) {

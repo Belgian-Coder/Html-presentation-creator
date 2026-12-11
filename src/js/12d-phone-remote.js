@@ -124,7 +124,7 @@
       modalWindow.wire(element, () => this.close());
       element.innerHTML =
         '<div class="phone-remote-card">' +
-          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
+          '<div class="phone-remote-bar">' + uiIcon('phone', 'second-bar-icon') + '<h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="phone-remote-status" role="status" aria-live="polite"></p>' +
           '<div class="phone-remote-steps">' +
             '<section class="phone-remote-offer"><h3 data-ui="remote.step1"></h3><div class="phone-remote-how"></div>' +
@@ -218,7 +218,7 @@
         text.querySelector('summary').textContent = ui('remote.asText', { count: typed.replace(/\s/g, '').length });
         text.querySelector('textarea').value = typed;
         text.querySelector('textarea').setAttribute('aria-label', text.querySelector('summary').textContent);
-        text.open = !base;
+        text.open = false;   // (round 230: the text code stays folded, also for a file on this computer; its step names it)
         this.showHow(this.element.querySelector('.phone-remote-how'), ui(base ? 'remote.howLink' : 'remote.howFile'));
         this.say('offer', this.codes.length > 1 ? 'remote.scanSeveral' : 'remote.scanOne', { count: this.codes.length });
         this.render();

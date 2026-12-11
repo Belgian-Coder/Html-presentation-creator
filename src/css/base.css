@@ -5,6 +5,8 @@
    2. DESIGN TOKENS
    Colours, fonts and motion in one place. Everything else uses these names.
    =========================================================================== */
+/* the four arrow keys from ONE system font, so →, ←, ↓ and ↑ on a keycap are the same size (the mono face lacks some of them: a fallback drew them smaller or thinner) */
+@font-face { font-family: "KeyArrows"; src: local("Segoe UI Symbol"), local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("DejaVu Sans"), local("Liberation Sans"); unicode-range: U+2190-2193; }
 :root {
   color-scheme: dark;
 
@@ -30,7 +32,7 @@
   /* fonts */
   --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;   /* titles and big numbers */
   --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;          /* running text */
-  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;           /* labels, small print */
+  --font-mono: "KeyArrows", "JetBrains Mono", ui-monospace, Consolas, monospace;           /* labels, small print */
   /* a theme (themes.json) can set the three fonts above and these (THEME_STYLE_TOKENS in js/01) */
   --radius-scale: 1;              /* corners: 0 square, 1 as designed, more rounder */
   --title-tracking: -.02em;       /* letter spacing of titles */

@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-2).
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel)
-//@ uses: byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW (from 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel)
+//@ uses: viewerKeys, KEYS, keyLabel, byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, SETTINGS_TOGGLES (from 21b-viewer-keys, 09-controls-input, 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel)
 //@ where: shared
     /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key) and a place for its state (SETTINGS_STATES). */
     buildHeads() {
@@ -47,6 +47,7 @@
       byId('settingsSections').addEventListener('scroll', () => this.compactHeader(), { passive: true });
       byId('btnSettingsFind').addEventListener('click', () => {   // (a phone, the search folded away: back to the top with the keyboard in the search)
         this.compactHeader(true);
+        this.element.firstElementChild.classList.add('is-finding');   // (a very low window: the search comes out from behind the magnifier)
         byId('settingsSections').scrollTo({ top: 0, behavior: 'instant' });
         byId('settingsSearch').focus();
       });
@@ -54,9 +55,11 @@
         const button = event.target.closest('button[data-ui-head]');
         if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
       });
+      byId('settingsSearch').addEventListener('blur', event => { if (!event.target.value.trim()) this.element.firstElementChild.classList.remove('is-finding'); });   // (a very low window: an empty search goes back behind the magnifier)
       byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
+        if (chip && chip.dataset.toggle) { this.spring = chip.dataset.toggle; byId(chip.dataset.toggle).click(); this.spring = ''; return; }   // (a switch's chip: the switch itself turns, its change handler, state and Undo message as in the card)
         if (chip) this.reveal(this.headOf(chip.dataset.jump));
       });
     },
@@ -122,7 +125,7 @@
     compactHeader(reset) {
       const top = byId('settingsSections').scrollTop, card = this.element.firstElementChild, now = card.classList.contains('is-compact');
       const search = byId('settingsSearch'), typing = document.activeElement === search || !!search.value.trim();   // (never fold while the search has the focus or holds words: the field would vanish with the keyboard)
-      const want = reset || typing ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
+      const want = reset || typing || this.lowWindow() ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
       if (want !== now) card.classList.toggle('is-compact', want);
     },
     /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
@@ -147,10 +150,12 @@
       this.element.querySelectorAll('#settingsSections .settings-state').forEach(place => {
         const key = place.previousElementSibling.dataset.ui, card = place.closest('section');
         if (card.hidden) return;
-        const [text, attention] = runSafely('settings state', () => SETTINGS_STATES[key]()) || [''];
+        const [text, attention, neutral] = runSafely('settings state', () => SETTINGS_STATES[key]()) || [''];
         states[key] = [text, attention];
+        place.classList.toggle('is-neutral', !!neutral);
         place.textContent = text;
         place.hidden = !text;
+        place.parentElement.classList.toggle('has-state', !!text);   // (css: a narrow card puts the badge under the title)
         place.classList.toggle('is-attention', !!attention);
       });
       SETTINGS_NOW.forEach(([key]) => {   // (a card whose switch is in its heading has no state place: its chip still asks)
@@ -161,10 +166,14 @@
       this.renderSource();   // (Kept in this browser: what is kept now)
       byId('btnResetEstimates').disabled = !this.talkChanged();
       byId('btnResetVoice').disabled = !Object.keys(liveCaptions.choices()).length;
-      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipGo', { name: ui(label) })) + '"><span>' +
-        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>').join('');
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => {
+        const box = SETTINGS_TOGGLES[key] && byId(SETTINGS_TOGGLES[key]), toggles = !!box && !box.disabled && !states[key][1];   // (a switch's chip is the switch: on, off, in place; one that needs you (a download) still opens its card)
+        return '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + (toggles ? ' is-toggle' : '') + '" ' + (toggles ? 'role="switch" aria-checked="' + box.checked + '" data-toggle="' + box.id + '" data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipToggle', { name: ui(label) })) + '"' : 'data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipGo', { name: ui(label) })) + '"') + '><span>' +
+        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>';
+      }).join('');
       const now = byId('settingsNow');
       if (now.innerHTML !== chips) now.innerHTML = chips;
+      if (this.spring) { const sprung = now.querySelector('[data-toggle="' + this.spring + '"]'); if (sprung) sprung.classList.add('is-sprung'); this.spring = ''; }   // (the chip just pressed springs once)
       byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
     },
 
@@ -215,11 +224,16 @@
       const scored = words.length ? Array.from(this.element.querySelectorAll('#settingsSections section:not([hidden])')).map(card => {
         const text = this.cardText(card);
         return { card, score: words.filter(word => settingsMatch(word, text) || (word.length >= 6 && settingsMatch(word.slice(0, word.length - 2), text))).length };   // (a longer word also by its start: "rehearsals" finds "rehears…")
-      }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 3) : [];
+      }).filter(item => item.score === words.length).sort((a, b) => b.score - a.score).slice(0, 3) : [];
       box.hidden = !query.trim() || !!this.element.querySelector('#settingsSections section:not([hidden], .is-filtered-out)');
       if (box.hidden) { box.replaceChildren(); return; }
-      box.innerHTML = (scored.length ? '<span>' + escapeHtml(ui('settings.searchTry')) + '</span>' + scored.map(({ card }) => '<button type="button" data-ui-head="' + escapeHtml(card.querySelector('h3').dataset.ui) + '">' + escapeHtml(card.querySelector('h3').textContent) + '</button>').join('') : '') +
+      const action = box.hidden ? null : this.keyAction(words);   // (the words name a key of the talk: say which, so a search for "white screen" is not left with unrelated cards)
+      box.innerHTML = (action ? '<p class="settings-note">' + escapeHtml(ui('settings.searchKey', { action: ui('keys.' + action).split(/[:\x28]/)[0].trim(), keys: [...new Set(KEYS[action].map(keyLabel))].join(' ') })) + '</p>' : '') + (scored.length ? '<span>' + escapeHtml(ui('settings.searchTry')) + '</span>' + scored.map(({ card }) => '<button type="button" data-ui-head="' + escapeHtml(card.querySelector('h3').dataset.ui) + '">' + escapeHtml(card.querySelector('h3').textContent) + '</button>').join('') : '') +
         (hasEditor() ? '<p class="settings-note">' + escapeHtml(ui('settings.searchEditor')) + '</p>' : '');
+    },
+    /** The key action (of the key list, viewerKeys.ROWS) whose name holds every one of the folded `words`, or null. */
+    keyAction(words) {
+      return viewerKeys.ROWS.flat().find(action => viewerKeys.shows(action) && words.every(word => settingsMatch(word, ui('keys.' + action)))) || null;
     },
     /** Shows, on every page at once, only the cards whose words hold the words typed in the search field (case and accents left out), and lights up the rows that hold them;
         the folds open while searching. Enter goes to the first one (buildNav). An empty search shows the page again (Esc in the field empties it: settingsPanelKey). */
@@ -297,7 +311,7 @@
       if (!searching || !words.length) return;
       const ranges = [];
       this.element.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)').forEach(card => {
-        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.estimate-wrap, .models-list, .settings-state, .is-search-hidden, [hidden], script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.estimate-wrap, .models-list, .settings-state, .captions-sample, .theme-mini, .gallery-demo, .is-search-hidden, [hidden], script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
         while (walker.nextNode()) {
           const node = walker.currentNode;
           for (const found of node.nodeValue.matchAll(/[\p{L}\p{N}]+/gu)) {
@@ -399,7 +413,16 @@
       this.markUndoToast();
     },
     /** The message just shown belongs to Settings: it goes when Settings closes (its Undo works while the panel is open; round 222: it stayed 5 s over the progress line and Coming up). */
-    markUndoToast() { deck.querySelectorAll('.toast').forEach(toast => { toast.dataset.settingsUndo = '1'; }); },
+    markUndoToast() {
+      const card = this.isOpen() ? this.element.querySelector('.settings-card') : null;
+      deck.querySelectorAll('.toast').forEach(toast => {
+        toast.dataset.settingsUndo = '1';
+        if (!card) return;
+        toast.classList.add('is-docked');   // (round 230: a slim strip in the foot of the card, a row of its own below the scrolling cards, never over one)
+        ['top', 'bottom', 'left'].forEach(side => toast.style.removeProperty(side));
+        card.append(toast);
+      });
+    },
     /** Takes the Undo messages of Settings away (the panel closed). */
     dropUndoToasts() { clearTimeout(this.colourUndoTimer); deck.querySelectorAll('.toast[data-settings-undo]').forEach(toast => { if (toast.stopToast) toast.stopToast(); toast.remove(); }); },
     /** The controls whose change gets an Undo message: switches, sliders, choices and number or time fields of the cards (not the search, a choice that reloads

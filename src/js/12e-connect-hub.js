@@ -85,7 +85,7 @@
       const list = items => '<ul class="second-open-list">' + items.map(row).join('') + '</ul>';
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
-          '<div class="second-bar"><h2 id="connectHubTitle" data-ui="connect.title"></h2><button type="button" class="second-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
+          '<div class="second-bar">' + uiIcon('present', 'second-bar-icon') + '<h2 id="connectHubTitle" data-ui="connect.title"></h2><button type="button" class="second-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="second-note" data-ui="connect.note"></p>' +
           this.groups().map(([heading, items, more]) => more
             ? '<details class="connect-group connect-more"><summary><span data-ui="' + heading + '"></span><span class="connect-on" data-ui="connect.isOn" hidden></span></summary>' + list(items) + '</details>'

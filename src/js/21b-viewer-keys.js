@@ -29,7 +29,7 @@
     });
   }
   const viewerKeys = {
-    ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
+    ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'keyList'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
     element: null,
     hintElement: null,
     hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
@@ -63,7 +63,8 @@
       head.querySelector('h2').textContent = ui('keys.title');
       const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>';
+      this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('') + '</div>';
+      head.querySelector('h2').after(Object.assign(document.createElement('span'), { className: 'keys-try', textContent: ui('keys.tryHint') }));   // (a keyboard only: a touch screen has no keys to press, css hides it)
       this.element.prepend(head);
       this.element.hidden = false;
       this.element.focus({ preventScroll: true });
@@ -76,6 +77,7 @@
     },
     /** Esc, ?, K and a clicker's page keys close the list; Tab stays inside; no slide key fires meanwhile (except the clicker's). */
     onKey(event) {
+      this.light(event);
       const list = this.element, more = list.scrollHeight > list.clientHeight + 1;
       const edge = { PageDown: list.scrollTop + list.clientHeight >= list.scrollHeight - 1, PageUp: list.scrollTop <= 0 }[event.key];
       if (more && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End' || ((event.key === 'PageDown' || event.key === 'PageUp') && !edge))) {   // (a long list on a small screen: the keys scroll it; a clicker's page key leaves only at the end)
@@ -89,6 +91,17 @@
       if (event.key === 'Tab') trapTab(this.element, event);
       else if (event.key === 'Escape' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
       event.stopPropagation();
+    },
+
+    /** "Press to try": the row of the pressed key, and its keycap, light up a moment (no slide key fires while the list is open). */
+    light(event) {
+      if (['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Escape'].includes(event.key)) return;
+      const label = keyLabel(event.key);
+      this.element.querySelectorAll('.keys-drawer-list > .keys-group > div').forEach(row => {
+        const caps = Array.from(row.querySelectorAll('kbd')).filter(cap => cap.textContent === label);
+        if (!(isKey(event, row.dataset.action) || caps.length)) return;
+        [row, ...caps].forEach(part => { part.classList.add('is-pressed'); clearTimeout(part.pressTimer); part.pressTimer = setTimeout(() => part.classList.remove('is-pressed'), 700); });
+      });
     },
 
     /** At start-up: the first-visit hint (a viewer's keys, or with the editor: E to edit, → to present). */

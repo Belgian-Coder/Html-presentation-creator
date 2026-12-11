@@ -465,7 +465,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await evaluate(`(s => { s.focus(); s.value = 'caption'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
         // Enter on a result never flips a switch
         const boxes = `[...document.querySelectorAll('#settingsSections input[type=checkbox]')].map(c => +c.checked).join('')`;
-        await evaluate(`(s => { s.focus(); s.value = 'listen to me'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
+        await evaluate(`(s => { s.focus(); s.value = 'show live captions'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
         const beforeSwitch = await evaluate(boxes);
         await press('Enter'); await sleep(300);
         check(await evaluate(boxes) === beforeSwitch, 'settings search: Enter on a switch row does not turn it');
@@ -477,6 +477,45 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await press('Escape'); await sleep(300);
         check(await evaluate(`document.getElementById('settingsPanel').hidden`), 'settings search: the second Esc closes Settings');
       } else problems.push('settings search: did not start');
+    }
+    // Round 230 (settings2): the keys sheet shows whole at 1366x768 in two columns and lights the pressed key; the Undo message docks under the cards; Settings at 200% zoom has a one-row head
+    {
+      const load = async (width, height) => {
+        await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        await call('Page.navigate', { url: pathToFileURL(page).href });
+        return waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000);
+      };
+      if (await load(1366, 768)) {
+        await sleep(1200); await evaluate(`document.body.focus(); 1`);
+        await call('Input.dispatchKeyEvent', { type: 'keyDown', key: '?', code: 'Slash', text: '?', modifiers: 8, windowsVirtualKeyCode: 191 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: '?', code: 'Slash', modifiers: 8, windowsVirtualKeyCode: 191 }); await sleep(500);
+        const sheet = await evaluate(`(() => { const e = document.querySelector('.viewer-keys'); if (!e || e.hidden) return null; return { scroll: e.scrollHeight - e.clientHeight, columns: getComputedStyle(e.querySelector('.keys-drawer-list')).gridTemplateColumns.split(' ').length, top: Math.round(e.getBoundingClientRect().top) }; })()`);
+        check(!!sheet && sheet.scroll <= 1, 'keys sheet at 1366x768: no scrolling (' + JSON.stringify(sheet) + ')');
+        check(!!sheet && sheet.columns === 2 && sheet.top >= 0, 'keys sheet at 1366x768: two columns, inside the window (' + JSON.stringify(sheet) + ')');
+        await press('W'); await sleep(150);
+        check(await evaluate(`!!document.querySelector('.viewer-keys [data-action="white"].is-pressed')`), 'keys sheet: pressing W lights its row');
+        const sizes = await evaluate(`(() => { const out = {}; document.querySelectorAll('.viewer-keys kbd').forEach(k => { if (/^[→←↓↑]$/.test(k.textContent)) { const r = document.createRange(); r.selectNodeContents(k); out[k.textContent] = Math.round(r.getBoundingClientRect().height); } }); return out; })()`);
+        check(Object.keys(sizes).length === 4 && new Set(Object.values(sizes)).size === 1, 'keys sheet: the four arrow keycaps are one height (' + JSON.stringify(sizes) + ')');
+        await press('Escape'); await sleep(200);
+        // the Undo message of a Settings change stands under the cards, never over one
+        await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+        await evaluate(`document.querySelector('#settingsNav button[data-page=look]').click(); 1`); await sleep(500);
+        await evaluate(`document.getElementById('settingsSections').style.scrollBehavior = 'auto'; document.querySelector('#calmMotion').scrollIntoView({ block: 'center' }); 1`); await sleep(400);
+        await click(`document.querySelector('#calmMotion')`); await sleep(1200);
+        const toast = await evaluate(`(() => { const t = document.querySelector('.toast'), s = document.getElementById('settingsSections').getBoundingClientRect(); if (!t) return null; const r = t.getBoundingClientRect(); return { docked: t.classList.contains('is-docked'), over: r.top < s.bottom - 1 && r.bottom > s.top }; })()`);
+        check(!!toast && toast.docked && !toast.over, 'settings: the Undo message is docked below the cards (' + JSON.stringify(toast) + ')');
+        const chip = await evaluate(`(() => { const c = document.querySelector('#settingsNow .settings-chip[data-toggle="calmMotion"]'); return c ? c.getAttribute('aria-checked') : null; })()`);
+        check(chip === 'true', 'settings: the Calm motion chip is a switch that shows On (' + chip + ')');
+        await click(`document.querySelector('#settingsNow .settings-chip[data-toggle="calmMotion"]')`); await sleep(500);
+        check(await evaluate(`!document.getElementById('calmMotion').checked`), 'settings: a press on the Calm motion chip turns the switch off');
+        await evaluate(`document.getElementById('settingsPanel').hidden || document.getElementById('btnCloseSettings').click(); 1`); await sleep(400);
+      } else problems.push('round 230 settings2: did not start at 1366x768');
+      if (await load(683, 384)) {
+        await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+        const head = await evaluate(`(() => { const s = document.getElementById('settingsSections').getBoundingClientRect(), n = document.getElementById('settingsNav').getBoundingClientRect(), t = document.getElementById('settingsTitle').getBoundingClientRect(); return { top: Math.round(s.top), sameRow: Math.abs(n.top + n.height / 2 - t.top - t.height / 2) < 20, focus: document.activeElement && document.activeElement.id }; })()`);
+        check(head.top <= 90 && head.sameRow, 'settings at 683x384: the head is one row of at most 90 px (' + JSON.stringify(head) + ')');
+        check(head.focus !== 'settingsSearch', 'settings at 683x384: the search does not take the keyboard on opening');
+        await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(300);
+      } else problems.push('round 230 settings2: did not start at 683x384');
     }
     // Settings, Voice and captions (round 215): at 768 and 683x384 no select is cut and the models table stays inside the card; a language change opens Settings again
     for (const [width, height, query] of [[768, 1024, '?lang=fr'], [768, 1024, '?lang=en'], [683, 384, '?lang=fr']]) {

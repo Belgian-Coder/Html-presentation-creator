@@ -15,6 +15,8 @@
    2. DESIGN TOKENS
    Colours, fonts and motion in one place. Everything else uses these names.
    =========================================================================== */
+/* the four arrow keys from ONE system font, so →, ←, ↓ and ↑ on a keycap are the same size (the mono face lacks some of them: a fallback drew them smaller or thinner) */
+@font-face { font-family: "KeyArrows"; src: local("Segoe UI Symbol"), local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("DejaVu Sans"), local("Liberation Sans"); unicode-range: U+2190-2193; }
 :root {
   color-scheme: dark;
 
@@ -40,7 +42,7 @@
   /* fonts */
   --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;   /* titles and big numbers */
   --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;          /* running text */
-  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;           /* labels, small print */
+  --font-mono: "KeyArrows", "JetBrains Mono", ui-monospace, Consolas, monospace;           /* labels, small print */
   /* a theme (themes.json) can set the three fonts above and these (THEME_STYLE_TOKENS in js/01) */
   --radius-scale: 1;              /* corners: 0 square, 1 as designed, more rounder */
   --title-tracking: -.02em;       /* letter spacing of titles */
@@ -4237,6 +4239,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .toast.is-waiting::after { animation-play-state: paused; }
 /* a message raised inside an open window: above it (over the editor's tips too), placed beside the window's card (js 3c placeToastOver) */
 .toast.is-over-window { z-index: 130; }
+.deck .settings-card > .toast.is-docked { position: relative; flex: none; left: auto; top: auto; bottom: auto; transform: none; margin: 0 auto; z-index: auto; max-width: 100%; }   /* (round 230: Settings' Undo message sits in the card's foot, a row of its own: the cards above it keep their words) */
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
@@ -4257,8 +4260,18 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .viewer-keys { outline: 0; padding: 14px 16px 8px; width: min(560px, calc(100vw - 32px)); }   /* (wider than the slide list: the long French labels keep to two lines) */
 .viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .viewer-keys > .sheet-head { margin-bottom: 4px; }
-.viewer-keys .keys-drawer-list > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-.viewer-keys .keys-drawer-list > div { padding: 6px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+.viewer-keys > .sheet-head { align-items: baseline; }
+.viewer-keys .keys-try { flex: 1; margin-left: 10px; color: var(--color-text-muted); font-size: var(--fs-sm); }
+@media (pointer: coarse) { .viewer-keys .keys-try { display: none; } }   /* (a touch screen has no keys to press) */
+.viewer-keys .keys-group > div.is-pressed { background: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: var(--r-sm); }   /* ("press to try": the pressed key's row and keycap light up a moment, js viewerKeys.light) */
+.viewer-keys kbd.is-pressed { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); translate: 0 1px; }
+.viewer-keys kbd { transition: var(--state-transition); }
+@media (min-width: 720px) and (min-height: 560px) {   /* a wide, tall window: the two groups side by side, so the whole list shows without scrolling (a short window keeps one column that scrolls) */
+  .viewer-keys { width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 120px); }
+  .viewer-keys .keys-drawer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
+}
+.viewer-keys .keys-group > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.viewer-keys .keys-group > div { padding: 6px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
 /* keycaps (the viewer's hint and list, the editor's shortcuts sheet) */
 .viewer-keys .keys-list, .shortcuts-sheet .keys-list { flex: none; width: max-content; max-width: 62%; text-align: right; color: var(--color-text-muted); font-size: var(--fs-md); line-height: 1.9; }
 .viewer-keys kbd, .shortcuts-sheet kbd, .clicker-keys-list kbd, .fullscreen-hint kbd { display: inline-block; min-width: 1.5em; margin: 0 1.5px; padding: 1px 7px 2px; border: 1px solid var(--color-line); border-bottom-width: 3px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 var(--fs-xs)/1.5 var(--font-mono); text-align: center; white-space: nowrap; }
@@ -5496,8 +5509,9 @@ html.calm-motion .hold-screen::before { animation: none; }
 :is(.second-window, .tech-check)[hidden] { display: none; }
 :is(.second-card, .tech-check-card) { width: min(var(--card-width, 560px), 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; gap: 12px; padding: 20px 24px; border-radius: var(--r-xl); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: var(--color-presenter-background, var(--color-background)); box-shadow: var(--shadow-dialog), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); outline: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .tech-check-card { --card-width: 640px; }
-:is(.second-bar, .tech-check-bar) { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
-:is(.second-bar, .tech-check-bar) h2 { flex: 1; margin: 0; font: 700 1.35rem/1.2 var(--font-display); letter-spacing: var(--title-tracking, 0); }
+.second-bar-icon { flex: none; width: 22px; height: 22px; color: var(--color-accent); }   /* (round 230: Connect, Tech check and Phone as remote open with the same head: the icon, the title, a line below) */
+:is(.second-bar, .tech-check-bar, .phone-remote-bar) { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
+:is(.second-bar, .tech-check-bar, .phone-remote-bar) h2 { flex: 1; margin: 0; font: 700 1.35rem/1.2 var(--font-display); letter-spacing: var(--title-tracking, 0); }
 .second-note, .second-none { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
 .second-note.is-warning { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }   /* (the window for screen sharing below 720p) */
 .second-none[hidden], .second-form[hidden], .second-listing[hidden] { display: none; }
@@ -5520,6 +5534,8 @@ html.calm-motion .hold-screen::before { animation: none; }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
 .connect-hub .connect-last { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 10px 0 20px; background-color: var(--color-presenter-background, var(--color-background)); border-top-width: 1px; border-top-style: solid; border-top-color: color-mix(in srgb, var(--color-text) 12%, transparent); }   /* (the Tech check step stays in view at the foot of a short window) */
+.connect-hub .connect-last::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; pointer-events: none; background-image: linear-gradient(to top, var(--color-presenter-background, var(--color-background)), transparent); }   /* (round 230: the card above the pinned footer fades out instead of being cut by its line) */
+@media (max-width: 700px), (max-height: 700px) { .connect-hub .connect-last::before { display: none; } }
 @media (max-width: 700px), (max-height: 700px) { .connect-hub .connect-last { position: static; margin-bottom: 0; padding-bottom: 0; } }   /* (a phone or a short window: the Tech check step is the last row of the list, not a footer that takes a quarter of the screen) */
 .connect-hub li.is-unavailable .connect-text > :not(small) { opacity: .62; }   /* (the Second window on a single screen: its name is greyed, the note says Needs a second screen and keeps its full colour, so it reads) */
 .connect-hub li > button:disabled { opacity: .55; cursor: default; }
@@ -6240,6 +6256,11 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
 .settings-card .settings-chip { cursor: pointer; }
 .settings-card .settings-chip:hover { border-top-color: var(--color-accent); border-right-color: var(--color-accent); border-bottom-color: var(--color-accent); border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */
+.settings-chip.is-toggle::after { content: ""; flex: none; width: 24px; height: 14px; border-radius: 7px; box-sizing: border-box; border: 1px solid var(--color-line); background-color: color-mix(in srgb, var(--color-text) 10%, transparent); background-image: radial-gradient(circle at 6px 50%, var(--color-text-muted) 4px, transparent 4.5px); transition: var(--state-transition); }   /* (round 230: a chip that is a switch shows its small track) */
+.settings-chip.is-toggle[aria-checked="true"]::after { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 35%, transparent); background-image: radial-gradient(circle at 16px 50%, var(--color-accent-text, var(--color-accent)) 4px, transparent 4.5px); }
+.settings-chip.is-sprung { animation: chip-spring 460ms cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes chip-spring { 0% { scale: 1; } 30% { scale: .9; } 65% { scale: 1.08; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-chip.is-sprung { animation: none; } }
 .settings-chip > span { color: var(--color-text-muted); }
 .settings-chip > b { font-weight: 600; }
 .settings-card .settings-chip.is-attention { border-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); }
@@ -6361,6 +6382,18 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .settings-body { grid-template-rows: auto auto auto; }
   .settings-card .settings-nav { position: sticky; top: -8px; z-index: 2; margin-top: -8px; padding-top: 8px; background: color-mix(in srgb, var(--color-surface) 97%, var(--color-background)); backdrop-filter: blur(12px); }   /* (up to the card's top edge: nothing scrolls by above it) */
 }
+@media (max-height: 450px) and (max-width: 760px) {   /* a very low, narrow window (a page zoomed to 200%): one row holds the title, the page tabs, the magnifier (the search is behind it) and Close; the pages scroll under it */
+  .settings-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: center; gap: 4px 6px; overflow: hidden; }
+  .settings-header, .settings-body, .settings-side { display: contents; }
+  .settings-header > h2 { grid-area: 1 / 1; margin: 0; }
+  .settings-card .settings-nav { grid-area: 1 / 2; position: static; margin: 0; padding: 0; background: none; backdrop-filter: none; min-width: 0; }
+  .settings-card .settings-find-jump { grid-area: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }
+  .settings-header > .close-x { grid-area: 1 / 4; }
+  .settings-card .text-field.settings-search { display: none; grid-area: 2 / 1 / 3 / -1; }
+  .settings-card.is-finding .text-field.settings-search { display: block; }
+  .settings-sections { grid-area: 3 / 1 / 4 / -1; align-self: stretch; overflow-y: auto; padding-top: 4px; mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%); }
+  .settings-card > .toast.is-docked { grid-area: 4 / 1 / 5 / -1; }
+}
 @media (max-height: 500px) { .settings-card .settings-nav button { min-height: 44px; } :root .settings-card button.close-x { width: 44px; height: 44px; } }   /* (a low window, e.g. zoomed to 200%: Close and the tabs are 44 px) */
 @media (max-height: 500px) and (min-width: 701px) { .settings-side { position: sticky; top: 0; align-self: start; } }
 /* a big screen: the dialog and its words grow with the window */
@@ -6401,6 +6434,11 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .settings-head > .head-switch { flex: none; margin: 0 0 0 auto; }   /* (a card that is one switch: it sits in the heading row) */
 .settings-state { flex: none; margin-left: auto; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .settings-state[hidden] { display: none; }
+@media (max-width: 860px) {   /* a narrow card (a phone or tablet): the state badge takes a line of its own under the heading, never squeezing the title; a neutral one ("Nothing changed") is left out */
+  .settings-head.has-state > h3 { flex-basis: calc(100% - 44px); }   /* (the tile 32 px and its gap 12: the title takes the rest of the line, so a badge always wraps under it) */
+  .settings-head > .settings-state { flex: 0 1 auto; margin-left: 44px; max-width: calc(100% - 44px); white-space: normal; }
+  .settings-head > .settings-state.is-neutral { display: none; }
+}
 .settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
 /* the models card (Voice and captions): shown once the on-device models list is drawn into #settingsModels */
 .settings-models { display: grid; gap: 8px; }
@@ -6802,9 +6840,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 /* ---- Phone as remote: the pairing window on the laptop ---- */
 .phone-remote { position: absolute; inset: 0; z-index: 86; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgb(0 0 0 / .55); font-family: var(--font-body); color: var(--color-text); }
 .phone-remote[hidden] { display: none; }
-.phone-remote-card { width: min(860px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 18px 22px; border-radius: var(--r-lg); background: var(--color-presenter-background, var(--color-surface)); border: 1px solid var(--color-line); display: flex; flex-direction: column; gap: 12px; }
-.phone-remote-bar { display: flex; align-items: center; gap: 12px; }
-.phone-remote-bar h2 { margin: 0; flex: 1 1 auto; font-size: 1.4rem; }
+.phone-remote-card { width: min(860px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 20px 24px; border-radius: var(--r-xl); background: var(--color-presenter-background, var(--color-surface)); border: 1px solid var(--color-line); display: flex; flex-direction: column; gap: 12px; }
 .phone-remote-status { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--color-surface); font-size: var(--fs-base); }
 .phone-remote-status:empty { display: none; }
 .phone-remote-status[data-kind="ok"] { border-left: 4px solid #2e9d5b; }
@@ -6996,7 +7032,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 /* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
    :root keeps the deck's own colours as --deck-* (css/base); whatever draws a slide or a sample of one gets them back (the rule after this one) */
 /* the editor's own fixed fonts: a theme's fonts only draw slides (the rule after the next one gives them back to a slide) */
-:is(.editor, .deck.is-editing :is(.toast, .settings-card)) { --font-display: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; --font-body: var(--font-display); --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-family: var(--font-body); }
+:is(.editor, .deck.is-editing :is(.toast, .settings-card)) { --font-display: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; --font-body: var(--font-display); --font-mono: "KeyArrows", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-family: var(--font-body); }
 :is(.editor, .deck.is-editing :is(.toast, .settings-card)) { color-scheme: var(--chrome-scheme, light dark); color: var(--color-text); --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
   --color-accent: var(--chrome-accent, var(--deck-accent)); --color-accent-text: var(--chrome-accent-text, var(--deck-accent-text));
   --color-elevated: light-dark(#ffffff, #1c2027); --on-accent: var(--chrome-ink, var(--deck-ink-on-accent)); --focus-ring: 2px solid var(--chrome-accent-text, var(--deck-accent-text)); }
@@ -13194,6 +13230,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "summary.usePlanNo": "Keep the plan",
   "summary.usePlanNone": "The plan already matches.",
   "keys.title": "Keys",
+  "keys.tryHint": "Press a key to try it",
   "keys.hint": "K, ? or the keyboard button keeps it open",
   "keys.lastKey": "Last key:",
   "keys.next": "Next (also a clicker's Next button)",
@@ -13528,6 +13565,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "settings.kw.captionsLook": "caption pause new line place top bottom filler um uh hesitation",
   "settings.kw.kept": "reset browser kept stored clear defaults start again privacy storage",
   "settings.searchEmpty": "No setting matches these words.",
+  "settings.searchKey": "{action}: press {keys} during the talk (? lists all keys).",
   "settings.kw.letter": "letter keys shortcuts keyboard single key hotkeys",
   "settings.kw.speech": "live captions subtitles speech recognition microphone voice next read aloud deaf hearing translate filler um uh hesitation",
   "settings.kw.calm": "calm motion reduce animation movement",
@@ -13619,6 +13657,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "settings.coloursHard": "{count} colours are hard to read",
   "settings.fixColours": "Fix",
   "settings.chipGo": "Go to {name}",
+  "settings.chipToggle": "{name}: press to turn it on or off",
   "settings.total": "Total {time}",
   "settings.realizedNow": "now {time}",
   "settings.realizedTook": "took {time}",
@@ -13693,8 +13732,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "settings.startBooth": "Start booth mode",
   "settings.captionsHeading": "Live captions",
   "settings.captionsNote": "Your words appear as subtitles on the slides, also on the projector. The browser recognises them on this computer when it can (private, offline); otherwise it sends your microphone’s sound to Google or Microsoft.",
-  "settings.captionsOn": "Listen to me (live captions)",
-  "settings.captionsHint": "The presenter view lights up the note line you are saying; the teleprompter follows your words.",
+  "settings.captionsOn": "Show live captions",
+  "settings.captionsHint": "Your words appear on the slides; the presenter view also follows your notes.",
   "settings.captionsLanguage": "Language you speak",
   "settings.captionsUnsupported": "This browser has no speech recognition. Use Chrome or Edge.",
   "components.qrEmpty": "Put a link in data-qr (or in the Texts drawer: QR code link).",
@@ -14301,7 +14340,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "remote.title": "Phone as remote",
   "remote.step1": "1. Scan this with the phone",
   "remote.howLink": "Takes about a minute. Point the phone's camera at the code and open the link. Several codes take turns: scan each one.",
-  "remote.howFile": "Takes about 3 minutes: the phone needs its own copy of this file (this one opens from this computer, so the phone cannot reach it). 1. Copy the file to the phone and open it there. 2. On the phone: Settings › Screens and devices › Phone as remote › Use this device as the remote. 3. Scan this code there, or paste the code below (send it to yourself first).",
+  "remote.howFile": "About 3 minutes; the phone needs a copy of this file. 1. Copy the file to the phone and open it there. 2. On the phone: Settings › Screens and devices › Phone as remote › Use this device as the remote. 3. Scan this code there, or open “The code as text” below and paste it.",
   "remote.previousCode": "Previous code",
   "remote.nextCode": "Next code",
   "remote.codeLabel": "Pairing code {number} of {count}",
@@ -19623,6 +19662,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "summary.usePlanNo": "Planning houden",
 "summary.usePlanNone": "De planning klopt al.",
 "keys.title": "Toetsen",
+"keys.tryHint": "Druk op een toets om te proberen",
 "keys.hint": "K, ? of de toetsenbordknop houdt het open",
 "keys.lastKey": "Laatste toets:",
 "keys.next": "Volgende (ook de knop Volgende van een clicker)",
@@ -19774,6 +19814,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.kw.captionsLook": "ondertitel pauze nieuwe regel plaats boven onder stopwoorden",
 "settings.kw.kept": "terugzetten browser bewaard wissen standaard opnieuw privacy opslag",
 "settings.searchEmpty": "Geen instelling past bij deze woorden.",
+"settings.searchKey": "{action}: druk tijdens de talk op {keys} (? toont alle toetsen).",
 "settings.kw.letter": "lettertoetsen sneltoetsen toetsenbord hotkeys",
 "settings.kw.speech": "live ondertitels ondertiteling spraakherkenning microfoon stem volgende voorlezen doof slechthorend vertalen stopwoorden eh ehm",
 "settings.kw.calm": "rustige beweging minder animaties beweging",
@@ -19837,6 +19878,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.coloursHard": "{count} kleuren zijn moeilijk leesbaar",
 "settings.fixColours": "Verbeteren",
 "settings.chipGo": "Ga naar {name}",
+"settings.chipToggle": "{name}: druk om aan of uit te zetten",
 "settings.total": "Totaal {time}",
 "settings.realizedNow": "nu {time}",
 "settings.realizedTook": "duurde {time}",
@@ -19888,8 +19930,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.startBooth": "Standmodus starten",
 "settings.captionsHeading": "Live ondertitels",
 "settings.captionsNote": "Je woorden verschijnen als ondertitels op de dia’s, ook op de projector. De browser herkent ze op deze computer als dat kan (privé, offline); anders stuurt hij het geluid van je microfoon naar Google of Microsoft.",
-"settings.captionsOn": "Naar mij luisteren (live ondertitels)",
-"settings.captionsHint": "De presentatorweergave licht de notitieregel op die je uitspreekt; de teleprompter volgt je woorden.",
+"settings.captionsOn": "Live ondertitels tonen",
+"settings.captionsHint": "Je woorden verschijnen op de dia’s; de presentatorweergave volgt ook je notities.",
 "settings.captionsLanguage": "Taal die je spreekt",
 "settings.captionsUnsupported": "Deze browser heeft geen spraakherkenning. Gebruik Chrome of Edge.",
 "toast.captionsLanguage": "Live ondertitels gestopt: deze taal is hier niet beschikbaar voor spraakherkenning.",
@@ -21363,7 +21405,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "remote.title": "Telefoon als afstandsbediening",
 "remote.step1": "1. Scan dit met de telefoon",
 "remote.howLink": "Duurt ongeveer een minuut. Richt de camera van de telefoon op de code en open de link. Er wisselen meerdere codes af: scan ze allemaal.",
-"remote.howFile": "Duurt ongeveer 3 minuten: de telefoon heeft een eigen kopie van dit bestand nodig (dit opent van deze computer, dus de telefoon kan het niet bereiken). 1. Zet het bestand op de telefoon en open het daar. 2. Op de telefoon: Instellingen › Apparaten › Telefoon als afstandsbediening › Dit apparaat als afstandsbediening gebruiken. 3. Scan daar deze code, of plak de code hieronder (stuur hem eerst naar jezelf).",
+"remote.howFile": "Ongeveer 3 minuten; de telefoon heeft dit bestand nodig. 1. Zet het bestand op de telefoon en open het daar. 2. Op de telefoon: Instellingen › Apparaten › Telefoon als afstandsbediening › Dit apparaat als afstandsbediening gebruiken. 3. Scan daar deze code, of open hieronder “De code als tekst” en plak hem.",
 "remote.previousCode": "Vorige code",
 "remote.nextCode": "Volgende code",
 "remote.codeLabel": "Koppelcode {number} van {count}",
@@ -21785,6 +21827,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "summary.usePlanNo": "Garder le plan",
 "summary.usePlanNone": "Le plan correspond déjà.",
 "keys.title": "Touches",
+"keys.tryHint": "Appuyez sur une touche pour l’essayer",
 "keys.hint": "K, « ? » ou le bouton clavier le garde ouvert",
 "keys.lastKey": "Dernière touche :",
 "keys.next": "Suivante (aussi le bouton Suivante d’une télécommande)",
@@ -21936,6 +21979,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.kw.captionsLook": "sous-titre pause nouvelle ligne place haut bas hésitation euh",
 "settings.kw.kept": "réinitialiser navigateur gardé effacer défaut recommencer confidentialité stockage",
 "settings.searchEmpty": "Aucun réglage ne correspond à ces mots.",
+"settings.searchKey": "{action} : appuyez sur {keys} pendant la présentation (? affiche toutes les touches).",
 "settings.kw.letter": "touches lettres raccourcis clavier hotkeys",
 "settings.kw.speech": "sous-titres en direct reconnaissance vocale micro voix suivant lecture à voix haute sourd malentendant traduire euh hésitations",
 "settings.kw.calm": "mouvements calmes réduire animations mouvement",
@@ -21999,6 +22043,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.coloursHard": "{count} couleurs difficiles à lire",
 "settings.fixColours": "Corriger",
 "settings.chipGo": "Aller à {name}",
+"settings.chipToggle": "{name} : appuyez pour activer ou désactiver",
 "settings.total": "Total {time}",
 "settings.realizedNow": "maintenant {time}",
 "settings.realizedTook": "a pris {time}",
@@ -22050,8 +22095,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.startBooth": "Lancer le mode stand",
 "settings.captionsHeading": "Sous-titres en direct",
 "settings.captionsNote": "Vos paroles s’affichent en sous-titres sur les diapositives, aussi sur le projecteur. Le navigateur les reconnaît sur cet ordinateur quand il le peut (privé, hors ligne) ; sinon il envoie le son de votre micro à Google ou Microsoft.",
-"settings.captionsOn": "M’écouter (sous-titres en direct)",
-"settings.captionsHint": "La vue présentateur met en évidence la ligne de notes que vous prononcez ; le téléprompteur suit vos mots.",
+"settings.captionsOn": "Afficher les sous-titres en direct",
+"settings.captionsHint": "Vos mots apparaissent sur les diapositives ; la vue présentateur suit aussi vos notes.",
 "settings.captionsLanguage": "Langue que vous parlez",
 "settings.captionsUnsupported": "Ce navigateur n’a pas de reconnaissance vocale. Utilisez Chrome ou Edge.",
 "toast.captionsLanguage": "Sous-titres en direct arrêtés : cette langue n’est pas disponible ici pour la reconnaissance vocale.",
@@ -23525,7 +23570,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "remote.title": "Téléphone comme télécommande",
 "remote.step1": "1. Scannez ceci avec le téléphone",
 "remote.howLink": "Comptez environ une minute. Pointez l’appareil photo du téléphone vers le code et ouvrez le lien. Plusieurs codes défilent : scannez-les tous.",
-"remote.howFile": "Comptez environ 3 minutes : le téléphone a besoin de sa propre copie de ce fichier (celui-ci s’ouvre depuis cet ordinateur, le téléphone ne peut donc pas l’atteindre). 1. Copiez le fichier sur le téléphone et ouvrez-le. 2. Sur le téléphone : Réglages › Écrans et appareils › Téléphone comme télécommande › Utiliser cet appareil comme télécommande. 3. Scannez-y ce code, ou collez le code ci-dessous (envoyez-le-vous d’abord).",
+"remote.howFile": "Environ 3 minutes ; le téléphone a besoin de ce fichier. 1. Copiez le fichier sur le téléphone et ouvrez-le. 2. Sur le téléphone : Réglages › Écrans et appareils › Téléphone comme télécommande › Utiliser cet appareil comme télécommande. 3. Scannez-y ce code, ou ouvrez « Le code en texte » ci-dessous et collez-le.",
 "remote.previousCode": "Code précédent",
 "remote.nextCode": "Code suivant",
 "remote.codeLabel": "Code d’association {number} sur {count}",
@@ -39984,7 +40029,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function keyRowHtml(action) {
     // "l" and "L" show as one key; letters in capitals
     const keys = [...new Set(KEYS[action].map(keyLabel))];
-    return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
+    return '<div data-action="' + action + '"><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
   }
   /** True when a key press is one of the keys of `action` in KEYS. */
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
@@ -48663,7 +48708,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       modalWindow.wire(element, () => this.close());
       element.innerHTML =
         '<div class="phone-remote-card">' +
-          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
+          '<div class="phone-remote-bar">' + uiIcon('phone', 'second-bar-icon') + '<h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="phone-remote-status" role="status" aria-live="polite"></p>' +
           '<div class="phone-remote-steps">' +
             '<section class="phone-remote-offer"><h3 data-ui="remote.step1"></h3><div class="phone-remote-how"></div>' +
@@ -48757,7 +48802,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         text.querySelector('summary').textContent = ui('remote.asText', { count: typed.replace(/\s/g, '').length });
         text.querySelector('textarea').value = typed;
         text.querySelector('textarea').setAttribute('aria-label', text.querySelector('summary').textContent);
-        text.open = !base;
+        text.open = false;   // (round 230: the text code stays folded, also for a file on this computer; its step names it)
         this.showHow(this.element.querySelector('.phone-remote-how'), ui(base ? 'remote.howLink' : 'remote.howFile'));
         this.say('offer', this.codes.length > 1 ? 'remote.scanSeveral' : 'remote.scanOne', { count: this.codes.length });
         this.render();
@@ -49964,7 +50009,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const list = items => '<ul class="second-open-list">' + items.map(row).join('') + '</ul>';
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
-          '<div class="second-bar"><h2 id="connectHubTitle" data-ui="connect.title"></h2><button type="button" class="second-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
+          '<div class="second-bar">' + uiIcon('present', 'second-bar-icon') + '<h2 id="connectHubTitle" data-ui="connect.title"></h2><button type="button" class="second-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="second-note" data-ui="connect.note"></p>' +
           this.groups().map(([heading, items, more]) => more
             ? '<details class="connect-group connect-more"><summary><span data-ui="' + heading + '"></span><span class="connect-on" data-ui="connect.isOn" hidden></span></summary>' + list(items) + '</details>'
@@ -51181,9 +51226,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     'settings.calmHeading': () => [switchState('calmMotion')],   // (no state beside the heading: its switch is there; only the chip at the top)
     'settings.boothHeading': () => [ui('settings.stateSeconds', { seconds: boothMode.settings().slideSeconds })],
     'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
-    'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone')]; },
+    'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone'), false, !count]; },   // (the third part: a neutral state, which a narrow card leaves out)
   };
   /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows), its words (else: the card's state)]; the rest only when not the usual. */
+  /** The chips at the top that are the switch itself: heading key of the card -> id of its switch. */
+  const SETTINGS_TOGGLES = { 'settings.calmHeading': 'calmMotion', 'settings.captionsHeading': 'captionsOn' };
   const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk', () => hasPresenterView()], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
     ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
     ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
@@ -51267,9 +51314,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.showPage(this.page);   // (the page last shown, from its top; set while still hidden: the panel is laid out once, for its first frame)
       this.element.hidden = false;
       requestAnimationFrame(() => this.fitNavStrip());
-      if (!isTouchScreen()) { byId('settingsSearch').classList.add('is-fresh'); byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting, with a thin ring until a key is pressed; a touch screen opens no keyboard by itself)
+      this.element.firstElementChild.classList.remove('is-finding');
+      if (!isTouchScreen() && !this.lowWindow()) { byId('settingsSearch').classList.add('is-fresh'); byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting, with a thin ring until a key is pressed; a touch screen opens no keyboard by itself)
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
+    /** True in a very low, narrow window (a page zoomed to 200%): the search waits behind the magnifier there (css 10), so it never takes the keyboard on opening. */
+    lowWindow() { return matchMedia('(max-height: 450px) and (max-width: 760px)').matches; },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
         key closed it and goes on to the slides). */
     close(toSlides) {
@@ -51551,6 +51601,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       byId('settingsSections').addEventListener('scroll', () => this.compactHeader(), { passive: true });
       byId('btnSettingsFind').addEventListener('click', () => {   // (a phone, the search folded away: back to the top with the keyboard in the search)
         this.compactHeader(true);
+        this.element.firstElementChild.classList.add('is-finding');   // (a very low window: the search comes out from behind the magnifier)
         byId('settingsSections').scrollTo({ top: 0, behavior: 'instant' });
         byId('settingsSearch').focus();
       });
@@ -51558,9 +51609,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const button = event.target.closest('button[data-ui-head]');
         if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
       });
+      byId('settingsSearch').addEventListener('blur', event => { if (!event.target.value.trim()) this.element.firstElementChild.classList.remove('is-finding'); });   // (a very low window: an empty search goes back behind the magnifier)
       byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
+        if (chip && chip.dataset.toggle) { this.spring = chip.dataset.toggle; byId(chip.dataset.toggle).click(); this.spring = ''; return; }   // (a switch's chip: the switch itself turns, its change handler, state and Undo message as in the card)
         if (chip) this.reveal(this.headOf(chip.dataset.jump));
       });
     },
@@ -51626,7 +51679,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     compactHeader(reset) {
       const top = byId('settingsSections').scrollTop, card = this.element.firstElementChild, now = card.classList.contains('is-compact');
       const search = byId('settingsSearch'), typing = document.activeElement === search || !!search.value.trim();   // (never fold while the search has the focus or holds words: the field would vanish with the keyboard)
-      const want = reset || typing ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
+      const want = reset || typing || this.lowWindow() ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
       if (want !== now) card.classList.toggle('is-compact', want);
     },
     /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
@@ -51651,10 +51704,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.element.querySelectorAll('#settingsSections .settings-state').forEach(place => {
         const key = place.previousElementSibling.dataset.ui, card = place.closest('section');
         if (card.hidden) return;
-        const [text, attention] = runSafely('settings state', () => SETTINGS_STATES[key]()) || [''];
+        const [text, attention, neutral] = runSafely('settings state', () => SETTINGS_STATES[key]()) || [''];
         states[key] = [text, attention];
+        place.classList.toggle('is-neutral', !!neutral);
         place.textContent = text;
         place.hidden = !text;
+        place.parentElement.classList.toggle('has-state', !!text);   // (css: a narrow card puts the badge under the title)
         place.classList.toggle('is-attention', !!attention);
       });
       SETTINGS_NOW.forEach(([key]) => {   // (a card whose switch is in its heading has no state place: its chip still asks)
@@ -51665,10 +51720,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.renderSource();   // (Kept in this browser: what is kept now)
       byId('btnResetEstimates').disabled = !this.talkChanged();
       byId('btnResetVoice').disabled = !Object.keys(liveCaptions.choices()).length;
-      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipGo', { name: ui(label) })) + '"><span>' +
-        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>').join('');
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => {
+        const box = SETTINGS_TOGGLES[key] && byId(SETTINGS_TOGGLES[key]), toggles = !!box && !box.disabled && !states[key][1];   // (a switch's chip is the switch: on, off, in place; one that needs you (a download) still opens its card)
+        return '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + (toggles ? ' is-toggle' : '') + '" ' + (toggles ? 'role="switch" aria-checked="' + box.checked + '" data-toggle="' + box.id + '" data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipToggle', { name: ui(label) })) + '"' : 'data-jump="' + key + '" title="' + escapeHtml(ui('settings.chipGo', { name: ui(label) })) + '"') + '><span>' +
+        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>';
+      }).join('');
       const now = byId('settingsNow');
       if (now.innerHTML !== chips) now.innerHTML = chips;
+      if (this.spring) { const sprung = now.querySelector('[data-toggle="' + this.spring + '"]'); if (sprung) sprung.classList.add('is-sprung'); this.spring = ''; }   // (the chip just pressed springs once)
       byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
     },
 
@@ -51719,11 +51778,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const scored = words.length ? Array.from(this.element.querySelectorAll('#settingsSections section:not([hidden])')).map(card => {
         const text = this.cardText(card);
         return { card, score: words.filter(word => settingsMatch(word, text) || (word.length >= 6 && settingsMatch(word.slice(0, word.length - 2), text))).length };   // (a longer word also by its start: "rehearsals" finds "rehears…")
-      }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 3) : [];
+      }).filter(item => item.score === words.length).sort((a, b) => b.score - a.score).slice(0, 3) : [];
       box.hidden = !query.trim() || !!this.element.querySelector('#settingsSections section:not([hidden], .is-filtered-out)');
       if (box.hidden) { box.replaceChildren(); return; }
-      box.innerHTML = (scored.length ? '<span>' + escapeHtml(ui('settings.searchTry')) + '</span>' + scored.map(({ card }) => '<button type="button" data-ui-head="' + escapeHtml(card.querySelector('h3').dataset.ui) + '">' + escapeHtml(card.querySelector('h3').textContent) + '</button>').join('') : '') +
+      const action = box.hidden ? null : this.keyAction(words);   // (the words name a key of the talk: say which, so a search for "white screen" is not left with unrelated cards)
+      box.innerHTML = (action ? '<p class="settings-note">' + escapeHtml(ui('settings.searchKey', { action: ui('keys.' + action).split(/[:\x28]/)[0].trim(), keys: [...new Set(KEYS[action].map(keyLabel))].join(' ') })) + '</p>' : '') + (scored.length ? '<span>' + escapeHtml(ui('settings.searchTry')) + '</span>' + scored.map(({ card }) => '<button type="button" data-ui-head="' + escapeHtml(card.querySelector('h3').dataset.ui) + '">' + escapeHtml(card.querySelector('h3').textContent) + '</button>').join('') : '') +
         (hasEditor() ? '<p class="settings-note">' + escapeHtml(ui('settings.searchEditor')) + '</p>' : '');
+    },
+    /** The key action (of the key list, viewerKeys.ROWS) whose name holds every one of the folded `words`, or null. */
+    keyAction(words) {
+      return viewerKeys.ROWS.flat().find(action => viewerKeys.shows(action) && words.every(word => settingsMatch(word, ui('keys.' + action)))) || null;
     },
     /** Shows, on every page at once, only the cards whose words hold the words typed in the search field (case and accents left out), and lights up the rows that hold them;
         the folds open while searching. Enter goes to the first one (buildNav). An empty search shows the page again (Esc in the field empties it: settingsPanelKey). */
@@ -51801,7 +51865,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!searching || !words.length) return;
       const ranges = [];
       this.element.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)').forEach(card => {
-        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.estimate-wrap, .models-list, .settings-state, .is-search-hidden, [hidden], script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.estimate-wrap, .models-list, .settings-state, .captions-sample, .theme-mini, .gallery-demo, .is-search-hidden, [hidden], script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
         while (walker.nextNode()) {
           const node = walker.currentNode;
           for (const found of node.nodeValue.matchAll(/[\p{L}\p{N}]+/gu)) {
@@ -51903,7 +51967,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.markUndoToast();
     },
     /** The message just shown belongs to Settings: it goes when Settings closes (its Undo works while the panel is open; round 222: it stayed 5 s over the progress line and Coming up). */
-    markUndoToast() { deck.querySelectorAll('.toast').forEach(toast => { toast.dataset.settingsUndo = '1'; }); },
+    markUndoToast() {
+      const card = this.isOpen() ? this.element.querySelector('.settings-card') : null;
+      deck.querySelectorAll('.toast').forEach(toast => {
+        toast.dataset.settingsUndo = '1';
+        if (!card) return;
+        toast.classList.add('is-docked');   // (round 230: a slim strip in the foot of the card, a row of its own below the scrolling cards, never over one)
+        ['top', 'bottom', 'left'].forEach(side => toast.style.removeProperty(side));
+        card.append(toast);
+      });
+    },
     /** Takes the Undo messages of Settings away (the panel closed). */
     dropUndoToasts() { clearTimeout(this.colourUndoTimer); deck.querySelectorAll('.toast[data-settings-undo]').forEach(toast => { if (toast.stopToast) toast.stopToast(); toast.remove(); }); },
     /** The controls whose change gets an Undo message: switches, sliders, choices and number or time fields of the cards (not the search, a choice that reloads
@@ -99225,7 +99298,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     });
   }
   const viewerKeys = {
-    ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
+    ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'keyList'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
     element: null,
     hintElement: null,
     hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
@@ -99259,7 +99332,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       head.querySelector('h2').textContent = ui('keys.title');
       const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>';
+      this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('') + '</div>';
+      head.querySelector('h2').after(Object.assign(document.createElement('span'), { className: 'keys-try', textContent: ui('keys.tryHint') }));   // (a keyboard only: a touch screen has no keys to press, css hides it)
       this.element.prepend(head);
       this.element.hidden = false;
       this.element.focus({ preventScroll: true });
@@ -99272,6 +99346,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Esc, ?, K and a clicker's page keys close the list; Tab stays inside; no slide key fires meanwhile (except the clicker's). */
     onKey(event) {
+      this.light(event);
       const list = this.element, more = list.scrollHeight > list.clientHeight + 1;
       const edge = { PageDown: list.scrollTop + list.clientHeight >= list.scrollHeight - 1, PageUp: list.scrollTop <= 0 }[event.key];
       if (more && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End' || ((event.key === 'PageDown' || event.key === 'PageUp') && !edge))) {   // (a long list on a small screen: the keys scroll it; a clicker's page key leaves only at the end)
@@ -99285,6 +99360,17 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (event.key === 'Tab') trapTab(this.element, event);
       else if (event.key === 'Escape' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
       event.stopPropagation();
+    },
+
+    /** "Press to try": the row of the pressed key, and its keycap, light up a moment (no slide key fires while the list is open). */
+    light(event) {
+      if (['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Escape'].includes(event.key)) return;
+      const label = keyLabel(event.key);
+      this.element.querySelectorAll('.keys-drawer-list > .keys-group > div').forEach(row => {
+        const caps = Array.from(row.querySelectorAll('kbd')).filter(cap => cap.textContent === label);
+        if (!(isKey(event, row.dataset.action) || caps.length)) return;
+        [row, ...caps].forEach(part => { part.classList.add('is-pressed'); clearTimeout(part.pressTimer); part.pressTimer = setTimeout(() => part.classList.remove('is-pressed'), 700); });
+      });
     },
 
     /** At start-up: the first-visit hint (a viewer's keys, or with the editor: E to edit, → to present). */
