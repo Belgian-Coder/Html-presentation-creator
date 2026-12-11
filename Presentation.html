@@ -8249,6 +8249,9 @@ html.is-reopening { background: var(--color-presenter-background); }
 .trans-row .trans-actions { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
 .trans-row .trans-actions button { min-height: 0; padding: 3px 8px; font-size: var(--fs-xs); }
 .trans-row .trans-actions [hidden] { display: none; }
+/* a mouse sees Copy original and Translate only on the row it is on, the row with the keyboard, and a row still to do (a finger always sees them) */
+@media (hover: hover) { .editor:not(.is-touch) .trans-row:not(.is-missing, :hover, :focus-within) .trans-actions :is([data-trans="copy"], [data-trans="row-machine"]) { opacity: 0; }
+  .editor:not(.is-touch) .trans-row .trans-actions :is([data-trans="copy"], [data-trans="row-machine"]) { transition: opacity var(--motion-quick) var(--ease-out); } }
 .trans-row.is-machine { border-left: 3px solid var(--color-teal); }
 .trans-row.is-machine .trans-chip:first-of-type { background: color-mix(in srgb, var(--color-teal) 30%, transparent); }
 .trans-row.is-outdated { border-left: 3px solid var(--color-warning, #d9a400); }
@@ -8284,6 +8287,9 @@ html.is-reopening { background: var(--color-presenter-background); }
 .trans-io-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; min-width: 14em; padding: 6px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-elevated); box-shadow: var(--shadow-pop); }
 .trans-io-menu[hidden] { display: none; }
 .trans-io-menu button { text-align: left; border: 0; background: none; }
+.trans-io-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--color-line); }
+.trans-io-menu .trans-machine { display: grid; gap: 0; }
+.trans-io-menu .trans-machine .trans-model { max-width: none; padding: 0 12px 6px; color: var(--color-text-muted); font-size: var(--fs-xs); }   /* (the translator's state under its button, inside the list) */
 .trans-machine { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }   /* (the button and its note on one line while there is room: the toolbar stays one even row) */
 .trans-machine .trans-model { max-width: 10.5em; }
 .trans-bar { align-items: center; column-gap: 8px; }
@@ -13854,7 +13860,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "ai.downloadEnglish": "Download (English)",
   "ai.onlyEnglish": "The model is not available for {language} yet, but it can be downloaded for English.",
   "ai.allModels": "Every on-device model, by language",
-  "editor.transIoMenu": "Export / Import",
+  "editor.transIoMenu": "More",
   "editor.transModelDownload": "Needs a one-time download",
   "editor.transModel": "Translator {pair}: {state}",
   "readview.captionLanguage": "Captions",
@@ -69807,11 +69813,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
-          '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button><button type="button" class="trans-tool" data-trans="next-todo"></button>' +
           '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
-          '<span class="trans-machine"><button type="button" class="trans-tool" data-trans="machine"></button></span><button type="button" class="trans-tool" data-trans="glossary"></button>' +
-          '<span class="trans-io trans-buttons"><button type="button" data-trans="io-menu" aria-expanded="false" aria-haspopup="true"></button><span class="trans-io-menu" hidden><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
-          '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></span></span></div>' +
+          '<button type="button" class="trans-tool" data-trans="next-todo"></button>' +
+          '<span class="trans-io"><button type="button" data-trans="io-menu" aria-expanded="false" aria-haspopup="true"></button><span class="trans-io-menu" hidden>' +   // (More: the less used buttons, so the bar is one short row)
+            '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
+            '<span class="trans-machine"><button type="button" class="trans-tool" data-trans="machine"></button></span><button type="button" class="trans-tool" data-trans="glossary"></button><hr>' +
+            '<button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
+            '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></span></span></div>' +
         '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress><button type="button" class="trans-retry" data-trans="retry-download" hidden></button>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
           '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
@@ -69839,11 +69847,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       box.querySelector('.trans-name').addEventListener('input', event => { event.target.dataset.auto = '0'; });
       box.querySelector('.trans-choice').addEventListener('change', () => this.pickLanguage());
       box.addEventListener('click', event => this.onClick(event));
-      box.addEventListener('focusout', event => { const menu = box.querySelector('.trans-io-menu'); if (menu && !menu.hidden && !box.querySelector('.trans-io').contains(event.relatedTarget)) this.closeIoMenu(); });   // (the Export / Import list closes when the focus leaves it)
+      box.addEventListener('focusout', event => { const menu = box.querySelector('.trans-io-menu'); if (menu && !menu.hidden && !box.querySelector('.trans-io').contains(event.relatedTarget)) this.closeIoMenu(); });   // (the More list closes when the focus leaves it)
       box.addEventListener('change', event => this.onChange(event));
       box.addEventListener('keydown', event => {
         const menu = box.querySelector('.trans-io-menu');
-        if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the Export / Import list closes only the list)
+        if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the More list closes only the list)
         if (event.key === 'ArrowDown' && event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); this.nextTodo(); return; }   // (Alt+Down: the next text still to do)
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
@@ -70091,7 +70099,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The status line of the Translations window. */
     say(words) { const line = this.box && this.box.querySelector('.trans-status'); if (line) line.textContent = words; },
-    /** Closes the Export / Import list. */
+    /** Closes the More list. */
     closeIoMenu() {
       const menu = this.box && this.box.querySelector('.trans-io-menu'), button = this.box && this.box.querySelector('[data-trans="io-menu"]');
       if (menu) menu.hidden = true;
@@ -70103,7 +70111,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!button || button.type === 'checkbox') return;
       const box = this.box, name = button.dataset.trans;
       if (name === 'io-menu') { const menu = box.querySelector('.trans-io-menu'); menu.hidden = !menu.hidden; button.setAttribute('aria-expanded', String(!menu.hidden)); return; }
-      if (['copy-empty', 'csv', 'xliff', 'import'].includes(name)) this.closeIoMenu();
+      this.closeIoMenu();   // (a press on any other button closes the More list)
       if (name === 'add') this.showAdd();
       else if (name === 'add-cancel') box.querySelector('.trans-add').hidden = true;
       else if (name === 'add-ok') {

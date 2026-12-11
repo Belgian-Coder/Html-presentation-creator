@@ -5,6 +5,9 @@
 .trans-row .trans-actions { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
 .trans-row .trans-actions button { min-height: 0; padding: 3px 8px; font-size: var(--fs-xs); }
 .trans-row .trans-actions [hidden] { display: none; }
+/* a mouse sees Copy original and Translate only on the row it is on, the row with the keyboard, and a row still to do (a finger always sees them) */
+@media (hover: hover) { .editor:not(.is-touch) .trans-row:not(.is-missing, :hover, :focus-within) .trans-actions :is([data-trans="copy"], [data-trans="row-machine"]) { opacity: 0; }
+  .editor:not(.is-touch) .trans-row .trans-actions :is([data-trans="copy"], [data-trans="row-machine"]) { transition: opacity var(--motion-quick) var(--ease-out); } }
 .trans-row.is-machine { border-left: 3px solid var(--color-teal); }
 .trans-row.is-machine .trans-chip:first-of-type { background: color-mix(in srgb, var(--color-teal) 30%, transparent); }
 .trans-row.is-outdated { border-left: 3px solid var(--color-warning, #d9a400); }
@@ -40,6 +43,9 @@
 .trans-io-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; min-width: 14em; padding: 6px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-elevated); box-shadow: var(--shadow-pop); }
 .trans-io-menu[hidden] { display: none; }
 .trans-io-menu button { text-align: left; border: 0; background: none; }
+.trans-io-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--color-line); }
+.trans-io-menu .trans-machine { display: grid; gap: 0; }
+.trans-io-menu .trans-machine .trans-model { max-width: none; padding: 0 12px 6px; color: var(--color-text-muted); font-size: var(--fs-xs); }   /* (the translator's state under its button, inside the list) */
 .trans-machine { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }   /* (the button and its note on one line while there is room: the toolbar stays one even row) */
 .trans-machine .trans-model { max-width: 10.5em; }
 .trans-bar { align-items: center; column-gap: 8px; }

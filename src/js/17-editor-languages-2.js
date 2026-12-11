@@ -136,11 +136,13 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
-          '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button><button type="button" class="trans-tool" data-trans="next-todo"></button>' +
           '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
-          '<span class="trans-machine"><button type="button" class="trans-tool" data-trans="machine"></button></span><button type="button" class="trans-tool" data-trans="glossary"></button>' +
-          '<span class="trans-io trans-buttons"><button type="button" data-trans="io-menu" aria-expanded="false" aria-haspopup="true"></button><span class="trans-io-menu" hidden><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
-          '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></span></span></div>' +
+          '<button type="button" class="trans-tool" data-trans="next-todo"></button>' +
+          '<span class="trans-io"><button type="button" data-trans="io-menu" aria-expanded="false" aria-haspopup="true"></button><span class="trans-io-menu" hidden>' +   // (More: the less used buttons, so the bar is one short row)
+            '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
+            '<span class="trans-machine"><button type="button" class="trans-tool" data-trans="machine"></button></span><button type="button" class="trans-tool" data-trans="glossary"></button><hr>' +
+            '<button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
+            '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></span></span></div>' +
         '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress><button type="button" class="trans-retry" data-trans="retry-download" hidden></button>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
           '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
@@ -168,11 +170,11 @@
       box.querySelector('.trans-name').addEventListener('input', event => { event.target.dataset.auto = '0'; });
       box.querySelector('.trans-choice').addEventListener('change', () => this.pickLanguage());
       box.addEventListener('click', event => this.onClick(event));
-      box.addEventListener('focusout', event => { const menu = box.querySelector('.trans-io-menu'); if (menu && !menu.hidden && !box.querySelector('.trans-io').contains(event.relatedTarget)) this.closeIoMenu(); });   // (the Export / Import list closes when the focus leaves it)
+      box.addEventListener('focusout', event => { const menu = box.querySelector('.trans-io-menu'); if (menu && !menu.hidden && !box.querySelector('.trans-io').contains(event.relatedTarget)) this.closeIoMenu(); });   // (the More list closes when the focus leaves it)
       box.addEventListener('change', event => this.onChange(event));
       box.addEventListener('keydown', event => {
         const menu = box.querySelector('.trans-io-menu');
-        if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the Export / Import list closes only the list)
+        if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the More list closes only the list)
         if (event.key === 'ArrowDown' && event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); this.nextTodo(); return; }   // (Alt+Down: the next text still to do)
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
