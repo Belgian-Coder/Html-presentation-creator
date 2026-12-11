@@ -154,9 +154,7 @@
     /* ---- The picker: a list of inputs, a level meter and a test (compact: the list only) ---- */
     /** A new picker element (it stays up to date while it is in the page). */
     picker(compact) {
-      if (editorIsOpen() && !interfaceTexts.english) return inEnglish(() => this.picker(compact));   // (in the editor or a window opened from it: English)
       const box = document.createElement('div');
-      box.inEnglish = interfaceTexts.english > 0;
       box.className = 'mic-picker' + (compact ? ' is-compact' : '');
       box.innerHTML = '<label class="mic-choice"><span>' + escapeHtml(ui('mic.label')) + '</span> <select class="mic-select"></select></label>' +
         (compact ? '' : '<div class="mic-test-row"><button type="button" class="mic-test"></button><span class="mic-meter" aria-hidden="true"><u></u></span></div><p class="mic-preview" aria-live="polite"></p>') +
@@ -187,7 +185,6 @@
     },
     /** Draws one microphone picker: the inputs of this computer with the chosen one selected. */
     renderPicker(box) {
-      if (box.inEnglish && !interfaceTexts.english) { inEnglish(() => this.renderPicker(box)); return; }
       const picked = this.pick(), saved = this.saved();
       const options = [{ value: '', text: ui('mic.systemDefault') }].concat(this.inputs.map((input, i) => ({ value: input.deviceId, text: input.label || ui('mic.unnamed', { number: i + 1 }) })));
       if (picked.state === 'missing' || picked.state === 'unknown') options.push({ value: '__missing', text: ui(picked.state === 'missing' ? 'mic.notConnected' : 'mic.chosenHidden', { name: this.chosenName() }) });

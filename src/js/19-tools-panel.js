@@ -21,7 +21,7 @@
       const bar = document.createElement('div');
       bar.className = 'editor-cropbar';
       bar.innerHTML = this.cropBarHtml(shapes);
-      applyEditorTexts(bar);
+      applyInterfaceTexts(bar);
       crop.draw = () => this.drawCrop(crop, layer, bar);
       const end = () => {
         window.removeEventListener('resize', crop.draw);

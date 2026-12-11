@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
 const ui = (key, values) => key + ' ' + JSON.stringify(values || {});
-const { countdownText, approximateDuration } = load(['formatDuration', 'countdownText', 'approximateDuration'], { Math, ui: (key, values) => (key === 'ui.language' ? 'nl' : ui(key, values)) });
+const { countdownText, approximateDuration } = load(['formatDuration', 'countdownText', 'approximateDuration'], { Math, ui });
 const { captionModeError } = load(['captionBlockedNotice', 'captionModeError']);
 
 test('countdown: time left rounds up to the second; the first second past zero still reads 00:00', () => {
@@ -16,11 +16,11 @@ test('countdown: time left rounds up to the second; the first second past zero s
   assert.deepEqual(plain(countdownText(-72500)), { text: '+01:12', over: true });
 });
 
-test('approximate duration: tens of seconds (at least 10), then half minutes in the interface language', () => {
+test('approximate duration: tens of seconds (at least 10), then half minutes (English decimal point)', () => {
   assert.equal(approximateDuration(3000), ui('duration.aboutSeconds', { seconds: 10 }));
   assert.equal(approximateDuration(-44000), ui('duration.aboutSeconds', { seconds: 40 }));
   assert.equal(approximateDuration(60000), ui('duration.aboutMinutes', { minutes: '1' }));
-  assert.equal(approximateDuration(210000), ui('duration.aboutMinutes', { minutes: '3,5' }));   // (Dutch decimal comma)
+  assert.equal(approximateDuration(210000), ui('duration.aboutMinutes', { minutes: '3.5' }));
 });
 
 /** captionModeError on a fresh state; gives the changed state and whether it left the server. */

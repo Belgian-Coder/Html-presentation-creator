@@ -326,7 +326,7 @@
       overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
         '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
         '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
-      applyEditorTexts(overlay);
+      applyInterfaceTexts(overlay);
       return overlay;
     },
     /** Draws `modelScene` on the canvas as an editable copy, keeping the selection and a Shift+click group when it is the same slide. */

@@ -366,7 +366,7 @@
         none = document.createElement('div');
         none.className = 'editor-no-slides';
         none.innerHTML = emptyState('slide', 'editor.noSlidesTitle', 'editor.noSlidesNext', '<button type="button" class="is-primary editor-add-slide" data-action="add-slide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>');
-        applyEditorTexts(none);
+        applyInterfaceTexts(none);
         box.appendChild(none);
       }
       if (none) none.hidden = !noSlides;

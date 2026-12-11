@@ -44,7 +44,7 @@
   };
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', Backspace: '⌫', '-': '−' };
   const KEY_WORDS = { ' ': 'key.space', Escape: 'key.esc', Shift: 'key.shift', Control: 'key.ctrl', PageDown: 'key.pageDown', PageUp: 'key.pageUp', Enter: 'key.enter', Home: 'key.home', End: 'key.end', Tab: 'key.tab', Delete: 'key.delete' };
-  /** The name of a key on a keycap: an arrow or sign, a word in the interface language (Space, Enter, Home, Shift: "Maj" in French), or the key itself; "Shift+H" part by part. */
+  /** The name of a key on a keycap: an arrow or sign, a word (Space, Enter, Home, Shift), or the key itself; "Shift+H" part by part. */
   function keyLabel(key) {
     if (KEY_NAMES[key]) return KEY_NAMES[key];
     if (KEY_WORDS[key]) return ui(KEY_WORDS[key]);

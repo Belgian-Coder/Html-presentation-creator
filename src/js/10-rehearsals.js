@@ -167,7 +167,7 @@
         this.start('rehearsal');
         this.rehearsing = !!this.run;
         if (this.rehearsing) {
-          this.note(authorUi('rehearse.started'));
+          this.note(ui('rehearse.started'));
         }
       }
       this.renderButton();

@@ -201,7 +201,7 @@
       editor.closeDialog();
       const address = '#?video=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&pace=' + this.choice.pace;
       const opened = editor.openPreviewTab(address);
-      showToast(editorUi(opened ? 'video.opened' : 'toast.popupBlockedTab'));
+      showToast(ui(opened ? 'video.opened' : 'toast.popupBlockedTab'));
     },
   };
 

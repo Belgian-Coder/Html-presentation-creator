@@ -295,7 +295,7 @@
         sync.helloReceived = false;
         sync.audienceWindow = window.open(url.href, 'presentation-audience', screenWindowFeatures({ left: guess.left, top: guess.top, width: guess.width, height: guess.height }));
         audienceConnection.onOpened();
-        if (!sync.audienceWindow) { showToast(authorUi('toast.popupBlocked')); return; }
+        if (!sync.audienceWindow) { showToast(ui('toast.popupBlocked')); return; }
       }
       showPresenterView();
       showToast(ui('share.opened', { title: ui('share.windowTitle') }));

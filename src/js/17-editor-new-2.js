@@ -180,7 +180,7 @@
       this.lastPreview = opened;   // (the preview may ask this tab for the presenter view: handlePeerMessage)
       // texts emptied by Check my slides show as nothing: said once, for the slide it starts on
       const empty = this.selected ? editorTools.emptyTextsOf(this.selected).length : 0;
-      if (!opened) showToast(editorUi('toast.popupBlockedTab'));
+      if (!opened) showToast(ui('toast.popupBlockedTab'));
       else if (empty) showToast(ui(empty === 1 ? 'editor.playEmptyText' : 'editor.playEmptyTexts', { count: empty }));
       else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)
     },
@@ -191,7 +191,7 @@
       editorCanvas.finishTyping();
       const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0),   // (the copy prints on white as Settings says here)
         { withoutEditor: true, withoutNotes: handout !== true });   // (a print tab: no editor, comments or tables; the notes only for the handout with notes)
-      if (!opened) showToast(editorUi('toast.popupBlockedTab'));
+      if (!opened) showToast(ui('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
     },
 
@@ -225,7 +225,7 @@
         const address = '#print-cues?route=' + encodeURIComponent(version.value) + '&start=' + encodeURIComponent(options.start) + '&thumbs=' + (options.thumbs ? '1' : '0');
         const opened = this.openPreviewTab(address);
         this.closeDialog();
-        showToast(editorUi(opened ? 'editor.exportPdfNote' : 'toast.popupBlockedTab'));
+        showToast(ui(opened ? 'editor.exportPdfNote' : 'toast.popupBlockedTab'));
       });
       version.focus();
     },

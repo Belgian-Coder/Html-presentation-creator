@@ -878,6 +878,13 @@ try {
   // ---- 17. Round 222: Settings on a phone (390x844 en / nl / fr): the tab you are on is fully in view after a tap, a tab cut at an edge fades out; every switch is a 44 px row; the review copy's dots are one scrub strip
   for (const lang of ['', 'nl', 'fr']) {
     if (!await device(390, 844, lang ? '?lang=' + lang : '')) { problems.push('settings 222: the phone did not start (' + lang + ')'); continue; }
+    if (lang) {   // round 231: the interface is English whatever language the slides show: the phone menu words are English, the slide words are not
+      await tapOn('#btnPhoneMore'); await sleep(600);
+      const menuWords = await evaluate(`[...document.querySelectorAll('.phone-menu button')].map(b => (b.getAttribute('aria-label') || b.textContent).trim()).join(' | ')`);
+      check(menuWords && !/\b(Param[eè]tres|R[eé]glages|Pr[eé]sentateur|Instellingen|Presentatormodus|Sluiten|Fermer)\b/.test(menuWords) && /Settings/.test(menuWords), 'english 231 ' + lang + ': the phone menu is not English (' + menuWords + ')');
+      check(await evaluate(`document.documentElement.getAttribute('lang') === ${JSON.stringify(lang)} && document.querySelector('.phone-menu').closest('[lang]').getAttribute('lang') === 'en'`), 'english 231 ' + lang + ': the phone menu says lang="en" while the slides are in ' + lang);
+      await tapOn('#btnPhoneMore'); await sleep(400);
+    }
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
     for (const pageName of ['devices', 'voice', 'look', 'files', 'advanced', 'talk']) {
       const ok = await tapOn(`#settingsNav button[data-page="${pageName}"]`); await sleep(700);

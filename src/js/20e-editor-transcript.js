@@ -1,5 +1,5 @@
 //@ Section 20e: editorTranscripts, the editor's part of Keep a transcript: Keep in the file (data-transcripts on #deck, one undo step) and Captions for the narration (each narrated slide's captions from its lines, one undo step); commands transcripts and export-transcript.
-//@ uses: editor, exportStem, transcriptKeeper, transcriptVisits, transcriptForSlide, transcriptTextIn, mergeTranscriptLines, mediaCaptions, addAsset, writeAssetsOf, hasOwn, parseJsonOr, deckLanguages, editorLanguages, captionBase, showToast, editorUi (from 17-editor-core, 16-transcript-keeper, 16-transcript-helpers, 07-components-media, 15-images, 03-helpers, 04b-languages, 17-editor-languages, 16-caption-helpers, 03c-interface, 04-texts)
+//@ uses: editor, exportStem, transcriptKeeper, transcriptVisits, transcriptForSlide, transcriptTextIn, mergeTranscriptLines, mediaCaptions, addAsset, writeAssetsOf, hasOwn, parseJsonOr, deckLanguages, editorLanguages, captionBase, showToast, ui (from 17-editor-core, 16-transcript-keeper, 16-transcript-helpers, 07-components-media, 15-images, 03-helpers, 04b-languages, 17-editor-languages, 16-caption-helpers, 03c-interface, 04-texts)
 //@ where: editor-only
   /* ---- The editor's part of Keep a transcript ----
      The Transcripts window (transcriptKeeper.openList, shared) shows two more buttons in the editor: Keep in the file (or Remove from the file) writes
@@ -16,14 +16,14 @@
     /** Runs `work()` on the model as ONE undo step named `labelKey`; false when the model is busy. */
     async change(labelKey, work) {
       const free = await editor.whenModelFree();
-      if (!free) { showToast(editorUi('editor.narrationBusy')); return false; }
-      editor.nextLabel = editorUi(labelKey);
+      if (!free) { showToast(ui('editor.narrationBusy')); return false; }
+      editor.nextLabel = ui(labelKey);
       try { editor.edit(work); } finally { editor.nextLabel = null; }
       return true;
     },
     /** The window's buttons for a transcript: Keep in the file / Remove from the file, and Captions for the narration. */
     tools(box, item, lines, redraw) {
-      const button = (key, run) => { const element = document.createElement('button'); element.type = 'button'; element.textContent = editorUi(key); element.addEventListener('click', run); box.appendChild(element); };
+      const button = (key, run) => { const element = document.createElement('button'); element.type = 'button'; element.textContent = ui(key); element.addEventListener('click', run); box.appendChild(element); };
       const inFile = this.list().some(entry => entry && entry.id === item.id);
       if (inFile) button('editor.subsUnkeep', () => this.unkeep(item).then(redraw));
       else button('editor.subsKeep', () => this.keep(item, lines).then(redraw));
@@ -34,7 +34,7 @@
       const entry = { id: item.id, at: item.at, lang: item.lang, title: item.title, ms: item.ms, marks: item.marks,
         lines: mergeTranscriptLines(lines, { minMs: 0, mergeWords: 0, mergeGapMs: -1 }).map(line => ({ start: line.start, end: line.end, name: line.name, step: line.step, text: line.text, tr: line.tr })) };
       const done = await this.change('editor.subsHistoryKeep', () => this.holder().setAttribute('data-transcripts', JSON.stringify(this.list().filter(other => other && other.id !== item.id).concat(entry))));
-      if (done) showToast(editorUi('editor.subsKept'));
+      if (done) showToast(ui('editor.subsKept'));
     },
     /** Remove from the file (one undo step); this browser's copy stays. */
     async unkeep(item) {
@@ -42,7 +42,7 @@
         const list = this.list().filter(other => other && other.id !== item.id);
         if (list.length) this.holder().setAttribute('data-transcripts', JSON.stringify(list)); else this.holder().removeAttribute('data-transcripts');
       });
-      if (done) showToast(editorUi('editor.subsUnkept'));
+      if (done) showToast(ui('editor.subsUnkept'));
     },
     /** Captions for the narration: each narrated slide without captions in a language gets the words said on it in that language (one undo step). */
     async narration(item, lines) {
@@ -58,13 +58,13 @@
         const cues = said.map(line => ({ start: line.start / 1000, end: line.end / 1000, text: transcriptTextIn(line, textCode, item.lang) })).filter(cue => cue.text && cue.end > cue.start);
         if (cues.length) plan.push({ scene, captions, hint: 'narration-' + scene.getAttribute('data-name') + (code ? '-' + code : '') + '-captions', cues });
       }));
-      if (!plan.length) { showToast(editorUi('editor.subsNarrationNone')); return; }
+      if (!plan.length) { showToast(ui('editor.subsNarrationNone')); return; }
       const done = await this.change('editor.subsHistoryNarration', () => {
         const assets = editor.modelAssets();
         plan.forEach(entry => entry.scene.setAttribute(entry.captions, addAsset(assets, mediaCaptions.dataUrlOf(mediaCaptions.toVtt(entry.cues)), entry.hint)));
         writeAssetsOf(editor.model, assets);
       });
-      if (done) showToast(editorUi('editor.subsNarrationDone', { count: new Set(plan.map(entry => entry.scene)).size }));
+      if (done) showToast(ui('editor.subsNarrationDone', { count: new Set(plan.map(entry => entry.scene)).size }));
     },
   };
   transcriptKeeper.editorHooks = editorTranscripts;   // (the shared window shows the editor's buttons through these)

@@ -53,7 +53,7 @@ from html.parser import HTMLParser
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 BLOCKS = {   # short name -> (selector attribute, id, kind)
     'themes': ('deckThemes', 'json'), 'animations': ('deckAnimations', 'json'), 'text-styles': ('deckTextStyles', 'json'),
-    'ui-texts': ('deckUiTexts', 'json'), 'ui-texts-lang': ('deckUiTextsLang', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
+    'ui-texts': ('deckUiTexts', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
     'custom-js': ('deckCustomJs', 'text'), 'tables': ('deckTables', 'json'), 'blocks': ('deckBlocks', 'json'),
     'starters': ('deckStarters', 'json'), 'sample-words': ('deckSampleWords', 'json'), 'icon-library': ('deckIconLibrary', 'json'),
 }

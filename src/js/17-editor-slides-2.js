@@ -270,7 +270,7 @@
       items.forEach((item, position) => { if (list.children[position] !== item) list.insertBefore(item, list.children[position] || null); });
       while (list.children.length > items.length) list.lastElementChild.remove();
       this.listPictures.forEach((picture, pictureKey) => { if (!livePictures.has(pictureKey)) this.listPictures.delete(pictureKey); });
-      applyEditorTexts(list);
+      applyInterfaceTexts(list);
       scaleSlideList(list, freshStages);
       this.showOpenLine(list, hadKeyboard);
       if (waiting) this.fillListPictures(list);

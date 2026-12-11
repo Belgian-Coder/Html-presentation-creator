@@ -5,7 +5,7 @@
     /* ---- Add a slide: a template, or an empty slide ---- */
     /** An empty slide (a small label and a title), its words in the deck's language (the SAMPLE WORDS block). */
     blankSlide(joinsChapter) {
-      const lang = editorLanguages.originalCode(), word = key => { const english = editorUi(key); return escapeHtml(this.sampleWord(english, lang) || english); };
+      const lang = editorLanguages.originalCode(), word = key => { const english = ui(key); return escapeHtml(this.sampleWord(english, lang) || english); };
       const template = this.model.createElement('template');
       template.innerHTML = '<section class="scene" data-name="slide" data-blank-layout="" data-title="' + word('editor.blankTitle') + '" data-estimate="40">\n' +
         '      <div class="content">\n        <div class="eyebrow reveal" style="--order:0">' + word('editor.blankEyebrow') + '</div>\n' +

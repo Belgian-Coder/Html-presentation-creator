@@ -21,7 +21,6 @@
         clicks pressed before the slide had finished. */
     renderView(box, inEditor) {
       if (!box) return;
-      if (inEditor && !interfaceTexts.english) { inEnglish(() => this.renderView(box, inEditor)); return; }   // (the editor is English, also in a Dutch or French deck)
       const runs = this.saved();
       const slides = this.slideList(inEditor || editorIsOpen());   // (Settings while the editor is open: the slides and speakers of its talk)
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
@@ -55,7 +54,7 @@
       clear.type = 'button';
       clear.dataset.rehearsal = 'clear';
       clear.addEventListener('click', () => {
-        if (!askToConfirm(authorUi('rehearse.confirmClear'))) return;
+        if (!askToConfirm(ui('rehearse.confirmClear'))) return;
         storage.write(CONFIG.storageKeys.rehearsals, null);
         this.renderView(box, inEditor);
       });
@@ -239,9 +238,9 @@
     usePlan(box) {
       const averages = this.averages(this.saved());
       const slides = this.slideList(true).filter(slide => hasOwn(averages, slide.name));
-      if (!slides.length) { showToast(authorUi('rehearse.noTimes')); return; }
+      if (!slides.length) { showToast(ui('rehearse.noTimes')); return; }
       const changes = slides.filter(slide => slide.planSeconds !== averages[slide.name]);
-      if (!changes.length) { showToast(authorUi('rehearse.planSame')); return; }
+      if (!changes.length) { showToast(ui('rehearse.planSame')); return; }
       const numbers = box.querySelector('.rehearsal-numbers');
       numbers.innerHTML = '<p></p><ul></ul><button type="button"></button>';
       numbers.querySelector('p').textContent = ui('rehearse.planPreview', { seconds: this.passMs / 1000 });
@@ -256,7 +255,7 @@
       button.addEventListener('click', () => {
         if (!editorIsOpen()) return;
         timePlan.setMany(averages, ui('rehearse.historyPlan'));   // (the file and this browser's plan, ONE undo step)
-        showToast(authorUi('rehearse.planWritten', { count: changes.length }));
+        showToast(ui('rehearse.planWritten', { count: changes.length }));
         this.renderView(box, true);
       });
       numbers.hidden = false;

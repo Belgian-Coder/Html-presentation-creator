@@ -32,7 +32,7 @@
   /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows), its words (else: the card's state)]; the rest only when not the usual. */
   /** The chips at the top that are the switch itself: heading key of the card -> id of its switch. */
   const SETTINGS_TOGGLES = { 'settings.calmHeading': 'calmMotion', 'settings.captionsHeading': 'captionsOn' };
-  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk', () => hasPresenterView()], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
+  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk', () => hasPresenterView()], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => selectedText('slideLanguage')],
     ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
     ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
   /** The text of the chosen option of the select `id` ('' when there is none). */
@@ -45,16 +45,6 @@
     if (!liveCaptions.on) return liveCaptions.micBlocked ? [ui('settings.stateMicBlocked'), true] : [ui('settings.stateOff')];
     if (captionControls.downloadLabel()) return [ui('settings.stateNeedsDownload'), true];
     return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
-  }
-  /** A language's name inside a sentence of the interface in `uiLanguage`: French writes it in French and in lower case ("Télécharger néerlandais",
-      "Diapositives en français"); other languages keep `name`. `code`: the language's code ("nl-BE"). A name that stands alone (a list) keeps its capital. */
-  function languageInText(name, code, uiLanguage) {
-    if (!/^fr\b/i.test(String(uiLanguage || ''))) return name;
-    const base = String(code || '').split('-')[0].toLowerCase();
-    let french = '';
-    try { french = base ? new Intl.DisplayNames(['fr'], { type: 'language' }).of(base) : ''; } catch (error) { french = ''; }   // (an unknown code: the name given)
-    const text = french && french.toLowerCase() !== base ? french : String(name || '');
-    return text.charAt(0).toLocaleLowerCase('fr') + text.slice(1);
   }
   /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space. */
   function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
@@ -102,7 +92,7 @@
         this.element.removeAttribute('style');
       });
     },
-    /** Opens the panel (authorWindow: from the editor its texts are English until it closes). */
+    /** Opens the panel (authorWindow makes its fixed texts once). */
     open() { authorWindow.open(this, () => this.show()); },
     /** Shows the panel (open: in English when the editor opened it). */
     show() {
@@ -129,7 +119,6 @@
       if (!byId('settingsSearch').value.trim()) byId('settingsSearchSuggest').hidden = true;   // (the places offered by an empty search: not there at the next opening)
       this.element.hidden = true;
       this.keptChips.clear();
-      authorWindow.close(this);
       this.stopThemePreview();
       this.dropUndoToasts();   // (the Undo messages of Settings go with it)
       if (editorIsOpen()) editor.closeThemeStep();

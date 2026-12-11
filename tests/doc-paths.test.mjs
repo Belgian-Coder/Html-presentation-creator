@@ -11,8 +11,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(join(ROOT, path), 'utf8');
 const jsonBlock = path => JSON.parse(read(path).replace(/^[\s\S]*?<script[^>]*>/, '').replace(/<\/script>[\s\S]*$/, ''));
 const EN = jsonBlock('src/data/ui-texts.html');
-const OTHER = jsonBlock('src/data/ui-texts-lang.html');
-const LANGS = { en: EN, nl: { ...EN, ...OTHER.nl }, fr: { ...EN, ...OTHER.fr } };
+const LANGS = { en: EN };   // (the interface is English only; slides are checked in en, nl and fr below)
 
 /** A node of the tree: { names: [label variants], children: [nodes], open: true when any words may follow it (a dialog's own contents) }. */
 const node = (label, children = [], open = false) => ({ label, children, open });
@@ -105,7 +104,7 @@ function roots(lang) {
   if (lang === 'en') list.push(...MENUS);
   return list;
 }
-const ROOTS = { en: roots('en'), nl: roots('nl'), fr: roots('fr') };
+const ROOTS = { en: roots('en'), nl: roots('en'), fr: roots('en') };   // (the interface is English whatever language the slide is in)
 
 /** Words just before a path that make it another program's path (Windows Settings, PowerPoint's File menu). */
 const OTHER_PROGRAM = /(Windows|Mac|macOS|PowerPoint|Word|Office|Edge|Chrome|Safari|Firefox)\b[^.]{0,45}$/;
@@ -166,6 +165,5 @@ test('doc paths: the demo slides and their translations', () => {
 test('doc paths: the interface texts', () => {
   const all = [];
   for (const [key, text] of Object.entries(EN)) problems(text, ['en']).forEach(problem => all.push('en ' + key + ': ' + problem));
-  for (const lang of ['nl', 'fr']) for (const [key, text] of Object.entries(OTHER[lang])) problems(text, [lang, 'en']).forEach(problem => all.push(lang + ' ' + key + ': ' + problem));
   assert.deepEqual(all, []);
 });

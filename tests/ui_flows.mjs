@@ -1690,6 +1690,39 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
+    await part('english231', 3, async () => {
+    // ---- Round 231: the interface is English only; ?lang=nl and ?lang=fr change the slides, never the controls, Settings or the presenter view
+    const FOREIGN = /\b(Param[eè]tres|R[eé]glages|Langue|Fermer|Pr[eé]c[eé]dent|Suivant|Diapositive|Instellingen|Taal|Sluiten|Vorige|Volgende|Pauze|Notities|Sprekersweergave|Pr[eé]sentateur)\b/;
+    const slideTitle = `[...document.querySelectorAll('#stage > section.scene')].slice(0, 3).map(x => x.textContent.replace(/\\s+/g, ' ').trim()).join(' / ')`;   // (the words of the first slides: they switch with the slide language)
+    const englishTitle = (await (async () => {
+      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=en' });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return null;
+      await sleep(1200); return evaluate(slideTitle);
+    })());
+    for (const code of ['nl', 'fr']) {
+      const where = 'english 231 ?lang=' + code;
+      await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=' + code });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push(where + ': did not start'); continue; }
+      await sleep(1500);
+      check(await evaluate(`document.documentElement.getAttribute('lang') === ${JSON.stringify(code)}`), where + ': the slides keep their language in <html lang>');
+      check(englishTitle !== null && await evaluate(slideTitle) !== englishTitle, where + ': the slide shows its translation');
+      const bar = await evaluate(`JSON.stringify([document.getElementById('btnNext').getAttribute('aria-label'), document.getElementById('btnPrevious').getAttribute('aria-label'), document.querySelector('.controls').getAttribute('lang'), document.querySelector('.controls').getAttribute('aria-label')])`);
+      check(JSON.parse(bar)[0] === 'Next' && JSON.parse(bar)[1] === 'Previous' && JSON.parse(bar)[2] === 'en' && !FOREIGN.test(bar), where + ': the controls bar is English and says lang="en" (' + bar + ')');
+      await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+      const settings = await evaluate(`JSON.stringify([document.getElementById('settingsPanel').getAttribute('lang'), document.querySelector('#languageSection h3').textContent, document.querySelector('#languageSection .settings-note').textContent, document.getElementById('settingsPanel').innerText.slice(0, 1500)])`);
+      const [panelLang, languageHeading, languageNote, panelText] = JSON.parse(settings);
+      check(panelLang === 'en' && languageHeading === 'Language of the slides' && /interface stays in English/.test(languageNote) && !FOREIGN.test(panelText), where + ': Settings is English, its language choice is for the slides (' + panelLang + ' / ' + languageHeading + ')');
+      await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
+      await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1300);
+      if (await evaluate(`!!document.querySelector('.presenter-tools')`)) {
+        const words = await evaluate(`[...document.querySelectorAll('.presenter-nav button, .presenter-tools button')].map(b => (b.getAttribute('aria-label') || b.textContent).trim()).join(' | ')`);
+        check(!FOREIGN.test(words) && /Next/.test(words), where + ': the presenter view buttons are English (' + words + ')');
+      } else problems.push(where + ': the presenter view did not open');
+    }
+    await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

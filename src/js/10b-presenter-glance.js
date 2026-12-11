@@ -433,7 +433,7 @@
       const slides = chapters.flatMap(chapter => chapter.indexes).map(index => '<tr><td>' + escapeHtml(slideNumberText(index)) + '</td><td>' + escapeHtml(titleOf(scenes[index])) + '</td><td>' +
         formatMinutesSeconds(timePlan.durationMs(index) / 1000) + '</td><td>' + (paceTracker.spentOn(index) >= 1000 ? formatMinutesSeconds(Math.floor(paceTracker.spentOn(index) / 1000)) : '–') + '</td></tr>').join('');
       const head = cells => '<tr>' + cells.map(cell => '<th scope="col">' + escapeHtml(cell) + '</th>').join('') + '</tr>';
-      const html = '<!DOCTYPE html>\n<html lang="' + escapeHtml(String(ui('ui.language') || 'en')) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      const html = '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
         '<title>' + escapeHtml(ui('summary.reportTitle') + ' · ' + title) + '</title><style>' +
         'body{font:16px/1.45 system-ui,sans-serif;color:#1d2b30;margin:40px auto;max-width:760px;padding:0 20px}h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.1rem;margin:32px 0 10px}p{margin:0;color:#5a6b70}' +
         'table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e1e6e8}td{white-space:nowrap}th[scope=row]{font-weight:500}' +

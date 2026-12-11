@@ -1,5 +1,5 @@
 //@ Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas).
-//@ uses: editor, editorCanvas, editorTools, motion, ui, uiIcon, escapeHtml, applyEditorTexts, runSafely, announce, playAgain, showToast, scaleThumbnails, gridNeighbour, isTabStop, fitHeroTitles, heroTitleTooBig (from 17-editor-core, 18-editor-canvas, 19-tools-check-fit, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 17-editor-layouts, 17-editor-layout-finder, 07-cover-title)
+//@ uses: editor, editorCanvas, editorTools, motion, ui, uiIcon, escapeHtml, applyInterfaceTexts, runSafely, announce, playAgain, showToast, scaleThumbnails, gridNeighbour, isTabStop, fitHeroTitles, heroTitleTooBig (from 17-editor-core, 18-editor-canvas, 19-tools-check-fit, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 17-editor-layouts, 17-editor-layout-finder, 07-cover-title)
 //@ where: editor-only
   /* ===========================================================================
      DESIGN IDEAS (designIdeas; css "Design ideas panel")
@@ -148,7 +148,7 @@
       element.innerHTML = '<header class="design-ideas-head"><b data-ui="editor.designIdeasTitle"></b>' +
         '<button type="button" data-design="close" data-ui-title="editor.designIdeasClose" data-ui-aria-label="editor.designIdeasClose">' + uiIcon('close') + '</button></header>' +
         '<p class="design-ideas-hint" data-ui="editor.designIdeasHint"></p><div class="design-ideas-grid" role="list"></div><p class="design-ideas-status" role="status" aria-live="polite"></p>';
-      applyEditorTexts(element);
+      applyInterfaceTexts(element);
       editor.element.append(element);
       element.addEventListener('click', event => {
         if (event.target.closest('[data-design="close"]')) { this.close(); return; }

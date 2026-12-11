@@ -1,5 +1,5 @@
 //@ Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo).
-//@ uses: fitStageToWindow, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyEditorTexts, whenIdle (from 21-audience-window, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts)
+//@ uses: fitStageToWindow, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle (from 21-audience-window, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts)
 //@ where: editor-only
   /** The editor-only JSON blocks build.py packs (gzip in base64): unpacked when the editor opens. */
   const EDITOR_PACKED_BLOCKS = ['deckStarters', 'deckSampleWords', 'deckIconLibrary'];
@@ -51,7 +51,7 @@
     sample.className = 'editor editor-font-warm';
     sample.setAttribute('aria-hidden', 'true');
     sample.innerHTML = editor.topBarHtml() + editor.docksHtml() + editor.timelineHtml() + editor.bottomHtml();   // (markup only: nothing is wired, no listener)
-    applyEditorTexts(sample);
+    applyInterfaceTexts(sample);
     sample.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // (no id twice in the page, not even for a moment)
     deck.appendChild(sample);
     void sample.offsetWidth;   // (laid out once: the fonts are found and the words shaped now)

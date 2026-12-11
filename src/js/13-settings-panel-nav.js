@@ -198,7 +198,7 @@
     },
 
     /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: English, Dutch and French). */
-    cardText(card) { return this.ownText(card) + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : ''); },
+    cardText(card) { return this.ownText(card) + ' ' + (card.dataset.keywords ? ui(card.dataset.keywords) : ''); },
     /** The words a card shows (tiles, rows and switches too), without the lists of slides and models it holds. */
     ownText(card) {
       const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.estimate-wrap, .models-list, .settings-state') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });

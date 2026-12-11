@@ -67,26 +67,15 @@
     return stop;
   }
 
-  /** The language the interface texts are written in: the text "ui.language" of the INTERFACE TEXTS (English unless the table is translated). */
-  function interfaceLanguage() {
-    const code = String(ui('ui.language') || '').trim();
-    return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code) ? code : 'en';
-  }
   /** A part of the interface made at run time says which language its texts are in (lang), so a screen reader does not read it in the language
-      the slides are shown in; the editor's parts are English. Nothing when the page itself is in that language. */
+      the slides are shown in (the interface is always English). Nothing when the page itself is English. */
   function markInterface(element) {
     if (!element || element.hasAttribute('lang')) return element;
-    const code = interfaceTexts.english || editorIsOpen() ? 'en' : interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
-    if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
+    if ((document.documentElement.getAttribute('lang') || '').split('-')[0].toLowerCase() !== 'en') element.setAttribute('lang', 'en');
     return element;
   }
-  /** "Message. Button: label. Press Alt+T…" in the language of the button: the deck's when the label is one of its translated texts, else English (an editor message), never mixed. */
-  function toastButtonText(message, label) {
-    const own = interfaceTexts.translated(), local = own && Object.keys(own).some(key => own[key] === label);
-    if (local) return ui('toast.withButton', { message, label });
-    const english = interfaceTexts.file()['toast.withButton'] || ui('toast.withButton');
-    return english.replace(/\{(\w+)\}/g, (whole, name) => (name === 'message' ? message : name === 'label' ? label : whole));
-  }
+  /** "Message. Button: label. Press Alt+T…" from a message and the label of its button. */
+  function toastButtonText(message, label) { return ui('toast.withButton', { message, label }); }
   /** Shows a short message at the top of the window. */
   /** A note for the presenter about a key they pressed: here, or in the presenter window when this is the audience window (the projector shows none). */
   function presenterHint(message, action) {
@@ -326,7 +315,7 @@
   /** The mark as HTML: a globe and "Needs internet" (or "Internet for the first download"), its explanation as tooltip; `compact`: the globe only. */
   function internetBadge(kind, compact) {
     if (kind !== 'always' && kind !== 'first') return '';
-    const words = authorUi('net.' + kind), tip = authorUi('net.' + kind + 'Tip');
+    const words = ui('net.' + kind), tip = ui('net.' + kind + 'Tip');
     return '<span class="net-badge' + (compact ? ' is-compact' : '') + '" data-net="' + kind + '" title="' + escapeHtml(tip) + '">' + uiIcon('globe') +
       '<span' + (compact ? ' class="sr-only"' : '') + '>' + escapeHtml(words) + '</span><span class="sr-only">: ' + escapeHtml(tip) + '</span></span>';
   }

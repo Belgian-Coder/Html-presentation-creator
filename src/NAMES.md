@@ -59,7 +59,6 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/starters.html: deckStarters, deckSampleWords
 - data/themes.html: deckThemes
 - data/ui-texts.html: deckUiTexts
-- data/ui-texts-lang.html: deckUiTextsLang
 - data/animations.html: deckAnimations
 - data/text-styles.html: deckTextStyles
 - data/tables-blocks.html: deckTables, deckBlocks
@@ -68,9 +67,9 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +12 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, +60 more
 - js/03b-icons.js: UI_ICONS, uiIcon
-- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, dropToasts, +19 more
+- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, markInterface, toastButtonText, presenterHint, dropToasts, toastCentre, +18 more
 - js/03d-zip.js: zipWriter, zipTextFiles
-- js/04-texts.js: EDITOR_TEXT_KEY, interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, inEnglish, editorUi, authorUi, applyEditorTexts, shownTitle, settleTitle, markInterfaceInSlide, applyInterfaceTexts
+- js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, shownTitle, settleTitle, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages
 - js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, +17 more
 - js/05b-numbers.js: documentDecimalMark, writtenLanguage, writtenDecimalSign, numberLanguage, numberGroupFrom, sampleNumberIn, percentText, numberGroupMark, numberText, moneyText, parseWrittenNumber, formatWrittenNumber
@@ -154,7 +153,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/13-themes.js: isHexColor, isStyleValue, RESERVED_NAMES, cleanThemeName, hexToRgb, rgbToHex, hexToHsv, hsvToHex, wcagContrast, hexContrast, readableOn, readableHex, readableFixes, tintHex, +13 more
 - js/13-files-import.js: downloadFile, pageFileStem, exportFileName, downloadJson, formatForSpreadsheet, buildTimePlanExport, buildRunReport, runReportToSpreadsheet, buildThemeExport, realizedSecondsByName, applyPlanSeconds, slidesOf, importTimePlan, importRunReport, +3 more
 - js/13-copy-policy.js: buildPresentationCopy, applySlideSettingsTo, applyGlobalSettingsTo, COPY_POLICY, notesWithoutSamples, usedFontFaces, copyDestinations, applyCopyPolicy, giveNewDeckId, keepSpeakers, slideBannerOf, placeSlide, narrowToSlides, serializeDocument
-- js/13-settings-panel.js: SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_TOGGLES, SETTINGS_NOW, selectedText, switchState, captionsState, languageInText, foldSearchText, settingsMatch, settingsScore, settingsRank, settingsPanel
+- js/13-settings-panel.js: SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_TOGGLES, SETTINGS_NOW, selectedText, switchState, captionsState, foldSearchText, settingsMatch, settingsScore, settingsRank, settingsPanel
 - js/13-settings-panel-nav.js: Methods: settingsPanel.buildHeads, settingsPanel.buildNav, settingsPanel.showPage, settingsPanel.headOf, settingsPanel.reveal, settingsPanel.openAt, settingsPanel.renderNav, settingsPanel.compactHeader, settingsPanel.foldFind, settingsPanel.fitNavStrip, settingsPanel.markNavEdge, settingsPanel.renderStates, settingsPanel.cardText, settingsPanel.ownText, settingsPanel.rowsOf, settingsPanel.resultName, settingsPanel.resultScore, settingsPanel.firstHit, settingsPanel.renderShortcuts, settingsPanel.renderSuggestions, settingsPanel.keyAction, settingsPanel.search, settingsPanel.rankCards, settingsPanel.markWords, settingsPanel.onlyRows, settingsPanel.markResult, settingsPanel.useResult, settingsPanel.talkChanged, settingsPanel.resetTalk, settingsPanel.resetBrowser, +13 more
 - js/13-settings-panel-2.js: Methods: settingsPanel.buildThemePane, settingsPanel.themeState, settingsPanel.putThemeState, settingsPanel.paletteSource, settingsPanel.buildColorPickers, settingsPanel.fixColours, settingsPanel.paintColors, settingsPanel.buildEstimateFields, settingsPanel.planSlides, settingsPanel.planSecondsByName, settingsPanel.planTotalSeconds, settingsPanel.renderThemeChoice, settingsPanel.renderLook, settingsPanel.palettes, settingsPanel.renderRealized, settingsPanel.browserValues, settingsPanel.renderSource, settingsPanel.renderStorageNote, settingsPanel.render, settingsPanel.renderTimes, settingsPanel.renderRehearsals, settingsPanel.drawRehearsals, settingsPanel.renderBoothAndCaptions, settingsPanel.renderSpotlight
 - js/13-projector-check.js: projectorCheck, handleStorageChange

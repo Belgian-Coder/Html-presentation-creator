@@ -3,7 +3,7 @@
 //@ uses: editor, designIdeas, editorTools, editorCanvas, editorLayers (from 17-editor-core, 17-editor-design-ideas, 19-tools-animations-2, 18-editor-canvas, 20-editor-extras)
 //@ where: editor-only
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
-    renderPanel() { this.redrawParts.delete('panel'); inEnglish(() => this.drawPanel()); designIdeas.followSoon(); },   // (the editor is English, also in a Dutch or French deck)
+    renderPanel() { this.redrawParts.delete('panel'); this.drawPanel(); designIdeas.followSoon(); },
     /** Draws the open tab of the panel (renderPanel calls it in English). */
     drawPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
@@ -28,7 +28,7 @@
       else if (this.panelTab === 'comments') body.innerHTML = editorComments.panelHtml();   // section 20
       else body.innerHTML = (editorCanvas.selected ? '' : '<p class="editor-note is-tip" data-ui="cmd.panelStartHint"></p>') + this.slidePanelHtml();   // (nothing selected: first how to start)
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
-      applyEditorTexts(body);
+      applyInterfaceTexts(body);
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       body.classList.toggle('is-cards', ['element', 'slide', 'deck'].includes(this.panelTab));   // (the Element, Slide and All slides tabs: each section a card)

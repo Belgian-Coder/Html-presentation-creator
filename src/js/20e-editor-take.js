@@ -1,5 +1,5 @@
 //@ Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole.
-//@ uses: cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, editorUi (from 07-fx-live-camera, 17-editor-core, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts)
+//@ uses: cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 07-fx-live-camera, 17-editor-core, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks the size, the file type and the corner of the camera bubble, then opens a preview copy of the
@@ -78,7 +78,7 @@
     start() {
       editor.closeDialog();
       const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera + '&deck=' + encodeURIComponent(DECK_ID));   // (the take is kept under this deck's id: the preview copy has an id of its own each time)
-      showToast(editorUi(opened ? 'take.opened' : 'toast.popupBlockedTab'));
+      showToast(ui(opened ? 'take.opened' : 'toast.popupBlockedTab'));
     },
   };
 

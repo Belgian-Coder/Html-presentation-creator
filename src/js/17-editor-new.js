@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2).
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: giveNewDeckId, inEnglish, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, themeLibrary, CONFIG, fileSlug, uiIcon, escapeHtml, scaleThumbnails, colorSettings (from 04-texts, 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 20f-editor-touch, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts)
+//@ uses: giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, themeLibrary, CONFIG, fileSlug, uiIcon, escapeHtml, scaleThumbnails, colorSettings (from 04-texts, 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 20f-editor-touch, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts)
 //@ where: editor-only
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
         Each starter is a small fan of three of its slides (its title and its two most typical ones), in the chosen theme and language. */
@@ -82,12 +82,12 @@
         swatch.type = 'button';
         swatch.className = 'starter-swatch';
         swatch.dataset.theme = name;
-        swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name: inEnglish(() => themeLibrary.labelOf(name)) }));
+        swatch.setAttribute('aria-label', ui('editor.starterThemeLabel', { name: themeLibrary.labelOf(name) }));
         swatch.setAttribute('role', 'radio');
         swatch.setAttribute('aria-checked', String(name === current));
         swatch.tabIndex = (names.includes(current) ? name === current : !list.children.length) ? 0 : -1;
         swatch.innerHTML = themeLibrary.demoHtml(themeLibrary.colorsOf(name)) + '<span class="starter-swatch-name"></span>';   // (a mini slide in the theme's colours and font, its name under it)
-        swatch.lastChild.textContent = inEnglish(() => themeLibrary.labelOf(name));   // (the editor is English, as Settings shows the names in it)
+        swatch.lastChild.textContent = themeLibrary.labelOf(name);
         list.appendChild(swatch);
       });
       if (names.length > 1) grid.appendChild(strip);

@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: dataBlocks, editor, showToast, editorUi, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore (from 01b-data-blocks, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
+//@ uses: dataBlocks, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore (from 01b-data-blocks, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -436,7 +436,7 @@
     },
     /** Opens the copy just saved (its own HTML) in a new tab, as the people who get it will see it; its address is freed after a minute. */
     previewSaved(html) {
-      if (!this.openHtmlTab(html, '')) showToast(editorUi('toast.popupBlockedTab'));
+      if (!this.openHtmlTab(html, '')) showToast(ui('toast.popupBlockedTab'));
     },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
     async writeNewFile(suggestedName, html, noEditor) {

@@ -1,5 +1,5 @@
 //@ Section 16: onDeviceModels, the On-device models list (Settings › Speech › On-device models, and the editor's On-device AI window): every on-device API this page can use, the browser's own answer per language or pair, and a Download button each; modelSaysText.
-//@ uses: CONFIG, ui, escapeHtml, runSafely, modelSubjectName, downloadWatch, liveCaptions, captionTranslation, deckLanguages, captionBase, captionLocales, aiBrowserOf, aiOptionsFor, modelApiOf, speechModelApi, modelAnswerState, modelAnswerText, modelSaysGroups, modelStateView, modelButtonKey, modelIsGemini, modelSharedDownload, modelGroupState, modelQueueAdd, modelQueueNext, downloadFailure, modelSizeText, interfaceLanguage, interfaceTexts (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 16-caption-helpers, 16-model-helpers, 16-live-captions, 16-caption-translation)
+//@ uses: CONFIG, ui, escapeHtml, runSafely, modelSubjectName, downloadWatch, liveCaptions, captionTranslation, deckLanguages, captionBase, captionLocales, aiBrowserOf, aiOptionsFor, modelApiOf, speechModelApi, modelAnswerState, modelAnswerText, modelSaysGroups, modelStateView, modelButtonKey, modelIsGemini, modelSharedDownload, modelGroupState, modelQueueAdd, modelQueueNext, downloadFailure, modelSizeText, interfaceTexts (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 16-caption-helpers, 16-model-helpers, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- On-device models: what the browser says, and a Download for each ----
      For when a download button does not show where one is expected: each API (speech recognition, Translator, LanguageDetector,
@@ -153,7 +153,7 @@
       const box = this.box;
       if (!box || !box.isConnected) return;
       const browser = aiBrowserOf(navigator.userAgent), name = this.browserName();
-      const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString(interfaceTexts.english ? 'en' : interfaceLanguage(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+      const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
       let last = '', lastGroup = '';
       const groupName = { speech: 'models.apiSpeech', translator: 'models.apiTranslator', detector: 'models.apiDetector', gemini: 'models.groupGemini' };
       const body = this.rows.map(row => {
@@ -172,7 +172,7 @@
           head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(label) + '</button>' : '') + '</td></tr>';
         }
         return head + '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (group === 'gemini' && first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') + '</th>' +
-          '<td' + (row.subject ? ' title="' + escapeHtml(row.subject) + '"' : '') + '>' + escapeHtml(modelSubjectName(row.subject, interfaceTexts.english ? 'en' : interfaceLanguage())) + '</td><td><span class="models-state is-' + view.tone + '"' + (said ? ' title="' + escapeHtml(said) + '"' : '') + '>' + escapeHtml(words) + '</span>' + bar +
+          '<td' + (row.subject ? ' title="' + escapeHtml(row.subject) + '"' : '') + '>' + escapeHtml(modelSubjectName(row.subject, 'en')) + '</td><td><span class="models-state is-' + view.tone + '"' + (said ? ' title="' + escapeHtml(said) + '"' : '') + '>' + escapeHtml(words) + '</span>' + bar +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td class="models-act">' + button + '</td></tr>';
       }).join('');

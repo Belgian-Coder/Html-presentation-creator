@@ -117,7 +117,7 @@
       editor.whenModelFree().then(free => {
         const scene = this.sceneNow();
         if (!scene) return;
-        if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
+        if (!free) { showToast(ui('editor.narrationBusy')); return; }
         const before = [scene.getAttribute(this.at('data-narration')), scene.getAttribute(this.at('data-narration-captions'))];
         editor.nextLabel = ui(labelKey);
         try {
@@ -294,7 +294,7 @@
       editorCanvas.finishTyping();
       if (!this.hasAny(editorLanguages.code())) { showToast(ui('editor.narrationNoneAnywhere')); return; }   // (the copy plays the language shown here: editor.serialize bakes it)
       const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1');
-      showToast(editorUi(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
+      showToast(ui(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
     },
   };
 

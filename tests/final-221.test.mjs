@@ -35,9 +35,7 @@ test('the palette tooltip and tip name / and Ctrl+K before Ctrl+Shift+P (Firefox
   assert.doesNotMatch(texts.match(/"cmd\.tipText": "([^"]*)"/)[1], /Ctrl\+Shift\+P/);
 });
 
-test('the one-screen warning has its Dutch and French button text', () => {
-  const lang = read('src/data/ui-texts-lang.html');
-  assert.equal((lang.match(/"checks\.oneScreenOk"/g) || []).length, 2);
+test('the one-screen warning has its English button text', () => {
   assert.match(read('src/data/ui-texts.html'), /"checks\.oneScreenOk": "I use one screen"/);
 });
 

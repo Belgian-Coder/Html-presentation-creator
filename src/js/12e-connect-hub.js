@@ -63,7 +63,6 @@
     close(toRow) {
       if (!this.isOpen()) return;
       modalWindow.hide(this.dialog);
-      authorWindow.close(this);
       const from = this.from;
       if (toRow) return;
       this.from = null;

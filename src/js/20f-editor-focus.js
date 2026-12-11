@@ -1,5 +1,5 @@
 //@ Section 20f: editorFocus, Focus mode (View › Focus mode, Ctrl+Shift+F): only the slide and a small floating bar; Esc brings everything back.
-//@ uses: editor, editorCanvas, editorCommands, ui, uiIcon, escapeHtml, showToast, applyEditorTexts, runSafely (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 04-texts, 03-helpers)
+//@ uses: editor, editorCanvas, editorCommands, ui, uiIcon, escapeHtml, showToast, applyInterfaceTexts, runSafely (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 04-texts, 03-helpers)
 //@ where: editor-only
   /* Focus mode: the class `is-focus` on the editor hides the top bar, both docks, the strip, the timeline and the status bar (CSS, section 13);
      the slide takes the room. The bar (made once, at the first use) holds Back, the slide number, Next, Fit and Leave. Nothing is saved. */
@@ -34,7 +34,7 @@
           '<button type="button" data-focus="fit" data-ui-title="editor.focusFit" data-ui-aria-label="editor.focusFit">' + uiIcon('fitSlide') + '</button>' +
           '<button type="button" data-focus="leave" class="focus-leave"><span data-ui="editor.focusLeave"></span></button>';
         editor.element.appendChild(bar);
-        applyEditorTexts(bar);
+        applyInterfaceTexts(bar);
         bar.addEventListener('click', event => {
           const button = event.target.closest('[data-focus]');
           if (!button) return;

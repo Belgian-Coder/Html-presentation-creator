@@ -43,9 +43,7 @@
       if (!seen && !begun) this.open();
     },
     /** The start screen (also Help › Welcome). */
-    open() { inEnglish(() => this.openEnglish()); },
-    /** The start screen's words in English (the author's tool, like the rest of the editor), whichever language the slides are in. */
-    openEnglish() {
+    open() {
       this.onClose();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';

@@ -254,7 +254,6 @@
       this.reset();
       this.resetStartButton();
       modalWindow.hide(this.element);
-      authorWindow.close(this);
     },
     /** Stops whatever waits (a run, a key, a question, an answer from the audience window). */
     stop() {
@@ -486,7 +485,7 @@
         const speech = { name: liveCaptions.languageName(), state: liveCaptions.machine.local, get: () => liveCaptions.install() };
         const pairs = captionTranslation.supported() ? captionTranslation.targets().map(code => {
           const item = captionTranslation.item(code);
-          return { name: ui('tech.offlinePair', { language: languageInText(captionTranslation.nameOf(code), code, interfaceLanguage()) }), state: item.translator ? 'available' : item.state, get: () => captionTranslation.prepare(code) };
+          return { name: ui('tech.offlinePair', { language: captionTranslation.nameOf(code) }), state: item.translator ? 'available' : item.state, get: () => captionTranslation.prepare(code) };
         }) : [];
         return [speech].concat(pairs);
       };

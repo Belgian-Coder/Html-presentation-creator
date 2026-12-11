@@ -21,7 +21,7 @@ function setUp() {
     runSafely: (what, run) => { try { return run(); } catch (error) { return undefined; } },
     modelApiOf: () => Translator, captionBase: code => code.slice(0, 2), liveCaptions,
     deckLanguages: { originalCode: 'en', list: () => [] }, captionTargetChoices: () => ['nl', 'fr'], captionTargets: (source, saved) => saved,
-    LANGUAGE_NAMES: {}, showToast() {}, ui: key => key, languageInText: name => name, interfaceLanguage: () => 'en', captionControls: { render() {} },
+    LANGUAGE_NAMES: {}, showToast() {}, ui: key => key, captionControls: { render() {} },
     window: {}, location: { protocol: 'file:' }, navigator: {}, performance: { now: () => 1000 }, setTimeout, clearTimeout, setInterval, clearInterval, DOMException, AbortController, Promise, Date,
   });
   return { h, made, asked };

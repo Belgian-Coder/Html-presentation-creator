@@ -50,9 +50,6 @@ function fixture(big) {
   "editor.save": "Save"
 }
 </script>
-  <script id="deckUiTextsLang">
-{"nl": {"nav.next": "Volgende"}, "pad": "${big ? BIG : ''}"}
-</script>
   <script id="deckAnimations">
 {"fade": {"trigger": "slide"}}
 </script>
@@ -74,7 +71,7 @@ function fixture(big) {
 </script>
 </div>`;
 }
-const IDS = ['deckAssets', 'deckUiTexts', 'deckUiTextsLang', 'deckThemes', 'deckAnimations', 'deckTextStyles', 'deckTables', 'deckBlocks'];
+const IDS = ['deckAssets', 'deckUiTexts', 'deckThemes', 'deckAnimations', 'deckTextStyles', 'deckTables', 'deckBlocks'];
 /** The fixture with block `id` broken the way a hand edit breaks it. */
 const broken = (id, big) => fixture(big).replace('<script id="' + id + '">\n', '<script id="' + id + '">\n{ "broken": , \n');
 const textOf = (html, id) => (new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>').exec(html) || [])[1];

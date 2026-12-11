@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint.
-//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, authorUi, ui, addNode, captionLanguageLabel, speechModelApi (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts, 16-model-helpers)
+//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, ui, addNode, captionLanguageLabel, speechModelApi (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts, 16-model-helpers)
 //@ where: shared
   /* ---- Presenter Coach ----
      With Coach on (Settings › Rehearsals, or Coach in the presenter view's More list; off by default), a rehearsal also listens:
@@ -103,7 +103,7 @@
     toggleWanted() {
       const on = !this.options().on;
       this.setOption({ on });
-      showToast(authorUi(on ? 'coach.on' : 'coach.off'));
+      showToast(ui(on ? 'coach.on' : 'coach.off'));
     },
     /** The language name for messages ("Nederlands"). */
     languageName(lang) { return captionLanguageLabel(CONFIG.captions.languages, lang, true); },
@@ -113,13 +113,13 @@
       this.end(false);
       if (!this.options().on) return;
       const Recognition = liveCaptions.Recognition(), lang = document.documentElement.lang || 'en', language = this.languageName(lang);
-      if (!liveCaptions.canRunLocally()) { rehearsals.note(authorUi('coach.unsupported')); return; }
+      if (!liveCaptions.canRunLocally()) { rehearsals.note(ui('coach.unsupported')); return; }
       const ticket = ++this.asking;
       const { best } = await onDeviceLocale(Recognition, lang);
       if (ticket !== this.asking || !rehearsals.run) return;
       if (!best || best.state !== 'available') {
         const download = best && ['downloadable', 'downloading', 'unknown'].includes(best.state) ? { label: ui(best.state === 'unknown' ? 'models.tryDownloadName' : 'captions.download', { language, name: language }), run: () => this.install(Recognition, best.locale, language) } : null;
-        rehearsals.note(authorUi(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), download);
+        rehearsals.note(ui(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), download);
         return;
       }
       Object.assign(this, { lang, locale: best.locale, slides: {}, recent: [], listening: true, heardAt: performance.now(), startedAt: performance.now() });
@@ -129,7 +129,7 @@
         if (!this.listening) { releaseMicrophone(this.stream); this.stream = null; return; }
         this.listen();
       }
-      rehearsals.note(authorUi('coach.listening', { language }));
+      rehearsals.note(ui('coach.listening', { language }));
     },
     /** Live captions went on or off during a rehearsal: the coach reads their words, or listens itself again (never two recognitions, never none). */
     async captionsChanged() {
@@ -144,7 +144,7 @@
     async install(Recognition, locale, language) {
       let done = false;
       try { done = (await speechModelApi(Recognition).install(locale)) !== false; } catch (error) { done = false; }   // (new or old names: speechModelApi)
-      showToast(authorUi(done ? 'coach.downloaded' : 'coach.downloadFailed', { language }));
+      showToast(ui(done ? 'coach.downloaded' : 'coach.downloadFailed', { language }));
     },
     /** (Re)starts the recognition on this computer; it stops by itself after a silence and starts again. */
     listen() {
@@ -165,7 +165,7 @@
       };
       recognition.onerror = event => {
         if (['no-speech', 'aborted'].includes(event.error) || recognition !== this.recognition) return;
-        showToast(authorUi(['not-allowed', 'audio-capture'].includes(event.error) ? 'coach.noMicrophone' : 'coach.stopped'));
+        showToast(ui(['not-allowed', 'audio-capture'].includes(event.error) ? 'coach.noMicrophone' : 'coach.stopped'));
         this.end(false);
       };
       recognition.onend = () => { if (recognition === this.recognition && this.listening) setTimeout(() => { if (recognition === this.recognition && this.listening) this.listen(); }, 250); };

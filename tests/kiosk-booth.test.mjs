@@ -52,10 +52,10 @@ test('holdBehind and releaseBehind: only the slides\' siblings that work are hel
   h.releaseBehind(null);
 });
 
-test('languageNameInInterface: the name in the interface language, the deck\'s name for an unknown code', () => {
-  const stubs = { interfaceLanguage: () => 'nl', deckLanguages: { nameOf: code => 'deck-' + code }, languageInText: name => name };
+test('languageNameInInterface: the name in English, the deck\'s name for an unknown code', () => {
+  const stubs = { deckLanguages: { nameOf: code => 'deck-' + code } };
   const l = load(['languageNameInInterface'], { ...stubs, Intl });
-  assert.equal(l.languageNameInInterface('en-GB'), 'Engels');
+  assert.equal(l.languageNameInInterface('en-GB'), 'English');
   assert.equal(l.languageNameInInterface('qqq'), 'deck-qqq');
   assert.equal(l.languageNameInInterface(''), 'deck-');
 });

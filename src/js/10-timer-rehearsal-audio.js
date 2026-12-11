@@ -32,7 +32,7 @@
     setWanted(on) {
       storage.write(CONFIG.storageKeys.rehearseVoice, on ? 'yes' : 'no');
       rehearsals.renderButton();
-      showToast(authorUi(on ? 'rehearse.voiceOn' : 'rehearse.voiceOff'));
+      showToast(ui(on ? 'rehearse.voiceOn' : 'rehearse.voiceOff'));
     },
     /** Turns the rehearsal voice option on or off. */
     toggleWanted() { this.setWanted(!this.wanted()); },
@@ -46,12 +46,12 @@
       if (!this.wanted()) return;
       const ticket = ++this.asking;
       this.pending = place ? { name: place.name, step: place.click } : null;
-      if (!canRecordSound()) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoRecorder')); return; }
+      if (!canRecordSound()) { this.pending = null; rehearsals.note(ui('rehearse.voiceNoRecorder')); return; }
       const stream = await microphone.openLive();   /* (the chosen microphone; it can change under the recorder: 16-microphone) */
-      if (!stream) { if (ticket === this.asking) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoMic')); } return; }
+      if (!stream) { if (ticket === this.asking) { this.pending = null; rehearsals.note(ui('rehearse.voiceNoMic')); } return; }
       if (ticket !== this.asking || !rehearsals.run) { microphone.close(stream); return; }   // (the rehearsal ended while the microphone was asked for)
       const recorder = makeRecorder(stream);
-      if (!recorder) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoRecorder')); return; }
+      if (!recorder) { this.pending = null; rehearsals.note(ui('rehearse.voiceNoRecorder')); return; }
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
@@ -62,7 +62,7 @@
       if (this.pending) this.mark(this.pending.name, this.pending.step);
       this.pending = null;
       rehearsals.renderButton();
-      rehearsals.note(authorUi('rehearse.voiceRecording'));
+      rehearsals.note(ui('rehearse.voiceRecording'));
     },
     /** The slide or click changed during a rehearsal: a cue [slide name, click, ms into the sound]. */
     mark(name, click) {
@@ -249,7 +249,7 @@
       const player = this.ensurePlayer();
       if (this.heard !== item.id) {
         const url = await this.urlOf(item, inEditor);
-        if (!url) { showToast(authorUi('rehearse.recMissing')); return; }
+        if (!url) { showToast(ui('rehearse.recMissing')); return; }
         if (/^blob:/.test(this.heardUrl)) URL.revokeObjectURL(this.heardUrl);
         this.heard = item.id;
         this.heardUrl = url;
@@ -287,18 +287,17 @@
       await this.prune(inEditor);   // (recordings no run names are gone; a run whose recording is gone loses its id)
       const items = await this.all(inEditor);
       if (token !== this.token || !box.isConnected) return;
-      if (inEditor) inEnglish(() => this.drawRecordings(box, inEditor, items)); else this.drawRecordings(box, inEditor, items);   // (the editor is English, also in a Dutch or French deck)
+      this.drawRecordings(box, inEditor, items);
     },
     /** The player, the cards, bars and click times that press to hear, and the list, once the recordings are read. */
     drawRecordings(box, inEditor, items) {
       if (!items.length) return;
-      const say = inEditor ? editorUi : ui;   // (for the texts made later, at a press)
       const runs = rehearsals.saved(), byId = new Map(items.map(item => [item.id, item]));
       const slideText = name => { const found = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(name) + '"] .rehearsal-head span'); return found ? found.textContent : name; };
       const hear = (card, item, startMs, name) => {   // (plays from startMs and marks the card as the one heard)
         box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard'));
         card.classList.add('is-heard');
-        this.playAt(item, startMs, say('rehearse.playing', { when: rehearsals.whenText(item.at), slide: slideText(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
+        this.playAt(item, startMs, ui('rehearse.playing', { when: rehearsals.whenText(item.at), slide: slideText(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
       };
       this.addPlayer(box);
       box.querySelectorAll('.rehearsal-slide[data-name]').forEach(card => {
@@ -370,7 +369,6 @@
     },
     /** The list of recordings with their sizes: play, delete (this browser) and, in the editor, keep in the file. */
     renderList(box, items, inEditor) {
-      const say = inEditor ? editorUi : ui;   // (for the texts made later, at a press)
       const section = document.createElement('div');
       section.className = 'rehearsal-recordings';
       const title = document.createElement('h4');
@@ -393,9 +391,9 @@
         const text = document.createElement('span');
         text.textContent = ui('rehearse.recLine', { when: rehearsals.whenText(item.at), length: formatMinutesSeconds(item.ms / 1000), size: this.sizeText(item.size) }) + ' · ' + ui(where) + (item.partial ? ' · ' + ui('rehearse.recPartial') : '');
         row.appendChild(text);
-        addButton(row, 'rehearse.recPlay', () => this.playAt(item, 0, say('rehearse.playing', { when: rehearsals.whenText(item.at), slide: say('rehearse.recTitle'), time: '0:00' }), inEditor));
+        addButton(row, 'rehearse.recPlay', () => this.playAt(item, 0, ui('rehearse.playing', { when: rehearsals.whenText(item.at), slide: ui('rehearse.recTitle'), time: '0:00' }), inEditor));
         if (item.browser) addButton(row, 'rehearse.recDelete', async () => {
-          if (!askToConfirm(say('rehearse.recConfirm'))) return;
+          if (!askToConfirm(ui('rehearse.recConfirm'))) return;
           this.release(item.id);
           await this.forget(item.id);
           redraw();
@@ -412,7 +410,7 @@
       footer.textContent = ui(stored.length === 1 ? 'rehearse.recTotalOne' : 'rehearse.recTotal', { count: stored.length, size: this.sizeText(stored.reduce((sum, item) => sum + item.size, 0)) });
       section.append(title, list, footer);
       if (stored.length) addButton(section, 'rehearse.recDeleteAll', async () => {
-        if (!askToConfirm(say('rehearse.recConfirmAll'))) return;
+        if (!askToConfirm(ui('rehearse.recConfirmAll'))) return;
         stored.forEach(item => this.release(item.id));
         await this.ask('readwrite', store => store.clear());
         await this.ask('readwrite', store => store.clear(), 'chunks');
@@ -427,12 +425,12 @@
       if (!editorIsOpen()) return;
       const got = await this.ask('readonly', store => store.get(item.id));
       const record = got && got.value;
-      if (!record || !record.blob) { showToast(editorUi('rehearse.recMissing')); return; }
+      if (!record || !record.blob) { showToast(ui('rehearse.recMissing')); return; }
       const dataUrl = editorNarration.normalized(await blobToDataUrl(record.blob));
-      if (!dataUrl) { showToast(editorUi('rehearse.voiceNoRecorder')); return; }
+      if (!dataUrl) { showToast(ui('rehearse.voiceNoRecorder')); return; }
       const free = await editor.whenModelFree();
-      if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
-      editor.nextLabel = editorUi('rehearse.recHistoryKeep');
+      if (!free) { showToast(ui('editor.narrationBusy')); return; }
+      editor.nextLabel = ui('rehearse.recHistoryKeep');
       try {
         editor.edit(() => {
           const assets = editor.modelAssets(), holder = editor.model.getElementById('deck');
@@ -442,15 +440,15 @@
           holder.setAttribute('data-rehearsal-audio', JSON.stringify(list));
         });
       } finally { editor.nextLabel = null; }
-      showToast(editorUi('rehearse.recKept'));
+      showToast(ui('rehearse.recKept'));
       redraw();
     },
     /** The editor's: takes a recording out of the file again (its sound leaves the file when saved): ONE undo step. */
     async unkeep(item, redraw) {
       if (!editorIsOpen()) return;
       const free = await editor.whenModelFree();
-      if (!free) { showToast(editorUi('editor.narrationBusy')); return; }
-      editor.nextLabel = editorUi('rehearse.recHistoryUnkeep');
+      if (!free) { showToast(ui('editor.narrationBusy')); return; }
+      editor.nextLabel = ui('rehearse.recHistoryUnkeep');
       try {
         editor.edit(() => {
           const holder = editor.model.getElementById('deck'), assets = editor.modelAssets();
@@ -459,7 +457,7 @@
           if (item.asset && hasOwn(assets, item.asset) && !list.some(entry => entry.asset === item.asset)) { delete assets[item.asset]; writeAssetsOf(editor.model, assets); }
         });
       } finally { editor.nextLabel = null; }
-      showToast(editorUi('rehearse.recUnkept'));
+      showToast(ui('rehearse.recUnkept'));
       redraw();
     },
     /** The file names the recordings kept in a document use (a copy that is saved keeps their sounds). */

@@ -30,7 +30,6 @@ SRC = os.path.join(ROOT, 'src')
 sys.path.insert(0, ROOT)
 from build import DATA_BLOBS, manifest_items   # noqa: E402  (the big data parts and the build order: one list, in build.py)
 UI_FILE = 'data/ui-texts.html'
-UI_LANG_FILE = 'data/ui-texts-lang.html'   # the same keys in Dutch and French: never counts as a use of a key
 
 
 def read(path):
@@ -85,7 +84,7 @@ def everything_but_css():
     """What may name a class, an attribute or a text key: scripts and html parts without their comments, tests, skill scripts."""
     texts = []
     for path, text in parts('.js', '.html'):
-        if path not in (UI_FILE, UI_LANG_FILE):
+        if path != UI_FILE:
             texts.append(re.sub(r'<!--.*?-->', '', strip_comments(text), flags=re.S))
     return '\n'.join(texts + other_files('.py', '.mjs', '.js'))
 
@@ -93,7 +92,7 @@ def everything_but_css():
 @functools.lru_cache(maxsize=None)
 def code_text():
     """The script without comments, plus every other text that may name a function (markup, tests, skill scripts)."""
-    markup = '\n'.join(text for path, text in parts('.html') if path not in (UI_FILE, UI_LANG_FILE))
+    markup = '\n'.join(text for path, text in parts('.html') if path != UI_FILE)
     return script_text() + '\n' + markup + '\n' + '\n'.join(other_files('.py', '.mjs', '.js'))
 
 
@@ -108,15 +107,6 @@ def ui_keys():
     """The keys of the interface texts (deckUiTexts), in file order."""
     block = re.search(r'id="deckUiTexts">\s*(\{.*?\n\})\s*</script>', read(os.path.join(SRC, UI_FILE)), re.S)
     return list(json.loads(block.group(1)))
-
-
-def ui_lang_keys():
-    """{language: [keys]} of the translated audience texts (deckUiTextsLang)."""
-    path = os.path.join(SRC, UI_LANG_FILE)
-    if not os.path.exists(path):
-        return {}
-    block = re.search(r'id="deckUiTextsLang">\s*(\{.*\})\s*</script>', read(path), re.S)
-    return {code: list(table) for code, table in json.loads(block.group(1)).items()}
 
 
 def dynamic_prefixes(text):
@@ -174,8 +164,7 @@ def check_ui(_unused=False):
             likely.append(key)
     keys = set(ui_keys())
     missing = sorted({key for _, part in parts('.js') for key in ui_call_keys(strip_comments(part)) if key not in keys})
-    strays = sorted({code + ': ' + key for code, names in ui_lang_keys().items() for key in names if key not in keys or key in dead})
-    return dead + ['missing from the texts: ' + key for key in missing] + ['translated but not in the English texts (or unused): ' + key for key in strays], likely
+    return dead + ['missing from the texts: ' + key for key in missing], likely
 
 
 # ---------------------------------------------------------------- docs pictures

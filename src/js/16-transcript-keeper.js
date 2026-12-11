@@ -1,5 +1,5 @@
 //@ Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text).
-//@ uses: CONFIG, DECK_ID, deck, scenes, state, sync, presenter, presenterTimer, talkEnd, currentScene, titleOf, shownTitle, fileStem, escapeHtml, ui, authorUi, showToast, askToConfirm, markInterface, downloadFile, openIdb, idbRun, parseJsonOr, editorIsOpen, settingsPanel, byId, LANGUAGE_NAMES, liveCaptions, withoutFillers, captionTranslation, captionBase, subtitleCues, subtitleVtt, subtitleSrt, transcriptPlainText, transcriptLanguages, transcriptForTake, transcriptClock, mergeTranscriptLines, zipTextFiles, outputStem (from 10-rehearsal-coach, 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 08-talk-end, 10-timer, 13-files-import, 13-settings-panel, 16-live-captions, 16-caption-translation, 16-caption-helpers, 16-transcript-helpers, 03d-zip)
+//@ uses: CONFIG, DECK_ID, deck, scenes, state, sync, presenter, presenterTimer, talkEnd, currentScene, titleOf, shownTitle, fileStem, escapeHtml, ui, showToast, askToConfirm, markInterface, downloadFile, openIdb, idbRun, parseJsonOr, editorIsOpen, settingsPanel, byId, LANGUAGE_NAMES, liveCaptions, withoutFillers, captionTranslation, captionBase, subtitleCues, subtitleVtt, subtitleSrt, transcriptPlainText, transcriptLanguages, transcriptForTake, transcriptClock, mergeTranscriptLines, zipTextFiles, outputStem (from 10-rehearsal-coach, 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 08-talk-end, 10-timer, 13-files-import, 13-settings-panel, 16-live-captions, 16-caption-translation, 16-caption-helpers, 16-transcript-helpers, 03d-zip)
 //@ where: shared
   /* ---- Keep a transcript (Settings › Live captions › Keep a transcript; off by default) ----
      While the live captions listen (shown on the slide or hidden: Show captions on the slide), each line heard is kept when it ends (a pause,
@@ -69,7 +69,7 @@
         const unfinished = kept[kept.length - 1];
         if (unfinished && !Object.keys(unfinished.tr || {}).length) session.untranslated = Object.assign({}, unfinished, { tr: {} });   // (the line cut off by a reload was kept without its translations)
         this.translate(session, session.untranslated);
-        showToast(authorUi('subs.resumed'));
+        showToast(ui('subs.resumed'));
       }
       session.ready = true;   // (marks and notes are written from here, under the id it keeps)
       clearInterval(this.timer);
@@ -151,7 +151,7 @@
     /** A transcript's entry in the Transcripts list: its date, length and number of lines. */
     sessionText(entry) {
       const count = entry.count || (entry.lines || []).length;
-      return authorUi(count === 1 ? 'subs.sessionItemOne' : 'subs.sessionItem', { date: new Date(entry.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count });
+      return ui(count === 1 ? 'subs.sessionItemOne' : 'subs.sessionItem', { date: new Date(entry.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count });
     },
     /** Writes a line (in order with the other writes of its transcript). */
     write(session, record) {
@@ -248,20 +248,20 @@
     /** Saves every language of a transcript as .vtt and .srt (`formats`) in one zip file (one step). */
     async exportAll(item, formats = ['vtt', 'srt']) {
       const lines = await this.linesOf(item);
-      if (!lines.length) { showToast(authorUi('subs.nothing')); return; }
+      if (!lines.length) { showToast(ui('subs.nothing')); return; }
       const stem = this.stem(item), files = [];
       transcriptLanguages(lines, item.lang).forEach(code => formats.forEach(format => files.push({ name: stem + '-' + code + '.' + format, text: this.fileText(item, lines, code, format) })));
       const name = stem + '.zip';
       downloadFile(name, zipTextFiles(files), 'application/zip');
-      showToast(authorUi('subs.saved', { name }));
+      showToast(ui('subs.saved', { name }));
     },
     /** Saves one language of a transcript in one format. */
     async exportOne(item, code, format) {
       const lines = await this.linesOf(item);
-      if (!lines.length) { showToast(authorUi('subs.nothing')); return; }
+      if (!lines.length) { showToast(ui('subs.nothing')); return; }
       const name = this.stem(item) + '-' + code + '.' + format;
       downloadFile(name, this.fileText(item, lines, code, format), format === 'vtt' ? 'text/vtt' : 'text/plain');
-      showToast(authorUi('subs.saved', { name }));
+      showToast(ui('subs.saved', { name }));
     },
     /** The transcript to export now: the one being kept, else the latest. */
     async latest() {
@@ -271,7 +271,7 @@
     /** Export subtitles… at the talk's end and the editor's command: every language of the latest transcript in one zip. */
     async exportLatest() {
       const item = await this.latest();
-      if (item) this.exportAll(item); else showToast(authorUi('subs.empty'));
+      if (item) this.exportAll(item); else showToast(ui('subs.empty'));
     },
 
     /* ---- Re-use: a take's subtitles ---- */
@@ -288,7 +288,7 @@
       }
       if (!lines.length) return;
       const codes = transcriptLanguages(lines, lang), files = codes.map(code => ({ name: stem + '.' + code + '.vtt', text: subtitleVtt(subtitleCues(lines, code, lang), code) }));
-      showToast(authorUi('subs.takeFound', { languages: codes.map(code => code.toUpperCase()).join(', ') }), null, { label: authorUi('subs.takeSave'), run: () => {
+      showToast(ui('subs.takeFound', { languages: codes.map(code => code.toUpperCase()).join(', ') }), null, { label: ui('subs.takeSave'), run: () => {
         if (files.length === 1) downloadFile(files[0].name, files[0].text, 'text/vtt');
         else downloadFile(outputStem(stem, 'subtitles') + '.zip', zipTextFiles(files), 'application/zip');
       } });
@@ -306,7 +306,7 @@
       session.ended = true;   // (the talk is over: the transcript is no longer unfinished, until new words are heard)
       if (session.ready) this.journal(session);
       this.render();
-      showToast(authorUi(count === 1 ? 'subs.endedOne' : 'subs.ended', { count }), null, { label: authorUi('subs.export'), run: () => this.exportLatest() });
+      showToast(ui(count === 1 ? 'subs.endedOne' : 'subs.ended', { count }), null, { label: ui('subs.export'), run: () => this.exportLatest() });
     },
     /** The presenter view's transcript row (after the captions row): the microphone mark, the lines kept, Transcripts… and Export subtitles…. */
     setUpPanel(panel) {
@@ -316,9 +316,9 @@
       row.className = 'presenter-stage-row presenter-transcript-row';
       row.hidden = true;
       row.innerHTML = '<span class="presenter-prompter-label"></span><span class="transcript-mic" role="status"><i aria-hidden="true"></i><span></span></span><button type="button" class="transcript-open"></button><button type="button" class="transcript-export"></button>';
-      row.querySelector('.presenter-prompter-label').textContent = authorUi('subs.rowLabel');
-      row.querySelector('.transcript-open').textContent = authorUi('subs.open');
-      row.querySelector('.transcript-export').textContent = authorUi('subs.export');
+      row.querySelector('.presenter-prompter-label').textContent = ui('subs.rowLabel');
+      row.querySelector('.transcript-open').textContent = ui('subs.open');
+      row.querySelector('.transcript-export').textContent = ui('subs.export');
       row.querySelector('.transcript-open').addEventListener('click', event => { event.currentTarget.blur(); this.openList(); });
       row.querySelector('.transcript-export').addEventListener('click', event => { event.currentTarget.blur(); this.exportLatest(); });
       captions.after(row);
@@ -337,7 +337,7 @@
       row.hidden = !listening && !(talkEnd.element && count);
       const mic = row.querySelector('.transcript-mic');
       mic.classList.toggle('is-on', liveCaptions.on);
-      mic.lastChild.textContent = [liveCaptions.on ? ui(this.shown() ? 'subs.listeningShown' : 'subs.listening') : '', this.session ? authorUi(count === 1 ? 'subs.linesOne' : 'subs.lines', { count }) : ''].filter(Boolean).join(' · ');
+      mic.lastChild.textContent = [liveCaptions.on ? ui(this.shown() ? 'subs.listeningShown' : 'subs.listening') : '', this.session ? ui(count === 1 ? 'subs.linesOne' : 'subs.lines', { count }) : ''].filter(Boolean).join(' · ');
       row.querySelector('.transcript-export').hidden = !count;
     },
 
@@ -386,13 +386,13 @@
     wireDialog(dialog) {
       const close = dialog.querySelector('.tx-close');
       close.textContent = '×';
-      close.setAttribute('aria-label', authorUi('subs.close'));
-      close.title = authorUi('subs.close');
+      close.setAttribute('aria-label', ui('subs.close'));
+      close.title = ui('subs.close');
       close.addEventListener('click', () => dialog.close());
-      dialog.querySelector('.tx-export').title = authorUi('subs.exportHint');
+      dialog.querySelector('.tx-export').title = ui('subs.exportHint');
       const search = dialog.querySelector('.tx-search');
-      search.placeholder = authorUi('subs.search');
-      search.setAttribute('aria-label', authorUi('subs.search'));
+      search.placeholder = ui('subs.search');
+      search.setAttribute('aria-label', ui('subs.search'));
       search.addEventListener('input', () => { this.view.query = search.value.trim(); this.drawLines(); });
       dialog.querySelector('.tx-session').addEventListener('change', event => { this.view.id = event.target.value; this.view.code = ''; this.fill(); });
       dialog.querySelector('.tx-lang').addEventListener('change', event => { this.view.code = event.target.value; this.drawLines(); });
@@ -400,7 +400,7 @@
       dialog.querySelector('.tx-export').addEventListener('click', () => { if (this.item) this.exportAll(this.item); });
       dialog.querySelector('.tx-save-one').addEventListener('click', () => { if (this.item) this.exportOne(this.item, this.view.code || this.item.lang, this.view.format); });
       dialog.querySelector('.tx-delete').addEventListener('click', async () => {
-        if (!this.item || !askToConfirm(authorUi('subs.confirmDelete'))) return;
+        if (!this.item || !askToConfirm(ui('subs.confirmDelete'))) return;
         await this.forget(this.item);
         this.view.id = '';
         this.fill();
@@ -418,11 +418,11 @@
       const item = this.item = list.find(entry => entry.id === this.view.id) || null;
       const sessions = dialog.querySelector('.tx-session');
       sessions.innerHTML = list.slice().reverse().map(entry => '<option value="' + escapeHtml(entry.id) + '">' + escapeHtml(this.sessionText(entry) +
-        (entry.partial ? ' · ' + authorUi('subs.unfinished') : '') + (entry.file ? ' · ' + authorUi('subs.inFile') : '')) + '</option>').join('');
+        (entry.partial ? ' · ' + ui('subs.unfinished') : '') + (entry.file ? ' · ' + ui('subs.inFile') : '')) + '</option>').join('');
       sessions.value = this.view.id;
       this.lines = item ? await this.linesOf(item) : [];
       const codes = item ? transcriptLanguages(this.lines, item.lang) : [], langs = dialog.querySelector('.tx-lang');
-      langs.innerHTML = codes.map((code, at) => '<option value="' + escapeHtml(code) + '">' + escapeHtml(at ? this.nameOf(code) : authorUi('subs.original', { language: this.nameOf(code) })) + '</option>').join('');
+      langs.innerHTML = codes.map((code, at) => '<option value="' + escapeHtml(code) + '">' + escapeHtml(at ? this.nameOf(code) : ui('subs.original', { language: this.nameOf(code) })) + '</option>').join('');
       if (!codes.includes(this.view.code)) this.view.code = codes[0] || '';
       langs.value = this.view.code;
       dialog.querySelector('.tx-format').value = this.view.format;
@@ -435,7 +435,7 @@
     /** Draws the lines of the chosen transcript in the chosen language, filtered by the search. */
     drawLines() {
       const dialog = this.dialog, item = this.item, box = dialog.querySelector('.tx-lines'), status = dialog.querySelector('.tx-status');
-      if (!item) { box.replaceChildren(); status.textContent = authorUi('subs.empty'); return; }
+      if (!item) { box.replaceChildren(); status.textContent = ui('subs.empty'); return; }
       const code = this.view.code || item.lang, query = this.view.query.toLowerCase();
       const shown = this.lines.filter(line => !query || [line.text].concat(Object.values(line.tr || {})).join(' ').toLowerCase().includes(query));
       let slide = null;
@@ -443,8 +443,8 @@
         const scene = scenes.find(entry => entry.dataset.name === line.name), head = line.name !== slide ? '<li class="tx-slide">' + escapeHtml(scene ? titleOf(scene) : line.name) + '</li>' : '';
         slide = line.name;
         const words = !code || code === item.lang ? line.text : (line.tr || {})[code] || '', time = transcriptClock(line.start);
-        return head + '<li class="tx-line"><span class="tx-time">' + time + '</span><textarea rows="2" data-seq="' + line.seq + '" aria-label="' + escapeHtml(authorUi('subs.lineLabel', { time })) + '"' + (code !== item.lang ? ' lang="' + escapeHtml(code) + '"' : '') + '>' + escapeHtml(words) + '</textarea></li>';
+        return head + '<li class="tx-line"><span class="tx-time">' + time + '</span><textarea rows="2" data-seq="' + line.seq + '" aria-label="' + escapeHtml(ui('subs.lineLabel', { time })) + '"' + (code !== item.lang ? ' lang="' + escapeHtml(code) + '"' : '') + '>' + escapeHtml(words) + '</textarea></li>';
       }).join('');
-      status.textContent = this.lines.length ? authorUi(this.lines.length === 1 ? 'subs.statusOne' : 'subs.status', { shown: shown.length, count: this.lines.length }) : authorUi('subs.nothing');
+      status.textContent = this.lines.length ? ui(this.lines.length === 1 ? 'subs.statusOne' : 'subs.status', { shown: shown.length, count: this.lines.length }) : ui('subs.nothing');
     },
   };

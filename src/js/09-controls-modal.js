@@ -120,19 +120,14 @@
 
   document.addEventListener('keydown', event => modalWindow.onDocumentKey(event), true);
 
-  /* ---- Settings, Tech check and Connect opened from the editor are the author's tools: English while open, like the
-     editor; opened while presenting, they speak the slides' language. ---- */
+  /* ---- Settings, Tech check and Connect: opening one also makes its fixed texts, once. ---- */
   const authorWindow = {
-    english: new Set(),   // the windows open in English now
-    /** Runs `show` (the window's opening); from the editor its texts are English until close(owner). */
+    /** Runs `show` (the window's opening), then fills the window's fixed texts (once). */
     open(owner, show) {
-      if (editorIsOpen() && !this.english.has(owner)) { this.english.add(owner); interfaceTexts.english++; }
       show();
-      const element = owner.element || owner.dialog, english = this.english.has(owner);
-      if (element && element.textsEnglish !== english) { applyInterfaceTexts(element); element.textsEnglish = english; }   // (its fixed texts, made once)
+      const element = owner.element || owner.dialog;
+      if (element && !element.textsMade) { applyInterfaceTexts(element); element.textsMade = true; }
     },
-    /** The window closed: its texts follow the interface language again. */
-    close(owner) { if (this.english.delete(owner)) interfaceTexts.english--; },
   };
 
   /* ---- Buttons: they drop focus after a click, so a clicker's Space/Enter never fires them twice ---- */

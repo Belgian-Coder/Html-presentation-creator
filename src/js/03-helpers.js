@@ -51,8 +51,8 @@
     state.timeouts = [];
   }
 
-  /** "label: value" with the interface language's mark between them (French puts a narrow no-break space before the colon). */
-  function labelValue(label, value) { return label + ui('ui.labelSep') + value; }
+  /** "label: value" with a colon and a space between them. */
+  function labelValue(label, value) { return label + ': ' + value; }
   /** `value` kept between `min` and `max`. */
   function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
   /** Writes a text into an element that holds only a text, changing that text in place (and not at all when it is the same):

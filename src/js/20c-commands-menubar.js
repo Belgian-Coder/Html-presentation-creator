@@ -339,7 +339,7 @@
         bar.className = 'editor-spellbar';
         bar.setAttribute('role', 'toolbar');
         bar.innerHTML = '<b data-ui="editor.spellTitle"></b><span class="spell-where"></span><button data-spell="-1" data-ui="editor.spellPrevious"></button><button data-spell="1" data-ui="editor.spellNext"></button><button data-spell="done" data-ui="editor.spellStop"></button><small data-ui="editor.spellHow"></small>';
-        applyEditorTexts(bar);
+        applyInterfaceTexts(bar);
         bar.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });   // (the text keeps the keyboard)
         bar.addEventListener('click', event => {
           const button = event.target.closest('[data-spell]');

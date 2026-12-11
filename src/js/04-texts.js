@@ -13,19 +13,14 @@
      data-ui-aria-label and data-ui-placeholder set those attributes.
      Texts changed in the Texts drawer (presenter view, T) are saved in this
      browser and win over the table; "Save a copy" writes them into the file.
-     The texts an audience sees also come in Dutch and French (the block
-     <script id="deckUiTextsLang">): they are used when the slides are shown in
-     that language (<html lang>, set by section 4b); a key without one is English.
+     The interface is English only, whatever language the slides are shown in:
+     ui() always answers from this table. Only the slides come in other languages (section 4b).
      =========================================================================== */
-  /** The keys of the editor's own words: English while the editor is open. */
-  const EDITOR_TEXT_KEY = /^(?:(?:cmd|menu)\.|editor\.(?!pack\.))/;
   const interfaceTexts = {
     fromFile: null,         // the table in the file
     changed: null,          // texts changed in this browser (key -> text), read once and kept
     warnedKeys: new Set(),  // keys missing from the table, warned once each
     adapt: null,            // null, or a function (key -> text) that words the texts for this device (set by the editor on a touch screen)
-    fromLanguages: null,    // the translated audience texts in the file: language -> key -> text
-    english: 0,             // above 0 while inEnglish runs: the editor's texts, English whatever language the slides are in
 
     /** The table in the file; a broken table gives a message instead of failing silently. */
     file() {
@@ -36,20 +31,6 @@
         this.fromFile = {};
       }
       return this.fromFile;
-    },
-    /** The translated texts of the language the slides are shown in (base code of <html lang>: nl, fr), or null. */
-    translated() {
-      if (this.english) return null;
-      if (!this.fromLanguages) {
-        this.fromLanguages = dataBlocks.read('deckUiTextsLang', {});
-      }
-      const table = this.fromLanguages[(root.getAttribute('lang') || '').split('-')[0].toLowerCase()];
-      return table && typeof table === 'object' ? table : null;
-    },
-    /** A key's texts in every language of the file (English, Dutch, French), one after the other: the settings search takes words of any of them. */
-    everyLanguage(key) {
-      if (!this.fromLanguages) this.fromLanguages = dataBlocks.read('deckUiTextsLang', {});
-      return [this.file(), ...Object.values(this.fromLanguages)].map(table => (table && hasOwn(table, key) && typeof table[key] === 'string' ? table[key] : '')).join(' ');
     },
     /** The texts changed in this browser (key -> text), read once from storage. */
     overrides() {
@@ -65,8 +46,6 @@
     template(key) {
       const changed = this.overrides();
       if (hasOwn(changed, key) && typeof changed[key] === 'string') return changed[key];
-      const own = EDITOR_TEXT_KEY.test(key) && editorIsOpen() ? null : this.translated();   // (the editor is English: its own texts are never the slides' language, even where the table has one)
-      if (own && hasOwn(own, key) && typeof own[key] === 'string') return own[key];
       const table = this.file();
       if (hasOwn(table, key)) return table[key];
       if (!this.warnedKeys.has(key)) {
@@ -98,8 +77,8 @@
   };
 
 
-  /** A keyboard shortcut in brackets, such as " (Esc)", " (Ctrl+Z)" or the French " (Échap)", " (Maj+H)": dropped on a touch screen or a narrow window. */
-  const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Échap|Suppr|Maj|Entrée|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
+  /** A keyboard shortcut in brackets, such as " (Esc)" or " (Ctrl+Z)": dropped on a touch screen or a narrow window. */
+  const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
   const KEYLESS_SCREEN = matchMedia('(hover: none) and (pointer: coarse), (max-width: 600px)');   // (a touch screen or a phone-wide window; asked once: ui() runs hundreds of times for one panel)
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
@@ -109,18 +88,6 @@
     if (!values) return text;
     return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
   }
-
-  /** Runs `fn` with the English interface texts (the editor is English by design, also in a Dutch or French deck) and gives its result. */
-  function inEnglish(fn) {
-    interfaceTexts.english++;
-    try { return fn(); } finally { interfaceTexts.english--; }
-  }
-  /** ui(key, values) in English: for the editor's panels and dialogs that read a text the audience also sees (chart kinds, theme names). */
-  function editorUi(key, values) { return inEnglish(() => ui(key, values)); }
-  /** ui(key, values) for the person at the keyboard (a toast, a mark, a window): English while the editor is open (the author's tool), else the slides' language. */
-  function authorUi(key, values) { return editorIsOpen() ? editorUi(key, values) : ui(key, values); }
-  /** applyInterfaceTexts in English, for a part of the editor. */
-  function applyEditorTexts(container) { inEnglish(() => applyInterfaceTexts(container)); }
 
   /** The presentation's title on a viewer's screen: the page title, else the first slide's main heading, else "Presentation" in the slides' language. */
   function shownTitle() {
@@ -133,22 +100,13 @@
     DEFAULT_TITLE = document.title = shownTitle();
   }
 
-  /** A runtime text inside a slide (the stage says the slides' language) says the language of the interface texts when that differs, so a screen reader speaks it with the right voice. */
-  function markInterfaceInSlide(element) {
-    if (element.hasAttribute('lang') || interfaceTexts.english || editorIsOpen()) return;
-    const code = interfaceLanguage(), around = element.parentElement && element.parentElement.closest('[lang]');
-    const have = (around && around.getAttribute('lang')) || document.documentElement.getAttribute('lang') || '';
-    if (code.split('-')[0].toLowerCase() !== have.split('-')[0].toLowerCase()) element.setAttribute('lang', code);
-  }
-
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */
   function applyInterfaceTexts(container) {
     const attributes = { uiTitle: 'title', uiAriaLabel: 'aria-label', uiPlaceholder: 'placeholder' };
     container.querySelectorAll('[data-ui], [data-ui-title], [data-ui-aria-label], [data-ui-placeholder]').forEach(element => {
       if (element.dataset.ui) element.textContent = ui(element.dataset.ui);
       if (element.dataset.internet) setInternetBadge(element, element.dataset.internet);   // the Needs internet mark (03c-interface)
-      if (!element.closest('#stage, .scene')) markInterface(element);   // (the interface is English whatever language the slides show)
-      else markInterfaceInSlide(element);
+      markInterface(element);   // (the interface is English whatever language the slides show: a text inside a slide says so too)
       Object.keys(attributes).forEach(name => {
         if (element.dataset[name]) element.setAttribute(attributes[name], ui(element.dataset[name]));
       });

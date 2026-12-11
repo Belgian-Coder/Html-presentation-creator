@@ -939,16 +939,16 @@ Click a counting number and the **Counts up to** field in the Element tab has th
 - **Wrong language.** When the pasted text or the slides look like another language than the one set, both windows say so and offer **Language of the slides…**. The translation then starts from the language found.
 - Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
 
-**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Talk › Language of the slides*. The presenter view and audience window follow each other. A text without a translation stays in the original. A language the file does not have shows the original, with a short message.
+**Present in another language.** Add `?lang=nl` to the address, or pick it in *Settings › Talk › Language of the slides*. The interface stays in English. The presenter view and audience window follow each other. A text without a translation stays in the original. A language the file does not have shows the original, with a short message.
 - **Exports.** The reading version, the PDF and the pictures use the language shown in the editor.
 - **Narration** follows the language too. Record a take, add captions or keep spoken words per language in *Slide › Talk and timing › Narration of this slide…* (**Narration in**). A slide without narration in that language plays the original's.
 - **Two languages at once.** For a second screen in another language, use *More › Connect… › More windows › Second audience window*.
 
-**Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too. That covers the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The presenter view follows too: its time card, cues, More list and drawers speak Dutch or French. The editor stays in English. Any other language shows these texts in English.
+**The interface is English.** Whatever language the slides are shown in, the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view, My notes, the presenter view, the extra windows, messages and the editor are in English, and a screen reader speaks them with an English voice. *Language of the slides* chooses only the slides (their texts, titles, notes, narration, and how numbers and dates on them are written). Copies you save keep English interface words; the slide texts in them stay in the copy's slide language.
 
 **Save one language.** *File › Share and export… › Save one language…* writes a copy with just that language. The *In one language* card of *File › Share and export…* does the same, view only or editable. The two get different names: `talk-nl.html` (editable) and `talk-nl-view.html` (view only).
 - **Tab title.** The browser tab title follows too: the **Presentation title** row of *Translations…*, else the translated first heading.
-- **Untranslated text** is marked with its original language, so a screen reader does not read it in the new one. Interface parts the page makes (check row, toasts, lesson and narration boxes) say they are English.
+- **Untranslated text** is marked with its original language, so a screen reader does not read it in the new one. The interface (controls, toasts, lesson and narration boxes) says it is English.
 
 **Letters the fonts cover.** Every theme font holds the letters of English, Dutch, French, German, Spanish, Italian and the other Western European languages. They also hold « » ’ – — € and the narrow space French puts before ? and !.
 - **Central European letters** (Polish, Czech, Turkish, Romanian, ...) are in the default themes' fonts (Dark, Light, High contrast). In the other themes those letters, and a capital Ÿ, come from your system font, so they look slightly different.

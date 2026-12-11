@@ -38,18 +38,18 @@ test('deckLanguages.find: exact, any case, a region of a listed language; never 
   assert.equal(langs.find('en', among), '');   // (the original language)
 });
 
-/** ui() with a file table, a translation, this browser's changes, and a touch screen or not. */
-function texts({ touch = false, file = {}, translated = null, changed = {}, editorOpen = false } = {}) {
-  const blocks = { deckUiTexts: JSON.stringify(file), deckUiTextsLang: JSON.stringify(translated ? { nl: translated } : {}) };
-  return load(['hasOwn', 'parseJsonOr', ...DATA_BLOCK_PIECES, 'EDITOR_TEXT_KEY', 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'ui', 'inEnglish', 'editorUi'], {
+/** ui() with a file table, this browser's changes, the language of the slides and a touch screen or not. */
+function texts({ touch = false, file = {}, changed = {}, lang = 'en' } = {}) {
+  const blocks = { deckUiTexts: JSON.stringify(file) };
+  return load(['hasOwn', 'parseJsonOr', ...DATA_BLOCK_PIECES, 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'ui'], {
     byId: id => ({ textContent: blocks[id] }),
     document: { getElementById: id => ({ textContent: blocks[id] }) },
-    root: { getAttribute: () => (translated ? 'nl' : 'en') },
+    root: { getAttribute: () => lang },
     storage: { read: () => changed },
     CONFIG: { storageKeys: { interfaceTexts: 'texts' } },
     matchMedia: () => ({ matches: touch }),
     console: { warn() {} },
-    editorIsOpen: () => editorOpen,
+    editorIsOpen: () => false,
   });
 }
 
@@ -67,31 +67,28 @@ test('ui: shortcut hints are dropped on a touch screen only; other brackets stay
   assert.equal(desk('close'), 'Close (Esc)');
 });
 
-test('ui: French and Enter shortcut hints are dropped on a touch screen too', () => {
-  const file = { close: 'Fermer (Échap)', hold: 'Attente (Maj+H)', remove: 'Effacer (Suppr)', go: 'Go (Enter)', word: 'Mot (Majuscule au début)' };
+test('ui: an Enter shortcut hint is dropped on a touch screen too; words in brackets stay', () => {
+  const file = { go: 'Go (Enter)', word: 'Word (Capital at the start)', keys: 'Keys (Shift+H)' };
   const touch = texts({ touch: true, file }).ui;
-  assert.equal(touch('close'), 'Fermer');
-  assert.equal(touch('hold'), 'Attente');
-  assert.equal(touch('remove'), 'Effacer');
   assert.equal(touch('go'), 'Go');
-  assert.equal(touch('word'), 'Mot (Majuscule au début)');
+  assert.equal(touch('keys'), 'Keys');
+  assert.equal(touch('word'), 'Word (Capital at the start)');
 });
 
-test('interfaceTexts.template: this browser, then the translation, then the file, then the key', () => {
-  const file = { a: 'file a', b: 'file b', c: 'file c' };
-  const { interfaceTexts } = texts({ file, translated: { a: 'nl a', b: 'nl b' }, changed: { a: 'mine a' } });
+test('interfaceTexts.template: this browser, then the file, then the key', () => {
+  const file = { a: 'file a', b: 'file b' };
+  const { interfaceTexts } = texts({ file, changed: { a: 'mine a' } });
   assert.equal(interfaceTexts.template('a'), 'mine a');
-  assert.equal(interfaceTexts.template('b'), 'nl b');
-  assert.equal(interfaceTexts.template('c'), 'file c');
+  assert.equal(interfaceTexts.template('b'), 'file b');
   assert.equal(interfaceTexts.template('missing'), 'missing');
 });
 
-test('editorUi: the English text in a Dutch deck, also for a text the audience sees; ui afterwards Dutch again', () => {
-  const { ui, editorUi } = texts({ file: { kind: 'Bars', hi: 'Hi {name}' }, translated: { kind: 'Staven', hi: 'Dag {name}' } });
-  assert.equal(ui('kind'), 'Staven');
-  assert.equal(editorUi('kind'), 'Bars');
-  assert.equal(editorUi('hi', { name: 'Ann' }), 'Hi Ann');
-  assert.equal(ui('kind'), 'Staven');
+test('ui is English whatever language the slides are shown in (nl, fr)', () => {
+  for (const lang of ['nl', 'fr', 'en']) {
+    const { ui } = texts({ file: { kind: 'Bars', hi: 'Hi {name}' }, lang });
+    assert.equal(ui('kind'), 'Bars', lang);
+    assert.equal(ui('hi', { name: 'Ann' }), 'Hi Ann', lang);
+  }
 });
 
 /** countUpText for an element with these data- values. */
@@ -249,10 +246,7 @@ test('fileSizeText: one size text (1024 bytes to the KB, one decimal under 10 KB
   assert.equal(fileSizeText(1468006), (1.4).toLocaleString() + ' MB');
 });
 
-test('the open editor reads its own keys (cmd., editor., menu.) in English, the others in the slides\' language', () => {
-  const file = { 'cmd.focus': 'Focus mode', 'fx.more': 'More' }, translated = { 'cmd.focus': 'Focusmodus', 'fx.more': 'Meer' };
-  assert.equal(texts({ file, translated }).ui('cmd.focus'), 'Focusmodus');
-  const open = texts({ file, translated, editorOpen: true }).ui;
-  assert.equal(open('cmd.focus'), 'Focus mode');
-  assert.equal(open('fx.more'), 'Meer');
+test('labelValue: English colon and space, whatever language the slides are in', () => {
+  const { labelValue } = load(['labelValue'], {});
+  assert.equal(labelValue('2022', 'Web 210k'), '2022: Web 210k');
 });

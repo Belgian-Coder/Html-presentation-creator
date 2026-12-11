@@ -9,7 +9,7 @@
 - **Try it online:** [open the presentation](https://belgian-coder.github.io/Html-presentation-creator/Presentation.html) in Chrome or Edge. Add `?templates=1` to [see every layout](https://belgian-coder.github.io/Html-presentation-creator/Presentation.html?templates=1).
 - **Make your own:** download **[Presentation.html](Presentation.html)** (on GitHub: *Download raw file*) and open it in Chrome or Edge.
 - **Which browser:** Chrome or Edge on a computer for everything; Safari and Firefox to watch a copy. Details: **[what works where](docs/BROWSERS.md)**.
-- **The demo:** the file opens on a 15-minute tour of the app in 26 slides, with notes to read out. *Settings › Talk › Language of the slides* shows it in Dutch or French.
+- **The demo:** the file opens on a 15-minute tour of the app in 26 slides, with notes to read out. *Settings › Talk › Language of the slides* shows the slides in Dutch or French (the interface stays in English).
 - Press **E** to edit. **Ctrl+S** saves into the same file. **F** is full screen. **P** is the presenter view.
 
 Make a copy of the file for each talk. Everything is inside it.

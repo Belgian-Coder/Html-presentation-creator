@@ -1,5 +1,5 @@
 //@ Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start).
-//@ uses: root, storage, CONFIG, stage, byId, parseJsonOr, deck, showToast, ui, sync, sendToPeer, interfaceLanguage (from 02-state, 03-helpers, 01-config, 03c-interface, 04-texts, 05-sync)
+//@ uses: root, storage, CONFIG, stage, byId, parseJsonOr, deck, showToast, ui, sync, sendToPeer (from 02-state, 03-helpers, 01-config, 03c-interface, 04-texts, 05-sync)
 //@ where: shared
   /* ===========================================================================
      4b. LANGUAGES OF THE SLIDES (the editor's side is editorLanguages, section 17)
@@ -143,6 +143,7 @@
       const inAddress = /[?&]lang=/.test(location.search + location.hash);   // (asked in the address: said even when the deck has no other language)
       if (wanted && !code && wanted.toLowerCase() !== this.originalCode && (this.list().length || inAddress)) showToast(ui('lang.unknown', { code: wanted }));
       this.code = code;
+      document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', 'en'));   // (the interface is English whatever language the slides show: a screen reader speaks it so)
       if (!code) return;
       this.showIn(stage, code, true);
       this.showIn(document.head, code);   // (the deck's title in the browser tab)
@@ -151,7 +152,6 @@
       // mixed languages: the slides stay in the original language, each translated part says its own (showIn),
       // and the interface is English: a screen reader speaks every part with the right voice
       stage.setAttribute('lang', this.originalCode);
-      document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', interfaceLanguage()));
     },
     /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
         Returns true when the page is reloading. */

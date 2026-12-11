@@ -38,14 +38,14 @@ test('the Insert menu fade is an overlay, not a mask that lets the buttons show 
 test('the new slide from a layout selects its title; the editor says lang="en"; the draft counts real slides', () => {
   assert.ok(/editorCanvas\.selectElement\(title\)/.test(method('src/js/17-editor-slides.js', 'welcomeNewSlide')));
   assert.ok(/setAttribute\('lang', 'en'\)/.test(read('src/js/17-editor-screen.js')));
-  assert.ok(/inEnglish\(\(\) => this\.openEnglish\(\)\)/.test(read('src/js/20e-editor-welcome.js')));
+  assert.ok(/open\(\) \{/.test(read('src/js/20e-editor-welcome.js')));
   const summary = read('src/js/17-editor-storage.js');
   assert.ok(/new DOMParser\(\)\.parseFromString\(withoutBinary\(await draftText\(draft\)\)/.test(summary) && !/text\.match\(\/<section/.test(summary));
 });
 
-test('the editor keys never read the translated table (cmd., editor., menu.)', () => {
+test('the interface texts never read a translated table', () => {
   const text = read('src/js/04-texts.js');
-  assert.ok(/EDITOR_TEXT_KEY\.test\(key\) && editorIsOpen\(\) \? null : this\.translated\(\)/.test(text));
+  assert.ok(!/translated\(|fromLanguages|EDITOR_TEXT_KEY/.test(text));
 });
 
 test('Change layout: a title with no place goes into the first text place; one undo step named Change layout', () => {

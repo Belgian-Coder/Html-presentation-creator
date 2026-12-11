@@ -113,7 +113,6 @@
       remoteScanner.stop();
       clearTimeout(this.cycleTimer);
       modalWindow.hide(this.element);
-      authorWindow.close(this);
     },
     /** The window, once. */
     build() {

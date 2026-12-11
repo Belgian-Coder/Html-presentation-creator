@@ -125,8 +125,8 @@
       const saved = this.saved();
       return typeof saved.language === 'string' ? saved.language : captionDefaultLanguage(CONFIG.captions.languages, document.documentElement.lang);
     },
-    /** The name of the language the captions listen for, as a sentence of the interface takes it ("Nederlands"; French: "néerlandais"). */
-    languageName() { return languageInText(captionLanguageLabel(CONFIG.captions.languages, this.language(), false), this.language(), interfaceLanguage()); },
+    /** The name of the language the captions listen for, ("Nederlands"). */
+    languageName() { return captionLanguageLabel(CONFIG.captions.languages, this.language(), false); },
     /** Keeps the chosen language, checks it on this computer and restarts the captions when they are on. */
     async saveLanguage(code) {
       this.save({ language: code });
