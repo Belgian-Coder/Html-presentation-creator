@@ -26,6 +26,7 @@
   const FORM_KEYS = ['data-form-key', 'data-form-list', 'data-form-row', 'data-form-host', 'data-form-fx'];   // (the attributes that say where a field lives in the canvas copy)
   const editorForm = {
     on: false,          // the form shows instead of the slide
+    pickedWide: false,  // the form view was picked by hand in a desktop-size window (it then stays at any size)
     chosen: false,      // a view was picked in this page (the phone's default is only for the first opening)
     element: null,
     doc: null,          // the document inside it: the cards
@@ -92,6 +93,7 @@
       window.addEventListener('resize', keepLater);
       let seenWidth = window.innerWidth;
       window.addEventListener('resize', () => {   // (a turn of the phone: the form goes back to the open slide's card, not to the one the old scroll position now shows)
+        if (this.on && !this.pickedWide && window.innerWidth >= 900 && window.innerHeight >= 500 && editor.isOpen()) { seenWidth = window.innerWidth; this.setView(false, false); return; }   // (the form was the phone's: the window grew to desktop size, the slide comes back unless the form was picked there by hand)
         if (!this.on || window.innerWidth === seenWidth) return;
         seenWidth = window.innerWidth;
         if (!this.element.contains(document.activeElement)) requestAnimationFrame(() => requestAnimationFrame(() => this.scrollToCurrent(true)));
@@ -113,6 +115,7 @@
     /** Form view (true) or Slide view (false); `chosen` false: the editor's default, not a pick. */
     setView(form, chosen = true) {
       if (chosen) this.chosen = true;
+      if (chosen) this.pickedWide = form && window.innerWidth >= 900 && window.innerHeight >= 500;   // (picked by hand on a wide window: it stays when the window changes)
       if (form && editorOutline.on) editorOutline.setView(false);   // (one view in the place of the slide at a time)
       if (!editor.element || form === this.on) { this.drawSwitch(); return; }
       const active = document.activeElement;

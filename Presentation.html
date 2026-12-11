@@ -211,7 +211,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
    previews nothing shows until a real logo is set (editor: Presentation tab, Logo) */
 .logo:has(> img[data-asset="img/logo-placeholder.svg"]):not(.editor-stage > .logo) { display: none; }
 .editor-stage[data-slide] > .logo:has(> img[data-asset="img/logo-placeholder.svg"]) { transform: scale(.55); opacity: 0; transition: opacity .25s; }   /* (the hint keeps its corner, small and hidden: not over the big title) */
-.editor-stage[data-slide]:hover > .logo:has(> img[data-asset="img/logo-placeholder.svg"]) { opacity: .28; }   /* (a faint hint while the pointer is on the slide) */
+.editor-stage[data-slide]:not([data-slide="title"], [data-slide="thanks"]):hover > .logo:has(> img[data-asset="img/logo-placeholder.svg"]) { opacity: .28; }   /* (a faint hint while the pointer is on the slide; on the title and thanks slides, whose big art it covers, only over its own corner) */
 .editor-stage[data-slide] > .logo:has(> img[data-asset="img/logo-placeholder.svg"]):hover { opacity: .7; }
 :is(.stage, .print-stage, .editor-stage)[data-slide="title"] .logo:not([data-large="off"]), :is(.stage, .print-stage, .editor-stage)[data-slide="thanks"] .logo:not([data-large="off"]) { transform: translate(var(--logo-large-x), var(--logo-large-y)); }
 .stage:has(> .scene.is-active[data-hide-logo]) .logo, :is(.print-stage, .editor-stage):has(> .scene[data-hide-logo]) .logo, .print-stage:has(> .deck > .scene[data-hide-logo]) .logo { opacity: 0; pointer-events: none; transition-delay: 0s; }
@@ -7081,7 +7081,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: var(--r-sm); text-align: center; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
 .editor-slide-list > li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 14%, transparent); }
-.editor-slide-title { grid-column: 2; font-size: var(--fs-md); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-slide-title { grid-column: 2; font-size: var(--fs-md); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; line-height: 1.3; }   /* (up to two lines; the full name is the tooltip; round 227) */
 .editor-slide-list > li.is-selected .editor-slide-title { color: var(--color-text); }   /* (muted on the selected tint falls under 4.5:1 in some themes) */
 .editor-badge { grid-column: 2; justify-self: start; font-size: var(--fs-xs); padding: 0 6px; border-radius: var(--r-pill); border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .editor-slide-actions { display: grid; gap: 8px; padding: 10px; border-top: 1px solid var(--color-line); }
@@ -8060,6 +8060,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-head h3 { margin: 0; font: inherit; font-weight: 700; font-size: var(--fs-base); letter-spacing: normal; }
 .share-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .share-ic .ic { width: 20px; height: 20px; }
+.share-cards > .share-card:not(.is-off) .share-head > .share-ic { display: none; }   /* (one picture per card: the file it makes; the round icon stays on the lines of what is not ready yet; round 227) */
 .share-text { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
 /* the small picture of what you get: a slide, a page, a strip of pictures or a stack of files, with the file type */
 .share-pic { position: relative; display: block; width: 72px; height: 44px; }   /* (the badge sits inside the box: nothing sticks out of it, in any language) */
@@ -8080,11 +8081,9 @@ audio.capedit-player { background: none; max-height: none; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
-.share-choices.is-few { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-self: stretch; }   /* (two or three choices: one segmented control, the chosen one raised; four or more are separate pills, .is-many; round 222) */
-.editor-template-grid .share-box .share-choices.is-few button { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
 .share-top { position: absolute; top: 14px; right: 14px; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }   /* (the first card: the one most people want) */
-.share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
-.editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
+.share-choices.is-few, .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card, two choices or many: the same separate pills, so a row that wraps never sits inside one outline and no card has its own option style; round 227) */
+.editor-template-grid .share-box .share-choices button { border-color: var(--color-line); }
 .editor-template-grid .share-box .share-more-private { display: inline-flex; align-items: center; width: auto; min-height: 32px; margin-block: -7px; padding: 4px 8px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; line-height: inherit; text-decoration: underline; white-space: nowrap; cursor: pointer; }   /* (a link inside a line of text with a real box: its text fits, 32 px high; the negative margin keeps the line from growing) */
 .editor.is-touch .editor-template-grid .share-box .share-more-private { min-height: 44px; margin-block: -13px; padding: 4px 10px; }   /* (a finger: 44 px) */
 .share-facts .is-out span:focus { outline: none; }
@@ -8684,6 +8683,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor-coach .coach-next { background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
 .editor-menu-note { margin: 0 10px 4px; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.editor-menu-note.is-top { margin-top: 6px; }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
 .editor-stage .scene .is-free:not([data-editor-locked]):not([contenteditable="true"]) { cursor: move; touch-action: none; }   /* touch: a drag moves it, it does not scroll */
@@ -14794,6 +14794,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.formWhere": "Slide {number} of {count}",
   "editor.formEyebrow": "Eyebrow",
   "editor.formSubtitle": "Subtitle",
+  "menu.aiNetNote": "Some of these download the AI model once: they need internet the first time.",
   "menu.noteSelectText": "Select a text first",
   "menu.noteSelectElement": "Select something on the slide first",
   "menu.secSelection": "Selection",
@@ -16784,7 +16785,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.historyRecord": "Record",
   "editor.historyEase": "Easing",
   "editor.historyPath": "Motion path",
-  "editor.insertMenu": "Insert",
+  "editor.insertMenu": "Add",
   "editor.insertMenuTooltip": "Add a text box, shape, image, list … to this slide",
   "editor.insertAddToSlide": "Add to the slide",
   "editor.insertNewSlideAfter": "Add a slide after this one",
@@ -19320,6 +19321,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "share.again": "Opnieuw maken",
 "editor.otherTabEditing": "Dit bestand is ook in een ander tabblad open in de editor: wie het laatst bewaart, wint.",
 "editor.otherTabClose": "Sluit de editor hier",
+"menu.aiNetNote": "Sommige hiervan downloaden het AI-model één keer: de eerste keer is internet nodig.",
 "menu.noteSelectText": "Selecteer eerst een tekst",
 "menu.noteSelectElement": "Selecteer eerst iets op de dia",
 "menu.secSelection": "Selectie",
@@ -21468,6 +21470,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "share.again": "Refaire",
 "editor.otherTabEditing": "Ce fichier est aussi ouvert dans l’éditeur d’un autre onglet : le dernier enregistrement l’emporte.",
 "editor.otherTabClose": "Fermer l’éditeur ici",
+"menu.aiNetNote": "Certains téléchargent le modèle d’IA une seule fois : Internet est nécessaire la première fois.",
 "menu.noteSelectText": "Sélectionnez d’abord un texte",
 "menu.noteSelectElement": "Sélectionnez d’abord un élément de la diapositive",
 "menu.secSelection": "Sélection",
@@ -63405,7 +63408,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
         (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
       item.innerHTML = (chapter.text ? '<span class="editor-chapter-label" title="' + escapeHtml(chapter.text) + '">' + escapeHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
-        '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
+        '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
       item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
       return item;
     },
@@ -91255,8 +91258,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
-    // the settings from 1100 px wide, the slide list too from 1200 px (a narrow list from 1400 px down, css/13); 📌 shows or hides one (remembered)
-    layout: { left: window.innerWidth >= 1200, right: window.innerWidth >= 1100 },
+    // the settings from 1100 px wide, the slide list too from 1440 px (below that the slide keeps the room and the list is one click away on its tab; round 227); 📌 shows or hides one (remembered)
+    layout: { left: window.innerWidth >= 1440, right: window.innerWidth >= 1100 },
 
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
@@ -91522,8 +91525,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const reason = this.blockedReason(needs);
       const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : short !== label ? ' title="' + escapeHtml(ui(label)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) +
+        (COMMAND_ICONS[row] && !this.aiRows ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + this.netBadgeOf(row) +
         (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+    },
+    /** The Internet mark at the end of a row's label; in the AI menu none: it only notes that some row needs it. */
+    netBadgeOf(row) {
+      const kind = typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row];
+      if (this.aiRows) { if (kind === 'always' || kind === 'first') this.aiRows.net = true; return ''; }
+      return internetBadge(kind, true);
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
@@ -91567,7 +91576,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const back = sheet === 'back' ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
       const title = sheet === 'title' ? '<span class="menu-sheet-title">' + escapeHtml(ui(entry[1])) + '</span>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
       const head = sheet ? '<div class="menu-sheet-head" role="presentation">' + back + title + '<button type="button" role="menuitem" class="close-x menu-sheet-close" aria-label="' + escapeHtml(ui('editor.closeButton')) + '"></button></div>' : '';   // (a sheet at every size: its name and a close)
-      box.innerHTML = head + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      this.aiRows = id === 'ai' ? { net: false } : null;   // (the AI menu: no star and no globe on every row; one note line says it once)
+      const rowsHtml = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      const aiNote = this.aiRows && this.aiRows.net ? '<p class="editor-menu-note is-top" role="presentation">' + escapeHtml(ui('menu.aiNetNote')) + '</p>' : '';
+      this.aiRows = null;
+      box.innerHTML = head + aiNote + rowsHtml;
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -97675,6 +97688,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   const FORM_KEYS = ['data-form-key', 'data-form-list', 'data-form-row', 'data-form-host', 'data-form-fx'];   // (the attributes that say where a field lives in the canvas copy)
   const editorForm = {
     on: false,          // the form shows instead of the slide
+    pickedWide: false,  // the form view was picked by hand in a desktop-size window (it then stays at any size)
     chosen: false,      // a view was picked in this page (the phone's default is only for the first opening)
     element: null,
     doc: null,          // the document inside it: the cards
@@ -97741,6 +97755,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       window.addEventListener('resize', keepLater);
       let seenWidth = window.innerWidth;
       window.addEventListener('resize', () => {   // (a turn of the phone: the form goes back to the open slide's card, not to the one the old scroll position now shows)
+        if (this.on && !this.pickedWide && window.innerWidth >= 900 && window.innerHeight >= 500 && editor.isOpen()) { seenWidth = window.innerWidth; this.setView(false, false); return; }   // (the form was the phone's: the window grew to desktop size, the slide comes back unless the form was picked there by hand)
         if (!this.on || window.innerWidth === seenWidth) return;
         seenWidth = window.innerWidth;
         if (!this.element.contains(document.activeElement)) requestAnimationFrame(() => requestAnimationFrame(() => this.scrollToCurrent(true)));
@@ -97762,6 +97777,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Form view (true) or Slide view (false); `chosen` false: the editor's default, not a pick. */
     setView(form, chosen = true) {
       if (chosen) this.chosen = true;
+      if (chosen) this.pickedWide = form && window.innerWidth >= 900 && window.innerHeight >= 500;   // (picked by hand on a wide window: it stays when the window changes)
       if (form && editorOutline.on) editorOutline.setView(false);   // (one view in the place of the slide at a time)
       if (!editor.element || form === this.on) { this.drawSwitch(); return; }
       const active = document.activeElement;

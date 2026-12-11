@@ -201,7 +201,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
    previews nothing shows until a real logo is set (editor: Presentation tab, Logo) */
 .logo:has(> img[data-asset="img/logo-placeholder.svg"]):not(.editor-stage > .logo) { display: none; }
 .editor-stage[data-slide] > .logo:has(> img[data-asset="img/logo-placeholder.svg"]) { transform: scale(.55); opacity: 0; transition: opacity .25s; }   /* (the hint keeps its corner, small and hidden: not over the big title) */
-.editor-stage[data-slide]:hover > .logo:has(> img[data-asset="img/logo-placeholder.svg"]) { opacity: .28; }   /* (a faint hint while the pointer is on the slide) */
+.editor-stage[data-slide]:not([data-slide="title"], [data-slide="thanks"]):hover > .logo:has(> img[data-asset="img/logo-placeholder.svg"]) { opacity: .28; }   /* (a faint hint while the pointer is on the slide; on the title and thanks slides, whose big art it covers, only over its own corner) */
 .editor-stage[data-slide] > .logo:has(> img[data-asset="img/logo-placeholder.svg"]):hover { opacity: .7; }
 :is(.stage, .print-stage, .editor-stage)[data-slide="title"] .logo:not([data-large="off"]), :is(.stage, .print-stage, .editor-stage)[data-slide="thanks"] .logo:not([data-large="off"]) { transform: translate(var(--logo-large-x), var(--logo-large-y)); }
 .stage:has(> .scene.is-active[data-hide-logo]) .logo, :is(.print-stage, .editor-stage):has(> .scene[data-hide-logo]) .logo, .print-stage:has(> .deck > .scene[data-hide-logo]) .logo { opacity: 0; pointer-events: none; transition-delay: 0s; }

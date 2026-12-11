@@ -91,6 +91,7 @@
 .share-head h3 { margin: 0; font: inherit; font-weight: 700; font-size: var(--fs-base); letter-spacing: normal; }
 .share-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .share-ic .ic { width: 20px; height: 20px; }
+.share-cards > .share-card:not(.is-off) .share-head > .share-ic { display: none; }   /* (one picture per card: the file it makes; the round icon stays on the lines of what is not ready yet; round 227) */
 .share-text { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
 /* the small picture of what you get: a slide, a page, a strip of pictures or a stack of files, with the file type */
 .share-pic { position: relative; display: block; width: 72px; height: 44px; }   /* (the badge sits inside the box: nothing sticks out of it, in any language) */
@@ -111,11 +112,9 @@
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
-.share-choices.is-few { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-self: stretch; }   /* (two or three choices: one segmented control, the chosen one raised; four or more are separate pills, .is-many; round 222) */
-.editor-template-grid .share-box .share-choices.is-few button { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
 .share-top { position: absolute; top: 14px; right: 14px; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }   /* (the first card: the one most people want) */
-.share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
-.editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
+.share-choices.is-few, .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card, two choices or many: the same separate pills, so a row that wraps never sits inside one outline and no card has its own option style; round 227) */
+.editor-template-grid .share-box .share-choices button { border-color: var(--color-line); }
 .editor-template-grid .share-box .share-more-private { display: inline-flex; align-items: center; width: auto; min-height: 32px; margin-block: -7px; padding: 4px 8px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; line-height: inherit; text-decoration: underline; white-space: nowrap; cursor: pointer; }   /* (a link inside a line of text with a real box: its text fits, 32 px high; the negative margin keeps the line from growing) */
 .editor.is-touch .editor-template-grid .share-box .share-more-private { min-height: 44px; margin-block: -13px; padding: 4px 10px; }   /* (a finger: 44 px) */
 .share-facts .is-out span:focus { outline: none; }
