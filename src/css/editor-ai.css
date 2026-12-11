@@ -38,53 +38,55 @@
 .ai-scope legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
 .ai-scope label { display: inline-flex; align-items: center; gap: 6px; }   /* (the dot before its words, like every radio of the editor) */
 .ai-scope label input { flex: none; width: auto; min-width: 0; margin: 0; }
-.ai-download-ask { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--color-accent); border-radius: 8px; }   /* (the assistant asks before a download of a few gigabytes) */
+.ai-download-ask { display: grid; gap: 6px; padding: 10px 12px; border-width: 1px; border-style: solid; border-color: var(--color-accent); border-radius: 8px; }   /* (the assistant asks before a download of a few gigabytes) */
 .ai-download-ask p { margin: 0; }
 .ai-log { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .ai-log:empty { display: none; }
 .ai-actions:empty { display: none; }
 .ai-action-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .ai-action-list label { display: flex; gap: 8px; align-items: flex-start; }
+.editor .ai-action-list input { width: auto; flex: none; min-width: 0; margin: 2px 0 0; }   /* (the editor's field rule stretches inputs to the full width: a tick box stays a tick box) */
 /* the AI assistant as a docked panel (js 17 aiAssistant): beside the slide in the right column, a bottom sheet on a phone */
 .editor { --assistant-width: 380px; }
-.editor .editor-assistant { grid-row: 2 / 4; grid-column: 3; z-index: 42; position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; padding: 12px 14px; box-sizing: border-box; overflow: hidden;
-  border-left: 1px solid var(--color-line); background: var(--color-presenter-background); outline: none; }
+.editor .editor-assistant { grid-row: 2 / 4; grid-column: 3; z-index: 42; position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; padding: 12px 14px; box-sizing: border-box; overflow-x: hidden; overflow-y: auto;   /* (a short window: the whole panel scrolls, the conversation keeps a few lines) */
+  border-left-width: 1px; border-left-style: solid; border-left-color: var(--color-line); background-color: var(--color-presenter-background); outline: none; }
 .editor .editor-assistant[hidden] { display: none; }
-.editor-assistant.is-entering { animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-assistant.is-entering { animation-name: ui-in; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); }
 .editor.has-assistant:not(.is-sheet):not(.is-narrow) { --right-width: var(--assistant-width); }
 .editor.has-assistant:not(.is-sheet):not(.is-narrow):not(.is-compact.right-unpinned) .editor-panel { display: none; }   /* (the assistant takes the place of the panel while it is open) */
 .editor.has-assistant:not(.is-sheet):not(.is-narrow) .editor-edge-tab.is-right { display: none; }
 .editor.is-focus .editor-assistant { display: none; }
 .ai-resize { position: absolute; left: -4px; top: 0; bottom: 0; width: 9px; cursor: col-resize; z-index: 2; touch-action: none; }
-.ai-resize::after { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background var(--motion-quick) var(--ease-out); }
-.ai-resize:hover::after, .ai-resize:focus-visible::after { background: var(--color-accent); }
-.ai-resize:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.ai-resize::after { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: transparent; transition-property: background-color; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
+.ai-resize:hover::after, .ai-resize:focus-visible::after { background-color: var(--color-accent); }
+.ai-resize:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
 .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ai-head b { font-size: var(--fs-md); font-weight: 700; }
-.editor .ai-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }
-.editor .ai-head button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
-.ai-model { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); font-size: var(--fs-sm); }
+.editor .ai-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent; background-color: transparent; color: var(--color-text-muted); }
+.editor .ai-head button:hover { background-color: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
+.ai-model { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; background-color: var(--color-surface); font-size: var(--fs-sm); }
+.ai-model, .ai-change-list li { border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); }
 .ai-model-name { font-weight: 600; }
-.ai-model-device { padding: 0 6px; border: 1px solid var(--color-line); border-radius: var(--r-pill); font-size: var(--fs-xs); color: var(--color-text-muted); }
+.ai-model-device { padding: 0 6px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ai-model-state { color: var(--color-text-muted); }
 .ai-model-state.is-ready { color: var(--color-teal); font-weight: 600; }
 .ai-model-state.is-unavailable { color: var(--color-rose); }
 .ai-model-bar { flex: 1 1 100%; height: 6px; }
 .ai-model-reason { flex: 1 1 100%; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ai-model-reason[hidden], .ai-model-bar[hidden], .ai-model-device[hidden] { display: none; }
-.editor-assistant .ai-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; gap: 10px; align-content: start; padding-block: 2px; outline: none; }
+.editor-assistant .ai-body { flex: 1 1 auto; min-height: 8em; overflow: auto; display: grid; gap: 10px; align-content: start; padding-block: 2px; outline: none; }
 .editor-assistant .ai-body > * { min-width: 0; }
 .ai-empty[hidden] { display: none; }
 .ai-empty { display: grid; gap: 10px; }
 .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.editor .ai-chip { border-radius: var(--r-pill); padding: 4px 12px; white-space: normal; text-align: start; }
+.editor .ai-chip { border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 4px 12px; white-space: normal; text-align: start; }
 .ai-heading { margin: 0; font-size: var(--fs-md); font-weight: 700; }
 .ai-diff { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
 .ai-diff del { color: var(--color-text-muted); }
 .ai-diff ins { text-decoration: none; font-weight: 600; }
 .ai-change-slide h4 { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--color-text-muted); font-weight: 600; }
 .ai-change-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
-.ai-change-list li { display: grid; gap: 4px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); font-size: var(--fs-sm); }
+.ai-change-list li { display: grid; gap: 4px; padding: 6px 8px; background-color: var(--color-surface); font-size: var(--fs-sm); }
 .ai-change-list li.is-undone .ai-change-text { color: var(--color-text-muted); text-decoration: line-through; }
 .ai-change-text { overflow-wrap: anywhere; }
 .ai-change-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -93,15 +95,18 @@
 .ai-compose { display: grid; gap: 6px; }
 .ai-scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); }
 .ai-scope-row label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.editor .ai-scope-select { width: auto; max-width: 100%; border-radius: var(--r-pill); padding: 2px 10px; }
+.editor .ai-scope-select { width: auto; max-width: 100%; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 2px 10px; }
 .ai-looked { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-compose textarea { width: 100%; resize: vertical; max-height: 30vh; }
 .editor-assistant .ai-progress { margin: 0; }
 @media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .editor-assistant.is-entering { animation: none; } }
 .calm-motion .editor-assistant.is-entering { animation: none; }
 /* a phone and an upright tablet: a bottom sheet above the status bar, the slide stays above it */
-.editor:is(.is-sheet, .is-narrow) .editor-assistant { position: absolute; left: 0; right: 0; bottom: var(--editor-status-height, 0px); top: auto; grid-row: auto; grid-column: auto; z-index: 70; height: min(72%, 560px); border-left: 0; border-top: 1px solid var(--color-line);
-  border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -12px 32px -18px rgb(0 0 0 / .45); }
+.editor:is(.is-sheet, .is-narrow) .editor-assistant { position: absolute; left: 0; right: 0; bottom: var(--editor-status-height, 0px); top: auto; grid-row: auto; grid-column: auto; z-index: 70; height: min(72%, 560px); border-left-width: 0; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line);
+  border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: 0 -12px 32px -18px rgb(0 0 0 / .45); }
+@media (max-height: 520px) { .editor:is(.is-sheet, .is-narrow) .editor-assistant { height: min(94%, 560px); } }   /* (200% zoom on a laptop: nearly all the height) */
+.ai-head-buttons { display: inline-flex; align-items: center; gap: 2px; }
+.editor:is(.is-sheet, .is-narrow) .ai-width { display: none; }   /* (the sheet has the full width: nothing to widen) */
 .editor:is(.is-sheet, .is-narrow) .ai-resize { display: none; }
 .editor.is-touch .editor-assistant :is(button, select) { min-height: 44px; }
 .editor.is-touch .ai-head button { min-width: 44px; }
