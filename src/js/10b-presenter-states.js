@@ -13,8 +13,21 @@
     current() {
       return {
         hold: audienceHold.on, rehearse: rehearsals.rehearsing || !!rehearsalAudio.current, coach: !!rehearsalCoach.listening,
-        camera: !!liveCamera.state().on, captions: !!liveCaptions.on, offline: isOffline(),
+        camera: !!liveCamera.state().on, captions: !!liveCaptions.on, windows: this.windowsOpen(), offline: isOffline(),
       };
+    },
+    /** True while an extra window has controls (the message to the speaker, the teleprompter, the overlay): the chip "Extra windows" opens them in a panel. */
+    windowsOpen() { return !!presenter.panel && !!presenter.panel.querySelector('.presenter-window-pop > .presenter-stage-row:not([hidden])'); },
+    /** Opens or closes the panel of the extra windows' controls (`open` true, false, or undefined to toggle); the keys and the focus go with it. */
+    togglePop(panel, open) {
+      const pop = panel.querySelector('.presenter-window-pop'), button = panel.querySelector('.presenter-windows-toggle');
+      if (!pop) return;
+      const show = open === undefined ? pop.hidden : open;
+      if (pop.hidden === !show) return;
+      pop.hidden = !show;
+      button.setAttribute('aria-expanded', String(show));
+      if (show) { const first = pop.querySelector('.presenter-stage-row:not([hidden]) :is(input, button, select)'); if (first) first.focus(); }
+      else if (pop.contains(document.activeElement)) button.focus();
     },
     /** What Stop does for each state. */
     stops: {
@@ -25,7 +38,11 @@
     /** Wires the Stop buttons (once per presenter view) and draws the strip from scratch. */
     setUp(panel) {
       this.lastKey = null;
+      panel.querySelector('.presenter-window-pop').addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.togglePop(panel, false); }   // (Esc closes the panel, not the presenter view)
+      });
       panel.querySelector('.presenter-states').addEventListener('click', event => {
+        if (event.target.closest('.presenter-windows-toggle')) { this.togglePop(panel); return; }
         if (event.target.closest('.presenter-hold-edit')) { audienceHold.reveal(); return; }   // (the hold message: its field opens under the time card)
         const button = event.target.closest('button[data-stop]');
         if (!button) return;
@@ -43,14 +60,24 @@
       else if (!free && strip.parentElement !== home) home.insertBefore(strip, home.querySelector('.presenter-audience-inset'));
       home.classList.toggle('has-states', !strip.hidden && strip.parentElement === home);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
     },
+    /** A phone keeps one room for the Set up row, then for the production cue light (it sits in that row; its own idle line would be an empty band); a wide window keeps the light in the rows. */
+    placeLight(panel) {
+      const light = panel.querySelector('.presenter-cue-light'), slot = panel.querySelector('.presenter-setup-slot'), rows = panel.querySelector('.presenter-rows');
+      if (!light || !slot || !rows) return;
+      const inSlot = matchMedia(PHONE_PRESENTER_QUERY).matches && getComputedStyle(slot).display !== 'contents';
+      if (inSlot && light.parentElement !== slot) slot.appendChild(light);
+      else if (!inSlot && light.parentElement !== rows) rows.appendChild(light);
+    },
     /** Shows the states that are on (only touches the page when one starts or ends). */
     render(panel) {
       const on = this.current(), key = Object.keys(on).filter(name => on[name]).join(' '), solo = soloMirror();
+      this.placeLight(panel);
       presenterBlankLabels(panel);
       if (key === this.lastKey && solo === this.lastSolo) return;   // (the audience window opening changes the words)
       const first = this.lastKey === null, was = first ? [] : this.lastKey.split(' ');
       this.lastKey = key;
       this.lastSolo = solo;
+      if (!on.windows) this.togglePop(panel, false);
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
       this.place(panel);

@@ -19,7 +19,7 @@
    theme never lights up a dark room; the slide and every picture of one keep the theme (--deck-*: css/base). Settings › Look turns it
    off (js 10b presenterLook: data-presenter-look="match") */
 .deck.is-presenter:not([data-presenter-look="match"]) { background: #091316; }
-.deck.is-presenter:not([data-presenter-look="match"]) :is(.presenter-side, .presenter-notes-pane, .presenter-drawer, .presenter-phone-nav, .presenter-audience-inset, .toast) { color-scheme: dark;
+.deck.is-presenter:not([data-presenter-look="match"]) :is(.presenter-side, .presenter-notes-pane, .presenter-drawer, .presenter-phone-nav, .presenter-window-pop, .presenter-audience-inset, .toast) { color-scheme: dark;
   --color-background: #0b1a20; --color-surface: #12242b; --color-line: #264149; --color-text: #ecf3f1; --color-text-muted: #9fb8bb; --color-presenter-background: #091316;
   --color-accent: #f4b63f; --color-accent-text: #f4b63f; --color-teal: #45c1b6; --color-rose: #ef7d6d; --ink-on-accent: #0b1a20; --color-elevated: #12242b; --focus-ring: 2px solid #f4b63f; --on-accent: #0b1a20; }
 .deck.is-presenter:not([data-presenter-look="match"]) :is(.presenter-preview, .slide-card-picture, .presenter-audience) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line);

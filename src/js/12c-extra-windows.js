@@ -251,7 +251,7 @@
       const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '');
       if (key === this.rowKey) return;
       this.rowKey = key;
-      panel.querySelector('.presenter-stage-row').hidden = !confidence;
+      panel.querySelector('.presenter-confidence-row').hidden = !confidence;
       if (this.dialog && !this.dialog.hidden) this.renderDialog();
     },
 

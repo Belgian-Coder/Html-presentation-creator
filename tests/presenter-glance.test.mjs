@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const { chapterRuns, chapterSegment, paceTickOf } = load(['chapterRuns', 'chapterSegment', 'paceTickOf']);
+const { chapterRuns, chapterSegment, paceTickOf, ghostPositionOf } = load(['chapterRuns', 'chapterSegment', 'paceTickOf', 'ghostPositionOf']);
 const statusOf = ms => (ms > 60000 ? 'well-behind' : ms > 15000 ? 'behind' : ms < -15000 ? 'ahead' : 'on-time');
 
 test('chapters: slides in a row with the same title, in talk order', () => {
@@ -48,4 +48,15 @@ test('Coming up fills the strip: rows and columns of the biggest pictures, no bi
     assert.ok(height - usedHeight < 45, `${width}x${height}: ${Math.round(height - usedHeight)} px of empty band`);
   }
   assert.equal(strip.layoutFor.call(upNext, 586, 400, 19, 17).rows, 3);   // (a tall column: three rows, not a dead band)
+});
+
+test('the ghost runner: where the last kept rehearsal was at this moment of the plan', () => {
+  const chapters = [{ plannedMs: 60000, ghostMs: 30000 }, { plannedMs: 60000, ghostMs: 90000 }];   // (the rehearsal was quick on the first chapter and slow on the second)
+  assert.equal(ghostPositionOf(chapters, 0), '');   // (before the timer runs: no marker)
+  assert.equal(ghostPositionOf(chapters, 15000), 0.25);   // (half of the quick chapter: a quarter of the bar)
+  assert.equal(ghostPositionOf(chapters, 30000), 0.5);
+  assert.equal(ghostPositionOf(chapters, 75000), 0.75);   // (half of the slow chapter)
+  assert.equal(ghostPositionOf(chapters, 500000), 1);   // (the rehearsal was over by then)
+  assert.equal(ghostPositionOf([{ plannedMs: 60000, ghostMs: 0 }], 5000), '');   // (a rehearsal that showed none of these slides)
+  assert.equal(ghostPositionOf([{ plannedMs: 60000, ghostMs: 0 }, { plannedMs: 60000, ghostMs: 20000 }], 10000), 0.75);   // (a chapter it skipped counts as passed at once)
 });

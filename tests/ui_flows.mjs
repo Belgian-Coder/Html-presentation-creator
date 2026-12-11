@@ -1398,6 +1398,84 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
+    await part('presenter230', 1, async () => {
+    // ---- Round 230 deferred: a slide change, Start and opening an extra window (the teleprompter, the reading window) move and resize nothing in the presenter view, at eight window sizes (Hold: the part above; phones: touch_flows).
+    // The Extra windows chip appears with its Controls button, the panel stays shut until it is pressed, and then it floats over the column inside the screen.
+    const frameNames = ['.presenter-view', '.presenter-main', '.presenter-notes-pane', '.presenter-notes', '.presenter-side', '.presenter-head', '.presenter-next-row', '.presenter-next-head', '.presenter-preview-box', '.presenter-top', '.presenter-setup-slot', '.presenter-rows', '.presenter-speaker', '.presenter-controls', '.presenter-nav', '.presenter-tools'];
+    const frame = () => evaluate(`JSON.stringify(${JSON.stringify(frameNames)}.map(s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return s + ' none'; const r = e.getBoundingClientRect(); return [s, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
+    const moves = (a, b) => a.map((line, i) => line === b[i] ? '' : line + ' -> ' + b[i].split(' ').slice(1).join(' ')).filter(Boolean);
+    for (const [width, height] of [[1366, 768], [1366, 560], [1920, 1080], [2560, 1440], [768, 1024], [683, 384]]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 230 ' + width + 'x' + height + ': the page did not load'); continue; }
+      await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await sleep(1500);
+      if (!await evaluate(`!!document.querySelector('.presenter-tools')`)) { problems.push('presenter 230 ' + width + 'x' + height + ': the presenter view did not open'); continue; }
+      const resting = await frame();
+      await press('ArrowRight'); await sleep(900);
+      const afterSlide = await frame();
+      check(!moves(resting, afterSlide).length, 'presenter 230 ' + width + 'x' + height + ': a slide change moved or resized ' + moves(resting, afterSlide).slice(0, 3).join(' | '));
+      await evaluate(`document.querySelector('.presenter-pause')?.click(); 1`); await sleep(900);
+      const afterStart = await frame();
+      check(!moves(afterSlide, afterStart).length, 'presenter 230 ' + width + 'x' + height + ': Start moved or resized ' + moves(afterSlide, afterStart).slice(0, 3).join(' | '));
+      const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+      for (const id of ['prompter', 'reading']) {
+        await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"], .presenter-more')?.click(); 1`); await sleep(400);
+        await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(700);
+        await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="${id}"]')); 1` }); await sleep(2200);
+        await evaluate(`document.querySelector('.connect-hub .close-x')?.click(); 1`); await sleep(500);
+        const afterWindow = await frame();
+        check(!moves(afterStart, afterWindow).length, 'presenter 230 ' + width + 'x' + height + ': opening the ' + id + ' window moved or resized ' + moves(afterStart, afterWindow).slice(0, 3).join(' | '));
+      }
+      const chip = await evaluate(`(c => { const b = c && c.querySelector('.presenter-windows-toggle'), pop = document.querySelector('.presenter-window-pop'); return { shown: !!c && !c.hidden && c.getClientRects().length > 0, button: !!b && b.getClientRects().length > 0, popShut: !!pop && pop.hidden }; })(document.querySelector('.presenter-state[data-state="windows"]'))`);
+      check(chip.shown && chip.button && chip.popShut, 'presenter 230 ' + width + 'x' + height + ': the Extra windows chip is not on, or its panel is open by itself ' + JSON.stringify(chip));
+      if (chip.button) {
+        const frameBefore = await frame();
+        await evaluate(`document.querySelector('.presenter-windows-toggle').click(); 1`); await sleep(500);
+        const pop = await evaluate(`(p => { const r = p.getBoundingClientRect(); return { open: !p.hidden && r.width > 0, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, rows: [...p.querySelectorAll('.presenter-stage-row:not([hidden])')].length, focus: p.contains(document.activeElement) }; })(document.querySelector('.presenter-window-pop'))`);
+        check(pop.open && pop.inside && pop.rows >= 1 && pop.focus, 'presenter 230 ' + width + 'x' + height + ': the panel of the extra windows does not open inside the screen with the focus in it ' + JSON.stringify(pop));
+        check(!moves(frameBefore, await frame()).length, 'presenter 230 ' + width + 'x' + height + ': opening the panel of the extra windows moved or resized ' + moves(frameBefore, await frame()).slice(0, 3).join(' | '));
+        await press('Escape'); await sleep(400);
+        check(await evaluate(`document.querySelector('.presenter-window-pop').hidden && !!document.querySelector('.presenter-tools')`), 'presenter 230 ' + width + 'x' + height + ': Esc did not close the panel of the extra windows');
+      }
+      for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
+    }
+    // the ghost runner: a faint marker on the chapter time bar where the last kept rehearsal was at this moment
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+      await sleep(1200);
+      await evaluate(`(() => { const slides = {}; document.querySelectorAll('#stage > section.scene').forEach(s => { slides[s.dataset.name] = { ms: 9000, steps: [], early: [], visits: [9000] }; }); localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now() - 86400000, kind: 'rehearsal', totalMs: 9000 * Object.keys(slides).length, slides }])); return 1; })()`);
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000);
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+      const before = await evaluate(`document.querySelector('.presenter-time-bar').style.getPropertyValue('--ghost')`);
+      await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(3500);
+      const ghost = parseFloat(await evaluate(`document.querySelector('.presenter-time-bar').style.getPropertyValue('--ghost')`));
+      check(before === '' && ghost > 0 && ghost < 0.5, 'presenter 230: the ghost runner of the last kept rehearsal is not on the time bar (before Start "' + before + '", after ' + ghost + ')');
+      await evaluate(`localStorage.removeItem('presentation-deck.rehearsals'); 1`);
+    } else problems.push('presenter 230: the page did not load for the ghost runner');
+    // the operator window of a talk with cues: a live picture of the slide on show over the Now cards, and the next cues count their clicks
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+      const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+      await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
+      await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(700);
+      await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="operator"]')); 1` }); await sleep(3000);
+      const target = (await send('Target.getTargets')).result.targetInfos.find(t => t.type === 'page' && !known.has(t.targetId));
+      if (!target) problems.push('presenter 230: the operator window did not open');
+      else {
+        const { sessionId } = (await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result;
+        await sleep(1500);
+        const op = (await send('Runtime.evaluate', { expression: `JSON.stringify({ pic: (p => !!p && !p.hidden && p.getClientRects().length > 0 && p.querySelector('.op-pic-stage') !== null)(document.querySelector('.op-now-pic')), clicks: [...document.querySelectorAll('.op-upcoming small')].map(e => e.textContent) })`, returnByValue: true }, sessionId)).result?.result?.value;
+        const seen = op ? JSON.parse(op) : null;
+        check(seen && seen.pic && seen.clicks.length > 0 && seen.clicks.every(text => /\d+ clicks? away/.test(text)), 'presenter 230: the operator window has no live picture of the slide on show or no clicks away on its next cues ' + op);
+        await send('Target.closeTarget', { targetId: target.targetId }).catch(() => {});
+      }
+    }
+    await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

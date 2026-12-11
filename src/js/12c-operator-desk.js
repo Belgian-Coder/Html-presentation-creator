@@ -126,7 +126,7 @@
         next: nextIndex >= 0 ? { index: nextIndex, step: last ? 0 : state.step + 1, title: slideHeadingOf(scenes[nextIndex]) } : null,
         cues: this.items.filter(item => !item.cue.overlay).map(item => ({
           id: item.id, kind: item.cue.kind, text: item.cue.text, slide: ui('operator.cueSlide', { number: slideNumberText(item.index), title: slideHeadingOf(scenes[item.index]) }), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
-          state: this.states[item.id] || 'wait', ackStandby: (this.acks[item.id] || {}).standby || 0, ackGo: (this.acks[item.id] || {}).go || 0,
+          away: item.solo ? -1 : Math.max(0, item.goAt - this.pos), state: this.states[item.id] || 'wait', ackStandby: (this.acks[item.id] || {}).standby || 0, ackGo: (this.acks[item.id] || {}).go || 0,
         })),
         log: this.log.slice(-80),
       };
@@ -176,7 +176,7 @@
           '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' + audienceFlag.html('op-flag') +
           '<label class="op-beep"><input type="checkbox" role="switch" class="op-beep-box"> <span data-ui="operator.beep"></span></label>' +
           '<div class="op-clock">--:--:--</div></header>' +
-        '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
+        '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><figure class="op-now-pic" hidden><div class="op-pic-frame still-slide"></div></figure><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
           '<section class="op-next"><h2 data-ui="operator.next"></h2><ol class="op-upcoming"></ol><p class="op-quiet-next" data-ui="operator.nothingNext" hidden></p></section></main>' +
         '<section class="op-pics" hidden><figure class="op-pic op-pic-now"><figcaption><span data-ui="operator.now"></span> <b></b></figcaption><div class="op-pic-frame still-slide"></div></figure>' +   // (a talk without cues: the slide on show and the next one, as pictures)
           '<figure class="op-pic op-pic-next"><figcaption><span data-ui="operator.next"></span> <b></b></figcaption><div class="op-pic-frame still-slide"></div></figure></section>' +
@@ -260,10 +260,10 @@
         return;
       }
       this.put('slide', data.slide.number + '/' + data.slide.total + '|' + data.slide.title, () => { box.querySelector('.op-slide').textContent = ui('operator.slideOf', { number: data.slide.number, total: data.slide.total }) + ' · ' + data.slide.title; });
-      this.put('pictures', data.cues.length ? 'cues' : [data.slide.index, data.slide.step, data.next ? data.next.index + ':' + data.next.step : '-'].join('|'), () => this.drawPictures(data));
+      this.put('pictures', [data.cues.length ? 'cues' : 'pics', data.slide.index, data.slide.step, data.next ? data.next.index + ':' + data.next.step : '-'].join('|'), () => this.drawPictures(data));
       const active = data.cues.filter(cue => cue.state === 'go' || cue.state === 'standby').sort((a, b) => (a.state === 'go' ? 0 : 1) - (b.state === 'go' ? 0 : 1));
       const upcoming = data.cues.filter(cue => cue.state === 'wait').slice(0, 8);
-      const signature = JSON.stringify([active.map(cue => [cue.id, cue.state, cue.ackStandby, cue.ackGo]), upcoming.map(cue => cue.id), data.cues.length]);
+      const signature = JSON.stringify([active.map(cue => [cue.id, cue.state, cue.ackStandby, cue.ackGo]), upcoming.map(cue => [cue.id, cue.away]), data.cues.length]);
       this.put('cues', signature, () => {
         const cards = box.querySelector('.op-cards');
         cards.replaceChildren(...active.map(cue => this.card(cue)));
@@ -276,7 +276,7 @@
           item.innerHTML = '<b></b> <span></span><small></small>';
           item.querySelector('b').textContent = cue.kind;
           item.querySelector('span').textContent = cue.text;
-          item.querySelector('small').textContent = cue.slide + ' · ' + cue.when;
+          item.querySelector('small').textContent = cue.slide + ' · ' + cue.when + (cue.away > 0 ? ' · ' + ui(cue.away === 1 ? 'operator.awayOne' : 'operator.awayMany', { n: cue.away }) : '');   // (how many clicks until it goes: the next cue counts down)
           return item;
         }));
         box.querySelector('.op-quiet-next').hidden = upcoming.length > 0 || !data.cues.length;
@@ -312,10 +312,11 @@
       const box = this.box, cueless = !data.cues.length;
       box.classList.toggle('is-cueless', cueless);
       box.querySelector('.op-pics').hidden = !cueless;
-      if (!cueless) return;
+      box.querySelector('.op-now-pic').hidden = cueless;
       const draw = (figure, index, step, title) => {
         const frame = figure.querySelector('.op-pic-frame');
-        figure.querySelector('b').textContent = title || '';
+        const named = figure.querySelector('b');
+        if (named) named.textContent = title || '';
         if (index === undefined || index < 0 || !scenes[index]) { frame.replaceChildren(); frame.dataset.empty = ui('presenter.endOfPresentation'); return; }
         delete frame.dataset.empty;
         const holder = document.createElement('div');
@@ -323,8 +324,9 @@
         holder.appendChild(figure.classList.contains('op-pic-next') && step <= 0 ? makeStillCopy(index) : makeStillCopy(index, step));   // (Next at its first click: its end state, as the presenter's Next picture; Now: the step on show)
         frame.replaceChildren(holder);
       };
-      draw(box.querySelector('.op-pic-now'), data.slide.index, data.slide.step, data.slide.title);
-      draw(box.querySelector('.op-pic-next'), data.next ? data.next.index : -1, data.next ? data.next.step : 0, data.next ? data.next.title : '');
+      if (!cueless) draw(box.querySelector('.op-now-pic'), data.slide.index, data.slide.step, '');   // (a talk with cues: a small live picture of the slide on show above the Now cards)
+      else draw(box.querySelector('.op-pic-now'), data.slide.index, data.slide.step, data.slide.title);
+      if (cueless) draw(box.querySelector('.op-pic-next'), data.next ? data.next.index : -1, data.next ? data.next.step : 0, data.next ? data.next.title : '');
       this.scalePictures();
     },
     /** Fits the slide pictures to their frames. */

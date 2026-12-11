@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar), the Coming up filmstrip (upNextStrip) and the talk's time per chapter once it ended (talkSummary, Save report).
-//@ uses: presenter, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast (from 10-timer, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface)
+//@ uses: presenter, rehearsals, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast (from 10-timer, 10-rehearsals, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface)
 //@ where: presenter-only
   /* ---- The presenter view at a glance ----
      A chapter is the slides in a row with the same title (data-title), in the order of the talk being presented (a talk version,
@@ -36,6 +36,20 @@
   /** Where the plan says the talk is by now, 0 to 1 ('' before the timer ran): the timer's time over the planned time of the counted chapters. */
   function paceTickOf(elapsedMs, plannedTotalMs) {
     return plannedTotalMs > 0 && elapsedMs > 0 ? Math.min(1, elapsedMs / plannedTotalMs) : '';
+  }
+
+  /** Where the last kept rehearsal was at `elapsedMs` of the talk, 0 to 1 of the plan ('' when there is no such moment): `chapters` are [{ plannedMs, ghostMs }] (what the plan gives each and what the rehearsal took).
+      The rehearsal's time inside a chapter is spread over that chapter's planned time, so the marker moves across the bar as the tick does. */
+  function ghostPositionOf(chapters, elapsedMs) {
+    const total = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0);
+    if (!(elapsedMs > 0) || !(total > 0) || !chapters.some(chapter => chapter.ghostMs > 0)) return '';
+    let spent = 0, planned = 0;
+    for (const chapter of chapters) {
+      if (chapter.ghostMs > 0 && elapsedMs < spent + chapter.ghostMs) return Math.min(1, (planned + chapter.plannedMs * (elapsedMs - spent) / chapter.ghostMs) / total);
+      spent += chapter.ghostMs;
+      planned += chapter.plannedMs;
+    }
+    return 1;   // (the rehearsal was over by now)
   }
 
   /** "0:10 over" or "0:20 under" of a timed chapter ('' when level, or while it runs within its plan). */
@@ -113,7 +127,17 @@
       const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0);
       const at = paceTickOf(presenterTimer.initialized ? presenterTimer.elapsedMs() : 0, plannedTotal), tick = at === '' ? '' : String(Math.round(at * 1000) / 1000);   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
       if (bar.style.getPropertyValue('--tick') !== tick) { if (tick) bar.style.setProperty('--tick', tick); else bar.style.removeProperty('--tick'); }
+      const ghost = this.ghostAt(chapters, presenterTimer.initialized ? presenterTimer.elapsedMs() : 0);   // (a faint marker: where the last kept rehearsal was at this moment)
+      if (bar.style.getPropertyValue('--ghost') !== ghost) { if (ghost) bar.style.setProperty('--ghost', ghost); else bar.style.removeProperty('--ghost'); }
       if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
+    },
+    /** The ghost runner's place on the bar as a string ('' when no rehearsal was kept, or this talk shows none of its slides). */
+    ghostAt(chapters, elapsedMs) {
+      if (!(elapsedMs > 0)) return '';
+      const kept = rehearsals.saved().filter(run => run.kind === 'rehearsal').pop();
+      if (!kept) return '';
+      const at = ghostPositionOf(chapters.map(chapter => ({ plannedMs: chapter.plannedMs, ghostMs: chapter.indexes.reduce((sum, index) => sum + ((kept.slides[scenes[index].dataset.name] || {}).ms || 0), 0) })), elapsedMs);
+      return at === '' ? '' : String(Math.round(at * 1000) / 1000);
     },
     /** The tip of segment `at`: the chapter's title and its time, under the bar at its middle (kept inside the window), never over the pace line above the bar. */
     showTip(panel, at) {

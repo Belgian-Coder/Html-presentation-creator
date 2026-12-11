@@ -140,6 +140,12 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-stage-row button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-stage-row button[hidden] { display: none; }   /* (all: unset above drops the hidden rule) */
 .presenter-stage-row button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+/* the controls of the extra windows (round 230): a panel over the column, opened by the "Extra windows" chip: a window opening adds no row, so the Next picture, the time card and the notes keep their size */
+.presenter-window-pop { position: fixed; z-index: 60; display: grid; gap: 8px; box-sizing: border-box; padding-block: 10px; padding-inline: 12px; width: min(var(--presenter-side-width), calc(100vw - 16px)); max-height: 60vh; overflow: auto; right: var(--pv-pad-x); bottom: calc(var(--pv-pad-y) + 100px);
+  border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); background: var(--color-presenter-background); color: var(--color-text); box-shadow: var(--shadow-pop); }
+.presenter-window-pop[hidden] { display: none; }
+.presenter-next-row > .presenter-states .presenter-state[data-state="windows"], .presenter-setup-slot > .presenter-states .presenter-state[data-state="windows"], .presenter-state[data-state="windows"] { background: color-mix(in srgb, var(--color-teal) 16%, var(--color-presenter-background)); border-color: color-mix(in srgb, var(--color-teal) 55%, transparent); }
+.presenter-state[data-state="windows"] i { background: var(--color-teal); animation: none; }
 /* the two windows of the presenter (More: Second window, Tech check) share one dialog: a blurred scrim, a card with a header bar, and the same buttons */
 :is(.second-window, .tech-check) { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); color: var(--color-text); }
 :is(.second-window, .tech-check):not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }

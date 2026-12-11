@@ -19,7 +19,7 @@ import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
-const { call, evaluate, waitFor, errors, close, key } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 minutes in four shards, about 7 alone, more under load)
+const { call, evaluate, waitFor, errors, close, key, send } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 minutes in four shards, about 7 alone, more under load)
 const problems = [], warnings = new Map();
 const CLOSE = '#btnCloseSettings';
 const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
@@ -1297,6 +1297,44 @@ try {
   const before = await evaluate(`(document.querySelector('.phone-text') || { innerText: '' }).innerText`);
   check(stageHidden && /Live captions|speak/i.test(before), 'phone final 229: no words, or the stage is not hidden from a screen reader: ' + before.slice(0, 80));
   check(!/Bienvenue|Welkom/.test(before), 'phone final 229: a chat bubble held back for click 3 is already in the phone words');
+  });
+
+  await part('presenter230', 1, async () => {
+  // ---- Round 230 deferred: on a phone (390x844, 844x390) and a tablet (768x1024) a tap on Next, Start and opening an extra window move and resize nothing in the presenter view;
+  //      the Extra windows chip is in the kept row and its Controls panel opens inside the screen over the column
+  const frameNames = ['.presenter-view', '.presenter-main', '.presenter-notes-pane', '.presenter-notes', '.presenter-side', '.presenter-head', '.presenter-next-row', '.presenter-next-head', '.presenter-top', '.presenter-setup-slot', '.presenter-speaker', '.presenter-controls', '.presenter-tools'];
+  const frame = () => evaluate(`JSON.stringify(${JSON.stringify(frameNames)}.map(s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return s + ' none'; const r = e.getBoundingClientRect(); return [s, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
+  const moves = (a, b) => a.map((line, i) => line === b[i] ? '' : line + ' -> ' + b[i].split(' ').slice(1).join(' ')).filter(Boolean);
+  for (const [w, h] of [[390, 844], [844, 390], [768, 1024]]) {
+    if (!await device(w, h)) { problems.push(`phone presenter 230 ${w}x${h}: the presentation did not start`); continue; }
+    await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    if (!await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`)) { problems.push(`phone presenter 230 ${w}x${h}: the presenter view did not open`); continue; }
+    const resting = await frame();
+    const next = await evaluate(`(e => { const r = e && e.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(document.querySelector('.presenter-phone-next, .presenter-nav-next'))`);
+    if (next) await tap(next[0], next[1]);
+    await sleep(700);
+    const afterSlide = await frame();
+    check(!moves(resting, afterSlide).length, `phone presenter 230 ${w}x${h}: a tap on Next moved or resized ` + moves(resting, afterSlide).slice(0, 3).join(' | '));
+    await evaluate(`document.querySelector('.presenter-pause')?.click(); 1`); await sleep(900);
+    const afterStart = await frame();
+    check(!moves(afterSlide, afterStart).length, `phone presenter 230 ${w}x${h}: Start moved or resized ` + moves(afterSlide, afterStart).slice(0, 3).join(' | '));
+    const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+    await evaluate(`document.querySelector('.presenter-more, .presenter-tools button[aria-controls="presenterMorePanel"]')?.click(); 1`); await sleep(500);
+    await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(800);
+    await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="prompter"]')); 1` }); await sleep(2500);
+    await evaluate(`document.querySelector('.connect-hub .close-x')?.click(); 1`); await sleep(700);
+    const afterWindow = await frame();
+    check(!moves(afterStart, afterWindow).length, `phone presenter 230 ${w}x${h}: opening the teleprompter window moved or resized ` + moves(afterStart, afterWindow).slice(0, 3).join(' | '));
+    const chip = await evaluate(`(c => { const b = c && c.querySelector('.presenter-windows-toggle'), r = b && b.getBoundingClientRect(); return { shown: !!c && c.getClientRects().length > 0, tall: !!r && r.height >= 30, inside: !!r && r.right <= innerWidth && r.bottom <= innerHeight }; })(document.querySelector('.presenter-state[data-state="windows"]'))`);
+    check(chip.shown && chip.tall && chip.inside, `phone presenter 230 ${w}x${h}: the Extra windows chip is not on screen with a finger-size Controls button ` + JSON.stringify(chip));
+    const at = await evaluate(`(b => { const r = b && b.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(document.querySelector('.presenter-windows-toggle'))`);
+    if (at) {
+      await tap(at[0], at[1]); await sleep(500);
+      const pop = await evaluate(`(p => { const r = p.getBoundingClientRect(); return { open: !p.hidden && r.width > 0, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 }; })(document.querySelector('.presenter-window-pop'))`);
+      check(pop.open && pop.inside, `phone presenter 230 ${w}x${h}: the Controls panel of the extra windows does not open inside the screen ` + JSON.stringify(pop));
+    }
+    for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
+  }
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

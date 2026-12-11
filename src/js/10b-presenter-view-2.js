@@ -48,7 +48,7 @@
       presenterNotesHtml() +   // (before the side column: Tab goes down the left column, then down the right one, as the eye reads it)
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
-      '</aside>' + presenterPhoneNavHtml() + presenterDrawersHtml();
+      '</aside>' + presenterPhoneNavHtml() + presenterWindowPopHtml() + presenterDrawersHtml();
   }
 
   /** The top bar of the side column: the Slides and Keys drawers (G, ?), and Full screen and Exit in the corner. */
@@ -98,7 +98,7 @@
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
     return '<div class="presenter-states" role="group" data-ui-aria-label="states.label" hidden>' +
       item('hold', '<span class="presenter-hold-said" hidden></span><button type="button" class="presenter-state-stop presenter-hold-edit" data-ui="hold.messageShort" data-ui-title="hold.note"></button>', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
-      item('camera', '', true) + item('captions') + item('offline') + '</div>';
+      item('camera', '', true) + item('captions') + item('windows', '<button type="button" class="presenter-state-stop presenter-windows-toggle" aria-expanded="false" aria-controls="presenterWindowPop" data-ui="states.windowsControls"></button>') + item('offline') + '</div>';
   }
 
   /** What is set before the talk (the talk version, the camera, the record question): shown until the first Next, then under More › Set up. */
@@ -113,13 +113,23 @@
       '</div></div>');   // (the slot keeps the closed row's place while the open box floats over the column: nothing under it moves)
   }
 
-  /** The rows that open on demand: hold message, break, stage message, teleprompter, overlay, captions, and the cue light (the live screen row joins them). */
+  /** The rows that open on demand: hold message, break, captions, and the cue light (the live screen row joins them; the extra windows' rows are in presenterWindowPopHtml). */
   function presenterRowsHtml() {
     return (
       '<div class="presenter-rows">' +
       '<div class="presenter-hold-row" hidden><label class="presenter-hold-label"><span data-ui="hold.messageShort"></span><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel" data-ui-title="hold.note"></label><span class="presenter-hold-hint"></span></div>' +
       breakControl.html() +   // the live break control
-      '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
+      '<div class="presenter-stage-row presenter-captions-row" hidden><span class="presenter-prompter-label" data-ui="captions.rowLabel"></span><span class="presenter-captions-state" role="status"></span>' +
+        '<button class="presenter-captions-download" hidden></button><button class="presenter-captions-stop" data-ui="captions.stop"></button></div>' +   // the live captions' state (on this computer or through the internet, translations)
+      '<div class="presenter-cue-light" role="status" hidden><i aria-hidden="true"></i><span></span></div>' +   // the production cue that needs attention (operatorDesk)
+      '</div>');
+  }
+
+  /** The controls of the extra windows (the message to the speaker, the teleprompter, the broadcast overlay): one panel over the column that the "Extra windows" chip opens, so a window opening never adds a row or moves anything. */
+  function presenterWindowPopHtml() {
+    return (
+      '<div class="presenter-window-pop" id="presenterWindowPop" role="group" data-ui-aria-label="states.windows" hidden>' +
+      '<div class="presenter-stage-row presenter-confidence-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
         '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
         '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor)
       '<div class="presenter-stage-row presenter-prompter-row" hidden><span class="presenter-prompter-label" data-ui="prompter.rowLabel"></span><button class="presenter-prompter-pause"></button><button class="presenter-prompter-close" data-ui="prompter.close"></button></div>' +   // the teleprompter's pause button
@@ -127,9 +137,6 @@
         '<select class="presenter-overlay-auto" data-ui-aria-label="overlay.autoLabel"><option value="chapter" data-ui="overlay.autoChapter"></option><option value="slide" data-ui="overlay.autoSlide"></option><option value="off" data-ui="overlay.autoOff"></option></select>' +
         '<select class="presenter-overlay-seconds" data-ui-aria-label="overlay.secondsLabel"><option value="0" data-ui="overlay.secondsStay"></option>' + [4, 6, 8, 12, 20].map(seconds => '<option value="' + seconds + '">' + ui('overlay.seconds', { n: seconds }) + '</option>').join('') + '</select>' +
         '<label class="presenter-overlay-captions-label"><input class="presenter-overlay-captions" type="checkbox"> <span data-ui="overlay.captions"></span></label><button class="presenter-overlay-close" data-ui="overlay.close"></button></div>' +
-      '<div class="presenter-stage-row presenter-captions-row" hidden><span class="presenter-prompter-label" data-ui="captions.rowLabel"></span><span class="presenter-captions-state" role="status"></span>' +
-        '<button class="presenter-captions-download" hidden></button><button class="presenter-captions-stop" data-ui="captions.stop"></button></div>' +   // the live captions' state (on this computer or through the internet, translations)
-      '<div class="presenter-cue-light" role="status" hidden><i aria-hidden="true"></i><span></span></div>' +   // the production cue that needs attention (operatorDesk)
       '</div>');
   }
 
