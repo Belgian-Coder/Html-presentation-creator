@@ -378,7 +378,7 @@
   /** The words over the slide while the audience screen is black or white; with no audience window (a phone or tablet that mirrors its own screen) they say "Screen", not "Audience screen". */
   function presenterBlankLabels(panel) {
     const solo = soloMirror(), main = panel.querySelector('.presenter-main');
-    const black = ui(solo ? (isTouchScreen() ? 'presenter.blankScreenSoloTouch' : 'presenter.blankScreenSolo') : (isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen')).replace(' · ', '\n');   // (two short lines, no separator)
+    const black = ui(solo ? (isTouchScreen() ? 'presenter.blankScreenSoloTouch' : 'presenter.blankScreenSolo') : (isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen'));   // (one calm line at the bottom of the slide area)
     const white = ui(solo ? 'presenter.whiteScreenSolo' : 'presenter.whiteScreen');
     if (main.dataset.blankLabel !== black) main.dataset.blankLabel = black;
     if (main.dataset.whiteLabel !== white) main.dataset.whiteLabel = white;

@@ -669,12 +669,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene [data-reveal-step][data-reveal-effect="fade-out"].is-revealed { opacity: calc(.12 * var(--element-opacity, 1)); }
 .scene [data-reveal-step][data-reveal-effect="highlight"] { transition: color var(--duration-medium) var(--ease-out), background-color var(--duration-medium) var(--ease-out); border-radius: calc(10px * var(--radius-scale)); }
 .scene [data-reveal-step][data-reveal-effect="highlight"].is-revealed { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
-.scene [data-reveal-step][data-reveal-effect="strike"] { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px;   /* (longhands: a card keeps its own background colour) */ transition: background-size .5s var(--ease-out), color .5s var(--ease-out); }
-.scene [data-reveal-step][data-reveal-effect="strike"].is-revealed { background-size: 100% 4px; color: var(--color-text-muted); }
+.scene [data-reveal-step][data-reveal-effect="strike"] { text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: max(2px, .07em); transition: text-decoration-color .5s var(--ease-out), color .5s var(--ease-out); }
+.scene [data-reveal-step][data-reveal-effect="strike"].is-revealed { text-decoration-color: var(--color-rose); color: var(--color-text-muted); }
 /* a list point with its words in a span: the line crosses out the words only, not the bullet or the empty rest of the row */
-.scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { background-image: none; }
-.scene li[data-reveal-step][data-reveal-effect="strike"] > span { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .5s var(--ease-out); }
-.scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { background-size: 100% 4px; }
+.scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { text-decoration: none; }
+.scene li[data-reveal-step][data-reveal-effect="strike"] > span { text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: max(2px, .07em); transition: text-decoration-color .5s var(--ease-out); }
+.scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { text-decoration-color: var(--color-rose); }
 /* a crossed-out line that wraps: the line is a block with the bullet inline and the words inline, so each wrapped line gets its own strike (a flex item would be one box, one stroke between the lines) */
 .big-list li[data-reveal-step][data-reveal-effect="strike"] { display: block; padding-left: 32px; text-indent: -32px; }
 .big-list li[data-reveal-step][data-reveal-effect="strike"]::before { display: inline-block; margin-right: 18px; text-indent: 0; vertical-align: baseline; }
@@ -2223,8 +2223,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-swap .fx-swap-new { color: var(--color-accent); }
 .fx-swap .fx-swap-new .split-part { opacity: 0; }
 /* a thicker strike for big text (the click effect strike colours it rose) */
-.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"] { background-size: 0% .07em; }
-.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"].is-revealed { background-size: 100% .07em; animation: fx-swap-drop .35s var(--ease-drop) .3s both; }
+.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"] { text-decoration-thickness: .07em; }
+.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"].is-revealed { text-decoration-thickness: .07em; animation: fx-swap-drop .35s var(--ease-drop) .3s both; }
 @keyframes fx-swap-drop { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(.9em) rotate(7deg); } }
 /* the new word: each letter appears as written, after the old word has gone */
 .scene .fx-swap .fx-swap-new[data-reveal-step][data-split][data-split-effect].is-revealed .split-part { animation: fx-swap-write 1ms linear both; animation-delay: calc(500ms + var(--i, 0) * var(--split-stagger, 110ms) / 3); }
@@ -3778,6 +3778,7 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .thanks-qr .qr-link { margin: -4px 0 0; max-width: 420px; text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
 /* the demo's thank-you slide: one burst of fireworks behind the words as it comes on (the fireworks effect, with nothing of its own to show) */
 .thanks-contact > .fx-fireworks { position: absolute; inset: 0; pointer-events: none; }
+.thanks-contact > :not(.fx-fireworks) { position: relative; z-index: 1; }   /* (the words and the QR code stay above the rocket trails and sparks) */
 
 /* a picture over the whole slide (.image-frame.is-bleed, the demo's AI slide): under the words, slowly zooming (data-ken-burns); a veil of the
    theme's background on the words' side keeps them readable in every theme */
@@ -4558,8 +4559,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* black screen: only the slide area goes black here, with a label */
 .deck.is-presenter.is-blank::after { display: none; }
 .deck.is-presenter.is-blank .presenter-main::before { content: ""; position: absolute; inset: 0; z-index: 20; background: rgb(0 0 0 / .74); pointer-events: none; }   /* (the slide stays visible under a dark veil: it is still the slide here, only the audience sees black) */
-.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 21; box-sizing: border-box; max-width: calc(100% - 24px); width: max-content;
-  padding: 10px 20px; border-radius: var(--r-lg); white-space: pre-line; background: #000; border: 1px solid rgb(255 255 255 / .28); text-align: center; color: #e6e6e6; font-family: var(--font-body); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; pointer-events: none; }
+.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; left: 50%; bottom: 10px; translate: -50% 0; z-index: 21; box-sizing: border-box; max-width: calc(100% - 24px); width: max-content;
+  padding: 6px 16px; border-radius: var(--r-pill); white-space: normal; background: #000; border: 1px solid rgb(255 255 255 / .28); text-align: center; color: #e6e6e6; font-family: var(--font-body); font-size: var(--fs-md); font-variant-numeric: tabular-nums; pointer-events: none; }
 .deck.is-presenter.is-blank.is-white .presenter-main::before { background: rgb(255 255 255 / .72); }
 .deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #333; border-color: rgb(0 0 0 / .3); }
 /* the chip over the slide's top corner while Pen, Highlighter, Spotlight or Zoom is on: its name and how it ends (js presenterView) */
@@ -5198,6 +5199,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
    in the colour of its pace (teal ahead, amber behind, rose well behind), the chapter on show in the talk's pace colour, breathing softly ==== */
 .presenter-time-bar { position: absolute; left: var(--r-lg); right: var(--r-lg); bottom: 0; height: 12px; display: flex; align-items: flex-end; gap: 2px; }
 .presenter-time-seg { position: relative; flex: var(--weight, 1) 1 0; min-width: 3px; height: 4px; overflow: hidden; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 10%, transparent); outline: none; transition: height var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
+.presenter-time-bar[style*="--tick"]::after { content: ""; position: absolute; bottom: 0; left: calc(var(--tick) * 100%); width: 2px; height: 11px; margin-left: -1px; border-radius: 1px; background: var(--color-text); opacity: .75; pointer-events: none; transition: left 1s linear; }   /* (the pace tick: where the plan says the talk is by now) */
 .presenter-time-bar:hover .presenter-time-seg, .presenter-time-seg:focus-visible { height: 7px; }
 .presenter-time-seg:focus-visible { height: 8px; outline: var(--focus-ring); outline-offset: -2px; }
 .presenter-time-seg::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--fill, 0)); background: var(--seg-color, var(--pace-color, var(--color-teal))); transition: transform 1s linear, background-color var(--duration-medium) var(--ease-out); }   /* (it fills smoothly, second by second) */
@@ -6104,8 +6106,8 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .still-slide [data-reveal-step][data-reveal-effect="fade-out"]:not(.is-previewing), .still-slide [data-reveal-step][data-reveal-effect="leave"]:not(.is-previewing) { opacity: calc(.12 * var(--element-opacity, 1)) !important; }
 .still-slide [data-reveal-effect="highlight"]:not(.is-previewing) { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
 .still-slide [data-reveal-step]:is([data-reveal-effect="wipe"], [data-reveal-effect="wipe-down"], [data-reveal-effect="iris"]):not(.is-previewing) { clip-path: none !important; }   /* (whole in a still copy) */
-.still-slide [data-reveal-effect="strike"]:not(.is-previewing) { background-size: 100% 4px !important; color: var(--color-text-muted); }
-.still-slide li[data-reveal-effect="strike"]:not(.is-previewing) > span { background-size: 100% 4px !important; }
+.still-slide [data-reveal-effect="strike"]:not(.is-previewing) { text-decoration-color: var(--color-rose) !important; color: var(--color-text-muted); }
+.still-slide li[data-reveal-effect="strike"]:not(.is-previewing) > span { text-decoration-color: var(--color-rose) !important; }
 .still-slide [data-reveal-effect="underline"]:not(.is-previewing) { background-size: 100% .12em !important; }
 .still-slide [data-reveal-step][data-reveal-effect="circled"]::after { --circle-drawn: 100%; }
 .still-slide .big-list > li[data-reveal-step][data-reveal-effect="tick"]::before { content: "✓"; background: var(--color-accent); }   /* (ticked in a still copy) */   /* (its ring whole in a still copy; ▶ Preview draws it with an animation) */
@@ -43707,7 +43709,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /** The words over the slide while the audience screen is black or white; with no audience window (a phone or tablet that mirrors its own screen) they say "Screen", not "Audience screen". */
   function presenterBlankLabels(panel) {
     const solo = soloMirror(), main = panel.querySelector('.presenter-main');
-    const black = ui(solo ? (isTouchScreen() ? 'presenter.blankScreenSoloTouch' : 'presenter.blankScreenSolo') : (isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen')).replace(' · ', '\n');   // (two short lines, no separator)
+    const black = ui(solo ? (isTouchScreen() ? 'presenter.blankScreenSoloTouch' : 'presenter.blankScreenSolo') : (isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen'));   // (one calm line at the bottom of the slide area)
     const white = ui(solo ? 'presenter.whiteScreenSolo' : 'presenter.whiteScreen');
     if (main.dataset.blankLabel !== black) main.dataset.blankLabel = black;
     if (main.dataset.whiteLabel !== white) main.dataset.whiteLabel = white;
@@ -44448,6 +44450,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (segment.getAttribute('aria-label') !== label) segment.setAttribute('aria-label', label);
         if (segment.tabIndex !== (at === rover ? 0 : -1) && !bar.contains(document.activeElement)) segment.tabIndex = at === rover ? 0 : -1;
       });
+      const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0), usedTotal = chapters.reduce((sum, chapter) => sum + chapter.usedMs, 0);
+      const tick = plannedTotal > 0 && usedTotal > 0 ? String(Math.round(Math.min(1, usedTotal / plannedTotal) * 1000) / 1000) : '';   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
+      if (bar.style.getPropertyValue('--tick') !== tick) { if (tick) bar.style.setProperty('--tick', tick); else bar.style.removeProperty('--tick'); }
       if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
     },
     /** The tip of segment `at`: the chapter's title and its time, under the bar at its middle (kept inside the window), never over the pace line above the bar. */
@@ -44558,12 +44563,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      const columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
+      let columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
       const wide = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (columns - 1)) / columns);
-      const rows = height - 22 + this.GAP >= 2 * (wide * 9 / 16 + 26 + this.GAP) ? 2 : 1;   // (room for two rows of pictures: a tall screen shows twice the slides instead of empty space)
+      const twoRowTile = Math.min(wide, ((height - 22 + this.GAP) / 2 - 26 - this.GAP) * 16 / 9);
+      const rows = twoRowTile >= 130 ? 2 : 1;   // (room for two rows of pictures, even smaller ones: a tall screen shows twice the slides instead of a dead band)
+      if (rows === 2) columns = Math.max(columns, Math.floor((width + this.GAP) / (twoRowTile + this.GAP)));   // (smaller pictures: more of them in a row, so no row is left half full)
       const count = columns * rows;
       if (count !== this.count) { this.count = count; this.key = ''; this.render(panel); }
-      const tile = rows === 2 ? wide : Math.min(wide, (height - chrome) * 16 / 9);
+      const tile = rows === 2 ? twoRowTile : Math.min(wide, (height - chrome) * 16 / 9);
       strip.style.setProperty('--upnext-n', columns);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
