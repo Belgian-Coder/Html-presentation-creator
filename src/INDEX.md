@@ -28,17 +28,17 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 208 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 206 lines: Section 4: slide transitions
-- css/components.css, 292 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
+- css/components.css, 294 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
 - css/components-media-charts.css, 131 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
 - css/picture-popout.css, 14 lines: Section 5: picture pop-out (js 08 picturePopout): a picture shown full screen over the slide while presenting, and the pictures that open
 - css/components-2.css, 152 lines: Section 5: shared text and components, first part of the second half: agenda, morph, placed freely, shapes, labels, backgrounds, progress bar, table, image looks, progress ring
 - css/components-roadmap-states.css, 147 lines: Section 5: shared components, rest of the second half: two columns, roadmap, shapes that draw in, click-item marks, quiz answers, moving background, round shapes, slide colour, progress line
-- css/components-3.css, 43 lines: Section 5: story charts (one state per click) and click-in callouts on charts
-- css/effects-charts.css, 388 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
+- css/components-3.css, 46 lines: Section 5: story charts (one state per click) and click-in callouts on charts
+- css/effects-charts.css, 389 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
 - css/effects-diagrams.css, 331 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg
 - css/effects-boards.css, 257 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
-- css/effects-text-compare.css, 302 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
-- css/effects-text-compare-2.css, 300 lines: Section 5b: second half of effects-text-compare: plans, ranking, device, browser, chat, notifications, code diff, photo pile
+- css/effects-text-compare.css, 304 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
+- css/effects-text-compare-2.css, 302 lines: Section 5b: second half of effects-text-compare: plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - css/effects-audience-analysis.css, 299 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css)
 - css/effects-compare-charts.css, 89 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-live-screen.css, 54 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
@@ -97,13 +97,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - templates/layouts-3.html [editor], 322 lines: Hidden slide layouts for + New slide, part 3 (word effects, compare layouts, phone and browser mockups)
 - templates/layouts-3b.html [editor], 150 lines: Hidden slide layouts for + New slide, part 3b (chart effects: waterfall, radar, slope, dumbbell, bubble, small multiples)
 - templates/layouts-4.html [editor], 548 lines: Hidden slide layouts for + New slide, part 4 (the last layouts; closes the template list)
-- data/starters.html [editor], 1199 lines, 101 KB, large: grep it, do not read it whole: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
+- data/starters.html [editor], 1204 lines, 101 KB, large: grep it, do not read it whole: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 365 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 6385 lines, 385 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 4320 lines, 272 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 6388 lines, 385 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 4326 lines, 272 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -134,11 +134,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-media-trim.js, 50 lines: Section 7: mediaTrim, the part of a video or sound that plays (data-trim-start, data-trim-end: Start at, End at), kept in every window; trimTimeText and trimTimeParse
 - js/07-components-agenda-morph.js, 235 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
 - js/07-components-motion.js, 349 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
-- js/07-effects-registry.js, 358 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
+- js/07-effects-registry.js, 359 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 637 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
 - js/07-fx-charts-2.js, 458 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
 - js/07-fx-diagrams.js, 576 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
-- js/07-fx-text.js, 530 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
+- js/07-fx-text.js, 545 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
 - js/07-fx-compare-media.js, 417 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - js/07-fx-audience.js, 358 lines: Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js)
 - js/07-fx-audience-poll.js, 430 lines: Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js)
@@ -238,7 +238,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-undo.js [editor], 248 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
 - js/17-editor-save.js [editor], 461 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
 - js/17-editor-new.js [editor], 271 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
-- js/17-editor-new-2.js [editor], 230 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
+- js/17-editor-new-2.js [editor], 232 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
 - js/17-editor-slides.js [editor], 386 lines: Section 17: editor methods for slides (select, insert, change layout, move)
 - js/17-editor-screen.js [editor], 199 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
 - js/17-editor-slides-2.js [editor], 454 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides

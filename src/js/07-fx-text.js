@@ -473,13 +473,26 @@
       const on = (type, handler) => { divider.addEventListener(type, handler); fx.listeners.push([type, handler]); };
       let lastSent = 0;
       // Sets the divider from the pointer and tells the other window (at most every 50 ms, and always on release).
-      const moveTo = (event, force) => {
-        const box = el.getBoundingClientRect();
-        const place = clamp((event.clientX - box.left) / box.width * 100, 0, 100);
+      const setPlace = (place, force) => {
         el.style.setProperty('--ba-pos', place.toFixed(2) + '%');
+        divider.setAttribute('aria-valuenow', String(Math.round(place)));
         const now = performance.now();
         if (force || now - lastSent >= 50) { lastSent = now; effectSend(el, { pos: place }); }
       };
+      const moveTo = (event, force) => {
+        const box = el.getBoundingClientRect();
+        setPlace(clamp((event.clientX - box.left) / box.width * 100, 0, 100), force);
+      };
+      divider.setAttribute('role', 'slider'); divider.setAttribute('tabindex', '0'); divider.setAttribute('aria-label', ui('fx.beforeAfterDivider'));   // (run time only: the saved file stays as written)
+      divider.setAttribute('aria-valuemin', '0'); divider.setAttribute('aria-valuemax', '100'); divider.setAttribute('aria-valuenow', '50');
+      on('keydown', event => {   // Left and Right move the divider by 5% (the slides keep the other keys)
+        const move = event.key === 'ArrowLeft' ? -5 : event.key === 'ArrowRight' ? 5 : 0;
+        if (!move || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault(); event.stopPropagation();
+        cancelAnimationFrame(fx.frame);
+        const now = parseFloat(el.style.getPropertyValue('--ba-pos')) || parseFloat(getComputedStyle(el).getPropertyValue('--ba-pos')) || 50;
+        setPlace(clamp(Math.round(now / 5) * 5 + move, 0, 100), true);
+      });
       on('pointerdown', event => {
         event.stopPropagation();
         dragging = true;
@@ -497,6 +510,8 @@
       if (!fx || !data || !Number.isFinite(data.pos)) return;
       cancelAnimationFrame(fx.frame);
       el.style.setProperty('--ba-pos', clamp(data.pos, 0, 100).toFixed(2) + '%');
+      const divider = el.querySelector('.ba-divider');
+      if (divider) divider.setAttribute('aria-valuenow', String(Math.round(clamp(data.pos, 0, 100))));
     },
     /** Click 1: the sweep (at once after Back or with less motion); step 0: the start place. */
     step(el, step, scene, info) {
@@ -522,7 +537,7 @@
       if (!fx) return;
       cancelAnimationFrame(fx.frame);
       const divider = el.querySelector('.ba-divider');
-      if (divider) fx.listeners.forEach(([type, handler]) => divider.removeEventListener(type, handler));
+      if (divider) { fx.listeners.forEach(([type, handler]) => divider.removeEventListener(type, handler)); ['role', 'tabindex', 'aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow'].forEach(name => divider.removeAttribute(name)); }
       el._fx = null;
       el.style.removeProperty('--ba-pos');
     },

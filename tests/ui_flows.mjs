@@ -1284,6 +1284,31 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(cover === 0, 'presenter 228: a message covers ' + cover + ' controls of the side column');
     });
 
+    await part('slides229', 3, async () => {
+    // ---- round 229 slides (the layouts shown with ?templates=1): the chat's oldest bubble is never cut by the header, the poll's - and + have a name each, the before/after divider is a slider that Left and Right move
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href + '?templates=1' });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('slides 229: the presentation did not open'); return; }
+    await sleep(1500);
+    const show = async (name, clicks) => { await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(1500); for (let i = 0; i < clicks; i++) { await press('ArrowRight'); await sleep(1000); } await sleep(800); };
+    await show('template-chat', 6);
+    const chat = await evaluate(`(() => { const scene = document.querySelector('#stage > section.scene.is-active'), head = scene.querySelector('.fx-chat-head').getBoundingClientRect(), first = scene.querySelector('.fx-msg').getBoundingClientRect(), box = scene.querySelector('.fx-chat'); return { gap: Math.round(first.top - head.bottom), mask: getComputedStyle(box, '::before').content }; })()`);
+    check(chat.gap >= 0, 'slides 229: the chat\'s first bubble sits ' + (-chat.gap) + ' px under the header at the last click');
+    await show('template-poll', 1);
+    const names = await evaluate(`[...document.querySelectorAll('#stage > section.scene.is-active .fx-adjust button')].map(b => b.getAttribute('aria-label'))`);
+    check(names.length > 0 && new Set(names).size === names.length, 'slides 229: the poll buttons share names: ' + (names || []).join(' | '));
+    check(names.every(name => /Slides|Notes|Rehearsal|Timing|\S+ \S+ \S+ /.test(name || '')) && /vote for /.test(names[0] || ''), 'slides 229: a poll button is not named after its row: ' + (names[0] || ''));
+    await show('template-before-after', 1);
+    const slider = await evaluate(`(() => { const d = document.querySelector('#stage > section.scene.is-active .ba-divider'); return d ? { role: d.getAttribute('role'), tab: d.tabIndex, now: d.getAttribute('aria-valuenow') } : null; })()`);
+    check(slider && slider.role === 'slider' && slider.tab === 0, 'slides 229: the before/after divider is no focusable slider: ' + JSON.stringify(slider));
+    await sleep(2600);
+    await evaluate(`document.querySelector('#stage > section.scene.is-active .ba-divider').focus(); 1`);
+    await press('ArrowRight'); await sleep(200);
+    const moved = await evaluate(`({ now: document.querySelector('#stage > section.scene.is-active .ba-divider').getAttribute('aria-valuenow'), slide: document.querySelector('#stage > section.scene.is-active').dataset.name })`);
+    check(moved.slide === 'template-before-after' && Number(moved.now) === 55, 'slides 229: Right on the divider did not move it by 5% (value ' + moved.now + ', slide ' + moved.slide + ')');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

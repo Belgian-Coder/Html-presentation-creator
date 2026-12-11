@@ -571,7 +571,7 @@ The slide list is pinned beside the slide from 1600 px wide, the panel from 1100
 
 **Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
-**Compare** (7). Before and after columns. Before/after slider. Feature table with ticks. Balance scale. Versus. Plans, one recommended. Ranking ladder.
+**Compare** (7). Before and after columns. Before/after slider. Feature table with ticks. Balance scale. Versus. Plans, one recommended. Ranking ladder. The slider's divider can be dragged, or focused with Tab and moved 5% at a time with Left and Right. A layout made in a Dutch or French deck also gets its labels, hints and spoken texts in that language; a chart callout draws its line in on its click.
 
 **Pictures and mock-ups** (11). Image and text. Full-bleed photo with a caption. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo. Camera (the camera is asked only when you press its *Turn on camera* button).
 

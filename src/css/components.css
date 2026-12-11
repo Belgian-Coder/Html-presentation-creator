@@ -190,7 +190,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .compare-column { display: grid; gap: 22px; align-content: start; min-height: 360px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
 .compare-column h3 { margin: 0; display: flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 1.7rem; letter-spacing: .12em; text-transform: uppercase; }
-.compare-column ul { margin: 0; padding-left: 1.2em; display: grid; gap: 14px; font-size: 2.7rem; line-height: 1.25; }
+.compare-column ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 14px; font-size: 2.7rem; line-height: 1.25; }
+.compare-column li { position: relative; padding-left: 1.05em; }
+.compare-column li::before { content: ""; position: absolute; left: 0; top: .5em; width: .3em; height: .3em; border-radius: 4px; background: var(--color-accent); }   /* (the accent square of the big list) */
 .compare-column h3::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 18%, transparent); }   /* (a status dot: rose before, teal after) */
 .compare-column.before h3 { color: var(--color-rose); }
 .compare-column.after { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
