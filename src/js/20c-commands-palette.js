@@ -48,7 +48,8 @@
     },
     /** All rows: the actions, then "Go to" every slide. */
     entries() {
-      const rows = COMMANDS.filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
+      const extras = this.extraCommands();
+      const rows = COMMANDS.concat(['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
       editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
       return rows.concat(this.settingRows());
     },
@@ -227,19 +228,16 @@
         const forSelection = editorCanvas.selected ? state.all.filter(row => row.setting && !row.reason && !recent.some(item => item.id === row.id)).slice(0, 4).map(row => ({ ...row, group: 'selection' })) : [];   // (what can be set on the selected element, a few)
         rows = recent.concat(forSelection, state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
       } else {
-        // a setting counts by its own name, its place and everyday words; an action by its name and everyday words
-        rows = state.all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
-          // best tier first; then one that can run now (a greyed one says what it needs), an action before a setting, the closer fit
-          .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0) || b.score - a.score).map(item => item.row);
+        rows = this.matchRows(state.all, query);
       }
-      if (query.length >= 2) {   // the words typed, looked for in the slides: the last row (the Find bar opens on them); an open Find bar keeps its own matches
+      if (query.length >= 2) {   // the words typed, looked for in the slides: the last row (the Find bar opens on them) when there is a match; an open Find bar keeps its own matches
         const { text, matches, current } = editorFind;
         editorFind.text = query;
         editorFind.scan(false);
         const count = editorFind.matches.length;
         Object.assign(editorFind, { text, matches, current });
         rows.splice(59);   // (the cut to 60 below keeps this row)
-        rows[state.textFirst && count ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
+        if (count) rows[state.textFirst ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();
       rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));
@@ -259,6 +257,19 @@
       // nothing selected: the settings of an element can't be found yet; say how
       if (query && !editorCanvas.selected) state.list.insertAdjacentHTML('beforeend', '<p class="palette-hint">' + escapeHtml(ui('cmd.selectForSettings')) + '</p>');
       this.highlight(state.index);
+    },
+    /** The rows that fit `query`, best first. A setting counts by its own name, its place and everyday words; an action by its name and everyday words.
+        Best tier first; then one that can run now (a greyed one says what it needs), the closer fit, an action before a setting. */
+    matchRows(all, query) {
+      return all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
+        .map(item => ({ row: item.row, score: this.rankScore(item.row, item.score) }))
+        .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+    },
+    /** The score that orders the rows: a match through the everyday words (every typed word is in the name or its words) counts as one tier better, and a match of word starts inside a long name (a sentence) one tier worse, so "new slide" finds Add a slide before a long setting that happens to say it. */
+    rankScore(row, score) {
+      const tier = Math.floor(score / 100);
+      if (tier === 2) return score + 100;
+      return tier === 4 && row.label.length > 30 ? score - 100 : score;
     },
     /** Marks the row `index` of Find an action as the one Enter runs. */
     highlight(index) {

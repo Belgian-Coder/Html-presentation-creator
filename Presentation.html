@@ -91101,6 +91101,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     easing: 'ease bounce spring smooth', font: 'typeface type letters', rotation: 'rotate turn tilt angle', frame: 'phone browser polaroid device mockup',
     caption: 'subtitle label under', zoom: 'crop enlarge magnify', focus: 'crop position part', 'slow zoom': 'ken burns pan move ken burns pan photo picture slow movement',
     order: 'sequence first later', background: 'wallpaper backdrop colour color image picture', notes: 'speaker notes', comment: 'note remark review feedback question todo', time: 'duration minutes seconds estimate',
+    colours: 'color colors palette dark mode light mode night theme', 'slide title': 'rename slide name heading chapter', name: 'rename',
     advance: 'auto play automatic self running timer kiosk loop', skip: 'hide hidden', count: 'number counter odometer roll', link: 'url hyperlink web address',
   };
   /** Everyday words for actions (as SEARCH_WORDS for settings): "new slide" finds Add a slide, "picture" Insert an image. */
@@ -91122,7 +91123,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     'line-up-top': 'align top side by side', 'line-up-centre': 'center centre horizontally middle of the slide', 'line-up-middle': 'center centre vertically middle of the slide',
     'copy-style': 'format painter copy format formatting look', 'paste-style': 'format painter paste format formatting look', 'lock': 'lock freeze fix in place pin',
     'transition-all': 'same transition every slide all slides', 'animate-quick': 'animation effect spin loader loop forever fly in fly-in on a click appear on click reveal fly in slide in fade in zoom in', 'line-up-left': 'align left side by side', 'group': 'together combine join', 'insert-numbers': 'counter count up number',
-     'undo': 'back mistake', 'save': 'store keep', 'export-pdf': 'print pdf handout paper save as pdf',
+     'undo': 'back mistake', 'save': 'store keep autosave auto save draft backup', 'export-pdf': 'print pdf handout paper save as pdf',
     'comment': 'note remark review feedback', 'insert-date': 'date today day', 'tips-again': 'tips hints help again', 'whats-new': 'new news changes updates latest release changelog', 'crop-image': 'cut trim picture', 'delete': 'remove erase', 'find-replace': 'search find text change word everywhere all slides rename swap',
     'overview': 'slide sorter sorter grid all slides thumbnails reorder', 'paste': 'paste plain text without formatting unformatted',
     'align-left': 'align left text alignment', 'align-centre': 'align center centre text alignment middle', 'align-right': 'align right text alignment',
@@ -91147,6 +91148,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     'to-front': 'bring to front on top above', 'to-back': 'send to back below behind', 'layer-forward': 'bring forward up', 'layer-back': 'send backward down',
     'keep-ink': 'keep drawings pen highlighter ink annotations lines drawn during the talk save into slides', 'remove-kept-ink': 'remove delete kept drawings pen ink annotations lines clear slides', 'remove-kept-ink-slide': 'remove delete kept drawings pen ink annotations this slide',
     'captions-edit': 'edit captions subtitles transcript fix words timing vtt srt', 'save-pictures': 'pictures images png screenshots export slides as pictures social',
+    versions: 'version history earlier older previous restore go back backup autosave auto save draft snapshots revisions',
+    fullscreen: 'full screen fullscreen maximise maximize presentation mode f11 hide browser', focus: 'focus mode distraction free zen hide panels clean quiet',
+    timeline: 'timeline animation panel keyframes movement track', 'pin-left': 'pin keep show slide list sidebar thumbnails left panel always', 'pin-right': 'pin keep show settings panel properties sidebar right always',
+    history: 'undo history changes list earlier steps version',
     'media-inventory': 'images pictures photos videos sounds media assets files size big heavy smaller duplicates unused replace',
   };
   /** The group of each command in "find an action" (the first menu that has it; a command in no menu counts as Edit). */
@@ -91734,7 +91739,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
     commandById(id) {
-      const extra = {
+      return this.extraCommands()[id] || COMMANDS.find(command => command[0] === id) || MENU_ONLY.find(command => command[0] === id);
+    },
+    /** The few commands that are in no table but the menus and Find an action: find, pin the docks, focus mode, timeline, full screen. */
+    extraCommands() {
+      return {
         find: ['find', 'cmd.find', 'Ctrl+K', () => this.openPalette()],
         'pin-left': ['pin-left', 'cmd.pinLeft', '', () => this.pin('left')],
         'pin-right': ['pin-right', 'cmd.pinRight', '', () => this.pin('right')],
@@ -91742,7 +91751,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         timeline: ['timeline', 'cmd.timeline', 'T', () => editorTimeline.toggle()],
         fullscreen: ['fullscreen', 'cmd.fullscreen', 'F11', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})],
       };
-      return extra[id] || COMMANDS.find(command => command[0] === id) || MENU_ONLY.find(command => command[0] === id);
     },
     /** The label of a row that names what it does now (Place freely or Back into the layout, Lock or Unlock), or '' for any other row. */
     liveLabel(id) {
@@ -92253,7 +92261,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** All rows: the actions, then "Go to" every slide. */
     entries() {
-      const rows = COMMANDS.filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
+      const extras = this.extraCommands();
+      const rows = COMMANDS.concat(['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
       editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
       return rows.concat(this.settingRows());
     },
@@ -92432,19 +92441,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const forSelection = editorCanvas.selected ? state.all.filter(row => row.setting && !row.reason && !recent.some(item => item.id === row.id)).slice(0, 4).map(row => ({ ...row, group: 'selection' })) : [];   // (what can be set on the selected element, a few)
         rows = recent.concat(forSelection, state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
       } else {
-        // a setting counts by its own name, its place and everyday words; an action by its name and everyday words
-        rows = state.all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
-          // best tier first; then one that can run now (a greyed one says what it needs), an action before a setting, the closer fit
-          .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0) || b.score - a.score).map(item => item.row);
+        rows = this.matchRows(state.all, query);
       }
-      if (query.length >= 2) {   // the words typed, looked for in the slides: the last row (the Find bar opens on them); an open Find bar keeps its own matches
+      if (query.length >= 2) {   // the words typed, looked for in the slides: the last row (the Find bar opens on them) when there is a match; an open Find bar keeps its own matches
         const { text, matches, current } = editorFind;
         editorFind.text = query;
         editorFind.scan(false);
         const count = editorFind.matches.length;
         Object.assign(editorFind, { text, matches, current });
         rows.splice(59);   // (the cut to 60 below keeps this row)
-        rows[state.textFirst && count ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
+        if (count) rows[state.textFirst ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();
       rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));
@@ -92464,6 +92470,19 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       // nothing selected: the settings of an element can't be found yet; say how
       if (query && !editorCanvas.selected) state.list.insertAdjacentHTML('beforeend', '<p class="palette-hint">' + escapeHtml(ui('cmd.selectForSettings')) + '</p>');
       this.highlight(state.index);
+    },
+    /** The rows that fit `query`, best first. A setting counts by its own name, its place and everyday words; an action by its name and everyday words.
+        Best tier first; then one that can run now (a greyed one says what it needs), the closer fit, an action before a setting. */
+    matchRows(all, query) {
+      return all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
+        .map(item => ({ row: item.row, score: this.rankScore(item.row, item.score) }))
+        .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+    },
+    /** The score that orders the rows: a match through the everyday words (every typed word is in the name or its words) counts as one tier better, and a match of word starts inside a long name (a sentence) one tier worse, so "new slide" finds Add a slide before a long setting that happens to say it. */
+    rankScore(row, score) {
+      const tier = Math.floor(score / 100);
+      if (tier === 2) return score + 100;
+      return tier === 4 && row.label.length > 30 ? score - 100 : score;
     },
     /** Marks the row `index` of Find an action as the one Enter runs. */
     highlight(index) {

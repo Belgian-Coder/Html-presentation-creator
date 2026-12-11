@@ -15,7 +15,11 @@
     },
     /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
     commandById(id) {
-      const extra = {
+      return this.extraCommands()[id] || COMMANDS.find(command => command[0] === id) || MENU_ONLY.find(command => command[0] === id);
+    },
+    /** The few commands that are in no table but the menus and Find an action: find, pin the docks, focus mode, timeline, full screen. */
+    extraCommands() {
+      return {
         find: ['find', 'cmd.find', 'Ctrl+K', () => this.openPalette()],
         'pin-left': ['pin-left', 'cmd.pinLeft', '', () => this.pin('left')],
         'pin-right': ['pin-right', 'cmd.pinRight', '', () => this.pin('right')],
@@ -23,7 +27,6 @@
         timeline: ['timeline', 'cmd.timeline', 'T', () => editorTimeline.toggle()],
         fullscreen: ['fullscreen', 'cmd.fullscreen', 'F11', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})],
       };
-      return extra[id] || COMMANDS.find(command => command[0] === id) || MENU_ONLY.find(command => command[0] === id);
     },
     /** The label of a row that names what it does now (Place freely or Back into the layout, Lock or Unlock), or '' for any other row. */
     liveLabel(id) {
