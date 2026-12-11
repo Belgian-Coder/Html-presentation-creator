@@ -74,6 +74,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-find-share.css [editor], 226 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
 - css/editor-translate.css [editor], 60 lines: Section 13: editor: reviewing translations (translationReview, js 17-editor-translate-review): row states, slide counts and preview, the glossary panel, and the faint mark of a machine translation on the canvas
 - css/editor-ai.css [editor], 47 lines: Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides
+- css/editor-ai-local.css [editor], 17 lines: Section 13: the local AI model part of the On-device AI window (js 17 localAI): the choice of model, its facts, the file picker
 - css/editor-panels.css [editor], 200 lines: Section 13: Animations tab, timeline, animation panel, right-click and long menus, history, find an action, the bar above the selection
 - css/editor-gallery-tour.css [editor], 228 lines: Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom
 - css/editor-design-ideas.css [editor], 34 lines: Section 13: the Design ideas panel (js 17 designIdeas): a calm side panel over the right panel, two columns of finished slides with a short name
@@ -102,7 +103,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 370 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 6382 lines, 385 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 6420 lines, 388 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 111 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -272,7 +273,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-narration.js [editor], 388 lines: Section 17: editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record)
 - js/17-editor-narration-record.js [editor], 343 lines: Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons)
 - js/17-editor-shrink.js [editor], 216 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
-- js/17-editor-ai.js [editor], 409 lines: Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel)
+- js/17-editor-ai.js [editor], 463 lines: Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel)
+- js/17-editor-ai-local.js [editor], 342 lines: Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, the guide warmed in the background, a Prompt-API-like session, and the model panel of the On-device AI window
 - js/17-editor-ai-text.js [editor], 135 lines: Section 17: the text helpers of the on-device AI writing tools (aiWriting, 17-editor-ai-writing): their prompts, how a result is cleaned and read, proofreading corrections and where they fall in a text
 - js/17-editor-typography.js [editor], 48 lines: Section 17: frenchTypography, French spacing and apostrophes put right while you type a French text (the slide language or a French translation), and typographyWhileTyping that applies it at the cursor
 - js/17-editor-ai-writing.js [editor], 398 lines: Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text (the prompts and text helpers are in 17-editor-ai-text)

@@ -88,11 +88,34 @@
     checkedAt: 0,
     chosenLanguage: '',   // a language picked in the window ('' : the language the canvas shows)
     downloads: {},     // api -> the share downloaded (0 to 1) while a download runs
+    active: 0,         // Prompt API requests running (the built-in model is busy)
+    askedModel: false, // modelInfo asked the browser for the built-in model's state and waits for the answer
+
+    /* ---- The model in use: the browser's own (Gemini Nano) or a local one (17-editor-ai-local) ---- */
+    /** True when the assistant and the Prompt API callers use the local model (the choice is kept in this browser). */
+    usingLocal() { return aiProviderChoice(aiLocalSetting(AI_LOCAL.providerKey)) === 'local'; },
+    /** Chooses 'builtin' or 'local' for every Prompt API caller, and tells whoever shows the model. */
+    setProvider(provider) { aiLocalSave(AI_LOCAL.providerKey, aiProviderChoice(provider) === 'local' ? 'local' : ''); if (this.usingLocal()) localAI.init(); this.changed(); },
+    /** Tells the window and the assistant that the model, its state or its progress changed ('ai-model-state'). */
+    changed() { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('ai-model-state')); },
+    /** The model the assistant uses now: { provider: 'builtin'|'local'|null, name, device: 'gpu'|'cpu'|null, state: 'ready'|'downloading'|'loading'|'warming'|'busy'|'unavailable'|'not-set-up', progress: 0..1|null, reason }. */
+    modelInfo() {
+      if (this.usingLocal()) return localAI.info();
+      const name = this.browser().name === 'Edge' ? ui('ai.nameEdge') : ui('ai.nameChrome');
+      const state = this.known('prompt', this.language(), {}), share = this.downloads.prompt;
+      if (!state && this.has('prompt') && !this.askedModel) { this.askedModel = true; this.check('prompt').then(() => { this.askedModel = false; this.changed(); }); }   // (not asked yet: asked once, then the event follows)
+      if (share !== undefined) return aiModelInfoOf({ provider: 'builtin', name, state: 'downloading', progress: share });
+      if (this.active) return aiModelInfoOf({ provider: 'builtin', name, state: 'busy' });
+      if (state === 'available') return aiModelInfoOf({ provider: 'builtin', name, state: 'ready' });
+      if (state === 'downloadable' || state === 'downloading') return aiModelInfoOf({ provider: 'builtin', name, state: 'not-set-up', reason: ui('ai.nanoDownload') });
+      if (!state) return aiModelInfoOf({ provider: 'builtin', name, state: this.has('prompt') ? 'loading' : 'unavailable', reason: this.has('prompt') ? null : ui('ai.stateMissing') });
+      return aiModelInfoOf({ provider: 'builtin', name, state: 'unavailable', reason: state === 'missing' ? ui('ai.stateMissing') : ui('ai.nanoUnavailable') });
+    },
 
     /** The API under whichever name this browser has it (LanguageModel, or the older ai.languageModel, …: modelApiOf): { name, availability, create }, or null. */
     globalOf(api) { return typeof self !== 'undefined' ? modelApiOf(self, api) : null; },
     /** True when the browser has the API at all (it may still be unavailable on this computer). */
-    has(api) { return !!this.globalOf(api); },
+    has(api) { return (api === 'prompt' && this.usingLocal()) || !!this.globalOf(api); },
     /** True when any of the APIs is there. */
     any() { return AI_APIS.some(entry => this.has(entry.id)); },
     /** The browser by its user agent ({ name, version, mobile }). */
@@ -109,7 +132,12 @@
     /** The key of a known state: the API and the options it was asked with. */
     keyOf(api, language, want) { return api + ' ' + JSON.stringify(aiOptionsFor(api, language, want)); },
     /** The state already known (from `check`): a state, 'missing', or '' when not asked yet. */
-    known(api, language = this.language(), want = {}) { return this.has(api) ? this.states[this.keyOf(api, language, want)] || '' : 'missing'; },
+    known(api, language = this.language(), want = {}) {
+      if (api === 'prompt' && this.usingLocal()) return this.localState(want);
+      return this.has(api) ? this.states[this.keyOf(api, language, want)] || '' : 'missing';
+    },
+    /** The local model as a Prompt API state: 'available' when its files are kept (it loads at the first request), else 'unavailable'; no pictures. */
+    localState(want = {}) { return !want.image && !aiLocalMissing({ runtime: localAI.files.runtime, model: localAI.files.model }).length ? 'available' : 'unavailable'; },
     /** True when a tool may show for this API: there, and not known to be unavailable for this language (not asked yet counts as usable; `check` follows). */
     usable(api, language = this.language(), want = {}) {
       const state = this.known(api, language, want);
@@ -118,6 +146,7 @@
     /** Asks the browser for the API's state for text in `language` (no download, no click needed): 'available', 'downloadable', 'downloading', 'unavailable',
         'unknown' (no clear answer, or a throw: Try to download is offered) or 'missing'. The raw answer is kept for the detail line. */
     async check(api, language = this.language(), want = {}) {
+      if (api === 'prompt' && this.usingLocal()) { await localAI.init(); return this.localState(want); }
       const global = this.globalOf(api);
       if (!global) return 'missing';
       const key = this.keyOf(api, language, want);
@@ -141,6 +170,7 @@
     },
     /** For a caller that builds the API's own options (17-editor-ai-deck): its state, 'unavailable' also when the browser has no such API. */
     async available(api, options = {}) {
+      if (api === 'prompt' && this.usingLocal()) { await localAI.init(); return this.localState(options) === 'available' ? 'available' : 'unavailable'; }
       const global = this.globalOf(api);
       if (!global) return 'unavailable';
       const { onProgress, signal, monitor, ...asked } = options;
@@ -151,6 +181,7 @@
     },
     /** For a caller that builds the API's own options: a session, translator or detector, with `options.onProgress(share)` following a download (it needs the click that started it). */
     async create(api, options = {}) {
+      if (api === 'prompt' && this.usingLocal()) return this.createLocal(options);
       const global = this.globalOf(api);
       if (!global) throw new Error(ui('ai.missing'));
       const { onProgress, ...asked } = options;
@@ -162,9 +193,19 @@
       });
       try { return await global.create(asked); } finally { delete this.downloads[api]; }
     },
+    /** A session of the local model (the Prompt API's shape): its system guide is warmed in the background. Throws the plain reason when it is not set up. */
+    async createLocal(options = {}) {
+      await localAI.init();
+      if (this.localState({ image: !!options.image }) !== 'available') throw new Error(options.image ? ui('ai.localNoPictures') : ui('ai.localNotSetUp'));
+      const prompts = options.initialPrompts || [], system = prompts.filter(item => item.role === 'system').map(item => item.content).join('\n');
+      const session = localAI.session(system, prompts.filter(item => item.role !== 'system'));
+      if (system) localAI.warm(system);
+      return session;
+    },
     /** A session of the API (made once, kept for later; the Prompt API makes a fresh one each time). A download needs a click: call it from one.
         `onProgress(share)` follows a download (0 to 1). Throws when the API is missing or unavailable. */
     async session(api, language = this.language(), want = {}, hooks = {}) {
+      if (api === 'prompt' && this.usingLocal()) return this.createLocal({ initialPrompts: want.system ? [{ role: 'system', content: want.system }] : [], image: !!want.image });
       const global = this.globalOf(api);
       if (!global) throw new Error(ui('ai.missing'));
       const key = this.keyOf(api, language, want);
@@ -186,7 +227,13 @@
     },
     /** Runs one task: `method` ('prompt', 'summarize', 'write', 'rewrite', 'proofread', 'translate', 'detect') of a session of `api` on `input`.
         With `onText(textSoFar)` and a streaming method, the text arrives as it is made. Stops on `signal`. Gives the result (text, or the API's object). */
-    async run({ api, method, input, language = this.language(), want = {}, callOptions = {}, onText, onProgress, signal }) {
+    async run(task) {
+      const counted = task.api === 'prompt' && !this.usingLocal();   // (the local model counts its own requests)
+      if (counted) { this.active++; this.changed(); }
+      try { return await this.runTask(task); } finally { if (counted) { this.active--; this.changed(); } }
+    },
+    /** The work of `run`: a session of the API, the method on it, the text streamed. */
+    async runTask({ api, method, input, language = this.language(), want = {}, callOptions = {}, onText, onProgress, signal }) {
       const session = await this.session(api, language, want, { onProgress, signal });
       const options = Object.assign({}, callOptions, signal ? { signal } : {});
       try {
@@ -213,6 +260,10 @@
     },
     /** Translates `text` from `source` to `target` (Translator); the result, as text. */
     translate(text, source, target, hooks = {}) {
+      if (this.usingLocal() && !this.globalOf('translator')) {   // (no Translator API: the local model translates, one text a call)
+        const names = { from: LANGUAGE_NAMES[source] || source, to: LANGUAGE_NAMES[target] || target };
+        return this.prompt(ui('ai.localTranslateSystem', names), text, { onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal, language: source }).then(answer => String(answer).trim());
+      }
       return this.run({ api: 'translator', method: 'translate', input: text, language: source, want: { source, target }, onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal });
     },
     /** The language `text` is most likely in: { code, confidence } (LanguageDetector), or null. */
@@ -268,6 +319,7 @@
       const codes = Array.from(new Set(deckCodes.concat(AI_LANGUAGES)));
       const current = this.language();
       grid.innerHTML = '<div class="ai-box"><p class="editor-note is-tip">' + escapeHtml(ui('ai.statusIntro')) + '</p>' +
+        '<div class="ai-provider-box"></div>' +
         '<p class="ai-browser">' + escapeHtml(browser.name ? ui('ai.browserIs', { name: browser.name, version: browser.version }) : ui('ai.browserUnknown')) +
         (browser.mobile ? ' ' + escapeHtml(ui('ai.noPhones')) : '') + '</p>' +
         '<label class="ai-language"><span>' + escapeHtml(ui('ai.languageLabel')) + '</span><select data-ai-language>' +
@@ -278,6 +330,8 @@
         '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +
         '<details class="models-fold"><summary>' + escapeHtml(ui('ai.allModels')) + '</summary><div class="models-list"></div></details></div>';
       const box = grid.querySelector('.ai-box');
+      box.querySelector('.ai-provider-box').innerHTML = localAI.panelHtml();
+      localAI.bindPanel(box);
       const draw = () => {
         const language = this.language();
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {

@@ -43,6 +43,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/editor-find-share.css: Find and replace bar, Outline, Translations and Talk versi, File › Share and export…, After Save, New presentation
 - css/editor-translate.css: Translations window
 - css/editor-ai.css: On-device AI
+- css/editor-ai-local.css: On-device AI
 - css/editor-panels.css: Animations tab and timeline, The animation panel
 - css/editor-design-ideas.css: Design ideas panel
 - css/editor-panels-2.css: Slide, All slides and Layers tabs
@@ -226,6 +227,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-narration-record.js: isPresenterHint, editorLesson. Methods: editorNarration.record, editorNarration.startRecording, editorNarration.onLevel, editorNarration.markClick, editorNarration.stop, editorNarration.recorded, editorNarration.normalized, editorNarration.stillUsed, editorNarration.change, editorNarration.keep, editorNarration.remove, editorNarration.importFile, editorNarration.measure, editorNarration.addCaptions, editorNarration.removeCaptions, editorNarration.readyPlayer, editorNarration.togglePlay, editorNarration.stopPlayer, editorNarration.needsTranscript, editorNarration.bakeTranscripts, editorNarration.transcriptNotes, editorNarration.hasAny, editorNarration.exportCopy, editorNarration.askNotes, editorNarration.playInTab, editorLesson.branchOptionsHtml, editorLesson.slideFieldHtml, editorLesson.assignRejoin
 - js/17-editor-shrink.js: mediaShrink, editorHeldImports
 - js/17-editor-ai.js: AI_APIS, AI_LANGUAGES, aiUsableState, aiErrorKey, aiFailedText, aiNetKind, aiLettersThatFit, aiJoinChunk, aiChunks, aiShrinkToFit, AI_PIECE_LETTERS, onDeviceAI, aiPreview
+- js/17-editor-ai-local.js: AI_LOCAL, aiProviderChoice, aiLocalFileKind, aiLocalMissing, aiLocalModelName, aiShouldFallBackToCpu, aiLocalTokens, aiModelInfoOf, aiLocalBytes, aiStopped, aiLocalSetting, aiLocalSave, localAI
 - js/17-editor-ai-text.js: AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiNodePoint, aiRangeAt, aiFixRanges, aiOffsetIn
 - js/17-editor-typography.js: TYPOGRAPHY_KEPT, frenchTypographyPiece, frenchTypography, typesFrench, typographyWhileTyping
 - js/17-editor-ai-writing.js: aiWriting. Methods: aiWriting.apiFor, aiWriting.leftOut, aiWriting.downloadMark, aiWriting.languageName, aiWriting.textTarget, aiWriting.imageTarget, aiWriting.textsOf, aiWriting.slideText, aiWriting.deckText, aiWriting.start, aiWriting.openText, aiWriting.proofread, aiWriting.correctionsHtml, aiWriting.findTarget, aiWriting.correctText, aiWriting.replaceText, aiWriting.insertText, aiWriting.openAlt, aiWriting.openSlide, aiWriting.setTitle, aiWriting.addNotes, aiWriting.openDeck, aiWriting.sectionHtml, aiWriting.contextRowsHtml, aiWriting.runAction, aiWriting.checkHtml, aiWriting.proofDeck, aiWriting.fixProof

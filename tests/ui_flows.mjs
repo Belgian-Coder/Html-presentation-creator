@@ -1842,6 +1842,28 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
+    await part('local232', 3, async () => {
+    // ---- Round 232 local AI model: AI > On-device AI offers the local model beside Chrome's own; with no files kept it says "Not set up" and what to pick, and Chrome's model stays the choice until the person picks
+    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
+    if (!await openDeck({ call, waitFor }, page)) { problems.push('local 232: the presentation did not start'); return; }
+    await sleep(1200); await evaluate(`document.body.focus(); 1`); await press('e'); await waitFor(`!!document.querySelector('#editorMenu-ai')`, 30000); await sleep(500);
+    await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(300);
+    await evaluate(`(b => b && b.click())(document.querySelector('.editor-menubar-menu [data-command="ai-status"]'))`); await sleep(700);
+    const facts = () => evaluate(`(box => box ? JSON.stringify({ radios: [...box.querySelectorAll('input[name="ai-provider"]')].map(r => [r.value, r.checked]), rows: [...box.querySelectorAll('.ai-model dd')].map(d => d.textContent), files: !!box.querySelector('[data-ai-local-files]'), filesShown: !!box.querySelector('.ai-local-set') && !box.querySelector('.ai-local-set').hidden, text: box.innerText }) : '')(document.querySelector('.ai-provider'))`);
+    const first = JSON.parse(await facts() || '{}');
+    check(first.radios && first.radios.length === 2 && first.radios[0][1] && !first.radios[1][1], 'local 232: the window should offer Chrome built-in (chosen) and the local model: ' + JSON.stringify(first.radios));
+    check(first.files && !first.filesShown, 'local 232: the file picker should stay hidden while Chrome built-in is chosen');
+    await evaluate(`(r => r.click())(document.querySelector('input[name="ai-provider"][value="local"]'))`); await sleep(600);
+    const second = JSON.parse(await facts() || '{}');
+    check(second.rows && second.rows[0] === 'Local model (a file on this computer)' && second.rows[3] === 'Not set up', 'local 232: with no files the local model should say "Not set up": ' + JSON.stringify(second.rows));
+    check(second.filesShown && /runtime pack/i.test(second.text) && /\.gguf/.test(second.text), 'local 232: the window should say to pick the runtime pack and a .gguf file');
+    await evaluate(`(r => r.click())(document.querySelector('input[name="ai-provider"][value="builtin"]'))`); await sleep(400);
+    const third = JSON.parse(await facts() || '{}');
+    check(third.rows && third.rows[1] === 'Gemini Nano (Chrome)', 'local 232: Chrome built-in should name Gemini Nano (Chrome): ' + JSON.stringify(third.rows));
+    await press('Escape'); await sleep(300);
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {
