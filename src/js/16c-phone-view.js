@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, ui, readingText, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons)
+//@ uses: root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, ui, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -14,6 +14,11 @@
 
   /** A number and the word after it (its unit) stay on one line: a no-break space replaces the space ("26 slides", "35 s", "5 min"). */
   function bindNumber(text) { return String(text).replace(/(\d)[ \t]+(?=[\p{L}%\u00b0\u20ac$\u00a3])/gu, '$1\u00a0'); }
+
+  /** True when the answer strip applies: a finger, a screen lying down (wider than high, so no phone view) and a plain viewing window: a slim row of answer buttons shows on a quiz or poll slide there. */
+  function answerStripApplies(view) {
+    return !!view.coarse && view.width > view.height && !view.follows && !view.presenter && !view.narrated && !view.review && !view.editing;
+  }
 
   const PHONE_NARROW = 260;   // (below this width, in CSS px, the bar is Back, Next and ⋯ only: css/phone-view.css)
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
@@ -62,7 +67,7 @@
         stage.addEventListener('input', redraw);
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
-      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
+      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); this.paintStrip(); }
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
       if (on === this.on) return;
@@ -96,7 +101,7 @@
       if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
       this.notebookItems(items);
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
-      this.menu.innerHTML = items.map(([id, key, icon]) => '<button type="button" role="menuitem" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + '</button>').join('');
+      this.menu.innerHTML = items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
       this.menu.hidden = false;
       dropToasts();   // (a tip just above the bar would cover the menu)
       byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
@@ -106,12 +111,22 @@
     notebookItems(items) {
       if (!audienceNotebook.available()) return;
       const marked = audienceNotebook.isMarked(audienceNotebook.spot());
-      items.push(['do:notes', 'readview.notebook', 'edit'], ['do:bookmark', marked ? 'readview.bookmarked' : 'notebook.bookmark', 'star']);
+      items.push(['do:notes', 'readview.notebook', 'edit', audienceNotebook.items().length], ['do:bookmark', marked ? 'readview.bookmarked' : 'notebook.bookmark', 'star']);
     },
     /** The ⋯ list's own actions: open My notes, or bookmark (or unmark) this slide and click. */
     menuAction(name) {
       if (name === 'notes') audienceNotebook.open(false);
       else if (name === 'bookmark') audienceNotebook.toggleBookmark();
+    },
+    /** A star over the progress bar's segment of every bookmarked slide (a viewer's copy; the bar is the phone's own, so only while the phone view is on). */
+    paintMarks() {
+      if (!this.on) return;
+      const marked = new Set(audienceNotebook.available() ? audienceNotebook.items().filter(item => item.marked).map(item => item.name) : []);
+      chapterBarButtons().forEach((button, index) => {
+        const has = !!scenes[index] && marked.has(scenes[index].dataset.name), star = button.querySelector(':scope > .phone-star');
+        if (has && !star) { const mark = document.createElement('i'); mark.className = 'phone-star'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = '\u2605'; button.appendChild(mark); }
+        else if (!has && star) star.remove();
+      });
     },
     /** Closes the ⋯ sheet. */
     closeMenu() {
@@ -121,6 +136,7 @@
     },
     /** The slide or click changed: draws the words again, a moment later so the slide's own marks are in place. */
     update() {
+      if (!this.on) this.paintStrip();
       if (!this.on || state.currentIndex < 0) return;
       const key = state.currentIndex + ':' + state.step;
       this.paintStep();
@@ -134,6 +150,37 @@
     paintStep() {
       const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
       slideCounter.textContent = slideCounterText(state.currentIndex) + (steps && innerWidth >= PHONE_NARROW ? ' \u00b7 ' + ui('phone.clickOf', { n: state.step + 1, total: steps + 1 }) : '');   // (a screen under 260 px, a phone at 200% zoom, has room for the slide number only)
+    },
+    /** The answer strip of a screen lying down: a moment after a slide, click or turn (so the slide's own marks are in place) it is made again; the same key keeps it as it is. */
+    paintStrip() {
+      const scene = currentScene(), key = scene ? scene.dataset.name + ':' + state.step + ':' + innerWidth + 'x' + innerHeight + (deck.classList.contains('is-editing') ? 'e' : '') + ':' + (this.votes && this.votes.get(scene.dataset.name)) + ':' + (this.quizPicks && this.quizPicks.get(scene.dataset.name)) : '';
+      if (key === this.stripKey) return;
+      this.stripKey = key;
+      clearTimeout(this.stripTimer);
+      this.stripTimer = setTimeout(() => this.drawStrip(), 30);
+    },
+    /** The answers of the live quiz or poll slide as a strip of 44 px buttons over the foot of the screen (the words panel's buttons, one row); hidden when the slide holds neither, when an answer is still held back for its click, or when the screen is not a lying finger screen. */
+    drawStrip() {
+      const scene = currentScene();
+      let list = null;
+      if (scene && state.currentIndex >= 0 && answerStripApplies({ coarse: isTouchScreen(), width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
+        presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review'), editing: deck.classList.contains('is-editing') })) {
+        const rows = [...scene.querySelectorAll('.fx-poll')], quiz = narratedLesson.quizOf(scene), parts = rows.length ? rows : quiz ? quiz.cards : [];
+        if (parts.length && parts.every(part => !cueAccess.hidden(part))) {   // (an answer held back for its click is not offered early)
+          if (rows.length) { list = this.pollList(rows.map(row => readingText.text(row.querySelector('.poll-label')))); this.paintVotes(list, scene); }
+          else { list = this.quizList(quiz, quiz.cards.map((card, index) => String.fromCharCode(65 + index))); this.paintQuiz(list, scene, quiz); }
+        }
+      }
+      deck.classList.toggle('has-answer-strip', !!list);   // (a phone lying down: the slide steps up and shrinks to leave the strip its room, as it does for the bar)
+      if (!list) { if (this.strip) this.strip.hidden = true; return; }
+      if (!this.strip) {
+        this.strip = document.createElement('div');
+        this.strip.className = 'phone-strip';
+        this.strip.addEventListener('click', event => { const vote = event.target.closest('.phone-vote'), choice = event.target.closest('.phone-choice'); if (vote) this.vote(vote); else if (choice) this.choose(choice); });
+        deck.appendChild(this.strip);
+      }
+      this.strip.replaceChildren(list);
+      this.strip.hidden = false;
     },
     /** The "turn your screen" chip: in full screen the browser may lock the screen sideways; else the turning arrow shows the way. */
     turn(chip) {
@@ -159,7 +206,11 @@
         else if (link && p.textContent.startsWith(qr)) {
           link.textContent = ui('phone.openOnline');
           p.textContent = '';
+          p.className = 'phone-link';
           p.appendChild(link);
+          const host = document.createElement('small');   // (the place the link goes, under its words: a 44 px row that says where it leads)
+          host.textContent = link.hostname;
+          link.appendChild(host);
           const bare = link.getAttribute('href').replace(/^https?:\/\//, '');
           for (const twin of this.box.querySelectorAll('p')) { const t = twin.textContent.replace(/\s+/g, ''); if (twin !== p && t.length > 8 && bare.startsWith(t)) twin.remove(); }   // (the address printed under the code)
           const caption = p.closest('figure') && p.closest('figure').querySelector('figcaption');
@@ -224,6 +275,7 @@
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui(more || !stepsOf(scene) ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) })) + '</p>');   // (on the last click the line says what a tap does)
       this.pulseNext(next >= 0 && !more && stepsOf(scene) > 0);   // (only a slide that has clicks has a last click: a simple slide keeps "Up next")
       this.box.querySelectorAll('.rv-table tr').forEach(row => { const cells = [...row.children].slice(1); if (cells.length && cells.every(cell => /^(\u2026|\.\.\.)$/.test(cell.textContent.trim()))) row.remove(); });   // (a chart's "More on the next clicks | \u2026" row is no data: "Tap or swipe for more" says it)
+      this.chartBars(scene);
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
@@ -237,7 +289,28 @@
         if (this.box.dataset.slide) this.glide(state.currentIndex >= (this.shownIndex || 0) ? 1 : -1);
       }
       this.shownIndex = state.currentIndex;
+      this.paintMarks();
       this.box.dataset.slide = scene.dataset.name;
+    },
+    /** A bar chart's table (one chart on the slide, bars side by side or in rows) gets one more column of thin bars for its newest year, so the words show the race: the bars follow every click as the table does. */
+    chartBars(scene) {
+      const charts = scene.querySelectorAll('figure.chart[data-chart="bar"], figure.chart[data-chart="hbar"]'), tables = this.box.querySelectorAll('.rv-table table');
+      if (charts.length !== 1 || tables.length !== 1) return;
+      const table = tables[0], rows = [...table.querySelectorAll('tbody tr')];
+      const value = cell => { const text = cell.textContent.replace(/[\s\u00a0]/g, ''), plain = /^-?\d+(,\d+)?$/.test(text) ? text.replace(',', '.') : text.replace(/,/g, ''); return /^-?\d+(\.\d+)?[a-z%\u20ac$\u00a3]*$/i.test(plain) ? parseFloat(plain) : NaN; };
+      const values = rows.map(row => row.lastElementChild && row.children.length > 1 ? value(row.lastElementChild) : NaN);
+      if (rows.length < 2 || values.some(number => !(number >= 0))) return;
+      const top = Math.max(...values) || 1;
+      rows.forEach((row, index) => {
+        const cell = document.createElement('td'), bar = document.createElement('i');
+        cell.className = 'phone-bar-cell';
+        cell.setAttribute('aria-hidden', 'true');
+        bar.style.setProperty('--w', String(values[index] / top));
+        cell.appendChild(bar);
+        row.appendChild(cell);
+      });
+      const head = table.querySelector('thead tr');
+      if (head) { const blank = document.createElement('th'); blank.setAttribute('aria-hidden', 'true'); blank.className = 'phone-bar-cell'; head.appendChild(blank); }
     },
     /** The numbers of the "Up next" line, the table cells and the Coming up lines keep their unit on their line (bindNumber). */
     bindNumbers() {
@@ -303,26 +376,31 @@
       const wrap = [...this.box.querySelectorAll('.rv-table')].find(w => !w.querySelector('thead') && w.querySelector('caption') && w.querySelector('caption').textContent === ui('reading.poll'));
       const rows = [...scene.querySelectorAll('.fx-poll')];
       if (!wrap || !rows.length) return;
+      const list = this.pollList([...wrap.querySelectorAll('tbody th')].map(cell => cell.textContent.trim()));
+      wrap.replaceWith(list);
+      this.paintVotes(list, scene);
+      const caption = this.box.querySelector('.rv-table-caption');
+      if (caption && caption.textContent === ui('reading.poll')) caption.remove();
+    },
+    /** The group of answer buttons of a poll, one per label (the words panel and the lying screen's strip use it; paintVotes fills it in). */
+    pollList(labels) {
       this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
       const list = document.createElement('div');
       list.className = 'phone-polls';
       list.setAttribute('role', 'group');
       list.setAttribute('aria-label', ui('reading.poll'));
-      wrap.querySelectorAll('tbody th').forEach(cell => {
+      labels.forEach(label => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'phone-vote';
-        button.dataset.label = cell.textContent.trim();
-        button.appendChild(document.createElement('span')).textContent = button.dataset.label;
+        button.dataset.label = label;
+        button.appendChild(document.createElement('span')).textContent = label;
         list.appendChild(button);
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
       list.appendChild(hint);
-      wrap.replaceWith(list);
-      this.paintVotes(list, scene);
-      const caption = this.box.querySelector('.rv-table-caption');
-      if (caption && caption.textContent === ui('reading.poll')) caption.remove();
+      return list;
     },
     /** Shows which answer is this device's vote (a check chip, aria-pressed) and the one hint line that fits. */
     paintVotes(list, scene) {
@@ -330,9 +408,23 @@
       list.querySelectorAll('.phone-vote').forEach(button => {
         const on = button.dataset.label === mine, chip = button.querySelector('b');
         button.setAttribute('aria-pressed', String(on));
-        button.setAttribute('aria-label', button.dataset.label + (on ? ', ' + ui('phone.yourVote') : ''));
+        const row = [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === button.dataset.label), share = row && row.classList.contains('is-grown') && row.querySelector(':scope > .poll-percent');   // (the results are on the slide from the poll's click: the row says its share too, in a thin bar)
+        const pct = share ? percentText(Number(share.dataset.value) || 0) : '';
+        button.setAttribute('aria-label', button.dataset.label + (pct ? ', ' + pct : '') + (on ? ', ' + ui('phone.yourVote') : ''));
+        button.querySelectorAll('.phone-pct, .phone-bar').forEach(part => part.remove());
+        button.classList.toggle('has-share', !!pct);
+        if (pct) {
+          const bar = document.createElement('span'), figure = document.createElement('i');
+          bar.className = 'phone-bar';
+          bar.setAttribute('aria-hidden', 'true');
+          bar.style.setProperty('--w', String(Number(row.querySelector(':scope > .poll-track').style.getPropertyValue('--w')) || 0));
+          figure.className = 'phone-pct';
+          figure.setAttribute('aria-hidden', 'true');
+          figure.textContent = pct;
+          button.append(figure, bar);
+        }
         if (chip) chip.remove();
-        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.textContent = '\u2713 ' + ui('phone.yourVote'); button.appendChild(mark); }
+        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.textContent = '\u2713 ' + ui('phone.yourVote'); button.insertBefore(mark, button.querySelector('.phone-pct')); }
       });
       list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
     },
@@ -363,28 +455,32 @@
     quizButtons(scene) {
       const quiz = narratedLesson.quizOf(scene), pairs = quiz ? [...this.box.querySelectorAll('p.rv-pair')] : [];
       if (!quiz || pairs.length !== quiz.cards.length || scene.querySelector('.fx-poll')) return;
+      const list = this.quizList(quiz, pairs.map(pair => pair.querySelector('b') ? pair.querySelector('b').textContent.trim() : ''));
+      const heading = this.box.querySelector(':scope > h2.sr-only'), askText = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';   // (the cue-aware reading's own title: a question held back for a click is not shown early)
+      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.setAttribute('aria-hidden', 'true'); ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
+      pairs[0].before(list);
+      pairs.forEach(pair => pair.remove());
+      this.paintQuiz(list, scene, quiz);
+    },
+    /** The group of answer buttons of a quiz, one per card with its letter (the words panel and the lying screen's strip use it; paintQuiz fills it in). */
+    quizList(quiz, letters) {
       const list = document.createElement('div');
       list.className = 'phone-polls phone-quiz';
       list.setAttribute('role', 'group');
       list.setAttribute('aria-label', ui('phone.quizAnswers'));
-      pairs.forEach((pair, index) => {
-        const words = [...quiz.cards[index].children].filter(part => !part.matches('b, .quiz-correct')).map(part => readingText.text(part)).join(' ').replace(/\s+/g, ' ').trim();
+      quiz.cards.forEach((card, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'phone-choice';
         button.dataset.index = String(index);
-        button.dataset.words = words;
-        button.dataset.letter = pair.querySelector('b') ? pair.querySelector('b').textContent.trim() : '';
+        button.dataset.words = [...card.children].filter(part => !part.matches('b, .quiz-correct')).map(part => readingText.text(part)).join(' ').replace(/\s+/g, ' ').trim();
+        button.dataset.letter = letters[index] || '';
         list.appendChild(button);
       });
-      const heading = this.box.querySelector(':scope > h2.sr-only'), askText = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';   // (the cue-aware reading's own title: a question held back for a click is not shown early)
-      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.setAttribute('aria-hidden', 'true'); ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
       list.appendChild(hint);
-      pairs[0].before(list);
-      pairs.forEach(pair => pair.remove());
-      this.paintQuiz(list, scene, quiz);
+      return list;
     },
     /** Marks the quiz buttons: the one picked says right or wrong; the right answer is marked once the slide shows it (its click); one hint line fits. */
     paintQuiz(list, scene, quiz) {

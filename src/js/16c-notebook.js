@@ -1,5 +1,5 @@
 //@ Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML.
-//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, slideHeadingOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode, isTouchScreen (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions)
+//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, slideHeadingOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, phoneView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode, isTouchScreen (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions)
 //@ where: shared
   /** The style sheet of the notebook's exported web page (audienceNotebook.html). */
   const NOTEBOOK_PAGE_CSS = 'body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } ' +
@@ -72,6 +72,7 @@
       Object.assign(item, values, { title: this.titleOf(spot.name), at: new Date().toISOString() });
       this.write(list.filter(entry => entry.marked || entry.note.trim()));
       readingView.refreshMarks();
+      phoneView.paintMarks();   // (the phone's progress bar stars, and its ⋯ list counts again when it opens)
       if (this.isOpen()) this.render();
     },
     /** R: bookmarks the slide and click (again: takes the bookmark away). */
