@@ -1,5 +1,5 @@
 //@ Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML.
-//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, slideHeadingOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, phoneView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode, isTouchScreen (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions)
+//@ uses: deck, scenes, stepsOf, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, slideHeadingOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, phoneView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode, isTouchScreen (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions)
 //@ where: shared
   /** The style sheet of the notebook's exported web page (audienceNotebook.html). */
   const NOTEBOOK_PAGE_CSS = 'body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } ' +
@@ -61,7 +61,7 @@
     label(item, heading) {   // (heading: the slide's own heading, not its chapter title)
       const at = scenes.findIndex(scene => scene.dataset.name === item.name);
       const title = at >= 0 ? (heading ? this.headingOf(item.name) : this.titleOf(item.name)) : item.title;
-      return (at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '') + title + (item.step > 0 ? ' (' + ui('notebook.click', { number: item.step }) + ')' : '');
+      return (at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '') + title + (item.step > 0 ? ' (' + (at >= 0 ? ui('phone.clickOf', { n: item.step + 1, total: stepsOf(scenes[at]) + 1 }) : ui('notebook.click', { number: item.step })) + ')' : '');
     },
     /** Keeps one item changed: marked and note (a spot with neither goes). */
     change(spot, values) {
@@ -81,7 +81,7 @@
       if (!spot) return;
       const marked = this.isMarked(spot);
       this.change(spot, { marked: !marked });
-      const title = this.titleOf(spot.name);
+      const title = this.headingOf(spot.name);   // (the slide's own heading, as My notes names it)
       const message = ui(marked ? 'notebook.bookmarkRemoved' : 'notebook.bookmarkAdded', { title });
       showToast(message);   // (a screen reader hears it, too)
     },

@@ -339,6 +339,8 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 - **Read aloud** (or **A**) reads the page and marks the sentence being read.
 - Poll results stay out until their click.
 
+On a touch screen a swipe sideways over the text turns the slide; on a phone lying down the header is one row and the small picture is left out.
+
 ![The reading view](reading-view.png)
 
 **My notes.** **N** opens a window for a private note on the current slide and click. **R** bookmarks it. They work in a view-only copy and in the reading view (also *Settings › Talk › Reading view and notes › My notes…*). The list jumps back to a slide and downloads the notes as a text file (Markdown) or a web page with links (`Talk.html#slide-name`, relative: no folder in them). On a phone the reading view keeps Pause and Previous / Next in its bar; the rest is under **⋯**. Notes stay in this browser (localStorage), never in the file.

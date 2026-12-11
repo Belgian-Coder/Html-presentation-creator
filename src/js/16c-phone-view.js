@@ -403,6 +403,7 @@
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
+      hint.setAttribute('role', 'status');   // (the line after a pick is spoken, whatever button has the focus)
       list.appendChild(hint);
       return list;
     },
@@ -440,8 +441,8 @@
       button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');   // (the row fills with the accent for a moment and the check pops: css phone-vote)
       this.voteTick();
     },
-    /** A short tick of the vibration motor for a vote, only after a real touch (a vote made by a script or a key stays still). */
-    voteTick() { if (performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick(); },
+    /** A short tick of the vibration motor for a vote (a double pulse for a wrong answer), only after a real touch (a vote made by a script or a key stays still). */
+    voteTick(pattern) { if (performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick(pattern); },
     /** This device's one vote of a poll slide goes to the answer `label` (a vote given before is taken back from the slide's row of the old answer: the + and − of those rows); false when that answer has no + to press. */
     castVote(scene, label) {
       this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
@@ -483,6 +484,7 @@
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
+      hint.setAttribute('role', 'status');
       list.appendChild(hint);
       return list;
     },
@@ -518,7 +520,7 @@
       this.quizPicks.set(scene.dataset.name, index);
       this.paintQuiz(list, scene, quiz);
       const fresh = list.querySelector('.phone-choice[data-index="' + index + '"]');
-      this.voteTick();
+      this.voteTick(index === quiz.rightIndex ? 0 : [10, 60, 10]);
       if (motion.reduced) return;
       if (index === quiz.rightIndex) this.quizBurst(fresh); else { fresh.classList.add('is-shaking'); setTimeout(() => fresh.classList.remove('is-shaking'), 600); }
     },

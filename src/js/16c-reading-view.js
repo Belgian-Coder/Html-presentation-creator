@@ -1,5 +1,5 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
-//@ uses: slideFiles, CONFIG, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
+//@ uses: slideFiles, CONFIG, hapticTick, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
 //@ where: shared
   /** The reading view (?view=reading): the slide of the talk as large text in a window of its own. */
   const readingView = {
@@ -121,11 +121,28 @@
       const look = box.querySelector('.rv-look');   // (text size and colours: one small menu, closed by a press elsewhere or Escape)
       document.addEventListener('pointerdown', event => { if (!look.contains(event.target)) look.open = false; });
       look.addEventListener('keydown', event => { if (event.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); event.stopPropagation(); } });
+      this.swipeOn(box.querySelector('.rv-page'));
       this.fitBar(box);
     },
-    /** A phone: the bar keeps Pause and Previous / Next; the caption language, bookmark, notes and read aloud go into the look menu, whose button becomes "⋯" (it took three rows). */
+    /** A finger swiping sideways over the page turns the slide (paused there, as the Previous and Next buttons do); a table or code box that scrolls sideways keeps its own swipe. */
+    swipeOn(page) {
+      let from = null;
+      page.addEventListener('touchstart', event => { from = event.touches.length === 1 && !event.target.closest('.rv-table, pre') ? [event.touches[0].clientX, event.touches[0].clientY] : null; }, { passive: true });
+      page.addEventListener('touchend', event => {
+        const start = from, point = event.changedTouches[0];
+        from = null;
+        if (!start || event.touches.length) return;
+        const dx = point.clientX - start[0], dy = point.clientY - start[1];
+        if (Math.abs(dx) < CONFIG.swipe.minDistancePx || Math.abs(dx) < Math.abs(dy) * CONFIG.swipe.horizontalRatio) return;
+        const before = this.shownIndex();
+        if (this.following) this.pause();
+        this.move(dx < 0 ? 1 : -1);
+        if (this.shownIndex() !== before) hapticTick();
+      }, { passive: true });
+    },
+    /** A phone: the bar keeps Pause and Previous / Next; the caption language, bookmark, notes and read aloud go into the look menu, whose button becomes "⋯" (it took three rows; a tablet's 899 px too: Read aloud wrapped alone). */
     fitBar(box) {
-      const phone = window.matchMedia('(max-width: 599px)'), look = box.querySelector('.rv-look'), menu = look.querySelector('.rv-look-menu'), summary = look.querySelector('summary');
+      const phone = window.matchMedia('(max-width: 899px)'), look = box.querySelector('.rv-look'), menu = look.querySelector('.rv-look-menu'), summary = look.querySelector('summary');
       const extras = ['.rv-caplang-field', '.rv-mark', '.rv-notes', '.rv-read'].map(selector => box.querySelector(selector));
       const place = () => {
         if (phone.matches) menu.append(...extras); else look.after(...extras);
