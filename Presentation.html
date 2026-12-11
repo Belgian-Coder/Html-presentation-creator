@@ -14835,7 +14835,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.captionsPlaceNote": "Where the words show while presenting. Below the media keeps the picture clear; if there is no room below, they move to the top, then the bottom.",
   "editor.captionsPreview": "Show a long caption on the slide",
   "editor.captionsPreviewSample": "This is a long caption: it runs over two or three lines so you can see where the words will sit and whether they cover the picture or other parts of the slide.",
-  "editor.stripToggle": "Strip",
+  "editor.stripToggle": "Slides",
   "editor.stripToggleTooltip": "Show or hide the row of slides and the bar of controls under the slide",
   "editor.filmstrip": "Slides (row)",
   "editor.filmSlideLabel": "Slide {number}: {title}",
@@ -63345,7 +63345,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         '<footer class="editor-statusbar">' +   // save state · slide n / m · the selection · zoom, grid, snap
           '<span class="editor-status" aria-live="polite"></span><span class="editor-file">' + uiIcon('file') + '<span></span></span>' +
           '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
-          '<button class="editor-view-toggle editor-strip-toggle" data-action="toggle-filmstrip" aria-pressed="true" data-ui="editor.stripToggle" data-ui-title="editor.stripToggleTooltip"></button>' +   // (an upright tablet only)
+          '<button class="editor-view-toggle editor-strip-toggle" data-action="toggle-filmstrip" aria-pressed="true" data-ui-title="editor.stripToggleTooltip">' + uiIcon('slide') + '<span data-ui="editor.stripToggle"></span></button>' +   // (an upright tablet only)
           '<button class="editor-form-switch" data-form="toggle" aria-pressed="false" data-ui-title="editor.formSwitchTooltip"></button>' +   // the form view (section 20g)
           '<span class="editor-zoom"><span class="status-group" role="group" data-ui-aria-label="editor.zoomGroup"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">' + uiIcon('minus') + '</button>' +
           '<button class="editor-zoom-level" data-action="zoom-fit" data-ui-title="editor.zoomFit">100%</button>' +
@@ -92896,7 +92896,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     tipFor(element) {
       const where = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (element && editorCanvas.selectedPath ? editorCanvas.selectedPath.join('.') : '');
       if (this.tipToast && this.tipWhere !== where) { if (this.tipToast.isConnected) fadeOut(this.tipToast); this.tipToast = null; }   // (a tip belongs to its selection: one held under a window never shows later on another slide)
-      if (!element || element === this.tippedElement || editorTools.playStep >= 0) return;
+      if (!element || element === this.tippedElement || editorTools.playStep >= 0 || editorFocus.isOn()) return;   // (Focus mode: no toast over the quiet screen; the tip waits for the next selection)
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
       if (!tip || document.querySelector('.editor-dialog:not([hidden]) .data-grid')) return;   // (not over the grid window: the toast would cover its buttons)
