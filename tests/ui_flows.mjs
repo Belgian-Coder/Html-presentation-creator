@@ -52,6 +52,13 @@ const FAKE_SPEECH = `(() => {
 })();`;
 const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'available', create: async options => ({
   translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
+const FAKE_ASSISTANT = `(() => {
+  const ask = text => (/Request: (.*)/s.exec(text) || [0, text])[1];
+  const answer = text => /notes/i.test(ask(text)) ? { message: 'Notes written.', actions: [{ type: 'setNotes', text: 'First point.\\nSecond point.' }] } : /shorter/i.test(ask(text)) ? { message: 'Shorter.', actions: [{ type: 'rewrite', target: 't0', text: 'Short words' }] } : { message: '', actions: [] };
+  const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: async text => JSON.stringify(answer(text)) };
+  window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
+  window.Translator = { availability: async () => 'available', create: async o => ({ translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(w => /[<>{}]/.test(w) ? w : o.targetLanguage + '_' + w).join(' ')), 20)), destroy() {} }) };
+})(); 1`;   // (a stand-in model and translator for the AI assistant panel)
 const KEYS = { Escape: 27, ArrowDown: 40, End: 35, Home: 36, PageDown: 34, Enter: 13, ArrowRight: 39, ArrowLeft: 37 };
 
 const { call, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: 10 });
@@ -1840,6 +1847,96 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('final 231 phone view nl: did not start');
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await call('Emulation.clearDeviceMetricsOverride');
+    });
+
+    await part('assistant232', 2, async () => {
+    // ---- Round 232: the AI assistant is a docked panel beside the slide (not over the slide list, the slide or the status bar), Esc closes it and gives the keyboard back,
+    //      a selection is its scope, Translate writes data-tr-<code> only (one undo step), the change list has Show and Undo per change; a bottom sheet on a phone
+    const { result: { identifier: assistantStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_ASSISTANT });
+    const startEditor = async (width, height, touch) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      if (!await openDeck({ call, waitFor }, page)) return false;
+      await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
+      if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]') || !!document.querySelector('.editor-bar')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
+      if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 30000)) return false;
+      await sleep(1500); if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await press('Escape'); await sleep(600); }
+      return true;
+    };
+    const openPanel = async () => {
+      if (await evaluate(`!!document.querySelector('.editor-menubar [data-menu-id="ai"]')`)) { await evaluate(`document.querySelector('[data-menu-id="ai"]').click(); 1`); await sleep(400); await evaluate(`document.querySelector('[data-command="ai-assistant"]')?.click(); 1`); }
+      else { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: 'AI assistant' }); await sleep(500); await press('Enter'); }
+      const shown = await waitFor(`!!document.querySelector('.editor-assistant:not([hidden])')`, 5000);
+      await sleep(600);   // (the panel's short entrance)
+      return shown;
+    };
+    const rect = selector => evaluate(`(e => e ? JSON.parse(JSON.stringify(e.getBoundingClientRect())) : null)(document.querySelector(${JSON.stringify(selector)}))`);
+    const askNow = async text => { await evaluate(`document.querySelector('.editor-assistant textarea').focus(); 1`); await evaluate(`(t => { t.value = ${JSON.stringify(text)}; t.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.editor-assistant textarea')); 1`); await evaluate(`document.querySelector('.editor-assistant [data-ai="ask"]').click(); 1`); return waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000); };
+    if (!await startEditor(1366, 768, false)) problems.push('assistant232: the editor did not open');
+    else if (!await openPanel()) problems.push('assistant232: the AI assistant panel did not open');
+    else {
+      const panel = await rect('.editor-assistant'), canvas = await rect('.editor-canvas'), list = await rect('.editor-slides'), status = await rect('.editor-statusbar'), view = await evaluate('innerWidth');
+      check(panel.right <= view + 1 && panel.left >= canvas.right - 2, `assistant232: at 1366x768 the panel (${Math.round(panel.left)}-${Math.round(panel.right)}) is not beside the slide area (ends ${Math.round(canvas.right)})`);
+      check(panel.left >= list.right - 1 && panel.bottom <= status.top + 1, 'assistant232: the panel covers the slide list or the status bar');
+      check(canvas.width >= 600, `assistant232: the slide area is ${Math.round(canvas.width)} px wide beside the panel at 1366 (600 or more expected)`);
+      check(await evaluate(`(p => p.getAttribute('role') === 'region' && !!document.getElementById(p.getAttribute('aria-labelledby')))(document.querySelector('.editor-assistant'))`), 'assistant232: the panel is not a labelled region');
+      check(await evaluate(`document.activeElement === document.querySelector('.editor-assistant textarea')`), 'assistant232: the ask field did not take the keyboard');
+      check(await evaluate(`!!document.querySelector('.ai-model-name').textContent && !!document.querySelector('.ai-model-state').textContent && document.querySelector('.ai-model-state').getAttribute('role') === 'status'`), 'assistant232: the model line (name and state) is missing');
+      check(await evaluate(`document.querySelectorAll('.ai-chip').length === 3 && /Translate to/.test(document.querySelectorAll('.ai-chip')[2].textContent)`), 'assistant232: the quick-start chips are missing');
+      check(await evaluate(`document.querySelector('.ai-scope-select').value === 'slide' && /slide/.test(document.querySelector('.ai-looked').textContent)`), 'assistant232: with nothing selected the scope is not This slide');
+      // Esc closes and the keyboard leaves the panel
+      await press('Escape'); await sleep(400);
+      check(await evaluate(`!!document.querySelector('.editor-assistant')?.hidden && !document.querySelector('.editor-assistant').contains(document.activeElement) && document.activeElement !== document.body && !document.querySelector('.editor').classList.contains('has-assistant')`), 'assistant232: Esc did not close the panel and give the keyboard back');
+      // a selection becomes the scope; Translate writes only data-tr-de, one Undo takes it back
+      await openPanel();
+      const heading = await evaluate(`(e => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + 24, r.y + r.height / 2]; })(document.querySelector('.editor-stage h1, .editor-stage h2'))`);
+      if (heading) {
+        await mouse('mousePressed', heading[0], heading[1], { clickCount: 1 }); await mouse('mouseReleased', heading[0], heading[1], { clickCount: 1 }); await sleep(700);
+        const before = await evaluate(`(e => [e.textContent.trim(), e.getAttribute('data-tr-de')])(document.querySelector('.editor-stage .is-editor-selected'))`);
+        await evaluate(`document.querySelector('.editor-assistant textarea').focus(); 1`);
+        const found = await askNow('Translate to German');
+        check(found, 'assistant232: Translate to German gave no proposal');
+        check(await evaluate(`document.querySelector('.ai-scope-select').value === 'selection' && /Looked at/.test(document.querySelector('.ai-looked').textContent)`), 'assistant232: a selected text is not the scope');
+        check(await evaluate(`/Translate slide/.test(document.querySelector('.ai-actions').textContent) && !/Translate slide.*\(\d+ texts\)/.test(document.querySelector('.ai-actions').textContent)`), 'assistant232: a selection translated more than its own text (' + await evaluate(`document.querySelector('.ai-actions').textContent`) + ')');
+        await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(800);
+        const after = await evaluate(`(e => [e.textContent.trim(), e.getAttribute('data-tr-de')])(document.querySelector('.editor-stage .is-editor-selected') || document.querySelector('.editor-stage [data-tr-de]'))`);
+        check(after && after[1] && /^de_/i.test(after[1]) && after[0] === before[0], 'assistant232: Translate did not write data-tr-de beside the untouched original (' + JSON.stringify(after) + ')');
+        check(await evaluate(`!!document.querySelector('.ai-changes [data-ai-show]') && !!document.querySelector('.ai-changes [data-ai-undo]')`), 'assistant232: the change list has no Show and Undo');
+        await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+        const shot = await call('Page.captureScreenshot', { format: 'png' });
+        if (process.env.ASSISTANT_SHOTS) writeFileSync(join(process.env.ASSISTANT_SHOTS, 'assistant-changes-1366.png'), Buffer.from(shot.result.data, 'base64'));
+        // Show goes to the slide: select another slide first, then Show brings the first one back
+        await evaluate(`document.querySelectorAll('.editor-slide-list li')[1]?.click(); 1`); await sleep(500);
+        await evaluate(`document.querySelector('.ai-changes [data-ai-show]')?.click(); 1`); await sleep(700);
+        check(await evaluate(`/Slide 1 \\/ /.test(document.querySelector('.editor-statusbar').textContent) && !!document.querySelector('.editor-stage .is-editor-selected')`), 'assistant232: Show did not open the slide and select the text');
+        // Undo of this one change
+        await evaluate(`document.querySelector('.ai-changes [data-ai-undo]')?.click(); 1`); await sleep(700);
+        check(await evaluate(`![...document.querySelectorAll('.editor-stage [data-tr-de]')].some(e => /^de_/i.test(e.getAttribute('data-tr-de') || '')) && !!document.querySelector('.ai-changes .ai-undone')`), 'assistant232: Undo of the change left data-tr-de behind');
+      } else problems.push('assistant232: no heading to select');
+      // Make this shorter: a rewrite, one undo step takes it all back
+      await openPanel();
+      await evaluate(`document.querySelector('.editor-slide-list li')?.click(); 1`); await sleep(400);
+      await evaluate(`document.querySelector('.ai-chip:nth-child(2)')?.click(); 1`);
+      check(await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000), 'assistant232: Make this shorter gave no proposal');
+      await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(800);
+      check(await evaluate(`[...document.querySelectorAll('.editor-stage *')].some(e => e.textContent.trim() === 'Short words')`), 'assistant232: Apply did not put the new words on the slide');
+      await evaluate(`document.querySelector('.ai-changes [data-ai-undo]')?.click(); 1`); await sleep(700);
+      check(await evaluate(`![...document.querySelectorAll('.editor-stage *')].some(e => e.textContent.trim() === 'Short words')`), 'assistant232: Undo of one change left the new words');
+      await press('Escape'); await sleep(300);
+    }
+    // a phone: the panel is a bottom sheet
+    if (await startEditor(390, 844, true)) {
+      if (await openPanel()) {
+        const sheet = await rect('.editor-assistant');
+        check(sheet.left <= 1 && sheet.right >= 389 && sheet.bottom <= 845 && sheet.top > 100, `assistant232: on a phone the panel is not a bottom sheet (${Math.round(sheet.left)},${Math.round(sheet.top)} ${Math.round(sheet.width)}x${Math.round(sheet.height)})`);
+        await press('Escape'); await sleep(300);
+        check(await evaluate(`!!document.querySelector('.editor-assistant')?.hidden`), 'assistant232: Esc did not close the sheet on a phone');
+      } else problems.push('assistant232: the panel did not open on a phone');
+    } else problems.push('assistant232: the editor did not open on a phone');
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Emulation.clearDeviceMetricsOverride');
+    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: assistantStub }).catch(() => {});
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

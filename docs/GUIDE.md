@@ -1187,7 +1187,13 @@ Every result shows first in a window. Change it if you like, then **Accept** (on
 
 ### AI assistant
 
-*AI › AI assistant…* (or **Ctrl+K**, *assistant*). Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*. Choose **This slide** or **The whole deck**. For the whole deck only the slide titles are sent to the model, to fit its memory. When the model is not on the computer yet, the window asks first: the download is a few gigabytes.
+*AI › AI assistant…* (or **Ctrl+K**, *assistant*). The assistant is a panel at the right of the slide, in the place of the panel while it is open. **Esc** closes it and gives the keyboard back; drag its left edge (or use the arrow keys on it) to make it wider. On a phone it is a sheet at the bottom. Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*, *make this Dutch*.
+
+- **Scope.** The chip above the ask field says what it works on: **This selection** (the default when a text is selected), **This slide** or **All slides**. Change it with the chip. For all slides only the slide titles are sent to the model, to fit its memory. A line under the chip says what it looked at.
+- **The model.** The top of the panel names the model, whether it runs on the GPU or the CPU, and its state (ready, downloading with a percentage, not available and why). When the model is not on the computer yet, the panel asks first: the download is a few gigabytes.
+- **Quick start.** An empty panel offers *Write speaker notes*, *Make this shorter* and *Translate to …*.
+- **Translate.** The editor drives it itself, one text at a time: *translate to Dutch*, *make this French*. The translation is written next to the original (`data-tr-nl`, the language joins the list on the deck); the original is never changed. Names, `{placeholders}`, file names and addresses stay as they are. One **Ctrl+Z** takes the whole translation back.
+- **The change list.** After **Apply** the panel lists the changes per slide. **Show** opens the slide and selects the text; **Undo** takes back that one change only (it says so when the text changed since).
 
 - **It knows the app.** Its instructions are made from this file: the layouts with what they are for, the themes, the rules (short texts, one idea a slide, quotes and spaces in English, Dutch and French) and an example. The list of layouts is cut to what fits the model's memory.
 - **It proposes changes, not chat.** New slide (in a layout), new words for a text, speaker notes, move a slide, split a slide, a chart slide, translate the deck. The editor checks each one; impossible ones are left out with the reason.
