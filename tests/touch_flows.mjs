@@ -31,6 +31,7 @@ const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index,
 let partsRun = 0;   // (the parts this run (or shard) ran: the summary line counts them)
 async function part(name, group, body) {
   if (shard && group % shard.count !== shard.index) return;
+  if (process.env.TOUCH_FLOWS_ONLY && !process.env.TOUCH_FLOWS_ONLY.split(',').includes(name)) return;   // (TOUCH_FLOWS_ONLY=a,b runs only those parts, to chase one failure)
   partsRun++;
   const began = Date.now();
   await body();
@@ -1341,11 +1342,13 @@ try {
   await part('phone230', 1, async () => {
   // ---- Round 230: the swipe hint stays off a lying phone's answer strip; a tap on a quiz card of a tablet does nothing; Bookmark names the slide's heading; the reading view swipes; My notes buttons keep one row
   if (!await device(844, 390, '#quiz')) { problems.push('phone 230: the lying phone did not start'); return; }
-  await evaluate(`localStorage.clear(); 1`);
+  await evaluate(`localStorage.clear(); sessionStorage.clear(); addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);   // (a part before may have presented in this tab, and a reloaded presenting window opens its presenter view again on purpose: the place it keeps on the way out is dropped too)
   await call('Page.reload', {});
   await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 30000);
   await sleep(2800);   // (the hint is due 1.8 s after the load)
-  check(await evaluate(`[...document.querySelectorAll('.phone-choice')].some(e => e.getClientRects().length)`) && !await evaluate(`[...document.querySelectorAll('.fullscreen-hint')].some(e => e.getClientRects().length)`), 'phone 230: the swipe hint shows over the lying phone\'s answer strip');
+  { const strip = await evaluate(`[...document.querySelectorAll('.phone-choice')].some(e => e.getClientRects().length)`), hint = await evaluate(`[...document.querySelectorAll('.fullscreen-hint')].filter(e => e.getClientRects().length).map(e => e.className + ' ' + e.textContent.trim().slice(0, 40))`);
+  check(strip, 'phone 230: the lying phone shows no answer strip on the quiz ');
+  check(!hint.length, "phone 230: the swipe hint shows over the lying phone's answer strip " + JSON.stringify(hint)); }
   if (!await device(1024, 768, '#quiz')) { problems.push('phone 230: the tablet did not start'); return; }
   const counter = () => evaluate(`document.getElementById('slideCounter').textContent`);
   const card = await middle(`document.querySelector('#stage .scene.is-active .quiz-answers > *')`);
