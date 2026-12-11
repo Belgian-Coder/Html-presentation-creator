@@ -17142,7 +17142,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.tlHistoryKeysDelete": "Remove key moments",
   "editor.tlHistoryValue": "Key moment value (graph)",
   "editor.tabCode": "Code",
-  "editor.tabCodeTooltip": "The CSS of this element, this slide and the whole presentation, as the file holds it",
+  "editor.tabCodeTooltip": "CSS of the file",
   "cmd.tabCode": "Show the Code tab",
   "editor.codeIntro": "The same text the file holds: a field changes it here, a line typed here changes the fields. What you type shows at once; leaving the field (or Ctrl+Enter) keeps it, one undo step.",
   "editor.codeElement": "This element: {label}",
@@ -18781,7 +18781,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.quickWhenClick": "{what} now waits for a click (▶ Play slide, then Next click, shows it)",
   "editor.quickWhenSlide": "{what} now comes with the slide",
   "editor.shortcutsPresenting": "While presenting",
-  "editor.tabDeckTooltip": "Theme, colours, fonts, footer and settings of all slides",
+  "editor.tabDeckTooltip": "Theme, fonts, footer",
   "cmd.penHelp": "How to draw on the slide while presenting",
   "editor.penHelp": "While presenting: D (or the brush button on the bottom bar) draws, H highlights, X wipes, Esc stops drawing. To keep the lines, open the editor afterwards and choose Slide › Drawings from the talk › Keep drawings in the file.",
   "editor.boldAlready": "This text is bold already, so Bold shows little: Highlight (amber) makes words stand out here.",
@@ -87097,7 +87097,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const item = (action, label, enabled) => this.menuItemHtml(action, label, enabled);
       const menu = this.contextMenu(), dataHost = editorCanvas.dataOf(event.target);
       this.menuData = dataHost;
-      menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
+      menu.innerHTML = item('cut', 'editor.menuCut') + item('copy', 'editor.menuCopy') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         (this.group.length > 1 ? item('group-make', 'editor.groupMake') + editorCommands.menuRowHtml(['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']]) + '<hr>' : '') +
         (block.closest('[data-group]') ? item('group-break', 'cmd.ungroup') + '<hr>' : '') +
@@ -91211,7 +91211,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   const SUBMENU_ICONS = {
     'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
     'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subLinksData': 'link', 'menu.subInk': 'pen', 'menu.subReusable': 'package',
-    'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
+    'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subAI': 'star', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
   };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {

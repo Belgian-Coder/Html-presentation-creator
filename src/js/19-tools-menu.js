@@ -35,7 +35,7 @@
       const item = (action, label, enabled) => this.menuItemHtml(action, label, enabled);
       const menu = this.contextMenu(), dataHost = editorCanvas.dataOf(event.target);
       this.menuData = dataHost;
-      menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
+      menu.innerHTML = item('cut', 'editor.menuCut') + item('copy', 'editor.menuCopy') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         (this.group.length > 1 ? item('group-make', 'editor.groupMake') + editorCommands.menuRowHtml(['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']]) + '<hr>' : '') +
         (block.closest('[data-group]') ? item('group-break', 'cmd.ungroup') + '<hr>' : '') +
