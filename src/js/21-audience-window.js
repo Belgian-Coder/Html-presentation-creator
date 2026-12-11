@@ -151,7 +151,8 @@
   function fitStageToWindow() {
     phoneView.check();   // (a phone held upright: the slide at the top, its words below)
     if (editorIsOpen()) return;   // (the editor draws its own slide: the hidden stage is fitted when the editor closes; two values on the deck made every step of a window drag style the whole page again, 3 s for 40 steps with 150 slides)
-    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));   // (a phone lying down: how far the slide shrinks while the bar shows, css/controls)
+    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));
+    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--strip-fit', Math.max(.4, 1 - 138 / window.innerHeight));   // (the same with the answer strip of a quiz or poll above the bar's place)   // (a phone lying down: how far the slide shrinks while the bar shows, css/controls)
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room)
     const height = container === deck ? window.innerHeight : container.clientHeight;

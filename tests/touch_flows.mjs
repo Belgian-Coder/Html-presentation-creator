@@ -1117,6 +1117,73 @@ try {
     check(!leaked, 'keys 226: the phone quiz showed its question before the click that shows it');
   });
 
+  // round 228 (phone): a fact's side note on its own line, a poll's share in the answer buttons (and no tiny - 42 + for a viewer), a 44 px link row with its host, thin bars for a bar chart's newest year, My notes count and bookmark stars, a lying screen's answer strip
+  await part('phone-228', 2, async () => {
+    if (!await device(390, 844, '#myth-fact')) { problems.push('phone 228: the phone did not start'); return; }
+    await tapOn('#btnNext'); await tapOn('#btnNext'); await sleep(900);
+    const note = await evaluate(`(n => n ? { display: getComputedStyle(n).display, top: n.getBoundingClientRect().top, mainTop: n.parentElement.getBoundingClientRect().top } : null)(document.querySelector('.phone-fact .phone-struck small'))`);
+    check(note && note.display === 'block' && note.top > note.mainTop + 5, 'phone 228: the side note of a fact is not on its own line (' + JSON.stringify(note) + ')');
+    // poll: nothing of the results before the click, then a share and a thin bar per answer, and no tiny adjust controls on the slide
+    if (!await device(390, 844, '#poll')) { problems.push('phone 228: the poll did not open'); return; }
+    check(await evaluate(`document.querySelectorAll('.phone-vote .phone-pct').length`) === 0, 'phone 228: the poll answers show a share before the click that shows the results');
+    await tapOn('#btnNext'); await sleep(1500);
+    check(await evaluate(`document.querySelectorAll('.phone-vote .phone-pct').length`) === 5 && await evaluate(`document.querySelectorAll('.phone-vote .phone-bar').length`) === 5, 'phone 228: after the click the poll answers do not show their share and bar');
+    check(await evaluate(`[...document.querySelectorAll('#stage .is-active .fx-poll > .fx-adjust')].every(e => getComputedStyle(e).display === 'none')`), 'phone 228: the slide\'s - 42 + controls still show on a phone');
+    const sum = () => evaluate(`[...document.querySelectorAll('.phone-vote .phone-pct')].map(e => parseInt(e.textContent, 10)).reduce((a, b) => a + b, 0)`);
+    const before = await evaluate(`document.querySelectorAll('.phone-vote .phone-pct')[3].textContent`);
+    await tapOn('.phone-vote:nth-of-type(4)'); await sleep(500);
+    check(await evaluate(`document.querySelectorAll('.phone-vote .phone-pct')[3].textContent`) !== before && Math.abs(await sum() - 100) <= 3, 'phone 228: a vote did not change the shares in the buttons (' + before + ' to ' + await evaluate(`document.querySelectorAll('.phone-vote .phone-pct')[3].textContent`) + ')');
+    // the link row
+    await goTo('thanks', 400); await sleep(900);
+    const link = await evaluate(`(a => a ? { h: a.getBoundingClientRect().height, text: a.textContent } : null)(document.querySelector('.phone-link a'))`);
+    check(link && link.h >= 44 && /github\.io/.test(link.text), 'phone 228: the link row is under 44 px or names no host (' + JSON.stringify(link) + ')');
+    // a bar chart: thin bars beside the table, following the click
+    await goTo('race', 400); await tapOn('#btnNext'); await sleep(1200);
+    const bars = () => evaluate(`[...document.querySelectorAll('.phone-text td.phone-bar-cell i')].map(i => Number(i.style.getPropertyValue('--w')).toFixed(2)).join(',')`);
+    const one = await bars(); await tapOn('#btnNext'); await sleep(1200); const two = await bars();
+    check(one.split(',').length === 5 && two.split(',').length === 5 && one !== two, 'phone 228: the race has no thin bars, or they do not follow a click (' + one + ' / ' + two + ')');
+    // My notes count and a star on the bookmarked slide (a viewer's copy: no editor, no presenter view)
+    {
+      const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+      let html = readFileSync(page, 'utf8');
+      for (const kind of ['EDITOR', 'PRESENTER']) html = html.replace(new RegExp('/\\* ' + kind + '-ONLY-START[\\s\\S]*?' + kind + '-ONLY-END \\*/|<!-- ' + kind + '-ONLY-START -->[\\s\\S]*?<!-- ' + kind + '-ONLY-END -->', 'g'), '');
+      const folder = mkdtempSync(join(tmpdir(), 'deck-viewer-')), viewer = join(folder, 'Viewer.html');
+      writeFileSync(viewer, html);
+      const before = page;
+      page = viewer;
+      const opened = await device(390, 844, '#numbers');
+      page = before;
+      if (!opened) problems.push('phone 228: the viewer copy did not start');
+      else {
+        await evaluate(`localStorage.clear(); 1`);
+        await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
+        check(await evaluate(`!document.querySelector('.phone-menu-badge')`), 'phone 228: My notes shows a count with nothing kept');
+        await tapOn('.phone-menu [data-do="bookmark"]'); await sleep(500);
+        await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
+        check(await evaluate(`document.querySelector('.phone-menu [data-do="notes"] .phone-menu-badge')?.textContent`) === '1', 'phone 228: My notes does not count the bookmark');
+        check(await evaluate(`document.querySelectorAll('.chapter-bar .phone-star').length`) === 1 && await evaluate(`(e => !!e && getComputedStyle(e).display === 'block')(document.querySelector('.chapter-bar .phone-star'))`), 'phone 228: no star shows over the bookmarked slide\'s segment');
+      }
+      try { rmSync(folder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ }
+    }
+    // lying phone and tablet: the answer strip of a quiz and a poll; a right answer is never marked before its click
+    for (const [w, h] of [[844, 390], [1024, 768]]) {
+      if (!await device(w, h, '#quiz')) { problems.push(`phone 228 ${w}x${h}: the quiz did not open`); continue; }
+      await sleep(1200);
+      const strip = await evaluate(`[...document.querySelectorAll('.phone-strip:not([hidden]) .phone-choice')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.height), Math.round(r.top)]; })`);
+      check(strip.length === 3 && strip.every(([height, top]) => height >= 44 && top < h), `phone 228 ${w}x${h}: the quiz has no answer strip of 44 px buttons (${JSON.stringify(strip)})`);
+      if (!strip.length) continue;
+      await tapOn('.phone-strip .phone-choice[data-index="0"]'); await sleep(500);
+      check(await evaluate(`document.querySelectorAll('.phone-strip .is-right').length`) === 0 && await evaluate(`document.querySelectorAll('.phone-strip .is-wrong').length`) === 1, `phone 228 ${w}x${h}: a wrong pick before the click marked the right answer, or not itself wrong`);
+      await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(1200);
+      check(await evaluate(`document.querySelectorAll('.phone-strip .is-right').length`) === 1, `phone 228 ${w}x${h}: the right answer is not marked after its click`);
+    }
+    if (!await device(844, 390, '#poll')) { problems.push('phone 228: the lying poll did not open'); return; }
+    await sleep(1000);
+    check(await evaluate(`document.querySelectorAll('.phone-strip:not([hidden]) .phone-vote').length`) === 5, 'phone 228: the lying poll has no answer strip');
+    await goTo('title', 400); await sleep(800);
+    check(await evaluate(`!document.querySelector('.phone-strip:not([hidden])')`), 'phone 228: a slide without a quiz or poll shows an answer strip');
+  });
+
   await part('title-one-hint', 3, async () => {
   // ---- round 226: the phone's title slide tells "Swipe left to start" once (in its words, large); the first-visit swipe pill stays away
   if (!await device(390, 844)) { problems.push('title hint: the presentation did not start'); return; }

@@ -3,7 +3,7 @@
 /*@ where: shared */
 /* ==== Phone view (js 16c phoneView, round 166): the slide keeps its 16:9 look at the top (never reflowed), its words below in
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
-.phone-text, #btnPhoneMore, .phone-menu, .phone-end { display: none; }
+.phone-text, #btnPhoneMore, .phone-menu, .phone-end, .phone-strip { display: none; }
 @media screen {
   .deck.is-phone-view.is-touch-zoomed:not(.is-editing) > .stage { z-index: 0; }   /* (a slide pinched bigger goes under the words panel, never over it) */
   .touch-zoom-reset { position: absolute; z-index: 3; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: var(--fs-sm); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); cursor: pointer; touch-action: manipulation; }
@@ -38,8 +38,12 @@
   .phone-text .phone-todo::before { content: "\2022"; color: var(--color-text-muted); }
   .phone-text .phone-todo { color: var(--color-text-muted); }   /* (a muted token, not a faded one: 4.5:1 on a light theme too) */
   .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text .phone-link { margin: .8em 0; }
+  .phone-text .phone-link a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 4px 0; }   /* (a link row a finger can hit: its words, and the host it opens under them) */
+  .phone-text .phone-link small { font-size: var(--fs-sm); color: var(--color-text-muted); text-decoration: none; overflow-wrap: anywhere; }
   .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */
   .phone-text figure { margin: .8em 0; }
+  .phone-text .phone-struck small { display: block; margin-top: .1em; font-size: .8em; color: var(--color-text-muted); }   /* (the side note of a fact on its own muted line, as the reading view's pair) */
   .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
   .phone-text .phone-more { font-style: italic; }
   .phone-text .phone-upcoming-title { margin: 1em 0 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); }
@@ -65,30 +69,35 @@
   .phone-text::-webkit-scrollbar-thumb { border-radius: 3px; background: color-mix(in srgb, var(--color-text) 28%, transparent); }
   .phone-text::-webkit-scrollbar-track { background: transparent; }
   .deck.is-scrubbing .phone-text .phone-next { visibility: hidden; }   /* (the bubble of the progress bar stands over it) */
-  .phone-text .phone-polls { display: grid; gap: 8px; margin: .6em 0 1em; }
-  .phone-text :is(.phone-vote, .phone-choice) { all: unset; box-sizing: border-box; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }   /* (an answer of a poll: a tap adds one vote, as the + on the slide does) */
-  .phone-text :is(.phone-vote, .phone-choice):active { background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
-  .phone-text :is(.phone-vote, .phone-choice):focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-  .phone-text .phone-vote b { flex: none; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; color: var(--color-accent-text, var(--color-accent)); }
-  .phone-text .phone-vote.is-voted { animation-name: phone-vote, phone-vote-fill; animation-duration: .35s, .7s; animation-timing-function: var(--ease-out); }
-  .phone-text .phone-vote.is-voted b { display: inline-block; animation-name: phone-vote-pop; animation-duration: .45s; animation-timing-function: var(--ease-out); }
+  :is(.phone-text, .phone-strip) .phone-polls { display: grid; gap: 8px; margin: .6em 0 1em; }
+  :is(.phone-text, .phone-strip) :is(.phone-vote, .phone-choice) { all: unset; box-sizing: border-box; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }   /* (an answer of a poll: a tap adds one vote, as the + on the slide does) */
+  :is(.phone-text, .phone-strip) :is(.phone-vote, .phone-choice):active { background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+  :is(.phone-text, .phone-strip) :is(.phone-vote, .phone-choice):focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+  :is(.phone-text, .phone-strip) .phone-vote { position: relative; overflow: hidden; }
+  :is(.phone-text, .phone-strip) .phone-vote > span:first-child { flex: 1 1 auto; min-width: 0; }
+  :is(.phone-text, .phone-strip) .phone-vote .phone-pct { flex: none; margin-left: auto; font-style: normal; font-weight: 700; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (a poll's answer once the results show: its share on the right, a thin bar along its foot) */
+  :is(.phone-text, .phone-strip) .phone-vote .phone-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(100% * var(--w, 0)); background: color-mix(in srgb, var(--color-accent) 70%, transparent); border-radius: 0 2px 0 0; pointer-events: none; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-poll > .fx-adjust { display: none; }   /* (a viewer votes with the answer buttons below: the slide's own tiny - 42 + stay away) */
+  :is(.phone-text, .phone-strip) .phone-vote b { flex: none; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; color: var(--color-accent-text, var(--color-accent)); }
+  :is(.phone-text, .phone-strip) .phone-vote.is-voted { animation-name: phone-vote, phone-vote-fill; animation-duration: .35s, .7s; animation-timing-function: var(--ease-out); }
+  :is(.phone-text, .phone-strip) .phone-vote.is-voted b { display: inline-block; animation-name: phone-vote-pop; animation-duration: .45s; animation-timing-function: var(--ease-out); }
   @keyframes phone-vote { 0% { transform: scale(1); } 35% { transform: scale(.97); } 100% { transform: scale(1); } }
   @keyframes phone-vote-fill { 0% { background-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-surface)); } 100% { background-color: var(--color-surface); } }   /* (the voted row fills with the accent, then settles) */
   @keyframes phone-vote-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
-  .phone-text .phone-choice i { flex: none; width: 1.6em; font-style: normal; font-weight: 700; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }   /* (a quiz answer: the letter, the words, then the verdict) */
-  .phone-text .phone-choice span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-  .phone-text .phone-choice b { flex: none; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
-  .phone-text .phone-choice.is-right { border-color: var(--color-success); background-color: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); }
-  .phone-text .phone-choice.is-right b { color: var(--color-success-text, var(--color-text)); }
-  .phone-text .phone-choice.is-wrong { border-color: var(--color-rose); background-color: color-mix(in srgb, var(--color-rose) 12%, var(--color-surface)); }
-  .phone-text .phone-choice.is-wrong b { color: var(--color-text); }
-  .phone-text .phone-choice[aria-disabled="true"]:not(.is-picked, .is-right) { opacity: .75; cursor: default; }
-  .phone-text .phone-choice.is-picked { animation-name: phone-vote; animation-duration: .35s; animation-timing-function: var(--ease-out); }
-  .phone-text .phone-choice.is-shaking { animation-name: phone-shake; animation-duration: .5s; animation-timing-function: var(--ease-out); }
+  :is(.phone-text, .phone-strip) .phone-choice i { flex: none; width: 1.6em; font-style: normal; font-weight: 700; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }   /* (a quiz answer: the letter, the words, then the verdict) */
+  :is(.phone-text, .phone-strip) .phone-choice span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  :is(.phone-text, .phone-strip) .phone-choice b { flex: none; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
+  :is(.phone-text, .phone-strip) .phone-choice.is-right { border-color: var(--color-success); background-color: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); }
+  :is(.phone-text, .phone-strip) .phone-choice.is-right b { color: var(--color-success-text, var(--color-text)); }
+  :is(.phone-text, .phone-strip) .phone-choice.is-wrong { border-color: var(--color-rose); background-color: color-mix(in srgb, var(--color-rose) 12%, var(--color-surface)); }
+  :is(.phone-text, .phone-strip) .phone-choice.is-wrong b { color: var(--color-text); }
+  :is(.phone-text, .phone-strip) .phone-choice[aria-disabled="true"]:not(.is-picked, .is-right) { opacity: .75; cursor: default; }
+  :is(.phone-text, .phone-strip) .phone-choice.is-picked { animation-name: phone-vote; animation-duration: .35s; animation-timing-function: var(--ease-out); }
+  :is(.phone-text, .phone-strip) .phone-choice.is-shaking { animation-name: phone-shake; animation-duration: .5s; animation-timing-function: var(--ease-out); }
   @keyframes phone-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-  .phone-text .phone-quiz-question { margin: 0 0 .4em; font-weight: 700; font-size: var(--fs-lg, 1.2em); }
-  .phone-text .phone-vote-hint:empty { display: none; }
-  .phone-text .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
+  :is(.phone-text, .phone-strip) .phone-quiz-question { margin: 0 0 .4em; font-weight: 700; font-size: var(--fs-lg, 1.2em); }
+  :is(.phone-text, .phone-strip) .phone-vote-hint:empty { display: none; }
+  :is(.phone-text, .phone-strip) .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
   .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
@@ -99,6 +108,8 @@
   .phone-text table.is-tight :is(th, td) { padding: .22em .26em; }   /* (a wide table made smaller to fit: tighter cells) */
   .phone-text table.is-wrapping :is(th, td) { white-space: normal; }   /* (the widest tables: the cells wrap their words) */
   .phone-text table.is-breaking :is(th, td) { overflow-wrap: anywhere; }   /* (and when a single word is too wide: it breaks) */
+  .phone-text :is(td, th).phone-bar-cell { width: 26%; min-width: 3em; border-left: 0; padding-inline: .5em; vertical-align: middle; }   /* (a bar chart's newest year as a thin bar beside its number: the race on the words panel) */
+  .phone-text td.phone-bar-cell i { display: block; height: .45em; width: calc(100% * var(--w, 0)); min-width: 2px; border-radius: 3px; background: var(--color-accent); transition: width var(--motion-base) var(--ease-out); }
   .phone-text td { white-space: nowrap; }   /* (a number and its unit never part: 140 over ms) */
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
@@ -149,6 +160,9 @@
   .phone-menu button { all: unset; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); color: var(--color-text); font: var(--fs-base) var(--font-body); cursor: pointer; }
   .phone-menu button:active { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
   .phone-menu button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+  .phone-menu .phone-menu-badge { margin-left: auto; min-width: 1.6em; padding: 0 .5em; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 700; line-height: 1.7; text-align: center; font-variant-numeric: tabular-nums; }   /* (how many bookmarks and notes My notes holds) */
+  .chapter-bar .phone-star { display: none; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar .phone-star { display: block; position: absolute; left: 50%; top: 2px; translate: -50% 0; font-style: normal; font-size: 11px; line-height: 1; color: var(--color-accent-text, var(--color-accent)); pointer-events: none; }   /* (a bookmarked slide: a small star over its segment) */
   .phone-menu .ic { width: 20px; height: 20px; flex: none; }
   @media (max-width: 259px) { .deck.is-phone-view:not(.is-editing) .controls { justify-content: center; } .deck.is-phone-view:not(.is-editing) .controls > :is(.chapter-bar, .slide-counter) { display: none; } }   /* (under 260 px, a phone at 200% zoom: the bar is Back, Next and ⋯; All slides is in the ⋯ list) */
   .deck.is-phone-view:not(.is-editing) .controls > button:not(.slide-counter) { width: 44px; height: 44px; flex: none; border-radius: 50%; }
@@ -187,6 +201,16 @@
   .fx-poll.is-mine .poll-label::before { content: "\2713\00a0"; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the answer this device voted for) */
   .fx-poll.is-mine .poll-track { outline: 3px solid var(--color-accent); outline-offset: 3px; }
   .fx-poll.is-mine .poll-label[data-your-vote]::after { content: attr(data-your-vote); display: block; font-size: .5em; font-weight: 600; letter-spacing: .02em; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the check says "Your vote" under the answer) */
+}
+@media screen and (pointer: coarse) and (orientation: landscape) {
+  /* the answer strip (js 16c phoneView.drawStrip): a lying screen has no words panel, so a quiz or poll slide gets a slim row of 44 px answer buttons over its foot (above the bar's place) */
+  .deck:not(.is-phone-view, .is-editing, .is-presenter) > .phone-strip:not([hidden]) { display: block; position: absolute; z-index: 6; left: 0; right: 0; margin-inline: auto; width: min(720px, calc(100% - 24px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }   /* (always above the bar's place: a touch that wakes the bar never moves the strip under the finger) */
+  @media (max-height: 500px) { .deck.has-answer-strip:not(.is-presenter, .is-editing, .is-phone-view) > .stage { --bar-shrink: var(--strip-fit, 1); top: calc(50% - 69px); } }
+  .phone-strip .phone-polls { display: flex; gap: 6px; margin: 0; }
+  .phone-strip :is(.phone-vote, .phone-choice) { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 12px; gap: 8px; font-size: var(--fs-md); box-shadow: var(--shadow-pop); }
+  .phone-strip .phone-vote > span:first-child, .phone-strip .phone-choice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phone-strip :is(.phone-vote, .phone-choice) b { max-width: 1.1em; overflow: hidden; }   /* (only the check of "Your vote" and "Correct" fits a strip: the colours and aria say the rest) */
+  .phone-strip .phone-vote-hint { display: none; }
 }
 @media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
 @media (prefers-reduced-motion: no-preference) {
