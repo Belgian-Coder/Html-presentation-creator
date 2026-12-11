@@ -52,7 +52,7 @@ const FAKE_SPEECH = `(() => {
 })();`;
 const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'available', create: async options => ({
   translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
-const KEYS = { Escape: 27, ArrowDown: 40, End: 35, ArrowRight: 39, ArrowLeft: 37 };
+const KEYS = { Escape: 27, ArrowDown: 40, End: 35, Home: 36, PageDown: 34, Enter: 13, ArrowRight: 39, ArrowLeft: 37 };
 
 const { call, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: 10 });
 const problems = [];
@@ -438,12 +438,37 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const print = await evaluate(`getComputedStyle(document.getElementById('btnPrint')).backgroundColor`);
       check(/^rgb\(/.test(print) && print !== 'rgb(0, 0, 0)' && !/0, 0, 0, 0/.test(print), where + ': Print or save as PDF is not the main button (' + print + ')');
     }
+    // Keys sheet (round 230): at 1366x768 the list is longer than the sheet; ArrowDown and End scroll it, PageDown scrolls before it closes
+    {
+      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 600, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+        await sleep(1200); await evaluate(`document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'keyDown', key: '?', code: 'Slash', text: '?', modifiers: 8, windowsVirtualKeyCode: 191 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: '?', code: 'Slash', modifiers: 8, windowsVirtualKeyCode: 191 }); await sleep(500);
+        const list = `document.querySelector('.viewer-keys')`;
+        if (await evaluate(`${list} && ${list}.scrollHeight > ${list}.clientHeight + 1`)) {
+          await press('ArrowDown'); await sleep(150);
+          check(await evaluate(`${list}.scrollTop > 0 && !document.querySelector('.viewer-keys').hidden`), 'keys sheet: ArrowDown scrolls the list');
+          await press('End'); await sleep(150);
+          check(await evaluate(`${list}.scrollTop + ${list}.clientHeight >= ${list}.scrollHeight - 2`), 'keys sheet: End goes to the last row');
+          await press('Home'); await press('PageDown'); await sleep(150);
+          check(await evaluate(`${list}.scrollTop > 0 && !document.querySelector('.viewer-keys').hidden`), 'keys sheet: PageDown scrolls before it closes');
+        } else problems.push('keys sheet: the list fits, nothing to scroll');
+      } else problems.push('keys sheet: did not start');
+    }
     // Settings search (round 220): Enter on "caption" goes to the live captions card (not a card in a fold); Esc with words typed clears them first, a second Esc closes
     {
       await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
         await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+        await evaluate(`(s => { s.focus(); s.value = 'caption'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
+        // Enter on a result never flips a switch
+        const boxes = `[...document.querySelectorAll('#settingsSections input[type=checkbox]')].map(c => +c.checked).join('')`;
+        await evaluate(`(s => { s.focus(); s.value = 'listen to me'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
+        const beforeSwitch = await evaluate(boxes);
+        await press('Enter'); await sleep(300);
+        check(await evaluate(boxes) === beforeSwitch, 'settings search: Enter on a switch row does not turn it');
+        await evaluate(`(s => { s.focus(); s.value = 'caption'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
         await evaluate(`(s => { s.focus(); s.value = 'caption'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
         await evaluate(`document.querySelector('#settingsSections .settings-page:not([hidden]) section:not(.is-filtered-out) :is(input, select, button)').focus(); 1`);
         await press('Escape'); await sleep(300);
@@ -471,6 +496,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700);
         await evaluate(`(s => { s.value = 'en'; s.dispatchEvent(new Event('change')); })(document.getElementById('slideLanguage')); 1`); await sleep(3500);
         check(await evaluate(`!document.getElementById('settingsPanel').hidden && [...document.querySelectorAll('.toast')].length === 0 && !!document.querySelector('#settingsNow .settings-chip')`), 'settings: after a change of the slides\' language Settings is open again with its chip and no toast over it');
+        await sleep(800);
+        check(await evaluate(`document.activeElement && document.activeElement.id === 'slideLanguage'`), 'settings: after a change of the slides\' language the keyboard is back on the language choice');
       } else problems.push('settings language: did not start');
     }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });

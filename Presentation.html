@@ -51707,15 +51707,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       field.setAttribute('aria-activedescendant', row.id);
       row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     },
-    /** Enter on a result: a switch turns over, a button is pressed, a choice, slider or field gets the keyboard; a card found as a whole opens on its page with the keyboard on its first control. The results of a row stay. */
+    /** Enter on a result: a button is pressed, a switch, choice, slider or field gets the keyboard; a card found as a whole opens on its page with the keyboard on its first control. The results of a row stay. */
     useResult(row) {
       if (!row) return;
       const control = row.matches('button') ? row : row.querySelector('input:not([type=hidden], :disabled), select:not(:disabled), button:not([hidden], :disabled)');
       const main = row.matches('.settings-head') && row.querySelector('.head-switch input[type=checkbox]:not(:disabled)');
-      if (main) { this.undoBefore.set(main, this.valueOf(main)); main.click(); return; }   // (a card that is one switch: Enter turns it, the results stay)
+      if (main) { main.focus(); return; }   // (a card that is one switch: Enter moves the keyboard to it; Space turns it)
       if (row.matches('.settings-head') || !control) { this.search(''); this.reveal(row); return; }   // (a whole card: to it, on its page)
-      if (this.undoable(control)) this.undoBefore.set(control, this.valueOf(control));   // (its change gets the Undo message too)
-      if (control.matches('button, input[type=checkbox], input[type=radio]')) control.click();
+      if (control.matches('button')) control.click();   // (a button is pressed; a switch or choice only gets the keyboard, so Enter never changes a setting)
       else control.focus();
     },
     /** True when this browser keeps slide times or a talk length of its own. */
@@ -99101,6 +99100,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Esc, ?, K and a clicker's page keys close the list; Tab stays inside; no slide key fires meanwhile (except the clicker's). */
     onKey(event) {
+      const list = this.element, more = list.scrollHeight > list.clientHeight + 1;
+      const edge = { PageDown: list.scrollTop + list.clientHeight >= list.scrollHeight - 1, PageUp: list.scrollTop <= 0 }[event.key];
+      if (more && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End' || ((event.key === 'PageDown' || event.key === 'PageUp') && !edge))) {   // (a long list on a small screen: the keys scroll it; a clicker's page key leaves only at the end)
+        event.preventDefault(); event.stopPropagation();
+        const page = list.clientHeight * 0.85;
+        const to = { ArrowDown: list.scrollTop + 48, ArrowUp: list.scrollTop - 48, PageDown: list.scrollTop + page, PageUp: list.scrollTop - page, Home: 0, End: list.scrollHeight }[event.key];
+        list.scrollTo({ top: to, behavior: 'instant' });
+        return;
+      }
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }
       if (event.key === 'Tab') trapTab(this.element, event);
       else if (event.key === 'Escape' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
@@ -99730,6 +99738,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (!page || sync.isAudience) return;
     settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'talk';
     settingsPanel.open();
+    setTimeout(() => { const select = byId('slideLanguage'); if (settingsPanel.isOpen() && select && select.getClientRects().length) select.focus({ preventScroll: true }); }, 450);   // (the keyboard comes back to the choice that was changed)
   }
 
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */

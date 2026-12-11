@@ -76,6 +76,15 @@
     },
     /** Esc, ?, K and a clicker's page keys close the list; Tab stays inside; no slide key fires meanwhile (except the clicker's). */
     onKey(event) {
+      const list = this.element, more = list.scrollHeight > list.clientHeight + 1;
+      const edge = { PageDown: list.scrollTop + list.clientHeight >= list.scrollHeight - 1, PageUp: list.scrollTop <= 0 }[event.key];
+      if (more && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End' || ((event.key === 'PageDown' || event.key === 'PageUp') && !edge))) {   // (a long list on a small screen: the keys scroll it; a clicker's page key leaves only at the end)
+        event.preventDefault(); event.stopPropagation();
+        const page = list.clientHeight * 0.85;
+        const to = { ArrowDown: list.scrollTop + 48, ArrowUp: list.scrollTop - 48, PageDown: list.scrollTop + page, PageUp: list.scrollTop - page, Home: 0, End: list.scrollHeight }[event.key];
+        list.scrollTo({ top: to, behavior: 'instant' });
+        return;
+      }
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }
       if (event.key === 'Tab') trapTab(this.element, event);
       else if (event.key === 'Escape' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
