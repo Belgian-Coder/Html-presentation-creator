@@ -163,9 +163,9 @@
 .editor .editor-tabs button { flex: 1 1 0; min-width: 0; justify-content: center; }
 .editor .editor-tabs button:hover:not(:disabled) { color: var(--color-text); border-bottom-color: color-mix(in srgb, var(--color-text) 35%, transparent); }
 .editor .editor-tabs button.is-selected { color: var(--color-text); border-bottom-color: var(--color-text); }
-/* a panel with room (a wide screen, a widened panel): the three most-used tabs say their names beside the icon; the others stay icons */
+/* a panel with room (a wide screen, a panel widened to 480 px or more: below that three names and four icons are cut mid-letter): the three most-used tabs say their names beside the icon; the others stay icons */
 .editor .editor-tabs { container-type: inline-size; width: 100%; box-sizing: border-box; }
-@container (min-width: 400px) {
+@container (min-width: 480px) {
   .editor .editor-tabs :is([data-tab="element"], [data-tab="slide"], [data-tab="deck"]) { flex: 2 1 auto; }
   .editor .editor-tabs :is([data-tab="element"], [data-tab="slide"], [data-tab="deck"]) .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; }
 }

@@ -1196,6 +1196,53 @@ try {
   check(seen.size >= 24, 'title hint 226: the start words are small in the free room (' + seen.size + ' px)');
   });
 
+
+  await part('editor228', 1, async () => {
+    // ---- round 228 editor on tablets: the slide number is never cut by the warning, a side drawer ends above the status bar and its tabs show no half letters, the move grip of a card in a grid covers no words, a finger's free drop stays on the slide
+    const openEditor = async (w, h) => {
+      if (!await device(w, h)) { problems.push(`editor 228 ${w}: the presentation did not start`); return false; }
+      await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
+      if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`editor 228 ${w}: the editor did not open`); return false; }
+      await sleep(1500);
+      await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
+      return true;
+    };
+    if (await openEditor(1024, 768)) {
+      await tapOn('.editor-compact-panel'); await sleep(900);
+      const dock = await evaluate(`(() => { const d = document.querySelector('.editor-panel'), b = document.querySelector('.editor-statusbar'); const clipped = [...document.querySelectorAll('.editor-tabs button')].filter(x => x.getClientRects().length).filter(x => { const l = x.querySelector('.tab-label'); return l && parseFloat(getComputedStyle(l).opacity) > 0.5 && (x.scrollWidth > x.clientWidth + 1 || l.scrollWidth > l.clientWidth + 1 || x.getBoundingClientRect().width < l.scrollWidth + 20); }).map(x => x.textContent.trim()); return { open: d.classList.contains('is-open'), gap: Math.round(b.getBoundingClientRect().top - d.getBoundingClientRect().bottom), clipped }; })()`);
+      check(dock.open, 'editor 228: the Properties drawer did not open on the landscape tablet');
+      check(dock.gap >= -1, 'editor 228: the Properties drawer covers the status bar by ' + (-dock.gap) + ' px');
+      check(!dock.clipped.length, 'editor 228: Properties tabs with their name cut: ' + JSON.stringify(dock.clipped));
+    }
+    if (await openEditor(768, 1024)) {
+      await evaluate(`(f => { f.hidden = false; f.textContent = '⚠ Content runs off the slide'; })(document.querySelector('.status-overflow')); 1`); await sleep(300);
+      const cut = await evaluate(`(s => ({ cut: s.scrollWidth > s.clientWidth + 1, text: s.textContent }))(document.querySelector('.status-slide'))`);
+      check(!cut.cut, 'editor 228: the slide number in the status bar is cut by the warning beside it: ' + JSON.stringify(cut));
+      const boxes = await evaluate(`[...document.querySelector('.editor-statusbar').children].filter(c => c.getClientRects().length).map(c => { const r = c.getBoundingClientRect(); return [c.className.toString().slice(0, 24), Math.round(r.left), Math.round(r.right)]; })`);
+      check(boxes.every((b, i) => !i || b[1] >= boxes[i - 1][2] - 1), 'editor 228: status bar parts overlap on a tablet: ' + JSON.stringify(boxes));
+      // a card of the numbers slide: its grip lies over no words, and a finger's drop outside the slide stays on the slide
+      await evaluate(`document.querySelectorAll('.film-item')[4]?.click(); 1`); await sleep(900);
+      const card = await middle(`[...document.querySelectorAll('.editor-canvas section.scene *')].find(e => e.children.length === 0 && /file to share/.test(e.textContent))`);
+      if (!card) problems.push('editor 228: no card text on the numbers slide');
+      else {
+        await tap(card[0], card[1]); await sleep(500);
+        await tap(card[0], card[1] + 60); await sleep(500);   // (the card itself: a press beside its words)
+        const geo = await evaluate(`(() => { const m = document.querySelector('.editor-selection .editor-move'); if (!m || !m.getClientRects().length) return null; const M = m.getBoundingClientRect();
+          const words = [...document.querySelectorAll('.editor-canvas section.scene *')].filter(e => e.children.length === 0 && e.textContent.trim() && e.getClientRects().length).filter(e => { const r = e.getBoundingClientRect(); return M.left < r.right - 1 && M.right > r.left + 1 && M.top < r.bottom - 1 && M.bottom > r.top + 1; }).map(e => e.textContent.trim().slice(0, 20));
+          return { words, at: [M.x + M.width / 2, M.y + M.height / 2] }; })()`);
+        if (geo) {
+          check(!geo.words.length, 'editor 228: the move grip of a card in a grid covers words: ' + JSON.stringify(geo.words));
+          const target = await evaluate(`(() => { const e = document.querySelector('.editor-selection'); const s = document.querySelector('.editor-canvas section.scene'); return e && s ? { selected: !!document.querySelector('.is-editor-selected'), stageBottom: Math.round(s.getBoundingClientRect().bottom) } : null; })()`);
+          await touch('touchStart', [geo.at]);
+          for (let i = 1; i <= 12; i++) { await touch('touchMove', [[geo.at[0], geo.at[1] + i * 40]]); await sleep(20); }
+          await touch('touchEnd', []); await sleep(700);
+          const after = await evaluate(`(() => { const s = document.querySelector('.editor-canvas section.scene').getBoundingClientRect(); const f = [...document.querySelectorAll('.editor-canvas section.scene .is-free')].map(e => e.getBoundingClientRect()).filter(r => r.width); return { overshoot: Math.max(0, ...f.map(r => Math.round(r.bottom - s.bottom))), free: f.length }; })()`);
+          check(after.overshoot <= 1, 'editor 228: a card dragged by its grip off the bottom hangs off the slide by ' + after.overshoot + ' px (' + JSON.stringify(target) + ')');
+        }
+      }
+    }
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

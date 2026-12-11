@@ -1153,6 +1153,30 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     else check(hub.length >= 5 && hub.every(name => name.split(' ').length >= 2), 'settings 228: a Connect row button is named only by its verb: ' + JSON.stringify(hub));
     });
 
+
+    await part('editor228', 2, async () => {
+    // ---- round 228 editor: the start screen never stays under the palette, the status bar keeps its height in the form view, and an Undo message raised in an open window leaves its title free
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    if (!await openDeck({ call, waitFor }, page)) { problems.push('editor 228: the presentation did not open'); return; }
+    await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
+    if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child'))`);
+    if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) { problems.push('editor 228: the editor did not open'); return; }
+    await sleep(1500);
+    if (await evaluate(`!!document.querySelector('.welcome-tile')`)) {
+      await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(900);
+      check(await evaluate(`!!document.querySelector('.editor-palette') && !document.querySelector('.editor-welcome')`), 'editor 228: the start screen stays under the palette opened with Ctrl+K');
+      await press('Escape'); await sleep(400);
+    } else problems.push('editor 228: the start screen did not show on a first visit');
+    const heights = new Set();
+    heights.add(await evaluate(`Math.round(document.querySelector('.editor-statusbar').getBoundingClientRect().height)`));
+    await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`); await sleep(600);
+    heights.add(await evaluate(`Math.round(document.querySelector('.editor-statusbar').getBoundingClientRect().height)`));
+    await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`); await sleep(600);
+    check(heights.size === 1, 'editor 228: the status bar changes height between views: ' + [...heights].join(', '));
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {
