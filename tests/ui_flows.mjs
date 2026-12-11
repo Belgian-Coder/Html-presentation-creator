@@ -967,6 +967,27 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(playing && !await evaluate(`!!document.getElementById('editorAnimationStyles')`), 'editor 226: ▶ Play left its run-time style on the page after the editor closed (playing: ' + playing + ')');
     });
 
+    await part('check226', 2, async () => {
+    // ---- round 226: Check my slides on the shipped demo finds no text without its Dutch or French translation, and the chapter bar's pointer target is 24 px high
+    await evaluate(`(b => b && b.click())(document.querySelector('.presenter-exit')); try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`); await sleep(300);   // (the flows before may leave the presenter view open: it is closed, then its place is not kept)
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('check 226: did not start'); return; }
+    await sleep(1500);
+    await evaluate(`document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, clientY: 700, bubbles: true })); 1`); await sleep(500);   // (the bar waits while the pointer rests)
+    const bar = await evaluate(`(() => { const bar = document.querySelector('.chapter-bar'), box = bar.getBoundingClientRect(), x = box.x + box.width / 2, at = dy => { const e = document.elementFromPoint(x, box.y + dy); return e === bar || bar.contains(e); }; return { above: at(-4), below: at(box.height + 4), outside: at(-9) || at(box.height + 9), box: [box.x, box.y, box.width, box.height], deck: document.querySelector('.deck').className, el: String(document.elementFromPoint(x, box.y + 4).className) }; })()`);
+    check(bar.above && bar.below && !bar.outside, 'check 226: the chapter bar is not a 24 px high target: ' + JSON.stringify(bar));
+    await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
+    await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1000);
+    await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(600);
+    await evaluate(`[...document.querySelectorAll('.editor [role=tab], .editor-tabs button')].find(b => b.textContent.startsWith('All slides'))?.click(); 1`); await sleep(600);
+    await evaluate(`document.querySelector('[data-action="check-deck"]')?.click(); 1`);
+    if (!await waitFor(`!!document.querySelector('.editor-check-summary')`, 30000)) { problems.push('check 226: Check my slides gave no result'); return; }
+    const summary = await evaluate(`document.querySelector('.editor-check-summary').textContent`);
+    check(!/not translated|niet vertaald|non traduit/i.test(summary), 'check 226: the demo has texts not translated yet: ' + summary);
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

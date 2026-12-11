@@ -919,6 +919,7 @@ Click a counting number and the **Counts up to** field in the Element tab has th
 - **Next to do.** In the Translations window, **Next to do** (or Alt+Down) jumps to the next text still to translate and puts the cursor in its field. A mark that differs from the original's shows *Marks differ*.
 - **Translate what is left.** With the browser's own translator (Chrome or Edge), this button translates every text to do or changed, on this computer, and marks them *To check*. **Stop** keeps what is done; press again to go on. A text that fails is marked and the rest goes on. **Ctrl+Z** takes the whole run back. **Translate** on a row does one text.
 - **Glossary.** **Glossary…** lists words the translator must follow, kept in the file (one undo step): a word alone on a line (a name, a product: *PowerPoint*) is never translated; a line like `slide = dia` always gives that word. It is put in as written: check the words around it (*de* or *het*, *le* or *la*). For Dutch and French, choose how the audience is addressed (*je* or *u*, *tu* or *vous*): the browser's translator mixes them, and the rows that use the other form are marked. The glossary stays out of copies without the editor.
+- **No translation needed.** The progress bar and *Check my slides* skip product names (PowerPoint, Keynote), keys (Ctrl+S), short codes (EN, CC) and texts with their own `lang` (a sentence shown in another language on purpose). The shipped demo checks clean in Dutch and French.
 
 ![The Translations window](translations-window.png)
 

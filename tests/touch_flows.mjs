@@ -576,7 +576,7 @@ try {
       const m = list.filter(li => li.classList.contains('phone-myth')), f = list.filter(li => li.classList.contains('phone-fact'));
       return { m: m.length, f: f.length, tags: [...m, ...f].every(li => tag(li) && tag(li).getClientRects().length > 0), struck: m.every(struck), factsPlain: f.every(li => !struck(li)), counter: document.querySelector('#slideCounter').textContent }; })()`);
     check(myth.m === 2 && myth.f === 2 && myth.tags && myth.struck && myth.factsPlain, 'phone myth-fact: the words do not show the myths struck through with a Myth tag and the facts with a Fact tag (' + JSON.stringify(myth) + ')');
-    check(/click\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');
+    check(/step\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the step (' + myth.counter + ')');
   }
   });
 
@@ -1115,6 +1115,18 @@ try {
     const heading = await evaluate(`document.querySelector('[data-name="quiz"] h2').textContent.trim().slice(0, 12)`);
     const leaked = await evaluate(`[...document.querySelectorAll('.phone-quiz-question, .phone-text')].some(e => e.textContent.includes(${JSON.stringify(heading)}))`);
     check(!leaked, 'keys 226: the phone quiz showed its question before the click that shows it');
+  });
+
+  await part('title-one-hint', 3, async () => {
+  // ---- round 226: the phone's title slide tells "Swipe left to start" once (in its words, large); the first-visit swipe pill stays away
+  if (!await device(390, 844)) { problems.push('title hint: the presentation did not start'); return; }
+  await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);
+  await call('Page.reload', {});
+  await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 30000);
+  await sleep(3200);   // (the pill is due 1.8 s after the load)
+  const seen = await evaluate(`(() => { const start = document.querySelector('.phone-text .phone-start'); return { pill: !!document.querySelector('.fullscreen-hint'), start: !!start, size: start ? parseFloat(getComputedStyle(start).fontSize) : 0 }; })()`);
+  check(seen.start && !seen.pill, 'title hint 226: the title slide shows two swipe hints (the words and the pill): ' + JSON.stringify(seen));
+  check(seen.size >= 24, 'title hint 226: the start words are small in the free room (' + seen.size + ' px)');
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

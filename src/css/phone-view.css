@@ -51,7 +51,8 @@
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; width: 100%; max-width: 100%; border-radius: 0; }   /* (a strip as wide as the phone: no word of the phone text shows beside it) */
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] .cap-tools { right: calc(12px / (var(--stage-scale, 1) * var(--bar-shrink, 1) * var(--touch-zoom, 1))); }   /* (the size buttons keep a thumb's room from the screen edge) */
   .deck.is-phone-view.has-live-captions:not(.is-editing, .is-presenter) > .phone-text { padding-bottom: var(--cap-reserve, 28px); }   /* (--cap-reserve: the strip's height, set by liveCaptions.place; the words and Up next stay above it; the strip is docked just above the Back / Next bar) */
-  .phone-text .phone-start { margin: auto 0; text-align: center; font-size: 1.3em; color: var(--color-text-muted); }   /* (a title slide whose words hold only the start line: it stands in the middle of the free room above "Up next", the slide above stays where it is on every slide) */
+  .phone-text .phone-start { margin: auto 0; text-align: center; font-size: 1.7em; line-height: 1.3; color: var(--color-text); }
+  .phone-text .phone-start::after { content: "\2190" / ""; display: block; margin-top: .35em; font-size: 1.6em; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (the arrow points the way the finger goes) */
   .phone-text .phone-rotate-row { margin: 1em 0 .6em; }
   .phone-text .phone-rotate-row + .phone-next { padding-top: calc(1.2em + 12px); }
   .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: max(14px, var(--fs-sm)); font-weight: 600; }
