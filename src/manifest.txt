@@ -25,6 +25,7 @@ css/controls.css
 css/controls-tips.css
 css/talk-end-card.css
 css/review-narrated.css
+css/review-narrated-play.css
 css/presenter.css
 css/presenter-routes.css
 css/presenter-phone-qa.css

@@ -22,7 +22,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
 - css/slides-design-pass.css: 7z. DESIGN PASS
 - css/controls.css: 8. CONTROLS BAR, Keyboard on the controls bar, A phone or tablet in the hand
-- css/review-narrated.css: Review copy, Narrated play, Lesson checkpoints and transcript of
+- css/review-narrated.css: Review copy
+- css/review-narrated-play.css: Narrated play, Lesson checkpoints and transcript of
 - css/presenter.css: 9. PRESENTER VIEW
 - css/presenter-routes.css: Talk versions
 - css/presenter-phone-qa.css: Presenter view on a phone or a portr, Private Q&A preview
