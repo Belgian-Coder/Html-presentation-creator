@@ -85,7 +85,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-panels-2.css [editor], 186 lines: Section 13: quick animations, record, easing, motion paths, text styles, morph pairing, Layers tab, small screens, Slide / All slides / Layers tab cards, row drag, overview, lock, grid, panning (second half of editor-panels)
 - css/editor-code-textbar.css [editor], 324 lines: Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments
 - css/editor-element.css [editor], 138 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
-- css/editor-touch.css [editor], 234 lines: Section 13: tablets and phones: sheets, typing, pan mode, touch sizes
+- css/editor-touch.css [editor], 235 lines: Section 13: tablets and phones: sheets, typing, pan mode, touch sizes
 - css/editor-touch-2.css [editor], 122 lines: Section 13: the upright tablet filmstrip, swipe drawers, fields above the keyboard, small selections and the last touch sizes
 - css/editor-video-export.css [editor], 15 lines: Section 13: Export as video (js 20e videoExport, videoRecorder): the recording tab's card, its calm progress line, and what hides while it records
 - css/editor-take.css [editor], 26 lines: Section 13: Record a take (js 20e takeExport, takeRecorder): the take's list of slides, the status bar (the camera bubble is .cam-bubble of css/effects-live-camera.css), and what hides while it records
@@ -107,7 +107,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 370 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 6492 lines, 392 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 6493 lines, 392 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 111 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -243,8 +243,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-versions.js [editor], 426 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 379 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-routes-2.js [editor], 276 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
-- js/17-editor-core.js [editor], 558 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
-- js/17-editor-undo.js [editor], 251 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
+- js/17-editor-core.js [editor], 567 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
+- js/17-editor-undo.js [editor], 252 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
 - js/17-editor-save.js [editor], 464 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
 - js/17-editor-new.js [editor], 263 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
 - js/17-editor-new-2.js [editor], 232 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
@@ -297,7 +297,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-translate-run.js [editor], 192 lines: Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors)
 - js/17-editor-translate-review.js [editor], 283 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate what is left with the browser (progress, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter
 - js/18-editor-canvas.js [editor], 382 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
-- js/18-editor-canvas-2.js [editor], 228 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
+- js/18-editor-canvas-2.js [editor], 229 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
 - js/18-editor-canvas-3.js [editor], 269 lines: Section 18: editorCanvas methods for writing the canvas back into the model, typing and bullet points, third part of 18-editor-canvas
 - js/18-canvas-select.js [editor], 238 lines: Section 18: editorCanvas methods for selecting an element, the counting-number and chart fields; continues in 18-canvas-select-numbers
 - js/18-canvas-select-numbers.js [editor], 246 lines: Section 18: editorCanvas methods for numbers typed in place, picture placeholders, double-click, marquee and body drag, second half of 18-canvas-select
@@ -374,13 +374,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-video-export.js [editor], 473 lines: Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
 - js/20e-editor-take.js [editor], 495 lines: Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole
 - js/20e-editor-transcript.js [editor], 70 lines: Section 20e: editorTranscripts, the editor's part of Keep a transcript: Keep in the file (data-transcripts on #deck, one undo step) and Captions for the narration (each narrated slide's captions from its lines, one undo step); commands transcripts and export-transcript
-- js/20f-editor-touch.js [editor], 574 lines: Section 20f: editorTouch, tablets and phones
+- js/20f-editor-touch.js [editor], 573 lines: Section 20f: editorTouch, tablets and phones
 - js/20f-editor-touch-2.js [editor], 515 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
 - js/20f-editor-focus.js [editor], 61 lines: Section 20f: editorFocus, Focus mode (View › Focus mode, Ctrl+Shift+F): only the slide and a small floating bar; Esc brings everything back
 - js/20h-brand-kit.js [editor], 195 lines: Section 20h: the brand kit's pure helpers: the main colours of a logo (brandColours, median cut), the theme it is shown in first (brandLookOf), a brand's name from a logo's file name (brandNameOf), the brand read from them (brandOfColours), three themes from a brand (brandThemes: light, dark, bold), an Office theme read from theme1.xml (officeThemeOf), fonts for it (brandFontStack), and a small zip reader (zipEntriesOf, zipEntryText)
 - js/20h-brand-kit-window.js [editor], 298 lines: Section 20h: brandKit, the Theme from a brand window (a logo or a PowerPoint theme: three themes to choose from, used as one undo step) and Make it mine (your logo: its theme, the logo in the corner, your name and today's date on the title slide, one undo step, a calm reveal)
 - js/20g-editor-form.js [editor], 455 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)
-- js/20g-editor-form-2.js [editor], 381 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
+- js/20g-editor-form-2.js [editor], 380 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 169 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 160 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/22b-review.js, 418 lines: Section 22b: reviewMode, the comment bar of a review copy

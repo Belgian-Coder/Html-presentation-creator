@@ -190,6 +190,15 @@
     return outputStem(/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60));
   }
 
+  /** The words of an undo or redo message: the step's label, and its slide only when a slide changed (`otherChildren`: the slides on the other side of the step; a theme or deck-wide change names none). */
+  function stepMessageText(step, otherChildren, fallback) { const same = !!step.children && !!otherChildren && step.children.length === otherChildren.length && step.children.every((html, at) => html === otherChildren[at]); return (step.label || fallback) + (step.where && !step.themeChange && !same ? ' (' + step.where + ')' : ''); }
+
+  /** The first row of a menu gets the keyboard; after a finger the focus ring stays away (a ring is for the keyboard). */
+  let lastInputWasTouch = false;
+  document.addEventListener('pointerdown', event => { lastInputWasTouch = event.pointerType === 'touch'; }, true);
+  document.addEventListener('keydown', () => { lastInputWasTouch = false; }, true);
+  function focusMenuRow(row) { row.focus(lastInputWasTouch ? { focusVisible: false } : undefined); }
+
   /** A menu or pop-up list placed on the screen: when it would reach below the window it moves up, and when it is
       taller than the window it gets the window's height and scrolls (the mouse wheel, or the arrow keys), so every
       item can be reached. Called by every menu after it is placed (menu bar, right-click, + Insert, History, easing).

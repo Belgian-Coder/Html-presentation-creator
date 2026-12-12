@@ -9782,8 +9782,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor .editor-typing-done { display: none; }
 .editor.is-touch.is-typing .editor-statusbar .editor-zoom { visibility: hidden; }   /* (✓ Done sits there while typing) */
 .editor.is-phone .icon-options { display: grid; grid-template-columns: auto 1fr; }
-.editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
+.editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: calc(var(--editor-status-h, 64px) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
   border-radius: var(--r-pill); font-weight: 700; background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); box-shadow: var(--shadow-pop); }
+.editor.is-touch.has-keyboard.is-typing .editor-typing-done { bottom: max(12px, env(safe-area-inset-bottom, 0px)); }   /* (the keyboard hides the status bar: ✓ Done sits at the bottom edge) */
 /* ✋ Pan: one finger scrolls the slide (nothing on it takes the finger) */
 .editor .editor-pan-button { display: none; }
 .editor.is-touch .editor-pan-button { display: inline-flex; }
@@ -9857,7 +9858,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 @media (min-width: 600px) and (max-width: 899px), (min-width: 2000px) { .editor.is-touch .editor-tabs button { flex: 1 1 auto; } .editor.is-touch .editor-tabs .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; } }   /* (in the docked panel of a laptop only the open tab names itself: seven names do not fit 300 to 420 px, they were cut mid-letter) */
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
-.editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
+.editor.can-bottom .editor-strip-toggle { display: inline-flex !important; align-items: center; gap: 6px; }
 .editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
 .editor.drawer-left-open.has-bottom .editor-bottom { visibility: hidden; }   /* (the slide list is open: the row of slides is the same list again) */
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
@@ -18507,6 +18508,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.layerItems": "{count} items",
   "editor.numberKeptWithin": "That number is kept between {min} and {max}.",
   "editor.regionSlide": "The slide",
+  "editor.regionSlideScroll": "Slide area (scrolls when zoomed)",
   "editor.regionNow": "Keyboard: {region} (F6: the next part)",
   "editor.key_f2": "Enter or F2",
   "editor.key_f2Text": "Type in the selected text (the caret at the end)",
@@ -57709,6 +57711,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return outputStem(/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60));
   }
 
+  /** The words of an undo or redo message: the step's label, and its slide only when a slide changed (`otherChildren`: the slides on the other side of the step; a theme or deck-wide change names none). */
+  function stepMessageText(step, otherChildren, fallback) { const same = !!step.children && !!otherChildren && step.children.length === otherChildren.length && step.children.every((html, at) => html === otherChildren[at]); return (step.label || fallback) + (step.where && !step.themeChange && !same ? ' (' + step.where + ')' : ''); }
+
+  /** The first row of a menu gets the keyboard; after a finger the focus ring stays away (a ring is for the keyboard). */
+  let lastInputWasTouch = false;
+  document.addEventListener('pointerdown', event => { lastInputWasTouch = event.pointerType === 'touch'; }, true);
+  document.addEventListener('keydown', () => { lastInputWasTouch = false; }, true);
+  function focusMenuRow(row) { row.focus(lastInputWasTouch ? { focusVisible: false } : undefined); }
+
   /** A menu or pop-up list placed on the screen: when it would reach below the window it moves up, and when it is
       taller than the window it gets the window's height and scrolls (the mouse wheel, or the arrow keys), so every
       item can be reached. Called by every menu after it is placed (menu bar, right-click, + Insert, History, easing).
@@ -58210,7 +58221,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.future.push(now);
       this.restore(step);
       this.settleSoon();
-      showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'undo');   // (what went back, and where)
+      showToast(ui('editor.undid', { what: stepMessageText(step, now.children, ui('editor.historyChange')) }), 'undo');   // (what went back, and where)
     },
     /** Redo: the last undone step done again, and said in a message. */
     redo() {
@@ -58219,10 +58230,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editorLayers.closeHistory();
       const step = this.future.pop();
       editorCanvas.lastDuplicate = null;
-      this.history.push(Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
+      const before = Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain });
+      this.history.push(before);
       this.restore(step);
       this.settleSoon();
-      showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
+      showToast(ui('editor.redid', { what: stepMessageText(step, before.children, ui('editor.historyChange')) }), 'redo');
     },
     /** After Undo or Redo: a moment later the work is compared with the opened file, so the status says "All changes are in the file" at once when it is back to it. */
     settleSoon() {
@@ -59790,7 +59802,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
             '</div>' +
           '</div>' +
         '</nav>' +
-        '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
+        '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll" role="region" tabindex="-1" data-ui-aria-label="editor.regionSlideScroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
         '<aside class="editor-panel editor-dock" data-dock="right" data-ui-aria-label="editor.dockPanel">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
             '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
@@ -73025,6 +73037,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.stageElement.style.transform = 'scale(' + this.scale + ')';
       this.stageElement.style.setProperty('--editor-scale', this.scale);   // handles and readouts keep their size on screen (css/13)
       if (editorLayers.transitionPreview) editorLayers.transitionPreview.stage.style.transform = this.stageElement.style.transform;   // section 20
+      area.tabIndex = area.scrollWidth > area.clientWidth + 1 || area.scrollHeight > area.clientHeight + 1 ? 0 : -1;   // (a zoomed slide scrolls: the keyboard can reach it; otherwise it is no Tab stop)
       editorTools.showZoom();
       this.drawSelection();
       editorCommands.placeTextBar();   // zoomed: the text bar stays above its words
@@ -85095,7 +85108,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       menu.hidden = false;
       placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Copy from the menu: the system clipboard gets the same marker as with Ctrl+C, so a later Ctrl+V pastes
         this element and not whatever was copied before in another app. */
@@ -85151,7 +85164,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       menu.hidden = false;
       placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Runs the right-click menu's choice `action`. */
     runMenu(action) {
@@ -91463,7 +91476,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       window.addEventListener('keydown', this.easeKeys, true);
       this.easeMenu = menu;
       const first = menu.querySelector('button');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Closes the easing menu (the keyboard goes back to the timeline). */
     closeEaseMenu() {
@@ -94399,7 +94412,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'film-item';
-        item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
+        item.innerHTML = '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
         cell.appendChild(item);
         line = { markup, index: -1, item, cell, title: null, opens: null };
         this.kept.set(name, line);
@@ -94796,9 +94809,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (this.downloads()) rows.unshift(['download', ui('editor.touchDownloadRow'), false]);   // a phone or tablet: Save downloads the file
       const box = document.createElement('div');
       box.className = 'editor-menu editor-more-menu';
-      box.setAttribute('role', 'menu');
-      box.innerHTML = this.fileInfoHtml() + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
-        uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
+      box.innerHTML = this.fileInfoHtml() + '<div class="editor-more-items" role="menu">' + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
+        uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('') + '</div>';   // (the language row sits beside the menu, not inside it: a menu holds only items)
       this.addLanguageRow(box);
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();
@@ -95271,7 +95283,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const above = box.top - menu.offsetHeight - 6;   // (above the slide; where there is no room above, below it)
       menu.style.top = (atPointer ? clamp(y, 8, window.innerHeight - menu.offsetHeight - 8) : above >= 8 ? above : clamp(box.bottom + 6, 8, window.innerHeight - menu.offsetHeight - 8)) + 'px';
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** The labelled More of the slide drawer: the open slide's menu, up from the button. */
     slideMore(button) {
@@ -96100,7 +96112,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.className = 'editor-form-card';
       element.dataset.formSlide = name;
       element.setAttribute('aria-labelledby', id);
-      element.innerHTML = '<header class="editor-form-head"><div class="editor-form-thumb editor-thumb still-slide" role="button" tabindex="0" data-form="slide-view" data-ui-title="editor.formThumbTooltip" data-ui-aria-label="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
+      element.innerHTML = '<header class="editor-form-head"><div class="editor-form-thumb editor-thumb still-slide" aria-hidden="true" data-form="slide-view" data-ui-title="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
         '<p class="editor-form-where"><span id="' + id + '"></span><button class="editor-form-to-slide" data-form="slide-view" data-ui="editor.formToSlide"></button></p></header><div class="editor-form-body"></div>';
       applyInterfaceTexts(element);
       return { name, id, element, drawn: false, visible: false };
@@ -96555,7 +96567,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Enter: the next field (in a point of a list: a new point after it); Shift+Enter: a new line in the text. */
     onKeyDown(event) {
       const input = event.target;
-      if (input.matches('.editor-form-thumb') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); this.setView(false); return; }
       if (!input.matches('.editor-form-input') || event.isComposing || event.keyCode === 229) return;   // (typing with an input method: left alone)
       if (input.isContentEditable && (event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(event.key.toLowerCase())) { event.preventDefault(); return; }   // (bold and the like: Slide view)
       if (event.key !== 'Enter' || input.matches('textarea')) return;

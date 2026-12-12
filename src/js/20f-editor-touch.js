@@ -88,7 +88,7 @@
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'film-item';
-        item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
+        item.innerHTML = '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
         cell.appendChild(item);
         line = { markup, index: -1, item, cell, title: null, opens: null };
         this.kept.set(name, line);
@@ -485,9 +485,8 @@
       if (this.downloads()) rows.unshift(['download', ui('editor.touchDownloadRow'), false]);   // a phone or tablet: Save downloads the file
       const box = document.createElement('div');
       box.className = 'editor-menu editor-more-menu';
-      box.setAttribute('role', 'menu');
-      box.innerHTML = this.fileInfoHtml() + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
-        uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
+      box.innerHTML = this.fileInfoHtml() + '<div class="editor-more-items" role="menu">' + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
+        uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('') + '</div>';   // (the language row sits beside the menu, not inside it: a menu holds only items)
       this.addLanguageRow(box);
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();

@@ -166,7 +166,6 @@
     /** Enter: the next field (in a point of a list: a new point after it); Shift+Enter: a new line in the text. */
     onKeyDown(event) {
       const input = event.target;
-      if (input.matches('.editor-form-thumb') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); this.setView(false); return; }
       if (!input.matches('.editor-form-input') || event.isComposing || event.keyCode === 229) return;   // (typing with an input method: left alone)
       if (input.isContentEditable && (event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(event.key.toLowerCase())) { event.preventDefault(); return; }   // (bold and the like: Slide view)
       if (event.key !== 'Enter' || input.matches('textarea')) return;

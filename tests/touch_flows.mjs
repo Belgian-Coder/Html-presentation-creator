@@ -1436,6 +1436,49 @@ try {
   }
   });
 
+  await part('editor234', 3, async () => {
+    // ---- round 234 editor on a phone and an upright tablet: ✓ Done clears the Form button, the More sheet's menu holds only items, picture buttons hide their mini slide's words, a long-press menu shows no focus ring, the Slide strip button keeps a gap
+    const open = async (w, h, label) => {
+      if (!await device(w, h)) { problems.push(`editor 234 ${label}: the presentation did not start`); return false; }
+      await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
+      await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-canvas, .editor')`, 10000);
+      await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(600);
+      if (!await waitFor(`!!document.querySelector('.editor-canvas, .editor')`, 10000)) { problems.push(`editor 234 ${label}: the editor did not open`); return false; }
+      await sleep(1500);
+      await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
+      return true;
+    };
+    if (!await open(390, 844, 'phone')) return;
+    const formView = async on => { if (await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`) !== on) { await tapOn('.editor-form-switch'); await sleep(1200); } };
+    await formView(false);
+    // ✓ Done while typing (no keyboard): it lies above the status bar, never over the Form button
+    const done = await evaluate(`(() => { const editor = document.querySelector('.editor'); editor.classList.add('is-typing'); const d = document.querySelector('.editor-typing-done').getBoundingClientRect(), f = document.querySelector('.editor-form-switch').getBoundingClientRect(); editor.classList.remove('is-typing');
+      return { overlap: d.left < f.right && d.right > f.left && d.top < f.bottom && d.bottom > f.top, doneBottom: Math.round(d.bottom), formTop: Math.round(f.top) }; })()`);
+    check(done && !done.overlap, 'editor 234 phone: ✓ Done lies over the Form button ' + JSON.stringify(done));
+    // the More sheet: a language row beside the menu, the menu holds only items
+    await tapOn('[data-action="touch-more"]'); await sleep(600);
+    const more = await evaluate(`(() => { const box = document.querySelector('.editor-more-menu'); if (!box) return null; const menu = box.querySelector('[role="menu"]'); return { items: menu ? menu.querySelectorAll('[role="menuitem"]').length : 0, strays: menu ? [...menu.children].filter(c => c.tagName !== 'BUTTON' && c.tagName !== 'HR').length : -1, selectInMenu: !!(menu && menu.querySelector('select')), selects: box.querySelectorAll('select').length, boxRole: box.getAttribute('role') }; })()`);
+    check(more && more.items >= 2 && more.strays === 0 && !more.selectInMenu && !more.boxRole, 'editor 234 phone: the More sheet is not a menu of items only ' + JSON.stringify(more));
+    await tapOn('[data-action="touch-more"]'); await sleep(400);
+    // Form view: the picture's mini slide is hidden from a screen reader
+    await formView(true);
+    const form = await evaluate(`(() => { const t = [...document.querySelectorAll('.editor-form-thumb')].filter(e => e.getClientRects().length); return { n: t.length, hidden: t.filter(e => e.getAttribute('aria-hidden') === 'true' && !e.hasAttribute('role') && !e.hasAttribute('tabindex')).length }; })()`);
+    check(form.n > 0 && form.hidden === form.n, 'editor 234 phone: Form view pictures that show their words to a screen reader: ' + JSON.stringify(form));
+    await formView(false);
+    // a long press on a text opens the editor's menu; the finger leaves no focus ring on its first row
+    const at = await middle(`document.querySelector('.editor-stage h1, .editor-stage h2, .editor-stage p')`);
+    if (at) {
+      await hold(at[0], at[1], 900); await sleep(400);
+      const ring = await evaluate(`(() => { const m = document.querySelector('.editor-menu[role="menu"], .editor-context-menu'); const a = document.activeElement; return m && a && m.contains(a) ? a.matches(':focus-visible') : null; })()`);
+      check(ring !== true, 'editor 234 phone: the long-press menu shows the focus ring on a row after a finger');
+    }
+    if (!await open(768, 1024, 'tablet')) return;
+    const toggle = await evaluate(`(b => { if (!b || !b.getClientRects().length) return null; const s = getComputedStyle(b); return { align: s.alignItems, gap: s.columnGap }; })(document.querySelector('.editor-strip-toggle'))`);
+    check(!toggle || (toggle.align === 'center' && toggle.gap === '6px'), 'editor 234 tablet: the Slide strip button has no gap between icon and label ' + JSON.stringify(toggle));
+    const film = await evaluate(`(items => ({ n: items.length, hidden: items.filter(b => b.querySelector('.editor-thumb[aria-hidden="true"]')).length }))([...document.querySelectorAll('.film-item')])`);
+    check(film.n === 0 || film.hidden === film.n, 'editor 234 tablet: slide strip pictures show their words to a screen reader ' + JSON.stringify(film));
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

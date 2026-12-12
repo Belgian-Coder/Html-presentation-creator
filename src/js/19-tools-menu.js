@@ -49,7 +49,7 @@
       menu.hidden = false;
       placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Copy from the menu: the system clipboard gets the same marker as with Ctrl+C, so a later Ctrl+V pastes
         this element and not whatever was copied before in another app. */
@@ -105,7 +105,7 @@
       menu.hidden = false;
       placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Runs the right-click menu's choice `action`. */
     runMenu(action) {

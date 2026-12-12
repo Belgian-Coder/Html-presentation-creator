@@ -3,7 +3,7 @@
 /*@ where: editor-only */
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
-.editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
+.editor.can-bottom .editor-strip-toggle { display: inline-flex !important; align-items: center; gap: 6px; }
 .editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
 .editor.drawer-left-open.has-bottom .editor-bottom { visibility: hidden; }   /* (the slide list is open: the row of slides is the same list again) */
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }

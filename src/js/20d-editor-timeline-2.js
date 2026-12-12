@@ -64,7 +64,7 @@
       window.addEventListener('keydown', this.easeKeys, true);
       this.easeMenu = menu;
       const first = menu.querySelector('button');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Closes the easing menu (the keyboard goes back to the timeline). */
     closeEaseMenu() {
