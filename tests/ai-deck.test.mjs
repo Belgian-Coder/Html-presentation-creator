@@ -6,7 +6,7 @@ import { load, plain, pageStub } from './helpers.mjs';
 const AI = '17-editor-ai-deck.js', OUTLINE = '17-editor-outline-pictures.js';
 const LAYOUTS = ['chapter', 'statement', 'quote', 'numbers', 'bignumber', 'cards', 'points', 'steps', 'timeline', 'agenda', 'compare', 'chart'];
 const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', ['parse', OUTLINE], ['skipper', OUTLINE], ['addLine', OUTLINE], ['clean', OUTLINE], ['numberOf', OUTLINE], ['decide', OUTLINE], ['fitLayout', OUTLINE],
-  ['toOutline', AI], ['chunks', AI], ['grow', AI], ['countSoFar', AI], ['readAnswer', AI], ['pickLanguage', AI], ['worthTranslating', AI], ['plan', AI], ['tagsOf', AI], ['split', AI], ['columns', AI], ['chartRow', AI]],
+  ['toOutline', AI], 'aiChunks', 'aiJoinChunk', 'aiParseJson', ['countSoFar', AI], ['readAnswer', AI], ['pickLanguage', AI], ['worthTranslating', AI], ['plan', AI], ['tagsOf', AI], ['split', AI], ['columns', AI], ['chartRow', AI]],
 { ...pageStub('en'), MAX: 60, LAYOUTS, CHUNK: 3500, outlineSlides: { MAX: 60, LAYOUTS } });
 const slidesOf = data => plain(ctx.parse(ctx.toOutline(data))).slides;
 
@@ -55,16 +55,16 @@ test('a compare, timeline and chart split their points', () => {
 });
 
 test('long notes are read in parts at empty lines, a long paragraph at its sentences', () => {
-  const parts = plain(ctx.chunks('a'.repeat(30) + '\n\n' + 'b'.repeat(30) + '\n\n' + 'c'.repeat(10), 70));
+  const parts = plain(ctx.aiChunks('a'.repeat(30) + '\n\n' + 'b'.repeat(30) + '\n\n' + 'c'.repeat(10), 70));
   assert.deepEqual(parts.map(part => part.length), [62, 10]);
-  const long = plain(ctx.chunks('One sentence here. Another one here. A third one.', 20));
+  const long = plain(ctx.aiChunks('One sentence here. Another one here. A third one.', 20));
   assert.ok(long.length >= 3 && long.every(part => part.length <= 20), JSON.stringify(long));
-  assert.deepEqual(plain(ctx.chunks('  \n\n ', 50)), []);
+  assert.deepEqual(plain(ctx.aiChunks('  \n\n ', 50)), []);
 });
 
 test('a streamed answer grows by parts or by whole texts; a broken-off one keeps its complete slides', () => {
-  assert.equal(ctx.grow(ctx.grow('', '{"sl'), 'ides"'), '{"slides"');
-  assert.equal(ctx.grow('{"sl', '{"slides"'), '{"slides"');
+  assert.equal(ctx.aiJoinChunk(ctx.aiJoinChunk('', '{"sl'), 'ides"'), '{"slides"');
+  assert.equal(ctx.aiJoinChunk('{"sl', '{"slides"'), '{"slides"');
   assert.equal(ctx.countSoFar('{"slides":[{"layout":"points"},{"layout" : "quote"'), 2);
   assert.deepEqual(plain(ctx.readAnswer('{"slides":[{"layout":"points","title":"A"},{"layout":"quo')).slides, [{ layout: 'points', title: 'A' }]);
   assert.deepEqual(plain(ctx.readAnswer('nonsense')).slides, []);

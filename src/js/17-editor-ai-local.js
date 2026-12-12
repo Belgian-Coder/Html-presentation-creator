@@ -80,7 +80,7 @@
     generation: 0, loadingGeneration: 0,                           // counts every unload: a load that began before it is out of date and lets its model go
     saving: false,                           // a picked file is being written to IndexedDB
     cpuForced: false,                        // a GPU run failed: the CPU is used until the files or the choice change
-    lastError: '',                           // why the last load or answer failed ('' when it did not)
+    lastError: '',                           // why the last load failed ('' when it did not); a new request clears it (retry) and loads again
 
     /** The browser database of the picked files (made once). */
     db() { return this.library || (this.library = openIdb(AI_LOCAL.database, 1, { [AI_LOCAL.store]: {} }, 'deck')); },
@@ -140,7 +140,8 @@
     unload() {
       const wllama = this.wllama;
       this.generation++;
-      this.wllama = null; this.device = null; this.warmKey = '';
+      if (this.warmStop) { this.warmStop.abort(); this.warmStop = null; }   // (a warm-up running: called off, its late progress is ignored)
+      this.wllama = null; this.device = null; this.warmKey = ''; this.warmingNow = false;
       if (wllama) runSafely('ai local exit', () => Promise.resolve(wllama.exit()).catch(() => {}));
     },
 
@@ -160,6 +161,8 @@
       else if (this.warmingNow) this.setState('warming', { progress: this.progress });
       else this.setState('ready');
     },
+    /** A new request after a failed load: the old reason goes and the next request (ensure) loads again. */
+    retry() { if (!this.lastError) return; this.lastError = ''; this.settle(); },
     /** The state in the shape of onDeviceAI.modelInfo(). */
     info() {
       this.init();
@@ -211,7 +214,7 @@
     async load() {
       await this.init();
       if (aiLocalMissing({ runtime: this.files.runtime, model: this.files.model }).length) throw new Error(ui('ai.localNotSetUp'));
-      const own = this.generation, files = { runtime: this.files.runtime, model: this.files.model }, began = performance.now();
+      const own = this.generation, files = { runtime: this.files.runtime, model: this.files.model };
       const stale = () => this.generation !== own;
       const keep = async (wllama) => { if (!stale()) return wllama; await Promise.resolve(wllama.exit()).catch(() => {}); throw aiStopped(); };
       try {
@@ -232,7 +235,6 @@
         try { meta = wllama.getLoadedContextInfo().metadata['general.name']; } catch (error) { /* the name stays the file's */ }
         this.modelName = aiLocalModelName(meta, files.model.name);
         this.lastError = '';
-        console.info('[local AI] loaded on the ' + this.device + ' in ' + ((performance.now() - began) / 1000).toFixed(1) + ' s');
         return wllama;
       } catch (error) {
         if (error && error.name === 'AbortError') throw error;   // (called off: not a failure to show)
@@ -275,8 +277,8 @@
     async completeNow(request) {
       if (request.signal && request.signal.aborted) throw aiStopped();
       if (aiLocalTooLong(request.messages, AI_LOCAL.context - AI_LOCAL.answerTokens)) throw new DOMException(ui('ai.tooMuch'), 'QuotaExceededError');
+      this.lastError = '';   // (a new request: a load that failed before is tried again)
       this.active++; this.settle();
-      const began = performance.now();
       try {
         let wllama = await this.ensure();
         if (request.signal && request.signal.aborted) throw aiStopped();
@@ -285,18 +287,19 @@
           this.unload(); this.cpuForced = true;   // (the model loads on the CPU; if that fails too, the GPU is tried again next time)
           try { wllama = await this.ensure(); return await this.answer(wllama, request); } catch (again) { this.cpuForced = false; throw again; }
         }
-      } finally { this.active--; this.settle(); console.info('[local AI] answer took ' + ((performance.now() - began) / 1000).toFixed(1) + ' s on the ' + this.device); }
+      } finally { this.active--; this.settle(); }
     },
     /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background. */
     warm(system) {
       if (!system || this.warmKey === system) return;
+      if (this.warmStop) this.warmStop.abort();
+      const own = this.generation, stop = this.warmStop = new AbortController(), mine = () => this.generation === own && this.warmStop === stop;   // (unload, Forget or CPU only meanwhile: this warm-up says nothing more)
       this.warmKey = system;
       this.warmingNow = true; this.progress = 0; this.settle();
-      const began = performance.now();
-      this.ensure().then(wllama => this.answer(wllama, { messages: [{ role: 'system', content: system }, { role: 'user', content: 'Hello' }], maxTokens: 1,
-        onProgress: share => { this.progress = share; this.setState('warming', { progress: share }); } }))
-        .catch(() => { this.warmKey = ''; })
-        .finally(() => { this.warmingNow = false; this.progress = null; this.settle(); console.info('[local AI] guide warmed in ' + ((performance.now() - began) / 1000).toFixed(1) + ' s'); });
+      this.ensure().then(wllama => { if (!mine()) throw aiStopped(); return this.answer(wllama, { messages: [{ role: 'system', content: system }, { role: 'user', content: 'Hello' }], maxTokens: 1, signal: stop.signal,
+        onProgress: share => { if (!mine()) return; this.progress = share; this.setState('warming', { progress: share }); } }); })
+        .catch(() => { if (mine()) this.warmKey = ''; })
+        .finally(() => { if (!mine()) return; this.warmStop = null; this.warmingNow = false; this.progress = null; this.settle(); });
     },
     /** A session like the Prompt API's: `system` first in every request, `history` the messages before. */
     session(system, history = []) {

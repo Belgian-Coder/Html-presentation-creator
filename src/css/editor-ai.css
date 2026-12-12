@@ -8,7 +8,8 @@
 .ai-language { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ai-language select { width: auto; }
 .ai-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
-.ai-table th, .ai-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-line); text-align: start; vertical-align: top; }
+.ai-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }   /* (a narrow phone: the table scrolls in its own box, the window keeps its width) */
+.ai-table th, .ai-table td { padding: 6px 8px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); text-align: start; vertical-align: top; }
 .ai-table tbody th small { display: block; font-weight: 400; color: var(--color-text-muted); font-size: var(--fs-xs); }
 .ai-table td button { margin-inline-start: 8px; padding: 2px 10px; }
 .ai-table progress { display: block; width: 100%; max-width: 160px; margin-top: 4px; }
@@ -17,7 +18,7 @@
 .ai-table small.ai-raw { display: block; margin-top: 3px; font-size: var(--fs-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-box .models-fold { margin-top: 12px; }
 .ai-box .models-fold > summary { cursor: pointer; font-weight: 600; }
-.ai-original { padding: 8px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.ai-original { padding: 8px 12px; border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); background-color: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .ai-original p { white-space: pre-wrap; color: var(--color-text-muted); max-height: 9em; overflow: auto; }
 .ai-instruction, .ai-result { display: grid; gap: 4px; }
 .ai-instruction textarea, .ai-result textarea { width: 100%; resize: vertical; font: inherit; }
@@ -29,15 +30,11 @@
 .ai-warn { font-size: var(--fs-sm); }
 /* the Element tab's AI buttons and the proofreading rows of Check my slides */
 .ai-tools button { white-space: normal; }
-.ai-check { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-line); }
+.ai-check { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); }
 .ai-check-item { display: grid; gap: 4px; font-size: var(--fs-sm); }
 .ai-check-item del { color: var(--color-rose); }
 .ai-check-item ins { color: var(--color-teal); text-decoration: none; font-weight: 600; }
 /* the AI assistant: what it works on, the rounds of its self-check, the actions to tick */
-.ai-scope { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; border: 0; }
-.ai-scope legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
-.ai-scope label { display: inline-flex; align-items: center; gap: 6px; }   /* (the dot before its words, like every radio of the editor) */
-.ai-scope label input { flex: none; width: auto; min-width: 0; margin: 0; }
 .ai-download-ask { display: grid; gap: 6px; padding: 10px 12px; border-width: 1px; border-style: solid; border-color: var(--color-accent); border-radius: 8px; }   /* (the assistant asks before a download of a few gigabytes) */
 .ai-download-ask p { margin: 0; }
 .ai-log { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-sm); color: var(--color-text-muted); }
@@ -76,7 +73,8 @@
 .ai-model-bar { flex: 1 1 100%; height: 6px; }
 .ai-model-reason { flex: 1 1 100%; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ai-model-reason[hidden], .ai-model-bar[hidden], .ai-model-device[hidden] { display: none; }
-.editor-assistant .ai-body { flex: 1 1 auto; min-height: 8em; overflow: auto; display: grid; gap: 10px; align-content: start; padding-block: 2px; outline: none; }
+.editor-assistant .ai-body { flex: 1 1 auto; min-height: 8em; overflow: auto; display: grid; gap: 10px; align-content: start; padding-block: 2px; }
+.editor-assistant .ai-body:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }   /* (the conversation scrolls by the keyboard too: it shows when it has the keyboard) */
 .editor-assistant .ai-body > * { min-width: 0; }
 .ai-empty[hidden] { display: none; }
 .ai-empty { display: grid; gap: 10px; }
@@ -94,7 +92,8 @@
 .ai-change-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .editor .ai-change-buttons button { padding: 2px 10px; }
 .ai-undone { color: var(--color-text-muted); font-size: var(--fs-xs); }
-.ai-compose { display: grid; gap: 6px; }
+.ai-compose { display: grid; gap: 6px; position: sticky; bottom: -12px; z-index: 1; margin-bottom: -12px; padding-bottom: 12px; background-color: var(--color-presenter-background); }   /* (a short window: the ask field stays in view while the rest of the panel scrolls) */
+@media (max-height: 420px) { .editor-assistant .ai-model-reason { display: none; } .editor-assistant .ai-compose textarea { min-height: 2.6em; height: 2.6em; } .editor-assistant .ai-compose { gap: 4px; } }   /* (200% zoom of a laptop: the ask field fits without scrolling) */
 .ai-scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); }
 .ai-scope-row label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .editor .ai-scope-select { width: auto; max-width: 100%; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 2px 10px; }

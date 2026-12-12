@@ -20,6 +20,8 @@
   ];
   /** The languages offered for the AI tools (the deck's own come first in the window). */
   const AI_LANGUAGES = ['en', 'nl', 'fr'];
+  /** The languages' English names, for the chips and messages. */
+  const AI_LANGUAGE_ENGLISH = { nl: 'Dutch', fr: 'French', en: 'English', de: 'German', es: 'Spanish', it: 'Italian', pt: 'Portuguese', ja: 'Japanese' };
 
   /** True for a state a tool can work with (now, after a download, or 'unknown': the browser gave no clear answer, so a try is made and its outcome said). */
   function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading' || state === 'unknown'; }
@@ -27,12 +29,14 @@
   function aiErrorKey(error) {
     return { QuotaExceededError: 'ai.tooMuch', NotAllowedError: 'ai.needsClick', NotSupportedError: 'ai.notSupported' }[error && error.name] || '';
   }
-  /** The words for a failed AI task: one calm line while offline (the model downloads once), our own words for the errors a person can act on, else the reason. */
+  /** The words for a failed AI task: one calm line when a download or availability check of the browser's model failed while offline, our own words for the errors a person can act on, else the reason. */
   function aiFailedText(error) {
-    if (isOffline()) return ui('ai.offline');
+    if (isOffline() && aiIsDownloadError(error) && !onDeviceAI.usingLocal()) return ui('ai.offline');
     const key = aiErrorKey(error);
     return key ? ui(key) : ui('ai.failed', { reason: (error && error.message) || String(error) });
   }
+  /** True for an error of a model download or of the browser's availability answer (the only ones being offline explains). */
+  function aiIsDownloadError(error) { return !!error && (error.name === 'NetworkError' || error.message === ui('ai.offline') || /download|network|availab|fetch/i.test(String(error.message || ''))); }
   /** The Needs internet mark of an API in this state: 'first' while its model must still be downloaded (once), else none. The AI menu and the On-device AI window both use it. */
   function aiNetKind(state) { return state === 'downloadable' || state === 'downloading' ? 'first' : ''; }
   /** The letters one question may hold: the free input units (`quota` less the `used` ones) at the letters per unit of a sample (`sampleLetters` measured as `sampleUnits`),
@@ -47,21 +51,30 @@
     const piece = String(chunk == null ? '' : chunk);
     return sofar && piece.length >= sofar.length && piece.startsWith(sofar) ? piece : sofar + piece;
   }
-  /** Long text in pieces of at most `max` characters, cut between paragraphs (or lines, or words) so a summary can be made piece by piece. */
+  /** Long text in pieces of at most `max` characters, for a summary or a question piece by piece: cut between paragraphs, else lines, else sentences, else words (else hard). */
   function aiChunks(text, max) {
     const pieces = [];
     let current = '';
-    String(text || '').split(/\n{2,}|\n/).forEach(part => {
-      let rest = part.trim();
-      while (rest.length > max) {   // (one paragraph longer than a piece: cut at the last space)
-        const cut = rest.lastIndexOf(' ', max) > max / 2 ? rest.lastIndexOf(' ', max) : max;
-        if (current) { pieces.push(current); current = ''; }
-        pieces.push(rest.slice(0, cut).trim());
-        rest = rest.slice(cut).trim();
+    const add = (unit, joiner) => {
+      if (current && current.length + joiner.length + unit.length > max) { pieces.push(current); current = ''; }
+      current = current ? current + joiner + unit : unit;
+    };
+    const cut = (sentence, joiner) => {   // (a sentence longer than a piece: at the last space, else hard)
+      let rest = sentence;
+      while (rest.length > max) {
+        const at = rest.lastIndexOf(' ', max) > max / 2 ? rest.lastIndexOf(' ', max) : max;
+        add(rest.slice(0, at).trim(), joiner);
+        joiner = ' ';
+        rest = rest.slice(at).trim();
       }
-      if (!rest) return;
-      if (current && current.length + 1 + rest.length > max) { pieces.push(current); current = ''; }
-      current = current ? current + '\n' + rest : rest;
+      if (rest) add(rest, joiner);
+    };
+    String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(paragraph => paragraph.trim()).filter(Boolean).forEach(paragraph => {
+      let joiner = '\n\n';
+      paragraph.split('\n').map(line => line.trim()).filter(Boolean).forEach(line => {
+        (line.length <= max ? [line] : line.match(/[^.!?]+[.!?]*/g).map(sentence => sentence.trim()).filter(Boolean)).forEach(sentence => { cut(sentence, joiner); joiner = ' '; });
+        joiner = '\n';
+      });
     });
     if (current) pieces.push(current);
     return pieces;
@@ -189,9 +202,10 @@
       asked.monitor = monitor => monitor.addEventListener('downloadprogress', event => {
         const share = event.total > 1 ? event.loaded / event.total : event.loaded;
         this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
+        this.changed();   // (the assistant's model line and the window's bar follow the download)
         if (onProgress) runSafely('ai progress', () => onProgress(this.downloads[api]));
       });
-      try { return await global.create(asked); } finally { delete this.downloads[api]; }
+      try { return await global.create(asked); } finally { if (api in this.downloads) { delete this.downloads[api]; this.changed(); } }
     },
     /** A session of the local model (the Prompt API's shape): its system guide is warmed in the background. Throws the plain reason when it is not set up. */
     async createLocal(options = {}) {
@@ -324,7 +338,7 @@
         (browser.mobile ? ' ' + escapeHtml(ui('ai.noPhones')) : '') + '</p>' +
         '<label class="ai-language"><span>' + escapeHtml(ui('ai.languageLabel')) + '</span><select data-ai-language>' +
         codes.map(code => '<option value="' + escapeHtml(code) + '"' + (code === current ? ' selected' : '') + '>' + escapeHtml(LANGUAGE_NAMES[code] || code) + '</option>').join('') + '</select></label>' +
-        '<table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table>' +
+        '<div class="ai-table-wrap"><table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table></div>' +
         '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p><p class="editor-note">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
         (this.any() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('ai.noneHere')) + '</p>') +
         '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +

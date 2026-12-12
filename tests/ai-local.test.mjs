@@ -77,7 +77,7 @@ function engine({ ms = 20 } = {}) {
   const stubs = { atob, setTimeout, Promise, console: { info() {}, error() {} }, performance: { now: () => Date.now() }, escapeHtml: String, showToast() {}, runSafely: (name, fn) => fn(),
     ui: key => key, onDeviceAI: { changed() {}, usingLocal: () => true }, openIdb: () => Promise.resolve({}), idbRun: () => Promise.resolve(undefined),
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: class { constructor(parts) { this.parts = parts; } }, File: class { constructor(parts, name) { this.name = name; } },
-    navigator: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, DOMException };
+    navigator: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, DOMException, AbortController };
   const context = load(['AI_LOCAL', 'aiLocalFileKind', 'aiLocalMissing', 'aiLocalModelName', 'aiShouldFallBackToCpu', 'aiLocalTokens', 'aiLocalTooLong', 'aiModelInfoOf', 'aiLocalBytes', 'aiStopped', 'aiLocalSetting', 'aiLocalSave', 'localAI'], stubs);
   context.self = context;
   context.LocalAiRuntime = { Wllama, wasmBase64: 'AQID' };
@@ -154,4 +154,32 @@ test('a file that cannot be stored is used for now and reported as unsaved; the 
   assert.deepEqual(Array.from(result.ignored), ['x.txt']);
   assert.equal(context.LocalAiRuntime, undefined);
   assert.equal(ai.saving, false);
+});
+
+test('round 233: a failed load does not block later requests; retry clears the reason and the next request loads again', async () => {
+  const { ai, log, context } = engine();
+  context.LocalAiRuntime.Wllama.prototype.loadModel = async function () { throw new Error('out of memory'); };
+  await assert.rejects(ai.ensure(), /localLoadFailed/);
+  assert.equal(ai.status, 'unavailable');
+  ai.retry();
+  assert.equal(ai.lastError, '');
+  assert.notEqual(ai.status, 'unavailable');
+  context.LocalAiRuntime.Wllama.prototype.loadModel = async function (files) { log.loads.push(files[0].name); };
+  assert.ok(await ai.ensure(), 'loaded on the next try');
+});
+
+test('round 233: an unload during the warm-up stops it; its late progress does not show "warming" again', async () => {
+  const { ai } = engine();
+  let late = null, seen = null;
+  ai.answer = (wllama, request) => new Promise((resolve, reject) => { late = request.onProgress; seen = request.signal; request.signal.addEventListener('abort', () => reject(new DOMException('Stopped', 'AbortError'))); });
+  ai.warm('guide');
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.ok(late && seen, 'the warm-up asks the model with a signal');
+  ai.setCpuOnly(true);   // (unloads the model)
+  assert.ok(seen.aborted, 'unload calls the warm-up off');
+  assert.notEqual(ai.status, 'warming');
+  late(0.5);
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.notEqual(ai.status, 'warming');
+  assert.equal(ai.warmingNow, false);
 });

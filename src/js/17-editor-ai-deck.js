@@ -1,5 +1,5 @@
 //@ Section 17: outlineLayouts (the extra layouts of Slides from an outline) and aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI).
-//@ uses: editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
+//@ uses: aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
 //@ where: editor-only
   /* ---- The layouts a "layout:" line of an outline asks for ----
      Slides from an outline makes chapters, points, cards, numbers and quotes by itself; a "layout: timeline" line under a slide's
@@ -223,34 +223,13 @@
     },
 
     /* ---- Pure helpers (unit-tested) ---- */
-    /** Notes cut into parts of at most `max` letters, at empty lines, else at sentences, else hard. */
-    chunks(text, max) {
-      const limit = max || this.CHUNK, parts = [];
-      let current = '';
-      const add = piece => {
-        if (current && current.length + 2 + piece.length > limit) { parts.push(current); current = ''; }
-        if (piece.length <= limit) { current = current ? current + '\n\n' + piece : piece; return; }
-        const sentences = piece.match(/[^.!?\n]+[.!?]*\s*|\n/g) || [piece];
-        sentences.forEach(sentence => {
-          for (let at = 0; at < sentence.length; at += limit) {
-            const bit = sentence.slice(at, at + limit);
-            if (current && current.length + bit.length > limit) { parts.push(current.trim()); current = ''; }
-            current += bit;
-          }
-        });
-      };
-      String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(piece => piece.trim()).filter(Boolean).forEach(add);
-      if (current.trim()) parts.push(current.trim());
-      return parts;
-    },
-    /** The answer so far: a stream that sends the whole text each time (older browsers) or only the new part. */
-    grow(answer, chunk) { return answer && String(chunk).startsWith(answer) ? String(chunk) : answer + String(chunk); },
     /** How many slides an unfinished answer holds so far. */
     countSoFar(answer) { return (String(answer).match(/"layout"\s*:/g) || []).length; },
     /** The answer as { slides }: the JSON, or the slides that were complete when it broke off. */
     readAnswer(text) {
       const whole = String(text || '').trim();
-      try { const data = JSON.parse(whole); return { slides: data && Array.isArray(data.slides) ? data.slides : [] }; } catch (error) { /* broken off: what is complete */ }
+      const data = aiParseJson(whole);
+      if (data) return { slides: Array.isArray(data.slides) ? data.slides : [] };   // (else broken off: what is complete)
       for (let at = whole.lastIndexOf('}'), tries = 0; at > 0 && tries < 400; at = whole.lastIndexOf('}', at - 1), tries++) {
         try { const data = JSON.parse(whole.slice(0, at + 1) + ']}'); if (data && Array.isArray(data.slides)) return { slides: data.slides }; } catch (error) { /* an earlier end */ }
       }
@@ -412,7 +391,7 @@
       if ((await aiDeckEngine.available('prompt', options)) === 'unavailable' && code !== 'en') options = this.promptOptions('en');   // (a language the model does not list: it is asked in English and told the language)
       if (!(await this.ready('prompt', options, view))) { if (!view.alive()) return; view.say(ui('editor.aiUnavailable')); return; }
       const controller = this.controller = new AbortController(), signal = controller.signal;
-      const parts = this.chunks(text), slides = [];
+      const parts = aiChunks(text, this.CHUNK), slides = [];
       let session = null;
       view.busy(true);
       try {
@@ -427,7 +406,7 @@
           let answer = '';
           if (turn.promptStreaming) {
             for await (const chunk of turn.promptStreaming(question, { responseConstraint: this.SCHEMA, signal })) {
-              answer = this.grow(answer, chunk);
+              answer = aiJoinChunk(answer, chunk);
               if (!view.alive()) controller.abort();
               view.say(ui('editor.aiSlidesSoFar', { part: at + 1, parts: parts.length, count: slides.length + this.countSoFar(answer) }), (at + Math.min(0.95, this.countSoFar(answer) / 12)) / parts.length);
             }

@@ -262,6 +262,9 @@ js/17-editor-typography.js
 js/17-editor-ai-writing.js
 js/17-editor-ai-deck.js
 js/17-editor-ai-assistant.js
+js/17-editor-ai-assistant-panel.js
+js/17-editor-ai-assistant-ask.js
+js/17-editor-ai-assistant-apply.js
 js/17-editor-ai-requests.js
 js/17-editor-translate-text.js
 js/17-editor-translate-run.js
