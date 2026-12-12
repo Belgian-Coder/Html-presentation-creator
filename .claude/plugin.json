@@ -1,0 +1,17 @@
+{
+  "name": "animated-presentation",
+  "version": "1.0.0",
+  "description": "Edit, translate, check and repair a one-file animated HTML presentation (Presentation.html) without opening its editor.",
+  "author": {
+    "name": "Belgian-Coder"
+  },
+  "homepage": "https://github.com/Belgian-Coder/Html-presentation-creator",
+  "repository": "https://github.com/Belgian-Coder/Html-presentation-creator",
+  "keywords": [
+    "presentation",
+    "slides",
+    "html",
+    "skill"
+  ],
+  "skills": "./skills/"
+}

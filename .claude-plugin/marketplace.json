@@ -1,0 +1,16 @@
+{
+  "name": "html-presentation-creator",
+  "owner": {
+    "name": "Belgian-Coder"
+  },
+  "metadata": {
+    "description": "The animated-presentation skill of Html-presentation-creator."
+  },
+  "plugins": [
+    {
+      "name": "animated-presentation",
+      "source": "./.claude",
+      "description": "Edit, translate, check and repair a one-file animated HTML presentation (Presentation.html) without opening its editor."
+    }
+  ]
+}
