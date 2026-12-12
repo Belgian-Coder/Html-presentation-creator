@@ -46,6 +46,7 @@ css/editor-core.css
 css/editor-canvas.css
 css/editor-core-2.css
 css/editor-dialogs.css
+css/editor-dialogs-export.css
 css/editor-dialogs-2.css
 css/editor-find-share.css
 css/editor-translate.css

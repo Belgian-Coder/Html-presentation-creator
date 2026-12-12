@@ -41,7 +41,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/print.css: 11. REDUCED MOTION, Accessibility baseline, 12. PRINT
 - css/editor-core.css: 13. EDITOR, Speed
 - css/editor-core-2.css: Help and learning
-- css/editor-dialogs.css: Talk versions, Data tables and reusable blocks, Grid tools, Fit to a time slot, Save slides as pictures, Save a reading version… and Pictures, Edit captions…
+- css/editor-dialogs.css: Talk versions, Data tables and reusable blocks, Grid tools, Fit to a time slot
+- css/editor-dialogs-export.css: Save slides as pictures, Save a reading version… and Pictures, Edit captions…
 - css/editor-dialogs-2.css: Languages of the slides, Narration of a slide
 - css/editor-find-share.css: Find and replace bar, Outline, Translations and Talk versi, File › Share and export…, After Save, New presentation
 - css/editor-translate.css: Translations window
