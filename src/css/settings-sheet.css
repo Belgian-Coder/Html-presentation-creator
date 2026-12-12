@@ -54,15 +54,15 @@
 @media (max-height: 500px) { .settings-card .settings-nav button { min-height: 44px; } :root .settings-card button.close-x { width: 44px; height: 44px; } }   /* (a low window, e.g. zoomed to 200%: Close and the tabs are 44 px) */
 @media (max-height: 500px) and (min-width: 701px) { .settings-side { position: sticky; top: 0; align-self: start; } }
 /* a big screen: the dialog and its words grow with the window */
-@media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, calc((100% - 48px) / 1.25)); } }
-@media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, calc((100% - 48px) / 1.6)); } }
+@media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, 88%); }   /* (a percentage already counts in the zoomed box: 88% of the window high, not divided again) */ }
+@media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, 88%); } }
 /* the More fold of a page and the folds inside a card */
 .settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
 .settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 6px 12px; border-radius: var(--r-sm); color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
 .settings-more > summary:hover, .settings-fold > summary:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .settings-more > summary:focus-visible, .settings-fold > summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .settings-more > summary::marker, .settings-fold > summary::marker { content: ""; }
-.settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
+.settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; translate: 0 .1em; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
 :is(.settings-more, .settings-fold)[open] > summary::before { rotate: 90deg; }
 .settings-more > section { margin-top: 12px; }
 .settings-more.is-alone > summary { display: none; }
@@ -91,9 +91,9 @@
 .settings-head > .head-switch { flex: none; margin: 0 0 0 auto; }   /* (a card that is one switch: it sits in the heading row) */
 .settings-state { flex: none; margin-left: auto; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .settings-state[hidden] { display: none; }
-@media (max-width: 860px) {   /* a narrow card (a phone or tablet): the state badge takes a line of its own under the heading, never squeezing the title; a neutral one ("Nothing changed") is left out */
-  .settings-head.has-state > h3 { flex-basis: calc(100% - 44px); }   /* (the tile 32 px and its gap 12: the title takes the rest of the line, so a badge always wraps under it) */
-  .settings-head > .settings-state { flex: 0 1 auto; margin-left: 44px; max-width: calc(100% - 44px); white-space: normal; }
+@media (max-width: 860px) {   /* a narrow card (a phone or tablet): the state badge stays on the title's line (the title wraps before the badge does); a neutral one ("Nothing changed") is left out */
+  .settings-head > h3 { flex: 1 1 6em; }
+  .settings-head > .settings-state { flex: 0 1 auto; max-width: 48%; white-space: normal; }
   .settings-head > .settings-state.is-neutral { display: none; }
 }
 .settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
@@ -147,6 +147,7 @@
 .estimate-table .realized-time { width: 8em; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); color: var(--color-teal); }
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 @media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
+.estimate-table .estimate-group td { width: auto; max-width: none; padding-top: 7px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); background-color: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .estimate-total { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .estimate-total.is-over-time { color: var(--color-rose); font-weight: 600; }
 .talk-length { margin-top: 0; margin-bottom: 12px; }

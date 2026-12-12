@@ -1,0 +1,29 @@
+/*@ Section 10b: Go to… (js 21c-goto, Ctrl+K): the box that finds slides and settings together. */
+/*@ uses: design tokens (var(--color-*), var(--panel-*), var(--r-*), var(--fs-*)) of css/base.css and css/settings.css */
+/*@ where: shared */
+/* ==== Go to… (Ctrl+K): a dim backdrop, a card near the top with the field, the results in two groups and a line of keys ==== */
+.goto-box { position: absolute; inset: 0; z-index: 86; display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; padding: min(12vh, 120px) 16px 16px; background-color: rgba(0, 0, 0, .5); user-select: text; -webkit-user-select: text; }
+.goto-box[hidden] { display: none; }
+.goto-box:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out) backwards; }
+.goto-card { --color-text: var(--panel-text); --color-text-muted: var(--panel-text-muted); --color-accent: var(--panel-accent); --color-accent-text: var(--panel-accent-text); --focus-ring: 2px solid var(--panel-accent-text);
+  display: flex; flex-direction: column; gap: 8px; width: min(640px, 100%); max-height: 100%; box-sizing: border-box; padding: 12px; color: var(--color-text); font-size: var(--fs-base);
+  background-color: var(--color-surface); border-width: 1px; border-style: solid; border-color: color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); }
+.goto-box:not([hidden]) .goto-card { animation: ui-in var(--motion-base) var(--ease-out) backwards; --ui-shift: 10px; --ui-scale: .98; }
+.goto-head { display: flex; align-items: center; gap: 8px; }
+.goto-input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 8px 14px; font-family: inherit; font-size: var(--fs-lg); color: var(--color-text); background-color: var(--color-background); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); }
+.goto-input:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.goto-list { min-height: 0; padding: 2px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-direction: column; gap: 6px; }
+.goto-group-title { padding: 6px 10px 2px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.goto-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: var(--r-md); cursor: pointer; scroll-margin: 6px; }
+.goto-option.is-active { background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 2px var(--color-accent-text, var(--color-accent)); }
+.goto-main { display: flex; flex-direction: column; min-width: 0; }
+.goto-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.goto-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.goto-option.is-current .goto-name::after { content: " \2022"; color: var(--color-accent-text, var(--color-accent)); }   /* (the slide on screen now) */
+.goto-keys { flex: none; display: flex; gap: 4px; }
+.goto-keys kbd { min-width: 1.5em; padding: 1px 7px 2px; border-width: 1px 1px 3px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-sm); background-color: color-mix(in srgb, var(--color-text) 8%, transparent); font-weight: 600; font-size: var(--fs-sm); font-family: var(--font-mono); text-align: center; white-space: nowrap; }
+.goto-none { padding: 18px 10px; text-align: center; color: var(--color-text-muted); }
+.goto-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (for a screen reader only: the count of results) */
+.goto-hint { margin: 0; padding: 0 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
+@media (pointer: coarse), (max-width: 600px) { .goto-box { padding-top: max(8px, env(safe-area-inset-top, 0px)); padding-inline: 8px; } .goto-card { border-radius: var(--r-lg); max-height: calc(100% - 8px); } .goto-hint { display: none; } .goto-option { min-height: 52px; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.goto-box, .goto-card) { animation: none; } }

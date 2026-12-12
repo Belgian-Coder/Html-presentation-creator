@@ -59,6 +59,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 **Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays.
 - **Keys:** **→ ↓ PageDown Space Enter** go on; **← ↑ PageUp Backspace** go back.
 - **First and last:** **Home** and **End** jump to the first and last slide.
+- **Go to… (Ctrl+K):** in a copy for viewing, **Ctrl+K** (**Cmd+K** on a Mac) opens one box that finds slides and settings together. Type a few words (or a number): slides are found by their heading, their chapter and their words, in the language they are shown in, and Settings cards by their name and words. Each result shows its key (a slide's number, **S** for Settings). **↑ ↓** choose, **Enter** goes, **Esc** closes and puts the keyboard back; on a touch screen a tap on a result goes.
 - **Go to a number:** type a slide number and press **Enter**, as in PowerPoint. A small "Go to 9" label shows while you type; **Esc** cancels, and the number waits five seconds for the next digit. It works in the presenter view and on the audience screen. On an AZERTY keyboard the digit row works with or without Shift.
 
 **Click items.** Some slides need extra clicks before they move on. On slide 8 of the demo each click moves the chart one year on, and a note pops in where it matters. Every slide works this way, and you change it in the editor like any other slide.
@@ -1363,6 +1364,7 @@ Presenting:
 | ← ↑ PageUp Backspace | Back |
 | Home / End | First / last slide |
 | 1–9, then Enter | Go to that slide number |
+| Ctrl+K | Go to a slide or a setting (a box: type words or a number) |
 | 1 to 9 | Choose a quiz answer (only in a narrated lesson copy; in a normal deck these keys do nothing, on purpose) |
 | F | Full screen on and off |
 | F5 | Full screen, as in PowerPoint |

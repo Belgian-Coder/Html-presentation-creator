@@ -125,7 +125,9 @@
       this.estimateNames = names;
       const list = byId('estimateInputs');
       this.estimateRows = slides.map((slide, index) => {
-        const row = document.createElement('tr');
+        const row = document.createElement('tr'), group = document.createElement('tr');
+        group.className = 'estimate-group'; group.hidden = true;   // (the chapter's name above its first slide: a muted row, filled by renderTimes)
+        group.appendChild(document.createElement('td')).colSpan = 4;
         const [number, title, field, realized] = [1, 2, 3, 4].map(() => row.appendChild(document.createElement('td')));
         const input = document.createElement('input'), name = slide.name;
         number.textContent = index + 1;
@@ -152,14 +154,14 @@
           this.render();
           updatePresenterView();
         });
-        return { name, row, input, title, realized };
+        return { name, row, group, input, title, realized };
       });
-      list.replaceChildren(...this.estimateRows.map(item => item.row));
+      list.replaceChildren(...this.estimateRows.flatMap(item => [item.group, item.row]));
     },
     /** The slides of the time plan: [{ name, title, seconds, off }]: the talk open in the editor (its slides, titles and times), else this page's main slides (off: left out of the version presented). */
     planSlides() {
-      if (editorIsOpen()) return rehearsals.slideList(true).map(slide => ({ name: slide.name, title: slide.title, seconds: slide.planSeconds, off: false }));
-      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), seconds: timePlan.seconds[index], off: talkRoutes.isLeftOut(index) }));
+      if (editorIsOpen()) return rehearsals.slideList(true).map(slide => ({ name: slide.name, title: slide.title, heading: slide.heading, seconds: slide.planSeconds, off: false }));
+      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), heading: slideHeadingOf(scene), seconds: timePlan.seconds[index], off: talkRoutes.isLeftOut(index) }));
     },
     /** The planned seconds of the plan's slides by name. */
     planSecondsByName() { return Object.fromEntries(this.planSlides().map(slide => [slide.name, slide.seconds])); },
@@ -307,9 +309,11 @@
     renderTimes() {
       if (!byId('timesFold').open) return;
       this.buildEstimateFields();   // (the editor's talk may have other slides)
-      this.planSlides().forEach((slide, index) => {
-        const { row, title, input } = this.estimateRows[index];
-        title.textContent = slide.title;
+      const slides = this.planSlides(), starts = estimateGroups(slides);
+      slides.forEach((slide, index) => {
+        const { row, group, title, input } = this.estimateRows[index];
+        title.textContent = slide.heading || slide.title;   // (the slide's own heading: the slides of one chapter differ)
+        group.hidden = !starts[index]; group.firstChild.textContent = slide.title;
         row.classList.toggle('is-off-route', slide.off);   // (faint: not in the version presented)
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(slide.seconds);

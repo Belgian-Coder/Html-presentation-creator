@@ -40,6 +40,7 @@ css/settings-sheet.css
 css/settings-rehearsals.css
 css/settings-transcripts.css
 css/settings-theme-editor.css
+css/settings-goto.css
 css/phone-remote.css
 css/print.css
 css/editor-core.css
@@ -356,6 +357,7 @@ js/20g-editor-form.js
 js/20g-editor-form-2.js
 js/21-audience-window.js
 js/21b-viewer-keys.js
+js/21c-goto.js
 js/22b-review.js
 js/23-startup.js
 shell/end.html

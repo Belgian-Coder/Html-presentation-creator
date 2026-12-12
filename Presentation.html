@@ -6331,9 +6331,10 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .settings-page-foot[hidden] { display: none; }   /* (a copy without the presenter view: no Reset of the talk's times) */
 .settings-page-foot > .settings-note { flex: 1 1 260px; margin: 0; font-size: var(--fs-md); }
 /* a search: the rows that hold the words light up; a jump (Enter, a chip, Connect) lights up its row a moment */
-.settings-card .is-hit { border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.settings-card .is-hit { border-radius: var(--r-sm); background-color: color-mix(in srgb, var(--color-accent) 6%, transparent); }   /* (a row that holds the words: a faint fill; the words themselves are marked in the text, markWords) */
 .settings-sections.is-searching .is-search-hidden { display: none; }   /* (js onlyRows: a result is the row found, under its card's name) */
-.settings-sections.is-searching .is-active-result { box-shadow: 0 0 0 2px var(--chrome-accent, var(--color-accent)); }   /* (js markResult: the result Enter uses) */
+.settings-sections.is-searching .is-active-result { position: relative; scroll-margin: 14px; background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 2px var(--chrome-accent, var(--color-accent)); }   /* (js markResult: the result Enter uses, the only one with a ring and the Enter key) */
+.settings-sections.is-searching .is-active-result::after { content: "\21B5" / ""; position: absolute; bottom: -10px; right: 8px; min-width: 1.6em; padding: 0 .35em; border-width: 1px 1px 2px; border-style: solid; border-color: var(--color-line); border-radius: 5px; background-color: var(--color-surface); color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.5; text-align: center; pointer-events: none; }
 .settings-card .is-flash { animation: settings-flash 1.6s var(--ease-out); }
 @keyframes settings-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--color-accent-text, var(--color-accent)); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (max-width: 760px) {
@@ -6406,15 +6407,15 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 @media (max-height: 500px) { .settings-card .settings-nav button { min-height: 44px; } :root .settings-card button.close-x { width: 44px; height: 44px; } }   /* (a low window, e.g. zoomed to 200%: Close and the tabs are 44 px) */
 @media (max-height: 500px) and (min-width: 701px) { .settings-side { position: sticky; top: 0; align-self: start; } }
 /* a big screen: the dialog and its words grow with the window */
-@media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, calc((100% - 48px) / 1.25)); } }
-@media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, calc((100% - 48px) / 1.6)); } }
+@media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, 88%); }   /* (a percentage already counts in the zoomed box: 88% of the window high, not divided again) */ }
+@media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, 88%); } }
 /* the More fold of a page and the folds inside a card */
 .settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
 .settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 6px 12px; border-radius: var(--r-sm); color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
 .settings-more > summary:hover, .settings-fold > summary:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .settings-more > summary:focus-visible, .settings-fold > summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .settings-more > summary::marker, .settings-fold > summary::marker { content: ""; }
-.settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
+.settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; translate: 0 .1em; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
 :is(.settings-more, .settings-fold)[open] > summary::before { rotate: 90deg; }
 .settings-more > section { margin-top: 12px; }
 .settings-more.is-alone > summary { display: none; }
@@ -6443,9 +6444,9 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .settings-head > .head-switch { flex: none; margin: 0 0 0 auto; }   /* (a card that is one switch: it sits in the heading row) */
 .settings-state { flex: none; margin-left: auto; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .settings-state[hidden] { display: none; }
-@media (max-width: 860px) {   /* a narrow card (a phone or tablet): the state badge takes a line of its own under the heading, never squeezing the title; a neutral one ("Nothing changed") is left out */
-  .settings-head.has-state > h3 { flex-basis: calc(100% - 44px); }   /* (the tile 32 px and its gap 12: the title takes the rest of the line, so a badge always wraps under it) */
-  .settings-head > .settings-state { flex: 0 1 auto; margin-left: 44px; max-width: calc(100% - 44px); white-space: normal; }
+@media (max-width: 860px) {   /* a narrow card (a phone or tablet): the state badge stays on the title's line (the title wraps before the badge does); a neutral one ("Nothing changed") is left out */
+  .settings-head > h3 { flex: 1 1 6em; }
+  .settings-head > .settings-state { flex: 0 1 auto; max-width: 48%; white-space: normal; }
   .settings-head > .settings-state.is-neutral { display: none; }
 }
 .settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
@@ -6499,6 +6500,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .estimate-table .realized-time { width: 8em; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); color: var(--color-teal); }
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 @media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
+.estimate-table .estimate-group td { width: auto; max-width: none; padding-top: 7px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); background-color: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .estimate-total { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .estimate-total.is-over-time { color: var(--color-rose); font-weight: 600; }
 .talk-length { margin-top: 0; margin-bottom: 12px; }
@@ -6846,6 +6848,32 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 @media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */
 
 .captions-sample { margin: 8px 0 0; padding: .35em .9em; border-radius: .5em; background: rgba(0, 0, 0, .78); color: #fff; text-align: center; font-size: calc(1rem * var(--caption-scale, 1)); line-height: 1.3; transition: font-size var(--duration-fast) var(--ease-out); }   /* (a sample caption: it grows and shrinks with the Size choice, the same --caption-scale as the real captions) */
+/* ==== Go to… (Ctrl+K): a dim backdrop, a card near the top with the field, the results in two groups and a line of keys ==== */
+.goto-box { position: absolute; inset: 0; z-index: 86; display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; padding: min(12vh, 120px) 16px 16px; background-color: rgba(0, 0, 0, .5); user-select: text; -webkit-user-select: text; }
+.goto-box[hidden] { display: none; }
+.goto-box:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out) backwards; }
+.goto-card { --color-text: var(--panel-text); --color-text-muted: var(--panel-text-muted); --color-accent: var(--panel-accent); --color-accent-text: var(--panel-accent-text); --focus-ring: 2px solid var(--panel-accent-text);
+  display: flex; flex-direction: column; gap: 8px; width: min(640px, 100%); max-height: 100%; box-sizing: border-box; padding: 12px; color: var(--color-text); font-size: var(--fs-base);
+  background-color: var(--color-surface); border-width: 1px; border-style: solid; border-color: color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); }
+.goto-box:not([hidden]) .goto-card { animation: ui-in var(--motion-base) var(--ease-out) backwards; --ui-shift: 10px; --ui-scale: .98; }
+.goto-head { display: flex; align-items: center; gap: 8px; }
+.goto-input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 8px 14px; font-family: inherit; font-size: var(--fs-lg); color: var(--color-text); background-color: var(--color-background); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); }
+.goto-input:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.goto-list { min-height: 0; padding: 2px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-direction: column; gap: 6px; }
+.goto-group-title { padding: 6px 10px 2px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.goto-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: var(--r-md); cursor: pointer; scroll-margin: 6px; }
+.goto-option.is-active { background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 2px var(--color-accent-text, var(--color-accent)); }
+.goto-main { display: flex; flex-direction: column; min-width: 0; }
+.goto-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.goto-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.goto-option.is-current .goto-name::after { content: " \2022"; color: var(--color-accent-text, var(--color-accent)); }   /* (the slide on screen now) */
+.goto-keys { flex: none; display: flex; gap: 4px; }
+.goto-keys kbd { min-width: 1.5em; padding: 1px 7px 2px; border-width: 1px 1px 3px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-sm); background-color: color-mix(in srgb, var(--color-text) 8%, transparent); font-weight: 600; font-size: var(--fs-sm); font-family: var(--font-mono); text-align: center; white-space: nowrap; }
+.goto-none { padding: 18px 10px; text-align: center; color: var(--color-text-muted); }
+.goto-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (for a screen reader only: the count of results) */
+.goto-hint { margin: 0; padding: 0 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
+@media (pointer: coarse), (max-width: 600px) { .goto-box { padding-top: max(8px, env(safe-area-inset-top, 0px)); padding-inline: 8px; } .goto-card { border-radius: var(--r-lg); max-height: calc(100% - 8px); } .goto-hint { display: none; } .goto-option { min-height: 52px; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.goto-box, .goto-card) { animation: none; } }
 /* ---- Phone as remote: the pairing window on the laptop ---- */
 .phone-remote { position: absolute; inset: 0; z-index: 86; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgb(0 0 0 / .55); font-family: var(--font-body); color: var(--color-text); }
 .phone-remote[hidden] { display: none; }
@@ -12683,7 +12711,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
         <div class="settings-actions talk-length">
-          <label class="range-field"><span><b data-ui="settings.talkMinutes"></b></span><input class="text-field number-field" type="number" id="talkMinutes" min="0" max="600" step="1"></label>
+          <label class="range-field"><span data-ui="settings.talkMinutes"></span><input class="text-field number-field" type="number" id="talkMinutes" min="0" max="600" step="1"></label>
           <span class="estimate-total" id="estimateTotal"></span>
           <button id="btnFitTalk" hidden></button>
         </div>
@@ -13365,6 +13393,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "keys.exitPresenter": "End spotlight or zoom; then leave this view",
   "keys.chapters": "Chapters",
   "keys.keyList": "This key list",
+  "keys.goTo": "Go to a slide or a setting (type words or a number)",
+  "goto.title": "Go to a slide or a setting",
+  "goto.placeholder": "Go to… a slide or a setting",
+  "goto.results": "Results",
+  "goto.slides": "Slides",
+  "goto.settings": "Settings",
+  "goto.count": "{count} results",
+  "goto.none": "Nothing found for \u201c{query}\u201d",
+  "goto.hint": "\u2191 \u2193 choose \u00b7 Enter go \u00b7 Esc close",
   "keys.slideGrid": "All slides as pictures",
   "keys.texts": "Change texts",
   "keys.settings": "Settings, print and PDF",
@@ -36069,6 +36106,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     describe: ['Alt+D'],                 // a screen reader says the words of the slide on screen (checked by hand in keyTakenFirst: Alt keys are otherwise left to the browser)
     hold: ['Shift+H'],                   // the audience window shows a hold screen; again: the current slide (checked by hand: H alone is the highlighter)
     mediaPlay: ['k', 'K'],               // pauses or plays the video of the slide on screen (on a slide that has one; there K does not open the key list: use ?)
+    goTo: ['Ctrl+K'],                    // a viewer's Go to… box: slides and settings in one search (section 21c; checked by hand in goToBox.onGlobalKey, not by isKey)
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open
     slideGrid: ['g', 'G'],               // presenter view: keep the Slides drawer (all slides as pictures) open
     texts: ['t', 'T'],                   // presenter view: keep the Texts drawer open
@@ -47366,6 +47404,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function settingsRank(units) {
     return units.slice().sort((a, b) => ((b.score - (b.fold ? 1.5 : 0)) - (a.score - (a.fold ? 1.5 : 0))) || (a.index - b.index));
   }
+  /** True when a choice (a select) or a number field of `card` shows `text` as its own value (the whole text, or the part of a choice before " · "; "15 min" beside the field 15): a state badge saying the same is left out. */
+  function controlShows(card, text) {
+    const same = shown => !!shown && (shown === text || shown.startsWith(text + ' \u00b7'));
+    return Array.from(card.querySelectorAll('select, input[type=number]')).some(field => field.matches('select') ? same(field.selectedOptions[0] ? field.selectedOptions[0].text.trim() : '') : !!field.value && (text === field.value || text.startsWith(field.value + ' ')));
+  }
+  /** Per slide of the time table: true when it opens a chapter (its chapter title differs from the slide before), so the table can name the chapter once above its slides. */
+  function estimateGroups(slides) { return slides.map((slide, index) => !index || slide.title !== slides[index - 1].title); }
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -47812,8 +47857,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         states[key] = [text, attention];
         place.classList.toggle('is-neutral', !!neutral);
         place.textContent = text;
-        place.hidden = !text;
-        place.parentElement.classList.toggle('has-state', !!text);   // (css: a narrow card puts the badge under the title)
+        const shown = !!text && !controlShows(card, text);   // (a choice that already shows the same words: no badge repeating it; the chip at the top still says it)
+        place.hidden = !shown;
+        place.parentElement.classList.toggle('has-state', shown);   // (css: a narrow card puts the badge under the title)
         place.classList.toggle('is-attention', !!attention);
       });
       SETTINGS_NOW.forEach(([key]) => {   // (a card whose switch is in its heading has no state place: its chip still asks)
@@ -47927,7 +47973,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         page.hidden = !searching && page.dataset.page !== this.page;
         page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
       });
-      this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
+      const restored = this.keepFolds(searching);   // (a search opens the folds it needs; clearing it puts every fold back as it was)
+      if (!restored) this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
       if (searching && this.rehearsalsStale) this.renderRehearsals();
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       const status = byId('settingsSearchStatus'), empty = searching && !found;
@@ -47938,6 +47985,17 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.markWords(query, searching);
       list.scrollTop = 0;
       this.renderNav();
+    },
+    /** The folds as they stood before a search (details element -> open), or null. */
+    foldsBefore: null,
+    /** A search starts: remember which folds are open; the search ends: put them back (so a fold a search opened is not left open, with its fields in the Tab order). True when it put them back. */
+    keepFolds(searching) {
+      const folds = Array.from(this.element.querySelectorAll('#settingsSections details'));
+      if (searching) { if (!this.foldsBefore) this.foldsBefore = new Map(folds.map(fold => [fold, fold.open])); return false; }
+      if (!this.foldsBefore) return false;
+      const before = this.foldsBefore; this.foldsBefore = null;
+      folds.forEach(fold => { if (before.has(fold)) fold.open = before.get(fold); });
+      return true;
     },
     /** While searching, a card whose own name holds the words comes before one that holds them only in a hint (the cards move in their page, so Tab and the arrows follow what is seen); no search: the page order again. */
     rankCards(cards, query, searching) {
@@ -48271,7 +48329,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.estimateNames = names;
       const list = byId('estimateInputs');
       this.estimateRows = slides.map((slide, index) => {
-        const row = document.createElement('tr');
+        const row = document.createElement('tr'), group = document.createElement('tr');
+        group.className = 'estimate-group'; group.hidden = true;   // (the chapter's name above its first slide: a muted row, filled by renderTimes)
+        group.appendChild(document.createElement('td')).colSpan = 4;
         const [number, title, field, realized] = [1, 2, 3, 4].map(() => row.appendChild(document.createElement('td')));
         const input = document.createElement('input'), name = slide.name;
         number.textContent = index + 1;
@@ -48298,14 +48358,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           this.render();
           updatePresenterView();
         });
-        return { name, row, input, title, realized };
+        return { name, row, group, input, title, realized };
       });
-      list.replaceChildren(...this.estimateRows.map(item => item.row));
+      list.replaceChildren(...this.estimateRows.flatMap(item => [item.group, item.row]));
     },
     /** The slides of the time plan: [{ name, title, seconds, off }]: the talk open in the editor (its slides, titles and times), else this page's main slides (off: left out of the version presented). */
     planSlides() {
-      if (editorIsOpen()) return rehearsals.slideList(true).map(slide => ({ name: slide.name, title: slide.title, seconds: slide.planSeconds, off: false }));
-      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), seconds: timePlan.seconds[index], off: talkRoutes.isLeftOut(index) }));
+      if (editorIsOpen()) return rehearsals.slideList(true).map(slide => ({ name: slide.name, title: slide.title, heading: slide.heading, seconds: slide.planSeconds, off: false }));
+      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), heading: slideHeadingOf(scene), seconds: timePlan.seconds[index], off: talkRoutes.isLeftOut(index) }));
     },
     /** The planned seconds of the plan's slides by name. */
     planSecondsByName() { return Object.fromEntries(this.planSlides().map(slide => [slide.name, slide.seconds])); },
@@ -48453,9 +48513,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     renderTimes() {
       if (!byId('timesFold').open) return;
       this.buildEstimateFields();   // (the editor's talk may have other slides)
-      this.planSlides().forEach((slide, index) => {
-        const { row, title, input } = this.estimateRows[index];
-        title.textContent = slide.title;
+      const slides = this.planSlides(), starts = estimateGroups(slides);
+      slides.forEach((slide, index) => {
+        const { row, group, title, input } = this.estimateRows[index];
+        title.textContent = slide.heading || slide.title;   // (the slide's own heading: the slides of one chapter differ)
+        group.hidden = !starts[index]; group.firstChild.textContent = slide.title;
         row.classList.toggle('is-off-route', slide.off);   // (faint: not in the version presented)
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(slide.seconds);
@@ -96962,7 +97024,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     });
   }
   const viewerKeys = {
-    ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'keyList', 'describe'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
+    ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'goTo', 'keyList', 'describe'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
     element: null,
     hintElement: null,
     hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
@@ -97091,6 +97153,191 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       deck.classList.remove('has-key-hint');
     },
   };
+  /* ===========================================================================
+     21c. GO TO… (Ctrl+K)
+     One box for a viewer (a copy without the editor or presenter view too): type a few words and it lists the slides that
+     hold them (their heading first, then their chapter, then their words, in the language the slides are shown in) and the
+     Settings cards, each with its key (a slide's number: type it and Enter; a card's own key, else S for Settings).
+     Arrows choose, Enter goes, Esc closes; a tap on a result goes. A dialog with a combobox over a listbox (aria-activedescendant).
+     =========================================================================== */
+
+  /** The results for `query`: groups [{ kind: 'slide' | 'setting', items }], the group with the best fit first, best fit first inside (a slide's number typed whole is the best fit; no words: the slides from `current` on and the first settings).
+      `slides`: [{ index, number (0 for a backup slide), name, chapter, text }], `settings`: [{ key, name, text }]; `limits`: how many of each. */
+  function goToResults(query, slides, settings, current, limits) {
+    const cap = limits || { slides: 12, settings: 6 }, words = foldSearchText(query);
+    if (!words) {
+      const at = Math.max(0, slides.findIndex(slide => slide.index === current)), from = slides.slice(at).concat(slides.slice(0, at));
+      return [{ kind: 'slide', items: from.slice(0, cap.slides) }, { kind: 'setting', items: settings.slice(0, Math.min(4, cap.settings)) }].filter(group => group.items.length);
+    }
+    const typed = /^\d+$/.test(words) ? words : '';
+    const slideScore = slide => Math.max(typed && slide.number ? (String(slide.number) === typed ? 9 : String(slide.number).startsWith(typed) ? 3 : 0) : 0, settingsScore(query, { label: slide.name, title: slide.chapter, text: slide.text }));
+    const rank = (items, score, count) => items.map((item, order) => ({ item, order, score: score(item) })).filter(entry => entry.score > 0)
+      .sort((a, b) => (b.score - a.score) || (a.order - b.order)).slice(0, count);
+    const found = [['slide', rank(slides, slideScore, cap.slides)], ['setting', rank(settings, setting => settingsScore(query, { label: setting.name, text: setting.text }), cap.settings)]];
+    return found.filter(([, entries]) => entries.length).sort((a, b) => b[1][0].score - a[1][0].score).map(([kind, entries]) => ({ kind, items: entries.map(entry => entry.item) }));
+  }
+
+  const goToBox = {
+    element: null,
+    card: null,
+    input: null,
+    list: null,
+    status: null,
+    options: [],        // the results shown: { item, element }
+    active: -1,         // the option Enter goes to
+    returnTo: null,     // where the keyboard goes back to
+    slides: [],         // the slides and settings searched, read when the box opens
+    settings: [],
+
+    /** True while the box is open. */
+    isOpen() { return !!this.element && !this.element.hidden; },
+    /** Whether this window may open the box: a viewer's window, not the audience or an extra window, the presenter view, the editor, a kiosk, Settings or a held screen. */
+    available() {
+      return !sync.isAudience && !sync.kind.follows && !presenter.panel && !editorIsOpen() && !settingsPanel.isOpen() && !audienceIsHeld() && !new URLSearchParams(location.search).has('booth');
+    },
+    /** Ctrl+K (Cmd+K): opens the box, or closes it when open; a key typed in a text field elsewhere stays the field's. True when the key was used. */
+    onGlobalKey(event) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return false;
+      if (this.isOpen()) { event.preventDefault(); event.stopPropagation(); this.close(); return true; }
+      const field = document.activeElement;
+      if (field && field.matches('input:not([type=checkbox], [type=radio], [type=range], [type=button]), textarea, select, [contenteditable]')) return false;
+      if (!this.available()) return false;
+      event.preventDefault(); event.stopPropagation();
+      this.open();
+      return true;
+    },
+    /** Opens the box: its results are read again (slides and settings), the keyboard is in the field. */
+    open(opener) {
+      if (this.isOpen()) return;
+      if (viewerKeys.isOpen()) viewerKeys.close(true);
+      if (slideJump.isOpen()) slideJump.close(true);
+      if (!this.element) this.build();
+      this.returnTo = focusReturn.take(this.element) || opener || null;
+      this.slides = this.slideSource();
+      this.settings = this.settingSource();
+      this.card.setAttribute('aria-label', ui('goto.title'));
+      this.input.setAttribute('aria-label', ui('goto.title'));
+      this.input.placeholder = ui('goto.placeholder');
+      this.list.setAttribute('aria-label', ui('goto.results'));
+      const close = this.card.querySelector('.goto-close');
+      close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
+      this.card.querySelector('.goto-hint').textContent = ui('goto.hint');
+      this.input.value = '';
+      this.element.hidden = false;
+      this.input.setAttribute('aria-expanded', 'true');
+      this.render('');
+      this.input.focus({ preventScroll: true });
+    },
+    /** Closes the box; the keyboard goes back to where it was (not when `focusMoved`: a result took it on). */
+    close(focusMoved) {
+      if (!this.isOpen()) return;
+      this.element.hidden = true;
+      this.input.setAttribute('aria-expanded', 'false');
+      const target = this.returnTo; this.returnTo = null;
+      if (!focusMoved) focusReturn.restore(target);
+    },
+    /** Makes the box once: a dim backdrop, a dialog card with the field, Close, the list of results, a status line for screen readers and a line of keys. */
+    build() {
+      const root = this.element = document.createElement('div');
+      root.className = 'goto-box';
+      root.hidden = true;
+      root.innerHTML = '<div class="goto-card" role="dialog" aria-modal="true"><div class="goto-head">'
+        + '<input type="text" class="goto-input" role="combobox" aria-expanded="false" aria-controls="gotoList" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">'
+        + '<button type="button" class="goto-close close-x"></button></div>'
+        + '<div class="goto-list" id="gotoList" role="listbox"></div><p class="goto-status" role="status"></p><p class="goto-hint"></p></div>';
+      markInterface(root);   // (the box is English whatever language the slides are in; the slides' words carry their own lang)
+      this.card = root.firstElementChild;
+      this.input = root.querySelector('.goto-input');
+      this.list = root.querySelector('.goto-list');
+      this.status = root.querySelector('.goto-status');
+      this.input.addEventListener('input', () => this.render(this.input.value));
+      this.card.addEventListener('keydown', event => this.onKey(event));
+      root.addEventListener('mousedown', event => { if (!event.target.closest('input')) event.preventDefault(); });   // (a tap or click on a result keeps the keyboard in the field: no blur, no flicker of the on-screen keyboard)
+      root.addEventListener('click', event => {
+        if (event.target === root || event.target.closest('.goto-close')) { this.close(); return; }
+        const option = event.target.closest('[role=option]');
+        if (option) this.use(this.options.findIndex(entry => entry.element === option));
+      });
+      this.list.addEventListener('mousemove', event => { const option = event.target.closest('[role=option]'); const at = option ? this.options.findIndex(entry => entry.element === option) : -1; if (at >= 0 && at !== this.active) this.mark(at, false); });
+      deck.appendChild(root);
+    },
+    /** The slides to search: [{ index, number, name, chapter, text }] in the order of the slide list; the words are the slide's own heading, chapter and text (its notes left out), in the language shown. */
+    slideSource() {
+      return talkRoutes.listOrder().map(index => {
+        const scene = scenes[index], label = slideCounterText(index).split(' / ')[0];
+        return { index, label, number: /^\d+$/.test(label) ? Number(label) : 0, name: slideHeadingOf(scene), chapter: titleOf(scene), text: this.wordsOf(scene) };
+      });
+    },
+    /** The words of a slide (not its notes, run-time parts or hidden parts), spaces cleaned, the first 800 signs. */
+    wordsOf(scene) {
+      const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.speaker-notes, script, style, [hidden], [data-fx-runtime]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+      let text = '';
+      while (text.length < 800 && walker.nextNode()) text += ' ' + walker.currentNode.nodeValue;
+      return text.replace(/\s+/g, ' ').trim().slice(0, 800);
+    },
+    /** The Settings cards to search: [{ key (the heading's text key), name, page, text, keys }]; a card of a tool this copy lacks is left out. */
+    settingSource() {
+      const ownKeys = { 'settings.spotlightHeading': 'spotlight', 'settings.calmHeading': 'motion' };   // (a card with a key of its own; the others open with S)
+      return Array.from(settingsPanel.element.querySelectorAll('#settingsSections section')).filter(card => !card.hidden && card.querySelector(':scope > .settings-head > h3[data-ui]')).map(card => {
+        const key = card.querySelector(':scope > .settings-head > h3').dataset.ui, group = SETTINGS_GROUPS.find(([page]) => card.closest('.settings-page') && page === card.closest('.settings-page').dataset.page);
+        const words = Array.from(card.querySelectorAll('[data-ui]')).map(part => ui(part.dataset.ui)).join(' ') + ' ' + (card.dataset.keywords ? ui(card.dataset.keywords) : '');
+        return { key, name: ui(key), page: group ? ui(group[2]) : '', text: words, keys: [...new Set(KEYS[ownKeys[key] || 'settings'].map(keyLabel))] };
+      });
+    },
+    /** Draws the results of `query`: a group of slides and a group of settings, each result its name, its chapter or page, and its key. */
+    render(query) {
+      const groups = goToResults(query, this.slides, this.settings, state.currentIndex);
+      const code = deckLanguages.code || deckLanguages.originalCode;
+      this.list.replaceChildren();
+      this.options = [];
+      groups.forEach((group, number) => {
+        const holder = addNode(this.list, 'div', 'goto-group'), title = addNode(holder, 'div', 'goto-group-title', ui(group.kind === 'slide' ? 'goto.slides' : 'goto.settings'));
+        title.id = 'gotoGroup' + number;
+        holder.setAttribute('role', 'group'); holder.setAttribute('aria-labelledby', title.id);
+        group.items.forEach(item => {
+          const option = addNode(holder, 'div', 'goto-option');
+          option.setAttribute('role', 'option'); option.setAttribute('aria-selected', 'false');
+          option.id = 'gotoOption' + this.options.length;
+          const main = addNode(option, 'span', 'goto-main'), name = addNode(main, 'span', 'goto-name', item.name), sub = addNode(main, 'span', 'goto-sub', group.kind === 'slide' ? item.chapter : item.page);
+          if (group.kind === 'slide') { name.lang = code; sub.lang = code; if (item.index === state.currentIndex) option.classList.add('is-current'); }
+          const keys = addNode(option, 'span', 'goto-keys');
+          (group.kind === 'slide' ? [item.label] : item.keys).forEach(cap => addNode(keys, 'kbd', '', cap));
+          this.options.push({ item, kind: group.kind, element: option });
+        });
+      });
+      const words = query.trim();
+      this.status.textContent = this.options.length ? ui('goto.count', { count: this.options.length }) : ui('goto.none', { query: words });
+      this.list.classList.toggle('is-empty', !this.options.length);
+      if (!this.options.length) { const none = addNode(this.list, 'div', 'goto-none', ui('goto.none', { query: words })); none.setAttribute('aria-hidden', 'true'); }
+      this.mark(this.options.length ? 0 : -1, true);
+    },
+    /** Marks result `at` as the one Enter goes to (the field names it by aria-activedescendant) and scrolls it into sight; `scroll` false: the pointer moved it, no scrolling. */
+    mark(at, scroll) {
+      this.options.forEach(({ element }, index) => { element.setAttribute('aria-selected', index === at ? 'true' : 'false'); element.classList.toggle('is-active', index === at); });
+      this.active = at;
+      if (at < 0) { this.input.removeAttribute('aria-activedescendant'); return; }
+      this.input.setAttribute('aria-activedescendant', this.options[at].element.id);
+      if (scroll !== false) this.options[at].element.scrollIntoView({ block: 'nearest' });
+    },
+    /** Goes to result `at`: a slide is shown (the keyboard on the slides), a setting opens Settings at its card. */
+    use(at) {
+      const entry = this.options[at];
+      if (!entry) return;
+      this.close(true);
+      if (entry.kind === 'slide') { goToSlide(entry.item.index); focusReturn.restore(null); }
+      else { settingsPanel.open(); settingsPanel.reveal(settingsPanel.headOf(entry.item.key)); }
+    },
+    /** Up and Down (also Page keys) move along the results, Enter goes, Esc closes, Tab stays inside; no slide key fires meanwhile. */
+    onKey(event) {
+      const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 }[event.key], count = this.options.length;
+      if (event.key === 'Tab') trapTab(this.card, event);
+      else if (event.key === 'Escape') { event.preventDefault(); this.close(); }
+      else if (step && count) { event.preventDefault(); this.mark(Math.abs(step) === 1 ? (this.active + step + count) % count : clamp(this.active + step, 0, count - 1)); }
+      else if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); this.use(this.active); }
+      event.stopPropagation();
+    },
+  };
+  window.addEventListener('keydown', event => goToBox.onGlobalKey(event), true);   // (before the page's own keys: Ctrl+K is the box's wherever it may open)
   /* ===========================================================================
      22b. REVIEW COPY
      File › Save a copy for review makes a copy that presents as usual (no editor, no presenter view, no speaker notes,

@@ -69,6 +69,13 @@
   function settingsRank(units) {
     return units.slice().sort((a, b) => ((b.score - (b.fold ? 1.5 : 0)) - (a.score - (a.fold ? 1.5 : 0))) || (a.index - b.index));
   }
+  /** True when a choice (a select) or a number field of `card` shows `text` as its own value (the whole text, or the part of a choice before " · "; "15 min" beside the field 15): a state badge saying the same is left out. */
+  function controlShows(card, text) {
+    const same = shown => !!shown && (shown === text || shown.startsWith(text + ' \u00b7'));
+    return Array.from(card.querySelectorAll('select, input[type=number]')).some(field => field.matches('select') ? same(field.selectedOptions[0] ? field.selectedOptions[0].text.trim() : '') : !!field.value && (text === field.value || text.startsWith(field.value + ' ')));
+  }
+  /** Per slide of the time table: true when it opens a chapter (its chapter title differs from the slide before), so the table can name the chapter once above its slides. */
+  function estimateGroups(slides) { return slides.map((slide, index) => !index || slide.title !== slides[index - 1].title); }
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }

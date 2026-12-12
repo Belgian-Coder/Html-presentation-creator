@@ -13,6 +13,7 @@
 //      the key list opens under the top bar; at 2560x1440 the chrome (top bar, notes buttons) is larger than at 1366.
 //  10. The presenter view opened and closed ten times leaves no elements off the page and no listeners behind (round 217).
 //  11. Round 222 Settings: panel contrast in the warm themes, search order, nav dots, the Undo message goes with Settings, five theme tiles a row, Match the system.
+//  12. Round 234 Settings: Ctrl+K Go to… (keys and touch), the settings search's chosen result, folds put back, the time table's headings, a tall screen.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -2153,6 +2154,76 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride'); await sleep(900);
     const toggles = await evaluate(`[...document.querySelectorAll('.editor-panel .editor-section-toggle')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height * 10) / 10)`);
     check(toggles.length > 0 && toggles.every(h => h >= 24), 'layout 233: a section heading button is under 24 px high ' + JSON.stringify(toggles.slice(0, 6)));
+    });
+
+    await part('goto234', 1, async () => {
+    // ---- Round 234 Settings: Ctrl+K "Go to…" (slides and settings in one box, keyboard and touch), the settings search's chosen result, folds kept, the time table's slide headings, the tall screen
+    const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
+    for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId });
+    await call('Emulation.clearDeviceMetricsOverride'); await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    if (!await openDeck({ call, waitFor }, page)) { problems.push('goto 234: the presentation did not start'); return; }
+    await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);
+    if (!await openDeck({ call, waitFor }, page)) { problems.push('goto 234: the presentation did not start again'); return; }
+    await sleep(1200);
+    const ctrl = async (k, code, vk) => { for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, modifiers: 2 }); await sleep(250); };
+    const typeWords = async text => { await call('Input.insertText', { text }); await sleep(350); };
+    const box = () => evaluate(`(b => !b ? null : { open: !b.hidden, dialog: b.querySelector('[role=dialog]')?.getAttribute('aria-modal'), combo: (i => i && { role: i.getAttribute('role'), expanded: i.getAttribute('aria-expanded'), controls: i.getAttribute('aria-controls'), focused: document.activeElement === i, active: i.getAttribute('aria-activedescendant'), activeExists: !!document.getElementById(i.getAttribute('aria-activedescendant') || 'none') })(b.querySelector('input')), options: [...b.querySelectorAll('[role=option]')].map(o => ({ text: o.textContent, kind: o.closest('[role=group]')?.getAttribute('aria-labelledby'), selected: o.getAttribute('aria-selected'), lang: o.querySelector('.goto-name')?.lang })), listbox: !!b.querySelector('[role=listbox]') })(document.querySelector('.goto-box'))`);
+    await evaluate(`document.body.focus(); 1`);
+    await ctrl('k', 'KeyK', 75);
+    let found = await box();
+    check(found && found.open && found.dialog === 'true' && found.listbox && found.combo.role === 'combobox' && found.combo.expanded === 'true' && found.combo.controls === 'gotoList' && found.combo.focused && found.combo.activeExists, 'goto 234: Ctrl+K does not open a modal dialog with a combobox over a listbox and the keyboard in the field ' + JSON.stringify(found));
+    await typeWords('numbers');
+    found = await box();
+    check(found && found.options.length > 0 && /numbers/i.test(found.options[0].text) && found.options[0].selected === 'true' && found.options[0].lang, 'goto 234: "numbers" does not find the slide first, marked, with its language ' + JSON.stringify(found && found.options.slice(0, 2)));
+    await press('Enter'); await sleep(900);
+    const shown = await evaluate(`({ box: document.querySelector('.goto-box').hidden, counter: document.getElementById('slideCounter').textContent, name: document.querySelector('section.scene.is-active')?.dataset.name })`);
+    check(shown.box && /^5 \//.test(shown.counter), 'goto 234: Enter on "The numbers" does not go to slide 5 and close the box ' + JSON.stringify(shown));
+    await ctrl('k', 'KeyK', 75); await typeWords('theme');
+    found = await box();
+    check(found && found.options.some(o => /Theme and colours/.test(o.text) && /S$/.test(o.text)), 'goto 234: "theme" does not list the Theme card with its key ' + JSON.stringify(found && found.options.slice(0, 3)));
+    await press('Enter'); await sleep(1000);
+    const opened = await evaluate(`({ box: document.querySelector('.goto-box').hidden, settings: !document.getElementById('settingsPanel').hidden, in: !!document.activeElement.closest('#settingsPanel'), page: document.querySelector('#settingsNav [aria-current]')?.dataset.page })`);
+    check(opened.box && opened.settings && opened.in && opened.page === 'look', 'goto 234: a setting result does not open Settings at its card ' + JSON.stringify(opened));
+    await press('Escape'); await sleep(500);
+    await evaluate(`document.getElementById('btnPen').focus(); 1`);
+    await ctrl('k', 'KeyK', 75); await press('Escape'); await sleep(400);
+    check(await evaluate(`document.activeElement.id === 'btnPen' && document.querySelector('.goto-box').hidden`), 'goto 234: Esc does not return the keyboard to the button that had it');
+    await ctrl('k', 'KeyK', 75); await ctrl('k', 'KeyK', 75);
+    check(await evaluate(`document.querySelector('.goto-box').hidden`), 'goto 234: Ctrl+K again does not close the box');
+    // Settings search: the chosen result alone has the ring and the Enter key; a fold a search opened closes again; a fold left open stays
+    await evaluate(`document.body.focus(); 1`); await press('s'); await sleep(900);
+    await evaluate(`document.getElementById('timesFold').open = true; 1`); await sleep(300);
+    await typeWords('theme'); await press('ArrowDown'); await sleep(300);
+    const ring = await evaluate(`(() => { const on = [...document.querySelectorAll('#settingsSections .is-active-result')], hit = [...document.querySelectorAll('#settingsSections .is-hit:not(.is-active-result)')]; const s = e => getComputedStyle(e).boxShadow; return { active: on.length, activeRing: on[0] && s(on[0]) !== 'none', key: on[0] && getComputedStyle(on[0], '::after').content !== 'none', hitRings: hit.filter(e => s(e) !== 'none').length, hits: hit.length }; })()`);
+    check(ring.active === 1 && ring.activeRing && ring.key && ring.hitRings === 0 && ring.hits > 0, 'goto 234: the settings search does not tell the chosen result from the rows that only match ' + JSON.stringify(ring));
+    await press('Escape'); await sleep(400);
+    check(await evaluate(`document.getElementById('timesFold').open`), 'goto 234: a fold left open lost its state after a search');
+    await evaluate(`document.getElementById('timesFold').open = false; 1`); await sleep(200);
+    await typeWords('seconds'); await press('Escape'); await sleep(400);
+    check(await evaluate(`!document.getElementById('timesFold').open && ![...document.querySelectorAll('#settingsSections details')].some(d => d.open)`), 'goto 234: a search left a fold open after it was cleared');
+    // The time table: the slide's own heading, the chapter once above its slides
+    await evaluate(`document.getElementById('timesFold').open = true; 1`); await sleep(500);
+    const table = await evaluate(`({ titles: [...document.querySelectorAll('#estimateInputs tr:not(.estimate-group) td:nth-child(2)')].slice(0, 3).map(td => td.textContent), groups: [...document.querySelectorAll('#estimateInputs .estimate-group:not([hidden])')].map(tr => tr.textContent), label: document.getElementById('estimateTitle0')?.textContent })`);
+    check(table.titles.length === 3 && new Set(table.titles).size === 3 && table.groups.length > 0 && !table.titles.includes(table.groups[0]), 'goto 234: the time table does not show each slide\'s own heading under its chapter ' + JSON.stringify(table));
+    await press('Escape'); await sleep(400);
+    // A tall screen: the card is 88% of the window high
+    await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(700);
+    await press('s'); await sleep(900);
+    const tall = await evaluate(`document.querySelector('.settings-card').getBoundingClientRect().height / innerHeight`);
+    check(tall > 0.84 && tall < 0.92, 'goto 234: at 1920x1080 the Settings card is not about 88% of the window high: ' + tall);
+    await press('Escape'); await sleep(400);
+    // Touch: the box opens (a keyboard on a touch screen), a tap on a result goes, a tap on the dim part closes
+    await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await sleep(800);
+    await evaluate(`document.body.focus(); 1`);
+    await ctrl('k', 'KeyK', 75); await typeWords('layouts');
+    const phone = await evaluate(`(r => ({ open: !document.querySelector('.goto-box').hidden, inside: r && r.left >= 0 && r.right <= innerWidth && r.height >= 44, n: document.querySelectorAll('.goto-option').length, tap: r && [r.x + r.width / 2, r.y + r.height / 2] }))(document.querySelector('.goto-option')?.getBoundingClientRect())`);
+    check(phone.open && phone.inside && phone.n > 0, 'goto 234: on a phone the box or its first result does not fit the screen ' + JSON.stringify(phone));
+    if (phone.tap) { for (const type of ['touchStart', 'touchEnd']) await call('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x: phone.tap[0], y: phone.tap[1] }] : [] }); await sleep(900); }
+    const tapped = await evaluate(`({ box: document.querySelector('.goto-box').hidden, counter: document.getElementById('slideCounter').textContent })`);
+    check(tapped.box && /^4 \//.test(tapped.counter), 'goto 234: a tap on a result does not go to the slide ' + JSON.stringify(tapped));
+    await call('Emulation.clearDeviceMetricsOverride'); await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await sleep(600);
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

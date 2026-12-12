@@ -169,8 +169,9 @@
         states[key] = [text, attention];
         place.classList.toggle('is-neutral', !!neutral);
         place.textContent = text;
-        place.hidden = !text;
-        place.parentElement.classList.toggle('has-state', !!text);   // (css: a narrow card puts the badge under the title)
+        const shown = !!text && !controlShows(card, text);   // (a choice that already shows the same words: no badge repeating it; the chip at the top still says it)
+        place.hidden = !shown;
+        place.parentElement.classList.toggle('has-state', shown);   // (css: a narrow card puts the badge under the title)
         place.classList.toggle('is-attention', !!attention);
       });
       SETTINGS_NOW.forEach(([key]) => {   // (a card whose switch is in its heading has no state place: its chip still asks)
@@ -284,7 +285,8 @@
         page.hidden = !searching && page.dataset.page !== this.page;
         page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
       });
-      this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
+      const restored = this.keepFolds(searching);   // (a search opens the folds it needs; clearing it puts every fold back as it was)
+      if (!restored) this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
       if (searching && this.rehearsalsStale) this.renderRehearsals();
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       const status = byId('settingsSearchStatus'), empty = searching && !found;
@@ -295,6 +297,17 @@
       this.markWords(query, searching);
       list.scrollTop = 0;
       this.renderNav();
+    },
+    /** The folds as they stood before a search (details element -> open), or null. */
+    foldsBefore: null,
+    /** A search starts: remember which folds are open; the search ends: put them back (so a fold a search opened is not left open, with its fields in the Tab order). True when it put them back. */
+    keepFolds(searching) {
+      const folds = Array.from(this.element.querySelectorAll('#settingsSections details'));
+      if (searching) { if (!this.foldsBefore) this.foldsBefore = new Map(folds.map(fold => [fold, fold.open])); return false; }
+      if (!this.foldsBefore) return false;
+      const before = this.foldsBefore; this.foldsBefore = null;
+      folds.forEach(fold => { if (before.has(fold)) fold.open = before.get(fold); });
+      return true;
     },
     /** While searching, a card whose own name holds the words comes before one that holds them only in a hint (the cards move in their page, so Tab and the arrows follow what is seen); no search: the page order again. */
     rankCards(cards, query, searching) {
