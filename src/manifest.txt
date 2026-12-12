@@ -261,6 +261,7 @@ js/18-editor-canvas.js
 js/18-editor-canvas-2.js
 js/18-editor-canvas-3.js
 js/18-canvas-select.js
+js/18-canvas-select-numbers.js
 js/18-canvas-outline.js
 js/18-canvas-select-2.js
 js/18-canvas-drag.js
