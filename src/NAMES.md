@@ -4,7 +4,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 
 - css/base.css: 2. DESIGN TOKENS, 3. BASE AND STAGE
 - css/transitions.css: 4. SLIDE TRANSITIONS
-- css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the
+- css/components.css: 5. SHARED TEXT AND COMPONENTS
+- css/components-blocks.css: Generic building blocks, used by the
 - css/components-media-charts.css: Building blocks of the newer templat
 - css/picture-popout.css: Picture pop-out
 - css/effects-charts.css: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge, fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins

@@ -2,6 +2,7 @@ shell/head.html
 css/base.css
 css/transitions.css
 css/components.css
+css/components-blocks.css
 css/components-media-charts.css
 css/picture-popout.css
 css/components-2.css
