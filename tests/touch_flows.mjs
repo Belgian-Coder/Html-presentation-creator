@@ -1491,6 +1491,42 @@ try {
   } else problems.push('phone 234: the reading view did not start');
   });
 
+  await part('goto234-touch', 1, async () => {
+  // ---- Round 234: a phone has no Ctrl+K: the All slides sheet has a 44 px magnifier before Close that opens the Go to… box; the box fits, a result taps, Close works
+  for (const [w, h] of [[390, 844], [320, 568]]) {
+    const tag = `goto 234 (${w}x${h})`;
+    if (!await device(w, h, '#quiz')) { problems.push(tag + ': the phone did not start'); continue; }
+    const wasAt = await index();
+    if (!await tapOn('#slideCounter')) { problems.push(tag + ': no slide counter'); continue; }
+    await sleep(500);
+    const btn = await evaluate(`(b => { if (!b) return null; const r = b.getBoundingClientRect(), c = b.parentNode.querySelector('.sheet-close').getBoundingClientRect(); return { w: r.width, h: r.height, before: r.right <= c.left + 1, name: b.getAttribute('aria-label'), shown: r.width > 0 && r.left >= 0 && r.right <= innerWidth }; })(document.querySelector('.slide-jump .sheet-search'))`);
+    check(btn && btn.w === 44 && btn.h === 44 && btn.before && btn.shown && /^Search slides/.test(btn.name), tag + ': the sheet search button is missing or wrong ' + JSON.stringify(btn));
+    if (!btn) continue;
+    await tapOn('.slide-jump .sheet-search'); await sleep(600);
+    const box = await evaluate(`(() => { const c = document.querySelector('.goto-card'); if (!c || c.closest('[hidden]')) return null; const r = c.getBoundingClientRect(); return { fits: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, scrollX: document.scrollingElement.scrollWidth <= innerWidth, sheet: !document.querySelector('.slide-jump:not([hidden])'), focus: document.activeElement === document.querySelector('.goto-input'), options: document.querySelectorAll('.goto-option').length }; })()`);
+    check(box && box.fits && box.scrollX && box.sheet && box.focus && box.options > 0, tag + ': the Go to box did not open well from the sheet ' + JSON.stringify(box));
+    if (!box) continue;
+    await evaluate(`(i => { i.value = 'a'; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.goto-input'))`); await sleep(200);
+    const target = await evaluate(`(() => { const o = [...document.querySelectorAll('.goto-option')].find(e => e.getAttribute('aria-selected') !== 'true') || document.querySelector('.goto-option'); const r = o.getBoundingClientRect(); return { ok: r.height >= 44 && r.right <= innerWidth && r.left >= 0, x: r.left + r.width / 2, y: r.top + r.height / 2, slide: /slide/i.test(o.className + o.id) }; })()`);
+    check(target.ok, tag + ': a result is smaller than 44 px or off screen');
+    await evaluate(`document.querySelector('.goto-close').click()`); await sleep(300);
+    check(await evaluate(`document.querySelector('.goto-box').hidden`), tag + ': Close does not close the Go to box');
+    check(await evaluate(`(a => !!a && a.getBoundingClientRect().width > 0)(document.activeElement.closest('.controls') || document.activeElement)`), tag + ': the keyboard did not return to something visible');
+    // a tap on a result goes (open again, tap the first result)
+    await evaluate(`document.getElementById('slideCounter').click()`); await sleep(400);
+    await tapOn('.slide-jump .sheet-search'); await sleep(500);
+    await evaluate(`(i => { i.value = '1'; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.goto-input'))`); await sleep(200);
+    const first = await middle(`document.querySelector('.goto-option')`);
+    if (first) { await tap(first[0], first[1]); await sleep(600); }
+    check(first && await evaluate(`document.querySelector('.goto-box').hidden`), tag + ': a tap on a result did not close the box and go');
+    // Esc closes
+    await evaluate(`document.getElementById('slideCounter').click()`); await sleep(400);
+    await tapOn('.slide-jump .sheet-search'); await sleep(500);
+    await evaluate(`document.querySelector('.goto-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await sleep(300);
+    check(await evaluate(`document.querySelector('.goto-box').hidden`), tag + ': Esc does not close the Go to box');
+  }
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

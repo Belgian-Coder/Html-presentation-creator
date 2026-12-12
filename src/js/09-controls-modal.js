@@ -225,6 +225,11 @@
         this.grip.setAttribute('aria-hidden', 'true');
         pullSheet(this.grip, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.head = sheetHead(() => this.close());   // (a phone: the sheet's title and Close, as in Settings)
+        this.search = document.createElement('button');   // (a phone has no Ctrl+K: a magnifier before Close opens the Go to… box)
+        this.search.type = 'button';
+        this.search.className = 'sheet-search close-x';
+        this.search.addEventListener('click', () => { const back = this.opener; this.close(true); goToBox.open(back); });
+        this.head.insertBefore(this.search, this.head.querySelector('.sheet-close'));
         pullSheet(this.head, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.element.addEventListener('keydown', event => this.onKey(event));
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget) && event.relatedTarget !== this.opener) this.close(true); });
@@ -232,7 +237,9 @@
       }
       this.element.setAttribute('aria-label', ui('controls.slideList'));
       this.head.querySelector('h2').textContent = ui('phone.allSlides');
-      const close = this.head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
+      this.search.title = ui('phone.searchSlides'); this.search.setAttribute('aria-label', this.search.title);
+      this.search.hidden = !goToBox.available();   // (not in the editor, the presenter view or an extra window)
+      const close = this.head.querySelector('.sheet-close');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
       const sheet = phoneWidth.matches && isTouchScreen();   // (a phone: a picture of each slide, under its chapter's title)
       const grid = !sheet && !!this.grid, pictures = sheet || grid, list = document.createElement('ol');
