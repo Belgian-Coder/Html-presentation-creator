@@ -64,6 +64,7 @@ def main():
         ('build --check', [sys.executable, os.path.join(ROOT, 'build.py'), '--check']),
         ('index and headers current', [sys.executable, os.path.join(ROOT, 'build.py'), '--index', '--check']),
         ('unused texts, pictures, code (tools/find_unused.py)', [sys.executable, os.path.join(ROOT, 'tools', 'find_unused.py')]),
+        ('no new var() in a CSS shorthand (tools/lint_shorthand_var.py)', [sys.executable, os.path.join(ROOT, 'tools', 'lint_shorthand_var.py')]),
         ('deck.py validate', [sys.executable, os.path.join(SKILL, 'deck.py'), 'validate', PAGE]),
     ]
     steps = len(quick)

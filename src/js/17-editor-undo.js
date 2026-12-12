@@ -1,5 +1,5 @@
 //@ Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle).
-//@ inside: const editor = { ... } (from 17-editor-core)
+//@ inside: const editor = { ... } (from 17-editor-core-editor)
 //@ uses: stepMessageText, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core)
 //@ where: editor-only
     /* ---- Changes, undo and redo ---- */

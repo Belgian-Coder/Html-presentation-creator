@@ -1,0 +1,224 @@
+//@ Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block).
+//@ uses: showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface)
+//@ where: presenter-only
+  /** Fills the presenter view's chapter list: a button per slide under a heading per chapter (its name, and its used and planned time:
+      updatePace), backup slides under their own heading, arrow keys along it. */
+  function fillChapterList(panel, done) {
+    const chapterList = panel.querySelector('.presenter-chapters');
+    let chapterHead = null, filled = 0;
+    const addRows = to => {
+      for (; filled < to; filled++) {
+        const index = filled, scene = scenes[index];
+        if (index < mainSlideCount && (!chapterHead || titleOf(scene) !== titleOf(scenes[index - 1]))) {   // (a chapter: the slides in a row with the same title)
+          chapterHead = document.createElement('div');
+          chapterHead.className = 'presenter-chapter-head';
+          chapterHead.dataset.first = index;
+          chapterHead.innerHTML = '<span class="chapter-name"></span><span class="chapter-sum"></span>';
+          chapterList.appendChild(chapterHead);
+        }
+        if (index < mainSlideCount) chapterHead.dataset.last = index;
+        if (index === mainSlideCount) {   // backup slides get their own heading
+          const heading = document.createElement('div');
+          heading.className = 'presenter-chapters-heading';
+          heading.dataset.ui = 'slides.backupHeading';
+          heading.textContent = ui('slides.backupHeading');
+          chapterList.appendChild(heading);
+        }
+        const button = document.createElement('button');
+        button.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b><span class="chapter-title"></span><span class="chapter-time"></span>';
+        button.classList.toggle('is-backup', isBackupSlide(index));
+        button.addEventListener('click', () => {
+          button.blur();
+          chapterDrawer.close();   // a chosen chapter closes the drawer
+          goToSlide(index);
+        });
+        chapterList.appendChild(button);
+      }
+    };
+    const step = () => {   // (the rows come in slices after the first drawn frame: 150 rows built at the click took 40 ms of the 100 the view needed to open)
+      if (presenter.panel !== panel) return;
+      addRows(Math.min(scenes.length, filled + CONFIG.presenter.chapterSlice));
+      if (filled < scenes.length) { requestAnimationFrame(step); return; }
+      updateChapterListTitles();
+      done();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(step));
+    chapterList.addEventListener('keydown', event => {   // ↑ ↓ Home End go along the chapters (the slide keys do not also fire)
+      if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) || !event.target.closest('button')) return;
+      const rows = chapterListButtons().filter(row => row.getClientRects().length).sort((a, b) => (parseFloat(a.style.order) || 0) - (parseFloat(b.style.order) || 0)), at = rows.indexOf(event.target.closest('button'));
+      event.preventDefault();
+      event.stopPropagation();
+      if (at >= 0) rows[event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
+    });
+  }
+
+  /** Wires the presenter view's buttons (tools, More list, rows, notes size, phone Back and Next) and sets up the boxes that own a part of it. */
+  function wirePresenterTools(panel) {
+    const onToolClick = (selector, action) => panel.querySelector(selector).addEventListener('click', event => {
+      focusReturn.note(event.currentTarget);
+      event.currentTarget.blur();
+      action();
+      updatePresenterView();
+    });
+    onToolClick('.presenter-pause', () => presenterTimer.togglePause());
+    onToolClick('.presenter-reset', () => {
+      const hasRealizedTimes = presenterTimer.initialized && scenes.some((scene, index) => paceTracker.spentOn(index) >= 1000);
+      if (hasRealizedTimes && !askToConfirm(ui('confirm.resetTimer'))) return;
+      rehearsals.onTimerReset(() => presenterTimer.reset());   // (a run being recorded is kept; a new one starts)
+    });
+    onToolClick('.presenter-rehearse', () => rehearsals.toggle());
+    onToolClick('.presenter-rehearse-voice', () => rehearsalAudio.toggleWanted());
+    onToolClick('.presenter-rehearse-coach', () => rehearsalCoach.toggleWanted());
+    onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
+    onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
+    onToolClick('.presenter-hold', () => hapticTick() || audienceHold.toggle());   // the hold screen
+    onToolClick('.presenter-phone-hold', () => hapticTick() || audienceHold.toggle());   // the same, beside the thumb buttons
+    onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());
+    if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated
+    onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log
+    onToolClick('.presenter-connect', () => connectHub.open(panel.querySelector('.presenter-more')));   // the Connect window (closing it gives the keyboard back to More)
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview(true)).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
+    speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
+    timeRecovery.setUp(panel);   // the suggestion's buttons
+    chapterTimeBar.setUp(panel);   // the chapters in the time card's bar: hover, focus and arrows
+    upNextStrip.setUp(panel);   // Coming up: a press goes to the slide; it shows only with room
+    audienceHold.setUp(panel);
+    extraWindows.setUpPanel(panel);   // the message to the speaker
+    broadcastOverlay.setUpPanel(panel);   // the overlay's row
+    captionControls.setUpPanel(panel);   // the live captions' row
+    transcriptKeeper.setUpPanel(panel);   // the transcript's row: the microphone mark, Transcripts…, Export subtitles… (16-transcript-keeper)
+    presenterLog.setUp(panel);
+    breakControl.setUp(panel);
+    onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
+    onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
+    onToolClick('.presenter-zoom-more', () => pointerTools.toggleZoom());
+    onToolClick('.presenter-black', () => hapticTick() || setBlank(!isBlank() || isWhite()));
+    onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
+    onToolClick('.presenter-hold-type', () => audienceHold.reveal());
+    onToolClick('.presenter-pen', () => ink.toggle('pen'));
+    onToolClick('.presenter-ink-pdf', () => ink.printPdf());
+    onToolClick('.presenter-ink-clear', () => ink.clearAll());
+    onToolClick('.notes-smaller', () => notesView.changeSize(-1));
+    onToolClick('.notes-bigger', () => notesView.changeSize(1));
+    notesView.applySize();
+    phoneNav.setUp(panel);
+    onToolClick('.presenter-settings', () => settingsPanel.open());
+    onToolClick('.presenter-exit', closePresenterView);
+    // Back, Next and Full screen of the compact row and the phone layout (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
+    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { event.currentTarget.blur(); if (button.closest('.presenter-phone-nav') && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* no vibration */ } } action(); }));   // (the thumb bar of a phone ticks, where the device can)
+    onNavClick('.presenter-phone-back, .presenter-nav-back', goBack);
+    onNavClick('.presenter-phone-next, .presenter-nav-next', goNext);
+    onNavClick('.presenter-nav-fullscreen', toggleFullscreen);
+    panel.addEventListener('click', event => {
+      const close = event.target.closest('.presenter-sheet-close');
+      if (close) close.closest('.presenter-drawer').classList.remove('is-open');
+    });
+    presenterMore.setUp(panel);
+    panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
+    onToolClick('.presenter-setup-toggle', () => presenterSetup.toggle());
+    onToolClick('.presenter-setup-done', () => presenterSetup.toggle());
+    onToolClick('.presenter-setup-open', () => presenterSetup.toggle());
+    presenterStates.setUp(panel);   // the Stop buttons of the live states in the time card
+    panel.querySelectorAll('.presenter-head [data-drawer]').forEach(button => button.addEventListener('click', event => {   // Slides (G) and Keys (?) of the top bar
+      drawerAccess.toggle(panel.querySelector('.' + button.dataset.drawer), event.detail === 0);
+    }));
+  }
+
+  /** Wires the question "Record your runs?" in the set-up box (a dot on the closed Set up line says it waits; Settings › Rehearsals changes the answer later). */
+  function askToRecordRuns(panel) {
+    const ask = panel.querySelector('.rehearse-ask');
+    const answer = on => { rehearsals.setRecordAlways(on); presenterSetup.render(panel); };
+    ask.querySelector('.rehearse-ask-yes').addEventListener('click', () => answer(true));
+    ask.querySelector('.rehearse-ask-no').addEventListener('click', () => answer(false));
+    presenterSetup.render(panel);
+  }
+
+  /** The words over the slide while the audience screen is black or white; with no audience window (a phone or tablet that mirrors its own screen) they say "Screen", not "Audience screen". */
+  function presenterBlankLabels(panel) {
+    const solo = soloMirror(), main = panel.querySelector('.presenter-main');
+    const black = ui(solo ? (isTouchScreen() ? 'presenter.blankScreenSoloTouch' : 'presenter.blankScreenSolo') : (isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen'));   // (one calm line at the bottom of the slide area)
+    const white = ui(solo ? 'presenter.whiteScreenSolo' : 'presenter.whiteScreen');
+    if (main.dataset.blankLabel !== black) main.dataset.blankLabel = black;
+    if (main.dataset.whiteLabel !== white) main.dataset.whiteLabel = white;
+  }
+
+  /** Every interface text of the presenter view (again after a text was changed in the Texts drawer). */
+  function translatePresenterView() {
+    const panel = presenter.panel;
+    if (!panel) return;
+    applyInterfaceTexts(panel);
+    presenterBlankLabels(panel);
+    panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
+    presenterTimer.render();
+    document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
+    panel.dataset.previewFor = '';   // the preview and notes are drawn again on the next refresh
+  }
+
+  /** A talk version chosen (section 10 talkRoutes): the chapter list shows its slides first, in its order and numbered
+      along it, then the ones it leaves out under their own heading (faint), then the backup slides; the route picker
+      follows, and the Slides drawer and the next-slide preview are drawn again. */
+  function reorderChapterList() {
+    const panel = presenter.panel;
+    if (!panel) return;
+    const list = panel.querySelector('.presenter-chapters');
+    let heading = list.querySelector('.is-left-out-heading');
+    if (!heading) {
+      heading = document.createElement('div');
+      heading.className = 'presenter-chapters-heading is-left-out-heading';
+      heading.dataset.ui = 'route.leftOutHeading';
+      heading.textContent = ui('route.leftOutHeading');
+      list.appendChild(heading);
+    }
+    heading.hidden = !scenes.some((scene, index) => talkRoutes.isLeftOut(index));
+    list.querySelectorAll('.presenter-chapter-head').forEach(head => { head.hidden = !!talkRoutes.sequence; });   // (a talk version has its own order: its slides are listed without the chapter headings)
+    heading.style.order = talkRoutes.sequence ? '100000' : '';
+    const backupHeading = list.querySelector('.presenter-chapters-heading:not(.is-left-out-heading)');
+    if (backupHeading) backupHeading.style.order = talkRoutes.sequence ? '200000' : '';
+    chapterListButtons().forEach((button, index) => {
+      button.style.order = talkRoutes.rowOrder(index);
+      button.classList.toggle('is-off-route', talkRoutes.isLeftOut(index));
+      button.querySelector('b').textContent = slideNumberText(index);
+    });
+    talkRoutes.fillPicker(panel.querySelector('.presenter-route select'), panel.querySelector('.presenter-route'));
+    slidesDrawer.markOutOfDate();
+    const drawer = slidesDrawer.element();
+    if (drawer && drawer.classList.contains('is-open')) slidesDrawer.render();
+    panel.dataset.previewFor = '';   // (the next slide may be another one now)
+  }
+
+  /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
+  function retitleChapterList() {
+    chapterListButtons().forEach((button, index) => {
+      button.querySelector('.chapter-title').replaceChildren(slideWordsSpan(slideHeadingOf(scenes[index])));   // (the slide's own heading: the slides of one chapter differ; in the slides' language)
+    });
+    if (presenter.panel) presenter.panel.querySelectorAll('.presenter-chapter-head').forEach(head => { head.querySelector('.chapter-name').replaceChildren(slideWordsSpan(titleOf(scenes[+head.dataset.first]))); });
+  }
+
+  /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */
+  function hidePresenterView() {
+    if (!presenter.panel) return;
+    presenterLog.add('view', 'close');
+    if (audienceHold.on) audienceHold.set(false);   // (the audience is never left on a hold screen the presenter can no longer see)
+    if (isBlank()) setBlank(false);   // (nor on a black screen)
+    if (pointerTools.isOn()) pointerTools.turnOff();   // spotlight and zoom end with the presenter view
+    clearInterval(presenter.refreshTimer);
+    presenter.refreshTimer = null;
+    qaPreview.returnTo = null;   // (the private search and its way back end with the view, section 11b)
+    rehearsals.onPresenterClose();   // a run being recorded is kept (section 10)
+    moveStage(deck, presenter.panel);
+    presenter.panel.remove();
+    presenter.panel = null;
+    presenter.cleanups.splice(0).forEach(run => run());
+    upNextStrip.clear();
+    nextPreviewCache.clear();   // (the drawn pictures belong to the panel that is gone)
+    textEditor.release();
+    deck.classList.remove('is-presenter');
+    clearPace();
+    document.title = DEFAULT_TITLE;
+    fitStageToWindow();
+  }
+
+  /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */
+  /* ---- The More list of the presenter toolbar ----
+     Pause, Hold audience, Spotlight, Zoom and Find stay in view; Reset, Rehearse, Narrated, Log, Chapters, Projector, Settings and
+     Exit are in a list under one More button (a click on an item, a click elsewhere or Esc closes it). */

@@ -22,6 +22,7 @@ css/effects-sankey-whatif.css
 css/slides.css
 css/slides-design-pass.css
 css/controls.css
+css/controls-touch.css
 css/controls-tips.css
 css/talk-end-card.css
 css/review-narrated.css
@@ -35,6 +36,7 @@ css/presenter-cues.css
 css/hid-devices.css
 css/reading.css
 css/phone-view.css
+css/phone-view-2.css
 css/settings.css
 css/settings-sheet.css
 css/settings-rehearsals.css
@@ -158,10 +160,12 @@ js/10-presenter-bridges.js
 js/10b-presenter-view.js
 js/10b-presenter-preview.js
 js/10b-presenter-view-2.js
+js/10b-presenter-view-3.js
 js/10b-presenter-more.js
 js/10b-presenter-states.js
 js/10b-presenter-live.js
 js/10b-presenter-glance.js
+js/10b-presenter-upnext.js
 js/11-presenter-drawers.js
 js/11b-private-preview.js
 js/12-checks.js
@@ -220,6 +224,7 @@ js/17-editor-versions.js
 js/17-editor-routes.js
 js/17-editor-routes-2.js
 js/17-editor-core.js
+js/17-editor-core-editor.js
 js/17-editor-undo.js
 js/17-editor-save.js
 js/17-editor-new.js
@@ -261,6 +266,7 @@ js/17-editor-shrink.js
 js/17-editor-picture-optimise.js
 js/17-editor-file-shrink.js
 js/17-editor-ai.js
+js/17-editor-ai-preview.js
 js/17-editor-ai-local.js
 js/17-editor-ai-text.js
 js/17-editor-typography.js
@@ -269,6 +275,7 @@ js/17-editor-ai-deck.js
 js/17-editor-ai-assistant.js
 js/17-editor-ai-assistant-panel.js
 js/17-editor-ai-assistant-ask.js
+js/17-editor-ai-assistant-ask-2.js
 js/17-editor-ai-assistant-apply.js
 js/17-editor-ai-requests.js
 js/17-editor-translate-text.js
@@ -354,6 +361,7 @@ js/20e-editor-video-export.js
 js/20e-editor-take.js
 js/20e-editor-transcript.js
 js/20f-editor-touch.js
+js/20f-editor-touch-start.js
 js/20f-editor-touch-2.js
 js/20f-editor-focus.js
 js/20h-brand-kit.js

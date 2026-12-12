@@ -15,7 +15,7 @@ test('a rising part waits order x stagger, the same formula the split words, cou
 });
 
 test('the pen lines glide with the slide in a zoom, in both directions', () => {
-  const css = read('src/css/controls.css');
+  const css = read('src/css/controls.css') + read('src/css/controls-touch.css');
   assert.match(css, /\.stage \.ink-layer \{[^}]*scale: var\(--zoom-level, 1\);[^}]*transition: scale \.35s/);
 });
 

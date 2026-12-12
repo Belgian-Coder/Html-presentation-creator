@@ -1,0 +1,195 @@
+//@ Section 17: aiAssistant continued: asking the model, schema, answers, translation, blocks, timing plans.
+//@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask)
+//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
+//@ where: editor-only
+    /** The model asked for the request: the session ready, the answer checked and fixed, then the proposal listed. */
+    async askModelFor(request, run) {
+      const { scope, signal, say, note } = run;
+      const model = await this.readModel();
+      if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
+      const code = this.shownCode(), allKinds = aiActionsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
+      if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
+      const language = await this.languageOf();
+      const base = await this.readySession(language, run);
+      if (!base) return;
+      const ctx = Object.assign(this.context(scope, request), { request, scope, shorter: aiWantsShorter(request), keepLength: aiKeepsLength(request) });   // (read after the download question: the slide may have changed while it waited)
+      ctx.known.layouts = base.layouts;
+      const asker = this.modelAsker(run.session, this.schemaFor(base, kinds, ctx), ctx, base.provider, signal);
+      const askAgain = (text, redo) => asker.ask(text, redo.length && base.provider === 'local' ? aiRewriteTuple(this.schemaFor(base, ['rewrite'], ctx), redo) : null);   // (a fix of a few texts: the local model writes only their rewrites)
+      say(ui('ai.assistantThinking'));
+      const typed = aiRequestLanguage(request), question = aiIsQuestion(request) || aiWantsIdeas(request);
+      let answer = await asker.ask(this.firstPrompt(ctx, request, language, typed));
+      if (!question && !answer.ok.length && kinds.length && !signal.aborted) {   // (words came back but no change: asked once more, for the actions)
+        say(ui('ai.assistantFixing'));
+        const again = await asker.ask('No action came back. Give the actions that do the request (' + kinds.join(', ') + '), as JSON.');
+        if (again.ok.length) answer = again;
+      }
+      const menus = ctx.text.split('\nMenu items of the editor')[1] || '', saidIn = text => aiAnswerLanguage(text, menus);
+      if (question && typed && answer.answer && !signal.aborted && saidIn(answer.answer) && saidIn(answer.answer) !== typed) {   // (an answer in another language than the question's: asked once more)
+        say(ui('ai.assistantFixing'));
+        const said = saidIn(answer.answer), again = await asker.ask('Your answer is in ' + AI_LANGUAGE_ENGLISH[said] + '. The question is in ' + AI_LANGUAGE_ENGLISH[typed] + ': give the whole answer again in ' + AI_LANGUAGE_ENGLISH[typed] + ', as JSON.');
+        if (again.answer && saidIn(again.answer) !== said) answer = again;
+      }
+      if (question) { answer.ok = []; answer.rejected = []; }   // (a question changes nothing)
+      answer.ok = this.fitLayouts(answer.ok, ctx);   // (a layout with more or fewer places than the texts: one of the offered layouts that fits them, before any fix round)
+      const checked = await this.checkAndFix(answer, askAgain, { ctx, language, signal, say, note, provider: base.provider });
+      answer = this.finishAnswer(checked.answer, kinds, ctx, typed);
+      if (checked.fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(checked.fixed)).join('; ') }));
+      if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed);
+      else answer.answer = '';
+      this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx };
+      say(answer.ok.length ? answer.message || ui('ai.assistantDone') : answer.answer ? answer.message || ui('ai.answerShown') : asker.timedOut() ? ui('ai.assistantTimedOut') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
+      this.drawActions();
+    },
+    /** The guide session (a download only when the person says yes) and this question's copy of it in `run.session`; null when the person said no. */
+    async readySession(language, run) {
+      const { signal, say } = run;
+      const word = this.base ? '' : await onDeviceAI.check('prompt', language.ask);
+      if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop during the check: no download card opens afterwards)
+      if (!this.base && ['downloadable', 'unknown'].includes(word)) {   // (a download of a few gigabytes: only when asked for)
+        say('');
+        if (!(await this.askDownload(signal))) { if (signal.aborted) say(ui('ai.stopped')); return null; }
+        say(ui('ai.working'));
+      }
+      if (this.warming) await this.warming;
+      const base = await this.baseSession(language, { onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
+      run.session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
+      return base;
+    },
+    /** The answer's JSON schema: only the kinds the request asks for, only the ids on the slide, lengths capped for the browser's model; for the local model, a rewrite of the selection or of every text is one fixed rewrite per text. */
+    schemaFor(base, kinds, ctx) {
+      const schema = aiAssistantSchema(base.layouts, kinds.length ? kinds : ['rewrite'], ctx.known.targets.concat(ctx.known.blocks || []));
+      if (base.provider === 'builtin') aiCapLengths(schema);   // (the browser's model has no answer limit: caps on each text keep it from running on until its quota is gone)
+      if (!kinds.length) schema.properties.actions.maxItems = 0;   // (a question or ideas: an answer, no change)
+      else {
+        schema.properties.actions.minItems = 1;   // (a change was asked for: at least one action, not only words)
+        if (base.provider === 'local') schema.properties.answer = { type: 'string', enum: [''] };   // (a change has no answer: the local model wrote the slide out again there, which doubled its time)
+        if (ctx.picked && ctx.known.targets.length === 1 && kinds.length === 1) schema.properties.actions.maxItems = 1;   // (one selected text, new words for it: one answer, not a list of tries)
+        if (base.provider === 'local' && kinds.length === 1 && kinds[0] === 'rewrite' && (ctx.picked || aiWantsEvery(ctx.request)) && ctx.known.targets.length && ctx.known.targets.length <= 8) aiRewriteTuple(schema, ctx.known.targets);   // (new words for the selection or for every text: one rewrite each, in order, nothing left out; the local model's grammar takes a tuple)
+      }
+      return schema;
+    },
+    /** Asks the session with the schema `whole` (or the one given to that ask) and checks each answer: { ask(text, schema?) -> { ok, rejected, message, answer }, timedOut() }; the browser's model gets one deadline of 90 s for the whole question. */
+    modelAsker(session, whole, ctx, provider, signal) {
+      const deadline = provider === 'builtin' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(90000) : null;   // (the asks, the once more and the fix rounds together)
+      let timedOut = false;
+      const ask = async (text, only) => {
+        let answer = '', schema = only || whole;
+        if (timedOut) return { ok: [], rejected: [], message: '', answer: '' };   // (the time is up: no more rounds)
+        if (!deadline) answer = await session.prompt(text, { responseConstraint: schema, signal });
+        else {   // (the browser's model has no answer limit and can loop until its quota is gone, minutes later: a question gets 90 s, then counts as no answer)
+          try { answer = await session.prompt(text, { responseConstraint: schema, signal: AbortSignal.any([signal, deadline]) }); } catch (error) { if (signal.aborted || !error || error.name !== 'TimeoutError') throw error; timedOut = true; }
+        }
+        const parsed = aiParseJson(answer) || aiCutAnswer(answer) || {};   // (an answer cut off at the token limit: its words are still shown)
+        return Object.assign(aiValidateActions(parsed.actions, ctx.known), { message: String(parsed.message || ''), answer: String(parsed.answer || '').trim() });
+      };
+      return { ask, timedOut: () => timedOut };
+    },
+    /** The first prompt: the context, the request, its language and the slide's, and what kind of answer it wants. */
+    firstPrompt(ctx, request, language, typed) {
+      const typedName = typed ? AI_LANGUAGE_ENGLISH[typed] : '', slideName = AI_LANGUAGE_ENGLISH[language.code] || language.name;
+      const told = typedName && typed !== language.code ? '\n(The request is in ' + typedName + ', the slide in ' + slideName + ': write every text for the slide' + (aiActionsFor(request, ctx.scope).includes('setNotes') ? ', and the speaker notes,' : '') + ' in ' + slideName + ', not in ' + typedName + '.)' : language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : '';
+      return ctx.text + '\n\nRequest' + (typedName ? ' (in ' + typedName + '; write "message" and "answer" in ' + typedName + ')' : '') + ': ' + request + told + (aiIsQuestion(request) ? '\n(This is a question: answer it in "answer", with the menu path; no actions.)' : aiWantsIdeas(request) ? '\n(Write all the ideas asked for in "answer", each idea on its own line; no actions.)' : '');
+    },
+    /** The checked answer made whole: no click on the title unless asked, blocks, times that add up, a planned time from the notes when one was asked for and none came, no reply in another language. */
+    finishAnswer(answer, kinds, ctx, typed) {
+      answer.ok = this.fitTimes(this.wholeBlocks(aiDropTitleClicks(answer.ok, ctx.known.titles, ctx.request, ctx.steps), ctx.request, ctx), ctx.request, ctx);   // (a click on the title nobody asked for goes: the title shows with the slide)
+      if (kinds.includes('setTime') && ctx.scope !== 'deck' && !answer.ok.some(action => action.type === 'setTime')) {   // (the time it takes to say the notes, as a speaker does at about 130 words a minute)
+        const words = aiWordCount((answer.ok.find(action => action.type === 'setNotes') || {}).text || ctx.notes || '');
+        if (words) answer.ok.push({ type: 'setTime', slide: '', seconds: Math.max(15, Math.round((words * 60 / 130 + 5) / 5) * 5) });
+      }
+      if (typed && answer.message && aiRequestLanguage(answer.message) && aiRequestLanguage(answer.message) !== typed) answer.message = '';   // (a reply in another language than the request's: the panel's own words instead)
+      return answer;
+    },
+    /** Translates the texts of the scope, the app driving it: one text a request, placeholders and file names masked and put back, the result a change per slide (nothing is written until Apply). */
+    async translate(target, scope, run) {
+      const { say, signal } = run, source = editorLanguages.originalCode().split('-')[0], name = AI_LANGUAGE_ENGLISH[target] || LANGUAGE_NAMES[target] || target;
+      if (target === source) { say(ui('ai.translateSame', { language: name })); return; }
+      const model = await this.readModel();
+      if (!onDeviceAI.has('translator') && (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local'))) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (no translator and no model to ask: said, not "nothing came back")
+      const ctx = this.context(scope);
+      let rows = aiPickRows(editorLanguages.rows().filter(row => !row.wordless), scope, ctx.scene, ctx.picked);
+      if (scope !== 'selection') rows = rows.filter(row => /^(missing|outdated)$/.test(translationMarks.status(row.element, target)));   // (what is translated, and unchanged since, stays)
+      if (!rows.length) { say(ui('ai.translateNothing', { language: name })); return; }
+      const known = new Map();
+      const translateText = async text => {
+        if (!known.has(text)) {
+          const masked = aiMaskPlaceholders(text);
+          let back = null;
+          for (let attempt = 0; attempt < 2 && !(back && back.ok && back.text); attempt++) {   // (a model may lose a mark once: one more try, then the text is left)
+            const raw = String(await onDeviceAI.translate(masked.text, source, target, { signal, onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) })).trim();
+            back = aiRestorePlaceholders(raw, masked.tokens);
+          }
+          if (!back.ok || !back.text) throw new Error(ui('ai.translateLost'));
+          known.set(text, back.text);
+        }
+        return known.get(text);
+      };
+      const slides = new Map();
+      let done = 0, failed = 0, firstError = null;
+      for (const row of rows) {
+        if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
+        say(ui('ai.translating', { number: done + failed + 1, count: rows.length, language: name }));
+        try {
+          const words = deckLanguages.readUnit(row.element), path = aiPathIn(row.scene, row.element);   // (the words as they are when the translation starts: Apply checks they are still these)
+          const value = await machineTranslation.part(row, translateText, target);
+          if (!value) continue;
+          if (!slides.has(row.scene)) slides.set(row.scene, []);
+          slides.get(row.scene).push({ path, kind: row.kind, value, words });
+          done++;
+        } catch (error) {
+          if (error && error.name === 'AbortError') throw error;
+          failed++;
+          firstError = firstError || error;
+        }
+      }
+      if (!done && firstError) { say(aiFailedText(firstError)); return; }   // (nothing came back: the first reason, not "nothing to do")
+      const actions = Array.from(slides.entries()).map(([scene, items]) => ({ type: 'translateSlide', language: target, name, slide: scene.getAttribute('data-name'), title: editorLanguages.titleOf(scene) || scene.getAttribute('data-name'), items }));
+      this.result = { actions, rejected: [], message: '', ctx, source };
+      say(done ? countText(done, 'ai.translateDoneOne', 'ai.translateDone', { language: name }) + (failed ? ' ' + countText(failed, 'ai.translateFailedOne', 'ai.translateFailed') : '') : ui('ai.assistantNothing'));
+      this.drawActions();
+    },
+    /** A new slide whose layout has more or fewer places than the texts the model wrote gets the first offered layout (layoutsFor, best fit first) whose places they fill exactly, else a title and a list ("points"), so no example words are left on it; a slide without a title takes its first text as the title. */
+    fitLayouts(actions, ctx) {
+      const offered = (String(ctx.text).split('\nLayouts for a new slide:\n')[1] || '').split('\n').map(line => (/^- ([a-z0-9-]+)/.exec(line) || [])[1]).filter(Boolean);
+      const fits = action => { let made = null; runSafely('ai layout', () => { made = this.buildSlide(action); }); return !!made && !made.left && !made.extra; };
+      return actions.map(action => {
+        if (action.type === 'addSlide' && !action.title && action.texts.length > 1) action = Object.assign({}, action, { title: action.texts[0], texts: action.texts.slice(1) });   // (a slide needs a title: the first text is it)
+        if (action.type !== 'addSlide' || !this.templateOf(action.layout) || fits(action)) return action;
+        const name = offered.concat(['points']).find(each => each !== action.layout && fits(Object.assign({}, action, { layout: each })));   // ("points", a title and a list, takes any number of texts)
+        return name ? Object.assign({}, action, { layout: name }) : action;
+      });
+    },
+    /** Click steps on one text of a column (or card) become the whole column's, when the request speaks of columns, cards or blocks and the model named one text of each. */
+    wholeBlocks(actions, request, ctx) {
+      if (!ctx.blocks || !ctx.blocks.length || !/(?<![\p{L}])(?:columns?|kolom\p{L}*|colonnes?|cards?|kaart\p{L}*|cartes?|blocks?|blok\p{L}*|blocs?|groups?|groep\p{L}*|groupes?|sections?)(?![\p{L}])/iu.test(String(request || ''))) return actions;
+      const clicks = actions.filter(action => action.type === 'setClick' && action.target[0] === 't');
+      const blockOf = action => ctx.blocks.findIndex(block => block.contains(ctx.elements[Number(action.target.slice(1))]));
+      const seen = clicks.map(blockOf);
+      if (!clicks.length || seen.includes(-1) || new Set(seen).size !== seen.length) return actions;   // (two texts of one block: the model meant them one by one)
+      return actions.map(action => clicks.includes(action) ? Object.assign({}, action, { target: 'b' + (blockOf(action) + 1) }) : action);
+    },
+    /** The planned times of a timing plan made to add up to the total the request names ("a 10-minute talk"): the model guesses the shares, the app does the sum. */
+    fitTimes(actions, request, ctx) {
+      const total = aiTotalSeconds(request), times = actions.filter(action => action.type === 'setTime');
+      if (!total || times.length < 2) return actions;
+      const current = ctx.scene ? ctx.scene.getAttribute('data-name') : '', named = [];
+      times.forEach(action => { const slide = action.slide || current; if (!named.some(item => item.slide === slide)) named.push({ slide, seconds: action.seconds }); });   // (the current slide named and unnamed is one slide)
+      const live = editor.presentedScenes().map(scene => scene.getAttribute('data-name'));
+      live.filter(name => !named.some(item => item.slide === name)).forEach(name => { const scene = this.sceneNamed(name); named.push({ slide: name, seconds: Number(scene && scene.getAttribute('data-estimate')) || 30 }); });   // (a slide the plan left out keeps its share)
+      const fitted = aiScaleTimes(named, total);
+      return actions.filter(action => action.type !== 'setTime').concat(fitted.map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })));
+    },
+    /** A timing plan made by the app: every slide shown in the talk gets a share of `total` seconds by what it has to say (its words, its notes, its clicks); the result is a proposal. */
+    planTimes(total, say) {
+      const live = editor.presentedScenes();
+      const times = live.map(scene => {
+        const notes = scene.querySelector(':scope > aside.speaker-notes'), words = aiWordCount(scene.textContent) - aiWordCount(notes ? notes.textContent : '');
+        return { slide: scene.getAttribute('data-name'), seconds: 10 + words * 0.4 + aiWordCount(notes ? notes.textContent : '') * 0.6 + scene.querySelectorAll('[data-reveal-step]').length * 2 };
+      });
+      const ctx = this.context('deck', '');
+      this.result = { actions: aiScaleTimes(times, total).map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })), rejected: [], message: '', ctx };
+      const minutes = Math.round(total / 6) / 10;
+      say(ui('ai.planMade', { time: total < 60 ? ui('ai.planSeconds', { count: total }) : ui(minutes === 1 ? 'ai.planMinuteOne' : 'ai.planMinutes', { count: minutes }), count: live.length }));
+      this.drawActions();
+    },

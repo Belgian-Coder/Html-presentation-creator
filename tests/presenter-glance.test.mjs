@@ -37,7 +37,7 @@ test('the tick is the timer over the plan; the chapter on show fills to its plan
 });
 
 test('Coming up fills the strip: rows and columns of the biggest pictures, no big band left, captions inside', () => {
-  const strip = load([['layoutFor', '10b-presenter-glance.js']], { innerHeight: 1200, Math, Infinity });
+  const strip = load([['layoutFor', '10b-presenter-upnext.js']], { innerHeight: 1200, Math, Infinity });
   const upNext = { GAP: 10, COUNT: 3 };
   for (const [width, height, label, caption] of [[586, 400, 19, 17], [714, 252, 19, 17], [965, 344, 27, 25], [480, 120, 19, 17]]) {
     const best = strip.layoutFor.call(upNext, width, height, label, caption);

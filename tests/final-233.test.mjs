@@ -22,7 +22,7 @@ test('bakeBlockMasters: a master with translations bakes without error, twice, a
 
 test('editor.animations and textStyles: a copy, so a caller that changes it never changes the data block', () => {
   const shared = { fade: { trigger: 'click' } };
-  const ctx = load([['animations', '17-editor-core.js'], ['textStyles', '17-editor-core.js']].map(piece => piece), { dataBlocks: { read: () => shared } });
+  const ctx = load([['animations', '17-editor-core-editor.js'], ['textStyles', '17-editor-core-editor.js']].map(piece => piece), { dataBlocks: { read: () => shared } });
   const own = ctx.animations.call({ model: {} });
   own.fade.trigger = 'slide';
   assert.equal(shared.fade.trigger, 'click');

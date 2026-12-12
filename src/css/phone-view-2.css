@@ -1,0 +1,123 @@
+/*@ Phone view, second half (still inside the @media screen block that phone-view.css opens): tables, quotes and code in the words below the slide, forced colours, reduced motion. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+  .phone-text pre { overscroll-behavior-x: contain; }
+  .phone-text .rv-table { overflow-x: auto; overscroll-behavior-x: contain; margin: .6em 0 1em; }   /* (a sideways swipe at the table's end never goes back a page) */
+  .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
+  .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
+  .phone-text .rv-table.has-more-left :is(th, td):first-child { box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--color-text) 40%, transparent); }   /* (no fade on the left: the names column stays sharp, a soft edge shows the years slide under it) */
+  .phone-text .rv-table-caption { margin: .6em 0 0; font-weight: 600; }   /* (the table's title stands outside the scrolling box: the edge fades never touch it) */
+  .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
+  .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .35em; text-align: left; vertical-align: top; }
+  .phone-text table.is-tight :is(th, td) { padding: .22em .26em; }   /* (a wide table made smaller to fit: tighter cells) */
+  .phone-text table.is-wrapping :is(th, td) { white-space: normal; }   /* (the widest tables: the cells wrap their words) */
+  .phone-text table.is-breaking :is(th, td) { overflow-wrap: anywhere; }   /* (and when a single word is too wide: it breaks) */
+  .phone-text :is(td, th).phone-bar-cell { width: 26%; min-width: 3em; border-left: 0; padding-inline: .5em; vertical-align: middle; }   /* (a bar chart's newest year as a thin bar beside its number: the race on the words panel) */
+  .phone-text td.phone-bar-cell i { display: block; height: .45em; width: calc(100% * var(--w, 0)); min-width: 2px; border-radius: 3px; background-color: var(--color-accent); transition-property: width; transition-duration: var(--motion-base); transition-timing-function: var(--ease-out); }
+  .phone-text td { white-space: nowrap; }   /* (a number and its unit never part: 140 over ms) */
+  .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
+  .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
+  .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
+  .deck.is-phone-view:not(.is-editing) #stage .hero .on-touch { display: none; }   /* (the title's "Swipe left" is 8 px on the miniature, and the bar's own tip says the same; a touch twin of a keys line, such as "Tap ⋯ and choose Edit", stays) */
+  .deck.is-phone-view:not(.is-editing) > .toast { background: var(--color-surface); backdrop-filter: none; top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
+  /* controls on the slide shrink with it (a quarter of their size): a finger-sized hit area around them, about 26-44 px on the phone */
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls input[type="range"] { height: 180px; margin-block: -68px; }
+  .deck.is-phone-view:not(.is-editing) > .stage :is(.fx-adjust button, .fx-what-if .wi-controls button) { position: relative; }
+  .deck.is-phone-view:not(.is-editing) > .stage :is(.fx-adjust button, .fx-what-if .wi-controls button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: 110px; height: 108px; transform: translate(-50%, -50%); }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: -12px; transform: translateY(-50%); }   /* (−: out to the left, +: out to the right, so the two never overlap) */
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-adjust button:not([data-fx-change^="-"])::after { left: -12px; transform: translateY(-50%); }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-chips button { position: relative; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-chips button::after { content: ''; position: absolute; inset: -60px -6px; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-step::after { width: 64px; height: 180px; }   /* (tall, not wide: the slider next to it keeps its ends) */
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-reset::after { width: calc(100% + 24px); height: 180px; }
+  /* the end of the talk (js 08-talk-end phoneList): the grid's tiles are too small here, so the slide stays on top, the slim bar stays, and a two-column list of the slides sits under a Back button */
+  .deck.is-phone-view.is-talk-end:not(.is-editing) > .stage .talk-end { display: none; }
+  .deck.is-phone-view.is-talk-end:not(.is-editing) .controls { display: flex; }
+  .deck.is-phone-view:not(.is-editing) > .phone-end { display: block; position: absolute; z-index: 3; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 16px max(12px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
+  .phone-end-top { display: flex; gap: 8px; margin-bottom: 12px; }
+  .phone-end button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: 500 var(--fs-md) / 1.25 var(--font-body); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .phone-end button:active { background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); }
+  .phone-end button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+  .phone-end .phone-end-back { flex: 1 1 auto; justify-content: center; border-color: transparent; background: var(--color-accent); color: var(--on-accent, var(--color-background)); font-weight: 600; font-size: var(--fs-base); }
+  .phone-end-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .phone-end-list button { width: 100%; }
+  .phone-end-list b { flex: none; min-width: 1.6em; font-weight: 600; font-size: var(--fs-sm); font-family: var(--font-mono); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .phone-end-list span { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .phone-end-list .is-current { border-color: var(--color-accent); }
+  /* the slim bar: back, the dots, next */
+  .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: var(--r-xl); }
+  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar, .slide-counter) { display: none; }
+  /* the chapter bar is a thin scrubber: a finger dragged along it goes slide by slide (js buildChapterBar), a tap goes to that place; "5 / 26" opens All slides */
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { position: relative; order: 0; flex: 1 1 auto; height: 44px; gap: 0; touch-action: none; pointer-events: auto; cursor: pointer; }
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar button { pointer-events: none; }   /* (the bar is the one target, never a segment narrower than a finger) */
+  .deck.is-phone-view:not(.is-editing) .controls .slide-counter { order: 1; width: auto; min-width: 44px; height: 44px; padding: 0 4px; border-radius: var(--r-pill); font-size: var(--fs-sm); white-space: nowrap; }
+  .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
+  .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-scrub { position: absolute; bottom: calc(100% + 14px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; width: max-content; max-width: min(260px, 80vw); box-sizing: border-box; padding: 8px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: var(--shadow-pop); color: var(--color-text); font-size: var(--fs-base); pointer-events: none; }   /* (the bubble over the finger: the number and the title of the slide it would go to) */
+  .chapter-scrub b { flex: none; color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); }
+  .chapter-scrub b::after { content: '\00b7'; margin-left: 8px; color: var(--color-text-muted); }   /* ("15 · Slide title") */
+  .chapter-scrub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */
+  .deck.is-phone-view:not(.is-editing) > .phone-menu:not([hidden]) { display: grid; position: absolute; z-index: 40; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); gap: 4px; padding: 8px;
+    border-radius: var(--r-xl); border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: var(--shadow-pop); animation: ui-in var(--motion-base) var(--ease-out); }
+  .phone-menu button { all: unset; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); color: var(--color-text); font: var(--fs-base) var(--font-body); cursor: pointer; }
+  .phone-menu button:active { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+  .phone-menu button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+  .phone-menu .phone-menu-badge { margin-left: auto; min-width: 1.6em; padding: 0 .5em; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); background-color: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 700; line-height: 1.7; text-align: center; font-variant-numeric: tabular-nums; }   /* (how many bookmarks and notes My notes holds) */
+  .chapter-bar .phone-star { display: none; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar .phone-star { display: block; position: absolute; left: 50%; top: 2px; translate: -50% 0; font-style: normal; font-size: 11px; line-height: 1; color: var(--color-accent-text, var(--color-accent)); pointer-events: none; }   /* (a bookmarked slide: a small star over its segment) */
+  .phone-menu .ic { width: 20px; height: 20px; flex: none; }
+  @media (max-width: 259px) { .deck.is-phone-view:not(.is-editing) .controls { justify-content: center; } .deck.is-phone-view:not(.is-editing) .controls > :is(.chapter-bar, .slide-counter) { display: none; } }   /* (under 260 px, a phone at 200% zoom: the bar is Back, Next and ⋯; All slides is in the ⋯ list) */
+  .deck.is-phone-view:not(.is-editing) .controls > button:not(.slide-counter) { width: 44px; height: 44px; flex: none; border-radius: 50%; }
+  /* a tablet held upright (up to 1024 px): the words in a column a reader's eye can follow, the bar no wider than it needs */
+  @media (min-width: 601px) {
+    .deck.is-phone-view:not(.is-editing) > .phone-text { padding-inline: max(32px, calc((100% - 720px) / 2)); }
+    .deck.is-phone-view:not(.is-editing) > .phone-text { --stat-sp: .38rem; }   /* (a space in the tablet's larger words, for the stats' hanging indent) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.3); line-height: 1.55; padding-top: 28px; padding-bottom: 56px; }   /* (a tablet: the last line, "Up next", clears the fade above the bar; bigger words, so the room under the picture is not empty) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2rem; }
+    .deck.is-phone-view:not(.is-editing) > .phone-text { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); }   /* (a tablet: a longer fade says more words wait below, never a line cut by the bar) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: var(--fs-base); }
+    .deck.is-phone-view:not(.is-editing) .controls { left: 0; right: 0; width: min(720px, calc(100% - 32px)); margin-inline: auto; }
+  }
+  @media (min-width: 700px) {
+    .deck.is-phone-view:not(.is-editing) > .phone-text { --stat-sp: .44rem; }
+    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.4); }   /* (a tablet upright: the picture fills the width, the words below it grow with the room) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2.3rem; }
+    .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: calc(var(--fs-base) * 1.1); }
+  }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: 100%; height: 4px; border-radius: 0; transition: background var(--duration-fast) var(--ease-out); }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar li:first-of-type button::before { border-radius: 2px 0 0 2px; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar li:last-of-type button::before { border-radius: 0 2px 2px 0; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current { z-index: 1; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar li button.is-current::before { width: 14px; height: 14px; justify-self: center; border-radius: 50%; }   /* (the knob: where the talk is) */
+  /* a phone lying down: the same list as a full-screen sheet, three columns, a Back button on top (the grid's tiles are about 100 px wide here) */
+  @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+    .deck:not(.is-phone-view):not(.is-presenter):not(.is-editing) > .toast.has-action { top: auto; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }   /* (the jump message "Slide 26 · Back to 1" stands above the bar, never over the top of a slide such as the last one's QR code) */
+    .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .stage .talk-end { display: none; }
+    .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .phone-end { display: block; position: absolute; z-index: 5; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 14px max(14px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
+    .deck.is-talk-end:not(.is-phone-view) > .phone-end .phone-end-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage { -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }   /* (round 213: the slide is narrower than the screen here, and a picture that runs off its edge (the orb of the title) fades out instead of stopping at a hard line) */
+    .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage > .scene.hero-art { -webkit-mask-image: linear-gradient(to right, #000 76%, transparent); mask-image: linear-gradient(to right, #000 76%, transparent); }   /* (round 215: the orb of a title slide is cut by the slide's own edge: it fades out well before it, so no vertical edge shows; the words end 360 px from that edge) */
+  }
+}
+@media screen {
+  .fx-poll.is-mine .poll-label::before { content: "\2713\00a0"; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the answer this device voted for) */
+  .fx-poll.is-mine .poll-track { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+  .fx-poll.is-mine .poll-label[data-your-vote]::after { content: attr(data-your-vote); display: block; font-size: .5em; font-weight: 600; letter-spacing: .02em; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the check says "Your vote" under the answer) */
+}
+@media screen and (pointer: coarse) and (orientation: landscape) {
+  /* the answer strip (js 16c phoneView.drawStrip): a lying screen has no words panel, so a quiz or poll slide gets a slim row of 44 px answer buttons over its foot (above the bar's place) */
+  @media (max-height: 500px) { .deck:not(.is-phone-view, .is-editing, .is-presenter) > .phone-strip:not([hidden]) { display: block; position: absolute; z-index: 6; left: 0; right: 0; margin-inline: auto; width: min(720px, calc(100% - 24px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }   /* (only a phone lying down: a tablet or a touch board keeps the whole slide, so a screen mirrored to a room shows no answers; always above the bar's place: a touch that wakes the bar never moves the strip under the finger) */
+  @media (max-height: 500px) { .deck.has-answer-strip:not(.is-presenter, .is-editing, .is-phone-view) > .stage { --bar-shrink: var(--strip-fit, 1); top: calc(50% - 69px); } }
+  .phone-strip .phone-polls { display: flex; gap: 6px; margin: 0; }
+  .phone-strip :is(.phone-vote, .phone-choice) { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 12px; gap: 8px; font-size: var(--fs-md); box-shadow: var(--shadow-pop); }
+  .phone-strip .phone-vote > span:first-child, .phone-strip .phone-choice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phone-strip :is(.phone-vote, .phone-choice) b .phone-word { display: none; }   /* (only the check or cross of "Your vote" and "Correct" fits a strip: the colours and aria say the rest) */
+  .phone-strip .phone-vote-hint { display: none; }
+}
+@media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
+@media (prefers-reduced-motion: no-preference) {
+  .deck.is-phone-view:not(.is-editing) .controls #btnNext.is-next-due { animation: phone-next-due 1.6s var(--ease-out) 2; }   /* (the last click of a slide: Next breathes twice; the words say what a tap does) */
+  @keyframes phone-next-due { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-accent) 35%, transparent); } }
+}

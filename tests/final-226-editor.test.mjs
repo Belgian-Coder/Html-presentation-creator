@@ -11,9 +11,9 @@ const read = path => readFileSync(join(ROOT, path), 'utf8');
 const method = (file, name) => { const text = read(file), at = text.search(new RegExp('^    (async )?' + name + '\\(', 'm')); assert.ok(at >= 0, name + ' not found'); const rest = text.slice(at + 1); const end = rest.search(/^    \S/m); return end < 0 ? rest : rest.slice(0, end); };
 
 test('editor.close ends a ▶ Play and an effect preview, and the touch leftovers', () => {
-  const close = method('src/js/17-editor-core.js', 'close');
+  const close = method('src/js/17-editor-core-editor.js', 'close');
   assert.ok(/editorTools\.stopPlaying\(\)/.test(close) && /editorEffects\.endPreview\(\)/.test(close) && /editorTouch\.onClose\(\)/.test(close));
-  const onClose = method('src/js/20f-editor-touch.js', 'onClose');
+  const onClose = method('src/js/20f-editor-touch-start.js', 'onClose');
   assert.ok(/interfaceTexts\.adapt = null/.test(onClose) && /--toast-room/.test(onClose) && /history\.back\(\)/.test(onClose));
 });
 
