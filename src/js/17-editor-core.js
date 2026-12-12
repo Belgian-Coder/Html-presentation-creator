@@ -295,15 +295,11 @@
     modelAssets() { return readAssetsOf(this.model); },
     /** The animations of the model (the ANIMATIONS block): { name: definition }. */
     animations() {
-      const block = this.model.getElementById('deckAnimations');
-      const data = parseJsonOr(block && block.textContent, {});
-      return data && typeof data === 'object' ? data : {};
+      return dataBlocks.read('deckAnimations', {}, this.model);
     },
     /** Your own text styles (the TEXT STYLES block): { key: { name, values } }. */
     textStyles() {
-      const block = this.model.getElementById('deckTextStyles');
-      const data = parseJsonOr(block && block.textContent, {});
-      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      return dataBlocks.read('deckTextStyles', {}, this.model);
     },
     /** Writes your own text styles into the TEXT STYLES block (made after the ANIMATIONS block in an older file). */
     saveTextStyles(styles) {

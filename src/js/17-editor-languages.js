@@ -326,7 +326,7 @@
       strip(copy);
       // the layouts of + New slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });
-      const blocksNode = copy.getElementById('deckBlocks'), blocks = blocksNode && parseJsonOr(blocksNode.textContent, null);
+      const blocks = dataBlocks.read('deckBlocks', null, copy);
       if (blocks && Array.isArray(blocks.blocks) && blocks.blocks.some(entry => entry && typeof entry.html === 'string' && entry.html.includes('data-tr-'))) {
         blocks.blocks.forEach(entry => {
           if (!entry || typeof entry.html !== 'string' || !entry.html.includes('data-tr-')) return;
