@@ -102,13 +102,6 @@
     return out.join('\n') + (out.length ? '\n' : '');
   }
 
-  /** The slide and click at `ms` from the marks [[ms, name, step]] kept as the talk went on (sorted by time): { name, step }, or null before the first. */
-  function transcriptPlaceAt(marks, ms) {
-    let found = null;
-    (marks || []).forEach(mark => { if (mark[0] <= ms) found = { name: mark[1], step: Number(mark[2]) || 0 }; });
-    return found;
-  }
-
   /** The first visit of each slide from the marks: { name: { start, end } } in ms (end: when another slide came, or `endMs`). */
   function transcriptVisits(marks, endMs) {
     const visits = {};

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
 const names = ['SUBTITLE_RULES', 'subtitleTime', 'transcriptClock', 'subtitleWrap', 'mergeTranscriptLines', 'transcriptTextIn', 'subtitleCues', 'subtitleVtt', 'subtitleSrt',
-  'transcriptPlainText', 'transcriptPlaceAt', 'transcriptVisits', 'transcriptForSlide', 'transcriptForTake', 'transcriptLanguages'];
+  'transcriptPlainText', 'transcriptVisits', 'transcriptForSlide', 'transcriptForTake', 'transcriptLanguages'];
 const t = load(names, { TextEncoder });
 
 test('subtitle times: hours, minutes, seconds and ms, with a dot (VTT) or a comma (SRT)', () => {
@@ -142,11 +142,8 @@ test('plain text: a heading per slide, then timed lines', () => {
   assert.equal(text, '## INTRO\n[0:00] Hello there\n\n## END\n[1:02] Thanks all\n');
 });
 
-test('slide and click at a time, and first visits from the marks', () => {
+test('first visits from the marks', () => {
   const marks = [[0, 'a', 0], [5000, 'a', 1], [9000, 'b', 0], [15000, 'a', 2]];
-  assert.equal(t.transcriptPlaceAt(marks, -1), null);
-  assert.deepEqual(plain(t.transcriptPlaceAt(marks, 6000)), { name: 'a', step: 1 });
-  assert.deepEqual(plain(t.transcriptPlaceAt(marks, 20000)), { name: 'a', step: 2 });
   assert.deepEqual(plain(t.transcriptVisits(marks, 30000)), { a: { start: 0, end: 9000 }, b: { start: 9000, end: 15000 } });
 });
 
