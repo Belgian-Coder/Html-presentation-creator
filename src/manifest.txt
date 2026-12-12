@@ -35,6 +35,7 @@ css/hid-devices.css
 css/reading.css
 css/phone-view.css
 css/settings.css
+css/settings-sheet.css
 css/settings-rehearsals.css
 css/settings-transcripts.css
 css/settings-theme-editor.css

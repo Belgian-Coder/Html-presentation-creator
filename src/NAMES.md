@@ -31,7 +31,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/presenter-cues.css: Speakers, live time recovery and the, Production cues and the broadcast ov
 - css/reading.css: Reading view and audience notebook
 - css/phone-view.css: Phone view
-- css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL, Clicker set-up
+- css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL
+- css/settings-sheet.css: Clicker set-up
 - css/settings-rehearsals.css: Rehearsals, Rehearsal voice, Projector check, Microphone picker
 - css/settings-transcripts.css: Transcripts
 - css/settings-theme-editor.css: Theme editor
