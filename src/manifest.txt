@@ -216,6 +216,7 @@ js/17-editor-new-2.js
 js/17-editor-slides.js
 js/17-editor-screen.js
 js/17-editor-slides-2.js
+js/17-editor-slide-list.js
 js/17-editor-panel.js
 js/17-editor-templates-dialog.js
 js/17-editor-panel-tabs.js
