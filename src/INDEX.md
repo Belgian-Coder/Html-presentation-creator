@@ -81,7 +81,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-panels-2.css [editor], 186 lines: Section 13: quick animations, record, easing, motion paths, text styles, morph pairing, Layers tab, small screens, Slide / All slides / Layers tab cards, row drag, overview, lock, grid, panning (second half of editor-panels)
 - css/editor-code-textbar.css [editor], 324 lines: Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments
 - css/editor-element.css [editor], 138 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
-- css/editor-touch.css [editor], 233 lines: Section 13: tablets and phones: sheets, typing, pan mode, touch sizes
+- css/editor-touch.css [editor], 234 lines: Section 13: tablets and phones: sheets, typing, pan mode, touch sizes
 - css/editor-touch-2.css [editor], 122 lines: Section 13: the upright tablet filmstrip, swipe drawers, fields above the keyboard, small selections and the last touch sizes
 - css/editor-video-export.css [editor], 15 lines: Section 13: Export as video (js 20e videoExport, videoRecorder): the recording tab's card, its calm progress line, and what hides while it records
 - css/editor-take.css [editor], 26 lines: Section 13: Record a take (js 20e takeExport, takeRecorder): the take's list of slides, the status bar (the camera bubble is .cam-bubble of css/effects-live-camera.css), and what hides while it records
