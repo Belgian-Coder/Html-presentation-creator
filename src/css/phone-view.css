@@ -5,6 +5,12 @@
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
 .phone-text, #btnPhoneMore, .phone-menu, .phone-end, .phone-strip { display: none; }
 @media screen {
+  .phone-slide-view { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 0px; }
+  .psv-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: hidden; transform-origin: 0 0; pointer-events: none; background: var(--color-background); color: var(--color-text); }
+  .psv-close { position: absolute; z-index: 1; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: rgb(255 255 255 / .4); background-color: rgb(0 0 0 / .6); color: #fff; cursor: pointer; touch-action: manipulation; }
+  .psv-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+  .psv-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); margin: 0; text-align: center; font-size: var(--fs-sm); color: rgb(255 255 255 / .75); pointer-events: none; }
+  .phone-slide-view.is-zoomed .psv-hint { display: none; }
   .deck.is-phone-view.is-touch-zoomed:not(.is-editing) > .stage { z-index: 0; }   /* (a slide pinched bigger goes under the words panel, never over it) */
   .touch-zoom-reset { position: absolute; z-index: 3; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: var(--fs-sm); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); cursor: pointer; touch-action: manipulation; }
   .touch-zoom-reset[hidden] { display: none; }
@@ -100,7 +106,8 @@
   :is(.phone-text, .phone-strip) .phone-quiz-question { margin: 0 0 .4em; font-weight: 600; font-size: var(--fs-md); color: var(--color-text-muted); }
   :is(.phone-text, .phone-strip) .phone-vote-hint:empty { display: none; }
   :is(.phone-text, .phone-strip) .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
-  .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
+  .phone-text pre { overscroll-behavior-x: contain; }
+  .phone-text .rv-table { overflow-x: auto; overscroll-behavior-x: contain; margin: .6em 0 1em; }   /* (a sideways swipe at the table's end never goes back a page) */
   .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
   .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
   .phone-text .rv-table.has-more-left :is(th, td):first-child { box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--color-text) 40%, transparent); }   /* (no fade on the left: the names column stays sharp, a soft edge shows the years slide under it) */

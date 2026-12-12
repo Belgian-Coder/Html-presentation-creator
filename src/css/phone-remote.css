@@ -70,14 +70,23 @@
 .remote-nav button { min-height: 110px; font-size: 1.3rem; font-weight: 700; }
 .remote-nav .remote-forward { background: #2f5fd0; border-color: #2f5fd0; }
 .remote-page [aria-pressed="true"] { background: #f3f4f6; color: #111418; }
-@media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } .remote-pointer { box-sizing: border-box; width: auto; max-width: 100%; height: calc(100dvh - 236px); align-self: center; } }   /* (lying down: the pad is as tall as fits, Back and Next stay in view) */
+@media (orientation: landscape) and (max-height: 500px) {   /* (lying down: two columns inside the screen's height, the words and notes left; the pad, Back, Next and the tools right, all in view) */
+  .remote-page [data-screen="pad"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; height: calc(100dvh - 28px); min-height: 0; }
+  .remote-main, .remote-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+  .remote-main .remote-notes { min-height: 48px; }
+  .remote-side { justify-content: flex-end; }
+  .remote-nav button { min-height: 56px; }
+  .remote-side .remote-pointer { box-sizing: border-box; flex: 0 1 auto; width: min(100%, calc((100dvh - 28px - 150px) * 16 / 9)); align-self: center; padding: 6px; }
+}
+.remote-notes { touch-action: pan-y; }   /* (a sideways swipe over the notes is Next or Back: the page keeps only the up and down scroll) */
+@media not all and (orientation: landscape) and (max-height: 500px) { .remote-main, .remote-side { display: contents; } }   /* (upright: the two groups add no box, the screen is one column as before) */
 /* the remote page wears the talk's own colours (the tokens of the deck's theme), and its first screen leads with the one big button */
 .remote-page { background-color: var(--color-background); color: var(--color-text); }
 .remote-page :is(button, select) { border-color: var(--color-line); background-color: var(--color-surface); }
 .remote-page button:active { background-color: var(--color-surface-2, var(--color-line)); }
 .remote-page :is(button, select, textarea):focus-visible, .remote-page summary:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: var(--focus-offset); }
 .remote-page :is(.remote-big, .remote-forward) { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
-.remote-page textarea { border-color: var(--color-line); background-color: var(--color-surface); }
+.remote-page textarea { border-color: var(--color-line); background-color: var(--color-surface); resize: none; }
 .remote-page :is(.remote-note, .remote-next, .remote-steps, .remote-status, .remote-head) { color: var(--color-text-muted); }
 .remote-page :is(.remote-clock, .remote-next b) { color: var(--color-text); }
 .remote-page :is(.remote-notes, .remote-pointer) { background-color: var(--color-surface); border-color: var(--color-line); color: var(--color-text); }

@@ -5889,7 +5889,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .rv-size { min-width: 4.6em; text-align: center; color: var(--rv-muted); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 .rv-field:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; color: var(--rv-muted); font-size: var(--fs-md); }
 .rv-look { position: relative; }
-.rv-look > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font: var(--fs-base)/1.2 system-ui, sans-serif; min-height: 38px; padding: 4px 14px; box-sizing: border-box; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; }
+.rv-look > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font: var(--fs-base)/1.2 system-ui, sans-serif; min-height: 44px; padding: 4px 14px; box-sizing: border-box; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; }
 .rv-look > summary::-webkit-details-marker { display: none; }
 .rv-look > summary::after { content: '▾'; font-size: .8em; color: var(--rv-muted); }
 .rv-look.is-compact > summary { min-width: 44px; justify-content: center; font-size: 1.2rem; }
@@ -5899,6 +5899,10 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .rv-look > summary:focus-visible { outline: 3px solid var(--rv-link); outline-offset: 2px; }
 .rv-look-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 10px; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--rv-bg); box-shadow: var(--shadow-pop); white-space: nowrap; }
 @media (max-width: 599px) { .rv-look { position: static; } .rv-look-menu { top: auto; left: 12px; right: 12px; margin-top: 6px; white-space: normal; } }   /* (a phone: the "⋯" menu spans the bar, under its button) */
+.reading-view .rv-pill { align-self: flex-start; min-height: 36px; padding: 2px 14px; border-radius: var(--r-pill); border: 1px solid var(--rv-link); background: var(--rv-soft); color: var(--rv-link); font: 600 var(--fs-sm)/1.2 system-ui, sans-serif; cursor: pointer; }
+.reading-view .rv-pill[hidden] { display: none; }
+.reading-view .rv-pill.is-pulsing { animation: rv-pill-pulse 900ms var(--ease-out) 1; }
+@keyframes rv-pill-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rv-link) 55%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
 .rv-state { flex: 1 0 100%; margin: 0; font-size: var(--fs-md); }
 @media (max-width: 600px) { .rv-state { font-size: var(--fs-sm); line-height: 1.3; } }   /* (a phone: the status line is a small note, the bar stays short) */
 @media (max-height: 500px) {   /* (a phone lying down: one row of header, no picture beside the words, the page gets the height) */
@@ -5996,6 +6000,12 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
 .phone-text, #btnPhoneMore, .phone-menu, .phone-end, .phone-strip { display: none; }
 @media screen {
+  .phone-slide-view { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 0px; }
+  .psv-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: hidden; transform-origin: 0 0; pointer-events: none; background: var(--color-background); color: var(--color-text); }
+  .psv-close { position: absolute; z-index: 1; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: rgb(255 255 255 / .4); background-color: rgb(0 0 0 / .6); color: #fff; cursor: pointer; touch-action: manipulation; }
+  .psv-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+  .psv-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); margin: 0; text-align: center; font-size: var(--fs-sm); color: rgb(255 255 255 / .75); pointer-events: none; }
+  .phone-slide-view.is-zoomed .psv-hint { display: none; }
   .deck.is-phone-view.is-touch-zoomed:not(.is-editing) > .stage { z-index: 0; }   /* (a slide pinched bigger goes under the words panel, never over it) */
   .touch-zoom-reset { position: absolute; z-index: 3; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: var(--fs-sm); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); cursor: pointer; touch-action: manipulation; }
   .touch-zoom-reset[hidden] { display: none; }
@@ -6091,7 +6101,8 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   :is(.phone-text, .phone-strip) .phone-quiz-question { margin: 0 0 .4em; font-weight: 600; font-size: var(--fs-md); color: var(--color-text-muted); }
   :is(.phone-text, .phone-strip) .phone-vote-hint:empty { display: none; }
   :is(.phone-text, .phone-strip) .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
-  .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
+  .phone-text pre { overscroll-behavior-x: contain; }
+  .phone-text .rv-table { overflow-x: auto; overscroll-behavior-x: contain; margin: .6em 0 1em; }   /* (a sideways swipe at the table's end never goes back a page) */
   .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
   .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
   .phone-text .rv-table.has-more-left :is(th, td):first-child { box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--color-text) 40%, transparent); }   /* (no fade on the left: the names column stays sharp, a soft edge shows the years slide under it) */
@@ -6943,14 +6954,23 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .remote-nav button { min-height: 110px; font-size: 1.3rem; font-weight: 700; }
 .remote-nav .remote-forward { background: #2f5fd0; border-color: #2f5fd0; }
 .remote-page [aria-pressed="true"] { background: #f3f4f6; color: #111418; }
-@media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } .remote-pointer { box-sizing: border-box; width: auto; max-width: 100%; height: calc(100dvh - 236px); align-self: center; } }   /* (lying down: the pad is as tall as fits, Back and Next stay in view) */
+@media (orientation: landscape) and (max-height: 500px) {   /* (lying down: two columns inside the screen's height, the words and notes left; the pad, Back, Next and the tools right, all in view) */
+  .remote-page [data-screen="pad"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; height: calc(100dvh - 28px); min-height: 0; }
+  .remote-main, .remote-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+  .remote-main .remote-notes { min-height: 48px; }
+  .remote-side { justify-content: flex-end; }
+  .remote-nav button { min-height: 56px; }
+  .remote-side .remote-pointer { box-sizing: border-box; flex: 0 1 auto; width: min(100%, calc((100dvh - 28px - 150px) * 16 / 9)); align-self: center; padding: 6px; }
+}
+.remote-notes { touch-action: pan-y; }   /* (a sideways swipe over the notes is Next or Back: the page keeps only the up and down scroll) */
+@media not all and (orientation: landscape) and (max-height: 500px) { .remote-main, .remote-side { display: contents; } }   /* (upright: the two groups add no box, the screen is one column as before) */
 /* the remote page wears the talk's own colours (the tokens of the deck's theme), and its first screen leads with the one big button */
 .remote-page { background-color: var(--color-background); color: var(--color-text); }
 .remote-page :is(button, select) { border-color: var(--color-line); background-color: var(--color-surface); }
 .remote-page button:active { background-color: var(--color-surface-2, var(--color-line)); }
 .remote-page :is(button, select, textarea):focus-visible, .remote-page summary:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: var(--focus-offset); }
 .remote-page :is(.remote-big, .remote-forward) { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
-.remote-page textarea { border-color: var(--color-line); background-color: var(--color-surface); }
+.remote-page textarea { border-color: var(--color-line); background-color: var(--color-surface); resize: none; }
 .remote-page :is(.remote-note, .remote-next, .remote-steps, .remote-status, .remote-head) { color: var(--color-text-muted); }
 .remote-page :is(.remote-clock, .remote-next b) { color: var(--color-text); }
 .remote-page :is(.remote-notes, .remote-pointer) { background-color: var(--color-surface); border-color: var(--color-line); color: var(--color-text); }
@@ -14522,10 +14542,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "remote.otherCode": "That code belongs to another pairing. Press New code on the laptop and start again.",
   "remote.phoneTitle": "Phone as remote",
   "remote.phoneNext": "Point the camera at the code on the laptop. The remote opens by itself as soon as the two are connected.",
-  "remote.phoneHow": "On the laptop, open Settings › Screens and devices › Phone as remote › Pair a phone (or More › Connect… › Phone as remote in the presenter view). Then scan its code here.",
+  "remote.phoneHow": "On the laptop, open Settings › Screens and devices › Phone as remote › Pair a phone (or More › Connect… › Phone as remote in the presenter view).",
   "remote.scanLaptop": "Scan the laptop's code",
   "remote.phoneNoScanner": "This browser cannot read QR codes in the page. Scan the code with the camera app, copy its text and paste it below.",
-  "remote.pasteLabel": "Or type or paste the laptop's code",
+  "remote.pasteLabel": "Type or paste the laptop's code",
   "remote.useCode": "Use this code",
   "remote.scanNext": "Read {number} of {count} codes: scan the next one.",
   "remote.answerTitle": "Show this to the laptop",
@@ -16391,6 +16411,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "readview.liveAnnounce": "Back to live. The page follows the talk.",
   "readview.pause": "Pause following",
   "readview.live": "Back to live",
+  "readview.livePill": "Live: slide {n} \u203a",
   "readview.previous": "Previous slide",
   "readview.next": "Next slide",
   "readview.smaller": "Smaller text",
@@ -16943,6 +16964,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "touch.resetZoom": "Reset zoom",
   "touch.spotHint": "Drag to aim, pinch to resize",
   "phone.words": "The words of this slide",
+  "phone.slideView": "The slide, full screen",
+  "phone.slideViewHint": "Pinch to zoom. Swipe down to close.",
+  "phone.slideViewOpened": "The slide is open full screen. Swipe down or press Close to leave it.",
   "phone.moreComes": "Tap or swipe for more.",
   "phone.voteHint": "Tap an answer to add a vote.",
   "phone.yourVote": "Your vote",
@@ -36562,7 +36586,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     gesture: null,         // what the fingers do now: { kind: 'tap' | 'swipe' | 'pan' | 'pinch', ... }
     lastTap: 0,
     maxZoom: 4,
-    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"], .review-panel',   // (things a finger drags or scrolls: they keep it)
+    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"], .review-panel, .phone-slide-view',   // (things a finger drags or scrolls: they keep it)
     press: 'a, button, summary, label, [role="button"], [data-goto], [data-href], .live-captions',   // (things a tap presses: a swipe may start on them, a tap is theirs)
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
@@ -36632,7 +36656,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (event.type === 'touchend' && !g.edge && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
-      else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && !this.playedByTouch(event.target) && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
+      else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && !this.playedByTouch(event.target) && this.tapped(g.x, g.y, event.timeStamp, event.target)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
       else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && this.tappedOwn(g.x)) event.preventDefault();
     },
     /** True for a tap on a part played by touch (a poll row, a what-if chip) on a phone lying down: the tap is that part's own, so no Back, Next or bar change moves the slide under the finger before its click lands. */
@@ -36641,22 +36665,21 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when the browser's click must not follow (another slide or step, or the bar woke up). */
-    tapped(x, y, time) {
+    tapped(x, y, time, target) {
       if (picturePopout.takesTap(x, y)) return false;   // (a picture that opens, or the open one: its click does it, section 8)
       if (this.zoom > 1) {
         if (time - this.lastTap < 320) this.fit();
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
+      else if (deck.classList.contains('is-phone-view')) { if (target && target.closest && target.closest(PHONE_PLAY)) return false; phoneSlideView.open(); return true; }   // (a phone held upright: a tap on the picture never moves the talk; it opens the slide full screen, a part played by touch keeps its own tap)
       else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
-      else if (x > innerWidth * 2 / 3 || this.phoneMiddleNext()) { goNext(); return true; }
+      else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
       return false;
     },
-    /** True for a tap in the middle of the slide on a phone held upright: the bar is always there, so the tap goes on as the words' tap does; a slide played by touch keeps it (a missed control must not move the slide). */
-    phoneMiddleNext() { return deck.classList.contains('is-phone-view') && !(currentScene() && currentScene().querySelector(PHONE_PLAY)); },
     /** True for a tap on (or a finger's width around) the first slide's "Swipe left to start" line: a tap there starts the talk, as a swipe does. */
     onStartHint(x, y) {
       const line = state.currentIndex === 0 && currentScene() && currentScene().querySelector('.on-touch');
@@ -45085,6 +45108,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      The page's own slides are hidden (html.is-phone-remote); the remote is one element with four screens: pair (scan or paste
      the laptop's code), answer (show the phone's code to the laptop), pad (the remote) and lost. The chunks of a code opened
      as links (a hosted copy: each QR opens a tab) are kept in this browser for ten minutes, so the second link finds the first. */
+  /** What a swipe of (dx, dy) px over the notes asks of the talk: 'next' (left), 'prev' (right) or '' (too short, or more up and down than sideways). */
+  function remoteSwipeOf(dx, dy) {
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return '';
+    return dx < 0 ? 'next' : 'prev';
+  }
   const phoneRemotePad = {
     element: null,
     connection: null,
@@ -45106,6 +45134,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.screen('pair');
       remoteSupport.scanner().then(can => {
         this.element.querySelector('.remote-scan').hidden = !can;
+        this.element.querySelector('.remote-lead').hidden = !can;   // ("Point the camera at the code" means nothing without a scanner)
         this.element.querySelector('.remote-noscanner').hidden = can;
         this.element.querySelector('.remote-paste').open = !can;   // (no camera: typing the code is the way in, so it is open)
       });
@@ -45116,30 +45145,32 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const element = this.element = document.createElement('div');
       element.className = 'remote-page';
       element.innerHTML =
-        '<section data-screen="pair"><p class="remote-deck"></p><h1 data-ui="remote.phoneTitle"></h1><p class="remote-lead" data-ui="remote.phoneNext"></p>' +   // (the talk's title, the page's name, what happens next, then the big scan button)
+        '<section data-screen="pair"><p class="remote-deck"></p><h1 data-ui="remote.phoneTitle"></h1><p class="remote-note remote-laptop-step" data-ui="remote.phoneHow"></p>' +   // (the talk's title, the page's name, the step on the laptop first, then what to do here)
+          '<p class="remote-lead" data-ui="remote.phoneNext" hidden></p>' +
           '<button class="remote-scan remote-big" data-ui="remote.scanLaptop" hidden></button>' +
           '<p class="remote-noscanner remote-note" data-ui="remote.phoneNoScanner" hidden></p>' +
           '<video class="remote-video" playsinline muted hidden></video>' +
-          '<p class="remote-note" data-ui="remote.phoneHow"></p>' +
           '<details class="remote-paste"><summary data-ui="remote.pasteLabel"></summary><textarea rows="3" spellcheck="false" autocomplete="off" data-ui-aria-label="remote.pasteLabel"></textarea>' +
           '<button class="remote-use" data-ui="remote.useCode"></button></details></section>' +
         '<section data-screen="answer"><h1 data-ui="remote.answerTitle"></h1><p data-ui="remote.answerHow"></p>' +
           '<div class="remote-qr"></div><p class="remote-count"></p>' +
           '<p class="remote-note" data-ui="remote.typedHow"></p><p class="remote-typed" translate="no"></p>' +
           '<div class="remote-row"><button class="remote-copy" data-ui="remote.copy"></button><button class="remote-share" data-ui="remote.share" hidden></button></div></section>' +
-        '<section data-screen="pad">' +
+        '<section data-screen="pad"><div class="remote-main">' +
           '<header class="remote-head"><span class="remote-dot" aria-hidden="true"></span><span class="remote-counter"></span><span class="remote-clock"></span></header>' +
           '<h1 class="remote-title"></h1><p class="remote-next"><span data-ui="remote.nextLabel"></span> <b></b></p><p class="remote-steps"></p>' +
-          '<div class="remote-notes"></div>' +
-          '<div class="remote-pointer" hidden><span data-ui="remote.pointerHint"></span></div>' +
+          '<div class="remote-notes"></div></div>' +
+          '<div class="remote-side"><div class="remote-pointer" hidden><span data-ui="remote.pointerHint"></span></div>' +
           '<div class="remote-nav"><button class="remote-back" data-ui="remote.back"></button><button class="remote-forward" data-ui="remote.next"></button></div>' +
           '<div class="remote-tools"><button class="remote-black" aria-pressed="false" data-ui="remote.black"></button>' +
             '<button class="remote-pointer-toggle" aria-pressed="false" data-ui="remote.pointer"></button>' +
-            '<select class="remote-go" data-ui-aria-label="remote.goLabel"></select></div></section>' +
+            '<select class="remote-go" data-ui-aria-label="remote.goLabel"></select></div></div></section>' +
         '<section data-screen="lost"><h1 data-ui="remote.lostTitle"></h1><p data-ui="remote.lostHow"></p><button class="remote-again remote-big" data-ui="remote.pairAgain"></button></section>' +
         '<p class="remote-status" role="status" aria-live="polite"></p>';
       document.body.appendChild(element);
       applyInterfaceTexts(element);
+      element.querySelectorAll('.remote-steps, .remote-status, .remote-count').forEach(markInterface);   // (English words between slide words: a screen reader speaks them in English, whatever language the slides are in)
+      this.wireSwipe(element.querySelector('.remote-notes'));
       element.querySelector('.remote-deck').textContent = shownTitle();
       element.addEventListener('keydown', event => event.stopPropagation());   // (the hidden slides take no keys typed here)
       const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
@@ -45282,7 +45313,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       find('.remote-next b').textContent = message.next ? String(message.next) : ui('remote.lastSlide');
       find('.remote-steps').textContent = message.steps > 0 ? ui('remote.clicks', { number: Number(message.step) || 0, count: Number(message.steps) }) : '';
       const notes = Array.isArray(message.notes) ? message.notes : [];
-      find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); return line; }));
+      find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); if (!notes.length) markInterface(line); return line; }));
       find('.remote-black').setAttribute('aria-pressed', String(message.blank === true));
       if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, paused: message.clock.paused === true, at: performance.now() };
       this.renderClock();
@@ -45294,6 +45325,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!this.clock) { field.textContent = new Date().toLocaleTimeString(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
       const seconds = Math.floor((this.clock.ms + (this.clock.paused ? 0 : performance.now() - this.clock.at)) / 1000);
       field.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    },
+    /** A sideways swipe over the notes is Next (left) or Back (right), with a 10 ms buzz (none with reduced motion). */
+    wireSwipe(notes) {
+      let from = null;
+      notes.addEventListener('touchstart', event => { from = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }, { passive: true });
+      notes.addEventListener('touchend', event => {
+        const point = event.changedTouches[0], way = from && point ? remoteSwipeOf(point.clientX - from.x, point.clientY - from.y) : '';
+        from = null;
+        if (!way) return;
+        if (this.send({ t: way }) && navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(10);
+      }, { passive: true });
+      notes.addEventListener('touchcancel', () => { from = null; }, { passive: true });
     },
     /** The touch pointer: the finger's place on the pad (0..1 of the slide) while it touches, at most once per screen frame. */
     wirePointer(pad) {
@@ -54603,6 +54646,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   };
 
   /** The reading view (?view=reading): the slide of the talk as large text in a window of its own. */
+  /** What the "Live: slide N" pill does: { show (paused, with a talk behind, and the talk is ahead of the slide shown), pulse (it shows and the talk is on another slide than when it was last drawn) }. */
+  function livePillState({ paused, alone, live, shown, last }) {
+    const show = !!paused && !alone && live > shown;
+    return { show, pulse: show && last !== live };
+  }
   const readingView = {
     KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
@@ -54703,15 +54751,17 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
             '<button type="button" class="rv-read" aria-pressed="false" data-ui="speech.readAloud"' + (speech.supported() ? '' : ' hidden') + '></button>' +
           '</div>' +
           '<p class="rv-state" role="status"></p>' +
+          '<button type="button" class="rv-pill" hidden></button>' +
           '<div class="rv-progress" aria-hidden="true"><i></i></div>' +
         '</header>' +
-        '<main class="rv-page" tabindex="-1" data-ui-aria-label="readview.title"></main>' +
+        '<main class="rv-page" tabindex="0" data-ui-aria-label="readview.title"></main>' +
         '<div class="rv-captions" role="log" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
     },
     /** The bar's buttons: pause and back to live, previous and next, size, bookmark, notebook and read aloud; the look menu closes by a press elsewhere or Escape. */
     wireControls(box) {
       box.querySelector('.rv-pause').addEventListener('click', () => this.pause());
       box.querySelector('.rv-live').addEventListener('click', () => this.backToLive());
+      markInterface(box.querySelector('.rv-pill')).addEventListener('click', () => this.backToLive());
       box.querySelector('.rv-previous').addEventListener('click', () => this.move(-1));
       box.querySelector('.rv-next').addEventListener('click', () => this.move(1));
       box.querySelector('.rv-smaller').addEventListener('click', () => this.resize(-1));
@@ -54794,6 +54844,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!this.following || state.currentIndex < 0) return;
       this.following = false;
       this.pinned = state.currentIndex;
+      this.pillLive = state.currentIndex;
       this.update();
       announce(ui('readview.pausedAnnounce'), true);
       this.focusPage();
@@ -54817,6 +54868,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Shows one slide of its own (the notebook's jump, Previous and Next): the viewer is paused there. */
     show(index) {
       this.following = false;
+      if (this.pillLive === undefined) this.pillLive = state.currentIndex;
       this.pinned = this.limited(clamp(index, 0, scenes.length - 1));
       this.update();
       this.focusPage();
@@ -54909,10 +54961,22 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.box.querySelector('.rv-live').hidden = this.following || alone;
       this.box.querySelector('.rv-previous').hidden = this.following && !alone;
       this.box.querySelector('.rv-next').hidden = this.following && !alone;
+      this.paintPill(alone);
       const language = deckLanguages.code ? (deckLanguages.list().find(entry => entry.code === deckLanguages.code) || {}).name || deckLanguages.code : deckLanguages.originalName();
       const label = ui('readview.language', { name: language });
       const lang = this.box.querySelector('.rv-lang');
       if (lang.textContent !== label) lang.textContent = label;
+    },
+    /** While paused, a pill "Live: slide N ›" says the talk has gone on (it pulses once at every move of the talk); a tap goes back to live. */
+    paintPill(alone) {
+      const pill = this.box.querySelector('.rv-pill'), shown = livePillState({ paused: !this.following, alone, live: state.currentIndex, shown: this.limited(this.pinned), last: this.pillLive });
+      pill.hidden = !shown.show;
+      this.pillLive = state.currentIndex;
+      if (!shown.show) return;
+      const text = ui('readview.livePill', { n: state.currentIndex + 1 });
+      if (pill.textContent !== text) pill.textContent = text;
+      pill.classList.remove('is-pulsing');
+      if (shown.pulse && !motion.reduced) { void pill.offsetWidth; pill.classList.add('is-pulsing'); }   // (the talk moved on since the pill last showed: one pulse; none with reduced motion)
     },
     /** Live captions (the presenter's microphone, or a narration; the `caption` message): in big type over the foot of the window (the page keeps its size). */
     caption(caption) {
@@ -55550,7 +55614,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         stage.addEventListener('input', redraw);
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
-      if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
+      if (!on) { this.closeMenu(); phoneSlideView.close(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
       this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
@@ -55628,6 +55692,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (key === this.drawnKey) return;
       if (this.drawnKey && performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick();   // (a light tick when a touch changed the slide or the click: never for self-running or narrated steps, nor at the first draw)
       this.drawnKey = key;
+      phoneSlideView.close();   // (the talk moved on: the open slide is not the live one any more)
       clearTimeout(this.drawTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
     },
@@ -55724,6 +55789,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.box = document.createElement('div');
       this.box.className = 'phone-text';
       this.box.setAttribute('role', 'region');
+      this.box.tabIndex = 0;   // (a scroll area a keyboard reaches: Tab stops on it, the arrows scroll)
       this.box.setAttribute('aria-label', ui('phone.words'));
       this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else if (event.target.closest('.phone-choice')) this.choose(event.target.closest('.phone-choice')); else this.tap(event); });
       this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
@@ -56144,6 +56210,131 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       };
       wrap.addEventListener('scroll', paint, { passive: true });
       paint();
+    },
+  };
+  /* ---- Phone slide view ----
+     In the phone view a tap on the slide's picture never moves the talk: it opens the slide full screen over everything (a still copy
+     at the click the talk is on). Two fingers zoom it (1 to 4 times), one finger moves it when it is zoomed, a double tap fits it again,
+     a swipe down (fitted) or the Close button or Esc closes it. A new slide or click of the talk closes it too. Run-time only, never saved. */
+
+  /** Where the full-screen slide sits: { zoom 1 to 4, x and y (px from the middle, kept so the slide never leaves the screen), base (the fitted scale) }; `screen` and `slide` are { w, h }. */
+  function slideViewPlace(zoom, x, y, screen, slide) {
+    const base = Math.min(screen.w / slide.w, screen.h / slide.h), z = Math.min(4, Math.max(1, zoom));
+    const room = (size, view) => Math.max(0, (size * base * z - view) / 2);
+    const clampTo = (value, limit) => Math.min(limit, Math.max(-limit, value));
+    return { zoom: z, base, x: z > 1 ? clampTo(x, room(slide.w, screen.w)) : 0, y: z > 1 ? clampTo(y, room(slide.h, screen.h)) : 0 };
+  }
+  /** True for a swipe down (dx, dy px) that closes the fitted slide: far enough, and more down than sideways. */
+  function slideViewSwipeDown(dx, dy, zoom) { return zoom <= 1.02 && dy > 70 && dy > Math.abs(dx) * 1.5; }
+
+  const phoneSlideView = {
+    layer: null,       // the open layer, or null
+    stageBox: null,    // the box (1600 x 900 slide px) that holds the copy
+    zoom: 1, x: 0, y: 0,
+    gesture: null,     // { kind: 'tap' | 'pan' | 'pinch', ... }
+    lastTap: 0,
+    returnTo: null,    // the element that had the focus before
+
+    /** True while the slide is open. */
+    isOpen() { return !!this.layer; },
+    /** Opens the live slide full screen (a still copy at the click the talk is on). */
+    open() {
+      if (this.layer || state.currentIndex < 0) return;
+      const layer = this.layer = document.createElement('div');
+      layer.className = 'phone-slide-view still-slide';
+      layer.setAttribute('role', 'dialog');
+      layer.setAttribute('aria-modal', 'true');
+      layer.setAttribute('aria-label', ui('phone.slideView'));
+      markInterface(layer);
+      this.stageBox = document.createElement('div');
+      this.stageBox.className = 'psv-stage';
+      this.stageBox.appendChild(makeStillCopy(state.currentIndex, state.step));
+      layer.appendChild(this.stageBox);
+      runSafely('phone slide view cover title', () => fitHeroTitles(this.stageBox));
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'psv-close';
+      close.setAttribute('aria-label', ui('popout.close'));
+      close.innerHTML = uiIcon('close');
+      close.addEventListener('click', () => this.close());
+      layer.appendChild(close);
+      const hint = document.createElement('p');
+      hint.className = 'psv-hint';
+      hint.textContent = ui('phone.slideViewHint');
+      layer.appendChild(hint);
+      layer.addEventListener('touchstart', event => this.start(event), { passive: true });
+      layer.addEventListener('touchmove', event => this.move(event), { passive: false });
+      layer.addEventListener('touchend', event => this.end(event), { passive: true });
+      layer.addEventListener('touchcancel', () => { this.gesture = null; }, { passive: true });
+      layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.close(); } });
+      this.returnTo = document.activeElement;
+      this.zoom = 1; this.x = 0; this.y = 0;
+      deck.appendChild(layer);
+      this.paint();
+      close.focus({ preventScroll: true });
+      announce(ui('phone.slideViewOpened'), true);
+    },
+    /** Closes it and gives the focus back; true when it was open. */
+    close() {
+      if (!this.layer) return false;
+      this.layer.remove();
+      this.layer = this.stageBox = this.gesture = null;
+      if (this.returnTo && this.returnTo.isConnected) this.returnTo.focus({ preventScroll: true });
+      this.returnTo = null;
+      return true;
+    },
+    /** Writes the zoom and place into the copy's transform (the slide fitted to the screen, then shifted and zoomed round the middle). */
+    paint() {
+      if (!this.layer) return;
+      const screen = { w: this.layer.clientWidth || innerWidth, h: this.layer.clientHeight || innerHeight }, slide = { w: CONFIG.stage.width, h: CONFIG.stage.height };
+      const place = slideViewPlace(this.zoom, this.x, this.y, screen, slide);
+      this.zoom = place.zoom; this.x = place.x; this.y = place.y;
+      const scale = place.base * place.zoom;
+      this.stageBox.style.transform = 'translate(' + (screen.w / 2 + place.x - slide.w * scale / 2) + 'px, ' + (screen.h / 2 + place.y - slide.h * scale / 2) + 'px) scale(' + scale + ')';
+      this.layer.classList.toggle('is-zoomed', place.zoom > 1);
+    },
+    /** A finger or two touch the layer. */
+    start(event) {
+      const touches = event.touches;
+      if (event.target.closest('.psv-close')) { this.gesture = null; return; }
+      if (touches.length === 2) {
+        const [a, b] = touches, view = this.layer.getBoundingClientRect();
+        this.gesture = { kind: 'pinch', size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, zoom: this.zoom, x: this.x, y: this.y, centre: [(a.clientX + b.clientX) / 2 - view.width / 2, (a.clientY + b.clientY) / 2 - view.height / 2] };
+      } else if (touches.length === 1) this.gesture = { kind: 'tap', x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+      else this.gesture = null;
+    },
+    /** A finger moves: two zoom, one moves the zoomed slide. */
+    move(event) {
+      const g = this.gesture, touches = event.touches;
+      if (!g) return;
+      if (event.cancelable) event.preventDefault();
+      if (g.kind === 'pinch') {
+        if (touches.length !== 2) return;
+        const [a, b] = touches, view = this.layer.getBoundingClientRect(), zoom = Math.min(4, Math.max(1, g.zoom * (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || g.size) / g.size));
+        const middle = [(a.clientX + b.clientX) / 2 - view.width / 2, (a.clientY + b.clientY) / 2 - view.height / 2];
+        this.zoom = zoom; this.x = middle[0] - zoom * (g.centre[0] - g.x) / g.zoom; this.y = middle[1] - zoom * (g.centre[1] - g.y) / g.zoom;   // (the slide point between the fingers stays between them)
+        this.paint();
+        return;
+      }
+      if (touches.length !== 1) return;
+      const t = touches[0];
+      if (g.kind === 'tap' && Math.hypot(t.clientX - g.x, t.clientY - g.y) > 10) g.kind = 'pan';
+      if (g.kind === 'pan' && this.zoom > 1) { this.x += t.clientX - g.lastX; this.y += t.clientY - g.lastY; this.paint(); }
+      g.lastX = t.clientX; g.lastY = t.clientY;
+    },
+    /** A finger lifts: a swipe down closes the fitted slide, a double tap zooms in or fits it again. */
+    end(event) {
+      const g = this.gesture;
+      if (!g) return;
+      if (event.touches.length) { this.gesture = g.kind === 'pinch' ? { kind: 'pan', lastX: event.touches[0].clientX, lastY: event.touches[0].clientY } : g; return; }
+      this.gesture = null;
+      const point = event.changedTouches[0];
+      if (!point || g.kind === 'pinch') return;
+      if (slideViewSwipeDown(point.clientX - g.x, point.clientY - g.y, this.zoom)) { this.close(); return; }
+      if (g.kind === 'tap') {
+        if (event.timeStamp - this.lastTap < 320) { this.zoom = this.zoom > 1 ? 1 : 2; this.x = this.y = 0; this.paint(); this.lastTap = 0; }
+        else this.lastTap = event.timeStamp;
+      }
     },
   };
 /* EDITOR-ONLY-START: "Export without editor" leaves the editor (sections 17-20c) out */

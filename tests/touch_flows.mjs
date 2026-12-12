@@ -947,7 +947,8 @@ try {
     await evaluate(`location.hash = 'numbers'; 1`); await sleep(1100);
     const before = await evaluate(`location.hash`);
     await tap(195, 120); await sleep(500);
-    check(await evaluate(`location.hash`) !== before, 'phone: a tap on the slide in the middle did not go on');
+    check(await evaluate(`location.hash`) === before && await evaluate(`!!document.querySelector('.phone-slide-view')`), 'phone: a tap on the slide picture moved the talk or did not open it full screen (round 234)');
+    await swipe(195, 300, 195, 520);
   });
 
   // round 222 final: a phone lying down marks the row it tapped (the mark survives the effect's restart) and says a vote was added; a tablet adds votes and says nothing
@@ -1434,6 +1435,60 @@ try {
     const at = await evaluate(`(() => { const n = document.querySelector('.presenter-setup-open'); if (!n || !n.getClientRects().length) return null; const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { rect: [r.x, r.y, r.width, r.height].map(Math.round), covered: !(hit === n || n.contains(hit)) && (hit && (hit.closest('button') ? hit.closest('button').className : hit.className)) }; })()`);
     check(at && !at.covered, `layout 233 presenter: the focused Set up button lies under another control ` + JSON.stringify(at));
   }
+  });
+
+  await part('phone234', 1, async () => {
+  // ---- Round 234: a tap on the slide picture of a phone never moves the talk (it opens the slide full screen: pinch zooms, a swipe down closes); the words panel is a keyboard stop and its tables never send the browser back;
+  //      the lying remote fits its screen in two columns; the remote's pair screen leads with the laptop step; its English lines say lang="en" in a French deck; the reading view's menu button is 44 px and its page a keyboard stop
+  if (!await device(390, 844, '#quiz')) { problems.push('phone 234: the phone did not start'); return; }
+  const slideAt = async () => (await index()) + ':' + await evaluate(`document.getElementById('slideCounter').textContent`);
+  const wasAt = await slideAt();
+  for (const where of ['.quiz-answers > *', '.hero, .content, .scene.is-active']) {   // (a quiz card, then the picture's own edge)
+    const at = await middle(`document.querySelector('#stage .scene.is-active ${where.includes('quiz') ? where : ''}') || document.querySelector('#stage .scene.is-active')`);
+    if (!at) continue;
+    await tap(at[0], at[1]); await sleep(500);
+    check(await slideAt() === wasAt, 'phone 234: a tap on the slide picture moved the slide (' + wasAt + ' to ' + await slideAt() + ')');
+    check(await evaluate(`!!document.querySelector('.phone-slide-view')`), 'phone 234: a tap on the slide picture did not open it full screen');
+    if (where.includes('quiz')) {
+      const pinchFrom = () => evaluate(`document.querySelector('.psv-stage').style.transform`);
+      const before = await pinchFrom();
+      await touch('touchStart', [[150, 420], [240, 420]]);
+      for (let i = 1; i <= 8; i++) { await touch('touchMove', [[150 - i * 10, 420], [240 + i * 10, 420]]); await sleep(16); }
+      await touch('touchEnd', []); await sleep(300);
+      check(await pinchFrom() !== before && await evaluate(`document.querySelector('.phone-slide-view').classList.contains('is-zoomed')`), 'phone 234: a pinch does not zoom the full-screen slide');
+      await touch('touchStart', [[195, 700]]); await touch('touchEnd', []); await sleep(80); await touch('touchStart', [[195, 700]]); await touch('touchEnd', []); await sleep(500);   // (a double tap fits it again)
+      check(await evaluate(`!document.querySelector('.phone-slide-view').classList.contains('is-zoomed')`), 'phone 234: a double tap does not fit the full-screen slide');
+    }
+    await swipe(195, 300, 195, 520); await sleep(300);
+    check(await evaluate(`!document.querySelector('.phone-slide-view')`), 'phone 234: a swipe down does not close the full-screen slide');
+    check(await slideAt() === wasAt, 'phone 234: closing the full-screen slide moved the talk');
+  }
+  { const box = await evaluate(`(b => ({ tab: b.tabIndex, label: b.getAttribute('aria-label') }))(document.querySelector('.phone-text'))`);
+    check(box.tab === 0 && box.label, 'phone 234: the words panel is no keyboard stop ' + JSON.stringify(box));
+    const contain = await evaluate(`(() => { const w = document.createElement('div'); w.className = 'rv-table'; document.querySelector('.phone-text').appendChild(w); const v = getComputedStyle(w).overscrollBehaviorX; w.remove(); return v; })()`);
+    check(contain === 'contain', 'phone 234: a table of the words panel lets a back swipe leave the page (' + contain + ')'); }
+  // the lying remote: every button inside the screen, with the pointer on
+  if (await device(844, 390, '?view=remote&lang=fr')) {
+    const pair = await evaluate(`(() => { const e = document.querySelector('.remote-page'); const order = [...e.querySelectorAll('[data-screen="pair"] > *')].map(n => n.className || n.tagName); return { order, resize: getComputedStyle(e.querySelector('textarea')).resize, summary: e.querySelector('.remote-paste summary').textContent }; })()`);
+    check(pair.order.indexOf('remote-note remote-laptop-step') > -1 && pair.order.indexOf('remote-note remote-laptop-step') < pair.order.indexOf('remote-scan remote-big'), 'phone 234: the remote pair screen does not lead with the laptop step ' + JSON.stringify(pair.order));
+    check(pair.resize === 'none', 'phone 234: the pair screen textarea can be resized'); check(/^Type or paste the laptop/.test(pair.summary), 'phone 234: the pair screen summary says ' + pair.summary);
+    const langs = await evaluate(`['.remote-steps', '.remote-status', '.remote-count'].map(s => (n => n && n.closest('[lang]') ? n.closest('[lang]').lang : 'none')(document.querySelector(s)))`);
+    check(langs.every(l => l === 'en'), 'phone 234: the remote\'s English lines carry lang ' + JSON.stringify(langs));
+    await evaluate(`document.querySelectorAll('.remote-page section').forEach(s => { s.hidden = s.dataset.screen !== 'pad'; }); document.querySelector('.remote-pointer').hidden = false; 1`); await sleep(400);
+    const out = await evaluate(`[...document.querySelectorAll('.remote-page [data-screen="pad"] :is(button, select, .remote-pointer, .remote-notes)')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { n: e.className || e.tagName, r: Math.round(r.right), b: Math.round(r.bottom), t: Math.round(r.top), l: Math.round(r.left) }; }).filter(r => r.r > innerWidth || r.b > innerHeight || r.t < 0 || r.l < 0)`);
+    check(!out.length, 'phone 234: the lying remote runs past the screen ' + JSON.stringify(out));
+    const spill = await evaluate(`document.querySelector('.remote-page').scrollHeight > document.querySelector('.remote-page').clientHeight + 1`);
+    check(!spill, 'phone 234: the lying remote scrolls');
+    const notes = await middle(`document.querySelector('.remote-notes')`);
+    if (notes) await swipe(notes[0] + 100, notes[1], notes[0] - 100, notes[1]);   // (no channel here: the swipe asks nothing and breaks nothing)
+  } else problems.push('phone 234: the remote page did not start');
+  // the reading view
+  if (await device(390, 844, '?view=reading#numbers')) {
+    const rv = await evaluate(`({ summary: document.querySelector('.rv-look > summary').getBoundingClientRect().height, tab: document.querySelector('.rv-page').tabIndex })`);
+    check(rv.summary >= 44, 'phone 234: the reading view menu button is ' + rv.summary + ' px high');
+    check(rv.tab === 0, 'phone 234: the reading view page is no keyboard stop');
+    check(await evaluate(`(p => !!p && p.hidden && getComputedStyle(p).display === 'none')(document.querySelector('.rv-pill'))`), 'phone 234: the reading view\'s live pill is missing or shows without a talk behind it');   // (the pill's own states: tests/phone234.test.mjs)
+  } else problems.push('phone 234: the reading view did not start');
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

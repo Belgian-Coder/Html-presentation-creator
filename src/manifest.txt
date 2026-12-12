@@ -212,6 +212,7 @@ js/16c-notebook.js
 js/16c-phone-view.js
 js/16c-phone-play.js
 js/16c-phone-marks.js
+js/16c-phone-slide-view.js
 js/17-editor-storage.js
 js/17-editor-save-transaction.js
 js/17-editor-versions.js
