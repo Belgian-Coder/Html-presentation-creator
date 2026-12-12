@@ -299,6 +299,7 @@ js/19-tools-panel.js
 js/19-tools-panel-2.js
 js/19-tools-buttons.js
 js/19-tools-clipboard.js
+js/19-tools-paste.js
 js/19-tools-clipboard-2.js
 js/19-tools-groups.js
 js/19-tools-menu.js
