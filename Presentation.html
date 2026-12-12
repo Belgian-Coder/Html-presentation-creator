@@ -55636,23 +55636,34 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (motion.reduced || !this.box.animate) return;
       this.box.animate([{ opacity: 0, transform: 'translateX(' + 28 * way + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 120, easing: 'ease-out' });
     },
+    /** Makes the words box the first time (a region before the bar: Tab goes from the slide to its words, then the bar). */
+    makeBox() {
+      this.box = document.createElement('div');
+      this.box.className = 'phone-text';
+      this.box.setAttribute('role', 'region');
+      this.box.setAttribute('aria-label', ui('phone.words'));
+      this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else if (event.target.closest('.phone-choice')) this.choose(event.target.closest('.phone-choice')); else this.tap(event); });
+      this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
+      this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
+      const bar = byId('btnPrevious').parentElement;
+      deck.insertBefore(this.box, bar.parentElement === deck ? bar : null);   // (before the bar: Tab goes from the slide to its words, then the bar, as the eye does)
+    },
+    /** Each table of the words: its caption stands outside the scrolling box, then it is fitted and its edges fade. */
+    tidyTables() {
+      this.box.querySelectorAll('.rv-table').forEach(wrap => {
+        const caption = wrap.querySelector('caption');
+        if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
+        this.fitTable(wrap);
+        this.fadeEdges(wrap);
+      });
+    },
     /** The words of the live slide: its title, then its text (charts and polls as tables); a note when a click brings more. */
     draw() {
       const scene = currentScene();
       if (!this.on || !scene) return;
       if (root.hasAttribute('data-fonts')) { this.fontsWaited = true; clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
       if (this.fontsWaited) { this.fontsWaited = false; requestAnimationFrame(() => requestAnimationFrame(() => this.draw())); return; }   // (the slide just came into view: read it once its styles are in place)
-      if (!this.box) {
-        this.box = document.createElement('div');
-        this.box.className = 'phone-text';
-        this.box.setAttribute('role', 'region');
-        this.box.setAttribute('aria-label', ui('phone.words'));
-        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else if (event.target.closest('.phone-choice')) this.choose(event.target.closest('.phone-choice')); else this.tap(event); });
-        this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
-        this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
-        const bar = byId('btnPrevious').parentElement;
-        deck.insertBefore(this.box, bar.parentElement === deck ? bar : null);   // (before the bar: Tab goes from the slide to its words, then the bar, as the eye does)
-      }
+      if (!this.box) this.makeBox();
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
       const chapter = reading.onSlide && !!scene.querySelector(':scope > .content > .section-number + h2');   // (a chapter slide: its number and title are all it says, so the words show them large)
@@ -55681,12 +55692,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.pulseNext(next >= 0 && !more && stepsOf(scene) > 0);   // (only a slide that has clicks has a last click: a simple slide keeps "Up next")
       this.box.querySelectorAll('.rv-table tr').forEach(row => { const cells = [...row.children].slice(1); if (cells.length && cells.every(cell => /^(\u2026|\.\.\.)$/.test(cell.textContent.trim()))) row.remove(); });   // (a chart's "More on the next clicks | \u2026" row is no data: "Tap or swipe for more" says it)
       this.chartBars(scene);
-      this.box.querySelectorAll('.rv-table').forEach(wrap => {
-        const caption = wrap.querySelector('caption');
-        if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
-        this.fitTable(wrap);
-        this.fadeEdges(wrap);
-      });
+      this.tidyTables();
       this.bindNumbers();
       this.hideStageWords(scene);
       if (this.box.dataset.slide !== scene.dataset.name) {

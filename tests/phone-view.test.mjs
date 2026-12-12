@@ -25,3 +25,20 @@ test('phoneViewApplies: a phone or tablet lying down, a big touch screen, a mous
 test('phoneViewApplies: not for the presenter view, extra windows, narrated or review copies', () => {
   for (const own of ['presenter', 'follows', 'narrated', 'review']) assert.equal(phoneViewApplies({ ...phone, [own]: true }), false, own);
 });
+
+const { answerStripApplies } = load(['answerStripApplies']);
+const lying = { coarse: true, width: 844, height: 390 };
+
+test('answerStripApplies: a phone lying down shows the answer strip', () => {
+  assert.equal(answerStripApplies(lying), true);
+});
+
+test('answerStripApplies: not upright, not tall, not with a mouse', () => {
+  assert.equal(answerStripApplies(phone), false);
+  assert.equal(answerStripApplies({ ...lying, height: 600 }), false);
+  assert.equal(answerStripApplies({ ...lying, coarse: false }), false);
+});
+
+test('answerStripApplies: not in the presenter view, extra windows, narrated, review copies or the editor', () => {
+  for (const key of ['follows', 'presenter', 'narrated', 'review', 'editing']) assert.equal(answerStripApplies({ ...lying, [key]: true }), false, key);
+});

@@ -10,7 +10,7 @@ const read = path => readFileSync(join(root, path), 'utf8');
 
 test('Match the system (themeAuto) travels to the other window, counts as a Look change and a browser value, and is part of the undo snapshot', () => {
   assert.match(read('src/js/13-projector-check.js'), /const colorKeys = \[[^\]]*CONFIG\.storageKeys\.themeAuto/);
-  assert.match(read('src/js/13-settings-panel-nav.js'), /lookChanged\(\) \{[^\n]*colorSettings\.auto\(\)/);
+  assert.match(read('src/js/13-settings-panel-reset.js'), /lookChanged\(\) \{[^\n]*colorSettings\.auto\(\)/);
   assert.match(read('src/js/13-settings-panel-2.js'), /browserValues\(\) \{[\s\S]*?colorSettings\.auto\(\)/);
   const undo = read('src/js/17-editor-undo.js');
   assert.match(undo, /themeState: JSON\.stringify\(\[[^\]]*CONFIG\.storageKeys\.themeAuto/);
