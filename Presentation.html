@@ -5306,6 +5306,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* ==== Coming up (upNextStrip): the next three slides in the room the side column leaves above the control row; a chapter start has an
    amber edge and number. Without room (a short window, a phone) the box stays an empty spacer ==== */
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 112px; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
+.presenter-side > .presenter-checks:not(:empty) ~ .presenter-upnext { min-height: 92px; }   /* (round 235: a warning row (Animations off, audience window) takes its height from Coming up, not from the controls at the bottom: a low window keeps them in view) */
 .presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
 .presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
 .presenter-upnext.is-compact .presenter-upnext-row { grid-template-columns: repeat(var(--upnext-n, 3), minmax(0, 1fr)); }

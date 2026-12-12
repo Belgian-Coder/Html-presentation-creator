@@ -82,7 +82,8 @@ async function drag(x1, y1, x2, y2, steps = 20) {
   await mouse('mouseReleased', x2, y2); await sleep(500);
 }
 /** Sets the emulated colour scheme ('' = the device's) and keeps animations on: setEmulatedMedia replaces the whole feature list, and dropping reduced-motion lets the machine's own setting leak into the parts after. */
-const emulateScheme = value => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
+const emulateMedia = (scheme, motion) => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-reduced-motion', value: motion }] });
+const emulateScheme = value => emulateMedia(value, 'no-preference');
 const check = (ok, text) => { if (!ok) problems.push(text); };
 const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, count]) => ({ index, count }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
 /** Runs one part of the test when this shard has it (`--shard i/n`: the parts of group g go to shard g % n; without it all run); prints the part's seconds when TEST_LAPS is set. Each part ends with its own page state: parts do not lean on each other. */
@@ -951,6 +952,34 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     });
 
+    await part('presenterReduced235', 3, async () => {
+    // ---- round 235: the presenter view's layout with the system's "reduce motion" on (it changes how things move, never where they end up): the controls inside the window at 960x540, no dead band under the Speaker row at 1920x1080
+    await emulateMedia('', 'reduce');
+    const openAt = async (width, height) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+      return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
+    };
+    if (await openAt(960, 540)) {
+      check(await evaluate(`matchMedia('(prefers-reduced-motion: reduce)').matches`), 'presenter reduced 235: the page does not see reduced motion');
+      const over = await evaluate(`(() => { const p = document.querySelector('.presenter-preview-box'), t = document.querySelector('.presenter-top'); if (!p.getClientRects().length) return 0; return Math.max(0, p.getBoundingClientRect().bottom - t.getBoundingClientRect().top); })()`);
+      check(over <= 1, 'presenter reduced 235 at 960x540: the next picture runs ' + Math.round(over) + ' px under the time card');
+      const off = await evaluate(`(c => c.getBoundingClientRect().bottom - innerHeight)(document.querySelector('.presenter-controls'))`);
+      check(off <= 1, 'presenter reduced 235 at 960x540: the controls are ' + Math.round(off) + ' px off the bottom of the window');
+    } else problems.push('presenter reduced 235: the presenter view did not open at 960x540');
+    if (await openAt(1920, 1080)) {
+      const band = await evaluate(`(() => { const sp = document.querySelector('.presenter-speaker'), ck = document.querySelector('.presenter-checks'), up = document.querySelector('.presenter-upnext > *:not([hidden])'); if (!sp || !up) return 0; const above = ck && ck.getClientRects().length ? ck : sp; return Math.round(up.getBoundingClientRect().top - above.getBoundingClientRect().bottom); })()`);   /* (the "Animations off" row is a real row: the band is the room between Coming up and what is above it) */
+      check(band <= 40, 'presenter reduced 235: a ' + band + ' px dead band between the Speaker row and Coming up at 1920x1080');
+    } else problems.push('presenter reduced 235: the presenter view did not open at 1920x1080');
+    await emulateMedia('', 'no-preference');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    });
+
     await part('settings224', 2, async () => {
     // ---- round 224: a low presenter window (More panel inside the window, every tool in view, no tab of a closed drawer showing) and Settings ("/" and the empty search's shortcuts, a steady scrollbar gutter)
     const open = async (width, height) => {
@@ -1679,6 +1708,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       }
     }
     // M2: Enter on the Calm motion chip: the switch turns, the chip stays (off), the keyboard stays on it, an Undo message appears; Undo brings it back
+    await emulateMedia('', 'no-preference');   // (Calm motion starts from the system's setting: this part sets its own, whatever the machine says)
     if (await load(1366, 768)) {
       await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
       await evaluate(`document.querySelector('#settingsNav button[data-page=look]').click(); 1`); await sleep(500);
