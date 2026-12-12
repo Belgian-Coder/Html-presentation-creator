@@ -48,8 +48,10 @@ The source is in `src/`; `python build.py` makes `Presentation.html`, `python te
 
 ## For AI assistants
 
-A skill lets Claude, Codex or GitHub Copilot change a presentation for you: translate it, add slides, fix notes.
-It is in [`.claude/skills/animated-presentation`](.claude/skills/animated-presentation/SKILL.md); Codex finds it
-through [`.agents/skills`](.agents/skills/animated-presentation/SKILL.md). Coding agents read [AGENTS.md](AGENTS.md).
+A skill lets Claude, Codex, Gemini CLI, Antigravity or GitHub Copilot change a presentation for you: translate it, add slides, fix notes.
+It is in [`.claude/skills/animated-presentation`](.claude/skills/animated-presentation/SKILL.md). Add it with one command, for example
+`claude plugin install animated-presentation --marketplace Belgian-Coder/Html-presentation-creator`; the commands for the other
+assistants are in [Use the skill with an AI assistant](docs/AI-ASSISTANTS.md). In the editor, *Help › Use with an AI assistant…*
+shows the same steps and saves the skill as a `.zip` for the Claude app. Coding agents read [AGENTS.md](AGENTS.md).
 
 Icons by [Lucide](https://lucide.dev), ISC licence.

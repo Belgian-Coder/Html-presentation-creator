@@ -120,6 +120,7 @@
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
     ['whats-new', 'cmd.whatsNew', '', () => editorHelp.whatsNew(true)],   // (section 20e)
+    ['ai-skill', 'cmd.aiSkill', '', () => editorSkill.open(), '', 'cmd.aiSkillHint'],   // Use with an AI assistant… (20e-editor-skill)
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
     ['change-layout', 'cmd.changeLayout', '', { action: 'change-layout' }],

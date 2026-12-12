@@ -43,7 +43,7 @@
     ['view', 'menu.view', [{ heading: 'menu.secZoom' }, 'zoom-in', 'zoom-out', 'zoom-fit', ['menu.subMoreView', ['zoom-selection', 'view-form', 'view-outline', 'language-next']],
       { heading: 'menu.secCanvas' }, 'grid', 'snap', ['menu.subGuides', ['guide-x', 'guide-y']],
       { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'focus', 'fullscreen']],
-    ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'welcome', 'whats-new', 'tips-again']],
+    ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'ai-skill', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
   /** The commands whose hint shows as a second line under their name (File › Share and export: who each copy is for). */
   /** The Insert menu's rows say the thing, not "Insert a …" again (the menu is already called Insert); Find an action keeps the full sentence. */
@@ -95,7 +95,7 @@
     'copy-style': 'format painter copy format formatting look', 'paste-style': 'format painter paste format formatting look', 'lock': 'lock freeze fix in place pin',
     'transition-all': 'same transition every slide all slides', 'animate-quick': 'animation effect spin loader loop forever fly in fly-in on a click appear on click reveal fly in slide in fade in zoom in', 'line-up-left': 'align left side by side', 'group': 'together combine join', 'insert-numbers': 'counter count up number',
      'undo': 'back mistake', 'save': 'store keep autosave auto save draft backup', 'export-pdf': 'print pdf handout paper save as pdf',
-    'comment': 'note remark review feedback', 'insert-date': 'date today day', 'tips-again': 'tips hints help again', 'whats-new': 'new news changes updates latest release changelog', 'crop-image': 'cut trim picture', 'delete': 'remove erase', 'find-replace': 'search find text change word everywhere all slides rename swap',
+    'comment': 'note remark review feedback', 'insert-date': 'date today day', 'tips-again': 'tips hints help again', 'whats-new': 'new news changes updates latest release changelog', 'ai-skill': 'ai assistant claude codex gemini antigravity chatgpt skill plugin agent zip install', 'crop-image': 'cut trim picture', 'delete': 'remove erase', 'find-replace': 'search find text change word everywhere all slides rename swap',
     'overview': 'slide sorter sorter grid all slides thumbnails reorder', 'paste': 'paste plain text without formatting unformatted',
     'align-left': 'align left text alignment', 'align-centre': 'align center centre text alignment middle', 'align-right': 'align right text alignment',
     'list-bullets': 'bullets bulleted list points dots', 'list-numbers': 'numbered list numbering 1 2 3 ordered',

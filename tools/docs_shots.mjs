@@ -247,6 +247,7 @@ const jobs = {
   'editor-icon-library.png': async () => { await editor(); await command('icon from the library'); await sleep(2500); },
   'editor-insert.png': async () => { await editor(); await click('.editor button', '^Insert$'); await sleep(1200); },
   'editor-versions.png': async () => { await editor('#numbers', { width: 1920, height: 1080 }); await command('earlier versions'); await sleep(2000); },
+  'editor-ai-skill.png': async () => { await editor(); await command('use with an ai assistant'); await sleep(1500); },
   'translations-window.png': async () => { await editor(); await command('translations every text'); await sleep(2500); },
 };
 

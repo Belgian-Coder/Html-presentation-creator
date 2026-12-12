@@ -21,9 +21,14 @@ holds, what it uses, where it sits. The build drops them, so Presentation.html d
 The large editor-only JSON blocks (PACKED_IDS: icon library, starters, sample words) stay readable JSON in src/; the
 build writes them packed (gzip, then base64) in a <script type="application/x-gzip-base64">, and the page unpacks
 them when the editor needs them (readPackedJson). --extract unpacks them again, so src/ never holds the packed form.
+
+One part is made, not written: src/data/ai-skill.html holds the AI skill (.claude/skills/animated-presentation, without
+evals/ and __pycache__/) packed the same way, for Help > Use with an AI assistant (Save the skill as a .zip). A build writes
+it again when the skill changed; --check fails when it is out of date. It is compared by its files, not its bytes.
 """
 import base64
 import gzip
+import json
 import os
 import re
 import sys
@@ -112,6 +117,61 @@ def pack_blocks(html):
 def unpack_blocks(html):
     """The page with the packed blocks back as plain JSON (as src/ holds them)."""
     return PACKED_BLOCK.sub(lambda m: '<script type="application/json" id="%s">%s</script>' % (m.group(1), unpack_text(m.group(2))), html)
+
+
+# ---- the AI skill, packed into an editor-only data part ----
+
+SKILL_DIR = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation')
+SKILL_PART = 'data/ai-skill.html'
+SKILL_SKIP = ('evals', '__pycache__')
+SKILL_BLOCK = re.compile(r'<script type="%s" id="deckAiSkill">([A-Za-z0-9+/=\s]*)</script>' % re.escape(PACKED_TYPE))
+SKILL_HEAD = ('<!--@ AI SKILL: the animated-presentation skill (its SKILL.md, references/ and scripts/), packed (gzip, then base64) for Help > Use with an AI assistant. Made by build.py: do not edit. -->\n'
+              '<!--@ used by: js/20e-editor-skill.js (editorSkill) -->\n'
+              '<!--@ where: editor-only -->\n')
+
+
+def skill_files():
+    """The skill's files as {"name", "files": [[path, text], ...]}, paths with / in a fixed order (evals/ and __pycache__/ left out)."""
+    files = []
+    for folder, subfolders, names in os.walk(SKILL_DIR):
+        subfolders[:] = sorted(name for name in subfolders if name not in SKILL_SKIP)
+        for name in sorted(names):
+            if name.endswith(('.pyc', '.bak')):
+                continue
+            path = os.path.join(folder, name)
+            text = read(path).decode('utf-8').replace('\r\n', '\n')
+            files.append([os.path.relpath(path, SKILL_DIR).replace(os.sep, '/'), text])
+    return {'name': os.path.basename(SKILL_DIR), 'files': sorted(files)}
+
+
+def skill_part():
+    """The text of src/data/ai-skill.html for the skill as it is now (base64 in lines of 120, so a diff stays readable)."""
+    packed = pack_text(json.dumps(skill_files(), ensure_ascii=False, separators=(',', ':')))
+    lines = '\n'.join(packed[at:at + 120] for at in range(0, len(packed), 120))
+    return (SKILL_HEAD + '  <!-- ==================== AI SKILL (editor only): made by build.py from .claude/skills/animated-presentation ==================== -->\n'
+            '  <script type="%s" id="deckAiSkill">\n%s\n</script>\n' % (PACKED_TYPE, lines))
+
+
+def packed_skill(text):
+    """The skill files a part or page holds (unpacked), or None when it holds none."""
+    found = SKILL_BLOCK.search(text)
+    return json.loads(unpack_text(found.group(1))) if found else None
+
+
+def skill_part_current():
+    """True when src/data/ai-skill.html holds the skill folder as it is now (also when there is no skill folder: a copy of src/ alone keeps its part)."""
+    path = os.path.join(SRC, SKILL_PART)
+    if not os.path.isfile(os.path.join(SKILL_DIR, 'SKILL.md')):
+        return os.path.exists(path)
+    return os.path.exists(path) and packed_skill(read(path).decode('utf-8')) == skill_files()
+
+
+def refresh_skill_part():
+    """Writes src/data/ai-skill.html again when the skill changed (true when it did)."""
+    if skill_part_current():
+        return False
+    write(os.path.join(SRC, SKILL_PART), skill_part().encode('utf-8'))
+    return True
 
 
 def build():
@@ -225,7 +285,7 @@ def extract(saved_path, prefixes):
 # ---- INDEX.md: one line per part, made from the parts' headers and their top-level names ----
 
 MARK = re.compile(r'(?:/\*|<!--)\s*(EDITOR|PRESENTER)-ONLY-(START|END)\b')
-DATA_BLOBS = ('data/fonts.html', 'data/assets.html', 'data/icon-library.html')
+DATA_BLOBS = ('data/fonts.html', 'data/assets.html', 'data/icon-library.html', 'data/ai-skill.html')
 BIG_BYTES = 100 * 1024
 JS_DEF = re.compile(r'^  (?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|(?:const|let|var|class)\s+([A-Za-z_$][\w$]*))')
 JS_MEMBER = re.compile(r'^    (?:async\s+)?([A-Za-z_$][\w$]*)\([^)]*\)\s*\{')
@@ -461,6 +521,9 @@ def main(args):
         write_index(part_info())
         print('wrote %s' % INDEX)
     elif args == ['--check']:
+        if not skill_part_current():
+            print('src/%s does not hold the skill as it is now. Run: python %s' % (SKILL_PART, os.path.join(ROOT, 'build.py')))
+            return 1
         built, kept = build(), read(OUTPUT)
         same = built == kept or unpack_blocks(built.decode('utf-8')) == unpack_blocks(kept.decode('utf-8', 'replace'))   # (another zlib may pack the same text in other bytes)
         if not same:
@@ -468,6 +531,8 @@ def main(args):
             return 1
         print('Presentation.html matches src/')
     elif not args:
+        if refresh_skill_part():
+            print('wrote src/%s (the AI skill changed)' % SKILL_PART)
         data = build()
         write(OUTPUT, data)
         print('wrote %s (%d bytes)' % (OUTPUT, len(data)))

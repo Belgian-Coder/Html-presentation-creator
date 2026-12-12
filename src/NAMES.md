@@ -320,6 +320,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20e-editor-code.js: CODE_SNIPPETS, JS_SNIPPETS, SHOW_HELPERS, THEME_VALUES, CSS_VALUES, codeHints, editorCode
 - js/20e-editor-code-2.js: Methods: editorCode.parseHtml, editorCode.checkHtml, editorCode.onHtmlChange, editorCode.preview, editorCode.onChange, editorCode.declarations, editorCode.carryRules, editorCode.adoptRules, editorCode.rulesSheet, editorCode.rulesCount, editorCode.staysOnElement, editorCode.newCssId, editorCode.elementRules, editorCode.restoreRules, editorCode.rulesBlock, editorCode.staysInSlide, editorCode.safeInStyle, editorCode.slideBlock, editorCode.saveDeckCss, editorCode.live, editorCode.onOpen, editorCode.onClose, editorCode.afterRestore
 - js/20e-editor-help.js: SHORTCUT_GROUPS, WHATS_NEW, WHATS_NEW_KEY, editorHelp
+- js/20e-editor-skill.js: SKILL_NAME, SKILL_REPO, SKILL_TOOLS, skillZipFiles, editorSkill
 - js/20e-editor-welcome.js: WELCOME_TILES, COACH_MARKS, editorWelcome
 - js/20e-editor-first-run.js: FIRST_RUN_KEY, FIRST_RUN_STEPS, editorFirstRun
 - js/20e-editor-layout-chip.js: LAYOUT_CHIP_KEY, editorLayoutChip

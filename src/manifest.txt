@@ -77,6 +77,7 @@ templates/layouts-3.html
 templates/layouts-3b.html
 templates/layouts-4.html
 data/starters.html
+data/ai-skill.html
 data/icon-library.html
 markup/controls.html
 markup/settings.html
@@ -342,6 +343,7 @@ js/20d-editor-timeline-2.js
 js/20e-editor-code.js
 js/20e-editor-code-2.js
 js/20e-editor-help.js
+js/20e-editor-skill.js
 js/20e-editor-welcome.js
 js/20e-editor-first-run.js
 js/20e-editor-layout-chip.js

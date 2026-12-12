@@ -13,6 +13,7 @@
 //      the key list opens under the top bar; at 2560x1440 the chrome (top bar, notes buttons) is larger than at 1366.
 //  10. The presenter view opened and closed ten times leaves no elements off the page and no listeners behind (round 217).
 //  11. Round 222 Settings: panel contrast in the warm themes, search order, nav dots, the Undo message goes with Settings, five theme tiles a row, Match the system.
+//  13. Round 235 skill: Help › Use with an AI assistant… (tabs, commands, Copy, Save the skill (.zip) read back by Python, Esc, 1366x768 and 390x844).
 //  12. Round 234 Settings: Ctrl+K Go to… (keys and touch), the settings search's chosen result, folds put back, the time table's headings, a tall screen.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
@@ -2288,6 +2289,77 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(gestureKeys && gestureKeys.chips >= 4 && gestureKeys.caps === 0 && gestureKeys.wide >= gestureKeys.vw - 2, 'viewer 234: the Gestures item of the phone menu shows no gesture chips or is not full width ' + JSON.stringify(gestureKeys));
     await press('Escape'); await sleep(300);
     check(await evaluate(`document.activeElement === document.getElementById('btnPhoneMore')`), 'viewer 234: closing the Gestures sheet does not give the focus back to the ⋯ button');
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
+    });
+
+    await part('skill235', 1, async () => {
+    // ---- Round 235: Help › Use with an AI assistant…: a modal window with five tabs (arrow keys), a command and Copy per tab, a first prompt that names the file,
+    //      Save the skill (.zip) downloads one folder that Python's zipfile reads, Esc gives the keyboard back; nothing runs out of the window at 1366x768 and 390x844
+    const overflow = () => evaluate(`(b => b ? ({ box: b.scrollWidth - b.clientWidth, card: (c => Math.round(c.right - innerWidth))(b.closest('.editor-dialog-card').getBoundingClientRect()), wide: [...b.querySelectorAll('code, p, button, li')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length }) : null)(document.querySelector('.skill-box'))`);
+    if (!await startEditor(1366, 768)) { problems.push('skill 235: the editor did not open'); return; }
+    await evaluate(`document.querySelector('.editor-menubar [data-menu-id="help"]').click(); 1`); await sleep(400);
+    check(await evaluate(`!!document.querySelector('[data-command="ai-skill"]')`), 'skill 235: the Help menu has no Use with an AI assistant…');
+    await evaluate(`document.querySelector('[data-command="ai-skill"]').click(); 1`);
+    if (!await waitFor(`!!document.querySelector('.skill-box')`, 5000)) { problems.push('skill 235: the window did not open'); return; }
+    await sleep(500);
+    const shape = await evaluate(`(d => ({ modal: d.getAttribute('aria-modal') || (d.matches(':modal') ? 'true' : ''), role: d.getAttribute('role') || d.tagName, named: (id => !!id && !!document.getElementById(id) && document.getElementById(id).textContent)(d.getAttribute('aria-labelledby')),
+      tabs: [...d.querySelectorAll('[role="tab"]')].map(t => t.textContent), selected: d.querySelectorAll('[role="tab"][aria-selected="true"]').length, panel: (p => p && p.getAttribute('aria-labelledby'))(d.querySelector('[role="tabpanel"]')),
+      unnamed: [...d.querySelectorAll('.skill-box button')].filter(b => !(b.getAttribute('aria-label') || b.textContent.trim())).length, focusIn: d.contains(document.activeElement),
+      prompt: d.querySelector('.skill-command.is-prompt p').textContent }))(document.querySelector('.editor-dialog'))`);
+    check((shape.modal === 'true' || shape.role === 'DIALOG' || shape.role === 'dialog') && shape.named === 'Use with an AI assistant', 'skill 235: the window is not a named modal dialog ' + JSON.stringify(shape));
+    check(shape.tabs.join('|') === 'Claude app|Claude Code|Codex|Gemini CLI|Antigravity' && shape.selected === 1 && shape.panel === 'skillTab-claude-app', 'skill 235: the tabs are not as expected ' + JSON.stringify(shape));
+    check(shape.unnamed === 0 && shape.focusIn, 'skill 235: a button has no name, or the keyboard is not in the window ' + JSON.stringify(shape));
+    check(/Presentation\.html/.test(shape.prompt) && /animated-presentation/.test(shape.prompt), 'skill 235: the first prompt does not name the file ' + shape.prompt);
+    let wide = await overflow();
+    check(wide && wide.box <= 0 && wide.card <= 0 && wide.wide === 0, 'skill 235: something runs out of the window at 1366x768 ' + JSON.stringify(wide));
+    // the arrow keys go along the tabs; each tab has its command and a named Copy button
+    await evaluate(`document.querySelector('[data-skill-tab="claude-app"]').focus(); 1`);
+    const commands = [];
+    for (let k = 0; k < 4; k++) {
+      await press('ArrowRight'); await sleep(250);
+      commands.push(await evaluate(`({ tab: document.activeElement.getAttribute('data-skill-tab'), selected: document.activeElement.getAttribute('aria-selected'), command: (c => c && c.textContent)(document.querySelector('.skill-command code')), copy: (b => b && b.getAttribute('aria-label'))(document.querySelector('[data-skill-copy="command"]')) })`));
+    }
+    const wanted = [['claude-code', 'claude plugin install animated-presentation --marketplace Belgian-Coder/Html-presentation-creator'], ['codex', 'codex plugin marketplace add Belgian-Coder/Html-presentation-creator && codex plugin add animated-presentation@html-presentation-creator'],
+      ['gemini', 'gemini skills install https://github.com/Belgian-Coder/Html-presentation-creator.git --path .claude/skills/animated-presentation'], ['antigravity', 'agy plugin install https://github.com/Belgian-Coder/Html-presentation-creator/tree/main/.claude']];
+    wanted.forEach(([tab, command], at) => check(commands[at] && commands[at].tab === tab && commands[at].selected === 'true' && commands[at].command === command && /^Copy the command for /.test(commands[at].copy || ''), 'skill 235: tab ' + tab + ' is not as expected ' + JSON.stringify(commands[at])));
+    // Copy says Copied (the clipboard, or the old way)
+    await evaluate(`document.querySelector('[data-skill-copy="command"]').click(); 1`); await sleep(400);
+    check(await evaluate(`document.querySelector('[data-skill-copy="command"] span').textContent`) === 'Copied' || await evaluate(`!!document.querySelector('.toast')`), 'skill 235: Copy says neither Copied nor why it could not');
+    // Save the skill (.zip): a real download that Python reads
+    const before = new Set(readdirSync(folder));
+    await evaluate(`document.querySelector('[data-skill-zip]').click(); 1`);
+    let zip = null;
+    for (let tries = 0; tries < 40 && !zip; tries++) { await sleep(250); zip = readdirSync(folder).find(name => !before.has(name) && name.endsWith('.zip')); }
+    check(zip === 'animated-presentation-skill.zip', 'skill 235: Save the skill did not download animated-presentation-skill.zip (' + zip + ')');
+    if (zip) {
+      try {
+        const read = JSON.parse(execFileSync('python', ['-I', '-c', 'import zipfile, sys, json\nz = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None\nprint(json.dumps({i.filename: len(z.read(i)) for i in z.infolist()}))', join(folder, zip)], { encoding: 'utf8' }));
+        const names = Object.keys(read);
+        check(names.length >= 6 && names.every(name => name.startsWith('animated-presentation/')) && read['animated-presentation/SKILL.md'] > 1000 && 'animated-presentation/scripts/deck.py' in read && !names.some(name => /evals\/|__pycache__/.test(name)),
+          'skill 235: the zip is not one skill folder ' + names.join(', '));
+      } catch (error) { problems.push('skill 235: Python could not read the zip: ' + error.message.split('\n')[0]); }
+    }
+    // Esc closes and gives the keyboard back to the Help menu button
+    await evaluate(`document.querySelector('[data-skill-tab="gemini"]').focus(); 1`);
+    await press('Escape'); await sleep(500);
+    const after = await evaluate(`({ open: !!document.querySelector('.skill-box') && !document.querySelector('.editor-dialog').hidden, focus: document.activeElement && (document.activeElement.getAttribute('data-menu-id') || document.activeElement.className) })`);
+    check(!after.open && after.focus === 'help', 'skill 235: Esc did not close the window and give the keyboard back to the Help menu ' + JSON.stringify(after));
+    // a phone, 390x844: opened from Ctrl+K's search; no part runs out of the screen; the tabs wrap
+    if (!await startEditor(390, 844, true)) { problems.push('skill 235: the editor did not open on a phone'); return; }
+    for (let tries = 0; tries < 4 && !await evaluate(`!!document.querySelector('.palette-input')`); tries++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(700); }
+    await evaluate(`(i => { i.value = 'use with an ai assistant'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('.palette-input')); 1`);
+    if (!await waitFor(`!!document.querySelector('.skill-box')`, 5000)) { problems.push('skill 235: the window did not open from Ctrl+K on a phone'); }
+    else {
+      await sleep(600);
+      for (const tab of ['claude-app', 'codex', 'antigravity']) {
+        await evaluate(`document.querySelector('[data-skill-tab="${tab}"]').click(); 1`); await sleep(250);
+        wide = await overflow();
+        check(wide && wide.box <= 0 && wide.card <= 0 && wide.wide === 0, 'skill 235: something runs out of the screen at 390x844 on tab ' + tab + ' ' + JSON.stringify(wide));
+      }
+      const sizes = await evaluate(`[...document.querySelectorAll('.skill-box button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height))`);
+      check(sizes.length && Math.min(...sizes) >= 32, 'skill 235: a button is too small to tap on a phone ' + sizes.join(','));
+      await press('Escape'); await sleep(400);
+    }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 

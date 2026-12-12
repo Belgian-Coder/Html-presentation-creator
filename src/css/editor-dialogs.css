@@ -130,3 +130,19 @@
 .editor-fit-total.is-over { color: var(--color-rose); }
 .editor-fit-cuts { margin: 0; padding-left: 18px; font-size: var(--fs-md); }
 .editor-fit-result .editor-buttons { align-items: flex-end; }
+/* Help › Use with an AI assistant (js 20e-editor-skill editorSkill): tabs, numbered steps, a command with Copy, the zip, the first prompt */
+.skill-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; max-width: 760px; }
+.skill-box .editor-note { margin: 0; }
+.skill-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); font-weight: 600; }
+.skill-panel { display: grid; gap: 12px; }
+.skill-steps { display: grid; gap: 8px; margin: 0; padding-left: 1.6em; }
+.skill-steps li { padding-left: 2px; }
+.skill-command { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; padding: 8px 8px 8px 12px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface, var(--color-background)); }
+.skill-command code, .skill-command p { flex: 1 1 auto; min-width: 0; margin: 0; padding-top: 4px; font-family: var(--font-mono); font-size: var(--fs-sm); overflow-wrap: anywhere; user-select: all; }
+.skill-command.is-prompt p { font-family: var(--font-body); user-select: text; }
+.skill-command button, .skill-zip button { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.skill-command svg, .skill-zip svg { width: 16px; height: 16px; }
+.skill-zip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.skill-zip .editor-note { flex: 1 1 260px; }
+.skill-heading { margin: 4px 0 0; font-size: var(--fs-md); }

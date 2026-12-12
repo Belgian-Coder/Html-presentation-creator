@@ -1239,6 +1239,18 @@ Which browser and which computer the AI needs, checked against the Chrome and Mi
 
 **Privacy.** Everything runs in the browser on this computer. Nothing you select, type or show the AI is sent to Google, Microsoft or anyone else. Nothing is stored in the presentation except what you accept.
 
+### Claude, Codex, Gemini CLI and Antigravity
+
+*Help › Use with an AI assistant…* shows how to add this file's skill to an AI assistant on your computer or in the Claude app. With the skill, the assistant can translate the deck, add slides or fix notes, and check the file afterwards.
+
+- **A tab per assistant.** Claude app, Claude Code, Codex, Gemini CLI and Antigravity. Each tab has numbered steps and its one command, with **Copy**.
+- **Save the skill (.zip).** Saves `animated-presentation-skill.zip`, made in the browser without internet. The Claude app takes it as an upload; the other assistants can unzip it into their skills folder.
+- **First prompt.** A ready prompt that names the open file, with **Copy**.
+
+![Use with an AI assistant](editor-ai-skill.png)
+
+Every command, and where to unzip the skill without internet: [Use the skill with an AI assistant](AI-ASSISTANTS.md).
+
 ## 18. Settings
 
 Press **S**, click the gear, or click **Settings** in the presenter view. Settings are saved **in this browser, on this computer**.
