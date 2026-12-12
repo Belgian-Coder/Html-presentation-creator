@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons, 04b-languages)
+//@ uses: root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView (from 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons, 04b-languages)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -102,6 +102,7 @@
       const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid']];
       if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
       this.notebookItems(items);
+      items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
       this.menu.innerHTML = items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
       this.menu.hidden = false;
@@ -119,6 +120,7 @@
     menuAction(name) {
       if (name === 'notes') audienceNotebook.open(false);
       else if (name === 'bookmark') audienceNotebook.toggleBookmark();
+      else if (name === 'gestures') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerKeys.open(false); }   // (closing the sheet gives the focus back to ⋯)
     },
     /** A star over the progress bar's segment of every bookmarked slide (a viewer's copy; the bar is the phone's own, so only while the phone view is on). */
     paintMarks() {

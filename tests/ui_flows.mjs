@@ -2281,6 +2281,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('?'); await sleep(700);
     const touchKeys = await evaluate(`(k => k ? ({ chips: k.querySelectorAll('.gesture-chip').length, caps: k.querySelectorAll('kbd').length, wide: Math.round(k.getBoundingClientRect().width), vw: innerWidth }) : null)(document.querySelector('.viewer-keys:not([hidden])'))`);
     check(touchKeys && touchKeys.chips === 0 && touchKeys.caps > 0 && touchKeys.wide >= touchKeys.vw - 2, 'viewer 234: the ? key on a touch screen shows no keycaps, or the sheet is not full width ' + JSON.stringify(touchKeys));
+    await press('Escape'); await sleep(300);
+    await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
+    await evaluate(`document.querySelector('.phone-menu [data-do="gestures"]').click(); 1`); await sleep(600);
+    const gestureKeys = await evaluate(`(k => k ? ({ chips: k.querySelectorAll('.gesture-chip').length, caps: k.querySelectorAll('kbd').length, wide: Math.round(k.getBoundingClientRect().width), vw: innerWidth }) : null)(document.querySelector('.viewer-keys:not([hidden])'))`);
+    check(gestureKeys && gestureKeys.chips >= 4 && gestureKeys.caps === 0 && gestureKeys.wide >= gestureKeys.vw - 2, 'viewer 234: the Gestures item of the phone menu shows no gesture chips or is not full width ' + JSON.stringify(gestureKeys));
+    await press('Escape'); await sleep(300);
+    check(await evaluate(`document.activeElement === document.getElementById('btnPhoneMore')`), 'viewer 234: closing the Gestures sheet does not give the focus back to the ⋯ button');
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 

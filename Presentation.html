@@ -17036,6 +17036,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "phone.tapStart": "Swipe left to start",
   "phone.more": "More",
   "phone.allSlides": "All slides",
+  "phone.gestures": "Gestures",
   "phone.upNext": "Up next: {title}",
   "phone.nextSlideTap": "Swipe left or tap for: {title}",
   "phone.scrubJumped": "Slide {n}",
@@ -55844,6 +55845,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid']];
       if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
       this.notebookItems(items);
+      items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
       this.menu.innerHTML = items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
       this.menu.hidden = false;
@@ -55861,6 +55863,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     menuAction(name) {
       if (name === 'notes') audienceNotebook.open(false);
       else if (name === 'bookmark') audienceNotebook.toggleBookmark();
+      else if (name === 'gestures') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerKeys.open(false); }   // (closing the sheet gives the focus back to ⋯)
     },
     /** A star over the progress bar's segment of every bookmarked slide (a viewer's copy; the bar is the phone's own, so only while the phone view is on). */
     paintMarks() {
