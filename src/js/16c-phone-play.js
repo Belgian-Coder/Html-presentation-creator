@@ -1,0 +1,183 @@
+//@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
+//@ inside: const phoneView = { ... } (from 16c-phone-view; the object continues in 16c-phone-marks)
+//@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen (from 16c-phone-view and earlier parts)
+//@ where: shared
+    /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
+    pollButtons(scene) {
+      const wrap = [...this.box.querySelectorAll('.rv-table')].find(w => !w.querySelector('thead') && w.querySelector('caption') && w.querySelector('caption').textContent === ui('reading.poll'));
+      const rows = [...scene.querySelectorAll('.fx-poll')];
+      if (!wrap || !rows.length) return;
+      const list = this.pollList([...wrap.querySelectorAll('tbody th')].map(cell => cell.textContent.trim()));
+      wrap.replaceWith(list);
+      this.paintVotes(list, scene);
+      const caption = this.box.querySelector('.rv-table-caption');
+      if (caption && caption.textContent === ui('reading.poll')) caption.remove();
+    },
+    /** The group of answer buttons of a poll, one per label (the words panel and the lying screen's strip use it; paintVotes fills it in). */
+    pollList(labels) {
+      this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
+      const list = document.createElement('div');
+      list.className = 'phone-polls';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', ui('reading.poll'));
+      labels.forEach(label => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'phone-vote';
+        button.dataset.label = label;
+        button.appendChild(document.createElement('span')).textContent = label;
+        list.appendChild(button);
+      });
+      const hint = document.createElement('p');
+      hint.className = 'phone-vote-hint';
+      markInterface(hint);   // (English, in the words of a slide in its own language)
+      hint.setAttribute('role', 'status');   // (the line after a pick is spoken, whatever button has the focus)
+      list.appendChild(hint);
+      return list;
+    },
+    /** Shows which answer is this device's vote (a check chip, aria-pressed) and the one hint line that fits. */
+    paintVotes(list, scene) {
+      const mine = this.votes.get(scene.dataset.name);
+      list.querySelectorAll('.phone-vote').forEach(button => {
+        const on = button.dataset.label === mine, chip = button.querySelector('b');
+        button.setAttribute('aria-pressed', String(on));
+        const row = [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === button.dataset.label), share = row && row.classList.contains('is-grown') && row.querySelector(':scope > .poll-percent');   // (the results are on the slide from the poll's click: the row says its share too, in a thin bar)
+        const pct = share ? percentText(Number(share.dataset.value) || 0) : '';
+        button.setAttribute('aria-label', button.dataset.label + (pct ? ', ' + pct : '') + (on ? ', ' + ui('phone.yourVote') : ''));
+        button.querySelectorAll('.phone-pct, .phone-bar').forEach(part => part.remove());
+        button.classList.toggle('has-share', !!pct);
+        if (pct) {
+          const bar = document.createElement('span'), figure = document.createElement('i');
+          bar.className = 'phone-bar';
+          bar.setAttribute('aria-hidden', 'true');
+          bar.style.setProperty('--w', String(Number(row.querySelector(':scope > .poll-track').style.getPropertyValue('--w')) || 0));
+          figure.className = 'phone-pct';
+          figure.setAttribute('aria-hidden', 'true');
+          figure.textContent = pct;
+          button.append(figure, bar);
+        }
+        if (chip) chip.remove();
+        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.append('\u2713'); const word = document.createElement('span'); word.className = 'phone-word'; markInterface(word); word.textContent = ' ' + ui('phone.yourVote'); mark.appendChild(word); button.insertBefore(mark, button.querySelector('.phone-pct')); }
+      });
+      list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
+    },
+    /** A tap on an answer button: this device's one vote goes to that answer. */
+    vote(button) {
+      const scene = currentScene(), label = button.dataset.label;
+      if (!scene || (this.votes && this.votes.get(scene.dataset.name) === label) || !this.castVote(scene, label)) return;
+      this.paintVotes(button.closest('.phone-polls'), scene);
+      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');   // (the row fills with the accent for a moment and the check pops: css phone-vote)
+      this.voteTick();
+    },
+    /** A short tick of the vibration motor for a vote (a double pulse for a wrong answer), only after a real touch (a vote made by a script or a key stays still). */
+    voteTick(pattern) { if (performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick(pattern); },
+    /** This device's one vote of a poll slide goes to the answer `label` (a vote given before is taken back from the slide's row of the old answer: the + and − of those rows); false when that answer has no + to press. */
+    castVote(scene, label) {
+      this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
+      const name = scene.dataset.name, rowOf = text => [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === text);
+      const plus = rowOf(label) && rowOf(label).querySelector('.fx-adjust button[data-fx-change="1"]');
+      if (!plus) return false;
+      if (this.votes.get(name) === label) return true;
+      const before = this.votes.get(name), less = before && rowOf(before) && rowOf(before).querySelector('.fx-adjust button[data-fx-change="-1"]');
+      if (less) less.click();
+      plus.click();
+      this.votes.set(name, label);
+      return true;
+    },
+    /** A quiz slide: its answers as buttons (the letter, the words) in place of the lines; a tap picks one and says right or wrong, Next still moves on (the slide's own click shows the right answer, set by the cue state as always, never from here). */
+    quizButtons(scene) {
+      const quiz = narratedLesson.quizOf(scene), pairs = quiz ? [...this.box.querySelectorAll('p.rv-pair')] : [];
+      if (!quiz || pairs.length !== quiz.cards.length || scene.querySelector('.fx-poll')) return;
+      const list = this.quizList(quiz, pairs.map(pair => pair.querySelector('b') ? pair.querySelector('b').textContent.trim() : ''));
+      const heading = this.box.querySelector(':scope > h2.sr-only'), askText = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';   // (the cue-aware reading's own title: a question held back for a click is not shown early)
+      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.setAttribute('aria-hidden', 'true'); ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
+      pairs[0].before(list);
+      pairs.forEach(pair => pair.remove());
+      this.paintQuiz(list, scene, quiz);
+    },
+    /** The group of answer buttons of a quiz, one per card with its letter (the words panel and the lying screen's strip use it; paintQuiz fills it in). */
+    quizList(quiz, letters) {
+      const list = document.createElement('div');
+      list.className = 'phone-polls phone-quiz';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', ui('phone.quizAnswers'));
+      quiz.cards.forEach((card, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'phone-choice';
+        button.dataset.index = String(index);
+        button.dataset.words = [...card.children].filter(part => !part.matches('b, .quiz-correct')).map(part => readingText.text(part)).join(' ').replace(/\s+/g, ' ').trim();
+        button.dataset.letter = letters[index] || '';
+        list.appendChild(button);
+      });
+      const hint = document.createElement('p');
+      hint.className = 'phone-vote-hint';
+      markInterface(hint);   // (English, in the words of a slide in its own language)
+      hint.setAttribute('role', 'status');
+      list.appendChild(hint);
+      return list;
+    },
+    /** Marks the quiz buttons: the one picked says right or wrong; the right answer is marked once the slide shows it (its click); one hint line fits. */
+    paintQuiz(list, scene, quiz) {
+      const picked = this.quizPicks && this.quizPicks.get(scene.dataset.name), mark = quiz.right.querySelector('.quiz-correct') || quiz.right;
+      const due = Number(quiz.right.getAttribute('data-reveal-step')) || 0;   // (a right card held back for a click: shown only from that click, whatever its reveal effect shows before)
+      const shown = !cueAccess.hidden(mark) && state.step >= due;   // (the right answer is on the slide now)
+      list.querySelectorAll('.phone-choice').forEach(button => {
+        const index = Number(button.dataset.index), isRight = index === quiz.rightIndex, own = index === picked;
+        const verdict = own ? (isRight ? 'right' : 'wrong') : isRight && shown ? 'right' : '';
+        button.className = 'phone-choice' + (verdict ? ' is-' + verdict : '') + (own ? ' is-picked' : '');
+        button.setAttribute('aria-pressed', String(own));
+        button.setAttribute('aria-disabled', String(picked != null));
+        const said = verdict ? ui(verdict === 'right' ? 'phone.quizCorrect' : 'phone.quizNot') : '';
+        button.setAttribute('aria-label', (button.dataset.letter + ' ' + button.dataset.words + (said ? ', ' + said : '')).trim());
+        button.replaceChildren();
+        const letter = document.createElement('i'), words = document.createElement('span');
+        letter.textContent = button.dataset.letter;
+        words.textContent = button.dataset.words;
+        button.append(letter, ' ', words);   // (a space between: the words of the button read "A A folder", as its name does)
+        if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.append(verdict === 'right' ? '\u2713' : '\u2717'); const word = document.createElement('span'); word.className = 'phone-word'; markInterface(word); word.textContent = ' ' + said; chip.appendChild(word); button.appendChild(chip); }
+      });
+      list.querySelector('.phone-vote-hint').textContent = picked == null && shown ? '' : ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
+    },
+    /** A tap on a quiz answer: the first one counts; right answers burst confetti out of the button, a wrong one shakes (nothing moves under reduced motion). */
+    choose(button) {
+      const scene = currentScene(), quiz = scene && narratedLesson.quizOf(scene), list = button.closest('.phone-quiz');
+      if (!quiz || !list) return;
+      this.quizPicks = this.quizPicks || new Map();   // (slide name -> the index this device picked)
+      if (this.quizPicks.has(scene.dataset.name)) return;
+      const index = Number(button.dataset.index);
+      this.quizPicks.set(scene.dataset.name, index);
+      this.paintQuiz(list, scene, quiz);
+      const fresh = list.querySelector('.phone-choice[data-index="' + index + '"]');
+      this.voteTick(index === quiz.rightIndex ? 0 : [10, 60, 10]);
+      if (motion.reduced) return;
+      if (index === quiz.rightIndex) this.quizBurst(fresh); else { fresh.classList.add('is-shaking'); setTimeout(() => fresh.classList.remove('is-shaking'), 600); }
+    },
+    /** A short burst of paper pieces in the theme's colours out of the right answer's button (a layer over the page, gone in 1.6 s; the same pieces as the slide's confetti). */
+    quizBurst(button) {
+      if (!button || !button.animate) return;
+      const outer = deck.getBoundingClientRect(), box = button.getBoundingClientRect(), layer = document.createElement('div');
+      layer.className = 'confetti-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      deck.appendChild(layer);
+      const x = box.left + box.width / 2 - outer.left, y = box.top + box.height / 2 - outer.top, colours = ['--color-accent', '--color-teal', '--color-rose', '--color-violet', '--color-text'];
+      for (let index = 0; index < 24; index++) {
+        const piece = document.createElement('span'), angle = Math.random() * Math.PI * 2, reach = 60 + Math.random() * 140, turn = (Math.random() - .5) * 900;
+        const dx = Math.cos(angle) * reach, dy = Math.sin(angle) * reach * .7 - 60;
+        piece.style.cssText = 'left:' + x + 'px; top:' + y + 'px; background: var(' + colours[index % colours.length] + ');' + (index % 3 ? '' : ' border-radius: 50%;');
+        layer.appendChild(piece);
+        piece.animate([{ transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) rotate(' + turn / 2 + 'deg)', opacity: 1, offset: .45 },
+          { transform: 'translate(calc(-50% + ' + dx * 1.2 + 'px), calc(-50% + ' + (dy + 160) + 'px)) rotate(' + turn + 'deg)', opacity: 0 }], { duration: 1100 * (.75 + Math.random() * .5), easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
+      }
+      setTimeout(() => layer.remove(), 1600);
+    },
+    /** True for a phone lying down (a finger, a window at most 500 px high, wider than high): its slide is the whole screen and a tap on a poll row is its vote. A tablet is not: its taps add votes for a room, and say nothing. */
+    lying() { return isTouchScreen() && innerHeight <= 500 && innerWidth > innerHeight && !deck.classList.contains('is-phone-view'); },
+    /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse (is-mine, the last row tapped, kept over the effect's restarts), and the first time a line says a vote was added and a tap adds another. */
+    tapFeedback(row) {
+      const scene = row.closest('section.scene');
+      scene.querySelectorAll('.fx-poll').forEach(poll => { poll.classList.toggle('is-mine', poll === row); const label = poll.querySelector('.poll-label'); if (!label) return; if (poll === row) label.setAttribute('data-your-vote', ui('phone.yourVote')); else label.removeAttribute('data-your-vote'); });
+      this.voteTick();
+      if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
+      if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
+    },
