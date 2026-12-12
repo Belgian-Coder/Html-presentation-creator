@@ -57505,6 +57505,44 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     rehearsals.renderView(box, true);
   }
 
+  /** The slide's own speaker notes (aside.speaker-notes), or null when it has none. */
+  function speakerNotesOf(scene) { return scene.querySelector(':scope > .speaker-notes'); }
+  /** The slide's own speaker notes: made when missing (indented like the file, at the end of the slide); `onCreate(notes)` runs for a new one. */
+  function ensureSpeakerNotes(scene, onCreate) {
+    let notes = speakerNotesOf(scene);
+    if (notes) return notes;
+    const doc = scene.ownerDocument;
+    notes = doc.createElement('aside');
+    notes.className = 'speaker-notes';
+    scene.append(doc.createTextNode('  '), notes, doc.createTextNode('\n    '));
+    if (onCreate) onCreate(notes);
+    return notes;
+  }
+  /** Writes the speaker notes as one <p> per line of `text` (a string split at line breaks, or a list of lines); empty lines are left out.
+      Nothing to write: the notes stay as they are, or go when `options.clear`. Options: `steps` ("2: text" lights up on click 2), `sample` (every line is a starter tip,
+      or only those lines that were tips before), `clear`, `onCreate(notes)`. Returns the notes, or null when there are none. */
+  function writeSpeakerNotes(scene, text, options) {
+    const opts = options || {};
+    const lines = (Array.isArray(text) ? text : String(text).split('\n')).map(line => String(line).trim()).filter(Boolean);
+    if (!lines.length) {
+      const old = speakerNotesOf(scene);
+      if (old && opts.clear) { old.remove(); return null; }
+      return old;
+    }
+    const notes = ensureSpeakerNotes(scene, opts.onCreate);
+    const tips = new Set(opts.sample === 'kept' ? Array.from(notes.querySelectorAll('[data-sample]')).map(tip => tip.textContent.trim()) : []);
+    notes.textContent = '';
+    lines.forEach(line => {
+      const paragraph = scene.ownerDocument.createElement('p');
+      const step = opts.steps ? line.match(/^(\d+):\s*(.*)$/) : null;
+      if (step) paragraph.setAttribute('data-note-step', step[1]);
+      paragraph.textContent = step ? step[2] : line;
+      if (opts.sample === true || tips.has(paragraph.textContent)) paragraph.setAttribute('data-sample', '');
+      notes.appendChild(paragraph);
+    });
+    return notes;
+  }
+
   /** This file's place in its line of saves (Earlier versions): the stamp of the editor's save that wrote it, else its fingerprint. */
   function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
@@ -58906,15 +58944,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
         scene.querySelectorAll('[data-goto^="template-"]').forEach(link => link.removeAttribute('data-goto'));
         scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => notes.remove());
-        const notes = doc.createElement('aside');
-        notes.className = 'speaker-notes';
-        const tip = doc.createElement('p');
-        tip.textContent = this.sampleWord(spec.tip, lang) || spec.tip;
-        tip.setAttribute('data-sample', '');   // (a starter tip: Check my slides offers to remove it; narration and the transcript leave it out)
-        notes.appendChild(tip);
-        scene.appendChild(doc.createTextNode('  '));
-        scene.appendChild(notes);
-        scene.appendChild(doc.createTextNode('\n    '));
+        writeSpeakerNotes(scene, [this.sampleWord(spec.tip, lang) || spec.tip], { sample: true });   // (a starter tip: Check my slides offers to remove it; narration and the transcript leave it out)
         const walker = doc.createTreeWalker(scene, NodeFilter.SHOW_TEXT);   // templates sit 2 spaces deeper in the file than slides
         while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
         this.replaceStarterTexts(scene, Array.isArray(spec.texts) ? spec.texts : []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));
@@ -59438,9 +59468,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
       else if (newNotes) newNotes.innerHTML = '';
       if (unplaced.length) {
-        let notes = made.querySelector(':scope > .speaker-notes');
-        if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
-        editorLanguages.addToNotes(notes, unplaced);
+        editorLanguages.addToNotes(ensureSpeakerNotes(made), unplaced);
       }
     },
     /** Adds a slide made from `source` after the open one (one undo step; `then`: the second slide of a pair of layouts, after it) and opens it. */
@@ -60948,25 +60976,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Writes the speaker notes from the Notes field ("2: text" lights up on click 2). */
     textToNotes(scene, text) {
       if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation)
-      let notes = scene.querySelector(':scope > .speaker-notes');
-      const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
-      if (!lines.length) { if (notes) notes.remove(); return; }
-      if (!notes) {
-        notes = this.model.createElement('aside');
-        notes.className = 'speaker-notes';
-        scene.append(this.model.createTextNode('  '), notes, this.model.createTextNode('\n    '));
-        if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation)
-      }
-      const tips = new Set(Array.from(notes.querySelectorAll('[data-sample]')).map(tip => tip.textContent.trim()));   // (a starter tip left as it was stays a tip)
-      notes.textContent = '';
-      lines.forEach(line => {
-        const paragraph = this.model.createElement('p');
-        const step = line.match(/^(\d+):\s*(.*)$/);
-        if (step) paragraph.setAttribute('data-note-step', step[1]);
-        paragraph.textContent = step ? step[2] : line;
-        if (tips.has(paragraph.textContent)) paragraph.setAttribute('data-sample', '');
-        notes.appendChild(paragraph);
-      });
+      writeSpeakerNotes(scene, text, { steps: true, sample: 'kept', clear: true, onCreate: notes => { if (editorLanguages.code()) notes.setAttribute('data-tr-orig', ''); } });   // (the canvas in another language: the notes made now are its translation)
     },
     /** A panel field changed: a number is kept within its limits, and the undo step is named after the field. */
     onPanelChange(event) {
@@ -62580,17 +62590,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The end of a made slide: no glides, the outline's speaker notes, a short data-name from the title, the title and the planned time. */
     finishBuilt(scene, slide) {
-      const doc = scene.ownerDocument;
       scene.querySelectorAll('[data-morph]').forEach(element => element.removeAttribute('data-morph'));   // (no glide between the new slides)
       scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { if (notes.previousSibling && notes.previousSibling.nodeType === Node.TEXT_NODE) notes.previousSibling.remove(); notes.remove(); });
-      if (slide.notes.length) {
-        const notes = doc.createElement('aside');
-        notes.className = 'speaker-notes';
-        slide.notes.forEach(note => { const paragraph = doc.createElement('p'); paragraph.textContent = note; notes.appendChild(paragraph); });
-        scene.appendChild(doc.createTextNode('  '));
-        scene.appendChild(notes);
-        scene.appendChild(doc.createTextNode('\n    '));
-      }
+      writeSpeakerNotes(scene, slide.notes);
       const title = this.titleOf(slide);
       let name = slugOf(title);
       if (name.length > 32) { const cut = Array.from(name).slice(0, 32).join(''); name = cut.replace(/-[^-]*$/, '') || cut; }   // (a short name, cut at a word)
@@ -66050,15 +66052,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     writeNotes(scene, text) {
       const code = this.code();
       if (!code || scene.ownerDocument !== editor.model) return false;
-      let notes = scene.querySelector(':scope > .speaker-notes');
       const html = this.notesHtml(text);
-      if (!notes) {
-        if (!html) return true;
-        notes = editor.model.createElement('aside');
-        notes.className = 'speaker-notes';
-        scene.append(editor.model.createTextNode('  '), notes, editor.model.createTextNode('\n    '));
-      }
-      this.store(notes, code, html);
+      if (!speakerNotesOf(scene) && !html) return true;
+      this.store(ensureSpeakerNotes(scene), code, html);
       return true;
     },
 

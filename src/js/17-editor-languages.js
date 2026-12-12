@@ -378,15 +378,9 @@
     writeNotes(scene, text) {
       const code = this.code();
       if (!code || scene.ownerDocument !== editor.model) return false;
-      let notes = scene.querySelector(':scope > .speaker-notes');
       const html = this.notesHtml(text);
-      if (!notes) {
-        if (!html) return true;
-        notes = editor.model.createElement('aside');
-        notes.className = 'speaker-notes';
-        scene.append(editor.model.createTextNode('  '), notes, editor.model.createTextNode('\n    '));
-      }
-      this.store(notes, code, html);
+      if (!speakerNotesOf(scene) && !html) return true;
+      this.store(ensureSpeakerNotes(scene), code, html);
       return true;
     },
 

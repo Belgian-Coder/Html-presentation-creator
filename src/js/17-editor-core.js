@@ -16,6 +16,44 @@
     rehearsals.renderView(box, true);
   }
 
+  /** The slide's own speaker notes (aside.speaker-notes), or null when it has none. */
+  function speakerNotesOf(scene) { return scene.querySelector(':scope > .speaker-notes'); }
+  /** The slide's own speaker notes: made when missing (indented like the file, at the end of the slide); `onCreate(notes)` runs for a new one. */
+  function ensureSpeakerNotes(scene, onCreate) {
+    let notes = speakerNotesOf(scene);
+    if (notes) return notes;
+    const doc = scene.ownerDocument;
+    notes = doc.createElement('aside');
+    notes.className = 'speaker-notes';
+    scene.append(doc.createTextNode('  '), notes, doc.createTextNode('\n    '));
+    if (onCreate) onCreate(notes);
+    return notes;
+  }
+  /** Writes the speaker notes as one <p> per line of `text` (a string split at line breaks, or a list of lines); empty lines are left out.
+      Nothing to write: the notes stay as they are, or go when `options.clear`. Options: `steps` ("2: text" lights up on click 2), `sample` (every line is a starter tip,
+      or only those lines that were tips before), `clear`, `onCreate(notes)`. Returns the notes, or null when there are none. */
+  function writeSpeakerNotes(scene, text, options) {
+    const opts = options || {};
+    const lines = (Array.isArray(text) ? text : String(text).split('\n')).map(line => String(line).trim()).filter(Boolean);
+    if (!lines.length) {
+      const old = speakerNotesOf(scene);
+      if (old && opts.clear) { old.remove(); return null; }
+      return old;
+    }
+    const notes = ensureSpeakerNotes(scene, opts.onCreate);
+    const tips = new Set(opts.sample === 'kept' ? Array.from(notes.querySelectorAll('[data-sample]')).map(tip => tip.textContent.trim()) : []);
+    notes.textContent = '';
+    lines.forEach(line => {
+      const paragraph = scene.ownerDocument.createElement('p');
+      const step = opts.steps ? line.match(/^(\d+):\s*(.*)$/) : null;
+      if (step) paragraph.setAttribute('data-note-step', step[1]);
+      paragraph.textContent = step ? step[2] : line;
+      if (opts.sample === true || tips.has(paragraph.textContent)) paragraph.setAttribute('data-sample', '');
+      notes.appendChild(paragraph);
+    });
+    return notes;
+  }
+
   /** This file's place in its line of saves (Earlier versions): the stamp of the editor's save that wrote it, else its fingerprint. */
   function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */

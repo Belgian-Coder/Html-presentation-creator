@@ -226,25 +226,7 @@
     /** Writes the speaker notes from the Notes field ("2: text" lights up on click 2). */
     textToNotes(scene, text) {
       if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation)
-      let notes = scene.querySelector(':scope > .speaker-notes');
-      const lines = String(text).split('\n').map(line => line.trim()).filter(Boolean);
-      if (!lines.length) { if (notes) notes.remove(); return; }
-      if (!notes) {
-        notes = this.model.createElement('aside');
-        notes.className = 'speaker-notes';
-        scene.append(this.model.createTextNode('  '), notes, this.model.createTextNode('\n    '));
-        if (editorLanguages.code()) notes.setAttribute('data-tr-orig', '');   // (the canvas in another language: the notes made now are its translation)
-      }
-      const tips = new Set(Array.from(notes.querySelectorAll('[data-sample]')).map(tip => tip.textContent.trim()));   // (a starter tip left as it was stays a tip)
-      notes.textContent = '';
-      lines.forEach(line => {
-        const paragraph = this.model.createElement('p');
-        const step = line.match(/^(\d+):\s*(.*)$/);
-        if (step) paragraph.setAttribute('data-note-step', step[1]);
-        paragraph.textContent = step ? step[2] : line;
-        if (tips.has(paragraph.textContent)) paragraph.setAttribute('data-sample', '');
-        notes.appendChild(paragraph);
-      });
+      writeSpeakerNotes(scene, text, { steps: true, sample: 'kept', clear: true, onCreate: notes => { if (editorLanguages.code()) notes.setAttribute('data-tr-orig', ''); } });   // (the canvas in another language: the notes made now are its translation)
     },
     /** A panel field changed: a number is kept within its limits, and the undo step is named after the field. */
     onPanelChange(event) {
