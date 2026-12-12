@@ -1,5 +1,5 @@
 //@ Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back.
-//@ uses: parseJsonOr, ui, showToast, sync (from 03-helpers, 04-texts, 03c-interface, 05-sync)
+//@ uses: parseJsonOr, isPackedJsonText, ui, showToast, sync (from 03-helpers, 04-texts, 03c-interface, 05-sync)
 //@ where: shared
   /* ---- The JSON data blocks ----
      A block that cannot be read (a missing quote, an extra comma, a hand edit gone wrong) must never cost its data. ONE rule for all of them:
@@ -25,6 +25,7 @@
   const dataBlocks = {
     checked: new Map(),       // id -> { text, ok, value }: the last text read of each block, so megabytes are parsed once
     kept: new WeakMap(),      // a document (the editor's model) -> the broken blocks it had when it was opened (id -> text)
+    unpacked: (typeof document !== 'undefined' && document.currentScript && document.currentScript.deckUnpacked) || new Map(),   // a file build.py packed: the blocks the unpack script (shell/unpack.js) unpacked before it ran this script (packed text -> text)
 
     /** Reads a block's text: { ok, value }; ok is false when there is text that is not a JSON object (an empty block is fine: value null). */
     parse(id, text) {
@@ -40,10 +41,10 @@
       this.checked.set(id, result);
       return result;
     },
-    /** The text of block `id` in `documentNode` (this page when left out), or null when it is not there. */
+    /** The text of block `id` in `documentNode` (this page when left out), or null when it is not there; a block that build.py packed, as the unpack script unpacked it. */
     textOf(id, documentNode) {
-      const block = (documentNode || document).getElementById(id);
-      return block ? block.textContent : null;
+      const block = (documentNode || document).getElementById(id), text = block ? block.textContent : null;
+      return text && this.unpacked.size && isPackedJsonText(text) && this.unpacked.has(text) ? this.unpacked.get(text) : text;
     },
     /** What block `id` holds (an object), or `fallback` when it is missing, empty or cannot be read (ASSETS and INTERFACE TEXTS: the lines that can). */
     read(id, fallback, documentNode) {

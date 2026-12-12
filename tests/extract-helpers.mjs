@@ -6,6 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } 
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { plainPage } from './page.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PYTHON = process.env.PYTHON || 'python';
@@ -27,12 +28,13 @@ export function workspace() {
 
 export const built = readFileSync(join(ROOT, 'Presentation.html'), 'utf8');
 
-/** Extracts `html` into a fresh workspace and checks that building gives `html` back; returns the workspace and what changed. */
+/** Extracts `html` (packed as built, or plain) into a fresh workspace and checks that building gives `html` back (unpacked, for a plain one); returns the workspace and what changed. */
 export function roundTrip(html) {
   const w = workspace();
   writeFileSync(w.saved, html);
   const output = w.run('--extract', w.saved);
   w.run();
-  assert.equal(w.read('Presentation.html'), html);
+  const rebuilt = w.read('Presentation.html');
+  assert.equal(html.includes('<script data-deck-unpack') ? rebuilt : plainPage(rebuilt), html);   // (a plain page in: the build packs it again)
   return { ...w, output };
 }

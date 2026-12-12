@@ -1,4 +1,4 @@
-"""Unit tests of build.py's extract helpers: canon, clean_saved, find_part, and the packed data blocks (python -m unittest discover -s tests -p "test_*.py")."""
+"""Unit tests of build.py's extract helpers: canon, clean_saved, find_part, the packed data blocks and the packed style sheet and main script (python -m unittest discover -s tests -p "test_*.py")."""
 import os
 import sys
 import unittest
@@ -74,7 +74,64 @@ class PackedBlocks(unittest.TestCase):
         data = build.build().decode('utf-8')
         for block_id in build.PACKED_IDS:
             self.assertIn('<script type="application/x-gzip-base64" id="%s">' % block_id, data)
-        self.assertEqual(build.unpack_blocks(data), build.join_parts().decode('utf-8'))
+        self.assertEqual(build.unpack_page(data), build.join_parts().decode('utf-8'))
+
+
+class PackedCode(unittest.TestCase):
+    """The style sheet and the main script: packed by the build (gzip in base85, in pieces cut at the marks), unpacked by extract."""
+
+    css = 'a { b: c; }\n/* PRESENTER-ONLY-START: p */\n.p { x: y; }\n/* PRESENTER-ONLY-END */\n.d { é: "<\\u00e9>"; }\n/* EDITOR-ONLY-START: e */\n.e {}\n/* EDITOR-ONLY-END */\n'
+    js = '\n(function () {\n  const a = "</p>";\n  /* EDITOR-ONLY-START: e */\n  const e = 1;\n  /* EDITOR-ONLY-END */\n})();\n'
+    page = ('<!doctype html><html><head></head><body><title>T</title>\n<style>' + css + '</style>\n<div id="deck"></div>\n'
+            '<!-- ==================== MAIN SCRIPT ==================== -->\n<script>' + js + '</script>\n</body></html>')
+    marked = r'/\* KIND-ONLY-START[\s\S]*?KIND-ONLY-END \*/|<!-- KIND-ONLY-START -->[\s\S]*?<!-- KIND-ONLY-END -->'   # (js/03-helpers markedPart)
+
+    def cut(self, html, kind):
+        return build.re.sub(self.marked.replace('KIND', kind), '', html)
+
+    def test_round_trip_and_same_bytes(self):
+        packed = build.pack_code(self.page)
+        self.assertNotIn('.p {', packed)
+        self.assertNotIn('const e', packed)
+        self.assertIn('<script data-deck-unpack="">', packed)
+        self.assertEqual(packed, build.pack_code(self.page))
+        self.assertEqual(build.unpack_code(packed), self.page)
+        self.assertEqual(build.unpack_code(self.page), self.page)   # (a plain page stays as it is)
+
+    def test_no_less_than_in_a_piece(self):
+        for piece in build.re.findall(r'data-pack="(?:css|js)">([^<]*)</script>', build.pack_code(self.page)):
+            self.assertEqual(build.unpack_code_text(piece)[:0], '')
+        self.assertEqual(build.PACK_ALPHABET.count('<'), 0)
+        self.assertEqual(len(set(build.PACK_ALPHABET)), 85)
+
+    def test_a_copy_cuts_the_same_code_packed_or_plain(self):
+        packed = build.pack_code(self.page)
+        for kind in ('EDITOR', 'PRESENTER'):
+            self.assertEqual(build.unpack_code(self.cut(packed, kind)), self.cut(self.page, kind), kind)
+
+    def test_extract_of_the_built_file_changes_nothing(self):
+        import shutil, subprocess, tempfile
+        folder = tempfile.mkdtemp()
+        try:
+            shutil.copytree(build.SRC, os.path.join(folder, 'src'))
+            shutil.copy(os.path.join(build.ROOT, 'build.py'), folder)
+            saved = os.path.join(folder, 'saved.html')
+            data = build.build().decode('utf-8').replace('<div class="deck" id="deck" data-sample-deck', '<div class="deck" id="deck"', 1)
+            slide = build.re.search(r'<h1[^>]*>([^<]+)</h1>', data[data.index('<section class="scene'):])
+            with open(saved, 'w', encoding='utf-8', newline='\n') as handle:   # (a file saved by the editor: one title changed, the code still packed)
+                handle.write(data.replace(slide.group(0), slide.group(0).replace(slide.group(1), 'Changed title'), 1))
+            run = lambda *args: subprocess.run([sys.executable, os.path.join(folder, 'build.py')] + list(args), cwd=folder, capture_output=True, text=True, encoding='utf-8')
+            result = run('--extract', saved)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('extract: 1 part(s) changed', result.stdout)
+            self.assertIn('slides/', result.stdout)
+            run()
+            with open(os.path.join(folder, 'Presentation.html'), encoding='utf-8') as handle:
+                rebuilt = handle.read()
+            self.assertIn('Changed title', rebuilt)
+            self.assertEqual(build.unpack_page(rebuilt).replace('Changed title', slide.group(1), 1), build.join_parts().decode('utf-8'))
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
 
 
 if __name__ == '__main__':

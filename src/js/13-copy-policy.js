@@ -53,6 +53,7 @@
     const startColors = themeName && hasOwn(themes, themeName) && isHexColor((themes[themeName] || {})['--color-background']) ? themes[themeName] : colorSettings.current();
     copyDeck.setAttribute('data-backdrop', startColors['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
     interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
+    if (interfaceTextsBlock.getAttribute('type') === 'application/x-gzip-base64') interfaceTextsBlock.setAttribute('type', 'application/json');   // (a file build.py packed holds it packed: the copy holds it plain)
   }
 
   /* ---- What stays private: ONE table of the private things and the copies they must not reach ----
