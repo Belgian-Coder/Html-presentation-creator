@@ -72,10 +72,10 @@
 
 /* ---- fx-donut: a ring chart with a legend beside it ---- */
 .fx-donut { display: grid; align-items: center; row-gap: 14px; }
-.fx-donut:has(> .fx-donut-ring) { grid-template-columns: 440px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 88px; }
+.fx-donut.fx-drawn { grid-template-columns: 440px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 88px; }
 .fx-donut > .fx-donut-ring { grid-column: 1; grid-row: 1 / span 4; }
-.fx-donut:has(> .fx-donut-ring) > .fx-donut-caption { grid-column: 2; grid-row: 2; }
-.fx-donut:has(> .fx-donut-ring) > .fx-donut-data { grid-column: 2; grid-row: 3; }
+.fx-donut.fx-drawn > .fx-donut-caption { grid-column: 2; grid-row: 2; }
+.fx-donut.fx-drawn > .fx-donut-data { grid-column: 2; grid-row: 3; }
 .fx-donut .fx-donut-caption { margin: 0; font-family: var(--font-mono); font-size: 1.4rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 /* the legend: one line per item, its colour square matches the segment */
 .fx-donut .fx-donut-data { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -153,10 +153,10 @@
 
 /* ---- fx-waffle: a 10 x 10 grid where N of 100 squares fill with the accent colour ---- */
 .fx-waffle { display: grid; align-items: center; row-gap: 10px; }
-.fx-waffle:has(> .fx-waffle-grid) { grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 96px; justify-content: center; }
+.fx-waffle.fx-drawn { grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 96px; justify-content: center; }
 .fx-waffle > .fx-waffle-grid { grid-column: 1; grid-row: 1 / span 4; }
-.fx-waffle:has(> .fx-waffle-grid) > :is(.fx-waffle-big, .fx-waffle-count) { grid-column: 2; grid-row: 2; }
-.fx-waffle:has(> .fx-waffle-grid) > .fx-waffle-label { grid-column: 2; grid-row: 3; }
+.fx-waffle.fx-drawn > :is(.fx-waffle-big, .fx-waffle-count) { grid-column: 2; grid-row: 2; }
+.fx-waffle.fx-drawn > .fx-waffle-label { grid-column: 2; grid-row: 3; }
 .fx-waffle .fx-waffle-start { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count { font-family: var(--font-display); font-weight: 700; font-size: 4rem; line-height: 1; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .fx-waffle .fx-waffle-big b, .fx-waffle .fx-waffle-count b { font-size: 3.4em; font-weight: 800; color: var(--color-accent); margin-right: .06em; }

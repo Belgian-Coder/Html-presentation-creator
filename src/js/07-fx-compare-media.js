@@ -85,11 +85,12 @@
       const fx = el._fx || (el._fx = { fresh: false });
       if (fx.fresh) fx.fresh = false;
       else el.classList.remove('fx-instant');
+      el.classList.toggle('fx-chosen', !!el.querySelector('.plan-best.is-revealed'));   // (the CSS keeps the plans equal until the best one is chosen; a class, not :has())
     },
     /** The slide goes: the running glow stops. */
     leave(el) {
       el._fx = null;
-      el.classList.remove('fx-instant');
+      el.classList.remove('fx-instant', 'fx-chosen');
       el.classList.add('fx-paused');
     },
   });

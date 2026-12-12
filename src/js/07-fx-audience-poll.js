@@ -243,6 +243,7 @@
         if (!(row._fx && row._fx.raf)) percent.textContent = percentText(figures.percents[i]);   // (a count running: it ends on this number itself)
         track.classList.toggle('is-winner', figures.winners[i]);   // the mark sits on a run-time part, never on the authored row
         percent.classList.toggle('is-winner', figures.winners[i]);
+        row.classList.toggle('fx-poll-won', figures.winners[i]);   // (the CSS colours the label of a winning row; a class, not :has())
       });
     },
     /** Counts the row's percent up from 0 while its bar grows (same delay and length as the bar's CSS). */

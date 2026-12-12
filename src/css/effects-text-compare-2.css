@@ -26,7 +26,7 @@
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card { transform: none; box-shadow: none; border-color: var(--color-line); background: var(--color-surface); }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card::before { opacity: 0; }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-ribbon { translate: -50% calc(-50% - 40px); opacity: 0; }
-.fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
+.fx-plans.fx-live:not(.fx-chosen) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
 /* the border glows and runs around while the card is chosen */
 .fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin var(--duration-step) var(--ease-in-out) 1; }   /* (one turn of the border light, then the border rests) */
 .fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow var(--duration-step) ease-in-out 1; }   /* (it glows up once and stays) */

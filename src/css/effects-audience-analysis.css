@@ -130,7 +130,7 @@
 .fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-text-muted) 42%, var(--color-surface)); }   /* (the other answers neutral: only the winner in the accent) */
 .fx-poll .poll-percent { grid-column: 3; grid-row: 1; justify-self: end; font-family: var(--font-display); font-weight: 800; font-size: 2.8rem; font-variant-numeric: tabular-nums; }
 .fx-poll .poll-track.is-winner .poll-fill { background: var(--color-accent); box-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 45%, transparent); }
-.fx-poll:is(:not(.fx-live), .is-grown):has(> .poll-track.is-winner) .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */
+.fx-poll:is(:not(.fx-live), .is-grown).fx-poll-won .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */
 
 /* live: bars start empty and grow on click 1 */
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }
@@ -140,7 +140,7 @@
 .fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .12s linear calc(var(--i, 0) * 100ms); }   /* (it counts up with its bar: js poll countUp) */
 .fx-poll.fx-live.is-grown :is(.poll-percent, .poll-votes) { opacity: 1; }
 .fx-poll.fx-live.is-instant .poll-fill, .fx-poll.fx-live.is-instant .poll-percent { transition: none; }
-.fx-poll.fx-live.is-grown:has(> .poll-track.is-winner):not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
+.fx-poll.fx-live.is-grown.fx-poll-won:not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
 .fx-poll.fx-live.is-grown:not(.is-instant) .poll-track.is-winner { animation: fx-poll-glow 1.4s ease-out 1.8s; }   /* (a short glow on the winning row once the bars stand) */
 @keyframes fx-poll-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); } 35% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 0 36px 6px color-mix(in srgb, var(--color-accent) 55%, transparent); } }
 @keyframes fx-poll-win { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
