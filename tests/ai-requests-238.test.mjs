@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'aiAssistantSchema', 'aiDropTitleClicks', 'aiRewriteTuple', 'aiTextLanguage', 'aiRequestLanguage', 'aiWantsEvery']);
+const a = load(['AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'aiValidateActions', 'aiAssistantSchema', 'aiDropTitleClicks', 'aiRewriteTuple', 'aiTextLanguage', 'aiRequestLanguage', 'aiWantsEvery']);
 const click = (target, step) => ({ type: 'setClick', target, step, effect: step ? 'pop' : '' });
 
 test('aiDropTitleClicks: the title loses a click nobody asked for, and the points move up to click 1', () => {
@@ -87,4 +87,19 @@ test('aiRewriteTuple: a tuple made again for fewer texts (a fix round)', () => {
   assert.equal(schema.properties.actions.maxItems, 1);
   assert.equal(schema.properties.actions.prefixItems[0].properties.target.const, 't1');
   assert.equal(schema.properties.actions.prefixItems[0].properties.text.type, 'string');
+});
+
+test('aiCutAnswer: the words of an answer cut off at the token limit', () => {
+  const b = load(['aiCutAnswer']);
+  const cut = '{"message":"5 idées de diapositives.","answer":"1. Titre : « L\'IA »\\n2. Titre : « Les ris';
+  assert.deepEqual(plain(b.aiCutAnswer(cut)), { message: '5 idées de diapositives.', answer: '1. Titre : « L\'IA »\n2. Titre : « Les ris', actions: [] });
+  assert.equal(b.aiCutAnswer('{"message":"x","answer":"","actions":[{"type":"rew'), null);
+  assert.equal(b.aiCutAnswer('{"message":"a \\'), null);
+  assert.equal(b.aiCutAnswer('{"answer":"ends in a slash \\').answer, 'ends in a slash');
+});
+
+test('aiValidateActions: one more point "after" the title goes at the end of the list', () => {
+  const known = { layouts: [], targets: ['t0', 't1', 't2', 't3'], headings: ['t1'], lastPoint: 't3', slides: [], slideCount: 1, languages: ['en'] };
+  assert.deepEqual(plain(a.aiValidateActions([{ type: 'addPoint', after: 't1', text: 'Eye contact' }], known).ok), [{ type: 'addPoint', after: 't3', text: 'Eye contact' }]);
+  assert.deepEqual(plain(a.aiValidateActions([{ type: 'addPoint', after: 't1', text: 'Eye contact' }], Object.assign({}, known, { lastPoint: '' })).rejected.map(item => item.reason)), ['ai.rejectTarget']);
 });

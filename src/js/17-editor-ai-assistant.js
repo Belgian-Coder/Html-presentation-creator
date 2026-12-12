@@ -89,7 +89,7 @@
     return 'The deck (slide number, name: title):\n' + slides.map((slide, at) => (at + 1) + '. ' + slide.name + ': ' + (slide.title || '') + (slide.seconds ? ' (' + slide.seconds + ' s' + (slide.words ? ', notes ' + slide.words + ' words' : '') + ')' : '') + (slide.name === current ? '  <- current' : '')).join('\n');
   }
   /** The actions that can be done, made tidy, and those that cannot, with the reason (an interface text key).
-      `known`: { layouts: [names], targets: [ids], slides: [names], slideCount, languages: [codes] }. */
+      `known`: { layouts: [names], targets: [ids], slides: [names], slideCount, languages: [codes], headings, lastPoint (the last point of a list: where one more point goes when the model names a heading) }. */
   function aiValidateActions(actions, known) {
     const ok = [], rejected = [];
     const idKind = { t: (known.targets || []).length > 0, b: (known.blocks || []).length > 0 };   // (an id of the kinds the context sent: all slides send only t0 to t2, "t5:" is still an id)
@@ -109,7 +109,8 @@
         return ok.push(Object.assign({ type, layout, title, texts }, notes ? { notes } : {}));
       }
       if (type === 'rewrite' || type === 'addPoint') {
-        const target = String((type === 'rewrite' ? action.target : action.after || action.target) || ''), words = text(action.text, 600);
+        let target = String((type === 'rewrite' ? action.target : action.after || action.target) || ''), words = text(action.text, 600);
+        if (type === 'addPoint' && (known.headings || []).includes(target) && known.lastPoint) target = known.lastPoint;   // (one more point "after the title": at the end of the list, as a person means it)
         if (!(known.targets || []).includes(target) || (type === 'addPoint' && (known.headings || []).includes(target))) return reject('ai.rejectTarget');   // (a point is never added after a heading)
         if (!words) return reject('ai.rejectEmpty');
         if (type === 'rewrite' && ok.some(item => item.type === 'rewrite' && item.target === target)) return reject('ai.rejectTwice');

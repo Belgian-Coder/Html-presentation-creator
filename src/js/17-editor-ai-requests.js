@@ -174,3 +174,9 @@
     const quoted = new Set(String(menus || '').toLowerCase().match(/[\p{L}’']+/gu) || []);
     return aiTextLanguage(String(answer || '').split(/\s+/).filter(word => !quoted.has(word.toLowerCase().replace(/[^\p{L}’']/gu, ''))).join(' '));
   }
+  /** The message and answer of an answer cut off before its end (the model ran out of tokens in a long list of ideas): { message, answer, actions: [] }, or null when there is no answer in it. */
+  function aiCutAnswer(text) {
+    const field = name => { const found = new RegExp('"' + name + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)', 'u').exec(String(text || '')); if (!found) return ''; try { return JSON.parse('"' + found[1].replace(/\\+$/, slashes => (slashes.length % 2 ? slashes.slice(1) : slashes)) + '"'); } catch (error) { return ''; } };
+    const answer = field('answer').trim();
+    return answer ? { message: field('message'), answer, actions: [] } : null;
+  }
