@@ -148,7 +148,7 @@ test('aiSplitCorrections: corrections of joined texts go back to their own text'
   assert.deepEqual(plain(split), [[{ start: 0, end: 1, to: 'A' }], [{ start: 0, end: 2, to: 'B' }]]);
 });
 
-const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiAssistantSchema', 'aiSlideContext', 'aiOutlineContext', 'aiParseJson', 'aiValidateActions', 'aiProblemsPrompt']);
+const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'aiAssistantGuide', 'aiAssistantSchema', 'aiSlideContext', 'aiOutlineContext', 'aiParseJson', 'aiValidateActions', 'aiProblemsPrompt']);
 
 test('aiAssistantGuide: the layouts, the language, the rules and an example are in the guide', () => {
   const guide = a.aiAssistantGuide({ language: 'Dutch', layouts: [{ name: 'timeline', category: 'diagrams', keywords: 'trend time' }], themes: ['Calm'], slideCount: 12 });

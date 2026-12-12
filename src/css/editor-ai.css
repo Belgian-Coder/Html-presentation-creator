@@ -42,6 +42,8 @@
 .ai-download-ask p { margin: 0; }
 .ai-log { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .ai-log:empty { display: none; }
+.ai-log .ai-answer { list-style: none; margin-inline-start: -1.2em; color: var(--color-text); }
+.ai-log .ai-answer p { margin-block-start: 0.3em; margin-block-end: 0.3em; }
 .ai-actions:empty { display: none; }
 .ai-action-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .ai-action-list label { display: flex; gap: 8px; align-items: flex-start; }

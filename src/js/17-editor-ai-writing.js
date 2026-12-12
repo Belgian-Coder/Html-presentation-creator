@@ -47,6 +47,7 @@
           onDeviceAI.checking.then(() => { this.waiting = false; if (first && editor.isOpen()) editor.renderPanel(); });
         }
       }
+      if (id === 'ai-assistant') return !onDeviceAI.usable('prompt', onDeviceAI.language()) && !onDeviceAI.usable('prompt', 'en');   // (a model without Dutch is asked in English and told the slides' language: aiAssistant.languageOf)
       return deckApi ? !onDeviceAI.usable(deckApi, onDeviceAI.language(), onDeviceAI.wantFor(deckApi)) : !this.apiFor(id);
     },
     /** 'first' (the mark "Internet for the first download") while the model a command uses must still be downloaded, else ''. */
