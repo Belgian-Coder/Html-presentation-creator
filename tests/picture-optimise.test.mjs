@@ -174,3 +174,30 @@ test('fileShrink.listOf: when the block masters cannot be read no file is listed
   assert.deepEqual(plain(f.listOf({ assets, uses }, true)).map(item => [item.name, item.kind]), [['img/master-only.png', 'unused'], ['img/a.jpg', 'picture']]);
   assert.deepEqual(plain(f.listOf({ assets, uses }, false)).map(item => [item.name, item.kind]), [['img/a.jpg', 'picture']]);
 });
+
+// ---- round 237: the file's parts, slide-wide pictures kept up to 3840 px ----
+const { parseDocument } = await import('./minidom.mjs');
+const { fileShrink: g } = load(['fileShrink'], { ...stubs, pictureOptimiser: p, CSS: { escape: text => text }, CONFIG: { stage: { width: 1920 } },
+  ui: (key, values) => key + ' ' + JSON.stringify(values), mediaInventory: { ...stubs.mediaInventory, megabytes: size => (size / 1000).toFixed(1) + ' kB' } });
+
+test('fileShrink.partsOf: fonts, code (no data blocks), interface texts, pictures and video by their characters', () => {
+  const model = parseDocument('<html><style>' + 'c'.repeat(100) + '</style><style id="deckFonts">' + 'f'.repeat(300) + '</style><script>' + 'j'.repeat(50) + '</script>' +
+    '<script id="deckUiTexts">' + 't'.repeat(40) + '</script><script id="deckThemes">{}</script><script type="text/plain" id="deckCustomJs">' + 'u'.repeat(7) + '</script></html>');
+  const assets = { 'img/a.png': 'data:image/png;base64,' + 'A'.repeat(78), 'img/v.mp4': 'data:video/mp4;base64,' + 'A'.repeat(178) };
+  assert.deepEqual(plain(g.partsOf(model, assets)), { fonts: 300, code: 157, texts: 40, pictures: 100, media: 200 });
+});
+
+test('fileShrink.partsText: the size when saved and the rest (never below 0); "…" while the size is worked out', () => {
+  const parts = { fonts: 1000, code: 2000, texts: 500, pictures: 3000, media: 0 };
+  const known = JSON.parse(g.partsText(parts, 9000).replace(/^shrinkFile\.parts /, ''));
+  assert.deepEqual(known, { total: '9.0 kB', fonts: '1.0 kB', code: '2.0 kB', texts: '0.5 kB', pictures: '3.0 kB', media: '0.0 kB', rest: '2.5 kB' });
+  assert.equal(JSON.parse(g.partsText(parts, null).replace(/^shrinkFile\.parts /, '')).rest, '…');
+  assert.equal(JSON.parse(g.partsText(parts, 100).replace(/^shrinkFile\.parts /, '')).rest, '0.0 kB');
+});
+
+test('fileShrink.fills: a background, a bleed or full frame and a picture 90% of the slide wide keep 3840 px; a half-wide picture does not', () => {
+  const model = parseDocument('<div id="stage"><section class="scene" data-asset-background="img/bg.jpg"><div class="image-frame is-bleed"><img data-asset="img/bleed.jpg"></div>' +
+    '<div class="image-frame" style="width: 95%"><img data-asset="img/wide.jpg"></div><div class="image-frame" style="width: 50%"><img data-asset="img/half.jpg"></div>' +
+    '<img data-asset="img/px.jpg" style="width: 1800px"><img data-asset="img/small.jpg" style="width: 400px"></section></div>');
+  assert.deepEqual(['img/bg.jpg', 'img/bleed.jpg', 'img/wide.jpg', 'img/half.jpg', 'img/px.jpg', 'img/small.jpg', 'img/none.jpg'].map(name => g.fills(model, name)), [true, true, true, false, true, false, false]);
+});

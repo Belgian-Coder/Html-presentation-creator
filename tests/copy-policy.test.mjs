@@ -47,7 +47,8 @@ const GONE = {
   'SAMPLE-private': [...VIEW, 'slidesOnly', 'preview'], 'MARK-private': [...VIEW, 'new'], 'TABLE-private': [...VIEW, 'new'], 'BLOCK-private': [...VIEW, 'new'],
   'TIP-private': [...VIEW, 'slidesOnly', 'preview'],   // (a starter's example tip: only the author's own files keep it, to change it)
   'NOTES-private': ['slidesOnly', 'review', 'narrated'], 'SPEAKER-private': ['slidesOnly', 'review', 'narrated'],
-  'TTS-under-recording': ['narrated'],
+  'TTS-under-recording': ['narrated', 'slidesOnly', 'review'],
+  'TTS-kept': ['slidesOnly', 'review'],   // (round 237: a narration and its spoken words, in every language, leave a copy without notes and a copy for review; a narrated copy keeps them)
   'OLDLANG-gone': ['save', 'newFile', 'oneLanguage', ...VIEW, 'noPresenter', 'slidesOnly', 'preview', 'new'],   // (the Dutch and French interface table of an older file: no copy keeps it, the own save neither)
   'NEEDS-EDITOR': VIEW, 'NEEDS-PRESENTER': ['noPresenter', 'review', 'narrated'],   // (a key hint for a part the copy has not got)   // (a narrated copy: spoken words only where no recording plays)
 };
@@ -86,6 +87,9 @@ test('pruning follows the policy: a file only a removed thing used leaves with i
   assert.deepEqual(kept({}), ['audio/narration.webm', 'audio/nl.vtt', 'audio/rehearsal.webm', 'img/block.png', 'img/layout.png', 'img/slide.png']);
   assert.deepEqual(kept({ withoutEditor: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/slide.png']);   // (the recording, the block master and the layout picture go)
   assert.deepEqual(kept({ newDeck: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/layout.png', 'img/slide.png']);   // (New presentation: no recording, no block master)
+  assert.deepEqual(kept({ withoutNotes: true }), ['img/block.png', 'img/layout.png', 'img/slide.png']);   // (round 237: the narration and its Dutch captions go with the notes)
+  assert.deepEqual(kept({ review: true }), ['img/slide.png']);
+  assert.deepEqual(kept({ narrated: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/slide.png']);
   assert.deepEqual(kept({ previewCopy: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/block.png', 'img/layout.png', 'img/slide.png']);
 });
 
@@ -104,4 +108,17 @@ test('narration in another language: the plain names are not a language, the oth
   const { narrationLanguagesOf: of } = load(['NARRATION_LANGUAGE', 'narrationLanguagesOf']);
   const scene = parseDocument('<section data-narration="a" data-narration-tts="b" data-narration-media="pause" data-narration-voice="v" data-narration-nl="c" data-narration-tts-nl="d" data-narration-steps-pt-br="1" data-narration-captions-fr="e"></section>').children[0];
   assert.deepEqual(plain(of(scene).map(item => item.part + '|' + item.code)), ['data-narration|nl', 'data-narration-tts|nl', 'data-narration-steps|pt-br', 'data-narration-captions|fr']);
+});
+
+test('round 237: a copy without notes or for review keeps no narration attribute in any language; a narrated copy keeps them all', () => {
+  const left = options => plain(copyFor(options).querySelectorAll('section.scene').flatMap(scene => scene.attributes.map(a => a.name).filter(name => /^data-(narration|transcript)/.test(name))));
+  for (const options of [{ withoutNotes: true }, { review: true }, { withoutEditor: true, withoutNotes: true }]) assert.deepEqual(left(options), [], JSON.stringify(options));
+  assert.deepEqual(left({ narrated: true }), ['data-narration', 'data-narration-tts', 'data-narration-captions-nl', 'data-narration-tts-nl']);   // (slide a: its recording, the spoken words under it gone; slide b: all of its own)
+  assert.ok(left({ withoutEditor: true }).includes('data-narration-tts-nl'), 'a copy without the editor that keeps the notes keeps its narration (Settings › Play narrated)');
+});
+
+test('round 237: the interface texts of a copy are read through dataBlocks; a broken table is never rewritten', () => {
+  const doc = parseDocument('<div id="deck"><script id="deckUiTexts">{"editor.save": "x", "nav.next": "Next",}</script></div>');
+  applyCopyPolicy(doc, copyDestinations({ withoutEditor: true }));
+  assert.match(doc.getElementById('deckUiTexts').textContent, /"editor\.save": "x", "nav\.next": "Next",\}/);
 });

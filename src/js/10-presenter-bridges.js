@@ -1,5 +1,5 @@
 //@ Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works.
-//@ uses: readingView, phoneView, hasPresenterView, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows)
+//@ uses: readingView, phoneView, hasPresenterView, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices)
 //@ where: shared
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
@@ -7,6 +7,10 @@
   function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
   /** Opens or closes the presenter view. */
   function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
+  /** A reloaded presenting window opens its presenter view again, with the talk's clock where it was (`clock`: talkResume's, or null). */
+  function resumePresenterView(clock) { if (!hasPresenterView()) return; presenterView.restore(); if (clock) presenterTimer.restoreClock(clock, clock.goneMs); }   // (its audience window finds it again by itself)
+  /** Starts Stream Deck and Logitech Spotlight over WebHID when the copy has the presenter view (section 12e; nothing without a device). */
+  function startPresenterDevices() { if (hasPresenterView()) hidDevices.start(); }
   /** Closes the presenter view when the copy has one. */
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */

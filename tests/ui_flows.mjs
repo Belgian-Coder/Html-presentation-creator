@@ -17,6 +17,7 @@
 //  13. Round 235 skill: Help › Use with an AI assistant… (tabs, one command a step, Copy, Save the skill (.zip) read back by Python, Esc, 1366x768 and 390x844).
 //  15. Round 236 pack: a damaged file or a browser that cannot unpack shows ONE message (lang en, role alert), aria-busy until the main script ran, <noscript>; a Retina screenshot keeps its size; Save keeps the interface texts packed (reopened, extracted, deck.py).
 //  14. Round 236 pictures: a big photo pasted into the editor is stored smaller (WebP, at most 2560 px, still shown), a see-through PNG keeps its see-through parts, one Undo takes it away; File › Make this file smaller… lists pictures, unused files and sound with sizes, applies as one undo step, at 1366x768 and 390x844.
+//  16. Round 237 start-up: no frame of the page before the main script started (the deck's own background), a start after 15 s takes its message away, an error while starting shows it; marker words in a slide survive Save as; no narration in a copy without notes or for review.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -2568,6 +2569,89 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const validated = run([join(here, '..', '.claude', 'skills', 'animated-presentation', 'scripts', 'deck.py'), 'validate', savedFile]);
       check(validated.status === 0, 'pack 236: deck.py validate of the saved file failed ' + (validated.stdout + validated.stderr).slice(-600));
     } finally { rmSync(work, { recursive: true, force: true }); }
+    });
+
+    await part('startup237', 0, async () => {
+    // ---- Round 237 start-up and copies: the page stays hidden until the main script has started (no frame of an unset bar or stage,
+    //      the deck's own background from the first frame), a start later than 15 s takes its message away, an error while starting shows
+    //      the message; a slide that holds "@@deck-part-4@@" survives Save as and reopen; a copy without notes or for review has no narration.
+    const html = readFileSync(page, 'utf8');
+    const LIGHT = '#f4efe6';
+    const FRAMES = `window.__frames = []; (function tick() { const h = document.documentElement, b = document.body; if (h) window.__frames.push({ ready: h.hasAttribute('data-ready'), shown: !!b && getComputedStyle(b).display !== 'none', bg: getComputedStyle(h).backgroundColor, deck: !!document.getElementById('deck') });
+      if (!h || !h.hasAttribute('data-ready') || window.__frames.length < 3) requestAnimationFrame(tick); })();`;
+    const open = async (file, pre, until, ms = 15000) => {
+      const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: pre });
+      await call('Page.navigate', { url: pathToFileURL(file).href });
+      await waitFor(until, ms);
+      await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
+    };
+    const startedClean = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
+    // 1. no flash: with a light theme kept in this browser, every frame before the main script ran shows nothing but the deck's own background
+    const lightFile = join(folder, 'startup-light.html');   // (a file saved with a light theme: its data-backdrop; nothing kept in this browser)
+    writeFileSync(lightFile, html.replace('data-deck-id="presentation"', 'data-deck-id="flashtest"').replace(/data-backdrop="#[0-9a-f]{6}"/i, 'data-backdrop="' + LIGHT + '"'));
+    const runs = [[page, `localStorage.setItem('presentation-deck.backdrop', JSON.stringify('${LIGHT}'));`], [lightFile, `localStorage.removeItem('flashtest-deck.backdrop');`], [lightFile, `localStorage.removeItem('flashtest-deck.backdrop');`]];
+    for (const [file, kept] of runs) {
+      await open(file, kept + FRAMES, startedClean);
+      await sleep(300);
+      const frames = await evaluate(`window.__frames`);
+      const early = frames.filter(f => !f.ready);
+      check(!early.some(f => f.shown), 'startup 237: a frame showed the page before the main script had started ' + JSON.stringify(early.filter(f => f.shown).slice(0, 2)));
+      check(!early.some(f => f.deck && f.bg !== 'rgb(244, 239, 230)'), 'startup 237: a frame before the start had another background than the deck\'s own ' + JSON.stringify(early.slice(0, 4)));
+      check(frames.some(f => f.ready && f.shown), 'startup 237: no frame showed the started page');
+    }
+    await evaluate(`localStorage.removeItem('presentation-deck.backdrop'); localStorage.removeItem('flashtest-deck.backdrop'); 1`);
+    // 2. a start later than 15 s after the page was read: the message at 15 s, then the deck starts and the message goes
+    const SLOW = `(() => { const text = Response.prototype.text; Response.prototype.text = function () { const made = text.call(this); return document.readyState === 'loading' ? made : made.then(value => new Promise(done => setTimeout(() => done(value), 17500))); }; })();
+      window.__notes = []; new MutationObserver(() => { const n = document.querySelector('p[data-deck-unpacked][role="alert"]'); if (n && !window.__notes.includes(n.textContent)) window.__notes.push(n.textContent); }).observe(document, { childList: true, subtree: true });`;
+    errors.length = 0;
+    await open(page, SLOW, startedClean + ` && !document.querySelector('p[data-deck-unpacked]')`, 30000);
+    await sleep(500);
+    const slow = await evaluate(`({ notes: window.__notes, left: document.querySelectorAll('p[data-deck-unpacked]').length, hold: !!document.querySelector('style[data-deck-hold]'), active: !!document.querySelector('#stage > section.scene.is-active'), busy: document.documentElement.getAttribute('aria-busy') })`);
+    check(slow.notes.length === 1 && slow.left === 0 && !slow.hold && slow.active && slow.busy === null, 'startup 237: a start after 15 s did not end as a started deck without the message ' + JSON.stringify(slow));
+    // 3. an error while the main script starts: the message (never a half-started page), aria-busy gone
+    errors.length = 0;
+    await open(page, `performance.mark = () => { throw new TypeError('test: this browser has no performance.mark'); };`, `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked]')`, 15000);
+    await sleep(400);
+    const broken = await evaluate(`({ notes: [...document.querySelectorAll('p[data-deck-unpacked]')].map(p => ({ text: p.textContent, role: p.getAttribute('role'), lang: p.getAttribute('lang'), covers: (r => r.width >= innerWidth - 1 && r.height >= innerHeight - 1)(p.getBoundingClientRect()) })), busy: document.documentElement.getAttribute('aria-busy'), hold: !!document.querySelector('style[data-deck-hold]') })`);
+    check(broken.notes.length === 1 && /cannot start in this browser/.test(broken.notes[0].text) && /Chrome or Edge 111/.test(broken.notes[0].text) && broken.notes[0].role === 'alert' && broken.notes[0].lang === 'en' && broken.notes[0].covers && broken.busy === null && !broken.hold,
+      'startup 237: an error while starting did not show ONE covering message ' + JSON.stringify(broken));
+    errors.length = 0;   // (the error above is on purpose)
+    // 4. a slide that holds the save markers' own words, narration in two languages: Save as and reopen; a copy without notes and one for review
+    const tagged = html.replace('data-name="title" data-title="Welcome"', 'data-name="title" data-narration-tts="SECRET-TTS-en" data-narration-tts-nl="SECRET-TTS-nl" data-transcript="SECRET-TRANSCRIPT" data-title="Welcome"')
+      .replace(/(<section class="scene hero-art hero-turn" data-name="title"[^>]*>)/, '$1<p class="marker-words">@@deck-part-0@@ @@deck-part-4@@ @@deck-part&amp;x-1@@</p>');
+    check(tagged !== html && tagged.includes('marker-words'), 'startup 237: the test could not mark the title slide');
+    const taggedFile = join(folder, 'startup-tagged.html');
+    writeFileSync(taggedFile, tagged);
+    if (!await startEditor(1366, 768, false, taggedFile)) { problems.push('startup 237: the editor did not open'); return; }
+    await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
+      const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; 1`);
+    const fileCommand = async words => { await evaluate(`document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: words }); await sleep(600); await press('Enter'); await sleep(600); };   // (Ctrl+K, the command's words, Enter)
+    const nextFile = async (run, label) => { const before = await evaluate(`window.__files.length`); await run(); if (!await waitFor(`window.__files.length > ${before}`, 20000)) { problems.push('startup 237: ' + label + ' wrote no file'); return null; } await sleep(300); return evaluate(`window.__files[window.__files.length - 1].blob.text()`); };
+    const savedAs = await nextFile(() => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', code: 'KeyS', ctrlKey: true, shiftKey: true, bubbles: true })); 1`), 'Save as');
+    const slidesOnly = await nextFile(async () => { await fileCommand('Save a copy with the slides only'); await waitFor(`!!document.querySelector('.scope-save:not([disabled])')`, 8000); await evaluate(`document.querySelector('.scope-save').click(); 1`); }, 'a copy with the slides only');
+    const review = await nextFile(() => fileCommand('Save a copy for review'), 'a copy for review');
+    if (savedAs) {
+      check(/<p class="marker-words">@@deck-part-0@@ @@deck-part-4@@ @@deck-part&amp;x-1@@<\/p>/.test(savedAs) && !/@@deck-part&[a-z0-9]+-\d+@@/.test(savedAs.replace('@@deck-part&amp;x-1@@', '')) && savedAs.length > html.length * 0.9,
+        'startup 237: Save as did not keep the slide\'s marker words, or left a marker in the file (' + savedAs.length + ' of ' + html.length + ')');
+      const savedFile = join(folder, 'startup-saved.html');
+      writeFileSync(savedFile, savedAs);
+      await open(savedFile, '1', startedClean + ` || !!document.querySelector('p[data-deck-unpacked]')`, 20000);
+      const back = await evaluate(`({ note: !!document.querySelector('p[data-deck-unpacked]'), words: (document.querySelector('.marker-words') || {}).textContent })`);
+      check(!back.note && back.words === '@@deck-part-0@@ @@deck-part-4@@ @@deck-part&x-1@@', 'startup 237: the file saved with marker words did not reopen with them ' + JSON.stringify(back));
+    }
+    for (const [label, text] of [['slides only', slidesOnly], ['review', review]]) {
+      if (text) check(!/SECRET-(TTS|TRANSCRIPT)|data-narration-tts|data-transcript=/.test(text), 'startup 237: the copy (' + label + ') still holds narration words: ' + (text.match(/.{40}SECRET-[A-Z-]+.{10}/) || [''])[0]);
+    }
+    // 5. File › Make this file smaller… says the file's size and its parts; with nothing to make smaller no button that cannot be pressed, and one way out
+    if (!await startEditor(1366, 768)) { problems.push('startup 237: the editor did not open on the sample deck'); return; }
+    await fileCommand('Make this file smaller');
+    await waitFor(`!!document.querySelector('.shrink-file-parts') && !/…/.test(document.querySelector('.shrink-file-parts').textContent) && !/Working/.test((document.querySelector('.media-shrink-total') || {}).textContent || '')`, 20000);
+    const shrink = await evaluate(`(d => ({ parts: d.querySelector('.shrink-file-parts').textContent, total: (d.querySelector('.media-shrink-total') || {}).textContent || '', pictures: d.querySelectorAll('.shrink-file-section li[data-kind="picture"]').length,
+      apply: (b => !!b && !!b.getClientRects().length)(d.querySelector('.shrink-file-apply')), closes: [...d.querySelectorAll('[data-action="close-dialog"], .editor-dialog-x')].filter(b => b.getClientRects().length).map(b => b.textContent.trim() || b.getAttribute('aria-label')) }))(document.querySelector('.editor-dialog'))`);
+    check(/^File size when saved: [\d.,]+ MB\. Fonts [\d.,]+ (MB|KB|kB).*Interface texts .*Slides and the rest /.test(shrink.parts), 'startup 237: Make this file smaller does not say the file size and its parts: ' + shrink.parts);
+    if (/Nothing gets smaller/.test(shrink.total)) check(!shrink.apply && shrink.closes.length === 1, 'startup 237: with nothing to make smaller the window still shows Make smaller or two ways out ' + JSON.stringify(shrink));
+    else check(shrink.apply && shrink.closes.length === 2, 'startup 237: Make this file smaller lost its button or its × ' + JSON.stringify(shrink));
+    await press('Escape'); await sleep(400);
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

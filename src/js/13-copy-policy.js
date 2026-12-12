@@ -62,10 +62,11 @@
      A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
-       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts), noInk (review without withInk),
-       all (every copy and the file's own save, also Settings' Save a copy).
-     A row: [destinations that drop it, kind, what, only on (a selector, 'attr' rows)]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
-     block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
+       notes: also review and narrated), noNarration (slidesOnly or review, not narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only
+       theme and layouts), noInk (review without withInk), all (every copy and the file's own save, also Settings' Save a copy).
+     A row: [destinations that drop it, kind, what, only on (a selector, 'attr' and 'attrs' rows)]. 'attr' takes the attributes off every element (the deck too), 'attrs'
+     every attribute that is one of the names or starts with one and "-" (its languages: data-narration-nl), 'json' empties a data block (or, 'empty', clears a text
+     block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
     ['all', 'remove', 'script#deckUiTextsLang'],   // (the Dutch and French interface table of files saved before round 231: the interface is English only now)
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
@@ -83,7 +84,8 @@
     ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
     ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
-    ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
+    ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],
+    ['noNarration', 'attrs', 'data-narration data-transcript', 'section.scene'],   // (a narration, its spoken words and transcript, in every language: made from the notes, so not in a copy without them nor for a reviewer)   // (spoken words made from the notes, on a slide whose recording is what plays)
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
@@ -122,6 +124,7 @@
     if (o.review) names.push('review'); else if (o.withoutEditor || o.narrated) names.push('share');
     if (o.withoutPresenter || o.review || o.narrated) names.push('noPresenter');
     if (o.withoutNotes || o.review || o.narrated) names.push('slidesOnly');
+    if ((o.withoutNotes || o.review) && !o.narrated) names.push('noNarration');
     return new Set(names);
   }
 
@@ -131,11 +134,12 @@
     COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what, only = '']) => {
       const list = what.split(' ');
       const inAll = selector => scopes().flatMap(scope => Array.from(scope.querySelectorAll(selector)));   // (the layouts a copy keeps are part of it: the policy reaches into them too)
-      if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
+      if (kind === 'attrs') inAll(only || '*').forEach(element => Array.from(element.attributes).forEach(({ name }) => { if (list.some(prefix => name === prefix || name.startsWith(prefix + '-'))) element.removeAttribute(name); }));
+      else if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
       else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
       else if (kind === 'remove') inAll(what).forEach(element => element.remove());
       else {
-        const block = copy.getElementById('deckUiTexts'), table = block && parseJsonOr(block.textContent, null);
+        const block = copy.getElementById('deckUiTexts'), table = block && block.getAttribute('type') !== 'application/x-gzip-base64' && dataBlocks.readable('deckUiTexts', copy) ? dataBlocks.read('deckUiTexts', null, copy) : null;   // (a packed or broken block is left as it is: never emptied)
         if (table) block.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !list.some(prefix => key.startsWith(prefix)))), null, 2) + '\n';
       }
     });

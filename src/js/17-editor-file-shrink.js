@@ -1,11 +1,12 @@
 //@ Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, and the video and sound that stay, sizes before and after, one undo step.
-//@ uses: dataBlocks, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui (from 01b-data-blocks, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts)
+//@ uses: dataBlocks, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely (from 01b-data-blocks, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config)
 //@ where: editor-only
   /* ---- File › Make this file smaller… ----
-     The pictures already in the deck are saved the way a new picture is (pictureOptimiser: at most 2560 px, WebP or PNG, the original when
-     that is not smaller; an SVG is cleaned). The window lists each one with its size before and after, then the files nothing uses (Save
-     drops them anyway; here they go at once), then video and sound with their sizes (they are never changed). Make smaller writes
-     everything as ONE undo step. */
+     The pictures already in the deck are saved the way a new picture is (pictureOptimiser: at most 2560 px, 3840 for a background or a
+     slide-wide picture, WebP, AVIF or PNG, the original when that is not smaller; an SVG is cleaned). The window says the file's size and
+     what it is made of, lists each picture with its size before and after, then the files nothing uses (Save drops them anyway; here they
+     go at once), then video and sound with their sizes (they are never changed). Make smaller writes everything as ONE undo step; with
+     nothing to make smaller it is not shown and Done is the one way out. */
   const fileShrink = {
     MIN_PICTURE: 20000,   // a picture of fewer characters in the file is not listed (a small icon)
     MIN_SVG: 3000,        // an SVG of fewer characters is not listed
@@ -14,6 +15,7 @@
     items: [],            // [{ name, kind: 'picture' | 'unused' | 'media', size, type }]
     results: new Map(),   // picture name -> { after, from, to } | { stays } | { failed }
     source: {},           // the pictures' files as they are now: name -> data URL
+    parts: null,          // what the file is made of (partsOf), for the line under the note
 
     /** What the window lists, from a scan: [{ name, kind, size, type }] biggest first inside each kind (pure on the scan). `blocksRead` false:
         the block masters could not be read, so a file only they use looks unused; no file is listed as unused then (Save keeps them all too). */
@@ -43,6 +45,35 @@
       return { before, after, count, waiting };
     },
 
+    /** What the file is made of, in characters as Save writes them: { fonts, code (style sheet and program), texts (interface texts), pictures, media (video and sound) } (pure on `model` and its `assets`). */
+    partsOf(model, assets) {
+      const textOf = element => (element ? element.textContent.length : 0);
+      const parts = { fonts: textOf(model.getElementById('deckFonts')), code: 0, texts: textOf(model.getElementById('deckUiTexts')), pictures: 0, media: 0 };
+      model.querySelectorAll('script, style').forEach(element => { if (!element.id || /^deck(Custom|Css)/i.test(element.id)) parts.code += textOf(element); });   // (the packed pieces, the start-up scripts and the user's own code; data blocks have an id)
+      Object.keys(assets).forEach(name => { const data = String(assets[name]); parts[/^data:image\//i.test(data) ? 'pictures' : 'media'] += data.length; });
+      return parts;
+    },
+    /** The line under the note: the file's size when saved (`total`, null while it is worked out) and its parts (partsOf), each in MB. */
+    partsText(parts, total) {
+      const size = value => mediaInventory.megabytes(Math.max(0, value));
+      const known = parts.fonts + parts.code + parts.texts + parts.pictures + parts.media;
+      return ui('shrinkFile.parts', { total: total ? size(total) : '…', fonts: size(parts.fonts), code: size(parts.code), texts: size(parts.texts), pictures: size(parts.pictures), media: size(parts.media), rest: total ? size(total - known) : '…' });
+    },
+    /** True when the model's picture element `img` fills its slide (a bleed or full frame, or 90% of the slide wide or more): kept up to 3840 px, as editorCanvas.fillsSlide keeps a new one. */
+    fillsSlideIn(img) {
+      for (let node = img; node && !node.matches('section.scene'); node = node.parentElement) {
+        if (/(^|\s)is-(bleed|full)(\s|$)/.test(node.getAttribute('class') || '')) return true;
+        const width = /(?:^|;)\s*width:\s*([\d.]+)(%|px)/.exec(node.getAttribute('style') || '');
+        if (width && Number(width[1]) >= (width[2] === '%' ? 90 : CONFIG.stage.width * 0.9)) return true;
+      }
+      return false;
+    },
+    /** True when the picture `name` is a slide's background or a slide-wide picture somewhere in `model`. */
+    fills(model, name) {
+      const quoted = CSS.escape(name);
+      return !!model.querySelector('[data-asset-background="' + quoted + '"]') || Array.from(model.querySelectorAll('img[data-asset="' + quoted + '"]')).some(img => this.fillsSlideIn(img));
+    },
+
     /** Opens the window and works the pictures out. */
     open() {
       editorCanvas.finishTyping();
@@ -56,6 +87,7 @@
     start() {
       const scan = mediaInventory.scan();
       this.items = this.listOf(scan, this.blocksRead());
+      this.parts = this.partsOf(editor.model, scan.assets);
       this.results = new Map();
       this.source = Object.fromEntries(this.items.filter(item => item.kind === 'picture').map(item => [item.name, scan.assets[item.name]]));
       this.draw();
@@ -74,11 +106,19 @@
     draw() {
       const any = this.items.length > 0;
       this.grid.innerHTML = '<div class="media-shrink-box shrink-file-box"><p class="editor-note is-tip">' + escapeHtml(ui('shrinkFile.note')) + '</p>' +
+        '<p class="editor-note shrink-file-parts">' + escapeHtml(this.partsText(this.parts, null)) + '</p>' +
         (any ? '<p class="media-shrink-total" role="status" aria-live="polite"></p>' : '<p class="editor-note">' + escapeHtml(ui('shrinkFile.none')) + '</p>') +
         this.sectionHtml('picture', 'shrinkFile.secPictures') + this.sectionHtml('unused', 'shrinkFile.secUnused') + this.sectionHtml('media', 'shrinkFile.secMedia') +
         '<div class="editor-buttons"><button type="button" class="shrink-file-apply is-primary" disabled>' + escapeHtml(ui('shrinkFile.apply')) + '</button></div></div>';
-      this.grid.querySelector('.shrink-file-box').addEventListener('click', event => { if (event.target.closest('.shrink-file-apply')) this.apply(); });
+      const box = this.grid.querySelector('.shrink-file-box');
+      box.addEventListener('click', event => { if (event.target.closest('.shrink-file-apply')) this.apply(); });
       this.paint();
+      setTimeout(() => {   // the file's size as Save writes it, worked out just after the window shows (as the media window does)
+        const line = box.isConnected && box.querySelector('.shrink-file-parts');
+        if (!line) return;
+        const total = runSafely('file size', () => new Blob([editor.serialize()]).size, 0);
+        if (total) line.textContent = this.partsText(this.parts, total);
+      }, 30);
     },
     /** Works out every picture, one after the other, drawing each result as it arrives. */
     async calculate() {
@@ -88,7 +128,7 @@
         if (round !== this.round || !this.isShown()) return;   // (the window was drawn again or closed)
         let result;
         try {
-          const made = await pictureOptimiser.shrink(this.source[item.name], { fills: !!editor.model.querySelector('[data-asset-background="' + CSS.escape(item.name) + '"]') });   // (a slide's background: kept up to 3840 px, as when it was chosen)
+          const made = await pictureOptimiser.shrink(this.source[item.name], { fills: this.fills(editor.model, item.name) });   // (a slide's background or a slide-wide picture: kept up to 3840 px, as when it was chosen)
           result = made.changed && made.dataUrl.length < item.size ? { after: made.dataUrl, from: made.from, to: made.to } : { stays: true };
         } catch (error) { result = { failed: true }; }
         if (round !== this.round) return;
@@ -120,7 +160,11 @@
       const { before, after, count, waiting } = this.totals(this.items, this.results);
       const total = box.querySelector('.media-shrink-total');
       if (total) total.textContent = waiting ? ui('media.shrinkWorking') : count ? ui('shrinkFile.total', { before: kb(before), after: kb(after), size: kb(before - after), percent: Math.round((1 - after / before) * 100) }) : ui('shrinkFile.totalNone');
-      box.querySelector('.shrink-file-apply').disabled = !!waiting || !count;
+      const button = box.querySelector('.shrink-file-apply'), nothing = !waiting && !count;
+      button.disabled = !!waiting || !count;
+      button.closest('.editor-buttons').style.display = nothing ? 'none' : '';   // (nothing to make smaller: no button that cannot be pressed; the style, as the buttons' row sets its own display)
+      const dialog = box.closest('.editor-dialog'), corner = dialog && dialog.querySelector('.editor-dialog-x');
+      if (corner) corner.hidden = nothing;   // (then Done is the one way out; the next window sets the × again: editor.openDialog)
     },
     /** Makes every listed picture smaller and drops the unused files, as ONE undo step; the window is drawn again. */
     apply() {
