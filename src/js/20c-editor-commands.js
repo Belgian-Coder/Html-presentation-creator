@@ -182,6 +182,7 @@
     ['export-carousel', 'cmd.exportCarousel', '', () => carouselExport.open()],
     ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],
     ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],
+    ['shrink-file', 'cmd.shrinkFile', '', () => fileShrink.open()],   // Make this file smaller…
     ['reset-layout', 'cmd.resetLayout', '', () => editorCanvas.resetLayout()],
     ['pen-help', 'cmd.penHelp', '', () => showToast(ui('editor.penHelp'))],
     ['check-spelling', 'cmd.checkSpelling', 'F7', () => editorCommands.startSpelling()],

@@ -129,6 +129,11 @@
 .media-shrink-list small { grid-column: 1 / -1; color: var(--color-text-muted); }
 .media-shrink-list .is-gain { color: var(--color-teal); font-weight: 600; }
 .media-shrink-total { margin: 0; font-weight: 600; }
+/* Make this file smaller (js 17 fileShrink) */
+.shrink-file-section { display: grid; gap: 6px; min-width: 0; }
+.shrink-file-section h4 { margin: 4px 0 0; }
+.shrink-file-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
+.editor.is-touch .shrink-file-box button { min-height: 44px; }
 /* Compare talk versions (js 17 editorRoutes.compareHtml) */
 .editor-compare { display: grid; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); min-width: 0; }
 .editor-compare h4, .editor-compare h5 { margin: 0; }

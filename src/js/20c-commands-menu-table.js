@@ -16,7 +16,7 @@
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'versions', 'new', '-',
-      ['menu.subImport', ['import-office', 'import-slides', 'open-shared-copy', 'review-import']], 'media-inventory', '-',
+      ['menu.subImport', ['import-office', 'import-slides', 'open-shared-copy', 'review-import']], 'media-inventory', 'shrink-file', '-',
       'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
@@ -123,6 +123,7 @@
     fullscreen: 'full screen fullscreen maximise maximize presentation mode f11 hide browser', focus: 'focus mode distraction free zen hide panels clean quiet',
     timeline: 'timeline animation panel keyframes movement track', 'pin-left': 'pin keep show slide list sidebar thumbnails left panel always', 'pin-right': 'pin keep show settings panel properties sidebar right always',
     history: 'undo history changes list earlier steps version',
+    'shrink-file': 'smaller shrink compress optimise optimize reduce size file big heavy pictures photos webp unused video',
     'media-inventory': 'images pictures photos videos sounds media assets files size big heavy smaller duplicates unused replace',
   };
   /** The group of each command in "find an action" (the first menu that has it; a command in no menu counts as Edit). */

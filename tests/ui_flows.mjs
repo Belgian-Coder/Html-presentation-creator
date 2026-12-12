@@ -15,6 +15,7 @@
 //  11. Round 222 Settings: panel contrast in the warm themes, search order, nav dots, the Undo message goes with Settings, five theme tiles a row, Match the system.
 //  12. Round 234 Settings: Ctrl+K Go to… (keys and touch), the settings search's chosen result, folds put back, the time table's headings, a tall screen.
 //  13. Round 235 skill: Help › Use with an AI assistant… (tabs, one command a step, Copy, Save the skill (.zip) read back by Python, Esc, 1366x768 and 390x844).
+//  14. Round 236 pictures: a big photo pasted into the editor is stored smaller (WebP, at most 2560 px, still shown), a see-through PNG keeps its see-through parts, one Undo takes it away; File › Make this file smaller… lists pictures, unused files and sound with sizes, applies as one undo step, at 1366x768 and 390x844.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -98,11 +99,11 @@ async function part(name, group, body) {
 }
 const slideIndex = name => evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === '${name}')`);
 // The AI assistant parts' helpers: the editor opened at a size (touch or not), the panel opened, an element's box, a request asked (true when a proposal came).
-const startEditor = async (width, height, touch) => {
+const startEditor = async (width, height, touch, file = page) => {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
   await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-  if (!await openDeck({ call, waitFor }, page)) return false;
+  if (!await openDeck({ call, waitFor }, file)) return false;
   await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
   if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]') || !!document.querySelector('.editor-bar')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
   if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 30000)) return false;
@@ -2395,6 +2396,88 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       }
       const sizes = await evaluate(`[...document.querySelectorAll('.skill-box button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height))`);
       check(sizes.length && Math.min(...sizes) >= 32, 'skill 235: a button is too small to tap on a phone ' + sizes.join(','));
+      await press('Escape'); await sleep(400);
+    }
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
+    });
+
+    await part('pictures236', 1, async () => {
+    // ---- Round 236 pictures: a pasted photo is saved small; File › Make this file smaller… (one window, one undo step)
+    const overflow = () => evaluate(`(b => b ? ({ box: b.scrollWidth - b.clientWidth, card: (c => Math.round(c.right - innerWidth))(b.closest('.editor-dialog-card').getBoundingClientRect()), wide: [...b.querySelectorAll('p, button, li, b, span')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length }) : null)(document.querySelector('.shrink-file-box'))`);
+    const ctrlZ = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await sleep(900); };
+    if (!await startEditor(1366, 768)) { problems.push('pictures 236: the editor did not open'); return; }
+    // the test pictures, drawn in the page: a big noisy photo (JPEG), a big see-through PNG, and a bigger JPEG for the deck file
+    const made = await evaluate(`(async () => {
+      const photo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#2a6'); g.addColorStop(1, '#a42'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+        for (let i = 0; i < 600; i++) { x.fillStyle = 'hsl(' + (i * 37 % 360) + ',70%,' + (20 + i % 60) + '%)'; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 10 + Math.random() * 90, 0, 6.3); x.fill(); }
+        const d = x.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = Math.random() * 14 - 7; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } x.putImageData(d, 0, 0); return c; };
+      const url = (c, type, q) => new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, type, q));
+      const logo = document.createElement('canvas'); logo.width = 1800; logo.height = 900; const lx = logo.getContext('2d'); const cols = ['#0a4', '#e60', '#26c', '#fc0', '#909', '#222'];
+      for (let i = 0; i < 700; i++) { lx.fillStyle = cols[i % 6]; lx.fillRect(Math.floor(Math.random() * 1700), Math.floor(Math.random() * 800), 20 + Math.floor(Math.random() * 120), 10 + Math.floor(Math.random() * 60)); } lx.clearRect(0, 0, 300, 300);
+      return { jpeg: await url(photo(3400, 2400), 'image/jpeg', 0.92), png: await url(logo, 'image/png') };
+    })()`);
+    check(made && made.jpeg.length > 400000, 'pictures 236: the test photo is too small to prove anything (' + (made && made.jpeg.length) + ')');
+    const pasteFile = (dataUrl, name) => evaluate(`(async () => { const blob = await (await fetch(${JSON.stringify(dataUrl)})).blob(); const dt = new DataTransfer(); dt.items.add(new File([blob], ${JSON.stringify(name)}, { type: blob.type })); document.body.focus(); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return 1; })()`);
+    const pictures = () => evaluate(`[...document.querySelectorAll('.editor-canvas img[data-asset]')].map(i => ({ asset: i.getAttribute('data-asset'), src: i.getAttribute('src') || '', ok: i.complete && i.naturalWidth > 0, w: i.naturalWidth, h: i.naturalHeight, alt: i.getAttribute('alt') }))`);
+    const known = (await pictures()).map(i => i.asset);
+    await pasteFile(made.jpeg, 'holiday.jpg'); await sleep(3500);
+    let now = (await pictures()).filter(i => !known.includes(i.asset));
+    check(now.length === 1 && /^data:image\/webp/.test(now[0].src) && now[0].src.length < made.jpeg.length * 0.8 && now[0].ok && Math.max(now[0].w, now[0].h) === 2560 && /holiday/.test(now[0].asset), 'pictures 236: a pasted 3400x2400 photo was not stored as a smaller WebP of 2560 px that still shows ' + JSON.stringify(now.map(i => ({ ...i, src: i.src.slice(0, 30) + '#' + i.src.length }))) + ' from ' + made.jpeg.length);
+    await ctrlZ();
+    check((await pictures()).filter(i => !known.includes(i.asset)).length === 0, 'pictures 236: one Undo did not take the pasted photo away');
+    await pasteFile(made.png, 'logo-colours.png'); await sleep(3000);
+    now = (await pictures()).filter(i => !known.includes(i.asset));
+    const alphaKept = now.length === 1 ? await evaluate(`(async () => { const i = new Image(); i.src = ${JSON.stringify(now[0].src)}; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [x.getImageData(5, 5, 1, 1).data[3], i.naturalWidth, i.naturalHeight]; })()`) : null;
+    check(now.length === 1 && /^data:image\/(png|webp)/.test(now[0].src) && now[0].src.length <= made.png.length && alphaKept && alphaKept[0] === 0 && alphaKept[1] === 1800 && alphaKept[2] === 900, 'pictures 236: a see-through PNG lost its see-through part, its size or got bigger ' + JSON.stringify(alphaKept) + ' ' + (now[0] && now[0].src.length) + ' from ' + made.png.length);
+    await ctrlZ();
+    // a deck file that holds un-shrunk files: a big photo on the first slide (with an alt text and a credit), an unused big PNG, a sound on the first slide
+    const deckFile = join(folder, 'pictures236.html');
+    let html = readFileSync(page, 'utf8');
+    html = html.replace(/(<script type="application\/json" id="deckAssets">\s*\{)/, (all, start) => start + '\n  "img/big.jpg": ' + JSON.stringify(made.jpeg) + ',\n  "img/old.png": ' + JSON.stringify(made.png) + ',\n  "img/voice.mp3": ' + JSON.stringify('data:audio/mpeg;base64,' + 'A'.repeat(90000)) + ',');
+    html = html.replace(/(<section class="scene[^"]*"[^>]*data-name="title"[^>]*?)>/, '$1 data-narration="img/voice.mp3"><img data-asset="img/big.jpg" alt="Test photo" data-credit="Photo: Test" style="position:absolute;left:0;top:0;width:200px">');
+    writeFileSync(deckFile, html);
+    if (!await startEditor(1366, 768, false, deckFile)) { problems.push('pictures 236: the editor did not open on the test deck'); return; }
+    const imgState = () => evaluate(`(i => i ? ({ asset: i.getAttribute('data-asset'), type: (i.getAttribute('src') || '').slice(5, 15), alt: i.getAttribute('alt'), credit: i.getAttribute('data-credit') }) : null)(document.querySelector('.editor-canvas img[alt="Test photo"]'))`);
+    const before = await imgState();
+    check(before && before.asset === 'img/big.jpg', 'pictures 236: the test deck does not show its big photo ' + JSON.stringify(before));
+    await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); await sleep(400);
+    check(await evaluate(`!!document.querySelector('[data-command="shrink-file"]')`), 'pictures 236: the File menu has no Make this file smaller…');
+    await evaluate(`document.querySelector('[data-command="shrink-file"]').click(); 1`);
+    if (!await waitFor(`!!document.querySelector('.shrink-file-box')`, 5000)) { problems.push('pictures 236: the window did not open'); return; }
+    check(await waitFor(`/^The file gets/.test(document.querySelector('.media-shrink-total').textContent)`, 40000), 'pictures 236: the window did not work out a total: ' + await evaluate(`document.querySelector('.media-shrink-total').textContent`));
+    const shape = await evaluate(`(d => ({ modal: d.getAttribute('aria-modal') || (d.matches(':modal') ? 'true' : ''), named: (id => !!id && document.getElementById(id).textContent)(d.getAttribute('aria-labelledby')), heads: [...d.querySelectorAll('.shrink-file-section h4')].map(h => h.textContent),
+      rows: [...d.querySelectorAll('.shrink-file-section li')].map(li => [li.dataset.name, li.dataset.kind, li.querySelector('.shrink-size').textContent]), total: d.querySelector('.media-shrink-total').textContent, live: d.querySelector('.media-shrink-total').getAttribute('aria-live'),
+      apply: !d.querySelector('.shrink-file-apply').disabled, unnamed: [...d.querySelectorAll('.shrink-file-box button')].filter(b => !b.textContent.trim()).length }))(document.querySelector('.editor-dialog'))`);
+    check(shape.named === 'Make this file smaller' && shape.heads.length >= 3 && shape.heads.some(h => /^Pictures/.test(h)) && shape.heads.some(h => /no slide uses/.test(h)) && shape.heads.some(h => /Video and sound/.test(h)), 'pictures 236: the window is not as expected ' + JSON.stringify(shape));
+    const rowOf = name => (shape.rows.find(row => row[0] === name) || [])[2] || '';
+    check(/→.*\(−\d+%\)/.test(rowOf('img/big.jpg')) && /dropped/.test(rowOf('img/old.png')) && /stays as it is/.test(rowOf('img/voice.mp3')) && shape.apply && shape.live === 'polite' && shape.unnamed === 0, 'pictures 236: rows are not as expected ' + JSON.stringify(shape.rows));
+    let wide = await overflow();
+    check(wide && wide.box <= 0 && wide.card <= 0 && wide.wide === 0, 'pictures 236: something runs out of the window at 1366x768 ' + JSON.stringify(wide));
+    await evaluate(`document.querySelector('.shrink-file-apply').click(); 1`); await sleep(2500);
+    const after = await imgState();
+    check(after && after.type === 'image/webp' && after.asset === 'img/big.webp' && after.alt === 'Test photo' && after.credit === 'Photo: Test', 'pictures 236: after Make smaller the photo is not a WebP with its alt text and credit ' + JSON.stringify(after));
+    check(await evaluate(`[...document.querySelectorAll('.editor-canvas img[alt="Test photo"]')].every(i => i.complete && i.naturalWidth > 0)`), 'pictures 236: the smaller photo does not show');
+    check(!await evaluate(`!!document.querySelector('.shrink-file-section li[data-name="img/old.png"]')`), 'pictures 236: the unused file is still listed after Make smaller');
+    await press('Escape'); await sleep(500);
+    await ctrlZ();
+    const undone = await imgState();
+    check(undone && undone.asset === 'img/big.jpg', 'pictures 236: ONE Undo did not bring the photo back ' + JSON.stringify(undone));
+    await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); await sleep(400);
+    await evaluate(`document.querySelector('[data-command="shrink-file"]').click(); 1`);
+    await waitFor(`/^The file gets/.test(document.querySelector('.media-shrink-total')?.textContent || '')`, 40000);
+    check(await evaluate(`!!document.querySelector('.shrink-file-section li[data-name="img/old.png"]') && /→/.test(document.querySelector('.shrink-file-section li[data-name="img/big.jpg"] .shrink-size').textContent)`), 'pictures 236: after Undo the unused file and the photo are not listed again');
+    await press('Escape'); await sleep(400);
+    // a phone, 390x844: nothing runs out of the screen, buttons can be tapped
+    if (!await startEditor(390, 844, true, deckFile)) { problems.push('pictures 236: the editor did not open on a phone'); return; }
+    for (let tries = 0; tries < 4 && !await evaluate(`!!document.querySelector('.palette-input')`); tries++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(700); }
+    await evaluate(`(i => { i.value = 'make this file smaller'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('.palette-input')); 1`);
+    if (!await waitFor(`!!document.querySelector('.shrink-file-box')`, 5000)) problems.push('pictures 236: the window did not open from Ctrl+K on a phone');
+    else {
+      await waitFor(`/^The file gets/.test(document.querySelector('.media-shrink-total')?.textContent || '')`, 40000);
+      wide = await overflow();
+      check(wide && wide.box <= 0 && wide.card <= 0 && wide.wide === 0, 'pictures 236: something runs out of the screen at 390x844 ' + JSON.stringify(wide));
+      const sizes = await evaluate(`[...document.querySelectorAll('.shrink-file-box button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height))`);
+      check(sizes.length && Math.min(...sizes) >= 40, 'pictures 236: a button is too small to tap on a phone ' + sizes.join(','));
       await press('Escape'); await sleep(400);
     }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');

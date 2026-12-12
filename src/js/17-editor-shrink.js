@@ -158,6 +158,19 @@
       if (total) total.textContent = waiting ? ui('media.shrinkWorking') : count ? ui('media.shrinkTotal', { size: kb(before - after), percent: Math.round((1 - after / before) * 100), before: kb(before), after: kb(after) }) : ui('media.shrinkNoGain');
       box.querySelector('.shrink-apply').disabled = !!waiting || !count;
     },
+    /** Puts the smaller file in place of `name` in `assets` (the same name, or a new one when the type changed or a layout still names the old file); gives the bytes saved. Call inside an undo step. */
+    putIn(assets, use, name, after) {
+      const saved = String(assets[name]).length - after.length;
+      if (this.mimeOf(assets[name]) === this.mimeOf(after) && !use.templates && !use.elsewhere) {
+        assets[name] = after;   // the same name, the new data
+        mediaInventory.repoint(name, name);
+      } else {
+        const newName = addAsset(assets, after, name.replace(/^img\//, '').replace(/\.[^.]+$/, ''));
+        mediaInventory.repoint(name, newName);
+        if (!use.templates && !use.elsewhere) delete assets[name];
+      }
+      return saved;
+    },
     /** Writes the new files (every picture that got smaller) as ONE undo step; the window goes back to its list. */
     apply() {
       const known = mediaInventory.scan();
@@ -170,15 +183,7 @@
           const use = uses.get(name);
           if (!use || !hasOwn(assets, name)) return;
           replaced++;
-          saved += String(assets[name]).length - result.after.length;
-          if (this.mimeOf(assets[name]) === this.mimeOf(result.after) && !use.templates && !use.elsewhere) {
-            assets[name] = result.after;   // the same name, the new data
-            mediaInventory.repoint(name, name);
-          } else {
-            const newName = addAsset(assets, result.after, name.replace(/^img\//, '').replace(/\.[^.]+$/, ''));
-            mediaInventory.repoint(name, newName);
-            if (!use.templates && !use.elsewhere) delete assets[name];
-          }
+          saved += this.putIn(assets, use, name, result.after);
         });
         writeAssetsOf(editor.model, assets);
       });

@@ -258,6 +258,8 @@ js/17-editor-ink.js
 js/17-editor-narration.js
 js/17-editor-narration-record.js
 js/17-editor-shrink.js
+js/17-editor-picture-optimise.js
+js/17-editor-file-shrink.js
 js/17-editor-ai.js
 js/17-editor-ai-local.js
 js/17-editor-ai-text.js

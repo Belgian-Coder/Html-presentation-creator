@@ -1,5 +1,5 @@
 //@ Section 19b: Picture from the web (Openverse and Wikimedia Commons, opt-in): the window, the search, the download, and the pure helpers of results, licences and credits.
-//@ uses: editor, editorCanvas, editorLayers, escapeHtml, ui, internetBadge, isOffline, fetchOnline, blobToDataUrl, mediaShrink, addAsset, writeAssetsOf, runSafely, clamp, emptyState, editorTouch (from 17-editor-core, 18-editor-canvas, 20-editor-extras, 03-helpers, 04-texts, 03c-interface, 17-editor-shrink, 15-images, 20-editor-gallery, 20f-editor-touch)
+//@ uses: editor, editorCanvas, editorLayers, escapeHtml, ui, internetBadge, isOffline, fetchOnline, blobToDataUrl, pictureOptimiser, addAsset, writeAssetsOf, runSafely, clamp, emptyState, editorTouch (from 17-editor-core, 18-editor-canvas, 20-editor-extras, 03-helpers, 04-texts, 03c-interface, 17-editor-picture-optimise, 15-images, 20-editor-gallery, 20f-editor-touch)
 //@ where: editor-only
   /* ===========================================================================
      19b. PICTURE FROM THE WEB (Insert › Picture from the web…)
@@ -181,8 +181,8 @@
         try { const answer = await fetchOnline(url, 'blob'); blob = answer.ok ? answer.data : null; } catch (error) { blob = null; }
         if (!blob || !/^image\/(jpeg|png|webp|gif)$/.test(blob.type) || blob.size > 30 * 1048576) continue;   // (only pictures a slide can show; nothing huge)
         const original = await blobToDataUrl(blob);
-        const smaller = await mediaShrink.encode(original, { width: this.WIDTH, quality: 78, format: 'webp' }).catch(() => ({ failed: true }));
-        if (smaller.after && smaller.after.length < original.length) return { dataUrl: smaller.after, width: smaller.to.w, height: smaller.to.h };
+        const smaller = await pictureOptimiser.shrink(original, { maxLong: this.WIDTH }).catch(() => ({ dataUrl: original, changed: false }));
+        if (smaller.changed && smaller.to) return { dataUrl: smaller.dataUrl, width: smaller.to.w, height: smaller.to.h };
         return { dataUrl: original, width: smaller.from ? smaller.from.w : item.width, height: smaller.from ? smaller.from.h : item.height };   // (already small, animated, or a format this browser cannot write)
       }
       return null;

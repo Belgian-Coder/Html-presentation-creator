@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for files (pictures, videos, the logo, replacing media) and the start of Insert a block.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-buttons)
-//@ uses: CONFIG, askToConfirm, ui, editor, editorHeldImports, showToast, hasOwn, mediaInventory, editorTools, addAsset, writeAssetsOf, mediaCaptions, mediaShrink, editorCaptions, motion, agenda, escapeHtml (from 01-config, 03c-interface, 04-texts, 17-editor-core, 17-editor-shrink, 03-helpers, 17-editor-links-media, 19-tools-animations-2, 15-images, 07-components-media, 17-editor-captions, 05-sync, 07-components-agenda-morph)
+//@ uses: CONFIG, askToConfirm, ui, editor, editorHeldImports, showToast, hasOwn, mediaInventory, editorTools, addAsset, writeAssetsOf, mediaCaptions, mediaShrink, pictureOptimiser, editorCaptions, motion, agenda, escapeHtml (from 01-config, 03c-interface, 04-texts, 17-editor-core, 17-editor-shrink, 03-helpers, 17-editor-links-media, 19-tools-animations-2, 15-images, 07-components-media, 17-editor-captions, 05-sync, 07-components-agenda-morph, 17-editor-picture-optimise)
 //@ where: editor-only
     /* ---- Files: images, videos, the logo ---- */
     pickFile(accept, onFile) {
@@ -15,12 +15,14 @@
     readFile(file, onDataUrl, replay) {
       if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
       const reader = new FileReader();
-      const take = () => editor.whenModelFree().then(free => {   // (not while a save writes)
-        if (free) onDataUrl(reader.result);
-        else editorHeldImports.hold(replay, file.name, reader.result);   // the page reloads: kept for after it
+      const take = dataUrl => editor.whenModelFree().then(free => {   // (not while a save writes)
+        if (free) onDataUrl(dataUrl);
+        else editorHeldImports.hold(replay, file.name, dataUrl);   // the page reloads: kept for after it
       });
       // a picture this browser cannot show (an iPhone HEIC, a damaged PNG) is refused with a message: the placeholder or old picture stays
-      reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => { if (shown) take(); }); else take(); };
+      // a picture is saved small first (pictureOptimiser: at most 2560 px, WebP or PNG, the original when that is not smaller); a logo is shown small
+      const small = dataUrl => pictureOptimiser.shrink(dataUrl, { displayLong: replay && replay.kind === 'logo' ? 400 : 0 }).then(result => result.dataUrl, () => dataUrl);
+      reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => shown && small(reader.result)).then(dataUrl => { if (dataUrl) take(dataUrl); }); else take(reader.result); };
       reader.onerror = () => showToast(ui('editor.pictureCannotShow'));
       reader.readAsDataURL(file);
     },
