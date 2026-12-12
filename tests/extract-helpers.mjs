@@ -6,7 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } 
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { plainPage } from './page.mjs';
+import { sourcePage } from './page.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PYTHON = process.env.PYTHON || 'python';
@@ -35,6 +35,6 @@ export function roundTrip(html) {
   const output = w.run('--extract', w.saved);
   w.run();
   const rebuilt = w.read('Presentation.html');
-  assert.equal(html.includes('<script data-deck-unpack') ? rebuilt : plainPage(rebuilt), html);   // (a plain page in: the build packs it again)
+  assert.equal(html.includes('<script data-deck-unpack') ? rebuilt : sourcePage(w.dir), html);   // (a plain page in: src/ holds it as it came, the build packs it again)
   return { ...w, output };
 }

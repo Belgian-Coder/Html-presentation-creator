@@ -22,7 +22,7 @@ test('the packed page has no "<" inside a piece and unpacks to one style sheet a
   assert.ok(pieces.some(m => m[1] === 'css') && pieces.some(m => m[1] === 'js'), 'the page is packed');
   const plain = plainPage(builtPage);
   assert.ok(!plain.includes('data-pack='), 'every piece is unpacked');
-  assert.match(plain, /<!-- ==================== MAIN SCRIPT ==================== -->\n<script>\n\(function \(\) \{/);
+  assert.match(plain, /<!-- ==================== MAIN SCRIPT ==================== -->\n<script>\n\(function\(\)\{'use strict';/);
   assert.ok(plain.length > builtPage.length * 1.5);
 });
 

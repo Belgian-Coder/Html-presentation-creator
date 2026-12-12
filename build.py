@@ -24,7 +24,9 @@ them when the editor needs them (readPackedJson). --extract unpacks them again, 
 
 The page's own style sheet and its MAIN SCRIPT are written packed too (pack_code: gzip, then base85, cut into pieces at the
 EDITOR-ONLY and PRESENTER-ONLY marks, so a copy without the editor still cuts them out); the unpack script src/shell/unpack.js
-(not a manifest part) puts them back in the page at start-up, and --extract and --check unpack them (unpack_page). The INTERFACE
+(not a manifest part) puts them back in the page at start-up, and --extract and --check unpack them (unpack_page). The packed copy
+holds no comments and less white space (strip_js, strip_css: src/ keeps them), so --extract takes the code of a packed file from src/
+(restore_code). The INTERFACE
 TEXTS block is packed like the editor's blocks; the unpack script unpacks it at start-up for dataBlocks.
 
 One part is made, not written: src/data/ai-skill.html holds the AI skill (.claude/skills/animated-presentation, without
@@ -143,6 +145,156 @@ UNPACK_SCRIPT = re.compile(r'<script data-deck-unpack(?:="")?>.*?</script>', re.
 MAIN_SCRIPT_BANNER = '<!-- ==================== MAIN SCRIPT ==================== -->\n'
 
 
+# ---- the packed copy of the code without comments ----
+# The packed style sheet and main script leave out comments and the white space a reader needs (src/ keeps both): a scanner that
+# knows strings, template literals and regular expressions (strip_js) or strings (strip_css) drops each run of white space and
+# comments, writing one newline when the run held one (so automatic semicolons stay as they were), else one space, or nothing
+# next to a bracket or separator. The EDITOR-ONLY / PRESENTER-ONLY marks stay (short), so the unpacked text cuts as before.
+
+JS_REGEX_AFTER = {'return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await'}
+JS_TIGHT = set('{}()[];,')
+CSS_TIGHT = set('{};')
+JS_NO_LINE_AFTER, JS_NO_LINE_BEFORE = set('{;,(['), set(')]}')   # (a line end there never ends a statement: it may go)
+JS_WORD = re.compile(r'[A-Za-z0-9_$\u0080-\U0010ffff]+')
+CODE_MARK_COMMENT = re.compile(r'/\* (EDITOR|PRESENTER)-ONLY-START\b[^*]*(?:\*(?!/)[^*]*)*\*/|/\*(?:[^*]|\*(?!/))*?\b(EDITOR|PRESENTER)-ONLY-END \*/')
+
+
+def gap(text, at, css=False):
+    """(the end of the run of white space and comments at `at`, what stands for it): in a script a newline when it held one (also one
+    inside a comment: a line end for automatic semicolons) unless it follows { ; , ( [ or comes before ) ] }; else nothing next to a
+    bracket or separator inside the text, else a newline or a space. In a style sheet a run of comments only is nothing (.a/**/.b is
+    .a.b). A mark comment ends the run."""
+    end, newline, space = at, False, False
+    while end < len(text):
+        if text[end] in ' \t\r\n\f':
+            newline, space = newline or text[end] == '\n', True
+            end += 1
+        elif text.startswith('/*', end) and not CODE_MARK_COMMENT.match(text, end):
+            close = text.find('*/', end + 2)
+            if close < 0:
+                raise ValueError('a comment without its end at %d' % end)
+            newline = newline or (not css and '\n' in text[end:close])
+            end = close + 2
+        elif not css and text.startswith('//', end):
+            close = text.find('\n', end)
+            end = len(text) if close < 0 else close
+        else:
+            break
+    inside = 0 < at and end < len(text)
+    if newline and not css and not (inside and (text[at - 1] in JS_NO_LINE_AFTER or text[end] in JS_NO_LINE_BEFORE)):
+        return end, '\n'
+    tight = CSS_TIGHT if css else JS_TIGHT
+    if (css and not space) or (inside and (text[at - 1] in tight or text[end] in tight)):
+        return end, ''
+    return end, '\n' if newline else ' '
+
+
+def mark_comment(text, at):
+    """(the end of a mark comment at `at`, its short form) or None."""
+    found = CODE_MARK_COMMENT.match(text, at)
+    if not found:
+        return None
+    return found.end(), '/* %s-ONLY-START */' % found.group(1) if found.group(1) else '/* %s-ONLY-END */' % found.group(2)
+
+
+def strip_js(text):
+    """The script without comments and the white space it does not need (strings, template literals and regular expressions as written)."""
+    out, at, start, size = [], 0, 0, len(text)
+    last = ''          # the last token that decides what a "/" is: a word, ")" / "]" (then division), or another sign (then a regular expression)
+    templates = []     # for each open ${ of a template literal: how many { are open inside it
+
+    def template(at):
+        """The end of a template literal's text from `at` (after ` or the } of a ${ }), and True when it stopped at a ${."""
+        while at < size:
+            char = text[at]
+            if char == '\\':
+                at += 2
+            elif char == '`':
+                return at + 1, False
+            elif text.startswith('${', at):
+                return at + 2, True
+            else:
+                at += 1
+        raise ValueError('a template literal without its end')
+
+    def after_template(at):
+        """Goes on after a template literal's text: into a ${ or past its end."""
+        nonlocal last
+        at, opened = template(at)
+        if opened:
+            templates.append(0)
+        last = '{' if opened else 'x'
+        return at
+
+    while at < size:
+        char = text[at]
+        mark = mark_comment(text, at) if char == '/' else None
+        if mark:
+            out += [text[start:at], mark[1]]
+            at = start = mark[0]
+        elif char in ' \t\r\n\f' or text.startswith('//', at) or text.startswith('/*', at):
+            end, instead = gap(text, at)
+            out += [text[start:at], instead]
+            at = start = end
+        elif char == '/' and (last in JS_REGEX_AFTER or not (JS_WORD.fullmatch(last) or last in (')', ']'))):
+            end, in_class = at + 1, False
+            while end < size and text[end] != '\n' and (in_class or text[end] != '/'):
+                in_class = (in_class and text[end] != ']') or text[end] == '['
+                end += 2 if text[end] == '\\' else 1
+            if end >= size or text[end] != '/':
+                raise ValueError('a regular expression without its end at %d: %r' % (at, text[at:at + 60]))
+            at, last = JS_WORD.match(text, end + 1).end() if JS_WORD.match(text, end + 1) else end + 1, 'x'
+        elif char in '\'"':
+            end = at + 1
+            while text[end] != char:
+                if text[end] == '\n':
+                    raise ValueError('a string without its end at %d' % at)
+                end += 2 if text[end] == '\\' else 1
+            at, last = end + 1, 'x'
+        elif char == '`':
+            at = after_template(at + 1)
+        elif char == '}' and templates and templates[-1] == 0:
+            templates.pop()
+            at = after_template(at + 1)
+        elif char in '{}':
+            if templates:
+                templates[-1] += 1 if char == '{' else -1
+            at, last = at + 1, char
+        elif char in '+-' and text.startswith(char * 2, at):
+            at, last = at + 2, 'x'   # (x++ / 2 divides)
+        else:
+            word = JS_WORD.match(text, at)
+            at, last = (word.end(), word.group(0)) if word else (at + 1, char)
+    if templates:
+        raise ValueError('a ${ of a template literal without its end')
+    return ''.join(out) + text[start:]
+
+
+def strip_css(text):
+    """The style sheet without comments and the white space it does not need (strings as written)."""
+    out, at, start, size = [], 0, 0, len(text)
+    while at < size:
+        char = text[at]
+        mark = mark_comment(text, at) if char == '/' else None
+        if mark:
+            out += [text[start:at], mark[1]]
+            at = start = mark[0]
+        elif char in ' \t\r\n\f' or text.startswith('/*', at):
+            end, instead = gap(text, at, css=True)
+            out += [text[start:at], instead]
+            at = start = end
+        elif char in '\'"':
+            end = at + 1
+            while text[end] != char:
+                if text[end] == '\n':
+                    raise ValueError('a string without its end at %d' % at)
+                end += 2 if text[end] == '\\' else 1
+            at = end + 1
+        else:
+            at += 1
+    return ''.join(out) + text[start:]
+
+
 def pack_code_text(text):
     """A piece of CSS or script as gzip in base85 (PACK_ALPHABET)."""
     return base64.b85encode(gzip.compress(text.encode('utf-8'), compresslevel=9, mtime=0)).decode('ascii').translate(TO_PACKED)
@@ -167,18 +319,48 @@ def code_pieces(text):
     return [piece for piece in pieces if piece[1]]
 
 
+def stripped_pieces(text, name):
+    """code_pieces of `text` (data-pack `name`), each without comments (strip_js or strip_css), and 'space' as the kind of a piece of white
+    space only between two marked parts (it stays as it is, between the pieces)."""
+    strip = strip_js if name == 'js' else strip_css
+    return [(kind, strip(piece)) if kind or piece.strip() else ('space', piece) for kind, piece in code_pieces(text)]
+
+
 def packed_pieces(text, name):
-    """The HTML of the packed pieces of `text` (data-pack `name`), the marked ones between HTML comment marks; a piece of white space
-    only (a newline between two marked parts) stays as it is, between the pieces (no script of its own)."""
+    """The HTML of the packed pieces of `text` (data-pack `name`, stripped_pieces), the marked ones between HTML comment marks; a piece of
+    white space only (a newline between two marked parts) stays as it is, between the pieces (no script of its own)."""
     html = ''
-    for kind, piece in code_pieces(text):
-        if not kind and not piece.strip():
+    for kind, piece in stripped_pieces(text, name):
+        if kind == 'space':
             html += piece
             continue
         tag = '<script type="%s" data-pack="%s">%s</script>' % (PACK_TYPE, name, pack_code_text(piece))
         html += '<!-- %s-ONLY-START -->%s<!-- %s-ONLY-END -->' % (kind, tag, kind) if kind else tag
     return html
 
+
+def code_spans(html):
+    """Where the style sheet and the main script of a plain page are: [(start, end) of the text in <style>, of the text in the main <script>]."""
+    css = html.index('<style>') + 7
+    js = html.index(MAIN_SCRIPT_BANNER) + len(MAIN_SCRIPT_BANNER) + 8
+    return [(css, html.index('</style>', css)), (js, html.rindex('</script>'))]
+
+
+def code_is_current(html, source):
+    """True when the style sheet and main script of an unpacked page (`html`) are those of `source` (a plain page from src/) as the build packs them."""
+    return all(html[start:end] == ''.join(piece for kind, piece in stripped_pieces(source[at:to], name))
+               for (start, end), (at, to), name in zip(code_spans(html), code_spans(source), ('css', 'js')))
+
+
+def restore_code(html, source):
+    """A page that was packed, unpacked (`html`), with the style sheet and main script of `source` (a plain page from src/, with its
+    comments) in place of its own: the packed code holds no comments, so they come from src/. Says so when the file's code is not
+    what src/ builds (a file from another version): then too src/'s code is kept, the rest of the file is taken."""
+    if not code_is_current(html, source):
+        print('extract: the style sheet or the main script of the file is not what src/ builds (another version): src/ keeps its own')
+    for (start, end), (at, to) in reversed(list(zip(code_spans(html), code_spans(source)))):
+        html = html[:start] + source[at:to] + html[end:]
+    return html
 
 def pieces_run(name):
     """A regular expression for a run of packed pieces (with their marks and the white space between them) of data-pack `name`."""
@@ -350,7 +532,11 @@ def find_part(lines, first, at):
 
 def extract(saved_path, prefixes):
     """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given)."""
-    lines = unpack_page(clean_saved(read(saved_path).decode('utf-8'))).split('\n')
+    saved = clean_saved(read(saved_path).decode('utf-8'))
+    page = unpack_page(saved)
+    if UNPACK_SCRIPT.search(saved):
+        page = restore_code(page, join_parts().decode('utf-8'))
+    lines = page.split('\n')
     items = manifest_items()
     starts = []   # (item, first line); the slides start at their first banner or section
     at = 0

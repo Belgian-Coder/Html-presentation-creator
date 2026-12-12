@@ -1,7 +1,10 @@
-// The built Presentation.html as src/ holds it: the style sheet and the main script that build.py packed, unpacked with the
-// page's own decoder (fromBase85 of src/shell/unpack.js) and gzip, put back as one <style> and one <script>, and the packed data
-// blocks plain again (as build.py unpack_page does for --extract and --check).
+// The built Presentation.html unpacked: the style sheet and the main script that build.py packed, unpacked with the page's own
+// decoder (fromBase85 of src/shell/unpack.js) and gzip, put back as one <style> and one <script> (as packed: without comments, the
+// marks kept), and the packed data blocks plain again (as build.py unpack_page does for --extract and --check). sourcePage: the page
+// as src/ holds it, comments and all.
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import vm from 'node:vm';
 
@@ -49,3 +52,10 @@ export function plainPage(html) {
 
 /** Presentation.html, packed as built. */
 export const builtPage = readFileSync(new URL('../Presentation.html', import.meta.url), 'utf8');
+
+/** The page as src/ in `folder` (the project's by default) holds it (build.py join_parts): the code with its comments, the data blocks plain. */
+export function sourcePage(folder = fileURLToPath(new URL('..', import.meta.url))) {
+  const python = spawnSync(process.env.PYTHON || 'python', ['-c', 'import sys, build; sys.stdout.buffer.write(build.join_parts())'], { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (python.status !== 0) throw new Error(python.stderr);
+  return python.stdout;
+}

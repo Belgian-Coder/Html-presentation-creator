@@ -74,7 +74,9 @@ class PackedBlocks(unittest.TestCase):
         data = build.build().decode('utf-8')
         for block_id in build.PACKED_IDS:
             self.assertIn('<script type="application/x-gzip-base64" id="%s">' % block_id, data)
-        self.assertEqual(build.unpack_page(data), build.join_parts().decode('utf-8'))
+        source = build.join_parts().decode('utf-8')
+        self.assertTrue(build.code_is_current(build.unpack_page(data), source))   # (the code as packed: without comments)
+        self.assertEqual(build.restore_code(build.unpack_page(data), source), source)
 
 
 class PackedCode(unittest.TestCase):
@@ -95,7 +97,10 @@ class PackedCode(unittest.TestCase):
         self.assertNotIn('const e', packed)
         self.assertIn('<script data-deck-unpack="">', packed)
         self.assertEqual(packed, build.pack_code(self.page))
-        self.assertEqual(build.unpack_code(packed), self.page)
+        self.assertTrue(build.code_is_current(build.unpack_code(packed), self.page))
+        self.assertEqual(build.restore_code(build.unpack_code(packed), self.page), self.page)
+        self.assertIn('<style>a{b: c;}\n/* PRESENTER-ONLY-START */\n.p{x: y;}/* PRESENTER-ONLY-END */\n.d{é: "<\\u00e9>";}\n/* EDITOR-ONLY-START */', build.unpack_code(packed))
+        self.assertIn('<script>\n(function(){const a = "</p>";\n/* EDITOR-ONLY-START */\nconst e = 1;/* EDITOR-ONLY-END */\n})();\n</script>', build.unpack_code(packed))
         self.assertEqual(build.unpack_code(self.page), self.page)   # (a plain page stays as it is)
 
     def test_no_less_than_in_a_piece(self):
@@ -107,7 +112,20 @@ class PackedCode(unittest.TestCase):
     def test_a_copy_cuts_the_same_code_packed_or_plain(self):
         packed = build.pack_code(self.page)
         for kind in ('EDITOR', 'PRESENTER'):
-            self.assertEqual(build.unpack_code(self.cut(packed, kind)), self.cut(self.page, kind), kind)
+            self.assertEqual(build.unpack_code(self.cut(packed, kind)), self.cut(build.unpack_code(packed), kind), kind)   # (the code as packed: marks kept, comments not)
+            self.assertNotEqual(self.cut(build.unpack_code(packed), kind), build.unpack_code(packed), kind)
+
+    def test_extract_keeps_the_code_of_src(self):
+        import contextlib, io
+        other = self.page.replace('const e = 1;', 'const e = 2;   // another version')
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(build.restore_code(build.unpack_code(build.pack_code(self.page)), self.page), self.page)
+        self.assertEqual(said.getvalue(), '')
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(build.restore_code(build.unpack_code(build.pack_code(other)), self.page), self.page)   # (a file of another version: src/ keeps its code)
+        self.assertIn('not what src/ builds', said.getvalue())
+        self.assertFalse(build.code_is_current(build.unpack_code(build.pack_code(other)), self.page))
 
     def test_white_space_between_marked_parts_is_not_a_piece(self):
         css = 'a {}\n/* PRESENTER-ONLY-START: p */\n.p {}\n/* PRESENTER-ONLY-END */\n/* PRESENTER-ONLY-START: q */\n.q {}\n/* PRESENTER-ONLY-END */\n'
@@ -118,8 +136,9 @@ class PackedCode(unittest.TestCase):
         self.assertTrue(all(build.unpack_code_text(piece).strip() for piece in pieces))
         self.assertIn('<!-- PRESENTER-ONLY-END -->\n<!-- PRESENTER-ONLY-START -->', packed)
         self.assertIn('<!-- PRESENTER-ONLY-END -->\n<script data-deck-unpack', packed)
-        self.assertEqual(build.unpack_code(packed), page)
-        self.assertEqual(build.unpack_code(self.cut(packed, 'PRESENTER')), self.cut(page, 'PRESENTER'))
+        self.assertEqual(build.restore_code(build.unpack_code(packed), page), page)
+        self.assertEqual(build.unpack_code(self.cut(packed, 'PRESENTER')), self.cut(build.unpack_code(packed), 'PRESENTER'))
+        self.assertNotIn('.p', self.cut(build.unpack_code(packed), 'PRESENTER'))
 
     def test_extract_of_the_built_file_changes_nothing(self):
         import shutil, subprocess, tempfile
@@ -141,9 +160,46 @@ class PackedCode(unittest.TestCase):
             with open(os.path.join(folder, 'Presentation.html'), encoding='utf-8') as handle:
                 rebuilt = handle.read()
             self.assertIn('Changed title', rebuilt)
-            self.assertEqual(build.unpack_page(rebuilt).replace('Changed title', slide.group(1), 1), build.join_parts().decode('utf-8'))
+            self.assertEqual(build.unpack_page(rebuilt).replace('Changed title', slide.group(1), 1), build.unpack_page(build.build().decode('utf-8')))
         finally:
             shutil.rmtree(folder, ignore_errors=True)
+
+
+class StripCode(unittest.TestCase):
+    """The packed copy of the code without comments: strings, template literals and regular expressions stay as written, line ends that end a statement stay."""
+
+    def test_script(self):
+        cases = [
+            ('a /* c */ b', 'a b'),
+            ('return /* c\n */ x', 'return\nx'),   # (a line end in a comment still ends the return)
+            ('x = 1 // c\ny = 2', 'x = 1\ny = 2'),
+            ('f(a ,  b) ;\n  g()', 'f(a,b);g()'),
+            ("s = '/* no */ // no'", "s = '/* no */ // no'"),
+            ('r = /\\/\\/ [/*] x/g.test(t)', 'r = /\\/\\/ [/*] x/g.test(t)'),
+            ('t = `a  // ${ b /* c */ + `  ${ {d: 1}.d }  ` }  /* e */`', 't = `a  // ${b + `  ${{d: 1}.d}  `}  /* e */`'),
+            ('n = i++ / 2 / k', 'n = i++ / 2 / k'),
+            ('if (a) return /x/.test(b)', 'if(a)return /x/.test(b)'),
+            ('x = {}\nfoo()', 'x ={}\nfoo()'),   # (no semicolon of its own: the line end stays)
+            ('a\n++b', 'a\n++b'),
+            ('  /* EDITOR-ONLY-START: why */\n  e();\n  /* why EDITOR-ONLY-END */\n', ' /* EDITOR-ONLY-START */\ne();/* EDITOR-ONLY-END */\n'),
+        ]
+        for text, stripped in cases:
+            self.assertEqual(build.strip_js(text), stripped, text)
+            self.assertEqual(build.strip_js(stripped), stripped, text)
+
+    def test_style_sheet(self):
+        cases = [
+            ('.a/**/.b { x: 1 }', '.a.b{x: 1}'),
+            ('.a  >\n  .b {\n  content: "/* no */  x";\n}\n', '.a >\n.b{content: "/* no */  x";}\n'),
+            ('a { b: c; }\n/* PRESENTER-ONLY-START: p */\n.p {}\n', 'a{b: c;}/* PRESENTER-ONLY-START */\n.p{}\n'),
+            ('a, b { x: rgb(1, 2, 3) }', 'a, b{x: rgb(1, 2, 3)}'),
+        ]
+        for text, stripped in cases:
+            self.assertEqual(build.strip_css(text), stripped, text)
+
+    def test_unclosed_parts_stop_the_build(self):
+        for text in ('a = "x\n', 'a = `x', 'a = /x\n/', 'a /* x'):
+            self.assertRaises(ValueError, build.strip_js, text)
 
 
 if __name__ == '__main__':

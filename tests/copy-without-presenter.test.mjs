@@ -2,9 +2,9 @@
 // what a slide's effects need must not sit inside one (the waterfall total rule once did), and the fonts block keeps the numbers font.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { builtPage, plainPage } from './page.mjs';
+import { sourcePage } from './page.mjs';
 
-const html = plainPage(builtPage);   // (the style sheet as src/ holds it; tests/packed-page.test.mjs: a cut of the packed file keeps the same code)
+const html = sourcePage();   // (the style sheet as src/ holds it; tests/packed-page.test.mjs: a cut of the packed file keeps the same code)
 const cutPresenter = text => text.replace(/\/\* PRESENTER-ONLY-START[\s\S]*?\/\* PRESENTER-ONLY-END \*\//g, '');
 
 test('the effects CSS stays in a copy without the presenter view', () => {
