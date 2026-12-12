@@ -340,6 +340,13 @@
     return false;
   }
 
+  /** Esc in the presenter view: it closes at once; while the timer runs, a message offers Undo (the view opens again, the clock never stopped). */
+  function closePresenterAfterEsc() {
+    const timed = presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance;
+    closePresenterView();
+    if (timed) showToast(ui('presenter.closedUndo'), null, { label: ui('editor.undo'), run: () => openPresenterView() });
+  }
+
   /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
       keeps a black screen and a held audience as they are (a hint says how to end them), closes the presenter view, or closes a Present from here tab; the first that applies. */
   function escapeKey() {
@@ -351,7 +358,7 @@
     else if (presenter.panel && isBlank()) { if (!blankHinted) showToast(ui('blank.escHint')); blankHinted = true; }   // (once for each black screen, not at every Esc; like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
     else if (!presenter.panel && !sync.isAudience && isBlank()) setBlank(false);   // (a viewer's window: the first Esc shows the slide again; the audience's window keeps the black screen the presenter chose, B ends it)
     else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
-    else if (presenter.panel) closePresenterView();
+    else if (presenter.panel) closePresenterAfterEsc();
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
   }
 

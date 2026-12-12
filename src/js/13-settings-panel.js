@@ -110,11 +110,22 @@
       byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
       if (byId('settingsSearch').value) this.search('');
       this.showPage(this.page);   // (the page last shown, from its top; set while still hidden: the panel is laid out once, for its first frame)
+      if (this.element.hidden) this.makePageInert();
       this.element.hidden = false;
       requestAnimationFrame(() => this.fitNavStrip());
       this.element.firstElementChild.classList.remove('is-finding');
       if (!isTouchScreen() && !this.lowWindow()) { byId('settingsSearch').classList.add('is-fresh'); byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting, with a thin ring until a key is pressed; a touch screen opens no keyboard by itself)
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
+    },
+    /** The panel is a modal dialog: the shown page parts beside it (not messages) go inert while it is open, so Tab and a screen reader's reading stay inside. */
+    makePageInert() {
+      this.inertBehind = Array.from(this.element.parentNode.children).filter(node => node !== this.element && !node.hidden && !node.inert && !node.matches('script, style, template, .toast, #srAnnouncer'));
+      this.inertBehind.forEach(node => { node.inert = true; });
+    },
+    /** Gives the page parts back (the panel closes). */
+    restorePage() {
+      (this.inertBehind || []).forEach(node => { node.inert = false; });
+      this.inertBehind = null;
     },
     /** True in a very low, narrow window (a page zoomed to 200%): the search waits behind the magnifier there (css 10), so it never takes the keyboard on opening. */
     lowWindow() { return matchMedia('(max-height: 450px) and (max-width: 760px)').matches; },
@@ -125,6 +136,7 @@
       byId('settingsSections').scrollTop = 0;   // (the next opening starts at the top)
       if (!byId('settingsSearch').value.trim()) byId('settingsSearchSuggest').hidden = true;   // (the places offered by an empty search: not there at the next opening)
       this.element.hidden = true;
+      this.restorePage();
       this.keptChips.clear();
       this.stopThemePreview();
       this.dropUndoToasts();   // (the Undo messages of Settings go with it)

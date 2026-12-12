@@ -1,5 +1,5 @@
 //@ Section 9: spotlight, laser and zoom (pointerTools), after the blank screen of 09-controls-bar.
-//@ uses: stage, clamp
+//@ uses: stage, clamp, announce, ui
 //@ where: shared
   /** Smallest and largest spotlight radius in stage pixels, from the % limits in CONFIG.pointer. */
   function spotlightRadiusMinPx() { return CONFIG.pointer.minSpotlightSizePercent / 100 * CONFIG.stage.height; }
@@ -88,9 +88,9 @@
       this.followVisible = false;
     },
     /** The spotlight on or off (L). */
-    toggleSpotlight() { this.spotlight = !this.spotlight; this.changed(true); },
+    toggleSpotlight() { this.spotlight = !this.spotlight; this.changed(true); announce(ui(this.spotlight ? 'announce.spotlightOn' : 'announce.spotlightOff'), true); },
     /** The zoom on or off (Z). */
-    toggleZoom() { this.zoom = !this.zoom; this.changed(true); },
+    toggleZoom() { this.zoom = !this.zoom; this.changed(true); announce(ui(this.zoom ? 'announce.zoomOn' : 'announce.zoomOff'), true); },
     /** The laser dot kept on or off (Ctrl+L). */
     toggleLaser() { this.laser = !this.laser; this.changed(true); },
     /** Ctrl held (or let go) while the mouse moves: the laser dot shows only meanwhile. */

@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar), the Coming up filmstrip (upNextStrip) and the talk's time per chapter once it ended (talkSummary, Save report).
-//@ uses: presenter, rehearsals, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast, slideWordsHtml, labelByParts (from 10-timer, 10-rehearsals, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface, 04b-languages)
+//@ uses: presenter, slidesNotEnglish, rehearsals, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast, slideWordsHtml, labelByParts (from 10-timer, 10-rehearsals, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface, 04b-languages)
 //@ where: presenter-only
   /* ---- The presenter view at a glance ----
      A chapter is the slides in a row with the same title (data-title), in the order of the talk being presented (a talk version,
@@ -211,7 +211,7 @@
         const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
         return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '"' + noteTip(index) + '>' +
           '<span class="presenter-upnext-picture still-slide"></span>' +
-          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + slideWordsHtml(slideHeadingOf(scenes[index])) + '</span></button>';
+          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + (slidesNotEnglish() ? slideWordsHtml(slideHeadingOf(scenes[index])) : '<span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span>') + '</span></button>';
       }).join('');
       row.querySelectorAll('.presenter-upnext-tile').forEach(tile => {
         const index = Number(tile.dataset.index), starts = tile.classList.contains('is-chapter-start');   // ("6 <heading>, go to slide 6": the number and the words in English, the heading in the slides' language)

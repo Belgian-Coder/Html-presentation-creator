@@ -57,6 +57,16 @@
     hasCard() { return !hasEditor() && !hasPresenterView() && !sync.isAudience && !sync.view; },
     /** True when the end shows the presenter's small hint (how to leave, that a tile opens a slide for a question): the presenting window of the author's deck. */
     hasHint() { return !this.hasCard() && !sync.isAudience && !sync.view; },
+    /** True when the end shows the audience window's heading line ("Questions?") under the grid: the window that only shows what the presenter shows. */
+    hasTitle() { return sync.isAudience && !sync.view; },
+    /** The heading line under the grid in the audience window: the talk ended, questions are next, and the slide the presenter opens lights up. */
+    titleElement() {
+      const title = document.createElement('div');
+      title.className = 'talk-end-hint talk-end-title';
+      title.setAttribute('aria-hidden', 'true');   // (a screen reader hears the grid's own name and the tiles)
+      title.textContent = ui('end.audienceTitle');
+      return title;
+    },
     /** The hint under the grid: Esc as a keycap, then what a press on a tile does. */
     hintElement() {
       const hint = document.createElement('div');
@@ -116,7 +126,7 @@
       for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
       const key = order.join(',');
       if (this.built && this.built.key === key) return this.built;
-      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : this.hasHint() ? this.HINT_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
+      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : this.hasHint() || this.hasTitle() ? this.HINT_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
       const layout = long ? endGridLayout(order.length, CONFIG.stage.width - this.SCROLLBAR, room, this.GAP, CONFIG.talkEndGrid.columns) : endGridLayout(order.length, CONFIG.stage.width, room, this.GAP);
       const last = endGridPlace(layout, Math.max(0, order.length - 1), order.length, this.GAP);
       const scrollTop = long ? clamp(last.top + layout.tileHeight / 2 - room / 2, 0, Math.max(0, layout.contentHeight - room)) : 0;   // (the last slide in view)
@@ -186,13 +196,14 @@
         view.appendChild(grid);
         if (this.hasCard()) view.appendChild(this.cardElement());
         else if (this.hasHint()) view.appendChild(this.hintElement());
+        else if (this.hasTitle()) view.appendChild(this.titleElement());
         stage.appendChild(view);
       }
       const grid = view.firstChild;
       if (grid.builtFor !== built) { grid.builtFor = built; grid.scrolledToEnd = false; }   // (other slides in the talk: scrolled again)
       view.classList.toggle('is-long', !!built.layout.scrolls);
       view.classList.toggle('has-card', this.hasCard());
-      view.classList.toggle('has-hint', !this.hasCard() && this.hasHint());
+      view.classList.toggle('has-hint', !this.hasCard() && (this.hasHint() || this.hasTitle()));
       Array.from(grid.children).forEach(tile => { if (!built.tiles.includes(tile)) tile.remove(); });   // (the talk's slides changed since)
       this.fill(built);
       built.tiles.forEach(tile => {

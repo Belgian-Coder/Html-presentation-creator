@@ -145,6 +145,7 @@
       const printStage = document.createElement('div');
       printStage.className = 'print-stage';
       printStage.dataset.slide = scene.dataset.name;   // the logo is large on the first and last slide
+      printStage.toggleAttribute('data-hide-logo', scene.hasAttribute('data-hide-logo'));
       const backdrop = stillDeckBox(scene.dataset.name);
       printStage.appendChild(backdrop);
       if (logo) backdrop.appendChild(logo.cloneNode(true));

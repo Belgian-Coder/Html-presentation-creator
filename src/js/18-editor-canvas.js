@@ -347,6 +347,7 @@
       const logo = editor.modelStage().querySelector(':scope > .logo');
       if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); this.translateLogoHint(logoCopy); stageElement.appendChild(logoCopy); }
       stageElement.dataset.slide = modelScene.getAttribute('data-name');
+      stageElement.toggleAttribute('data-hide-logo', modelScene.hasAttribute('data-hide-logo'));
       const scene = this.scene = document.importNode(modelScene, true);
       scene.classList.add('is-active');
       runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy

@@ -323,6 +323,14 @@
   /* ---- Hover tooltip: an element with data-tip (a bar, a dot, a part of a ring) names itself beside the mouse while presenting ---- */
   const hoverTip = {
     node: null,
+    drawing: null,   // (the chart drawing the pointer is on a tip element of: it dims the other bars through the class is-tip-hover)
+    /** Marks the chart drawing `drawing` (or none) as the one whose bars dim except the one under the pointer. */
+    dim(drawing) {
+      if (drawing === this.drawing) return;
+      if (this.drawing) this.drawing.classList.remove('is-tip-hover');
+      this.drawing = drawing;
+      if (drawing) drawing.classList.add('is-tip-hover');
+    },
     /** Shows `text` beside the pointer (no text: hides the tip). */
     show(text, x, y) {
       if (!this.node && text) {
@@ -343,5 +351,6 @@
   document.addEventListener('pointermove', event => {
     const target = event.pointerType === 'touch' ? null : event.target.closest('.deck:not(.is-editing) [data-tip]');
     hoverTip.show(target ? target.getAttribute('data-tip') : '', event.clientX, event.clientY);
+    hoverTip.dim(target ? target.closest('.chart-drawing') : null);
   });
-  ['keydown', 'pointerdown'].forEach(type => document.addEventListener(type, () => hoverTip.show('')));   // (a key or a click may change the slide: the tip comes back with the next move)
+  ['keydown', 'pointerdown'].forEach(type => document.addEventListener(type, () => { hoverTip.show(''); hoverTip.dim(null); }));   // (a key or a click may change the slide: the tip comes back with the next move)
