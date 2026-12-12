@@ -4,7 +4,7 @@
   /* ---- The local AI model ----
      The runtime pack (local-ai-runtime.js, made by tools/build_ai_runtime.mjs) and a .gguf model are picked once in the On-device AI window
      and kept as Blobs in IndexedDB (database deck-local-ai, store files: keys runtime and model), so later loads need no picking.
-     The pack is loaded by a blob URL <script> (a global LocalAiRuntime with the wllama glue and the wasm as base64). The model loads from its
+     The pack is loaded by a blob URL <script> (a global LocalAiRuntime with the wllama glue and the wasm, packed, or as base64 in an older pack). The model loads from its
      Blob with one thread (a file:// page has no threads); the GPU is asked for (n_gpu_layers 999) and any GPU error falls back to the CPU (0).
      localAI.session() answers like a Prompt API session (prompt, promptStreaming, clone, destroy, inputQuota, measureInputUsage), so the
      assistant and every onDeviceAI.prompt caller work with either provider. The system guide goes first, byte for byte, in every request
@@ -16,6 +16,8 @@
     cpuKey: 'deck-local-ai.cpuOnly',                // '1' when the person asked for the CPU only
     context: 8192,                                  // tokens of context asked from the model
     answerTokens: 1024,                             // most tokens of one answer
+    guides: 3,                                      // guides kept in this browser for the model in use (one per language of the slides)
+    parallel: 1,                                    // one request at a time (wllama's default is 4): the guide is always in slot 0, where it is kept and put back
   };
 
   /** The provider in use: 'local' when it was chosen, else the browser's own ('builtin'). */
@@ -192,11 +194,11 @@
     },
     /** One loaded model with `layers` layers on the GPU (0: the CPU). Frees the runtime again when the load fails. */
     async start(library, layers, file) {
-      if (!this.wasmUrl) this.wasmUrl = URL.createObjectURL(new Blob([aiLocalBytes(library.wasmBase64)], { type: 'application/wasm' }));
+      if (!this.wasmUrl) this.wasmUrl = URL.createObjectURL(new Blob([typeof library.wasm === 'function' ? await library.wasm() : aiLocalBytes(library.wasmBase64)], { type: 'application/wasm' }));   // (a pack from round 238 holds the wasm packed (gzip, base85) and unpacks it; an older one holds base64)
       const quiet = () => {};
       const wllama = new library.Wllama({ default: this.wasmUrl }, { allowOffline: true, logger: { debug: quiet, log: quiet, warn: quiet, error: error => console.error('[local AI]', error) } });
       try {
-        await wllama.loadModel([new File([file.blob], file.name)], { n_ctx: AI_LOCAL.context, n_threads: 1, n_gpu_layers: layers, rpc_workers: 0 });
+        await wllama.loadModel([new File([file.blob], file.name)], { n_ctx: AI_LOCAL.context, n_threads: 1, n_gpu_layers: layers, rpc_workers: 0, n_parallel: AI_LOCAL.parallel });
       } catch (error) { runSafely('ai local exit', () => Promise.resolve(wllama.exit()).catch(() => {})); throw error; }
       return wllama;
     },
@@ -292,17 +294,53 @@
         throw error;
       } finally { this.active--; this.settle(); }
     },
-    /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background. */
+    /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background; what the model read of it is kept in this browser and put back on the next load (keepGuide, restoreGuide). */
     warm(system) {
       if (!system || this.warmKey === system) return;
       if (this.warmStop) this.warmStop.abort();
       const own = this.generation, stop = this.warmStop = new AbortController(), mine = () => this.generation === own && this.warmStop === stop;   // (unload, Forget or CPU only meanwhile: this warm-up says nothing more)
       this.warmKey = system;
       this.warmingNow = true; this.progress = 0; this.settle();
-      this.ensure().then(wllama => { if (!mine()) throw aiStopped(); return this.answer(wllama, { messages: [{ role: 'system', content: system }, { role: 'user', content: 'Hello' }], maxTokens: 1, signal: stop.signal,
-        onProgress: share => { if (!mine()) return; this.progress = share; this.setState('warming', { progress: share }); } }); })
+      this.ensure().then(async wllama => {
+        if (!mine()) throw aiStopped();
+        if (await this.restoreGuide(wllama, system)) return;   // (read on an earlier load: put back, not read again)
+        if (!mine()) throw aiStopped();
+        await this.answer(wllama, { messages: [{ role: 'system', content: system }, { role: 'user', content: 'Hello' }], maxTokens: 1, signal: stop.signal,
+          onProgress: share => { if (!mine()) return; this.progress = share; this.setState('warming', { progress: share }); } });
+        if (mine()) await this.keepGuide(wllama, system);
+      })
         .catch(() => { if (mine()) this.warmKey = ''; })
         .finally(() => { if (!mine()) return; this.warmStop = null; this.warmingNow = false; this.progress = null; this.settle(); });
+    },
+    /** The IndexedDB key of a kept guide: one per model file, runtime pack, device, context size and guide (a guide per language of the slides; its words are kept with it). */
+    guideKey(system) {
+      const model = this.files.model || {}, runtime = this.files.runtime || {};
+      let hash = 5381;
+      for (let at = 0; at < system.length; at++) hash = (hash * 33 + system.charCodeAt(at)) >>> 0;
+      return ['guide', model.name, model.size, runtime.size, this.device, AI_LOCAL.context, AI_LOCAL.parallel, hash.toString(36)].join(' ');
+    },
+    /** Puts back what the model read of the same guide on an earlier load (its slot state, kept by keepGuide): true when it did, false when there is none or it failed (then the guide is read). */
+    async restoreGuide(wllama, system) {
+      try {
+        const db = await this.db(), kept = await idbRun(db, AI_LOCAL.store, 'readonly', store => store.get(this.guideKey(system)));
+        if (!kept || kept.system !== system || !kept.state) return false;
+        await wllama.restoreSlotState(new Uint8Array(await kept.state.arrayBuffer()), 0);
+        return true;
+      } catch (error) { return false; }
+    },
+    /** Keeps what the model read of the guide (its slot state) in this browser, so the next load need not read it again; the three guides used last (one per language of the slides) are kept for this model and device, no other. */
+    async keepGuide(wllama, system) {
+      try {
+        const state = await wllama.saveSlotState(0), db = await this.db(), key = this.guideKey(system), mine = key.split(' ').slice(0, -1).join(' ') + ' ';
+        await idbRun(db, AI_LOCAL.store, 'readwrite', store => {
+          const all = store.getAll(), keys = store.getAllKeys();
+          keys.onsuccess = () => {   // (a guide of another model, device or runtime goes; of this one, the three used last stay)
+            const guides = keys.result.map((other, at) => ({ key: other, at: (all.result[at] && all.result[at].at) || 0 })).filter(item => String(item.key).startsWith('guide ') && item.key !== key);
+            guides.filter(item => !String(item.key).startsWith(mine)).concat(guides.filter(item => String(item.key).startsWith(mine)).sort((x, y) => y.at - x.at).slice(AI_LOCAL.guides - 1)).forEach(item => store.delete(item.key));
+          };
+          return store.put({ system, state: new Blob([state]), at: Date.now() }, key);
+        });
+      } catch (error) { /* not kept: the guide is read again on the next load */ }
     },
     /** A session like the Prompt API's: `system` first in every request, `history` the messages before. */
     session(system, history = []) {

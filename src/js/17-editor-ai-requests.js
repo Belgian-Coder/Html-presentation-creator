@@ -68,6 +68,7 @@
     const verb = "(?:add|voeg|ajout\\p{L}*|insert\\p{L}*|insère|create|maak|crée|make|fais|build)";
     return new RegExp("(?<![\\p{L}])(?:new|nieuwe?|nouvelle|nouveau|another|extra|une autre|nog een)\\s+(?:" + word + "){0,2}" + one +
       "|(?<![\\p{L}])" + verb + "\\s+(?:me\\s+|nog\\s+)?" + det + "\\s+(?:" + word + "){0,2}" + one +
+      "|(?<![\\p{L}])" + verb + "\\s+(?:na|after|après|achter)\\s+(?:deze|dit|this|that|cette|celle-ci|ce)?\\s*(?:dia|slide|diapositive|diapo)?\\s*,?\\s*" + det + "\\s+(?:" + word + "){0,2}" + one +   // ("Maak na deze dia een dia die …", "Add after this slide a slide …")
       "|(?<![\\p{L}])(?:add|voeg|ajout\\p{L}*)\\s+(?:" + word + ")?" + many +
       "|(?<![\\p{L}])(?:een|a|an|une|un)\\s+(?:" + word + "){0,2}" + one + "(?:\\s+\\p{L}+){0,5}?\\s+(?:toe|toevoegen|invoegen|maken|aanmaken)(?![\\p{L}])", 'iu').test(String(request || ''));
   }
@@ -86,7 +87,8 @@
     if (scope !== 'selection' && has('move|order|verplaats|volgorde|déplace|ordre')) kinds.push('reorder');
     if (scope !== 'selection' && !aiAsksTiming(text) && (has('split|splits|verdeel|divise|sépare') || /(?:make it|maak (?:het|dit|deze)|maak er|fais-en|fais en|rends-le)[^.?!]{0,20}(?:two slides|twee dia|deux diapositives)/iu.test(text))) kinds.push('splitSlide');   // ("two slides" alone is a number of new slides)
     if (has('translat|vertaal|tradu')) kinds.push('translate');
-    if (!kinds.length || whole('long(?:er)?|lang(?:er|ere|e)?|kort(?:er|ere|e)?|courte?s?') || has('rewrit|herschrijf|réécri|short|raccourci|words?|woord|mots?|texts?|tekst|texte|friendl|vriendelijk|aimable|clear|duidelijk|clair|simpl|eenvoud|chang|verander|improv|verbeter|amélior|title|titel|titre|fix|correct|punch|krachtig')) kinds.unshift('rewrite');   // (new words: asked for, or nothing else was)
+    const words = whole('long(?:er)?|lang(?:er|ere|e)?|kort(?:er|ere|e)?|courte?s?') || has('rewrit|herschrijf|réécri|short|raccourci|words?|woord|mots?|texts?|tekst|texte|friendl|vriendelijk|aimable|clear|duidelijk|clair|simpl|eenvoud|chang|verander|improv|verbeter|amélior|fix|correct|punch|krachtig');
+    if (!kinds.length || words || (has('title|titel|titre') && !kinds.includes('setClick'))) kinds.unshift('rewrite');   // (new words: asked for, or nothing else was; "the title stays without a click" asks for no new title)
     return Array.from(new Set(kinds));
   }
   /** True when a request asks for ideas (they are listed in the answer, nothing on the slides changes): a verb that asks ("give", "geef", "donne") then ideas, or "brainstorm"; not "make the ideas clearer" or "bedenk een titel". */
@@ -99,8 +101,8 @@
   }
   /** True when a request asks for fewer words ("shorter", "korter", "plus court"). */
   function aiWantsShorter(request) { return /(?<![\p{L}])(?:short(?:er|en)|korter|inkorten|plus courte?s?|raccourci\p{L}*|concise|beknopter)(?![\p{L}])/iu.test(String(request || '')); }
-  /** True when a request is about every text of the slide ("every text", "elke tekst", "chaque texte", "all the texts"). */
-  function aiWantsEvery(request) { return /(?<![\p{L}])(?:every|each|all(?: the)?|elke|iedere|alle|chaque|tous les|toutes les)\s+(?:texts?|teksten|tekst|textes?|points?|punten)(?![\p{L}])/iu.test(String(request || '')); }
+  /** True when a request is about every text of the slide ("every text", "elke tekst", "chaque texte", "all the texts", "the texts", "de teksten", "les textes"). */
+  function aiWantsEvery(request) { return /(?<![\p{L}])(?:(?:every|each|all(?: the)?|elke|iedere|alle|chaque|tous les|toutes les)\s+(?:texts?|teksten|tekst|textes?|points?|punten)|(?:the|de|les)\s+(?:texts|teksten|textes))(?![\p{L}])/iu.test(String(request || '')); }
   /** True when a request asks to keep the length ("as short as now", "niet langer", "pas plus long", "within the limits"). */
   function aiKeepsLength(request) { return /(?:as short as|no longer|not longer|same length|even kort|niet langer|zo kort|aussi court|pas plus long|même longueur|within the)/iu.test(String(request || '')); }
   /** True when a request is a question about how to do something (it gets an answer, not a change). "What", "wat" and "where" count only with a verb after them: "Wat korter graag" and "Where it says 2020, write 2024" are requests. */
@@ -142,4 +144,33 @@
     item.text.maxLength = 900; item.title.maxLength = 120; item.notes.maxLength = 900;
     item.texts.items.maxLength = 300;
     return schema;
+  }
+  /** The click steps an answer gives the slide's title (`titles`: the ids of its heading and eyebrow) taken off, unless the request asks for a click on the title ("the title on click 1"; "the title stays without a click" is no such ask); the steps that only the title had close up, so the first click stays click 1. */
+  function aiDropTitleClicks(actions, titles, request) {
+    const text = String(request || '');
+    const named = /(?<![\p{L}])(?:titles?|titel\p{L}*|titres?|headings?|eyebrow|kop(?:je|tekst)?)(?![\p{L}])/iu.test(text);
+    const kept = /(?<![\p{L}])(?:without|stays?|remains?|from the start|already|no click|zonder|blijft|meteen|direct|al|sans|reste|dès le début|d[eè]s le d[ée]part|tout de suite|d['’]emblée|déjà)(?![\p{L}])/iu.test(text);   // (words that keep the title as it is)
+    if (!titles || !titles.length || (named && !kept)) return actions;
+    const dropped = actions.filter(action => action.type === 'setClick' && titles.includes(action.target) && action.step > 0);
+    if (!dropped.length) return actions;
+    const left = actions.filter(action => !dropped.includes(action)), used = new Set(left.filter(action => action.type === 'setClick').map(action => action.step));
+    const gone = Array.from(new Set(dropped.map(action => action.step))).filter(step => !used.has(step));   // (a step that only the title had: the later ones move up by one)
+    return left.map(action => action.type === 'setClick' && action.step > 0 ? Object.assign({}, action, { step: action.step - gone.filter(step => step < action.step).length }) : action);
+  }
+  /** The answer schema made to hold exactly one rewrite for each of `targets`, in order (a JSON schema tuple: the model writes new words for every text it was asked about, and nothing else), in place; a schema that is a tuple already gets the new one. */
+  function aiRewriteTuple(schema, targets) {
+    const actions = schema.properties.actions, item = actions.items ? actions.items.properties : actions.prefixItems[0].properties;   // (made a tuple before: its text kept)
+    schema.properties.actions = { type: 'array', minItems: targets.length, maxItems: targets.length,
+      prefixItems: targets.map(target => ({ type: 'object', required: ['type', 'target', 'text'], properties: { type: { type: 'string', const: 'rewrite' }, target: { type: 'string', const: target }, text: Object.assign({}, item.text) } })) };
+    return schema;
+  }
+  /** What a text of an answer is written in, when its little words tell ('nl', 'fr', 'en'), else ''; for the language check when the browser has no language detector. Needs 6 words or more. */
+  function aiTextLanguage(text) {
+    const words = String(text || '').match(/[\p{L}’']+/gu) || [];
+    return words.length >= 6 ? aiRequestLanguage(text) : '';
+  }
+  /** The language of an answer to a question by its little words, leaving out the words of the menu items it may quote (`menus`: their text), which stay English: 'nl', 'fr', 'en' or ''. */
+  function aiAnswerLanguage(answer, menus) {
+    const quoted = new Set(String(menus || '').toLowerCase().match(/[\p{L}’']+/gu) || []);
+    return aiTextLanguage(String(answer || '').split(/\s+/).filter(word => !quoted.has(word.toLowerCase().replace(/[^\p{L}’']/gu, ''))).join(' '));
   }

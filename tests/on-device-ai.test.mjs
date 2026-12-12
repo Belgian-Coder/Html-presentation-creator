@@ -152,7 +152,7 @@ const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 
 
 test('aiAssistantGuide: the layouts, the language, the rules and an example are in the guide', () => {
   const guide = a.aiAssistantGuide({ language: 'Dutch', layouts: [{ name: 'timeline', category: 'diagrams', keywords: 'trend time' }], themes: ['Calm'], slideCount: 12 });
-  assert.match(guide, /12 slides/);
+  assert.doesNotMatch(guide, /12 slides/);   // (round 238: the number of slides comes with each request, so the local model can keep the guide it read)
   assert.match(guide, /- timeline \(diagrams\): trend time/);
   assert.match(guide, /write slide texts in Dutch/);
   assert.match(guide, /Example\./);
