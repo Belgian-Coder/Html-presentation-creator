@@ -154,6 +154,8 @@ MAIN_SCRIPT_BANNER = '<!-- ==================== MAIN SCRIPT ====================
 JS_REGEX_AFTER = {'return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await'}
 JS_TIGHT = set('{}()[];,')
 CSS_TIGHT = set('{};')
+CSS_WORD_CHAR = re.compile(r'[\w%-]')
+JS_CONTROL_HEAD = {'if', 'while', 'for', 'with'}   # (a ) that closes the head of one of these: a regular expression may follow)
 JS_NO_LINE_AFTER, JS_NO_LINE_BEFORE = set('{;,(['), set(')]}')   # (a line end there never ends a statement: it may go)
 JS_WORD = re.compile(r'[A-Za-z0-9_$\u0080-\U0010ffff]+')
 CODE_MARK_COMMENT = re.compile(r'/\* (EDITOR|PRESENTER)-ONLY-START\b[^*]*(?:\*(?!/)[^*]*)*\*/|/\*(?:[^*]|\*(?!/))*?\b(EDITOR|PRESENTER)-ONLY-END \*/')
@@ -184,6 +186,8 @@ def gap(text, at, css=False):
     if newline and not css and not (inside and (text[at - 1] in JS_NO_LINE_AFTER or text[end] in JS_NO_LINE_BEFORE)):
         return end, '\n'
     tight = CSS_TIGHT if css else JS_TIGHT
+    if css and not space and inside and CSS_WORD_CHAR.match(text[at - 1]) and CSS_WORD_CHAR.match(text[end]):
+        return end, ' '   # (1px/**/solid: a comment still separates two words)
     if (css and not space) or (inside and (text[at - 1] in tight or text[end] in tight)):
         return end, ''
     return end, '\n' if newline else ' '
@@ -197,10 +201,23 @@ def mark_comment(text, at):
     return found.end(), '/* %s-ONLY-START */' % found.group(1) if found.group(1) else '/* %s-ONLY-END */' % found.group(2)
 
 
+def string_end(text, at):
+    """The place of the quote that ends the string that starts at `at` (a ValueError when the line or the text ends first)."""
+    end = at + 1
+    while end < len(text) and text[end] != text[at]:
+        if text[end] == '\n':
+            break
+        end += 2 if text[end] == '\\' else 1
+    if end >= len(text) or text[end] != text[at]:
+        raise ValueError('a string without its end at %d' % at)
+    return end
+
+
 def strip_js(text):
     """The script without comments and the white space it does not need (strings, template literals and regular expressions as written)."""
     out, at, start, size = [], 0, 0, len(text)
     last = ''          # the last token that decides what a "/" is: a word, ")" / "]" (then division), or another sign (then a regular expression)
+    heads = []         # for each open ( : True when it opened the head of if / while / for / with
     templates = []     # for each open ${ of a template literal: how many { are open inside it
 
     def template(at):
@@ -245,11 +262,7 @@ def strip_js(text):
                 raise ValueError('a regular expression without its end at %d: %r' % (at, text[at:at + 60]))
             at, last = JS_WORD.match(text, end + 1).end() if JS_WORD.match(text, end + 1) else end + 1, 'x'
         elif char in '\'"':
-            end = at + 1
-            while text[end] != char:
-                if text[end] == '\n':
-                    raise ValueError('a string without its end at %d' % at)
-                end += 2 if text[end] == '\\' else 1
+            end = string_end(text, at)
             at, last = end + 1, 'x'
         elif char == '`':
             at = after_template(at + 1)
@@ -262,9 +275,17 @@ def strip_js(text):
             at, last = at + 1, char
         elif char in '+-' and text.startswith(char * 2, at):
             at, last = at + 2, 'x'   # (x++ / 2 divides)
+        elif char == '(':
+            heads.append(last in JS_CONTROL_HEAD)
+            at, last = at + 1, char
+        elif char == ')':
+            at, last = at + 1, ')if' if heads and heads.pop() else ')'
         else:
             word = JS_WORD.match(text, at)
-            at, last = (word.end(), word.group(0)) if word else (at + 1, char)
+            if word:   # (a word after a dot is a property name, never a keyword: a.in / 2 divides)
+                at, last = word.end(), 'x' if last == '.' else word.group(0)
+            else:
+                at, last = at + 1, char
     if templates:
         raise ValueError('a ${ of a template literal without its end')
     return ''.join(out) + text[start:]
@@ -284,12 +305,9 @@ def strip_css(text):
             out += [text[start:at], instead]
             at = start = end
         elif char in '\'"':
-            end = at + 1
-            while text[end] != char:
-                if text[end] == '\n':
-                    raise ValueError('a string without its end at %d' % at)
-                end += 2 if text[end] == '\\' else 1
-            at = end + 1
+            at = string_end(text, at) + 1
+        elif char == '\\':
+            at += 2   # (an escaped character outside a string, as \' in a selector)
         else:
             at += 1
     return ''.join(out) + text[start:]
@@ -357,7 +375,9 @@ def restore_code(html, source):
     comments) in place of its own: the packed code holds no comments, so they come from src/. Says so when the file's code is not
     what src/ builds (a file from another version): then too src/'s code is kept, the rest of the file is taken."""
     if not code_is_current(html, source):
-        print('extract: the style sheet or the main script of the file is not what src/ builds (another version): src/ keeps its own')
+        what = 'a copy without the editor or the presenter view' if any(
+            kind + '-ONLY-START' in source and kind + '-ONLY-START' not in html for kind in ('EDITOR', 'PRESENTER')) else 'another version'
+        print('extract: the style sheet or the main script of the file is not what src/ builds (%s): src/ keeps its own' % what)
     for (start, end), (at, to) in reversed(list(zip(code_spans(html), code_spans(source)))):
         html = html[:start] + source[at:to] + html[end:]
     return html
@@ -501,6 +521,8 @@ def canon(text):
     """The text with what the editor's own writing changes left out: a part that is the same after this is not rewritten."""
     text = text.replace('\\u003c', '<').replace('\\u003e', '>').replace('\\u0026', '&').replace('&gt;', '>')
     text = re.sub(r'<(?!(?:%s)\b)([A-Za-z][\w:-]*)((?:\s[^<>]*?)?)\s*/>' % VOID, r'<\1\2></\1>', text)   # <path/> -> <path></path>
+    text = re.sub(r'="[^"]*"', lambda found: found.group(0).replace('&lt;', '<').replace('&gt;', '>'), text)   # (Chrome writes < and > inside values as &lt; and &gt;)
+    text = re.sub(r' data-trans-state="[^"]*"', '', text)   # (a stamp the editor writes again on a save: kept when the part is rewritten, never the reason to)
     text = re.sub(r' ([\w-]+)=""', r' \1', text)   # hidden="" -> hidden
     return re.sub(r'</?tbody>', '', text)
 

@@ -19,6 +19,31 @@ class Canon(unittest.TestCase):
     def test_empty_attributes_and_escapes(self):
         self.assertEqual(build.canon('<p hidden="">\\u003cb\\u003e &gt;</p>'), '<p hidden><b> ></p>')
 
+    def test_less_than_in_values_and_stamps(self):
+        self.assertEqual(build.canon('<p title="a &lt;b&gt; c" data-trans-state="nl:1:mt">x</p>'), build.canon('<p title="a <b> c">x</p>'))
+        self.assertNotEqual(build.canon('<p>&lt;b&gt;</p>'), build.canon('<p><b></p>'))   # (in text it stays a difference)
+
+    def test_extract_of_an_unchanged_save_changes_nothing(self):
+        import shutil, subprocess, tempfile
+        folder = tempfile.mkdtemp()
+        try:
+            shutil.copytree(build.SRC, os.path.join(folder, 'src'))
+            shutil.copy(os.path.join(build.ROOT, 'build.py'), folder)
+            page = build.build().decode('utf-8')
+            # (the editor's way: &lt; in values, a stamp on a text, no sample mark)
+            page = build.re.sub(r'( data-tr-[a-z]+=")([^"]*)"', lambda m: m.group(1) + m.group(2).replace('<', '&lt;').replace('>', '&gt;') + '"', page)
+            self.assertIn('data-tr-nl="', page)
+            page = page.replace('<section class="scene', '<section data-trans-state="nl:abc:mt" class="scene', 1)
+            self.assertRegex(page, r'data-tr-[a-z]+="[^"]*&lt;')
+            saved = os.path.join(folder, 'saved.html')
+            with open(saved, 'w', encoding='utf-8', newline='\n') as handle:
+                handle.write(page.replace('<div class="deck" id="deck" data-sample-deck', '<div class="deck" id="deck"', 1))
+            result = subprocess.run([sys.executable, os.path.join(folder, 'build.py'), '--extract', saved], cwd=folder, capture_output=True, text=True, encoding='utf-8')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('extract: 0 part(s) changed', result.stdout)
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
     def test_tbody_is_left_out(self):
         self.assertEqual(build.canon('<table><tbody><tr></tr></tbody></table>'), '<table><tr></tr></table>')
 
@@ -179,6 +204,10 @@ class StripCode(unittest.TestCase):
             ('t = `a  // ${ b /* c */ + `  ${ {d: 1}.d }  ` }  /* e */`', 't = `a  // ${b + `  ${{d: 1}.d}  `}  /* e */`'),
             ('n = i++ / 2 / k', 'n = i++ / 2 / k'),
             ('if (a) return /x/.test(b)', 'if(a)return /x/.test(b)'),
+            ('if (a) /x  y/.test(b)', 'if(a)/x  y/.test(b)'),   # (a regular expression after the head of an if, while, for or with)
+            ('while (a) /x  y/.test(b)', 'while(a)/x  y/.test(b)'),
+            ('n = a.in / 2 / k', 'n = a.in / 2 / k'),   # (a keyword as a property name: a division)
+            ('n = (a) / 2 / k', 'n =(a)/ 2 / k'),
             ('x = {}\nfoo()', 'x ={}\nfoo()'),   # (no semicolon of its own: the line end stays)
             ('a\n++b', 'a\n++b'),
             ('  /* EDITOR-ONLY-START: why */\n  e();\n  /* why EDITOR-ONLY-END */\n', ' /* EDITOR-ONLY-START */\ne();/* EDITOR-ONLY-END */\n'),
@@ -193,13 +222,17 @@ class StripCode(unittest.TestCase):
             ('.a  >\n  .b {\n  content: "/* no */  x";\n}\n', '.a >\n.b{content: "/* no */  x";}\n'),
             ('a { b: c; }\n/* PRESENTER-ONLY-START: p */\n.p {}\n', 'a{b: c;}/* PRESENTER-ONLY-START */\n.p{}\n'),
             ('a, b { x: rgb(1, 2, 3) }', 'a, b{x: rgb(1, 2, 3)}'),
+            ('a { b: 1px/**/solid }', 'a{b: 1px solid}'),
+            ("a\\' { b: c }", "a\\'{b: c}"),   # (an escaped quote outside a string)
         ]
         for text, stripped in cases:
             self.assertEqual(build.strip_css(text), stripped, text)
 
     def test_unclosed_parts_stop_the_build(self):
-        for text in ('a = "x\n', 'a = `x', 'a = /x\n/', 'a /* x'):
+        for text in ('a = "x\n', 'a = `x', 'a = /x\n/', 'a /* x', 'a = "x', "a = 'x\\"):
             self.assertRaises(ValueError, build.strip_js, text)
+        for text in ('a { b: "x', "a { b: 'x\\"):
+            self.assertRaises(ValueError, build.strip_css, text)
 
 
 if __name__ == '__main__':

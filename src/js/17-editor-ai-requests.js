@@ -30,16 +30,17 @@
     }
     return scaled;
   }
-  /** The language a request is written in, by its little words: 'nl', 'fr', 'en', or '' when it cannot tell. */
-  function aiRequestLanguage(request) {
+  /** The language a request is written in, by its little words: 'nl', 'fr', 'en', or '' when it cannot tell (or when fewer than `least` little words of that language are in it). */
+  function aiRequestLanguage(request, least) {
     const words = String(request || '').toLowerCase().match(/[\p{L}’']+/gu) || [];
     const lists = { en: ['the', 'this', 'and', 'of', 'to', 'make', 'a', 'it', 'for', 'with', 'my', 'how', 'do', 'i', 'add', 'give', 'me', 'write', 'one', 'more', 'every', 'slide', 'is', 'can', 'you', 'what', 'on', 'in'],
       nl: ['de', 'het', 'een', 'van', 'deze', 'dit', 'maak', 'voor', 'met', 'mijn', 'hoe', 'ik', 'voeg', 'toe', 'geef', 'schrijf', 'nog', 'elke', 'dia', 'is', 'kan', 'je', 'wat', 'op', 'naar', 'niet', 'tekst', 'zet', 'bij'],
       fr: ['le', 'la', 'les', 'un', 'une', 'et', 'de', 'des', 'cette', 'ce', 'rends', 'pour', 'avec', 'mon', 'ma', 'mes', 'comment', 'je', 'ajoute', 'donne', 'écris', 'chaque', 'diapositive', 'est', 'texte', 'du', 'au', 'plus', 'où', 'qu’il', 'fais'] };
     const score = Object.fromEntries(Object.entries(lists).map(([code, list]) => [code, words.filter(word => list.includes(word)).length]));
-    score.fr += (String(request).match(/[àâçéèêëîïôûùœ]/gi) || []).length * 0.5;
+    const hits = Object.assign({}, score);
+    score.fr += (String(request).replace(/(?<![\p{L}])(?:één|eén|éen|ééns|vóór|hé|dé)(?![\p{L}])/giu, '').match(/[àâçéèêîôûùœ]/gi) || []).length * 0.5;   // (letters French has and Dutch does not; "één" and "ë", "ï" are Dutch too)
     const best = Object.entries(score).sort((x, y) => y[1] - x[1]);
-    return best[0][1] > 0 && best[0][1] > best[1][1] ? best[0][0] : '';
+    return best[0][1] > 0 && best[0][1] > best[1][1] && hits[best[0][0]] >= (least || 0) ? best[0][0] : '';
   }
   /** True when a request is about the planned time of slides ("timing plan", "tijdsplan", "minutage", "planned time", "plan a 10-minute talk"); never on "time" alone ("te duur" is expensive). */
   function aiAsksTiming(request) {
@@ -101,8 +102,15 @@
   }
   /** True when a request asks for fewer words ("shorter", "korter", "plus court"). */
   function aiWantsShorter(request) { return /(?<![\p{L}])(?:short(?:er|en)|korter|inkorten|plus courte?s?|raccourci\p{L}*|concise|beknopter)(?![\p{L}])/iu.test(String(request || '')); }
-  /** True when a request is about every text of the slide ("every text", "elke tekst", "chaque texte", "all the texts", "the texts", "de teksten", "les textes"). */
-  function aiWantsEvery(request) { return /(?<![\p{L}])(?:(?:every|each|all(?: the)?|elke|iedere|alle|chaque|tous les|toutes les)\s+(?:texts?|teksten|tekst|textes?|points?|punten)|(?:the|de|les)\s+(?:texts|teksten|textes))(?![\p{L}])/iu.test(String(request || '')); }
+  /** True when a request is about every text of the slide ("every text", "elke tekst", "chaque texte", "all the texts"); a bare "the texts", "de teksten", "les textes" only with new words asked for ("rewrite the texts"), never to fix or check them ("fix the typos in the texts"). */
+  function aiWantsEvery(request) {
+    const text = String(request || '');
+    if (/(?<![\p{L}])(?:every|each|all(?: the)?|elke|iedere|alle|chaque|tous les|toutes les)\s+(?:texts?|teksten|tekst|textes?|points?|punten)(?![\p{L}])/iu.test(text)) return true;
+    if (!/(?<![\p{L}])(?:the|de|les)\s+(?:texts|teksten|textes)(?![\p{L}])/iu.test(text)) return false;
+    const fix = /(?<![\p{L}])(?:fix\p{L}*|correct\p{L}*|corrig\p{L}*|check\p{L}*|controleer\p{L}*|controle\p{L}*|nakijk\p{L}*|kijk|vérifi\p{L}*|verifi\p{L}*|relis|relire|proofread\p{L}*|spell\p{L}*|spel\p{L}*|typos?|fouten|fout|faute\p{L}*|orthograph\p{L}*|grammar|grammatica|grammaire|errors?|mistakes?|erreurs?)(?![\p{L}])/iu;
+    const rewrite = /(?<![\p{L}])(?:rewrit\p{L}*|herschrijf|herschrijven|réécri\p{L}*|reecri\p{L}*|reformul\p{L}*|herformuleer|rephrase|shorter|shorten|korter|inkorten|court\p{L}*|raccourci\p{L}*|longer|langer|clearer|duidelijker|plus clairs?|friendl\p{L}*|vriendelijk\p{L}*|aimables?|simpler|simplif\p{L}*|eenvoudiger|punch\p{L}*|krachtiger|improve|verbeter|amélior\p{L}*|ameliore\p{L}*|vertaal|translate|tradui\p{L}*)(?![\p{L}])/iu;
+    return rewrite.test(text) && !fix.test(text);   // (a fix of a few typos changes a few texts: the rest stays as it was)
+  }
   /** True when a request asks to keep the length ("as short as now", "niet langer", "pas plus long", "within the limits"). */
   function aiKeepsLength(request) { return /(?:as short as|no longer|not longer|same length|even kort|niet langer|zo kort|aussi court|pas plus long|même longueur|within the)/iu.test(String(request || '')); }
   /** True when a request is a question about how to do something (it gets an answer, not a change). "What", "wat" and "where" count only with a verb after them: "Wat korter graag" and "Where it says 2020, write 2024" are requests. */
@@ -145,15 +153,18 @@
     item.texts.items.maxLength = 300;
     return schema;
   }
-  /** The click steps an answer gives the slide's title (`titles`: the ids of its heading and eyebrow) taken off, unless the request asks for a click on the title ("the title on click 1"; "the title stays without a click" is no such ask); the steps that only the title had close up, so the first click stays click 1. */
-  function aiDropTitleClicks(actions, titles, request) {
-    const text = String(request || '');
-    const named = /(?<![\p{L}])(?:titles?|titel\p{L}*|titres?|headings?|eyebrow|kop(?:je|tekst)?)(?![\p{L}])/iu.test(text);
-    const kept = /(?<![\p{L}])(?:without|stays?|remains?|from the start|already|no click|zonder|blijft|meteen|direct|al|sans|reste|dès le début|d[eè]s le d[ée]part|tout de suite|d['’]emblée|déjà)(?![\p{L}])/iu.test(text);   // (words that keep the title as it is)
+  /** The click steps an answer gives the slide's title (`titles`: the ids of its heading and eyebrow) taken off, unless the request asks for a click on the title ("the title on click 1"; "the title stays without a click" is no such ask); the steps that only the title had close up, so the first click stays click 1, unless a text the answer leaves alone has that step already (`steps`: the click step each text t0, t1, … has now). */
+  function aiDropTitleClicks(actions, titles, request, steps) {
+    const text = String(request || ''), title = '(?:titles?|titel\\p{L}*|titres?|headings?|eyebrow|kop(?:je|tekst)?)';
+    const keep = '(?:without|stays?|remains?|from the start|already|no click|zonder|blijft|meteen|direct|al|sans|reste|dès le début|d[eè]s le d[ée]part|tout de suite|d[\'’]emblée|déjà)';   // (words that keep the title as it is: only next to the title word, so "the title on click 1 and the points stay" asks for a click)
+    const between = '(?:\\s+(?!(?:and|en|et|then|dan|puis)(?![\\p{L}]))[\\p{L}\\p{N}\'’]+){0,3}\\s+';
+    const named = new RegExp('(?<![\\p{L}])' + title + '(?![\\p{L}])', 'iu').test(text);
+    const kept = new RegExp('(?<![\\p{L}])(?:' + title + between + keep + '|' + keep + between + '(?:\\p{L}+\\s+)?' + title + ')(?![\\p{L}])', 'iu').test(text);
     if (!titles || !titles.length || (named && !kept)) return actions;
     const dropped = actions.filter(action => action.type === 'setClick' && titles.includes(action.target) && action.step > 0);
     if (!dropped.length) return actions;
     const left = actions.filter(action => !dropped.includes(action)), used = new Set(left.filter(action => action.type === 'setClick').map(action => action.step));
+    (steps || []).forEach((step, at) => { const id = 't' + at; if (Number(step) > 0 && !titles.includes(id) && !actions.some(action => action.type === 'setClick' && action.target === id)) used.add(Number(step)); });   // (a text the answer leaves alone keeps its click)
     const gone = Array.from(new Set(dropped.map(action => action.step))).filter(step => !used.has(step));   // (a step that only the title had: the later ones move up by one)
     return left.map(action => action.type === 'setClick' && action.step > 0 ? Object.assign({}, action, { step: action.step - gone.filter(step => step < action.step).length }) : action);
   }
@@ -164,19 +175,19 @@
       prefixItems: targets.map(target => ({ type: 'object', required: ['type', 'target', 'text'], properties: { type: { type: 'string', const: 'rewrite' }, target: { type: 'string', const: target }, text: Object.assign({}, item.text) } })) };
     return schema;
   }
-  /** What a text of an answer is written in, when its little words tell ('nl', 'fr', 'en'), else ''; for the language check when the browser has no language detector. Needs 6 words or more. */
+  /** What a text of an answer is written in, when its little words tell ('nl', 'fr', 'en'), else ''; for the language check when the browser has no language detector. Needs 6 words or more, 2 of them little words of that language. */
   function aiTextLanguage(text) {
     const words = String(text || '').match(/[\p{L}’']+/gu) || [];
-    return words.length >= 6 ? aiRequestLanguage(text) : '';
+    return words.length >= 6 ? aiRequestLanguage(text, 2) : '';
   }
   /** The language of an answer to a question by its little words, leaving out the words of the menu items it may quote (`menus`: their text), which stay English: 'nl', 'fr', 'en' or ''. */
   function aiAnswerLanguage(answer, menus) {
     const quoted = new Set(String(menus || '').toLowerCase().match(/[\p{L}’']+/gu) || []);
     return aiTextLanguage(String(answer || '').split(/\s+/).filter(word => !quoted.has(word.toLowerCase().replace(/[^\p{L}’']/gu, ''))).join(' '));
   }
-  /** The message and answer of an answer cut off before its end (the model ran out of tokens in a long list of ideas): { message, answer, actions: [] }, or null when there is no answer in it. */
+  /** The message and answer of an answer cut off before its end (the model ran out of tokens in a long list of ideas; a cut escape such as "\\u00" is left out): { message, answer, actions: [] }, or null when there is no answer in it. */
   function aiCutAnswer(text) {
-    const field = name => { const found = new RegExp('"' + name + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)', 'u').exec(String(text || '')); if (!found) return ''; try { return JSON.parse('"' + found[1].replace(/\\+$/, slashes => (slashes.length % 2 ? slashes.slice(1) : slashes)) + '"'); } catch (error) { return ''; } };
+    const field = name => { const found = new RegExp('"' + name + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)', 'u').exec(String(text || '')); if (!found) return ''; try { return JSON.parse('"' + found[1].replace(/(\\+)u[0-9a-fA-F]{0,3}$/, (cut, slashes) => (slashes.length % 2 ? slashes.slice(1) : cut)).replace(/\\+$/, slashes => (slashes.length % 2 ? slashes.slice(1) : slashes)) + '"'); } catch (error) { return ''; } };
     const answer = field('answer').trim();
     return answer ? { message: field('message'), answer, actions: [] } : null;
   }

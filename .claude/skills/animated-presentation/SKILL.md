@@ -26,8 +26,8 @@ name, chapter title and "heading". Find a slide by what it says with `D texts F 
 | Words in one piece changed | `D replace-text F "old" "new" [--slide S] [--all]` (text only, never tags) |
 | Anything else inside a slide (layout, cards, click steps, words split by tags) | `D show-slide F S > s.html`, edit with the markup in `features.md`, `D replace-slide F S --file s.html` |
 | A new slide | `D templates F`, then `D add-slide F --template T --after S --title "..."`, then fill it in as above |
-| Order, copy, delete | `D move-slide F S --before S2`, `D duplicate-slide F S`, `D delete-slide F S1 S2 ...` (several in one write; a delete that breaks another slide's link is refused) |
-| Speaker notes | `D set-notes F S --text "Intro.\n2: Point at the chart."` (`2:` lights at click 2) |
+| Order, copy, delete | `D move-slide F S --before S2`, `D duplicate-slide F S`, `D delete-slide F S1 S2 ...` (several in one write; a delete that breaks another slide's link, a `data-goto` or an `<a href="#name">`, is refused; `set-slide S data-name=new` rewrites such links) |
+| Speaker notes | `D set-notes F S --text "Intro.\n2: Point at the chart."` (`2:` lights at click 2; `\n` is a line break; `--file F` also works) |
 | A picture, video or sound | `D add-asset F img/team.jpg C:\path\team.jpg`, then `data-asset="img/team.jpg"` on the `img` |
 | The slides in another language | see "Translating" below |
 | Talk length | `D info F` shows the planned total; set `data-estimate` (seconds) per slide |

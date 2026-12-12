@@ -125,6 +125,7 @@ const rect = selector => evaluate(`(e => e ? JSON.parse(JSON.stringify(e.getBoun
 const askNow = async text => { await evaluate(`document.querySelector('.editor-assistant textarea').focus(); 1`); await evaluate(`(t => { t.value = ${JSON.stringify(text)}; t.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.editor-assistant textarea')); 1`); await evaluate(`document.querySelector('.editor-assistant [data-ai="ask"]').click(); 1`); return waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000); };
 
 try {
+  if (Number(process.env.UI_FLOWS_CPU) > 1) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.UI_FLOWS_CPU) });   // (UI_FLOWS_CPU=6: a slow machine, to bring out races that a busy full run shows now and then)
   await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_SPEECH });
   await call('Page.setInterceptFileChooserDialog', { enabled: true });   // (Insert › Picture opens the file chooser: none shows)
   await call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
@@ -764,6 +765,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Swiss', 'match the system: a light tile did not become the light side');
     await emulateScheme('dark'); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark', 'match the system: the dark side was lost after picking the light side');
+    // round 238: Enter on a tile, then Tab to the next one before the fade's change ran: the next tile's try-out never turns Match the system off
+    await emulateScheme('light'); await waitFor(`document.documentElement.dataset.theme === 'Swiss'`, 10000);
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(400);
+    await evaluate(`document.querySelector('#themePane [data-name="Editorial"]').focus(); 1`); await sleep(600);
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await sleep(1500);
+    await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
+    check(await evaluate(`document.documentElement.dataset.theme`) === 'Editorial', 'match the system: Enter then Tab did not keep Editorial as the light side: ' + await evaluate(`document.documentElement.dataset.theme`));
+    await emulateScheme('dark'); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000);
+    check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark', 'match the system: Enter then Tab on a tile turned Match the system off (the next tile\'s try-out was read as the real state)');
     await emulateScheme('');
     });
 

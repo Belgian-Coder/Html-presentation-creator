@@ -22,13 +22,13 @@ const tree = text => JSON.stringify(acorn.parse(text, { ecmaVersion: 'latest' })
 const [x, y] = [tokens(a), tokens(b)], at = x.findIndex((t, i) => t !== y[i]);
 console.log(JSON.stringify({ tokens: [x.length, y.length], firstDifferent: at < 0 && x.length === y.length ? null : x.slice(at - 2, at + 2).join(' ') + ' | ' + y.slice(at - 2, at + 2).join(' '), sameTree: tree(a) === tree(b) }));`;
 
-test('the packed main script is the same program as src/ holds it: the same tokens and the same syntax tree', t => {
+test('the packed main script is the same program as src/ holds it: the same tokens and the same syntax tree', () => {
   const folder = mkdtempSync(join(tmpdir(), 'strip-'));
   try {
     writeFileSync(join(folder, 'a.js'), script(source));
     writeFileSync(join(folder, 'b.js'), script(packed));
     const run = spawnSync(process.execPath, ['--expose-internals', '--stack-size=65500', '-e', CHECK, join(folder, 'a.js'), join(folder, 'b.js')], { encoding: 'utf8', maxBuffer: 1 << 26 });
-    if (/Cannot find module 'internal\/deps\/acorn/.test(run.stderr)) { t.skip('this Node has no acorn inside'); return; }
+    if (/Cannot find module 'internal\/deps\/acorn/.test(run.stderr)) assert.fail('this Node has no acorn inside (internal/deps/acorn): the check must run, run it with a Node that has it');
     assert.equal(run.status, 0, run.stderr);
     const result = JSON.parse(run.stdout);
     assert.equal(result.firstDifferent, null);

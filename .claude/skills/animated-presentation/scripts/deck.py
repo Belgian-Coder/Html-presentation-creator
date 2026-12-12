@@ -609,6 +609,13 @@ def check_slide_links(deck, slides, errors, warnings):
             if target and target not in names:
                 slide = deck.slide_of(node)
                 errors.append('%s: %s="%s" points to no slide' % ((slide.get('data-name') if slide else 'deck'), attribute, target))
+    # <a href="#name"> links: a slide, or another element of the page with that id
+    ids = {n.get('id') for n in deck.nodes if n.get('id')}
+    for node in deck.nodes:
+        href = node.get('href') if node.tag == 'a' and not node.in_template else None
+        if href and href.startswith('#') and len(href) > 1 and href[1:] not in names and href[1:] not in ids:
+            slide = deck.slide_of(node)
+            errors.append('%s: <a href="%s"> points to no slide' % ((slide.get('data-name') if slide else 'deck'), href))
 
 
 QR_LINK = re.compile(r'^(?:wifi:.+|[a-z][a-z0-9+.-]*:\S+|[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/:?#]\S*)?)$', re.I)
@@ -730,7 +737,7 @@ FRENCH_RULES = (   # (what is wrong, pattern): the editor's frenchTypography (ro
     ('a plain space before ; ? ! (write a narrow no-break space, U+202F)', re.compile(r' [;?!]')),
     ('a plain space before : (write a narrow no-break space, U+202F)', re.compile(r' :')),
     ('a plain space inside « » (write a no-break space, U+00A0)', re.compile('« | »')),
-    ('two spaces in a row', re.compile(r'(?<=\S)[ \u00a0]{2}(?=\S)')),   # (not the indent after a line break)
+    ('two spaces in a row', re.compile(r'(?<!\s)[ \u00a0]{2}(?=\S)')),   # (not the indent after a line break; a text may start with the two spaces, after a tag)
 )
 
 
@@ -754,7 +761,7 @@ def check_french_typography(deck, slides, errors, warnings):
         for node in walk(slide):
             value = node.get('data-tr-fr')
             if value and node.tag not in ('code', 'pre'):
-                for name in french_typography_problems(re.sub(r'<[^>]*>', '', html.unescape(value)) if node.tag != 'img' else value):
+                for name in french_typography_problems(re.sub(r'<[^>]*>', '', re.sub(r'<br\s*/?>', '\n', html.unescape(value), flags=re.I)) if node.tag != 'img' else value):
                     found[name] = found.get(name, 0) + 1
         if found:
             warnings.append('slide %s: French typography: %s (the editor writes it right as you type)' % (slide.get('data-name'), '; '.join('%s ×%d' % (name, count) for name, count in found.items())))
@@ -1050,6 +1057,8 @@ def parse_args(argv):
                 if index >= len(argv):
                     raise SystemExit(item + ' needs a value')
                 options[item] = argv[index]
+                if item == '--slide':   # (given more than once: all are kept in --slides)
+                    options.setdefault('--slides', []).append(argv[index])
         else:
             positional.append(item)
         index += 1
@@ -1242,6 +1251,8 @@ def cmd_set_slide(deck, command, rest, options):
             for attribute in SLIDE_REFS:
                 if node.get(attribute) == old_name and node is not slide:
                     edit.replace(node.start, node.open_end, start_tag_with(deck, node, {attribute: changes['data-name']}))
+            if node.tag == 'a' and node.get('href') == '#' + old_name:   # a link in the text follows too
+                edit.replace(node.start, node.open_end, start_tag_with(deck, node, {'href': '#' + changes['data-name']}))
     edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))
     return 0
 
@@ -1328,10 +1339,11 @@ def cmd_delete_slide(deck, command, rest, options):
     names = list(dict.fromkeys(rest))
     if not names:
         raise SystemExit('Name the slide(s) to delete.')
+    found = [deck.slide(name) for name in names]   # (a missing name is told first)
     if len(names) >= len(deck.slides()):
         raise SystemExit('The last slide cannot go.')
-    for name in names:
-        start, end = deck.unit_span(deck.slide(name))
+    for slide in found:
+        start, end = deck.unit_span(slide)
         edit.replace(start, end, '')
     edit.commit('%s "%s" deleted' % ('slides' if len(names) > 1 else 'slide', '", "'.join(names)))
     return 0
@@ -1360,7 +1372,7 @@ def cmd_set_notes(deck, command, rest, options):
     value = read_input(options)
     if '<' not in value:   # plain text: one paragraph per line; "2: text" lights up at click 2 (as the editor writes it)
         paragraphs = []
-        for line in value.splitlines():
+        for line in value.replace('\\n', '\n').splitlines():   # (a typed \n is a line break)
             line = line.strip()
             step = re.match(r'^(\d+):\s*(.*)$', line)
             if step:
@@ -1575,7 +1587,7 @@ def language_code(deck, code):
 def cmd_translations(deck, command, rest, options):
     """translations: the texts to translate (the editor's Translations rows) as JSON, with the language's translation so far."""
     code = language_code(deck, rest[0] if rest else '')
-    rows = translation_rows(deck, code, rest[1:] + ([options['--slide']] if '--slide' in options else []))
+    rows = translation_rows(deck, code, rest[1:] + options.get('--slides', []))
     if options.get('--missing'):
         rows = [row for row in rows if not row[code]]
     print(json.dumps([{k: v for k, v in row.items() if k != '_node'} for row in rows], indent=1, ensure_ascii=False))
@@ -1585,7 +1597,7 @@ def cmd_translations(deck, command, rest, options):
 def cmd_set_translations(deck, command, rest, options):
     """set-translations: write data-tr-<code> on the units of a filled-in translations list, and list the language on #deck."""
     code = language_code(deck, rest[0] if rest else '')
-    with open(options['--file'], encoding='utf-8') as handle:
+    with open(options['--file'], encoding='utf-8-sig') as handle:   # (a BOM is fine)
         given = json.load(handle)
     wanted = {str(k): v for k, v in given.items()} if isinstance(given, dict) else {str(row.get('id')): row.get(code) for row in given if isinstance(row, dict)}
     rows = {row['id']: row for row in translation_rows(deck, code, sorted({key.split('#')[0] for key in wanted}))}

@@ -86,7 +86,7 @@
         const items = aiHelpItems(this.helpIndex(), request, 12);
         if (items.length) text += '\nMenu items of the editor that may answer the question:\n' + items.map(item => '- ' + item.path).join('\n');
       }
-      return { text, scene, code, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: slide.texts.map(item => item.text), known: { translated: !!code, layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), titles: targets.filter((id, at) => (elements[at].matches('h1, h2') && !elements[at].closest('li')) || !!elements[at].closest('.eyebrow')), lastPoint: targets.filter((id, at) => !!elements[at].closest('li')).pop() || '', blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
+      return { text, scene, code, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: slide.texts.map(item => item.text), steps: slide.texts.map(item => item.step), known: { translated: !!code, layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), titles: targets.filter((id, at) => (elements[at].matches('h1, h2') && !elements[at].closest('li')) || !!elements[at].closest('.eyebrow')), lastPoint: targets.filter((id, at) => !!elements[at].closest('li')).pop() || '', blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
     },
     /** Every command of the menu bar with its place ("File › Share and export… › Print or save as PDF…") and its search words: [{ path, words }] (made once). */
     helpIndex() {
@@ -314,7 +314,7 @@
     },
     /** The checked answer made whole: no click on the title unless asked, blocks, times that add up, a planned time from the notes when one was asked for and none came, no reply in another language. */
     finishAnswer(answer, kinds, ctx, typed) {
-      answer.ok = this.fitTimes(this.wholeBlocks(aiDropTitleClicks(answer.ok, ctx.known.titles, ctx.request), ctx.request, ctx), ctx.request, ctx);   // (a click on the title nobody asked for goes: the title shows with the slide)
+      answer.ok = this.fitTimes(this.wholeBlocks(aiDropTitleClicks(answer.ok, ctx.known.titles, ctx.request, ctx.steps), ctx.request, ctx), ctx.request, ctx);   // (a click on the title nobody asked for goes: the title shows with the slide)
       if (kinds.includes('setTime') && ctx.scope !== 'deck' && !answer.ok.some(action => action.type === 'setTime')) {   // (the time it takes to say the notes, as a speaker does at about 130 words a minute)
         const words = aiWordCount((answer.ok.find(action => action.type === 'setNotes') || {}).text || ctx.notes || '');
         if (words) answer.ok.push({ type: 'setTime', slide: '', seconds: Math.max(15, Math.round((words * 60 / 130 + 5) / 5) * 5) });

@@ -21,7 +21,8 @@
         say(ui('ai.assistantFixing'));
         const redo = run.provider === 'local' ? aiRedoTargets(problems) : [];   // (only some rewritten texts are wrong: the local model writes those again, not the whole answer)
         const again = await askModel(aiProblemsPrompt(problems, redo), redo);
-        if (redo.length && again.ok.length) { again.ok = aiMergeRewrites(answer.ok, again.ok); again.message = answer.message; }   // (the reply about a few texts is not the reply to the request)
+        if (redo.length && again.ok.length) { again.ok = aiMergeRewrites(answer.ok, again.ok); again.message = answer.message; again.rejected = (answer.rejected || []).concat(again.rejected || []); }   // (the reply about a few texts is not the reply to the request; what the first answer had refused stays listed)
+        again.ok = this.fitLayouts(again.ok, ctx);   // (a fix round's new slide gets a layout that fits its texts too)
         if (!again.ok.length || JSON.stringify(again.ok) === JSON.stringify(answer.ok)) break;   // (the same actions again: one more round would give them a third time)
         if (!again.answer) again.answer = answer.answer;
         if (!again.message) again.message = answer.message;

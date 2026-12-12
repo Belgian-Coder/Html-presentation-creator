@@ -93,6 +93,19 @@ class Validate(DeckFile):
         _, warnings = deckpy.validate(self.open(page([slide('one', body='<p data-tr-fr="Oui  non">Yes no</p>')])))
         self.assertTrue(any('two spaces' in warning for warning in warnings))
 
+    def test_french_two_spaces_after_a_tag_and_br(self):
+        fr = lambda body: [w for w in deckpy.validate(self.open(page([slide('one', body=body)]).replace('<html lang="en">', '<html lang="fr">')))[1] if 'two spaces' in w]
+        self.assertTrue(fr('<p><b>gras</b>  ici</p>'))
+        self.assertFalse(fr('<p>Voir <br> ici</p>'))
+        self.assertFalse(fr('<p>Voir<br>\n        ici</p>'))
+        _, warnings = deckpy.validate(self.open(page([slide('one', body='<p data-tr-fr="Voir <br> ici">x</p>')])))
+        self.assertFalse(any('two spaces' in warning for warning in warnings), warnings)
+
+    def test_anchor_links_to_slides(self):
+        errors, _ = deckpy.validate(self.open(page([slide('one', body='<a href="#two">x</a><a href="#nope">y</a><a href="#">z</a>'), slide('two')])))
+        self.assertEqual(len([e for e in errors if 'points to no slide' in e]), 1)
+        self.assertIn('#nope', errors[0])
+
     def test_internet_script(self):
         errors, _ = deckpy.validate(self.open(page([slide('one', body='<img src="https://example.com/a.png">')])))
         self.assertTrue(any('offline' in error for error in errors))
@@ -209,6 +222,47 @@ class Translations(DeckFile):
         self.assertEqual(deckpy.validate(deck)[0], [])
         with self.assertRaises(SystemExit):
             deckpy.cmd_translations(deck, 'translations', ['en'], {})   # (the original language)
+
+
+class Commands(DeckFile):
+    """delete-slide, set-slide, set-notes, translations and set-translations."""
+
+    def run_cmd(self, deck, name, rest, options):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            getattr(deckpy, 'cmd_' + name.replace('-', '_'))(deck, name, rest, options)
+        return out.getvalue()
+
+    def test_delete_checks_names_first(self):
+        deck = self.open(page([slide('one')]))
+        with self.assertRaises(SystemExit) as caught:
+            self.run_cmd(deck, 'delete-slide', ['nothere'], {})
+        self.assertNotIn('last slide', str(caught.exception))
+
+    def test_delete_refused_when_a_link_breaks_and_rename_follows(self):
+        deck = self.open(page([slide('one', body='<a href="#two">x</a>'), slide('three')] + [slide('two')]))
+        with self.assertRaises(SystemExit):
+            self.run_cmd(deck, 'delete-slide', ['two'], {})
+        self.run_cmd(deck, 'set-slide', ['two', 'data-name=deux'], {})
+        again = deckpy.Deck(deck.path)
+        self.assertIn('href="#deux"', again.text)
+        self.assertEqual(deckpy.validate(again)[0], [])
+
+    def test_notes_backslash_n_is_a_line_break(self):
+        deck = self.open(page([slide('one')]))
+        self.run_cmd(deck, 'set-notes', ['one'], {'--text': 'Intro.\\n2: Point.'})
+        text = deckpy.Deck(deck.path).text
+        self.assertIn('<p>Intro.</p><p data-note-step="2">Point.</p>', text)
+
+    def test_translations_several_slides_and_bom(self):
+        deck = self.open(page([slide('one', body='<p>A</p>'), slide('two', body='<p>B</p>'), slide('three', body='<p>C</p>')]))
+        args, options = deckpy.parse_args(['de', '--slide', 'one', '--slide', 'two'])
+        rows = __import__('json').loads(self.run_cmd(deck, 'translations', args, options))
+        self.assertEqual({r['id'].split('#')[0] for r in rows}, {'one', 'two'})
+        path = os.path.join(self.folder.name, 'bom.json')
+        with open(path, 'w', encoding='utf-8-sig') as handle:
+            handle.write('{"one#2": "Ah"}')
+        self.run_cmd(deck, 'set-translations', ['de'], {'--file': path})
+        self.assertIn('data-tr-de="Ah"', deckpy.Deck(deck.path).text)
 
 
 if __name__ == '__main__':

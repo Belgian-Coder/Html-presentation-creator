@@ -16,7 +16,8 @@
     cpuKey: 'deck-local-ai.cpuOnly',                // '1' when the person asked for the CPU only
     context: 8192,                                  // tokens of context asked from the model
     answerTokens: 1024,                             // most tokens of one answer
-    guides: 3,                                      // guides kept in this browser for the model in use (one per language of the slides)
+    guides: 2,                                      // guides kept in this browser for the model in use (one per language of the slides), the two used last
+    guideBytes: 256 * 1024 * 1024,                  // a guide's kept state larger than this is not kept (it is read again instead)
     parallel: 1,                                    // one request at a time (wllama's default is 4): the guide is always in slot 0, where it is kept and put back
   };
 
@@ -78,7 +79,7 @@
     status: 'not-set-up', progress: null, reason: null,
     active: 0,                               // requests running
     warmingNow: false, warmKey: '',          // the guide being warmed, and the guide warmed last
-    loading: null, restoring: null, library: null, wasmUrl: '',
+    loading: null, restoring: null, library: null, wasmUrl: '', wasmMaking: null, wasmLibrary: null, slotSystem: '',
     generation: 0, loadingGeneration: 0,                           // counts every unload: a load that began before it is out of date and lets its model go
     saving: false,                           // a picked file is being written to IndexedDB
     cpuForced: false,                        // a GPU run failed: the CPU is used until the files or the choice change
@@ -126,6 +127,7 @@
     forgetRuntime() {
       try { self.LocalAiRuntime = undefined; } catch (error) { /* stays */ }
       if (this.wasmUrl) { URL.revokeObjectURL(this.wasmUrl); this.wasmUrl = ''; }
+      this.wasmMaking = null; this.wasmLibrary = null;   // (an unpack still running for the old pack keeps its URL to itself)
     },
     /** Removes the kept files and lets the model go. */
     async forget() {
@@ -143,7 +145,7 @@
       const wllama = this.wllama;
       this.generation++;
       if (this.warmStop) { this.warmStop.abort(); this.warmStop = null; }   // (a warm-up running: called off, its late progress is ignored)
-      this.wllama = null; this.device = null; this.warmKey = ''; this.warmingNow = false;
+      this.wllama = null; this.device = null; this.warmKey = ''; this.warmingNow = false; this.slotSystem = '';
       if (wllama) runSafely('ai local exit', () => Promise.resolve(wllama.exit()).catch(() => {}));
     },
 
@@ -194,13 +196,26 @@
     },
     /** One loaded model with `layers` layers on the GPU (0: the CPU). Frees the runtime again when the load fails. */
     async start(library, layers, file) {
-      if (!this.wasmUrl) this.wasmUrl = URL.createObjectURL(new Blob([typeof library.wasm === 'function' ? await library.wasm() : aiLocalBytes(library.wasmBase64)], { type: 'application/wasm' }));   // (a pack from round 238 holds the wasm packed (gzip, base85) and unpacks it; an older one holds base64)
+      const wasm = await this.wasmOf(library);
       const quiet = () => {};
-      const wllama = new library.Wllama({ default: this.wasmUrl }, { allowOffline: true, logger: { debug: quiet, log: quiet, warn: quiet, error: error => console.error('[local AI]', error) } });
+      const wllama = new library.Wllama({ default: wasm }, { allowOffline: true, logger: { debug: quiet, log: quiet, warn: quiet, error: error => console.error('[local AI]', error) } });
       try {
         await wllama.loadModel([new File([file.blob], file.name)], { n_ctx: AI_LOCAL.context, n_threads: 1, n_gpu_layers: layers, rpc_workers: 0, n_parallel: AI_LOCAL.parallel });
       } catch (error) { runSafely('ai local exit', () => Promise.resolve(wllama.exit()).catch(() => {})); throw error; }
       return wllama;
+    },
+    /** The URL of the runtime pack's wasm, unpacked once per pack (a GPU load and its CPU retry share it); an unpack whose pack was replaced meanwhile throws 'Stopped' and keeps no URL. */
+    wasmOf(library) {
+      if (this.wasmLibrary === library && this.wasmMaking) return this.wasmMaking;
+      this.wasmLibrary = library;
+      const making = this.wasmMaking = Promise.resolve().then(() => (typeof library.wasm === 'function' ? library.wasm() : aiLocalBytes(library.wasmBase64))).then(bytes => {   // (a pack from round 238 holds the wasm packed (gzip, base85) and unpacks it; an older one holds base64)
+        if (this.wasmMaking !== making) throw aiStopped();
+        if (this.wasmUrl) URL.revokeObjectURL(this.wasmUrl);
+        this.wasmUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/wasm' }));
+        return this.wasmUrl;
+      });
+      making.catch(() => { if (this.wasmMaking === making) { this.wasmMaking = null; this.wasmLibrary = null; } });
+      return making;
     },
     /** The model, loaded (once at a time): the runtime, then the GPU when there is one, the CPU when the GPU fails. */
     ensure() {
@@ -246,6 +261,7 @@
     },
     /** One chat request on the loaded model: the text so far goes to `onText`; the share of the prompt read to `onProgress`. */
     async answer(wllama, { messages, schema, signal, onText, onProgress, maxTokens }) {
+      this.slotSystem = messages[0] && messages[0].role === 'system' ? messages[0].content : '';   // (the prompt the one slot holds from now on)
       const options = { messages, stream: true, max_tokens: maxTokens || AI_LOCAL.answerTokens, temperature: 0.2, top_p: 0.9, cache_prompt: true,
         chat_template_kwargs: { enable_thinking: false }, abortSignal: signal, return_progress: !!onProgress };
       if (schema) options.response_format = { type: 'json_schema', json_schema: { name: 'answer', schema, strict: true } };
@@ -284,6 +300,9 @@
       try {
         let wllama = await this.ensure();
         if (request.signal && request.signal.aborted) throw aiStopped();
+        const system = request.messages[0] && request.messages[0].role === 'system' ? request.messages[0].content : '';
+        if (system && system !== this.slotSystem && !this.warmingNow && this.active === 1) await this.restoreGuide(wllama, system);   // (another prompt used the one slot, such as a translation: the guide read before is put back, not read again)
+        if (request.signal && request.signal.aborted) throw aiStopped();
         try { return await this.answer(wllama, request); } catch (error) {
           if (!aiShouldFallBackToCpu(error, this.device) || (request.signal && request.signal.aborted)) throw error;
           this.unload(); this.cpuForced = true;   // (the model loads on the CPU; if that fails too, the GPU is tried again next time)
@@ -296,7 +315,7 @@
     },
     /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background; what the model read of it is kept in this browser and put back on the next load (keepGuide, restoreGuide). */
     warm(system) {
-      if (!system || this.warmKey === system) return;
+      if (!system || (this.warmKey === system && (this.warmingNow || this.slotSystem === system))) return;   // (warm already, unless another prompt has used the slot since)
       if (this.warmStop) this.warmStop.abort();
       const own = this.generation, stop = this.warmStop = new AbortController(), mine = () => this.generation === own && this.warmStop === stop;   // (unload, Forget or CPU only meanwhile: this warm-up says nothing more)
       this.warmKey = system;
@@ -325,16 +344,19 @@
         const db = await this.db(), kept = await idbRun(db, AI_LOCAL.store, 'readonly', store => store.get(this.guideKey(system)));
         if (!kept || kept.system !== system || !kept.state) return false;
         await wllama.restoreSlotState(new Uint8Array(await kept.state.arrayBuffer()), 0);
+        this.slotSystem = system;
         return true;
       } catch (error) { return false; }
     },
-    /** Keeps what the model read of the guide (its slot state) in this browser, so the next load need not read it again; the three guides used last (one per language of the slides) are kept for this model and device, no other. */
+    /** Keeps what the model read of the guide (its slot state) in this browser, so the next load need not read it again; the two guides used last (one per language of the slides, each at most AI_LOCAL.guideBytes) are kept for this model and device, no other. */
     async keepGuide(wllama, system) {
       try {
-        const state = await wllama.saveSlotState(0), db = await this.db(), key = this.guideKey(system), mine = key.split(' ').slice(0, -1).join(' ') + ' ';
+        const state = await wllama.saveSlotState(0);
+        if (!state || state.byteLength > AI_LOCAL.guideBytes) return;   // (too big to keep in this browser)
+        const db = await this.db(), key = this.guideKey(system), mine = key.split(' ').slice(0, -1).join(' ') + ' ';
         await idbRun(db, AI_LOCAL.store, 'readwrite', store => {
           const all = store.getAll(), keys = store.getAllKeys();
-          keys.onsuccess = () => {   // (a guide of another model, device or runtime goes; of this one, the three used last stay)
+          keys.onsuccess = () => {   // (a guide of another model, device or runtime goes; of this one, the two used last stay)
             const guides = keys.result.map((other, at) => ({ key: other, at: (all.result[at] && all.result[at].at) || 0 })).filter(item => String(item.key).startsWith('guide ') && item.key !== key);
             guides.filter(item => !String(item.key).startsWith(mine)).concat(guides.filter(item => String(item.key).startsWith(mine)).sort((x, y) => y.at - x.at).slice(AI_LOCAL.guides - 1)).forEach(item => store.delete(item.key));
           };

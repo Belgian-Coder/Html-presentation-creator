@@ -9,7 +9,7 @@ How the single HTML file is built, so you can edit it directly. Slide markup is 
 - Slides use a fixed **1600 x 900 px** stage, scaled to the window.
 - The script keeps a copy of the page as loaded. The editor edits that copy and Save writes it back. Whatever the script
   adds at run time is never saved (section 10).
-- About 4.5 MB, almost all in `deckFonts`, `deckAssets` and the packed style sheet and script (very long lines). Read the
+- About 3.8 MB, almost all in `deckFonts`, `deckAssets` and the packed style sheet and script (very long lines). Read the
   file through `deck.py` (`info`, `slides`, `show-slide`, `block`); never print or grep those parts.
 
 ## 2. Map of the file

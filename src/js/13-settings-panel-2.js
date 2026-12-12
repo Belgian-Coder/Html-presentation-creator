@@ -5,7 +5,8 @@
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
       const panes = [   // [id, the tile's value, keep it, try it out, [its card's name, its own name] for the Undo message]
-        ['themePane', tile => tile.dataset.name, name => glide(() => (colorSettings.auto() ? colorSettings.chooseSide(name) : colorSettings.useTheme(name))), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
+        ['themePane', tile => tile.dataset.name, name => glide(() => { this.stopThemePreview(); return colorSettings.auto() ? colorSettings.chooseSide(name) : colorSettings.useTheme(name); }),   // (a try-out begun while the fade waited, e.g. Tab to the next tile, ends first: the pick reads Match the system as it really is)
+        name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
         ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors), tile => [ui('theme.paletteHeading'), this.palettes()[tile.dataset.index].name]],
         ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens), tile => [ui('theme.fontsHeading'), fontPairingName(FONT_PAIRINGS[tile.dataset.index])]],
       ];
