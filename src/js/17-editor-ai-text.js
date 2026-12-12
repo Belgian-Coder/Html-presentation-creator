@@ -132,4 +132,13 @@
     range.setEnd(node, offset);
     return range.toString().length;
   }
-
+  /** The model's JSON (also inside ``` marks), or null. */
+  function aiParseJson(text) {
+    const raw = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+    try { return JSON.parse(raw); } catch (error) { /* look for the outer braces */ }
+    const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
+    if (start < 0 || end <= start) return null;
+    try { return JSON.parse(raw.slice(start, end + 1)); } catch (error) { return null; }
+  }
+  /** How many words a text has (letters and digits; punctuation does not count). */
+  function aiWordCount(text) { return (String(text || '').match(/[\p{L}\p{N}]+/gu) || []).length; }

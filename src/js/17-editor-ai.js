@@ -20,6 +20,8 @@
   ];
   /** The languages offered for the AI tools (the deck's own come first in the window). */
   const AI_LANGUAGES = ['en', 'nl', 'fr'];
+  /** The languages' English names, for the chips and messages. */
+  const AI_LANGUAGE_ENGLISH = { nl: 'Dutch', fr: 'French', en: 'English', de: 'German', es: 'Spanish', it: 'Italian', pt: 'Portuguese', ja: 'Japanese' };
 
   /** True for a state a tool can work with (now, after a download, or 'unknown': the browser gave no clear answer, so a try is made and its outcome said). */
   function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading' || state === 'unknown'; }
@@ -49,21 +51,30 @@
     const piece = String(chunk == null ? '' : chunk);
     return sofar && piece.length >= sofar.length && piece.startsWith(sofar) ? piece : sofar + piece;
   }
-  /** Long text in pieces of at most `max` characters, cut between paragraphs (or lines, or words) so a summary can be made piece by piece. */
+  /** Long text in pieces of at most `max` characters, for a summary or a question piece by piece: cut between paragraphs, else lines, else sentences, else words (else hard). */
   function aiChunks(text, max) {
     const pieces = [];
     let current = '';
-    String(text || '').split(/\n{2,}|\n/).forEach(part => {
-      let rest = part.trim();
-      while (rest.length > max) {   // (one paragraph longer than a piece: cut at the last space)
-        const cut = rest.lastIndexOf(' ', max) > max / 2 ? rest.lastIndexOf(' ', max) : max;
-        if (current) { pieces.push(current); current = ''; }
-        pieces.push(rest.slice(0, cut).trim());
-        rest = rest.slice(cut).trim();
+    const add = (unit, joiner) => {
+      if (current && current.length + joiner.length + unit.length > max) { pieces.push(current); current = ''; }
+      current = current ? current + joiner + unit : unit;
+    };
+    const cut = (sentence, joiner) => {   // (a sentence longer than a piece: at the last space, else hard)
+      let rest = sentence;
+      while (rest.length > max) {
+        const at = rest.lastIndexOf(' ', max) > max / 2 ? rest.lastIndexOf(' ', max) : max;
+        add(rest.slice(0, at).trim(), joiner);
+        joiner = ' ';
+        rest = rest.slice(at).trim();
       }
-      if (!rest) return;
-      if (current && current.length + 1 + rest.length > max) { pieces.push(current); current = ''; }
-      current = current ? current + '\n' + rest : rest;
+      if (rest) add(rest, joiner);
+    };
+    String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(paragraph => paragraph.trim()).filter(Boolean).forEach(paragraph => {
+      let joiner = '\n\n';
+      paragraph.split('\n').map(line => line.trim()).filter(Boolean).forEach(line => {
+        (line.length <= max ? [line] : line.match(/[^.!?]+[.!?]*/g).map(sentence => sentence.trim()).filter(Boolean)).forEach(sentence => { cut(sentence, joiner); joiner = ' '; });
+        joiner = '\n';
+      });
     });
     if (current) pieces.push(current);
     return pieces;

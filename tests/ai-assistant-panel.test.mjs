@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const a = load(['AI_LANGUAGE_WORDS', 'AI_LANGUAGE_ENGLISH', 'AI_MASK_PATTERN', 'aiLanguageIn', 'aiIsQuestion', 'aiTranslateTarget', 'aiChooseScope', 'aiMaskPlaceholders', 'aiRestorePlaceholders', 'aiPickRows', 'aiModelLine', 'aiStateOfAvailability', 'aiGroupBySlide', 'aiChangeStates', 'aiStepIn', 'aiStepLive', 'aiChangedRange'], {});
+const a = load(['AI_LANGUAGE_WORDS', 'AI_LANGUAGE_ENGLISH', 'AI_MASK_PATTERN', 'aiLanguageIn', 'aiIsQuestion', 'aiTranslateTarget', 'aiChooseScope', 'aiMaskPlaceholders', 'aiRestorePlaceholders', 'aiPickRows', 'aiModelInfoOf', 'aiModelLine', 'aiStateOfAvailability', 'aiGroupBySlide', 'aiChangeStates', 'aiStepIn', 'aiStepLive', 'aiChangedRange'], {});
 const html = load(['aiFillHtml'], {
   ui: key => ({ look: 'Looked at: {what} on slide “{name}” ({count})' })[key],
   escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),

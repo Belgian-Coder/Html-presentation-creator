@@ -134,7 +134,7 @@
     return items.map((item, at) => ({ item, at, score: Array.from(sets[at]).filter(word => stems.has(word)).reduce((sum, word) => sum + Math.log(1 + items.length / often[word]), 0) }))   // (a rare word, such as "pdf", counts more than "slide")
       .filter(entry => entry.score > 0).sort((x, y) => y.score - x.score || x.at - y.at).slice(0, count).map(entry => entry.item);
   }
-  /** Caps the length of every text of an answer schema (message 200 letters, answer 1500, a slide text 300, notes 900, a title 120) and the actions at 12, in place: a model without a token limit cannot loop on. */
+  /** Caps the length of every text of an answer schema (message 200 letters, answer 1500, an action's text 900 (it holds a rewrite or the notes of setNotes), a new slide's notes 900, title 120 and each of its texts 300) and the actions at 12, in place: a model without a token limit cannot loop on. */
   function aiCapLengths(schema) {
     const props = schema.properties, item = props.actions.items.properties;
     props.actions.maxItems = Math.min(props.actions.maxItems === undefined ? 12 : props.actions.maxItems, 12);   // (the same action over and over was the loop seen)

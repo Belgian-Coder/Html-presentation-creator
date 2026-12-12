@@ -1,5 +1,5 @@
 //@ Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text (the prompts and text helpers are in 17-editor-ai-text).
-//@ uses: onDeviceAI, aiFailedText, aiPreview, aiChunks, aiShrinkToFit, aiNetKind, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, LANGUAGE_NAMES, AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiRangeAt, aiFixRanges, aiOffsetIn (from 17-editor-ai, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages, 17-editor-ai-text)
+//@ uses: AI_LANGUAGE_ENGLISH, aiParseJson, onDeviceAI, aiFailedText, aiPreview, aiChunks, aiShrinkToFit, aiNetKind, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, LANGUAGE_NAMES, AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiRangeAt, aiFixRanges, aiOffsetIn (from 17-editor-ai, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages, 17-editor-ai-text)
 //@ where: editor-only
   const aiWriting = {
     /** The tools: id -> { label (interface text), apis (the first that works is used), needs ('text', 'image', 'slide', 'deck') }. */
@@ -57,7 +57,7 @@
       return aiNetKind(state);
     },
     /** The language of the texts as a name for the model ("Dutch"). */
-    languageName() { const code = onDeviceAI.language(); return { en: 'English', nl: 'Dutch', fr: 'French', de: 'German', es: 'Spanish', it: 'Italian', pt: 'Portuguese', ja: 'Japanese' }[code] || LANGUAGE_NAMES[code] || code; },
+    languageName() { const code = onDeviceAI.language(); return AI_LANGUAGE_ENGLISH[code] || LANGUAGE_NAMES[code] || code; },
 
     /* ---- What a tool works on ---- */
     /** The text to work on: the words selected on the slide, else the whole selected text. { host (a canvas element), path, start, end, text } or null. */
@@ -161,8 +161,7 @@
       }
       const prompt = aiPromptFor('proofread', { language: this.languageName(), text });
       const answer = await onDeviceAI.prompt(prompt.system, prompt.user, { schema: AI_PROOF_SCHEMA, onProgress: hooks.onProgress, signal: hooks.signal });
-      let parsed = null;
-      try { parsed = JSON.parse(String(answer).replace(/^```(?:json)?|```$/g, '')); } catch (error) { parsed = null; }
+      const parsed = aiParseJson(answer);
       return aiChangesToCorrections(text, parsed && parsed.changes);
     },
     /** The corrections as a list: wrong words struck, the right ones, the reason. */
