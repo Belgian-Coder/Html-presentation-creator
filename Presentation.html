@@ -4128,6 +4128,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .slide-jump > .sheet-handle, .settings-card > .sheet-handle, .slide-jump:not(.viewer-keys) > .sheet-head { display: none; }
 /* the head of the slide list (on a phone) and the key list: the title, and Close */
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+:root button.close-x.sheet-search::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E"); }   /* (the slide list's search button: a magnifier on the Close button's frame) */
 /* held upright: the slide has room above and below, so the bar never covers it and stays; the slide gets a faint frame to show where it ends */
 @media (pointer: coarse) and (max-aspect-ratio: 4/5) {
   .deck.is-idle .controls { opacity: 1; translate: 0; pointer-events: auto; }
@@ -4142,7 +4143,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
   .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
   .slide-jump:not(.viewer-keys) > .sheet-head { display: flex; position: sticky; top: 22px; z-index: 1; margin: 0 -6px 4px; padding: 0 12px 8px 18px; background: var(--color-surface); touch-action: none; }
-  .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 var(--fs-lg) var(--font-body); color: var(--color-text); }
+  .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0 auto 0 0; font: 700 var(--fs-lg) var(--font-body); color: var(--color-text); }
   .slide-jump.viewer-keys { width: auto; }   /* (the key list is a full-width sheet too: the ⋯ button no longer shows through a gap) */
 }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
@@ -13451,6 +13452,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "keys.chapters": "Chapters",
   "keys.keyList": "This key list",
   "keys.goTo": "Go to a slide or a setting (type words or a number)",
+  "phone.searchSlides": "Search slides and settings",
   "goto.title": "Go to a slide or a setting",
   "goto.placeholder": "Go to… a slide or a setting",
   "goto.results": "Results",
@@ -36124,6 +36126,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.grip.setAttribute('aria-hidden', 'true');
         pullSheet(this.grip, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.head = sheetHead(() => this.close());   // (a phone: the sheet's title and Close, as in Settings)
+        this.search = document.createElement('button');   // (a phone has no Ctrl+K: a magnifier before Close opens the Go to… box)
+        this.search.type = 'button';
+        this.search.className = 'sheet-search close-x';
+        this.search.addEventListener('click', () => { const back = this.opener; this.close(true); goToBox.open(back); });
+        this.head.insertBefore(this.search, this.head.querySelector('.sheet-close'));
         pullSheet(this.head, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.element.addEventListener('keydown', event => this.onKey(event));
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget) && event.relatedTarget !== this.opener) this.close(true); });
@@ -36131,7 +36138,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }
       this.element.setAttribute('aria-label', ui('controls.slideList'));
       this.head.querySelector('h2').textContent = ui('phone.allSlides');
-      const close = this.head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
+      this.search.title = ui('phone.searchSlides'); this.search.setAttribute('aria-label', this.search.title);
+      this.search.hidden = !goToBox.available();   // (not in the editor, the presenter view or an extra window)
+      const close = this.head.querySelector('.sheet-close');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
       const sheet = phoneWidth.matches && isTouchScreen();   // (a phone: a picture of each slide, under its chapter's title)
       const grid = !sheet && !!this.grid, pictures = sheet || grid, list = document.createElement('ol');
