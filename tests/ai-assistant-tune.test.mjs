@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'AI_HELP_WORDS', 'aiValidateActions', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiWantsShorter', 'aiIsQuestion', 'aiHelpItems', 'aiWantsIdeas', 'aiAsksTiming', 'aiActionsFor', 'aiAsksNewSlide', 'aiAnswerLines', 'aiWantsEvery', 'aiKeepsLength', 'aiCapLengths', 'aiAssistantSchema', 'aiSlideContext', 'aiChooseScope', 'aiTranslateTarget', 'aiLanguageIn', 'AI_LANGUAGE_WORDS', 'aiPathIn', 'aiSettlePaths']);
+const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'AI_HELP_WORDS', 'aiValidateActions', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiWantsShorter', 'aiIsQuestion', 'aiHelpItems', 'aiWantsIdeas', 'aiAsksTiming', 'aiActionsFor', 'aiAsksNewSlide', 'aiAnswerLines', 'aiWantsEvery', 'aiKeepsLength', 'aiCapLengths', 'aiAssistantSchema', 'aiSlideContext', 'aiChooseScope', 'aiTranslateTarget', 'aiLanguageIn', 'AI_LANGUAGE_WORDS', 'aiPathIn', 'aiSettlePaths', 'aiElementOf', 'aiAtPath']);
 
 test('aiValidateActions: addPoint, setTime and setClick are checked against the slide', () => {
   const known = { layouts: [], targets: ['t0', 't1'], slides: ['intro', 'end'], slideCount: 2, languages: ['nl', 'fr', 'en'] };
@@ -128,7 +128,7 @@ test('finding 7: an id in front of the words is dropped only when it is an id of
   const { ok } = a.aiValidateActions([{ type: 'rewrite', target: 't1', text: 't1: Costs rise' }, { type: 'rewrite', target: 't2', text: "T1 : chiffre d'affaires" }, { type: 'addPoint', after: 't1', text: 'B2: upper intermediate' },
     { type: 'addSlide', layout: 'cards', title: 't9: Title', texts: ['t1 [b1] (click 1, rise): Words', 'b1: Block words'] }], known);
   assert.deepEqual(plain(ok), [{ type: 'rewrite', target: 't1', text: 'Costs rise' }, { type: 'rewrite', target: 't2', text: "T1 : chiffre d'affaires" }, { type: 'addPoint', after: 't1', text: 'B2: upper intermediate' },
-    { type: 'addSlide', layout: 'cards', title: 't9: Title', texts: ['Words', 'Block words'] }]);
+    { type: 'addSlide', layout: 'cards', title: 'Title', texts: ['Words', 'Block words'] }]);   // (any t-number of the context is an id: all slides send only t0 to t2)
 });
 
 test('finding 8: no point after a heading', () => {
@@ -146,7 +146,7 @@ test('finding 9: paths are taken after every insert, so a point in the middle of
   changes.push({ kind: 'addPoint', node: added, path: null });
   a.aiSettlePaths(changes, scene);
   assert.deepEqual(plain(changes.map(change => change.path)), [[0, 2], null, [0, 1]]);
-  assert.ok(changes.every(change => !('node' in change)));
+  assert.ok(changes.every(change => change.kind === 'time' || change.node), 'the element stays on the change: Undo finds it in any order');
   assert.equal(first.parentElement, list);
 });
 
@@ -210,4 +210,49 @@ test('aiTranslateTarget: a translation by its verbs or "make this Dutch", but no
   assert.equal(a.aiTranslateTarget('Hoe vertaal ik dit naar het Frans?'), '');
   assert.equal(a.aiTranslateTarget('Comment traduire en néerlandais ?'), '');
   assert.equal(a.aiTranslateTarget('Make this shorter'), '');
+});
+
+test('review 2: requests for new slides in en, nl and fr are new slides, not a split or a rewrite', () => {
+  ['Add two slides about risks', "Voeg twee dia's toe over kosten", 'Ajoute deux diapositives sur les coûts', "Maak drie dia's over de aanpak", 'Add slides about the roadmap', 'Add a short summary slide at the end',
+    'Voeg een korte samenvattende dia toe', 'Ajoute une diapo de conclusion', 'Peux-tu ajouter une diapositive sur X', 'Kun je een dia toevoegen'].forEach(request => {
+    assert.ok(a.aiAsksNewSlide(request), request);
+    const kinds = plain(a.aiActionsFor(request, 'slide'));
+    assert.ok(kinds.includes('addSlide') && !kinds.includes('splitSlide'), request);
+  });
+  assert.deepEqual(plain(a.aiActionsFor('Split this slide into two slides', 'slide')), ['splitSlide']);
+  assert.ok(plain(a.aiActionsFor("Maak er twee dia's van", 'slide')).includes('splitSlide') && !a.aiAsksNewSlide("Maak er twee dia's van"));
+  assert.ok(!a.aiAsksNewSlide('Voeg een punt toe aan deze dia') && !a.aiAsksNewSlide('Add a point to this slide'));
+});
+
+test('review 2: a time given to this slide is a setTime; a limit ("I have 5 minutes") is not', () => {
+  ['Give this slide 2 minutes', 'Geef deze dia 2 minuten', 'Donne 2 minutes à cette diapositive', 'Spend 2 minutes on this slide', 'Time this slide at 2 minutes'].forEach(request => assert.ok(a.aiActionsFor(request, 'slide').includes('setTime'), request));
+  ['Make this slide shorter, I have only 5 minutes', 'Maak deze dia korter, ik heb maar 5 minuten', 'Raccourcis cette diapositive, je n’ai que 5 minutes'].forEach(request => assert.ok(!a.aiActionsFor(request, 'slide').includes('setTime'), request));
+});
+
+test('review 2: opinion questions and "do you have ideas" get an answer, not a change', () => {
+  ['Wat vind je van deze dia?', 'Wat denk je van deze titel?', 'Wat ontbreekt hier?', 'Is this title too long?', 'Klopt deze tekst?', 'Que penses-tu de cette diapo ?', 'Qu’en penses-tu ?'].forEach(request => {
+    assert.ok(a.aiIsQuestion(request), request);
+    assert.deepEqual(plain(a.aiActionsFor(request, 'slide')), [], request);
+  });
+  ['Heb je ideeën voor een slot?', 'Do you have ideas for a title?', 'Tu as des idées pour la conclusion ?', 'Any ideas for a closing slide?'].forEach(request => { assert.ok(a.aiWantsIdeas(request), request); assert.deepEqual(plain(a.aiActionsFor(request, 'slide')), [], request); });
+  ['Can you make this shorter?', 'Kun je dit korter maken?', 'Wat korter graag'].forEach(request => assert.ok(!a.aiIsQuestion(request), request));
+  assert.ok(a.aiActionsFor('Que dois-je dire ici ?', 'slide').includes('setNotes'), 'what to say asks for notes');
+});
+
+test('review 2: the noun "plan" is no timing plan without a total; "verdeel de tijd" with one is', () => {
+  ['Rewrite the plan for the talk', 'Maak het plan voor de presentatie duidelijker', 'Le plan de la présentation doit être plus clair', 'Update the project plan shown in this presentation'].forEach(request => {
+    assert.ok(!a.aiAsksTiming(request), request);
+    assert.ok(!a.aiActionsFor(request, 'slide').includes('setTime'), request);
+  });
+  ['Verdeel de tijd: 10 minuten voor de hele presentatie', 'Divide the time over a 10-minute talk', 'Répartis le temps sur 10 minutes'].forEach(request => assert.ok(a.aiAsksTiming(request), request));
+  assert.ok(!a.aiActionsFor('Verdeel de tijd: 10 minuten voor de hele presentatie', 'deck').includes('splitSlide'));
+});
+
+test('review 2: Undo finds a change by its element when the others were undone first, else by its path', () => {
+  const make = (parent, connected = true) => { const node = { parentElement: parent, children: [], isConnected: connected }; if (parent) parent.children.push(node); return node; };
+  const scene = make(null); scene.contains = node => node.isConnected;
+  const first = make(scene), second = make(scene);
+  assert.equal(a.aiElementOf({ node: second, path: [0] }, scene), second);
+  assert.equal(a.aiElementOf({ node: { isConnected: false }, path: [1] }, scene), second, 'a stale element: the path');
+  assert.equal(a.aiElementOf({ path: [0] }, scene), first);
 });

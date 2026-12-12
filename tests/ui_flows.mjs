@@ -1975,8 +1975,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       else {
         await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(800);
         check(await evaluate(`/Inserted point/.test(document.querySelector('.editor-stage').textContent) && /Changed second/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: Apply did not make both changes');
+        await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Inserted point/.test(li.textContent))?.querySelector('[data-ai-undo]')?.click(); 1`); await sleep(700);   // (the point first, then the rewrite: out of order)
+        check(await evaluate(`!/Inserted point/.test(document.querySelector('.editor-stage').textContent) && /Changed second/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: the Undo of the inserted point did not work');
         await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Changed second/.test(li.textContent))?.querySelector('[data-ai-undo]')?.click(); 1`); await sleep(700);
-        check(await evaluate(`!/Changed second/.test(document.querySelector('.editor-stage').textContent) && /Inserted point/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: the Undo of the rewrite did not work after a point was inserted before it');
+        check(await evaluate(`!/Changed second/.test(document.querySelector('.editor-stage').textContent) && !/Inserted point/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: the Undo of the rewrite did not work after the point was inserted and undone');
       }
       await press('Escape'); await sleep(300);
     } else problems.push('assistant233: the editor or the panel did not open for the inserted point');

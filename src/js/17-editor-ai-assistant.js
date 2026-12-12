@@ -98,8 +98,8 @@
       `known`: { layouts: [names], targets: [ids], slides: [names], slideCount, languages: [codes] }. */
   function aiValidateActions(actions, known) {
     const ok = [], rejected = [];
-    const ids = new Set((known.targets || []).concat(known.blocks || []));
-    const text = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().replace(/^(t\d+|b\d+)(?:\s*\[b\d+\])?(?:\s*\([^)]*\))?\s*:\s*/, (whole, id) => ids.has(id) ? '' : whole).slice(0, max);   // (an id of this slide copied from the context in front of the words is dropped; "T1 : chiffre d'affaires" is words)
+    const idKind = { t: (known.targets || []).length > 0, b: (known.blocks || []).length > 0 };   // (an id of the kinds the context sent: all slides send only t0 to t2, "t5:" is still an id)
+    const text = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().replace(/^(t\d+|b\d+)(?:\s*\[b\d+\])?(?:\s*\([^)]*\))?\s*:\s*/, (whole, id) => idKind[id[0]] ? '' : whole).slice(0, max);   // (an id of the context copied in front of the words is dropped; "T1 : chiffre d'affaires" is words)
     const layouts = new Set((known.layouts || []).concat(AI_OUTLINE_KINDS));
     (Array.isArray(actions) ? actions : []).forEach(action => {
       const type = action && action.type;
@@ -242,7 +242,9 @@
     return path;
   }
   /** Gives each change that holds its element (`node`) its path from the slide, once every insert is done (a point added in the middle of a list moves the places of the others). */
-  function aiSettlePaths(changes, scene) { changes.forEach(change => { if (change.node) { change.path = aiPathIn(scene, change.node); delete change.node; } }); }
+  function aiSettlePaths(changes, scene) { changes.forEach(change => { if (change.node) change.path = aiPathIn(scene, change.node); }); }   // (the element stays on the change: Undo finds it even when the others were undone first)
+  /** The element a change made: its own element while it is still in the slide, else the one at its path. */
+  function aiElementOf(change, scene) { return change.node && change.node.isConnected && scene.contains(change.node) ? change.node : aiAtPath(scene, change.path); }
   /** The element at a path from a slide (null when it is not there). */
   function aiAtPath(scene, path) {
     let node = scene;
@@ -938,7 +940,7 @@
     show(change) {
       const scene = this.sceneNamed(change.slide);
       if (!scene) { showToast(ui('ai.textGone')); return; }
-      const element = change.path ? aiAtPath(scene, change.path) : null;
+      const element = change.path ? aiElementOf(change, scene) : null;
       editorTools.goToFinding(scene, element);
       if (editorCanvas.selected) runSafely('ai show', () => editorCanvas.scrollToSelection());
     },
@@ -971,7 +973,7 @@
       } else if (scene && change.kind === 'time') {
         if (scene.getAttribute('data-estimate') === change.after) { editor.nextLabel = label; try { editor.edit(() => { if (change.before === null) scene.removeAttribute('data-estimate'); else scene.setAttribute('data-estimate', change.before); }, { node: scene }); } finally { editor.nextLabel = null; } ok = true; }
       } else if (scene && change.kind === 'click') {
-        const element = aiAtPath(scene, change.path);
+        const element = aiElementOf(change, scene);
         if (element && element.getAttribute('data-reveal-step') === change.after.step && element.getAttribute('data-reveal-effect') === change.after.effect) {
           editor.nextLabel = label;
           try {
@@ -985,10 +987,10 @@
           ok = true;
         }
       } else if (scene && change.kind === 'addPoint') {
-        const element = aiAtPath(scene, change.path);
+        const element = aiElementOf(change, scene);
         if (element && element.outerHTML === change.after) { editor.nextLabel = label; try { editor.edit(() => element.remove(), { node: scene }); } finally { editor.nextLabel = null; } ok = true; }
       } else if (scene && change.kind === 'rewrite') {
-        const element = aiAtPath(scene, change.path);
+        const element = aiElementOf(change, scene);
         if (element && element.innerHTML === change.after) {
           editor.nextLabel = label;
           try { editor.edit(() => { element.innerHTML = change.before; }, { node: scene }); } finally { editor.nextLabel = null; }
