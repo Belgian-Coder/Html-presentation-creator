@@ -179,6 +179,28 @@
     return head;
   }
 
+  /** A text folded for matching: lower case, without accents. */
+  function foldSlideText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase(); }
+  /** True when every word typed in the filter is somewhere in the slide's text (its number, heading and chapter). */
+  function slideListMatches(text, query) { const hay = foldSlideText(text); return foldSlideText(query).split(/\s+/).filter(Boolean).every(word => hay.includes(word)); }
+  /** The index of the title that starts with what was typed (from the current one on, round the end; one letter typed again steps to the next title with it); -1 when none. */
+  function typeAheadIndex(titles, from, typed) {
+    const wanted = foldSlideText(typed);
+    if (!wanted || !titles.length) return -1;
+    const repeat = wanted.length > 1 && wanted.split('').every(char => char === wanted[0]), key = repeat ? wanted[0] : wanted, begin = repeat ? from + 1 : Math.max(from, 0);
+    for (let step = 0; step < titles.length; step++) { const at = (begin + step) % titles.length; if (foldSlideText(titles[at]).startsWith(key)) return at; }
+    return -1;
+  }
+  /** The button above or below `from` in the grid: the nearest row that way, and in it the one whose middle is closest. */
+  function slideGridNeighbour(buttons, from, down) {
+    const box = from.getBoundingClientRect(), middle = box.left + box.width / 2;
+    const rows = buttons.map(button => ({ button, rect: button.getBoundingClientRect() })).filter(({ rect }) => down ? rect.top > box.top + 4 : rect.top < box.top - 4);
+    if (!rows.length) return null;
+    const top = down ? Math.min(...rows.map(item => item.rect.top)) : Math.max(...rows.map(item => item.rect.top));
+    const row = rows.filter(({ rect }) => Math.abs(rect.top - top) < 4), away = item => Math.abs(item.rect.left + item.rect.width / 2 - middle);
+    return row.reduce((best, item) => away(item) < away(best) ? item : best).button;
+  }
+
   /* ---- The slide list: the counter ("4 / 16") opens a list of every slide, large rows to click or to pick with the
      arrow keys and Enter (the chapter bar's segments get narrow with many slides). Esc closes it. ---- */
   const slideJump = {
@@ -212,12 +234,15 @@
       this.head.querySelector('h2').textContent = ui('phone.allSlides');
       const close = this.head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      const list = document.createElement('ol'), pictures = phoneWidth.matches && isTouchScreen();   // (a phone: a picture of each slide, under its chapter's title)
+      const sheet = phoneWidth.matches && isTouchScreen();   // (a phone: a picture of each slide, under its chapter's title)
+      const grid = !sheet && !!this.grid, pictures = sheet || grid, list = document.createElement('ol');
       this.element.classList.toggle('has-pictures', pictures);
+      this.element.classList.toggle('is-grid', grid);
       const order = talkRoutes.listOrder(), title = at => order[at] === undefined ? null : titleOf(scenes[order[at]]);
       order.forEach((index, at) => {   // (a route: its slides first, then the ones it leaves out, faint)
-        const scene = scenes[index], grouped = pictures && (title(at - 1) === titleOf(scene) || title(at + 1) === titleOf(scene));   // (a chapter of several slides: its title once above their pictures)
-        if (grouped && title(at - 1) !== titleOf(scene)) addNode(list, 'li', 'slide-jump-chapter', titleOf(scene)).setAttribute('aria-hidden', 'true');   // (each button says its title already)
+        const scene = scenes[index], grouped = sheet && (title(at - 1) === titleOf(scene) || title(at + 1) === titleOf(scene));   // (a chapter of several slides: its title once above their pictures)
+        const header = (grouped || grid) && title(at - 1) !== titleOf(scene);   // (the grid has a header for every chapter)
+        if (header) addNode(list, 'li', 'slide-jump-chapter', titleOf(scene)).setAttribute('aria-hidden', 'true');   // (each button says its title already)
         const item = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
@@ -226,6 +251,7 @@
         button.innerHTML = '<b></b><span></span>';
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
         button.querySelector('span').textContent = slideHeadingOf(scene);
+        item.dataset.search = button.querySelector('b').textContent + ' ' + slideHeadingOf(scene) + ' ' + titleOf(scene);
         if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
         if (pictures) addNode(button, 'span', 'slide-jump-picture').dataset.index = index;
         // (then the keyboard is on the slides, as after the bar's other buttons: a clicker's Space or Enter goes on)
@@ -233,13 +259,74 @@
         item.appendChild(button);
         list.appendChild(item);
       });
-      this.element.replaceChildren(this.grip, this.head, list);
+      this.list = list;
+      this.empty = Object.assign(document.createElement('p'), { className: 'slide-jump-empty', hidden: true, textContent: ui('slideList.noMatch') });
+      this.empty.setAttribute('role', 'status');
+      this.element.replaceChildren(this.grip, this.head, ...(sheet ? [] : [this.toolsRow(grid)]), list, this.empty);
+      if (grid && this.filterText) this.applyFilter();
       if (pictures) this.drawPictures(list);
       this.element.hidden = false;
       if (phoneWidth.matches) dropToasts();   // (a sheet from the bottom: a tip above the bar would cover it)
       if (opener) opener.setAttribute('aria-expanded', 'true');
-      const current = list.querySelector('[aria-current]') || list.querySelector('button');
+      this.showCurrent();
+    },
+    /** The current slide's button comes into view and gets the keyboard. */
+    showCurrent() {
+      const current = this.list.querySelector('li:not([hidden]) > [aria-current]') || this.list.querySelector('li:not([hidden]) > button');
       if (current) { current.scrollIntoView({ block: 'center' }); current.focus({ preventScroll: true }); }
+    },
+    /** The desktop list's tool row: the grid / list switch and, in the grid, the filter box. */
+    toolsRow(grid) {
+      const row = document.createElement('div');
+      row.className = 'slide-jump-tools';
+      const mode = addNode(row, 'button', 'slide-jump-mode', ui(grid ? 'slideList.toList' : 'slideList.toGrid'));
+      mode.type = 'button';
+      mode.addEventListener('click', () => this.setGrid(!this.grid));
+      if (grid) {
+        const filter = this.filterBox = document.createElement('input');
+        filter.type = 'search';
+        filter.className = 'slide-jump-filter';
+        filter.value = this.filterText || '';
+        filter.placeholder = ui('slideList.filterPlaceholder');
+        filter.setAttribute('aria-label', ui('slideList.filter'));
+        filter.autocomplete = 'off';
+        filter.addEventListener('input', () => { this.filterText = filter.value; this.applyFilter(); if (!filter.value.trim()) this.showCurrent(); else filter.focus(); });
+        row.appendChild(filter);
+      }
+      return row;
+    },
+    /** Switches between the list and the grid (the desktop list only); the keyboard stays on the switch. */
+    setGrid(on) {
+      this.grid = on;
+      this.filterText = '';
+      const by = this.byKeyboard;
+      this.open(this.opener);
+      this.byKeyboard = by;
+      const mode = this.element.querySelector('.slide-jump-mode');
+      if (mode) mode.focus({ preventScroll: true });
+    },
+    /** Shows only the slides that match the filter, each chapter header only above a slide that shows; a note when none do. */
+    applyFilter() {
+      let header = null, headerUsed = false, shown = 0;
+      const query = this.filterText || '';
+      Array.from(this.list.children).forEach(item => {
+        if (item.classList.contains('slide-jump-chapter')) { if (header) header.hidden = !headerUsed; header = item; headerUsed = false; return; }
+        const match = slideListMatches(item.dataset.search, query);
+        item.hidden = !match;
+        if (match) { headerUsed = true; shown++; }
+      });
+      if (header) header.hidden = !headerUsed;
+      this.empty.hidden = shown > 0;
+    },
+    /** The buttons of the slides that show (the filter hides some). */
+    visibleButtons() { return Array.from(this.element.querySelectorAll('ol > li:not([hidden]) > button')); },
+    /** Letters typed on the list: the keyboard goes to the next slide whose heading starts with them (the grid takes them into its filter instead). */
+    typeAhead(char, buttons) {
+      const now = performance.now();
+      this.typed = now - (this.typedAt || 0) < 800 ? this.typed + char : char;
+      this.typedAt = now;
+      const at = typeAheadIndex(buttons.map(button => button.querySelector('span').textContent), buttons.indexOf(document.activeElement), this.typed);
+      if (at >= 0) buttons[at].focus();
     },
     /** The pictures of the slides, each drawn when it scrolls into sight (a still copy per slide costs time). */
     drawPictures(list) {
@@ -257,18 +344,38 @@
     close(focusMoved) {
       if (!this.isOpen()) return;
       this.element.hidden = true;
+      this.filterText = '';
       if (this.opener) this.opener.setAttribute('aria-expanded', 'false');
       if (!focusMoved && this.opener && this.byKeyboard) this.opener.focus({ preventScroll: true });
       else if (!focusMoved) focusReturn.restore(null);
     },
-    /** Up, Down, Home, End move along the list; Enter or Space go; Esc closes, Tab stays inside. The slides' keys wait meanwhile. */
+    /** Up, Down, Home, End move along the list (the grid also by rows); Enter or Space go; letters type ahead (the grid: filter); Esc closes, Tab stays inside. The slides' keys wait meanwhile. */
     onKey(event) {
-      const buttons = Array.from(this.element.querySelectorAll('ol button'));
-      const at = buttons.indexOf(document.activeElement);
-      const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
+      const buttons = this.visibleButtons(), grid = this.element.classList.contains('is-grid'), active = document.activeElement;
+      const at = buttons.indexOf(active);
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }   // a remote: the list goes, the talk goes on
+      if (active && active.matches('input')) {   // (the grid's filter box: typing stays in it)
+        if (event.key === 'Tab') trapTab(this.element, event);
+        else if (event.key === 'Escape') { event.preventDefault(); if (active.value) { active.value = ''; this.filterText = ''; this.applyFilter(); this.showCurrent(); } else this.close(); }
+        else if (event.key === 'ArrowDown' && buttons.length) { event.preventDefault(); buttons[0].focus(); }
+        else if (event.key === 'Enter' && buttons.length) { event.preventDefault(); buttons[0].click(); }
+        event.stopPropagation();
+        return;
+      }
+      const printable = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.altKey && !event.metaKey && at >= 0;
+      if (printable) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (grid && this.filterBox) { this.filterBox.value += event.key; this.filterBox.dispatchEvent(new Event('input')); }
+        else this.typeAhead(event.key, buttons);
+        return;
+      }
+      const down = grid && at >= 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp') ? slideGridNeighbour(buttons, active, event.key === 'ArrowDown') : null;
+      const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
       if (event.key === 'Escape') { event.preventDefault(); this.close(); }
       else if (event.key === 'Tab') trapTab(this.element, event);
+      else if (down) { event.preventDefault(); down.focus(); }
+      else if (grid && at >= 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) event.preventDefault();   // (no row that way: stay, the sheet does not scroll)
       else if (target !== undefined && buttons.length) { event.preventDefault(); buttons[clamp(target, 0, buttons.length - 1)].focus(); }
       else if (event.key !== 'Enter' && event.key !== ' ') return;   // (Enter and Space press the button)
       event.stopPropagation();
