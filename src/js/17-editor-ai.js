@@ -27,12 +27,14 @@
   function aiErrorKey(error) {
     return { QuotaExceededError: 'ai.tooMuch', NotAllowedError: 'ai.needsClick', NotSupportedError: 'ai.notSupported' }[error && error.name] || '';
   }
-  /** The words for a failed AI task: one calm line while offline (the model downloads once), our own words for the errors a person can act on, else the reason. */
+  /** The words for a failed AI task: one calm line when a download or availability check of the browser's model failed while offline, our own words for the errors a person can act on, else the reason. */
   function aiFailedText(error) {
-    if (isOffline()) return ui('ai.offline');
+    if (isOffline() && aiIsDownloadError(error) && !onDeviceAI.usingLocal()) return ui('ai.offline');
     const key = aiErrorKey(error);
     return key ? ui(key) : ui('ai.failed', { reason: (error && error.message) || String(error) });
   }
+  /** True for an error of a model download or of the browser's availability answer (the only ones being offline explains). */
+  function aiIsDownloadError(error) { return !!error && (error.name === 'NetworkError' || error.message === ui('ai.offline') || /download|network|availab|fetch/i.test(String(error.message || ''))); }
   /** The Needs internet mark of an API in this state: 'first' while its model must still be downloaded (once), else none. The AI menu and the On-device AI window both use it. */
   function aiNetKind(state) { return state === 'downloadable' || state === 'downloading' ? 'first' : ''; }
   /** The letters one question may hold: the free input units (`quota` less the `used` ones) at the letters per unit of a sample (`sampleLetters` measured as `sampleUnits`),
@@ -189,9 +191,10 @@
       asked.monitor = monitor => monitor.addEventListener('downloadprogress', event => {
         const share = event.total > 1 ? event.loaded / event.total : event.loaded;
         this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
+        this.changed();   // (the assistant's model line and the window's bar follow the download)
         if (onProgress) runSafely('ai progress', () => onProgress(this.downloads[api]));
       });
-      try { return await global.create(asked); } finally { delete this.downloads[api]; }
+      try { return await global.create(asked); } finally { if (api in this.downloads) { delete this.downloads[api]; this.changed(); } }
     },
     /** A session of the local model (the Prompt API's shape): its system guide is warmed in the background. Throws the plain reason when it is not set up. */
     async createLocal(options = {}) {
@@ -324,7 +327,7 @@
         (browser.mobile ? ' ' + escapeHtml(ui('ai.noPhones')) : '') + '</p>' +
         '<label class="ai-language"><span>' + escapeHtml(ui('ai.languageLabel')) + '</span><select data-ai-language>' +
         codes.map(code => '<option value="' + escapeHtml(code) + '"' + (code === current ? ' selected' : '') + '>' + escapeHtml(LANGUAGE_NAMES[code] || code) + '</option>').join('') + '</select></label>' +
-        '<table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table>' +
+        '<div class="ai-table-wrap"><table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table></div>' +
         '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p><p class="editor-note">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
         (this.any() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('ai.noneHere')) + '</p>') +
         '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +

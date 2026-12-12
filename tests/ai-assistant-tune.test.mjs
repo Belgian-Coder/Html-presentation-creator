@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'AI_HELP_WORDS', 'aiValidateActions', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiWantsShorter', 'aiIsQuestion', 'aiHelpItems', 'aiWantsIdeas', 'aiAsksTiming', 'aiActionsFor', 'aiAsksNewSlide', 'aiAnswerLines', 'aiWantsEvery', 'aiKeepsLength', 'aiCapLengths', 'aiAssistantSchema', 'aiSlideContext', 'aiChooseScope', 'aiTranslateTarget', 'aiLanguageIn', 'AI_LANGUAGE_WORDS', 'aiPathIn', 'aiSettlePaths', 'aiElementOf', 'aiAtPath']);
+const a = load(['AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'AI_HELP_WORDS', 'aiValidateActions', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiWantsShorter', 'aiIsQuestion', 'aiHelpItems', 'aiWantsIdeas', 'aiAsksTiming', 'aiActionsFor', 'aiAsksNewSlide', 'aiAnswerLines', 'aiWantsEvery', 'aiKeepsLength', 'aiCapLengths', 'aiAssistantSchema', 'aiSlideContext', 'aiChooseScope', 'aiTranslateTarget', 'aiLanguageIn', 'AI_LANGUAGE_WORDS', 'aiPathIn', 'aiSettlePaths', 'aiElementOf', 'aiAtPath']);
 
 test('aiValidateActions: addPoint, setTime and setClick are checked against the slide', () => {
   const known = { layouts: [], targets: ['t0', 't1'], slides: ['intro', 'end'], slideCount: 2, languages: ['nl', 'fr', 'en'] };
@@ -255,4 +255,16 @@ test('review 2: Undo finds a change by its element when the others were undone f
   assert.equal(a.aiElementOf({ node: second, path: [0] }, scene), second);
   assert.equal(a.aiElementOf({ node: { isConnected: false }, path: [1] }, scene), second, 'a stale element: the path');
   assert.equal(a.aiElementOf({ path: [0] }, scene), first);
+});
+
+test('round 233 fix: a second setNotes and a second move of the same slide are left out', () => {
+  const { ok, rejected } = a.aiValidateActions([{ type: 'setNotes', text: 'One' }, { type: 'setNotes', text: 'Two' }, { type: 'reorder', slide: 'intro', position: 2 }, { type: 'reorder', slide: 'intro', position: 1 }, { type: 'reorder', slide: 'end', position: 1 }], known);
+  assert.deepEqual(plain(ok), [{ type: 'setNotes', text: 'One' }, { type: 'reorder', slide: 'intro', position: 2 }, { type: 'reorder', slide: 'end', position: 1 }]);
+  assert.deepEqual(plain(rejected.map(item => item.reason)), ['ai.rejectTwice', 'ai.rejectTwice']);
+});
+
+test('round 233 fix: no new slide or point while the canvas shows a translation', () => {
+  const { ok, rejected } = a.aiValidateActions([{ type: 'addPoint', after: 't1', text: 'More' }, { type: 'rewrite', target: 't1', text: 'Nieuw' }, { type: 'addSlide', layout: 'cards', title: 'T', texts: ['x'] }], Object.assign({}, known, { translated: true }));
+  assert.deepEqual(plain(ok), [{ type: 'rewrite', target: 't1', text: 'Nieuw' }]);
+  assert.deepEqual(plain(rejected.map(item => item.reason)), ['ai.rejectTranslated', 'ai.rejectTranslated']);
 });

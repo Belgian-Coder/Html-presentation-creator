@@ -22,6 +22,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { sourceOf } from './helpers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -53,10 +54,10 @@ const FAKE_SPEECH = `(() => {
 const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'available', create: async options => ({
   translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
 const FAKE_ASSISTANT = `(() => {
-  const ask = text => (/Request: (.*)/s.exec(text) || [0, text])[1];
+  const ask = text => (/Request[^:\\n]*: (.*)/s.exec(text) || [0, text])[1];   // (the request's words, after "Request:" or "Request (in English; …):")
   const midpoint = text => { const ids = (text.match(/^t\\d+(?= |:)/gm) || []); return ids.length < 4 ? { message: '', actions: [] } : { message: 'Two changes.', actions: [{ type: 'rewrite', target: ids[3], text: 'Changed second' }, { type: 'addPoint', after: ids[2], text: 'Inserted point' }] }; };
-  const answer = text => /midpoint/i.test(ask(text)) ? midpoint(text) : /notes/i.test(ask(text)) ? { message: 'Notes written.', actions: [{ type: 'setNotes', text: 'First point.\\nSecond point.' }] } : /shorter/i.test(ask(text)) ? { message: 'Shorter.', actions: [{ type: 'rewrite', target: 't0', text: 'Short words' }] } : { message: '', actions: [] };
-  const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: async text => JSON.stringify(answer(text)) };
+  const answer = text => /new slide/i.test(ask(text)) ? { message: 'A slide.', actions: [{ type: 'addSlide', layout: 'statement', title: 'Made by the assistant', texts: ['One idea'] }] } : /midpoint/i.test(ask(text)) ? midpoint(text) : /notes/i.test(ask(text)) ? { message: 'Notes written.', actions: [{ type: 'setNotes', text: 'First point.\\nSecond point.' }] } : /shorter/i.test(ask(text)) ? { message: 'Shorter.', actions: [{ type: 'rewrite', target: 't0', text: 'Short words' }] } : { message: '', actions: [] };
+  const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: (text, options) => /slow/i.test(ask(text)) ? new Promise((done, fail) => { const timer = setTimeout(() => done(JSON.stringify({ message: '', actions: [] })), 6000); options?.signal?.addEventListener('abort', () => { clearTimeout(timer); fail(new DOMException('Stopped', 'AbortError')); }); }) : Promise.resolve(JSON.stringify(answer(text))) };
   window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
   window.Translator = { availability: async () => 'available', create: async o => ({ translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(w => /[<>{}]/.test(w) ? w : o.targetLanguage + '_' + w).join(' ')), 20)), destroy() {} }) };
 })(); 1`;   // (a stand-in model and translator for the AI assistant panel)
@@ -91,6 +92,27 @@ async function part(name, group, body) {
   if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
 }
 const slideIndex = name => evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === '${name}')`);
+// The AI assistant parts' helpers: the editor opened at a size (touch or not), the panel opened, an element's box, a request asked (true when a proposal came).
+const startEditor = async (width, height, touch) => {
+  await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
+  await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  if (!await openDeck({ call, waitFor }, page)) return false;
+  await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
+  if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]') || !!document.querySelector('.editor-bar')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
+  if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 30000)) return false;
+  await sleep(1500); if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await press('Escape'); await sleep(600); }
+  return true;
+};
+const openPanel = async () => {
+  if (await evaluate(`!!document.querySelector('.editor-menubar [data-menu-id="ai"]')`)) { await evaluate(`document.querySelector('[data-menu-id="ai"]').click(); 1`); await sleep(400); await evaluate(`document.querySelector('[data-command="ai-assistant"]')?.click(); 1`); }
+  else { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: 'AI assistant' }); await sleep(500); await press('Enter'); }
+  const shown = await waitFor(`!!document.querySelector('.editor-assistant:not([hidden])')`, 5000);
+  await sleep(600);   // (the panel's short entrance)
+  return shown;
+};
+const rect = selector => evaluate(`(e => e ? JSON.parse(JSON.stringify(e.getBoundingClientRect())) : null)(document.querySelector(${JSON.stringify(selector)}))`);
+const askNow = async text => { await evaluate(`document.querySelector('.editor-assistant textarea').focus(); 1`); await evaluate(`(t => { t.value = ${JSON.stringify(text)}; t.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.editor-assistant textarea')); 1`); await evaluate(`document.querySelector('.editor-assistant [data-ai="ask"]').click(); 1`); return waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000); };
 
 try {
   await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_SPEECH });
@@ -1854,26 +1876,6 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- Round 232: the AI assistant is a docked panel beside the slide (not over the slide list, the slide or the status bar), Esc closes it and gives the keyboard back,
     //      a selection is its scope, Translate writes data-tr-<code> only (one undo step), the change list has Show and Undo per change; a bottom sheet on a phone
     const { result: { identifier: assistantStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_ASSISTANT });
-    const startEditor = async (width, height, touch) => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
-      await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
-      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-      if (!await openDeck({ call, waitFor }, page)) return false;
-      await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
-      if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]') || !!document.querySelector('.editor-bar')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
-      if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 30000)) return false;
-      await sleep(1500); if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await press('Escape'); await sleep(600); }
-      return true;
-    };
-    const openPanel = async () => {
-      if (await evaluate(`!!document.querySelector('.editor-menubar [data-menu-id="ai"]')`)) { await evaluate(`document.querySelector('[data-menu-id="ai"]').click(); 1`); await sleep(400); await evaluate(`document.querySelector('[data-command="ai-assistant"]')?.click(); 1`); }
-      else { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: 'AI assistant' }); await sleep(500); await press('Enter'); }
-      const shown = await waitFor(`!!document.querySelector('.editor-assistant:not([hidden])')`, 5000);
-      await sleep(600);   // (the panel's short entrance)
-      return shown;
-    };
-    const rect = selector => evaluate(`(e => e ? JSON.parse(JSON.stringify(e.getBoundingClientRect())) : null)(document.querySelector(${JSON.stringify(selector)}))`);
-    const askNow = async text => { await evaluate(`document.querySelector('.editor-assistant textarea').focus(); 1`); await evaluate(`(t => { t.value = ${JSON.stringify(text)}; t.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.editor-assistant textarea')); 1`); await evaluate(`document.querySelector('.editor-assistant [data-ai="ask"]').click(); 1`); return waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000); };
     if (!await startEditor(1366, 768, false)) problems.push('assistant232: the editor did not open');
     else if (!await openPanel()) problems.push('assistant232: the AI assistant panel did not open');
     else {
@@ -1985,6 +1987,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // 200% zoom on a 1366x768 laptop is a 683x384 window: the conversation keeps a few lines and the proposal's Apply can be reached
     if (await startEditor(683, 384, false)) {
       if (await openPanel()) {
+        const field = await rect('.editor-assistant textarea'), sheet = await rect('.editor-assistant');
+        check(field && sheet && field.top >= sheet.top - 1 && field.bottom <= sheet.bottom + 1 && field.bottom <= 385, `assistant233: at 200% zoom the ask field needs scrolling (${field && Math.round(field.top)}-${field && Math.round(field.bottom)} in a panel ${sheet && Math.round(sheet.top)}-${sheet && Math.round(sheet.bottom)})`);
         await evaluate(`document.querySelector('.ai-chip:nth-child(2)')?.click(); 1`);
         check(await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000), 'assistant232: at 200% zoom the proposal did not come');
         const body = await rect('.ai-body');
@@ -2000,11 +2004,72 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       if (await openPanel()) {
         const sheet = await rect('.editor-assistant');
         check(sheet.left <= 1 && sheet.right >= 389 && sheet.bottom <= 845 && sheet.top > 100, `assistant232: on a phone the panel is not a bottom sheet (${Math.round(sheet.left)},${Math.round(sheet.top)} ${Math.round(sheet.width)}x${Math.round(sheet.height)})`);
+        const reached = new Set();
+        for (let at = 0; at < 50; at++) { await press('Tab'); reached.add(await evaluate(`(e => (e.closest('.editor-assistant, .editor-bar, .editor-statusbar, .editor-form, .editor-canvas') || { className: 'other' }).className.split(' ')[0])(document.activeElement)`)); }
+        check(!reached.has('editor-form') && !reached.has('editor-canvas'), 'assistant233: on a phone the keyboard reaches the editor parts under the sheet (' + [...reached].join(', ') + ')');
+        await evaluate(`document.querySelector('.editor-assistant textarea').focus(); 1`);
         await press('Escape'); await sleep(300);
         check(await evaluate(`!!document.querySelector('.editor-assistant')?.hidden`), 'assistant232: Esc did not close the sheet on a phone');
+        check(await evaluate(`!document.querySelector('[data-ai-inert]') && !document.querySelector('.editor-form').inert`), 'assistant233: the parts under the sheet stay inert after it closed');
       } else problems.push('assistant232: the panel did not open on a phone');
     } else problems.push('assistant232: the editor did not open on a phone');
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Emulation.clearDeviceMetricsOverride');
+    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: assistantStub }).catch(() => {});
+    });
+
+    await part('assistant233', 1, async () => {
+    const { result: { identifier: assistantStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_ASSISTANT });
+    // Round 233 fixes: Stop says "Stopped."; a rewrite keeps the bold of the words that stay; with a translation on the canvas the assistant writes data-tr-nl, never the original,
+    //   and refuses a new slide; Undo of a new slide the person edited since refuses; the conversation takes the keyboard
+    if (await startEditor(1366, 768, false) && await openPanel()) {
+      check(await evaluate(`document.querySelector('.editor-assistant .ai-body').tabIndex === 0`), 'assistant233: the conversation cannot take the keyboard (tabindex)');
+      await evaluate(`(t => { t.value = 'slow answer please'; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.editor-assistant [data-ai="ask"]').click(); })(document.querySelector('.editor-assistant textarea')); 1`);
+      await sleep(700);
+      await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]').click(); 1`); await sleep(500);
+      check(await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent === 'Stopped.'`), 'assistant233: Stop left the status at "' + await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`) + '" (Stopped. expected)');
+      const kept = await evaluate(`(() => { const box = document.createElement('p'); box.innerHTML = 'Costs <b>rise</b> fast'; ${[sourceOf('aiNodePoint'), sourceOf('aiRangeAt'), sourceOf('aiChangedRange'), sourceOf('aiRewriteIn')].join('\n')}
+        aiRewriteIn(box, 'Costs rise slowly today'); const one = box.innerHTML; aiRewriteIn(box, 'Prices rise slowly today'); return one + ' | ' + box.innerHTML; })()`);
+      check(kept === 'Costs <b>rise</b> slowly today | Prices <b>rise</b> slowly today', 'assistant233: a rewrite did not keep the bold of the words that stay (' + kept + ')');
+      // a new slide, edited by hand, is not removed by its Undo
+      const slides = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`);
+      if (await askNow('Make a new slide about it')) {
+        await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(900);
+        const grown = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`);
+        check(grown > slides, 'assistant233: Apply did not add the new slide');
+        await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Made by the assistant/.test(li.textContent))?.querySelector('[data-ai-show]')?.click(); 1`); await sleep(800);   // (Show opens the new slide)
+        const title = await evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })(document.querySelector('.editor-stage h1, .editor-stage h2'))`);
+        if (title) {
+          await mouse('mousePressed', title[0], title[1], { clickCount: 2 }); await mouse('mouseReleased', title[0], title[1], { clickCount: 2 }); await sleep(400);
+          await press('End'); await call('Input.insertText', { text: ' by hand' }); await sleep(300);
+          await evaluate(`document.activeElement?.blur(); 1`); await sleep(700);
+          check(await evaluate(`/by hand/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: typing on the new slide did not work');
+          await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Made by the assistant/.test(li.textContent))?.querySelector('[data-ai-undo]')?.click(); 1`); await sleep(700);
+          check(await evaluate(`document.querySelectorAll('.editor-slide-list li').length`) === grown, 'assistant233: Undo removed a new slide the person had edited since');
+          check(await evaluate(`/changed in the meantime/.test(document.querySelector('.toast:last-of-type')?.textContent || document.body.textContent)`), 'assistant233: Undo of the edited new slide did not say why it refused');
+        } else problems.push('assistant233: the new slide has no heading to edit');
+      } else problems.push('assistant233: "Make a new slide" gave no proposal');
+      await press('Escape'); await sleep(300);
+    } else problems.push('assistant233: the editor or the panel did not open for the Stop and bold checks');
+    if (await startEditor(1366, 768, false)) {
+      await evaluate(`document.querySelector('.editor-slide-list li')?.click(); 1`); await sleep(400);
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500);
+      await call('Input.insertText', { text: 'Show the next language of the slides' }); await sleep(500); await press('Enter'); await sleep(1200);
+      const original = 'HTML presentation creator · demo';
+      if (await evaluate(`!!document.querySelector('.editor-stage [data-tr-orig]')`) && await openPanel()) {
+        await evaluate(`document.querySelector('.ai-chip:nth-child(2)')?.click(); 1`);
+        check(await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000), 'assistant233: with a translation shown, Make this shorter gave no proposal');
+        await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(900);
+        const shown = await evaluate(`JSON.stringify([...document.querySelectorAll('.editor-stage [data-tr-orig]')].filter(e => e.textContent.trim() === 'Short words').map(e => e.getAttribute('data-tr-orig')))`);
+        check(JSON.parse(shown).length === 1 && JSON.parse(shown)[0] === original, 'assistant233: with a translation shown, the rewrite did not go into the translation beside the untouched original (' + shown + ')');
+        await evaluate(`document.querySelector('.ai-changes [data-ai-undo]')?.click(); 1`); await sleep(700);
+        check(await evaluate(`![...document.querySelectorAll('.editor-stage *')].some(e => e.textContent.trim() === 'Short words')`), 'assistant233: Undo of a rewrite in the translation left the new words');
+        await evaluate(`(t => { t.value = 'Add a new slide about costs'; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.editor-assistant [data-ai="ask"]').click(); })(document.querySelector('.editor-assistant textarea')); 1`);
+        await sleep(1500);
+        check(await evaluate(`/switch the canvas/.test(document.querySelector('.editor-assistant .ai-progress').textContent)`), 'assistant233: a new slide while a translation is shown was not refused with the reason (' + await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`) + ')');
+        await press('Escape'); await sleep(300);
+      } else problems.push('assistant233: the canvas did not show a translation, or the panel did not open');
+    } else problems.push('assistant233: the editor did not open for the translation checks');
     await call('Emulation.clearDeviceMetricsOverride');
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: assistantStub }).catch(() => {});
     });

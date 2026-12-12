@@ -1,5 +1,5 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel: scope chip (selection, slide, all slides), model line, a guide made from the app itself, answers as checked actions, translation driven by the app, a self-check loop with Check my slides, Apply as one undo step with a change list (Show, Undo) per slide.
-//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
   /* ---- The AI assistant (Prompt API, Chrome and Edge) ----
      1. Guide: a short system prompt made from the app: what a slide is, the actions, the themes, the rules (short
@@ -13,6 +13,8 @@
   const AI_ASSISTANT_ACTIONS = ['addSlide', 'rewrite', 'addPoint', 'setNotes', 'setTime', 'setClick', 'reorder', 'splitSlide', 'suggestChart', 'translate'];
   /** The layouts Slides from an outline makes by itself (an addSlide may name these too). */
   const AI_OUTLINE_KINDS = ['chapter', 'statement', 'points', 'cards', 'bignumber', 'numbers', 'quote', 'compare', 'steps', 'timeline', 'agenda', 'chart'];
+  /** The actions that make new words in the original language: not done while the canvas shows a translation (the new words would have no original). */
+  const AI_ORIGINAL_ONLY = ['addSlide', 'addPoint', 'splitSlide', 'suggestChart'];
   /** The click effects a setClick may name (the Element tab's list, without "none"). */
   const AI_CLICK_EFFECTS = ['grow', 'from-left', 'from-right', 'rise', 'drop', 'zoom', 'wipe', 'wipe-down', 'iris', 'spin', 'pop', 'blur', 'flip', 'highlight', 'strike', 'underline', 'circled', 'tick', 'shake', 'pulse', 'jump', 'glow'];
 
@@ -105,6 +107,7 @@
       const type = action && action.type;
       const reject = reason => rejected.push({ action, reason });
       if (!AI_ASSISTANT_ACTIONS.includes(type)) return reject('ai.rejectType');
+      if (known.translated && AI_ORIGINAL_ONLY.includes(type)) return reject('ai.rejectTranslated');
       if (type === 'addSlide') {
         const layout = String(action.layout || '').replace(/^template-/, '');
         if (!layouts.has(layout)) return reject('ai.rejectLayout');
@@ -122,7 +125,8 @@
       }
       if (type === 'setNotes') {
         const words = String(action.text || '').trim().slice(0, 3000);
-        return words ? ok.push({ type, text: words }) : reject('ai.rejectEmpty');
+        if (!words) return reject('ai.rejectEmpty');
+        return ok.some(item => item.type === 'setNotes') ? reject('ai.rejectTwice') : ok.push({ type, text: words });
       }
       if (type === 'setTime') {
         const seconds = Math.round(Number(action.seconds)), slide = action.slide ? String(action.slide) : '';
@@ -143,6 +147,7 @@
         const position = Math.round(Number(action.position));
         if (!(known.slides || []).includes(action.slide)) return reject('ai.rejectSlide');
         if (!(position >= 1 && position <= (known.slideCount || 0))) return reject('ai.rejectPosition');
+        if (ok.some(item => item.type === 'reorder' && item.slide === action.slide)) return reject('ai.rejectTwice');
         return ok.push({ type, slide: action.slide, position });
       }
       if (type === 'splitSlide') return ok.some(item => item.type === 'splitSlide') ? reject('ai.rejectTwice') : ok.push({ type });
@@ -175,10 +180,15 @@
   /** What stays as it is in a translation: {author}, {{name}}, ${x}, %s, [[x]], web and e-mail addresses and file names. */
   const AI_MASK_PATTERN = /\{\{[^{}]{1,40}\}\}|\{[A-Za-z_][\w.-]{0,40}\}|\$\{[^{}]{1,40}\}|%\d*\$?[sdif]|\[\[[^[\]]{1,40}\]\]|(?:https?:\/\/|www\.)[^\s<>"]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?<![\p{L}\p{N}])[\w-]+(?:\.[\w-]+)*\.(?:html?|pptx?|docx?|xlsx?|pdf|csv|png|jpe?g|gif|svg|webp|mp4|webm|mp3|wav|js|mjs|css|json|md|txt|zip|py)(?![\p{L}\p{N}])/giu;
 
-  /** The code of the first language a request names ('' when none). */
+  /** The code of the language a request asks for ('' when none): the one after to, into, naar, en or vers ("from Dutch to French": French), else the last one named. */
   function aiLanguageIn(request) {
-    const text = String(request || '').toLowerCase();
-    return Object.keys(AI_LANGUAGE_WORDS).find(code => AI_LANGUAGE_WORDS[code].some(word => new RegExp('(?<![\\p{L}])' + word + '(?![\\p{L}])', 'u').test(text))) || '';
+    const text = String(request || '').toLowerCase(), found = [];
+    Object.keys(AI_LANGUAGE_WORDS).forEach(code => AI_LANGUAGE_WORDS[code].forEach(word => {
+      for (const match of text.matchAll(new RegExp('(?<![\\p{L}])' + word + '(?![\\p{L}])', 'gu'))) found.push({ code, at: match.index, target: /(?<![\p{L}])(?:to|into|naar|en|vers)\s+(?:the\s+|het\s+|l['’])?$/u.test(text.slice(0, match.index)) });
+    }));
+    found.sort((x, y) => x.at - y.at);
+    const target = found.filter(item => item.target).pop() || found.pop();
+    return target ? target.code : '';
   }
   /** The language to translate into when the request asks for a translation ("translate to Dutch", "make this Dutch", "vertaal naar het Frans"), else ''. */
   function aiTranslateTarget(request) {
@@ -256,17 +266,47 @@
   function aiFillHtml(key, values, words) {
     return escapeHtml(ui(key)).replace(/\{(\w+)\}/g, (whole, name) => !values || !Object.prototype.hasOwnProperty.call(values, name) ? whole : (words || []).includes(name) ? slideWordsHtml(String(values[name])) : escapeHtml(String(values[name])));
   }
-  /** Which of the changes Apply made are taken back, from the undo history: `state` is { length (steps now), appliedAt (steps when Apply ended), labelOk (the step Apply made is still there) }. A change is undone when Ctrl+Z went past Apply, or its own Undo step is still in the history. */
-  function aiChangeStates(changes, state) {
-    const gone = state.length < state.appliedAt || !state.labelOk;
-    return changes.map(change => gone || (typeof change.undoneAt === 'number' && state.length >= change.undoneAt));
+  /** True when an undo step is in `list`: the same object, or the copy Undo and Redo make of it (the same time and label). */
+  function aiStepIn(list, step) { return !!step && list.some(each => each === step || (each.time === step.time && each.label === step.label)); }
+  /** True while an undo step is done: it is in the history; not while Ctrl+Z holds it for Redo, nor after a new edit dropped it; a step that fell off the oldest end of a full history stays done. */
+  function aiStepLive(step, history, future, limit) {
+    if (!step) return false;
+    if (aiStepIn(history, step)) return true;
+    if (aiStepIn(future, step)) return false;
+    return history.length >= limit && !history.some(each => each.time < step.time);
+  }
+  /** Which of the changes Apply made are taken back: all of them when the Apply step is not done (`applied` false), else each one whose own Undo step is done (`live(step)`). */
+  function aiChangeStates(changes, applied, live) { return changes.map(change => !applied || (!!change.undoStep && live(change.undoStep))); }
+  /** Where the words of `before` and `after` differ, word by word: { start, end (places in `before`), text (the words that go there) }, or null when the words are the same. */
+  function aiChangedRange(before, after) {
+    const tokens = text => Array.from(String(text).matchAll(/\S+/gu), found => ({ word: found[0], start: found.index, end: found.index + found[0].length }));
+    const old = tokens(before), now = tokens(after);
+    let head = 0, tail = 0;
+    while (head < old.length && head < now.length && old[head].word === now[head].word) head++;
+    while (tail < old.length - head && tail < now.length - head && old[old.length - 1 - tail].word === now[now.length - 1 - tail].word) tail++;
+    const gone = old.slice(head, old.length - tail), come = now.slice(head, now.length - tail);
+    if (!gone.length && !come.length) return null;
+    const words = come.length ? String(after).slice(come[0].start, come[come.length - 1].end) : '';
+    if (gone.length && words) return { start: gone[0].start, end: gone[gone.length - 1].end, text: words };
+    if (gone.length) return head ? { start: old[head - 1].end, end: gone[gone.length - 1].end, text: '' } : { start: gone[0].start, end: tail ? old[old.length - tail].start : gone[gone.length - 1].end, text: '' };   // (words taken out: with the space before them)
+    if (head) return { start: old[head - 1].end, end: old[head - 1].end, text: ' ' + words };   // (words put in after a word that stays)
+    return old.length ? { start: old[0].start, end: old[0].start, text: words + ' ' } : { start: 0, end: String(before).length, text: words };
+  }
+  /** Puts `text` in place of `element`'s words, changing only the words that differ: the formatting of the words that stay (a bold word) stays. */
+  function aiRewriteIn(element, text) {
+    const change = aiChangedRange(element.textContent, text);
+    if (!change) return;
+    const range = aiRangeAt(element, change.start, change.end);
+    range.deleteContents();
+    if (change.text) range.insertNode(element.ownerDocument.createTextNode(change.text));
+    element.normalize();
   }
 
   const aiAssistant = {
     askId: 0,          // the number of the newest ask (an older one that ends later leaves the buttons alone)
     listening: false,  // the model-state listener is added once
-    appliedAt: 0,      // the undo steps there were when Apply ended
-    appliedLabel: '',  // the label of the step Apply made
+    appliedStep: null, // the undo step Apply made (the change list follows it through Ctrl+Z and Redo)
+    finalOf: new WeakMap(),   // an undo step that left both the history and the redo list -> whether it stayed done (it never comes back)
     base: null,        // { key, provider, session, layouts } the session that holds the guide (cloned for each request)
     controller: null,
     request: '',
@@ -327,9 +367,20 @@
       runSafely('ai texts', () => { units = editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text' && /[\p{L}\p{N}]/u.test(unit.element.textContent) && !unit.element.closest('table, .chart')).map(unit => unit.element); });
       return units.length ? units : aiWriting.textsOf(scene);
     },
+    /** The language the canvas shows ('' : the original). */
+    shownCode() { let code = ''; runSafely('ai language', () => { code = editorLanguages.code() || ''; }); return code; },
+    /** The words of a model text as the canvas shows them: its translation when the canvas shows one and the text has one. */
+    wordsOf(element, code) {
+      const shown = code ? deckLanguages.translationOf(element, code) : null;
+      if (shown === null) return element.textContent;
+      if (element.matches('aside.speaker-notes')) return editorLanguages.noteLines(shown).join('\n');
+      const box = document.createElement('template');
+      box.innerHTML = shown;
+      return box.content.textContent;
+    },
     /** What the model is told about the deck now, and what the answer may point to. `request`: the words typed (their language, a question's menu items). */
     context(scope, request) {
-      const scene = editor.selected, scenes = editor.modelScenes();
+      const scene = editor.selected, scenes = editor.modelScenes(), code = this.shownCode();
       const pick = scope === 'selection' && this.pick && this.pick.scene === scene ? this.pick : null;   // (selection: only the texts inside what is picked)
       const all = scene ? this.textsOf(scene) : [];
       const elements = all.filter(element => !pick || pick.elements.some(item => item === element || item.contains(element) || element.contains(item)));
@@ -339,13 +390,13 @@
       const blockOf = element => { let block = element; for (let node = element.parentElement; node && node !== scene; node = node.parentElement) { if (pool.every(other => node.contains(other))) break; block = node; } return block; };   // (the biggest part around it that does not hold all the slide's texts: a column, a card)
       const blocks = [];
       elements.forEach(element => { const block = blockOf(element); if (block !== element && elements.filter(other => block.contains(other)).length > 1 && !blocks.includes(block)) blocks.push(block); });
-      const notesOf = each => { const aside = each.querySelector(':scope > aside.speaker-notes'); return aside ? aside.textContent : ''; };
+      const notesOf = each => { const aside = each.querySelector(':scope > aside.speaker-notes'); return aside ? this.wordsOf(aside, code) : ''; };
       const slideLanguage = AI_LANGUAGE_ENGLISH[aiBaseLanguage(onDeviceAI.language() || 'en')] || 'English';
-      const slide = { name: scene ? scene.getAttribute('data-name') : '', title: scene ? scene.getAttribute('data-title') || '' : '', seconds: scene ? Number(scene.getAttribute('data-estimate')) || 0 : 0, language: slideLanguage,
-        texts: elements.map((element, at) => ({ id: targets[at], block: blocks.includes(blockOf(element)) ? 'b' + (blocks.indexOf(blockOf(element)) + 1) : '', text: element.textContent, step: holder(element) ? holder(element).getAttribute('data-reveal-step') : '', effect: holder(element) ? holder(element).getAttribute('data-reveal-effect') || '' : '' })),
+      const slide = { name: scene ? scene.getAttribute('data-name') : '', title: scene ? editorLanguages.titleOf(scene) : '', seconds: scene ? Number(scene.getAttribute('data-estimate')) || 0 : 0, language: slideLanguage,
+        texts: elements.map((element, at) => ({ id: targets[at], block: blocks.includes(blockOf(element)) ? 'b' + (blocks.indexOf(blockOf(element)) + 1) : '', text: this.wordsOf(element, code), step: holder(element) ? holder(element).getAttribute('data-reveal-step') : '', effect: holder(element) ? holder(element).getAttribute('data-reveal-effect') || '' : '' })),
         notes: scene && !(pick && !/(?<![\p{L}])(?:notes?|notities|sprekersnotities|orateur)/iu.test(String(request || ''))) ? notesOf(scene) : '' };   // (a selected text: its words only, not the notes, unless notes are asked for)
       const words = text => (String(text).match(/[\p{L}\p{N}]+/gu) || []).length;
-      let text = scope === 'deck' ? aiOutlineContext(scenes.filter(each => !each.hasAttribute('data-backup') && !each.hasAttribute('data-skip')).map(each => ({ name: each.getAttribute('data-name'), title: each.getAttribute('data-title'), seconds: Number(each.getAttribute('data-estimate')) || 0, words: words(notesOf(each)) })), slide.name) + '\n' + aiSlideContext(Object.assign({}, slide, { texts: slide.texts.slice(0, 3) })) : aiSlideContext(slide);
+      let text = scope === 'deck' ? aiOutlineContext(scenes.filter(each => !each.hasAttribute('data-backup') && !each.hasAttribute('data-skip')).map(each => ({ name: each.getAttribute('data-name'), title: editorLanguages.titleOf(each), seconds: Number(each.getAttribute('data-estimate')) || 0, words: words(notesOf(each)) })), slide.name) + '\n' + aiSlideContext(Object.assign({}, slide, { texts: slide.texts.slice(0, 3) })) : aiSlideContext(slide);
       if (pick) text += '\nSelected: ' + targets.join(', ') + ' (the person selected ' + (targets.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (targets.length === 1 ? 'it' : 'them') + '.';
       const kinds = aiActionsFor(request, scope);
       if (kinds.includes('addSlide')) text += '\nLayouts for a new slide:\n' + this.layoutsFor(request);
@@ -354,7 +405,7 @@
         const items = aiHelpItems(this.helpIndex(), request, 12);
         if (items.length) text += '\nMenu items of the editor that may answer the question:\n' + items.map(item => '- ' + item.path).join('\n');
       }
-      return { text, scene, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: elements.map(element => element.textContent), known: { layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
+      return { text, scene, code, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: slide.texts.map(item => item.text), known: { translated: !!code, layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
     },
     /** Every command of the menu bar with its place ("File › Share and export… › Print or save as PDF…") and its search words: [{ path, words }] (made once). */
     helpIndex() {
@@ -403,7 +454,8 @@
         const missing = ctx.known.targets.filter(target => !actions.some(action => action.type === 'rewrite' && action.target === target));
         if (missing.length) problems.push({ action: actions.length, text: 'the request asks for every text: ' + missing.join(', ') + ' ' + (missing.length === 1 ? 'is' : 'are') + ' missing' });
       }
-      const changed = ctx.scene ? ctx.scene.cloneNode(true) : null, twin = target => { const element = ctx.elements[Number(String(target).slice(1))]; return element && changed ? aiAtPath(changed, aiPathIn(ctx.scene, element)) : null; };
+      const shownCopy = () => { const copy = ctx.scene.cloneNode(true); if (ctx.code) deckLanguages.showIn(copy, ctx.code); return copy; };   // (a translation shown: measured in that language)
+      const changed = ctx.scene ? shownCopy() : null, twin = target => { const element = ctx.elements[Number(String(target).slice(1))]; return element && changed ? aiAtPath(changed, aiPathIn(ctx.scene, element)) : null; };
       actions.forEach((action, at) => runSafely('ai self-check', () => {
         if (action.type === 'addSlide' || action.type === 'suggestChart') {
           const made = this.buildSlide(action);
@@ -429,7 +481,7 @@
           (found.get(scene) || []).filter(finding => finding[4] === 'fit' || finding[4] === 'contrast').forEach(finding => problems.push({ action: at + 1, text: finding[4] === 'fit' ? 'a text does not fit its place on the slide: make it shorter' : 'a text is hard to read' }));
           const wordsOn = each => { const copy = each.cloneNode(true); copy.querySelectorAll('aside.speaker-notes').forEach(aside => aside.remove()); return (copy.textContent.match(/[\p{L}\p{N}]+/gu) || []).length; };   // (the words on the slide, not its notes)
           const count = wordsOn(scene);
-          if (count > editorTools.CHECK_MAX_WORDS && !(scene === changed && count <= wordsOn(ctx.scene))) problems.push({ action: at + 1, text: 'the slide has ' + count + ' words: at most ' + editorTools.CHECK_MAX_WORDS });
+          if (count > editorTools.CHECK_MAX_WORDS && !(scene === changed && count <= wordsOn(shownCopy()))) problems.push({ action: at + 1, text: 'the slide has ' + count + ' words: at most ' + editorTools.CHECK_MAX_WORDS });
         });
       }
       const all = actions.map(action => [action.title, action.text].concat(action.texts || []).filter(Boolean).join(' ')).join(' ');
@@ -456,7 +508,7 @@
       if (!twin) return null;
       const texts = this.textsOf(scene).filter(element => element === twin || twin.contains(element) || element.contains(twin));   // (a click on the words inside a point picks that point)
       if (!texts.length) return null;
-      const first = texts[0].textContent.replace(/\s+/g, ' ').trim();
+      const first = this.wordsOf(texts[0], this.shownCode()).replace(/\s+/g, ' ').trim();
       return { scene, elements: [twin], count: texts.length, quoted: texts.length === 1, label: texts.length === 1 ? '“' + (first.length > 40 ? first.slice(0, 38) + '…' : first) + '”' : countText(texts.length, 'ai.lookedTextsOne', 'ai.lookedTexts') };
     },
     /** The scope in use now (the chip's choice, else automatic). */
@@ -467,6 +519,7 @@
       if (!panel || panel.hidden) return;
       if (!editor.isOpen() || !panel.isConnected) { this.close(true); return; }
       this.followHistory();
+      this.coverBehind();
       const inside = panel.contains(document.activeElement);
       if (!inside || !this.pick || this.pick.scene !== editor.selected) this.pick = this.readPick();
       const scope = this.scopeNow(), select = panel.querySelector('.ai-scope-select'), scene = editor.selected;
@@ -478,6 +531,18 @@
       select.querySelector('[value="selection"]').disabled = !this.pick;
       select.value = scope;
       panel.querySelector('.ai-looked').innerHTML = looked;
+    },
+
+    /** On a phone the panel is a bottom sheet over the slide area: the parts it covers take no keyboard or touch while it is open (inert); `off` gives them back. */
+    coverBehind(off) {
+      const box = !off && this.isOpen() && editor.element && editor.element.matches('.is-sheet, .is-narrow') ? this.panel.getBoundingClientRect() : null;
+      if (!editor.element) return;
+      editor.element.querySelectorAll(':scope > :is(.editor-canvas, .editor-form, .editor-timeline, .editor-bottom)').forEach(part => {
+        const rect = box ? part.getBoundingClientRect() : null;
+        const covered = !!rect && rect.height > 0 && rect.bottom > box.top && rect.top < box.bottom;
+        if (covered && !part.inert) { part.inert = true; part.setAttribute('data-ai-inert', ''); }
+        else if (!covered && part.hasAttribute('data-ai-inert')) { part.inert = false; part.removeAttribute('data-ai-inert'); }
+      });
     },
 
     /* ---- The model: name, device and state ---- */
@@ -509,8 +574,9 @@
       stateElement.className = 'ai-model-state is-' + state;
       if (stateElement.textContent !== ui(words)) stateElement.textContent = ui(words);   // (the live region speaks a change of state, not each percent)
       const bar = panel.querySelector('.ai-model-bar');
-      bar.hidden = line.percent === null || state !== 'downloading';
-      if (!bar.hidden) bar.value = line.percent / 100;
+      const measured = line.percent !== null && (state === 'downloading' || state === 'warming');
+      bar.hidden = !(measured || state === 'loading');
+      if (measured) bar.value = line.percent / 100; else bar.removeAttribute('value');   // (loading: a bar that moves without a share)
       const reason = panel.querySelector('.ai-model-reason');
       reason.textContent = line.reason && state !== 'ready' ? line.reason : ''; reason.hidden = !reason.textContent;
     },
@@ -530,7 +596,7 @@
         '<button type="button" data-ai="close" aria-label="' + escapeHtml(ui('ai.close')) + '" title="' + escapeHtml(ui('ai.close')) + '">' + uiIcon('close') + '</button></span></header>' +
         '<div class="ai-model"><span class="ai-model-name"></span><span class="ai-model-device" hidden></span><span class="ai-model-state" role="status" aria-live="polite"></span>' +
         '<progress class="ai-model-bar" max="1" hidden aria-label="' + escapeHtml(ui('ai.modelProgress')) + '"></progress><span class="ai-model-reason" hidden></span></div>' +
-        '<div class="ai-body" tabindex="-1" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
+        '<div class="ai-body" tabindex="0" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
         '<ul class="ai-log"></ul><div class="ai-actions"></div><div class="ai-changes"></div></div>' +
         '<p class="ai-progress" role="status" aria-live="polite"></p>' +
         '<div class="ai-compose"><div class="ai-scope-row"><label>' + escapeHtml(ui('ai.assistantScope')) + ' <select class="ai-scope-select"><option value="selection">' + escapeHtml(ui('ai.scopeSelection')) + '</option><option value="slide">' + escapeHtml(ui('ai.scopeSlide')) + '</option><option value="deck">' + escapeHtml(ui('ai.scopeDeck')) + '</option></select></label>' +
@@ -642,6 +708,7 @@
       clearInterval(this.watch);
       this.watch = 0;
       panel.hidden = true;
+      this.coverBehind(true);
       if (editor.element) editor.element.classList.remove('has-assistant');
       if (editor.isOpen()) editorCanvas.refitIfResized();
       const opener = this.opener;
@@ -682,11 +749,12 @@
       if (!request) { showToast(ui('ai.needInstruction')); return; }
       this.request = request;
       this.stop();
+      if (onDeviceAI.usingLocal()) runSafely('ai retry', () => localAI.retry());   // (a load that failed before is tried again: one failure never blocks every later question)
       this.pick = this.panel.contains(document.activeElement) && this.pick ? this.pick : this.readPick();
       const scope = aiChooseScope(this.chosenScope, !!this.pick, request);
       const controller = this.controller = new AbortController(), signal = controller.signal, box = this.panel, mine = ++this.askId;
       const progress = box.querySelector('.ai-progress'), log = box.querySelector('.ai-log'), stop = box.querySelector('[data-ai="stop"]'), go = box.querySelector('[data-ai="ask"]');
-      const say = text => { if (this.controller === controller) progress.textContent = text; };
+      const say = text => { if (this.askId === mine) progress.textContent = text; };   // (Stop clears the controller first: "Stopped." is still said; a newer question owns the line)
       const note = text => { const line = document.createElement('li'); line.textContent = text; log.appendChild(line); };
       log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = [];
       box.querySelector('.ai-empty').hidden = true;
@@ -698,7 +766,7 @@
         say(ui('ai.working'));
         const translateTo = aiTranslateTarget(request);
         if (translateTo) { await this.translate(translateTo, scope, { say, note, signal }); return; }
-        if (scope === 'deck' && aiAsksTiming(request) && aiTotalSeconds(request)) { this.planTimes(aiTotalSeconds(request), say); return; }   // (a timing plan is sums: the app makes it from what each slide has to say)
+        if ((scope === 'deck' && aiAsksTiming(request) && aiTotalSeconds(request)) || aiPlansTalk(request)) { this.planTimes(aiTotalSeconds(request), say); return; }   // (a timing plan is sums: the app makes it from what each slide has to say)
         const model = await this.readModel();
         if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
         const language = await this.languageOf();
@@ -711,7 +779,8 @@
         const base = await this.baseSession(language, { onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
         const ctx = Object.assign(this.context(scope, request), { request, scope, shorter: aiWantsShorter(request), keepLength: aiKeepsLength(request) });
         session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
-        const kinds = aiActionsFor(request, scope);
+        const allKinds = aiActionsFor(request, scope), kinds = ctx.code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
+        if (ctx.code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(ctx.code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
         const schema = aiAssistantSchema(base.layouts, kinds.length ? kinds : ['rewrite'], ctx.known.targets.concat(ctx.known.blocks || []));   // (only the kinds the request asks for, only the ids on the slide)
         if (base.provider === 'builtin') aiCapLengths(schema);   // (the browser's model has no answer limit: caps on each text keep it from running on until its quota is gone)
         if (!kinds.length) schema.properties.actions.maxItems = 0;   // (a question or ideas: an answer, no change)
@@ -756,7 +825,7 @@
         if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed);
         else answer.answer = '';
         this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx };
-        say(answer.ok.length ? answer.message || ui('ai.done') : answer.answer ? answer.message || ui('ai.answerShown') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
+        say(answer.ok.length ? answer.message || ui('ai.assistantDone') : answer.answer ? answer.message || ui('ai.answerShown') : timedOut ? ui('ai.assistantTimedOut') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
         this.drawActions();
       } catch (error) {
         say(signal.aborted ? ui('ai.stopped') : aiFailedText(error));
@@ -889,7 +958,7 @@
       if (action.type === 'rewrite') return ['ai.actRewrite', { text: short(action.text) }, ['text']];
       if (action.type === 'setNotes') return ['ai.actNotes', { text: short(action.text) }, ['text']];
       if (action.type === 'addPoint') return ['ai.actPoint', { text: short(action.text) }, ['text']];
-      if (action.type === 'setTime') { const named = action.slide ? this.sceneNamed(action.slide) : null; return [action.slide ? 'ai.actTimeOf' : 'ai.actTime', { seconds: action.seconds, slide: named ? short(editorLanguages.titleOf(named) || action.slide) : action.slide }, ['slide']]; }
+      if (action.type === 'setTime') { const named = action.slide ? this.sceneNamed(action.slide) : null; return [action.slide ? 'ai.actTimeOf' : 'ai.actTime', { seconds: action.seconds, number: named ? editor.modelScenes().indexOf(named) + 1 : '?', slide: named ? short(editorLanguages.headingOf(named) || action.slide) : action.slide }, ['slide']]; }   // (a slide by its number and its own heading: the slides of a chapter share a title)
       if (action.type === 'setClick') { const ctx = this.result && this.result.ctx, words = short(!ctx ? action.target : action.target[0] === 'b' ? (ctx.blocks[Number(action.target.slice(1)) - 1] || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim() : ctx.texts[Number(action.target.slice(1))]); return action.step ? ['ai.actClick', { step: action.step, effect: action.effect || '—', text: words }, ['text']] : ['ai.actClickNone', { text: words }, ['text']]; }
       if (action.type === 'reorder') return ['ai.actReorder', { slide: action.slide, position: action.position }, []];
       if (action.type === 'splitSlide') return ['ai.actSplit', {}, []];
@@ -927,11 +996,18 @@
         if (again) again.focus({ preventScroll: true });
       }
     },
+    /** True while an undo step is done (aiStepLive); once it has left both lists its answer is kept, it cannot change any more. */
+    stepLive(step) {
+      if (!step) return false;
+      if (this.finalOf.has(step)) return this.finalOf.get(step);
+      const live = aiStepLive(step, editor.history, editor.future, CONFIG.editor.undoSteps);
+      if (!aiStepIn(editor.history, step) && !aiStepIn(editor.future, step)) this.finalOf.set(step, live);
+      return live;
+    },
     /** The list follows Ctrl+Z and Redo: a change shows as undone while the undo history says so. */
     followHistory() {
       if (!this.applied.length || this.result) return;
-      const step = editor.history[this.appliedAt - 1];
-      const states = aiChangeStates(this.applied, { length: editor.history.length, appliedAt: this.appliedAt, labelOk: !!step && step.label === this.appliedLabel });
+      const states = aiChangeStates(this.applied, this.stepLive(this.appliedStep), step => this.stepLive(step));
       if (states.every((value, at) => value === !!this.applied[at].undone)) return;
       states.forEach((value, at) => { this.applied[at].undone = value; });
       this.drawChanges();
@@ -950,10 +1026,11 @@
       const scene = this.sceneNamed(change.slide);
       editorCanvas.finishTyping();
       const label = ui('ai.history', { tool: ui('ai.undoChangeLabel') });
-      let ok = false;
+      let ok = false, refusal = 'ai.cannotUndo';
       if (change.kind === 'addSlide') {
         const all = editor.modelScenes();
-        if (scene && all.length > 1) {
+        if (scene && change.after && scene.outerHTML !== change.after) refusal = 'ai.slideChanged';   // (edited by hand since: never thrown away)
+        else if (scene && all.length > 1) {
           const index = all.indexOf(scene);
           editor.nextLabel = label;
           try { editor.edit(() => { editor.detachSlide(scene); editorRoutes.dropMissing(); }, { render: false }); } finally { editor.nextLabel = null; }
@@ -989,6 +1066,18 @@
       } else if (scene && change.kind === 'addPoint') {
         const element = aiElementOf(change, scene);
         if (element && element.outerHTML === change.after) { editor.nextLabel = label; try { editor.edit(() => element.remove(), { node: scene }); } finally { editor.nextLabel = null; } ok = true; }
+      } else if (scene && change.kind === 'rewrite' && change.language) {
+        const element = aiElementOf(change, scene);
+        if (element && element.getAttribute('data-tr-' + change.language) === change.after) {
+          editor.nextLabel = label;
+          try {
+            editor.edit(() => {
+              if (change.before === null) element.removeAttribute('data-tr-' + change.language); else element.setAttribute('data-tr-' + change.language, change.before);
+              if (change.stateBefore === null) element.removeAttribute(translationMarks.ATTRIBUTE); else element.setAttribute(translationMarks.ATTRIBUTE, change.stateBefore);
+            }, { node: scene });
+          } finally { editor.nextLabel = null; }
+          ok = true;
+        }
       } else if (scene && change.kind === 'rewrite') {
         const element = aiElementOf(change, scene);
         if (element && element.innerHTML === change.after) {
@@ -1014,9 +1103,9 @@
           ok = true;
         }
       }
-      if (!ok) { showToast(ui('ai.cannotUndo')); return; }
+      if (!ok) { showToast(ui(refusal)); return; }
       change.undone = true;
-      change.undoneAt = editor.history.length;
+      change.undoStep = editor.history[editor.history.length - 1];
       this.drawChanges();
       showToast(ui('ai.changeUndone'));
     },
@@ -1030,6 +1119,7 @@
       if (scene && !scene.isConnected && picked.some(action => action.type !== 'translateSlide')) { showToast(ui('ai.textGone')); return; }
       const changes = [], titleOf = each => editorLanguages.titleOf(each) || each.getAttribute('data-name'), addedNow = new Set(), fromApply = this.panel.querySelector('.ai-actions').contains(document.activeElement);
       let translate = null, skipped = 0;
+      const lastStep = editor.history[editor.history.length - 1], points = new Map();
       editor.asOneStep(ui('ai.history', { tool: ui('ai.assistantTitle') }), () => {
         let after = scene;
         const edits = picked.filter(action => ['rewrite', 'addPoint', 'setNotes', 'setTime', 'setClick', 'addSlide', 'suggestChart'].includes(action.type));
@@ -1064,21 +1154,36 @@
             words.textContent = action.text;
             [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-sample$|^id$|^data-rid$|^data-editor-note$|^data-editor-name$|^data-review-ids$/.test(attribute.name) || attribute.name === translationMarks.ATTRIBUTE) node.removeAttribute(attribute.name); }));
             if (item.hasAttribute('data-reveal-step')) copy.setAttribute('data-reveal-step', String(Math.min(20, Math.max(0, ...Array.from(scene.querySelectorAll('[data-reveal-step]'), node => Number(node.getAttribute('data-reveal-step')) || 0)) + 1)));   // (the new point comes on the next click)
-            item.after(copy);
+            (points.get(item) || item).after(copy);   // (a second point after the same one goes after the first new one)
+            points.set(item, copy);
             changes.push({ kind: 'addPoint', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: copy, path: null, after: copy.outerHTML });
           } else if (action.type === 'rewrite') {
             const element = ctx.elements[Number(action.target.slice(1))];
-            if (!element || !element.isConnected || element.textContent !== ctx.texts[Number(action.target.slice(1))]) return;
-            const before = element.innerHTML, range = aiRangeAt(element, 0, element.textContent.length);
-            range.deleteContents(); range.insertNode(element.ownerDocument.createTextNode(action.text)); element.normalize();
-            element.removeAttribute('data-sample');
-            changes.push({ kind: 'rewrite', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: element, path: null, before, after: element.innerHTML });
+            if (!element || !element.isConnected || this.wordsOf(element, ctx.code) !== ctx.texts[Number(action.target.slice(1))]) return;
+            const entry = { kind: 'rewrite', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: element, path: null };
+            if (ctx.code) {   // (the canvas shows a translation: the new words are that translation; the original stays)
+              const attribute = 'data-tr-' + ctx.code, holder = element.cloneNode(false), shown = deckLanguages.translationOf(element, ctx.code);
+              holder.innerHTML = shown === null ? element.innerHTML : shown;
+              aiRewriteIn(holder, action.text);
+              Object.assign(entry, { language: ctx.code, before: element.getAttribute(attribute), stateBefore: element.getAttribute(translationMarks.ATTRIBUTE) });
+              editorLanguages.store(element, ctx.code, holder.innerHTML, 'machine');
+              entry.after = element.getAttribute(attribute);
+            } else {
+              entry.before = element.innerHTML;
+              aiRewriteIn(element, action.text);
+              element.removeAttribute('data-sample');
+              entry.after = element.innerHTML;
+            }
+            changes.push(entry);
           } else if (action.type === 'setNotes' && scene) {
             let notes = scene.querySelector(':scope > aside.speaker-notes');
             const before = notes ? notes.outerHTML : '';
             if (!notes) { notes = scene.ownerDocument.createElement('aside'); notes.className = 'speaker-notes'; scene.appendChild(notes); }
-            notes.textContent = '';
-            action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = scene.ownerDocument.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
+            if (ctx.code) editorLanguages.store(notes, ctx.code, editorLanguages.notesHtml(action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).join('\n')), 'machine');   // (the canvas shows a translation: the notes in that language)
+            else {
+              notes.textContent = '';
+              action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = scene.ownerDocument.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
+            }
             changes.push({ kind: 'notes', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: notes, path: null, before, after: notes.outerHTML });
           } else {
             const made = this.buildSlide(action);
@@ -1091,7 +1196,7 @@
               action.notes.split(/\n+/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = made.scene.ownerDocument.createElement('p'); paragraph.textContent = line; aside.appendChild(paragraph); });
             }
             after = editor.insertSlide(made.scene, after);
-            changes.push({ kind: 'addSlide', slide: after.getAttribute('data-name'), title: titleOf(after), text: this.describe(action), html: this.describeHtml(action), path: null });
+            changes.push({ kind: 'addSlide', slide: after.getAttribute('data-name'), title: titleOf(after), text: this.describe(action), html: this.describeHtml(action), path: null, made: after });
           }
         })), { node: scene || undefined, render: false });
         aiSettlePaths(changes, scene);   // (after every insert: a point added in the middle of a list moves the places of the others)
@@ -1128,9 +1233,9 @@
       });
       if (!this.isOpen()) showToast(countText(changes.length, 'ai.assistantAppliedOne', 'ai.assistantApplied'));   // (the open panel says it in its own status line)
       this.applied = changes;
-      this.appliedAt = editor.history.length;
       const made = editor.history[editor.history.length - 1];
-      this.appliedLabel = made ? made.label : '';
+      this.appliedStep = made && made !== lastStep ? made : null;
+      changes.forEach(change => { if (change.kind === 'addSlide' && change.made) { change.after = change.made.outerHTML; delete change.made; } });   // (the slide as Apply left it: Undo removes it only while it is still so)
       this.result = null;
       this.panel.querySelector('.ai-actions').innerHTML = '';
       this.drawChanges();
