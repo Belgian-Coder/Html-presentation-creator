@@ -1,5 +1,5 @@
 //@ Section 16c (part 3): phoneView slide marks: markPairs to fadeEdges, the end of the object.
-//@ inside: const phoneView = { ... } (from 16c-phone-view; the object ends here)
+//@ inside: const phoneView = { ... } (from 16c-phone-play; the object ends here)
 //@ uses: phoneView, bindNumber, ui, escapeHtml (from 16c-phone-view and earlier parts)
 //@ where: shared
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */

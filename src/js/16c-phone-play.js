@@ -1,5 +1,5 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
-//@ inside: const phoneView = { ... } (from 16c-phone-view; the object continues in 16c-phone-marks)
+//@ inside: const phoneView = { ... } (from 16c-phone-view)
 //@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen (from 16c-phone-view and earlier parts)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
