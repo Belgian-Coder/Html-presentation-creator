@@ -34,6 +34,7 @@
       this.selected = element || null;
       if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
       this.selectedPath = element ? this.pathOf(element) : null;
+      editorNotify('editor-selection');
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay

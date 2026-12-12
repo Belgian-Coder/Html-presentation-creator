@@ -10,6 +10,7 @@
       if (this.selected && scene !== this.selected && this.selected.isConnected) runSafely('example lines', () => this.dropLeftoverSamples(this.selected));
       const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name'), fromScene = this.selected, hadPicks = !!this.slidePicks;
       this.selected = scene || null;
+      editorNotify('editor-selection');
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null, true);   // (quiet: renderAll draws the panel and the selection once, below)
       if (this.element) editorTouch.refreshClear();   // (the drawer over the slide: nothing selected on the new slide, the slide shifts back)

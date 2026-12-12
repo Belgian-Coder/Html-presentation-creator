@@ -89,6 +89,7 @@
       snapshot.themeChange = !!this.nextThemeChange;
       snapshot.where = this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide)
       snapshot.time = Date.now();
+      snapshot.id = this.stepSeq = (this.stepSeq || 0) + 1;   // (the same id on the copy Undo and Redo make of the step: callers find a step by it)
       editorWelcome.endCoach();   // (the first real edit ends the coach marks: they pointed at an empty start)
       this.pushStep(snapshot);
     },
@@ -131,7 +132,7 @@
       editorLayers.closeHistory();
       const step = this.history.pop();
       editorCanvas.lastDuplicate = null;   // (smart duplicate: the next Ctrl+D starts fresh)
-      const now = Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkAgain: step.inkTaken });   // (inkTaken: the talk's lines Keep drawings took, js 17-editor-ink)
+      const now = Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkAgain: step.inkTaken });   // (inkTaken: the talk's lines Keep drawings took, js 17-editor-ink)
       this.future.push(now);
       this.restore(step);
       this.settleSoon();
@@ -144,7 +145,7 @@
       editorLayers.closeHistory();
       const step = this.future.pop();
       editorCanvas.lastDuplicate = null;
-      this.history.push(Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
+      this.history.push(Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
       this.restore(step);
       this.settleSoon();
       showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
@@ -175,6 +176,7 @@
         if (scene) this.changedNodes.add(scene);
       }
       this.dirty = true;
+      editorNotify('editor-changed');
       this.revision = (this.revision || 0) + 1;   // (which work a draft holds: a save clears only the drafts it covers)
       if (!this.draftPending) this.draftSince = Date.now();
       this.draftPending = true;   // (written after the short wait, or at once when the page is hidden or left)

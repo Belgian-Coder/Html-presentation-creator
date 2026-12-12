@@ -90,12 +90,12 @@ test('aiChangeStates: Ctrl+Z past Apply undoes all, a per-change Undo stays whil
   assert.deepEqual(states(true), [false, false, false], 'Ctrl+Z of the last Undo step shows its change as done again');
 });
 
-test('aiStepLive: a step is done while it is in the history (also as the copy Redo makes), not while Ctrl+Z holds it, and after a full history drops it', () => {
-  const step = (time, label) => ({ time, label });
+test('aiStepLive: a step is done while it is in the history (also as the copy Redo makes: the same id), not while Ctrl+Z holds it, and after a full history drops it', () => {
+  const step = (time, label) => ({ time, label, id: time });   // (a copy made by Undo or Redo keeps the id)
   const older = step(1, 'a'), apply = step(5, 'AI'), undo = step(8, 'undo one');
   assert.ok(a.aiStepLive(apply, [older, apply], [], 200));
   assert.ok(!a.aiStepLive(apply, [older], [step(5, 'AI')], 200), 'Ctrl+Z: it waits in the redo list');
-  assert.ok(a.aiStepLive(apply, [older, step(5, 'AI')], [], 200), 'Redo puts back a copy with the same time and label');
+  assert.ok(a.aiStepLive(apply, [older, step(5, 'AI')], [], 200), 'Redo puts back a copy with the same id');
   assert.ok(!a.aiStepLive(apply, [older, step(9, 'typing')], [], 200), 'Ctrl+Z, then another edit: gone for good');
   const full = Array.from({ length: 200 }, (_, at) => step(10 + at, 'later'));
   assert.ok(a.aiStepLive(apply, full, [], 200), 'CONFIG.editor.undoSteps reached: the oldest steps fall off, Apply stays done');
@@ -112,4 +112,12 @@ test('aiChangedRange: only the words that differ are replaced (the formatting of
   assert.deepEqual(plain(a.aiChangedRange('Costs rise fast', 'Costs rise slowly')), { start: 11, end: 15, text: 'slowly' });
   assert.equal(a.aiChangedRange('Same words', 'Same words'), null);
   assert.deepEqual(plain(a.aiChangedRange('Costs **rise** fast', 'Costs **rise** now')), { start: 15, end: 19, text: 'now' }, 'the words in the bold are not touched');
+});
+
+test('aiStepIn: matches by object or by id, never by time and label alone', () => {
+  const step = { id: 4, time: 9, label: 'AI' };
+  assert.ok(a.aiStepIn([{ id: 3 }, step], step));
+  assert.ok(a.aiStepIn([{ id: 4, time: 1, label: 'other' }], step), 'the copy Undo makes keeps the id');
+  assert.ok(!a.aiStepIn([{ id: 5, time: 9, label: 'AI' }], step), 'another step of the same time and label is another step');
+  assert.ok(!a.aiStepIn([], null));
 });

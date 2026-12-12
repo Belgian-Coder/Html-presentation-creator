@@ -255,8 +255,8 @@
   function aiFillHtml(key, values, words) {
     return escapeHtml(ui(key)).replace(/\{(\w+)\}/g, (whole, name) => !values || !Object.prototype.hasOwnProperty.call(values, name) ? whole : (words || []).includes(name) ? slideWordsHtml(String(values[name])) : escapeHtml(String(values[name])));
   }
-  /** True when an undo step is in `list`: the same object, or the copy Undo and Redo make of it (the same time and label). */
-  function aiStepIn(list, step) { return !!step && list.some(each => each === step || (each.time === step.time && each.label === step.label)); }
+  /** True when an undo step is in `list`: the same object, or the copy Undo and Redo make of it (the same id, given when the step is recorded). */
+  function aiStepIn(list, step) { return !!step && list.some(each => each === step || (step.id !== undefined && each.id === step.id)); }
   /** True while an undo step is done: it is in the history; not while Ctrl+Z holds it for Redo, nor after a new edit dropped it; a step that fell off the oldest end of a full history stays done. */
   function aiStepLive(step, history, future, limit) {
     if (!step) return false;

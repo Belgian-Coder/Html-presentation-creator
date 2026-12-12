@@ -57563,6 +57563,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return notes;
   }
 
+  /** Tells the page the work or the selection changed: a `editor-changed` or `editor-selection` event on document, at most once per frame, so typing stays fast. */
+  const editorNotifyKinds = new Set();
+  function editorNotify(kind) {
+    if (!editorNotifyKinds.size) requestAnimationFrame(() => { const kinds = Array.from(editorNotifyKinds); editorNotifyKinds.clear(); kinds.forEach(each => document.dispatchEvent(new CustomEvent(each))); });
+    editorNotifyKinds.add(kind);
+  }
+
   /** This file's place in its line of saves (Earlier versions): the stamp of the editor's save that wrote it, else its fingerprint. */
   function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
@@ -57915,6 +57922,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.flushDraft();
       const editedName = this.selected && this.selected.getAttribute('data-name');
       this.element.hidden = true;
+      document.dispatchEvent(new CustomEvent('editor-closed'));   // (panels that follow the editor, the AI assistant, close)
       deck.classList.remove('is-editing');
       fitStageToWindow();   // (the window may have been resized while the editor was open)
       editorTabLock.drop();
@@ -58135,6 +58143,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       snapshot.themeChange = !!this.nextThemeChange;
       snapshot.where = this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide)
       snapshot.time = Date.now();
+      snapshot.id = this.stepSeq = (this.stepSeq || 0) + 1;   // (the same id on the copy Undo and Redo make of the step: callers find a step by it)
       editorWelcome.endCoach();   // (the first real edit ends the coach marks: they pointed at an empty start)
       this.pushStep(snapshot);
     },
@@ -58177,7 +58186,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editorLayers.closeHistory();
       const step = this.history.pop();
       editorCanvas.lastDuplicate = null;   // (smart duplicate: the next Ctrl+D starts fresh)
-      const now = Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkAgain: step.inkTaken });   // (inkTaken: the talk's lines Keep drawings took, js 17-editor-ink)
+      const now = Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkAgain: step.inkTaken });   // (inkTaken: the talk's lines Keep drawings took, js 17-editor-ink)
       this.future.push(now);
       this.restore(step);
       this.settleSoon();
@@ -58190,7 +58199,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editorLayers.closeHistory();
       const step = this.future.pop();
       editorCanvas.lastDuplicate = null;
-      this.history.push(Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
+      this.history.push(Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
       this.restore(step);
       this.settleSoon();
       showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
@@ -58221,6 +58230,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (scene) this.changedNodes.add(scene);
       }
       this.dirty = true;
+      editorNotify('editor-changed');
       this.revision = (this.revision || 0) + 1;   // (which work a draft holds: a save clears only the drafts it covers)
       if (!this.draftPending) this.draftSince = Date.now();
       this.draftPending = true;   // (written after the short wait, or at once when the page is hidden or left)
@@ -59247,6 +59257,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (this.selected && scene !== this.selected && this.selected.isConnected) runSafely('example lines', () => this.dropLeftoverSamples(this.selected));
       const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name'), fromScene = this.selected, hadPicks = !!this.slidePicks;
       this.selected = scene || null;
+      editorNotify('editor-selection');
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null, true);   // (quiet: renderAll draws the panel and the selection once, below)
       if (this.element) editorTouch.refreshClear();   // (the drawer over the slide: nothing selected on the new slide, the slide shifts back)
@@ -69480,7 +69491,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The deck's words: every slide (not the backup or skipped ones), a blank line between slides. */
     deckText() {
-      return editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).map(scene => this.slideText(scene)).filter(Boolean).join('\n\n');
+      return editor.presentedScenes().map(scene => this.slideText(scene)).filter(Boolean).join('\n\n');
     },
 
     /* ---- Running a tool ---- */
@@ -69649,9 +69660,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
         editor.edit(() => {
-          const doc = scene.ownerDocument;
-          let notes = scene.querySelector(':scope > aside.speaker-notes');
-          if (!notes) { notes = doc.createElement('aside'); notes.className = 'speaker-notes'; scene.appendChild(notes); }
+          const doc = scene.ownerDocument, notes = ensureSpeakerNotes(scene);
           if (!notes.textContent.trim()) notes.textContent = '';
           text.split(/\n{2,}|\n/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = doc.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
         }, { node: scene });
@@ -70555,8 +70564,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function aiFillHtml(key, values, words) {
     return escapeHtml(ui(key)).replace(/\{(\w+)\}/g, (whole, name) => !values || !Object.prototype.hasOwnProperty.call(values, name) ? whole : (words || []).includes(name) ? slideWordsHtml(String(values[name])) : escapeHtml(String(values[name])));
   }
-  /** True when an undo step is in `list`: the same object, or the copy Undo and Redo make of it (the same time and label). */
-  function aiStepIn(list, step) { return !!step && list.some(each => each === step || (each.time === step.time && each.label === step.label)); }
+  /** True when an undo step is in `list`: the same object, or the copy Undo and Redo make of it (the same id, given when the step is recorded). */
+  function aiStepIn(list, step) { return !!step && list.some(each => each === step || (step.id !== undefined && each.id === step.id)); }
   /** True while an undo step is done: it is in the history; not while Ctrl+Z holds it for Redo, nor after a new edit dropped it; a step that fell off the oldest end of a full history stays done. */
   function aiStepLive(step, history, future, limit) {
     if (!step) return false;
@@ -70604,7 +70613,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     applied: [],       // the changes the last Apply made: [{ kind, slide, title, text, path, undone, ... }]
     panel: null,       // the docked panel (made once)
     opener: null,      // what had the keyboard before the panel opened
-    watch: 0,          // the timer that follows the slide and the selection while the panel is open
+    watching: null,    // the page events that follow the slide and the selection while the panel is open (listen)
     pick: null,        // the selection as model elements: { scene, elements, count, label }
     signature: '',     // what the scope chip last showed
     modelAsk: 0,       // the newest read of the model line
@@ -70804,10 +70813,28 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.drawModel();
       this.warmUp();
       if (this.result) this.drawActions(); else this.drawChanges();
-      clearInterval(this.watch);
-      this.watch = setInterval(() => this.refresh(), 400);
+      this.listen(true);
       editorCanvas.refitIfResized();
       panel.querySelector('textarea').focus({ preventScroll: true });
+    },
+    /** While the panel is open, the page's own events (editor-changed, editor-selection, editor-closed, a caret move, a resize) redraw its scope chip and "Looked at" line; `on` false removes them. */
+    listen(on) {
+      if (this.watching) {
+        document.removeEventListener('editor-changed', this.watching.refresh);
+        document.removeEventListener('editor-selection', this.watching.refresh);
+        document.removeEventListener('selectionchange', this.watching.caret);
+        document.removeEventListener('editor-closed', this.watching.closed);
+        window.removeEventListener('resize', this.watching.refresh);
+        cancelAnimationFrame(this.watching.frame);
+        this.watching = null;
+      }
+      if (!on) return;
+      const watching = this.watching = { frame: 0, refresh: () => this.refresh(), closed: () => this.close(true), caret: () => { if (!watching.frame) watching.frame = requestAnimationFrame(() => { watching.frame = 0; this.refresh(); }); } };   // (a caret move comes often: once per frame)
+      document.addEventListener('editor-changed', watching.refresh);
+      document.addEventListener('editor-selection', watching.refresh);
+      document.addEventListener('selectionchange', watching.caret);
+      document.addEventListener('editor-closed', watching.closed);
+      window.addEventListener('resize', watching.refresh);
     },
     /** Starts the local model and its guide in the background when the panel opens, so the first question does not wait for them. */
     warmUp() {
@@ -70821,8 +70848,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const panel = this.panel;
       if (!panel || panel.hidden) return;
       this.stop();
-      clearInterval(this.watch);
-      this.watch = 0;
+      this.listen(false);
       panel.hidden = true;
       this.coverBehind(true);
       if (editor.element) editor.element.classList.remove('has-assistant');
@@ -70932,7 +70958,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const slide = { name: scene ? scene.getAttribute('data-name') : '', title: scene ? editorLanguages.titleOf(scene) : '', seconds: scene ? Number(scene.getAttribute('data-estimate')) || 0 : 0, language: slideLanguage,
         texts: elements.map((element, at) => ({ id: targets[at], block: blocks.includes(blockOf(element)) ? 'b' + (blocks.indexOf(blockOf(element)) + 1) : '', text: this.wordsOf(element, code), step: holder(element) ? holder(element).getAttribute('data-reveal-step') : '', effect: holder(element) ? holder(element).getAttribute('data-reveal-effect') || '' : '' })),
         notes: scene && !(pick && !/(?<![\p{L}])(?:notes?|notities|sprekersnotities|orateur)/iu.test(String(request || ''))) ? notesOf(scene) : '' };   // (a selected text: its words only, not the notes, unless notes are asked for)
-      let text = scope === 'deck' ? aiOutlineContext(scenes.filter(each => !each.hasAttribute('data-backup') && !each.hasAttribute('data-skip')).map(each => ({ name: each.getAttribute('data-name'), title: editorLanguages.titleOf(each), seconds: Number(each.getAttribute('data-estimate')) || 0, words: aiWordCount(notesOf(each)) })), slide.name) + '\n' + aiSlideContext(Object.assign({}, slide, { texts: slide.texts.slice(0, 3) })) : aiSlideContext(slide);
+      let text = scope === 'deck' ? aiOutlineContext(editor.presentedScenes(scenes).map(each => ({ name: each.getAttribute('data-name'), title: editorLanguages.titleOf(each), seconds: Number(each.getAttribute('data-estimate')) || 0, words: aiWordCount(notesOf(each)) })), slide.name) + '\n' + aiSlideContext(Object.assign({}, slide, { texts: slide.texts.slice(0, 3) })) : aiSlideContext(slide);
       if (pick) text += '\nSelected: ' + targets.join(', ') + ' (the person selected ' + (targets.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (targets.length === 1 ? 'it' : 'them') + '.';
       const kinds = aiActionsFor(request, scope);
       if (kinds.includes('addSlide')) text += '\nLayouts for a new slide:\n' + this.layoutsFor(request);
@@ -71226,14 +71252,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!total || times.length < 2) return actions;
       const current = ctx.scene ? ctx.scene.getAttribute('data-name') : '', named = [];
       times.forEach(action => { const slide = action.slide || current; if (!named.some(item => item.slide === slide)) named.push({ slide, seconds: action.seconds }); });   // (the current slide named and unnamed is one slide)
-      const live = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name'));
+      const live = editor.presentedScenes().map(scene => scene.getAttribute('data-name'));
       live.filter(name => !named.some(item => item.slide === name)).forEach(name => { const scene = this.sceneNamed(name); named.push({ slide: name, seconds: Number(scene && scene.getAttribute('data-estimate')) || 30 }); });   // (a slide the plan left out keeps its share)
       const fitted = aiScaleTimes(named, total);
       return actions.filter(action => action.type !== 'setTime').concat(fitted.map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })));
     },
     /** A timing plan made by the app: every slide shown in the talk gets a share of `total` seconds by what it has to say (its words, its notes, its clicks); the result is a proposal. */
     planTimes(total, say) {
-      const live = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip'));
+      const live = editor.presentedScenes();
       const times = live.map(scene => {
         const notes = scene.querySelector(':scope > aside.speaker-notes'), words = aiWordCount(scene.textContent) - aiWordCount(notes ? notes.textContent : '');
         return { slide: scene.getAttribute('data-name'), seconds: 10 + words * 0.4 + aiWordCount(notes ? notes.textContent : '') * 0.6 + scene.querySelectorAll('[data-reveal-step]').length * 2 };
@@ -71487,9 +71513,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       apply(action, run) {
         const { ctx, scene } = run;
         if (!scene) return;
-        let notes = scene.querySelector(':scope > aside.speaker-notes');
-        const before = notes ? notes.outerHTML : '';
-        if (!notes) { notes = scene.ownerDocument.createElement('aside'); notes.className = 'speaker-notes'; scene.appendChild(notes); }
+        const old = speakerNotesOf(scene), before = old ? old.outerHTML : '';
+        const notes = ensureSpeakerNotes(scene);
         if (ctx.code) editorLanguages.store(notes, ctx.code, editorLanguages.notesHtml(action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).join('\n')), 'machine');   // (the canvas shows a translation: the notes in that language)
         else aiFillNotes(notes, action.text);
         run.record('notes', action, scene, { node: notes, before, after: notes.outerHTML });
@@ -71541,8 +71566,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const made = this.buildSlide(action);
         if (!made) return;
         if (action.notes) {   // (the new slide's own notes: never the current slide's)
-          let aside = made.scene.querySelector(':scope > aside.speaker-notes');
-          if (!aside) { aside = made.scene.ownerDocument.createElement('aside'); aside.className = 'speaker-notes'; made.scene.appendChild(aside); }
+          const aside = ensureSpeakerNotes(made.scene);
           Array.from(aside.attributes).forEach(attribute => { if (/^data-(tr-|sample)/.test(attribute.name)) aside.removeAttribute(attribute.name); });
           aiFillNotes(aside, action.notes);
         }
@@ -73451,6 +73475,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.selected = element || null;
       if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
       this.selectedPath = element ? this.pathOf(element) : null;
+      editorNotify('editor-selection');
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay

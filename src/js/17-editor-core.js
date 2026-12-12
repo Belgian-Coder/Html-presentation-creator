@@ -54,6 +54,13 @@
     return notes;
   }
 
+  /** Tells the page the work or the selection changed: a `editor-changed` or `editor-selection` event on document, at most once per frame, so typing stays fast. */
+  const editorNotifyKinds = new Set();
+  function editorNotify(kind) {
+    if (!editorNotifyKinds.size) requestAnimationFrame(() => { const kinds = Array.from(editorNotifyKinds); editorNotifyKinds.clear(); kinds.forEach(each => document.dispatchEvent(new CustomEvent(each))); });
+    editorNotifyKinds.add(kind);
+  }
+
   /** This file's place in its line of saves (Earlier versions): the stamp of the editor's save that wrote it, else its fingerprint. */
   function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
@@ -406,6 +413,7 @@
       this.flushDraft();
       const editedName = this.selected && this.selected.getAttribute('data-name');
       this.element.hidden = true;
+      document.dispatchEvent(new CustomEvent('editor-closed'));   // (panels that follow the editor, the AI assistant, close)
       deck.classList.remove('is-editing');
       fitStageToWindow();   // (the window may have been resized while the editor was open)
       editorTabLock.drop();

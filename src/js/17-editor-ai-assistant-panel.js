@@ -14,7 +14,7 @@
     applied: [],       // the changes the last Apply made: [{ kind, slide, title, text, path, undone, ... }]
     panel: null,       // the docked panel (made once)
     opener: null,      // what had the keyboard before the panel opened
-    watch: 0,          // the timer that follows the slide and the selection while the panel is open
+    watching: null,    // the page events that follow the slide and the selection while the panel is open (listen)
     pick: null,        // the selection as model elements: { scene, elements, count, label }
     signature: '',     // what the scope chip last showed
     modelAsk: 0,       // the newest read of the model line
@@ -214,10 +214,28 @@
       this.drawModel();
       this.warmUp();
       if (this.result) this.drawActions(); else this.drawChanges();
-      clearInterval(this.watch);
-      this.watch = setInterval(() => this.refresh(), 400);
+      this.listen(true);
       editorCanvas.refitIfResized();
       panel.querySelector('textarea').focus({ preventScroll: true });
+    },
+    /** While the panel is open, the page's own events (editor-changed, editor-selection, editor-closed, a caret move, a resize) redraw its scope chip and "Looked at" line; `on` false removes them. */
+    listen(on) {
+      if (this.watching) {
+        document.removeEventListener('editor-changed', this.watching.refresh);
+        document.removeEventListener('editor-selection', this.watching.refresh);
+        document.removeEventListener('selectionchange', this.watching.caret);
+        document.removeEventListener('editor-closed', this.watching.closed);
+        window.removeEventListener('resize', this.watching.refresh);
+        cancelAnimationFrame(this.watching.frame);
+        this.watching = null;
+      }
+      if (!on) return;
+      const watching = this.watching = { frame: 0, refresh: () => this.refresh(), closed: () => this.close(true), caret: () => { if (!watching.frame) watching.frame = requestAnimationFrame(() => { watching.frame = 0; this.refresh(); }); } };   // (a caret move comes often: once per frame)
+      document.addEventListener('editor-changed', watching.refresh);
+      document.addEventListener('editor-selection', watching.refresh);
+      document.addEventListener('selectionchange', watching.caret);
+      document.addEventListener('editor-closed', watching.closed);
+      window.addEventListener('resize', watching.refresh);
     },
     /** Starts the local model and its guide in the background when the panel opens, so the first question does not wait for them. */
     warmUp() {
@@ -231,8 +249,7 @@
       const panel = this.panel;
       if (!panel || panel.hidden) return;
       this.stop();
-      clearInterval(this.watch);
-      this.watch = 0;
+      this.listen(false);
       panel.hidden = true;
       this.coverBehind(true);
       if (editor.element) editor.element.classList.remove('has-assistant');
