@@ -1,0 +1,223 @@
+//@ Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar.
+//@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-editor-commands, 20c-commands-menu-table)
+//@ where: editor-only
+    /* ======== SPELLING (F7, Edit › Check spelling) ========
+       Offline there is no dictionary this page can read; the browser's own checker underlines the words of the text that
+       has the keyboard. So Check spelling walks through every text of every slide, one at a time, with the keyboard in it:
+       a misspelled word shows its red line, and a right-click on it offers the browser's corrections. */
+    startSpelling() {
+      const scenes = editor.modelScenes();
+      if (!scenes.length) return;
+      editor.closeDialog();
+      this.spell = { slide: 0, text: -1 };
+      editor.select(scenes[0]);
+      this.spellBar(true);
+      this.spellStep(1);
+    },
+    /** The texts of the slide on the canvas that have words (a text inside another text counts once). */
+    spellTexts() {
+      if (!editorCanvas.scene) return [];
+      return Array.from(editorCanvas.scene.querySelectorAll('[contenteditable="true"]')).filter(host => host.textContent.trim() && !host.parentElement.closest('[contenteditable="true"]'));
+    },
+    /** The next (1) or previous (-1) text; past the last one of a slide: the next slide; past the last slide: done. */
+    spellStep(direction) {
+      const state = this.spell;
+      if (!state) return;
+      const scenes = editor.modelScenes();
+      if (editor.selectedIndex() !== state.slide) { state.slide = Math.max(0, editor.selectedIndex()); state.text = direction > 0 ? -1 : this.spellTexts().length; }   // (another slide chosen meanwhile: go on from there)
+      editorCanvas.finishTyping();
+      let texts = this.spellTexts();
+      let next = state.text + direction;
+      while (next < 0 || next >= texts.length) {
+        const slide = state.slide + direction;
+        if (slide < 0 || slide >= scenes.length) { this.stopSpelling(ui(direction > 0 ? 'editor.spellEnd' : 'editor.spellFirst')); return; }
+        state.slide = slide;
+        editor.select(scenes[slide]);
+        texts = this.spellTexts();
+        next = direction > 0 ? 0 : texts.length - 1;
+      }
+      state.text = next;
+      const host = texts[next];
+      editorCanvas.selectElement(editorCanvas.blockOf(host) || host);
+      const live = this.spellTexts()[next] || host;   // (selecting can draw the slide again)
+      live.focus({ preventScroll: true });
+      const range = document.createRange();
+      range.selectNodeContents(live);
+      range.collapse(true);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      live.scrollIntoView({ block: 'nearest' });
+      const where = editor.element.querySelector('.editor-spellbar .spell-where');
+      if (where) where.textContent = ui('editor.spellWhere', { slide: state.slide + 1, slides: scenes.length, text: next + 1, texts: texts.length });
+    },
+    /** Stops the spelling check and says `message` (or that it is done). */
+    stopSpelling(message) {
+      if (!this.spell) return;
+      this.spell = null;
+      this.spellBar(false);
+      editorCanvas.finishTyping();
+      if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+      showToast(message || ui('editor.spellDone'));
+    },
+    /** The bar while checking: where you are, ◂ ▸, Done, and how the red lines work. */
+    spellBar(show) {
+      let bar = editor.element.querySelector('.editor-spellbar');
+      if (!show) { if (bar) bar.hidden = true; return; }
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'editor-spellbar';
+        bar.setAttribute('role', 'toolbar');
+        bar.innerHTML = '<b data-ui="editor.spellTitle"></b><span class="spell-where"></span><button data-spell="-1" data-ui="editor.spellPrevious"></button><button data-spell="1" data-ui="editor.spellNext"></button><button data-spell="done" data-ui="editor.spellStop"></button><small data-ui="editor.spellHow"></small>';
+        applyInterfaceTexts(bar);
+        bar.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });   // (the text keeps the keyboard)
+        bar.addEventListener('click', event => {
+          const button = event.target.closest('[data-spell]');
+          if (!button) return;
+          if (button.dataset.spell === 'done') this.stopSpelling(); else this.spellStep(Number(button.dataset.spell));
+        });
+        editor.element.appendChild(bar);
+      }
+      bar.hidden = false;
+    },
+
+    /* ======== DOCKS ======== */
+
+    /** Shows the slide list and the panel pinned beside the slide or folded to their tabs (also when the window is too narrow or on a tablet). */
+    applyLayout() {
+      const element = editor.element, had = document.activeElement;
+      const focused = had && had !== document.body && element.contains(had) ? had : null;   // (a part the new layout hides drops the keyboard: given back below)
+      // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
+      const docks = defaultDocks(window.innerWidth);
+      ['left', 'right'].forEach(side => { if (!(side in this.chosen)) this.layout[side] = docks[side]; });   // (a side nobody pinned by hand follows the window width, also after a resize)
+      const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
+      if (this.menu && this.menu.sheet !== this.menuSheetKind()) { const id = this.menu.id; this.closeMenu(); this.openMenu(id); }   // (a menu open while the window became a sheet's size, or back: drawn again as that, with its header and close)
+      element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
+      element.classList.toggle('right-unpinned', !this.layout.right || window.innerWidth < 760 || drawers.right);
+      element.querySelectorAll('.editor-pin').forEach(pin => {
+        const on = !!this.layout[pin.dataset.action === 'pin-left' ? 'left' : 'right'];
+        pin.setAttribute('aria-pressed', String(on));
+        pin.classList.toggle('is-pinned', on);
+      });
+      editorTouch.docksChanged();
+      requestAnimationFrame(() => {
+        const box = element.querySelector('.editor-canvas').getBoundingClientRect();
+        const mid = box.left + box.width / 2 + 'px';   // (messages are centred over the slide area: written on the messages, never on the deck, where it made the whole page lay out its styles again at every step of a resize)
+        toastCentre.at = mid;
+        deck.querySelectorAll(':scope > .toast').forEach(toast => toast.style.setProperty('--canvas-mid', mid));
+        if (editorCanvas.stageElement) editorCanvas.refitIfResized();   // the slide gets the room (not again while the canvas area keeps its size)
+        if (focused) requestAnimationFrame(() => this.keepFocus(focused));
+      });
+    },
+    /** After a change of layout: the keyboard lost by `had` goes back to it, or to the button of the side it was in (Slides, Properties), or to the open slide in a list. */
+    keepFocus(had) {
+      const now = document.activeElement;
+      if (now && now !== document.body && now !== document.documentElement) return;
+      const usable = item => !!item && item.isConnected && !item.closest('[inert]') && (!item.checkVisibility || item.checkVisibility());
+      const dock = had.closest('.editor-dock'), side = dock && dock.dataset.dock;
+      const button = side ? editor.element.querySelector(side === 'left' ? '[data-action="touch-slides"]' : '[data-action="touch-panel"]') : null;
+      const target = [had, button, editor.element.querySelector('.editor-slide-list > li.is-selected'), editor.element.querySelector('.editor-filmstrip [tabindex="0"]')].find(usable);
+      if (target) target.focus({ preventScroll: true });
+    },
+    /** Pins or unpins the slide list (left) or the panel (right), remembered in this browser. */
+    pin(side) {
+      this.layout[side] = this.chosen[side] = !this.layout[side];
+      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.chosen)); } catch (e) { /* not remembered */ }
+      this.closeDock(side);
+      this.applyLayout();
+      if (this.layout[side] && window.innerWidth < (side === 'left' ? 1100 : 760)) showToast(ui('editor.pinNoRoom'));   // (folded for now: say why)
+    },
+    /** The dock of `side` ('left' or 'right'). */
+    dockOf(side) { return editor.element.querySelector('.editor-dock[data-dock="' + side + '"]'); },
+    /** Opens the folded dock of `side` over the slide. */
+    openDock(side) {
+      if (!editor.element.classList.contains(side + '-unpinned')) return;   // shown beside the slide (pinned, and there is room)
+      const dock = this.dockOf(side);
+      if (dock) dock.classList.add('is-open');
+      if (editor.panelStale && side === 'right') editor.renderPanel();   // (a selection made while it was closed: touch, js 18)
+      editorTouch.docksChanged();
+    },
+    /** Closes the folded dock of `side` (not while you type in it). */
+    closeDock(side) {
+      const dock = this.dockOf(side);
+      if (!dock || !editor.element.classList.contains(side + '-unpinned')) return;
+      if (dock.contains(document.activeElement) && document.activeElement.matches('input, textarea, select, [contenteditable="true"]')) return;   // you type in it
+      dock.classList.remove('is-open');
+      editorTouch.docksChanged();
+    },
+    /** True when `target` is an element of the slide that a press would select (not the empty slide, and not the room beside it). */
+    onSlideElement(target) { const scene = editorCanvas.scene; return !!(scene && target && scene.contains(target) && !editorCanvas.isEmptySpot(target)); },
+    /** Closes the folded dock of `side` after a short pause, unless the pointer or an open menu is still on it. */
+    closeDockSoon(side) {
+      this.dockClose = this.dockClose || {};
+      clearTimeout(this.dockClose[side]);
+      this.dockClose[side] = setTimeout(() => {
+        const dock = this.dockOf(side);
+        if (dock && (dock.matches(':hover') || editor.element.querySelector('.editor-edge-tab[data-dock="' + side + '"]:hover') || document.querySelector('.editor-menu:not([hidden]):not(.editor-menubar-menu:not(.is-context))'))) return;   // back over it, or a menu of it is open
+        if (side === 'right' && editorTouch.overlayOn && this.pointerAt && this.onSlideElement(document.elementFromPoint(this.pointerAt.x, this.pointerAt.y))) return;   // (the pointer went from the drawer onto an element of the slide: the drawer stays, to select it or to go on with the selected one; Esc, the edge tab or the empty slide close it)
+        this.closeDock(side);
+      }, CONFIG.editor.dockCloseMs);
+    },
+
+    /* ======== STATUS BAR ======== */
+
+    /** The talk-time chip after the slide's words ("≈ 14:20 of 15:00", amber past the limit): only when the talk's minutes are set; a press opens Talk versions › Fit to a time slot. */
+    updateTalkTime(element, slide) {
+      const limit = parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
+      let chip = element.querySelector('.status-time');
+      if (!limit) { if (chip) chip.hidden = true; return; }
+      const used = editor.presentedScenes().reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+      if (!chip) {
+        chip = document.createElement('button');
+        chip.className = 'status-time';
+        chip.dataset.action = 'status-time';
+        chip.title = ui('editor.statusTimeTooltip');
+        if (slide) slide.after(chip); else element.querySelector('.editor-statusbar').prepend(chip);
+      }
+      chip.hidden = false;
+      chip.classList.toggle('is-over', used > limit * 60);
+      const text = ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' });
+      if (chip.textContent !== text) chip.textContent = text;
+    },
+    /** A selected table or chart as "Table · 31 rows" or "Chart · 12 bars" (its cells go in the tooltip); null for anything else. */
+    statusKindOf(element) {
+      const isChart = element.matches('.chart');
+      if (!isChart && !element.matches('table')) return null;
+      const rows = Array.from(element.querySelectorAll('tr')), cells = rows.map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim()).join(' ')).filter(Boolean);
+      const head = rows[0] && rows[0].querySelector('th') && !rows[0].querySelector('td') ? 1 : 0;   // (a heading row is no row of data)
+      const count = Math.max(0, rows.length - head), bars = /^(bar|hbar|stacked|hstacked)$/.test(element.getAttribute('data-chart') || 'bar');
+      const noun = isChart ? (bars ? (count === 1 ? 'editor.statusBarOne' : 'editor.statusBars') : (count === 1 ? 'editor.statusValueOne' : 'editor.statusValues')) : (count === 1 ? 'editor.statusRowOne' : 'editor.statusRows');
+      return { text: ui(isChart ? 'editor.statusChart' : 'editor.statusTable', { what: ui(noun, { count }) }), title: cells.join(' / ').slice(0, 300) };
+    },
+    /** The status bar: slide number, words and what is selected (its place and size). */
+    updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
+      const element = editor.element;
+      if (!element) return;
+      if (!typing && !this.overflowFrame) this.overflowFrame = requestAnimationFrame(() => { this.overflowFrame = 0; runSafely('overflow', () => this.checkOverflow()); });   // (looked at in the next frame, when the page is laid out anyway: a selection lays it out once less)
+      const scenes = editor.modelScenes();
+      const index = scenes.indexOf(editor.selected);
+      const slide = element.querySelector('.status-slide');
+      if (slide) {
+        const html = index >= 0 ? '<b class="status-position">' + escapeHtml(ui('editor.statusSlide', { number: index + 1, count: scenes.length })) + '</b><span>' + escapeHtml(wordsText(wordCount(editor.selected))) + '</span>' : '';
+        if (slide.dataset.html !== html) { slide.innerHTML = html; slide.dataset.html = html; }   // (written only when the words differ)
+        if (!slide.dataset.wordsReady) {   // the words on all slides: counted when the pointer comes over it (its tooltip), not at every change
+          slide.dataset.wordsReady = '1';
+          slide.addEventListener('pointerenter', () => { slide.title = ui('editor.statusWordsAll', { count: editor.modelScenes().reduce((sum, scene) => sum + wordCount(scene), 0) }); });
+        }
+      }
+      this.updateTalkTime(element, slide);
+      const status = element.querySelector('.status-selection');
+      const selected = editorCanvas.selected;
+      if (!status) return;
+      const show = text => setPlainText(status, text);   // (in place: X and Y change at every arrow press, and a replaced text restyles the whole editor)
+      if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { show(''); return; }
+      const kind = this.statusKindOf(selected);   // (a table or a chart: its size, never its cells; the cells are in the tooltip)
+      const name = kind ? kind.text : editorTools.labelOf(selected);
+      if (status.title !== (kind ? kind.title : '')) status.title = kind ? kind.title : '';
+      if (editorCanvas.isFree(selected)) {
+        const value = key => Math.round(editorCanvas.freeValue(selected, key));
+        const angle = Math.round(parseFloat(selected.style.rotate) || 0);
+        show(name + ' · X ' + value('--x') + '  Y ' + value('--y') + '  ' + (value('--w') || Math.round(selected.offsetWidth)) + ' × ' + (value('--h') || Math.round(selected.offsetHeight)) + (angle ? '  ' + angle + '°' : ''));
+      } else show(name);
+    },
+

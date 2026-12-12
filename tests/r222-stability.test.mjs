@@ -10,7 +10,7 @@ const read = path => readFileSync(join(root, path), 'utf8');
 const texts = read('src/data/ui-texts.html');
 
 test('a pasted table with more rows than it keeps says so, and Show as chart passes the real total', () => {
-  const js = read('src/js/19-tools-clipboard.js');
+  const js = read('src/js/19-tools-clipboard.js') + read('src/js/19-tools-paste.js');
   assert.match(js, /pastedTotals\.set\(pasted, rows\.length - 1\)/);
   assert.match(js, /editor\.pastedTableCut/);
   assert.match(js, /pastedTotals\.get\(table\)/);
@@ -19,7 +19,7 @@ test('a pasted table with more rows than it keeps says so, and Show as chart pas
 });
 
 test('Show as chart asks for a slide of its own when the layout squeezed the chart, and charts the first number column when units differ', () => {
-  const js = read('src/js/19-tools-clipboard.js');
+  const js = read('src/js/19-tools-clipboard.js') + read('src/js/19-tools-paste.js');
   assert.match(js, /editorCanvas\.offerRoom\(made, notes\.join\(' '\), true\)/);
   assert.match(js, /new Set\(units\)\.size > 1/);
   assert.match(texts, /"editor\.tableAsChartUnits": "[^"]*\{name\}/);
@@ -27,7 +27,7 @@ test('Show as chart asks for a slide of its own when the layout squeezed the cha
 });
 
 test('the status bar names a selected table or chart by its size, never by its cells', () => {
-  const js = read('src/js/20c-commands-menubar.js');
+  const js = read('src/js/20c-commands-spelling.js');
   assert.match(js, /statusKindOf\(element\)/);
   for (const key of ['statusTable', 'statusChart', 'statusRows', 'statusRowOne', 'statusBars', 'statusBarOne', 'statusValues', 'statusValueOne']) assert.match(texts, new RegExp('"editor\\.' + key + '": "'));
 });

@@ -1,5 +1,5 @@
 //@ Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout).
-//@ inside: const editorCanvas = { ... } (from 18-canvas-select)
+//@ inside: const editorCanvas = { ... } (from 18-canvas-select-numbers)
 //@ uses: runSafely, editorComments, editorCaptions, editorMotion, editorCommands, playAgain, editorLayers, editorTouch, CONFIG, editorTools, effectsIn, editor, effectTitle, effectFirstClick, effectTarget, ui, revealStepOf, stage, showToast, duotone (from 03-helpers, 20-editor-comments, 17-editor-captions, 20b-editor-motion, 20c-commands-menus, 03c-interface, 20-editor-extras, 20f-editor-touch, 01-config, 19-tools-animations-2, 07-effects-registry, 17-editor-core, 04-texts, 02-state, 13-themes)
 //@ where: editor-only
     /** The outline of the selection and its drag handles (free elements only). */

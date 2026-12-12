@@ -2,6 +2,7 @@ shell/head.html
 css/base.css
 css/transitions.css
 css/components.css
+css/components-blocks.css
 css/components-media-charts.css
 css/picture-popout.css
 css/components-2.css
@@ -24,6 +25,7 @@ css/controls.css
 css/controls-tips.css
 css/talk-end-card.css
 css/review-narrated.css
+css/review-narrated-play.css
 css/presenter.css
 css/presenter-routes.css
 css/presenter-phone-qa.css
@@ -34,6 +36,7 @@ css/hid-devices.css
 css/reading.css
 css/phone-view.css
 css/settings.css
+css/settings-sheet.css
 css/settings-rehearsals.css
 css/settings-transcripts.css
 css/settings-theme-editor.css
@@ -43,6 +46,7 @@ css/editor-core.css
 css/editor-canvas.css
 css/editor-core-2.css
 css/editor-dialogs.css
+css/editor-dialogs-export.css
 css/editor-dialogs-2.css
 css/editor-find-share.css
 css/editor-translate.css
@@ -220,6 +224,7 @@ js/17-editor-new-2.js
 js/17-editor-slides.js
 js/17-editor-screen.js
 js/17-editor-slides-2.js
+js/17-editor-slide-list.js
 js/17-editor-panel.js
 js/17-editor-templates-dialog.js
 js/17-editor-panel-tabs.js
@@ -265,6 +270,7 @@ js/18-editor-canvas.js
 js/18-editor-canvas-2.js
 js/18-editor-canvas-3.js
 js/18-canvas-select.js
+js/18-canvas-select-numbers.js
 js/18-canvas-outline.js
 js/18-canvas-select-2.js
 js/18-canvas-drag.js
@@ -302,6 +308,7 @@ js/19-tools-panel.js
 js/19-tools-panel-2.js
 js/19-tools-buttons.js
 js/19-tools-clipboard.js
+js/19-tools-paste.js
 js/19-tools-clipboard-2.js
 js/19-tools-groups.js
 js/19-tools-menu.js
@@ -321,6 +328,7 @@ js/20c-commands-menu-table.js
 js/20c-editor-commands-2.js
 js/20c-commands-menus.js
 js/20c-commands-menubar.js
+js/20c-commands-spelling.js
 js/20c-commands-palette.js
 js/20c-commands-bar.js
 js/20c-commands-ai.js

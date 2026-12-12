@@ -18,7 +18,7 @@ test('Match the system (themeAuto) travels to the other window, counts as a Look
 });
 
 test('the Settings theme tiles are five a row only in a container wide enough for 100 px tiles, else two', () => {
-  const css = read('src/css/settings.css');
+  const css = read('src/css/settings-sheet.css');
   assert.match(css, /#themeSection \{ container-type: inline-size; \}/);
   assert.match(css, /#themePane \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /@container \(min-width: 540px\) \{ #themePane \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \} \}/);
@@ -26,5 +26,5 @@ test('the Settings theme tiles are five a row only in a container wide enough fo
 
 test('a bold step title made of only the key and touch twins shows in the presenter view and the narrated copy', () => {
   assert.match(read('src/css/presenter-phone-qa.css'), /b > \.on-keys \{ display: inline; \}/);
-  assert.match(read('src/css/review-narrated.css'), /#deck\[data-narrated\] #stage b > \.on-keys \{ display: inline; \}/);
+  assert.match(read('src/css/review-narrated-play.css'), /#deck\[data-narrated\] #stage b > \.on-keys \{ display: inline; \}/);
 });
