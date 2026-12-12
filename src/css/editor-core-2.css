@@ -7,10 +7,10 @@
 .editor-panel-body { scrollbar-gutter: stable; overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
 .editor-panel-body h4 { margin: 10px 0 0; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 /* a section heading folds its section (17: foldSections): an arrow down open, right folded */
-.editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: var(--r-sm); padding: 3px 4px; margin-left: -4px; }
+.editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: var(--r-sm); padding: 1px 4px; margin-left: -4px; }
 .editor-panel-body .editor-section-head::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 3px 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--motion-quick) var(--ease-out); }   /* (a drawn arrow, as on the Presentation tab cards) */
 .editor-panel-body .editor-section-head[data-folded]::before { rotate: -45deg; }
-.editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; cursor: pointer; border-radius: var(--r-sm); }   /* (the heading's button: looks like the heading) */
+.editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; min-height: 24px; box-sizing: border-box; padding-block: 5px; cursor: pointer; border-radius: var(--r-sm); }   /* (the heading's button: looks like the heading) */
 @media (hover: hover) { .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); } }   /* (a finger leaves no hover pill behind) */
 .editor-panel-body .editor-section-toggle:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */

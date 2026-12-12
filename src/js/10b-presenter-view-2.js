@@ -219,7 +219,8 @@
           '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmallerName">A−</button>' +
           '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBiggerName">A+</button>' +
           '<button type="button" class="presenter-preview-size" aria-pressed="false"><span aria-hidden="true">▭</span></button></div>' +   // (a phone: a smaller slide, more room for the notes)
-        '<div class="presenter-notes" tabindex="0" role="region" data-ui-aria-label="presenter.notesTextLabel"></div>' +
+        '<span class="sr-only" id="presenterNotesName" data-ui="presenter.notesTextLabel"></span>' +   // (the notes box may hold slide words: its name is an English element, never a lang-less aria-label)
+        '<div class="presenter-notes" tabindex="0" role="region" aria-labelledby="presenterNotesName"></div>' +
       '</section>');
   }
 

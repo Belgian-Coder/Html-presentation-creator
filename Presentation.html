@@ -4037,6 +4037,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .controls .chapter-bar { position: absolute; left: 18px; right: 18px; bottom: calc(100% + 6px); height: 14px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
   .controls .chapter-bar::after, .controls .chapter-bar button::after { content: ""; position: absolute; inset: -5px 0; }
+  .controls .chapter-bar.is-dense button::after { inset: -5px -8px; }   /* (a dense bar: each tick has a 24 px square of its own, the bar takes the pointer: the buttons ignore it) */
   .controls .chapter-bar::after { z-index: -1; }   /* (behind the segments: on top it took their hover and click) */   /* (the slim bar is 14 px high: the pointer's target is 24 px, as the bar looks the same) */
   .controls .chapter-bar button::before { height: 3px; }
   .controls .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 6px; }
@@ -5036,6 +5037,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) .presenter-state-stop::before { content: ""; position: absolute; inset: -9px -4px; }   /* (the finger's hit area stays 44 px high) */
   .deck.is-presenter .presenter-states .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-hold-said, .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its word and Message) */
+  .deck.is-presenter .presenter-side { scroll-padding-bottom: 112px; }   /* (the sticky tools (60 px) and the captions row above them never cover the control a key brings into view: WCAG 2.4.11) */
   .deck.is-presenter .presenter-controls { order: 99; margin-top: 0; position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls; last in the column, so the speaker row and the next slide scroll above them, never behind) */
   .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
   .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
@@ -5154,6 +5156,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-upnext { display: none; }   /* (Coming up is the Next cue and the Slides list here: the room goes to the notes and the tools) */
   .deck.is-presenter .presenter-notes { font-size: calc(1rem * var(--notes-scale, 1)); line-height: 1.35; }
   .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }
+  .deck.is-presenter .presenter-side { scroll-padding-bottom: 76px; }   /* (the pinned tools never cover a focused control: WCAG 2.4.11) */
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-next-row > .presenter-audience-inset { display: none; }   /* (no Next picture: the Audience sees card would cover the hold chip; Black and Hold show the state) */
@@ -5639,7 +5642,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-cue-light:not(.is-idle) { position: relative; z-index: 1; }
 .presenter-solo-hint { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 2px 10px; border-radius: var(--r-sm); border-width: 1px; border-style: dashed; border-color: var(--color-line); background-color: var(--color-presenter-background); font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-solo-hint > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.presenter-solo-hint > button { all: unset; cursor: pointer; flex: none; padding: 1px 8px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); color: var(--color-text); font-size: var(--fs-sm); }
+.presenter-solo-hint > button { all: unset; cursor: pointer; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 24px; padding: 1px 8px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); color: var(--color-text); font-size: var(--fs-sm); }
 .presenter-solo-hint > button:hover { background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-solo-hint > button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }
@@ -7371,10 +7374,10 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-panel-body { scrollbar-gutter: stable; overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
 .editor-panel-body h4 { margin: 10px 0 0; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 /* a section heading folds its section (17: foldSections): an arrow down open, right folded */
-.editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: var(--r-sm); padding: 3px 4px; margin-left: -4px; }
+.editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: var(--r-sm); padding: 1px 4px; margin-left: -4px; }
 .editor-panel-body .editor-section-head::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 3px 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--motion-quick) var(--ease-out); }   /* (a drawn arrow, as on the Presentation tab cards) */
 .editor-panel-body .editor-section-head[data-folded]::before { rotate: -45deg; }
-.editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; cursor: pointer; border-radius: var(--r-sm); }   /* (the heading's button: looks like the heading) */
+.editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; min-height: 24px; box-sizing: border-box; padding-block: 5px; cursor: pointer; border-radius: var(--r-sm); }   /* (the heading's button: looks like the heading) */
 @media (hover: hover) { .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); } }   /* (a finger leaves no hover pill behind) */
 .editor-panel-body .editor-section-toggle:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
@@ -9705,6 +9708,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
 /* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
 .editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
+@media (max-width: 479px) { .editor.is-compact .editor-statusbar { flex-wrap: wrap; row-gap: 2px; } }   /* (a phone: a bar that is too full wraps its last chips, never scrolls sideways; a tablet's warning chip shrinks instead) */
+@media (max-width: 720px) { .editor.is-compact .editor-statusbar .status-slide > span:not(.status-position) { display: none; } }   /* (a small window: the word count goes first) */
+@media (max-width: 359px) { .editor.is-compact .editor-statusbar .status-time { display: none; } }   /* (a very narrow phone: then the time chip; Play shows the time) */
+.editor.is-touch.is-narrow .editor-statusbar .editor-zoom > .status-group { display: none; }   /* (a phone pinches to zoom; the pan button stays) */
+@media (max-width: 359px) { .editor.is-narrow .editor-tabs { padding-inline: 2px; gap: 0; } .editor.is-narrow .editor-tabs button { padding-inline: 2px; } .editor.is-narrow.is-touch.is-sheet .editor-tabs button.is-selected .tab-label { max-width: 0; opacity: 0; margin-left: 0; } }   /* (the Properties sheet's seven 44 px tabs fit 320 px: the chosen one shows its icon only, the last tab is not cut) */
+@media (max-width: 339px) { .editor.is-compact .editor-bar { gap: 0; padding-inline: 2px; } .editor.is-compact .editor-bar-group:not(.is-history) { gap: 0; } }   /* (a 320 px phone: seven 44 px buttons in one row, no sideways scroll) */
 .editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .status-view) { display: none; }
 .editor.is-compact .editor-statusbar :is(.editor-status, .status-slide) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-compact .editor-statusbar .status-slide { flex: 1 0 auto; }   /* (it grows to push the buttons right but never shrinks: the warning beside it gives way, never the slide number) */
@@ -9717,7 +9726,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { position: absolute; top: var(--editor-bar-height, 52px); bottom: var(--editor-status-height, 0px); grid-row: auto; grid-column: auto; z-index: 70; justify-self: stretch; align-self: stretch; }
 .editor.is-compact.left-unpinned .editor-slides { left: 0; width: min(340px, 86vw); }
 .editor.is-compact.right-unpinned .editor-panel { right: 0; left: auto; width: min(420px, 92vw); }
-.editor.is-sheet.right-unpinned .editor-panel { bottom: 0; left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top: 1px solid var(--color-line); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
+.editor.is-sheet.right-unpinned .editor-panel { bottom: 0; left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); border-bottom-left-radius: 0; border-bottom-right-radius: 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
 .editor.is-sheet.right-unpinned .editor-panel.is-open { translate: 0 0; }
 .editor.is-sheet .editor-panel .editor-dock-head { cursor: grab; }
 .editor.is-sheet .editor-panel .editor-dock-head { position: relative; padding-top: 4px; padding-bottom: 2px; justify-content: flex-end; touch-action: none; }   /* (a phone's Properties sheet: no title, Tips and × on the grip's own row) */
@@ -9741,7 +9750,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
-.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(calc(100% - var(--editor-bar-height, 52px) - 12px), 720px) !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px)); }   /* (up to the top bar, so a phone's Menu fits to Close the editor; room under the last row and the home bar) */
+.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(calc(100% - var(--editor-bar-height, 52px) - 12px), 720px) !important; box-sizing: border-box; border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-block: 8px calc(16px + env(safe-area-inset-bottom, 0px)); padding-inline: 8px; }   /* (up to the top bar, so a phone's Menu fits to Close the editor; room under the last row and the home bar) */
 @media (min-width: 900px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide landscape screen: the sheet stays a sheet, in the middle; an upright tablet: full width like the other sheets) */
 .editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: the slide above it stays readable) */
 .editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: lies over the lower part of the slide, which keeps its zoom) */
@@ -39884,7 +39893,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmallerName">A−</button>' +
           '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBiggerName">A+</button>' +
           '<button type="button" class="presenter-preview-size" aria-pressed="false"><span aria-hidden="true">▭</span></button></div>' +   // (a phone: a smaller slide, more room for the notes)
-        '<div class="presenter-notes" tabindex="0" role="region" data-ui-aria-label="presenter.notesTextLabel"></div>' +
+        '<span class="sr-only" id="presenterNotesName" data-ui="presenter.notesTextLabel"></span>' +   // (the notes box may hold slide words: its name is an English element, never a lang-less aria-label)
+        '<div class="presenter-notes" tabindex="0" role="region" aria-labelledby="presenterNotesName"></div>' +
       '</section>');
   }
 

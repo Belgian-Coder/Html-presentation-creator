@@ -2121,6 +2121,37 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('Escape'); await sleep(300);
     });
 
+    await part('layout233', 3, async () => {
+    // ---- Round 233: the chapter bar's ticks have a 24 px square of their own (2.5.8); at 683x384 (1366x768 at 200% zoom) the editor's top and status bars fit the width (1.4.10); a section heading's button is 24 px high
+    const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
+    for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
+    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    if (!await openDeck({ call, waitFor }, page)) { problems.push('layout 233: the presentation did not start'); return; }
+    await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);
+    if (!await openDeck({ call, waitFor }, page)) { problems.push('layout 233: the presentation did not start again'); return; }
+    await sleep(1200);
+    await mouse('mouseMoved', 683, 740, { button: 'none' }); await sleep(900);
+    const ticks = await evaluate(`(bar => !bar ? null : { dense: bar.classList.contains('is-dense'), small: [...bar.querySelectorAll('button')].filter(b => b.getClientRects().length).filter(b => { const s = getComputedStyle(b, '::after'); return parseFloat(s.width) < 24 || parseFloat(s.height) < 24; }).length })(document.querySelector('.controls .chapter-bar'))`);
+    check(ticks && ticks.small === 0, 'layout 233: the chapter bar ticks have no 24 px hit area ' + JSON.stringify(ticks));
+    await call('Emulation.setDeviceMetricsOverride', { width: 683, height: 384, deviceScaleFactor: 1, mobile: false, screenWidth: 683, screenHeight: 384 }); await sleep(600);
+    let editorOpen = false;
+    for (let attempt = 0; attempt < 3 && !editorOpen; attempt++) {
+      if (attempt) { await press('Escape'); await sleep(400); }
+      await evaluate(`document.body.focus(); 1`); await press('e');
+      editorOpen = await waitFor(`!!document.querySelector('.editor-statusbar')`, 8000);
+    }
+    if (!editorOpen) { problems.push('layout 233: the editor did not open at 683x384'); await call('Emulation.clearDeviceMetricsOverride'); return; }
+    await sleep(1200);
+    await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(600);
+    const fit = await evaluate(`(() => { const vw = innerWidth, out = [...document.querySelectorAll('.editor-bar *, .editor-statusbar *')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').filter(e => { const r = e.getBoundingClientRect(); return r.right > vw + 0.5 || r.left < -0.5; }).map(e => (e.className.baseVal === undefined ? e.className : e.tagName) + ' ' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right)).slice(0, 5);
+      const box = s => { const e = document.querySelector(s); return e && e.scrollWidth > e.clientWidth + 1 ? s + ' ' + e.scrollWidth + '>' + e.clientWidth : ''; };
+      return { out, scrolls: [box('.editor-bar'), box('.editor-statusbar')].filter(Boolean), page: document.documentElement.scrollWidth > vw }; })()`);
+    check(!fit.out.length && !fit.scrolls.length && !fit.page, 'layout 233: at 683x384 the editor runs past the screen edge ' + JSON.stringify(fit));
+    await call('Emulation.clearDeviceMetricsOverride'); await sleep(900);
+    const toggles = await evaluate(`[...document.querySelectorAll('.editor-panel .editor-section-toggle')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height * 10) / 10)`);
+    check(toggles.length > 0 && toggles.every(h => h >= 24), 'layout 233: a section heading button is under 24 px high ' + JSON.stringify(toggles.slice(0, 6)));
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

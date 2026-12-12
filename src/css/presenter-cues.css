@@ -74,7 +74,7 @@
 .presenter-cue-light:not(.is-idle) { position: relative; z-index: 1; }
 .presenter-solo-hint { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 2px 10px; border-radius: var(--r-sm); border-width: 1px; border-style: dashed; border-color: var(--color-line); background-color: var(--color-presenter-background); font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-solo-hint > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.presenter-solo-hint > button { all: unset; cursor: pointer; flex: none; padding: 1px 8px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); color: var(--color-text); font-size: var(--fs-sm); }
+.presenter-solo-hint > button { all: unset; cursor: pointer; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 24px; padding: 1px 8px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); color: var(--color-text); font-size: var(--fs-sm); }
 .presenter-solo-hint > button:hover { background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-solo-hint > button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }

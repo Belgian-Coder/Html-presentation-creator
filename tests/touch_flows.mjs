@@ -1389,6 +1389,47 @@ try {
   } finally { page = before; try { rmSync(folder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ } }
   });
 
+  await part('layout233', 1, async () => {
+  // ---- Round 233: no sideways scroll at 320 and 390 px (WCAG 1.4.10): the editor's top bar, status bar and Properties sheet fit the screen; the presenter view at 320 px keeps a focused control clear of the sticky tools (2.4.11),
+  //      the notes box is named by an English element (also in a Dutch deck), and the audience-window button is 24 px high (2.5.8)
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    if (!await device(w, h)) { problems.push(`layout 233 ${w}x${h}: the presentation did not start`); continue; }
+    await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
+    if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`layout 233 ${w}x${h}: the editor did not open`); continue; }
+    await sleep(1500);
+    await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
+    const fit = () => evaluate(`(() => { const vw = innerWidth, out = [...document.querySelectorAll('.editor-bar *, .editor-statusbar *, .editor-panel.is-open *')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.gallery-demo, .editor-thumb')).filter(e => { const r = e.getBoundingClientRect(); return r.right > vw + 0.5 || r.left < -0.5; }).map(e => (e.className.baseVal === undefined ? e.className : e.tagName) + ' ' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right)).slice(0, 5);
+      const box = s => { const e = document.querySelector(s); return e && e.scrollWidth > e.clientWidth + 1 ? s + ' ' + e.scrollWidth + '>' + e.clientWidth : ''; };
+      return { out, scrolls: [box('.editor-bar'), box('.editor-statusbar'), box('.editor-panel.is-open .editor-tabs')].filter(Boolean), page: document.documentElement.scrollWidth > vw }; })()`);
+    let seen = await fit();
+    check(!seen.out.length && !seen.scrolls.length && !seen.page, `layout 233 ${w}x${h}: the editor runs past the screen edge ` + JSON.stringify(seen));
+    check(await evaluate(`![...document.querySelectorAll('.editor-statusbar .editor-zoom > .status-group')].some(g => g.getClientRects().length)`), `layout 233 ${w}x${h}: the zoom buttons still take room on a phone (it pinches)`);
+    await tapOn('.editor-compact-panel'); await sleep(1000);
+    seen = await fit();
+    check(!seen.out.length && !seen.scrolls.length && !seen.page, `layout 233 ${w}x${h}: the Properties sheet runs past the screen edge ` + JSON.stringify(seen));
+    await tapOn('.editor-compact-panel'); await sleep(500);
+    await tapOn('.editor-form-switch'); await sleep(700);   // (the slide view too: the Pan button joins the status bar)
+    seen = await fit();
+    check(!seen.out.length && !seen.scrolls.length && !seen.page, `layout 233 ${w}x${h}: the editor's slide view runs past the screen edge ` + JSON.stringify(seen));
+  }
+  for (const lang of ['', '?lang=nl']) {
+    if (!await device(320, 640, lang)) { problems.push(`layout 233 presenter ${lang}: the presentation did not start`); continue; }
+    await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    if (!await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`)) { problems.push(`layout 233 presenter ${lang}: the presenter view did not open`); continue; }
+    const notes = await evaluate(`(n => { const l = n && n.getAttribute('aria-labelledby'), t = l && document.getElementById(l); return { own: n && n.hasAttribute('aria-label'), name: t ? t.textContent : '', lang: t && t.closest('[lang]') ? t.closest('[lang]').getAttribute('lang') : '' }; })(document.querySelector('.presenter-notes'))`);
+    check(!notes.own && notes.name === 'Notes text' && notes.lang === 'en', `layout 233 presenter ${lang}: the notes box is not named by an English element ` + JSON.stringify(notes));
+    if (lang) continue;
+    await evaluate(`(slot => { const line = document.createElement('div'); line.className = 'presenter-solo-hint'; line.innerHTML = '<span>x</span><button type="button">Open audience window</button>'; slot.appendChild(line); })(document.querySelector('.presenter-setup-slot'))`); await sleep(200);
+    const height = await evaluate(`document.querySelector('.presenter-solo-hint > button').getBoundingClientRect().height`);
+    check(height >= 24, `layout 233 presenter: the Open audience window button is ${height} px high (24 needed)`);
+    await evaluate(`document.querySelector('.presenter-solo-hint')?.remove(); 1`);
+    // Tab brings the focus to the Set up button: it must not lie under the sticky tools
+    await evaluate(`window.scrollTo(0, 0); for (const e of document.querySelectorAll('.deck, .presenter-view, .presenter-main, .presenter-side, .presenter-notes')) e.scrollTop = 0; document.querySelector('.presenter-setup-open')?.focus(); 1`); await sleep(500);
+    const at = await evaluate(`(() => { const n = document.querySelector('.presenter-setup-open'); if (!n || !n.getClientRects().length) return null; const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { rect: [r.x, r.y, r.width, r.height].map(Math.round), covered: !(hit === n || n.contains(hit)) && (hit && (hit.closest('button') ? hit.closest('button').className : hit.className)) }; })()`);
+    check(at && !at.covered, `layout 233 presenter: the focused Set up button lies under another control ` + JSON.stringify(at));
+  }
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
