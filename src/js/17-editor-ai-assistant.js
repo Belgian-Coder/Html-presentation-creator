@@ -310,7 +310,6 @@
     modelAsk: 0,       // the newest read of the model line
     helpItems: null,   // the menu bar's commands with their place, for questions (made once)
 
-    /** The layouts of + New slide: [{ name, category, keywords (the first six), words (all its search words) }] (their data-category and data-keywords). */
     /* ---- What it works on (the scope chip) and what it looked at ---- */
     /** The slide in the model with this name, or null. */
     sceneNamed(name) { return editor.modelScenes().find(scene => scene.getAttribute('data-name') === name) || null; },
@@ -559,6 +558,7 @@
     /** Stops the question on its way to the model. */
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
 
+    /** The layouts of + New slide: [{ name, category, keywords (the first six), words (all its search words) }] (their data-category and data-keywords). */
     layoutInfo() {
       return editor.layoutScenes().map(scene => ({ name: String(scene.getAttribute('data-name') || '').replace(/^template-/, ''), category: scene.getAttribute('data-category') || '', keywords: String(scene.getAttribute('data-keywords') || '').split(/\s+/).slice(0, 6).join(' '), words: scene.getAttribute('data-keywords') || '' })).filter(item => item.name);
     },
