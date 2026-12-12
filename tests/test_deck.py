@@ -86,6 +86,13 @@ class Validate(DeckFile):
         _, warnings = deckpy.validate(self.open(page([slide('one', body=tr)])))   # (a French translation: checked too)
         self.assertTrue(any('French typography' in warning for warning in warnings))
 
+    def test_french_two_spaces_only_in_the_text(self):
+        quiet = '<h1 data-tr-fr="<span>Merci</span> <span class=\'highlight\'>bien</span>">Thanks</h1><p>\n        Bonjour</p>'
+        _, warnings = deckpy.validate(self.open(page([slide('one', body=quiet)]).replace('<html lang="en">', '<html lang="fr">')))
+        self.assertFalse(any('French typography' in warning for warning in warnings), warnings)
+        _, warnings = deckpy.validate(self.open(page([slide('one', body='<p data-tr-fr="Oui  non">Yes no</p>')])))
+        self.assertTrue(any('two spaces' in warning for warning in warnings))
+
     def test_internet_script(self):
         errors, _ = deckpy.validate(self.open(page([slide('one', body='<img src="https://example.com/a.png">')])))
         self.assertTrue(any('offline' in error for error in errors))
@@ -173,6 +180,35 @@ class Commit(DeckFile):
             edit.commit('changed')
         with open(deck.path, encoding='utf-8', newline='') as handle:
             self.assertEqual(handle.read(), before)
+
+
+class Translations(DeckFile):
+    """translations lists the editor's text units; set-translations writes data-tr-<code>, lists the language and drops its review token."""
+
+    def test_units_and_round_trip(self):
+        body = ('<h1 aria-label="Hi you"><span>Hi</span> <span>you</span></h1><p>Total: <b>12</b></p><span class="count-up">12</span>'
+                '<img alt="A cat"><svg><text>x</text></svg><p data-trans-state="de:abc:mt nl:def">Old</p>'
+                '<aside class="speaker-notes"><p>Say hi.</p></aside>')
+        deck = self.open(page([slide('one', title='Start', body=body), slide('two')]))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            deckpy.cmd_translations(deck, 'translations', ['de', 'one'], {})
+        rows = __import__('json').loads(out.getvalue())
+        self.assertEqual([(r['id'], r['kind']) for r in rows], [('one#1', 'title'), ('one#2', 'text'), ('one#3', 'text'), ('one#4', 'alt'), ('one#5', 'text'), ('one#6', 'notes')])
+        self.assertEqual(rows[1]['original'], '<span>Hi</span> <span>you</span>')
+        path = os.path.join(self.folder.name, 'de.json')
+        with open(path, 'w', encoding='utf-8') as handle:
+            __import__('json').dump({'one#1': 'Anfang', 'one#2': '<span>Hallo</span> "du"', 'one#5': 'Alt', 'one#6': '<p>Sag hallo.</p>'}, handle)
+        with contextlib.redirect_stdout(io.StringIO()):
+            deckpy.cmd_set_translations(deck, 'set-translations', ['de'], {'--file': path})
+        deck = deckpy.Deck(deck.path)
+        self.assertIn('data-tr-de="Anfang"', deck.text)
+        self.assertIn('data-tr-de="&lt;span&gt;Hallo&lt;/span&gt; &quot;du&quot;"', deck.text)
+        self.assertIn('data-trans-state="nl:def"', deck.text)
+        self.assertIn('data-languages="[{&quot;code&quot;:&quot;de&quot;,&quot;name&quot;:&quot;Deutsch&quot;}]"', deck.text)
+        self.assertEqual(deckpy.validate(deck)[0], [])
+        with self.assertRaises(SystemExit):
+            deckpy.cmd_translations(deck, 'translations', ['en'], {})   # (the original language)
 
 
 if __name__ == '__main__':

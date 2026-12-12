@@ -266,3 +266,25 @@ default transition: copy `data-transition` to each slide. Find and replace (`dec
 - Insert from another presentation: assets are copied (renamed on a clash), animations merged (`<name>-2`), links to slides not imported removed; slide-name CSS and JS do not come along.
 - New presentation or Save as: a separate file with a new deck id (New: one `title` slide, empty animations).
 - PDF, handout, Play from here: temporary copy with `data-preview-copy`, nothing saved. Texts drawer, image swap and Settings times live in the browser until the editor opens.
+
+## 8. Languages of the slides
+
+`<html lang>` is the language the slides are written in. Each other language is listed on `#deck` as
+`data-languages='[{"code":"nl","name":"Nederlands"}]'` and stored on the element it translates, as `data-tr-<code>`:
+
+| Element | `data-tr-nl` holds |
+|---|---|
+| a text (`h1`-`h6`, `p`, `li`, `span`, `div` with only formatting inside: `b i em strong span a br small sup sub mark code s u`) | its inner HTML in Dutch, same tags and attributes |
+| `section.scene` | its `data-title` |
+| `img` | its `alt` |
+| `aside.speaker-notes` | the notes' paragraphs as HTML |
+| a chart's `th`, `td[data-note]` | the row or series name, the callout |
+
+Not translated: drawings (`svg`), `.count-up` numbers, `.qr-code`, `[data-edit-attr]`, `[data-no-edit]`, code. A heading
+whose `aria-label` reads the words follows its translation by itself. The page shows one language: `?lang=nl`, else
+*Settings › Talk › Language of the slides*, else the original. A moved, copied or deleted element takes its translations along.
+
+`deck.py translations F nl [--slide S] [--missing]` lists these units (`id` like `thanks#3`, `kind`, `original`, `nl`);
+`deck.py set-translations F nl --file nl.json` writes them back (an empty text removes one) and adds `nl` to
+`data-languages`. `data-trans-state` (review marks, section 1) loses the `nl` token: a hand translation counts as checked.
+`validate` warns about a `data-tr-<code>` whose language is not listed, an empty one, and a listed language without any.
