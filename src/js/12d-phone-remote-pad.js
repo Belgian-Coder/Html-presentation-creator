@@ -1,5 +1,5 @@
 //@ Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init.
-//@ uses: remoteCodec, remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost, CONFIG, root, storage, DECK_ID, PAGE_PARAMS, applyInterfaceTexts, ui, settingsPanel, shownTitle (from 12d-phone-remote-codec, 12d-phone-remote, 01-config, 02-state, 03-helpers, 05-sync, 04-texts, 13-settings-panel)
+//@ uses: remoteCodec, remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost, CONFIG, root, storage, DECK_ID, PAGE_PARAMS, applyInterfaceTexts, markInterface, ui, settingsPanel, shownTitle (from 12d-phone-remote-codec, 12d-phone-remote, 01-config, 02-state, 03-helpers, 05-sync, 04-texts, 03c-interface, 13-settings-panel)
 //@ where: shared
   const REMOTE_START_HASH = location.hash;   // (read before the first slide changes the address: a phone opened from a QR link carries the laptop's code there)
 
@@ -7,6 +7,11 @@
      The page's own slides are hidden (html.is-phone-remote); the remote is one element with four screens: pair (scan or paste
      the laptop's code), answer (show the phone's code to the laptop), pad (the remote) and lost. The chunks of a code opened
      as links (a hosted copy: each QR opens a tab) are kept in this browser for ten minutes, so the second link finds the first. */
+  /** What a swipe of (dx, dy) px over the notes asks of the talk: 'next' (left), 'prev' (right) or '' (too short, or more up and down than sideways). */
+  function remoteSwipeOf(dx, dy) {
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return '';
+    return dx < 0 ? 'next' : 'prev';
+  }
   const phoneRemotePad = {
     element: null,
     connection: null,
@@ -28,6 +33,7 @@
       this.screen('pair');
       remoteSupport.scanner().then(can => {
         this.element.querySelector('.remote-scan').hidden = !can;
+        this.element.querySelector('.remote-lead').hidden = !can;   // ("Point the camera at the code" means nothing without a scanner)
         this.element.querySelector('.remote-noscanner').hidden = can;
         this.element.querySelector('.remote-paste').open = !can;   // (no camera: typing the code is the way in, so it is open)
       });
@@ -38,30 +44,32 @@
       const element = this.element = document.createElement('div');
       element.className = 'remote-page';
       element.innerHTML =
-        '<section data-screen="pair"><p class="remote-deck"></p><h1 data-ui="remote.phoneTitle"></h1><p class="remote-lead" data-ui="remote.phoneNext"></p>' +   // (the talk's title, the page's name, what happens next, then the big scan button)
+        '<section data-screen="pair"><p class="remote-deck"></p><h1 data-ui="remote.phoneTitle"></h1><p class="remote-note remote-laptop-step" data-ui="remote.phoneHow"></p>' +   // (the talk's title, the page's name, the step on the laptop first, then what to do here)
+          '<p class="remote-lead" data-ui="remote.phoneNext" hidden></p>' +
           '<button class="remote-scan remote-big" data-ui="remote.scanLaptop" hidden></button>' +
           '<p class="remote-noscanner remote-note" data-ui="remote.phoneNoScanner" hidden></p>' +
           '<video class="remote-video" playsinline muted hidden></video>' +
-          '<p class="remote-note" data-ui="remote.phoneHow"></p>' +
           '<details class="remote-paste"><summary data-ui="remote.pasteLabel"></summary><textarea rows="3" spellcheck="false" autocomplete="off" data-ui-aria-label="remote.pasteLabel"></textarea>' +
           '<button class="remote-use" data-ui="remote.useCode"></button></details></section>' +
         '<section data-screen="answer"><h1 data-ui="remote.answerTitle"></h1><p data-ui="remote.answerHow"></p>' +
           '<div class="remote-qr"></div><p class="remote-count"></p>' +
           '<p class="remote-note" data-ui="remote.typedHow"></p><p class="remote-typed" translate="no"></p>' +
           '<div class="remote-row"><button class="remote-copy" data-ui="remote.copy"></button><button class="remote-share" data-ui="remote.share" hidden></button></div></section>' +
-        '<section data-screen="pad">' +
+        '<section data-screen="pad"><div class="remote-main">' +
           '<header class="remote-head"><span class="remote-dot" aria-hidden="true"></span><span class="remote-counter"></span><span class="remote-clock"></span></header>' +
           '<h1 class="remote-title"></h1><p class="remote-next"><span data-ui="remote.nextLabel"></span> <b></b></p><p class="remote-steps"></p>' +
-          '<div class="remote-notes"></div>' +
-          '<div class="remote-pointer" hidden><span data-ui="remote.pointerHint"></span></div>' +
+          '<div class="remote-notes"></div></div>' +
+          '<div class="remote-side"><div class="remote-pointer" hidden><span data-ui="remote.pointerHint"></span></div>' +
           '<div class="remote-nav"><button class="remote-back" data-ui="remote.back"></button><button class="remote-forward" data-ui="remote.next"></button></div>' +
           '<div class="remote-tools"><button class="remote-black" aria-pressed="false" data-ui="remote.black"></button>' +
             '<button class="remote-pointer-toggle" aria-pressed="false" data-ui="remote.pointer"></button>' +
-            '<select class="remote-go" data-ui-aria-label="remote.goLabel"></select></div></section>' +
+            '<select class="remote-go" data-ui-aria-label="remote.goLabel"></select></div></div></section>' +
         '<section data-screen="lost"><h1 data-ui="remote.lostTitle"></h1><p data-ui="remote.lostHow"></p><button class="remote-again remote-big" data-ui="remote.pairAgain"></button></section>' +
         '<p class="remote-status" role="status" aria-live="polite"></p>';
       document.body.appendChild(element);
       applyInterfaceTexts(element);
+      element.querySelectorAll('.remote-steps, .remote-status, .remote-count').forEach(markInterface);   // (English words between slide words: a screen reader speaks them in English, whatever language the slides are in)
+      this.wireSwipe(element.querySelector('.remote-notes'));
       element.querySelector('.remote-deck').textContent = shownTitle();
       element.addEventListener('keydown', event => event.stopPropagation());   // (the hidden slides take no keys typed here)
       const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
@@ -204,7 +212,7 @@
       find('.remote-next b').textContent = message.next ? String(message.next) : ui('remote.lastSlide');
       find('.remote-steps').textContent = message.steps > 0 ? ui('remote.clicks', { number: Number(message.step) || 0, count: Number(message.steps) }) : '';
       const notes = Array.isArray(message.notes) ? message.notes : [];
-      find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); return line; }));
+      find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); if (!notes.length) markInterface(line); return line; }));
       find('.remote-black').setAttribute('aria-pressed', String(message.blank === true));
       if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, paused: message.clock.paused === true, at: performance.now() };
       this.renderClock();
@@ -216,6 +224,18 @@
       if (!this.clock) { field.textContent = new Date().toLocaleTimeString(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
       const seconds = Math.floor((this.clock.ms + (this.clock.paused ? 0 : performance.now() - this.clock.at)) / 1000);
       field.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    },
+    /** A sideways swipe over the notes is Next (left) or Back (right), with a 10 ms buzz (none with reduced motion). */
+    wireSwipe(notes) {
+      let from = null;
+      notes.addEventListener('touchstart', event => { from = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }, { passive: true });
+      notes.addEventListener('touchend', event => {
+        const point = event.changedTouches[0], way = from && point ? remoteSwipeOf(point.clientX - from.x, point.clientY - from.y) : '';
+        from = null;
+        if (!way) return;
+        if (this.send({ t: way }) && navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(10);
+      }, { passive: true });
+      notes.addEventListener('touchcancel', () => { from = null; }, { passive: true });
     },
     /** The touch pointer: the finger's place on the pad (0..1 of the slide) while it touches, at most once per screen frame. */
     wirePointer(pad) {

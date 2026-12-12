@@ -1,5 +1,5 @@
 //@ Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch.
-//@ uses: CONFIG, deck, stage, state, clamp, glide, storage, editorIsOpen, showToast, markInterface, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, settingsPanel, reviewMode, presenter, pointerTools, hapticTick, currentScene, PHONE_PLAY (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer, 16c-phone-view)
+//@ uses: CONFIG, deck, stage, state, clamp, glide, storage, editorIsOpen, showToast, markInterface, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, phoneSlideView, settingsPanel, reviewMode, presenter, pointerTools, hapticTick, currentScene, PHONE_PLAY (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer, 16c-phone-view)
 //@ where: shared
   /* ---- Touch: a finger on the slide (a phone or tablet) ----
      One finger: a swipe changes slides (the slide follows the finger a little, then snaps back); a tap on the left or right third
@@ -10,7 +10,7 @@
     gesture: null,         // what the fingers do now: { kind: 'tap' | 'swipe' | 'pan' | 'pinch', ... }
     lastTap: 0,
     maxZoom: 4,
-    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"], .review-panel',   // (things a finger drags or scrolls: they keep it)
+    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"], .review-panel, .phone-slide-view',   // (things a finger drags or scrolls: they keep it)
     press: 'a, button, summary, label, [role="button"], [data-goto], [data-href], .live-captions',   // (things a tap presses: a swipe may start on them, a tap is theirs)
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
@@ -80,7 +80,7 @@
         if (event.type === 'touchend' && !g.edge && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
-      else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && !this.playedByTouch(event.target) && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
+      else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && !this.playedByTouch(event.target) && this.tapped(g.x, g.y, event.timeStamp, event.target)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
       else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && this.tappedOwn(g.x)) event.preventDefault();
     },
     /** True for a tap on a part played by touch (a poll row, a what-if chip) on a phone lying down: the tap is that part's own, so no Back, Next or bar change moves the slide under the finger before its click lands. */
@@ -89,22 +89,21 @@
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when the browser's click must not follow (another slide or step, or the bar woke up). */
-    tapped(x, y, time) {
+    tapped(x, y, time, target) {
       if (picturePopout.takesTap(x, y)) return false;   // (a picture that opens, or the open one: its click does it, section 8)
       if (this.zoom > 1) {
         if (time - this.lastTap < 320) this.fit();
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
+      else if (deck.classList.contains('is-phone-view')) { if (target && target.closest && target.closest(PHONE_PLAY)) return false; phoneSlideView.open(); return true; }   // (a phone held upright: a tap on the picture never moves the talk; it opens the slide full screen, a part played by touch keeps its own tap)
       else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
-      else if (x > innerWidth * 2 / 3 || this.phoneMiddleNext()) { goNext(); return true; }
+      else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
       return false;
     },
-    /** True for a tap in the middle of the slide on a phone held upright: the bar is always there, so the tap goes on as the words' tap does; a slide played by touch keeps it (a missed control must not move the slide). */
-    phoneMiddleNext() { return deck.classList.contains('is-phone-view') && !(currentScene() && currentScene().querySelector(PHONE_PLAY)); },
     /** True for a tap on (or a finger's width around) the first slide's "Swipe left to start" line: a tap there starts the talk, as a swipe does. */
     onStartHint(x, y) {
       const line = state.currentIndex === 0 && currentScene() && currentScene().querySelector('.on-touch');

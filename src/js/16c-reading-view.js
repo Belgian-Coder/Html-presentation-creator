@@ -1,7 +1,12 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
-//@ uses: slideFiles, CONFIG, hapticTick, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles, slideWordsSpan, englishHtml (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
+//@ uses: slideFiles, CONFIG, hapticTick, motion, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles, slideWordsSpan, englishHtml (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
 //@ where: shared
   /** The reading view (?view=reading): the slide of the talk as large text in a window of its own. */
+  /** What the "Live: slide N" pill does: { show (paused, with a talk behind, and the talk is ahead of the slide shown), pulse (it shows and the talk is on another slide than when it was last drawn) }. */
+  function livePillState({ paused, alone, live, shown, last }) {
+    const show = !!paused && !alone && live > shown;
+    return { show, pulse: show && last !== live };
+  }
   const readingView = {
     KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
@@ -102,15 +107,17 @@
             '<button type="button" class="rv-read" aria-pressed="false" data-ui="speech.readAloud"' + (speech.supported() ? '' : ' hidden') + '></button>' +
           '</div>' +
           '<p class="rv-state" role="status"></p>' +
+          '<button type="button" class="rv-pill" hidden></button>' +
           '<div class="rv-progress" aria-hidden="true"><i></i></div>' +
         '</header>' +
-        '<main class="rv-page" tabindex="-1" data-ui-aria-label="readview.title"></main>' +
+        '<main class="rv-page" tabindex="0" data-ui-aria-label="readview.title"></main>' +
         '<div class="rv-captions" role="log" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
     },
     /** The bar's buttons: pause and back to live, previous and next, size, bookmark, notebook and read aloud; the look menu closes by a press elsewhere or Escape. */
     wireControls(box) {
       box.querySelector('.rv-pause').addEventListener('click', () => this.pause());
       box.querySelector('.rv-live').addEventListener('click', () => this.backToLive());
+      markInterface(box.querySelector('.rv-pill')).addEventListener('click', () => this.backToLive());
       box.querySelector('.rv-previous').addEventListener('click', () => this.move(-1));
       box.querySelector('.rv-next').addEventListener('click', () => this.move(1));
       box.querySelector('.rv-smaller').addEventListener('click', () => this.resize(-1));
@@ -193,6 +200,7 @@
       if (!this.following || state.currentIndex < 0) return;
       this.following = false;
       this.pinned = state.currentIndex;
+      this.pillLive = state.currentIndex;
       this.update();
       announce(ui('readview.pausedAnnounce'), true);
       this.focusPage();
@@ -216,6 +224,7 @@
     /** Shows one slide of its own (the notebook's jump, Previous and Next): the viewer is paused there. */
     show(index) {
       this.following = false;
+      if (this.pillLive === undefined) this.pillLive = state.currentIndex;
       this.pinned = this.limited(clamp(index, 0, scenes.length - 1));
       this.update();
       this.focusPage();
@@ -308,10 +317,22 @@
       this.box.querySelector('.rv-live').hidden = this.following || alone;
       this.box.querySelector('.rv-previous').hidden = this.following && !alone;
       this.box.querySelector('.rv-next').hidden = this.following && !alone;
+      this.paintPill(alone);
       const language = deckLanguages.code ? (deckLanguages.list().find(entry => entry.code === deckLanguages.code) || {}).name || deckLanguages.code : deckLanguages.originalName();
       const label = ui('readview.language', { name: language });
       const lang = this.box.querySelector('.rv-lang');
       if (lang.textContent !== label) lang.textContent = label;
+    },
+    /** While paused, a pill "Live: slide N ›" says the talk has gone on (it pulses once at every move of the talk); a tap goes back to live. */
+    paintPill(alone) {
+      const pill = this.box.querySelector('.rv-pill'), shown = livePillState({ paused: !this.following, alone, live: state.currentIndex, shown: this.limited(this.pinned), last: this.pillLive });
+      pill.hidden = !shown.show;
+      this.pillLive = state.currentIndex;
+      if (!shown.show) return;
+      const text = ui('readview.livePill', { n: state.currentIndex + 1 });
+      if (pill.textContent !== text) pill.textContent = text;
+      pill.classList.remove('is-pulsing');
+      if (shown.pulse && !motion.reduced) { void pill.offsetWidth; pill.classList.add('is-pulsing'); }   // (the talk moved on since the pill last showed: one pulse; none with reduced motion)
     },
     /** Live captions (the presenter's microphone, or a narration; the `caption` message): in big type over the foot of the window (the page keeps its size). */
     caption(caption) {
