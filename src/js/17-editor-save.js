@@ -11,11 +11,11 @@
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
       // (not the ones the copy is read from: the themes, interface texts and block masters, whose files pruning must see)
       // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
-      const held = [], parts = [];
+      const held = [], parts = [], nonce = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);   // (a marker no slide can hold: a text or an attribute writes "&" as "&amp;", and the nonce is new on every copy)
       this.model.querySelectorAll('script, style').forEach(element => {
         const text = element.firstChild;
         if (!text || element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE || text.data.length < 100000 || /^(deckThemes|deckUiTexts|deckBlocks)$/.test(element.id)) return;
-        held.push({ element, text, data: text.data, marker: '@@deck-part-' + held.length + '@@' });
+        held.push({ element, text, data: text.data, marker: '@@deck-part&' + nonce + '-' + held.length + '@@' });
       });
       held.forEach(item => { item.text.data = item.marker; });
       let copy;

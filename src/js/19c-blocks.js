@@ -1,5 +1,5 @@
 //@ Section 19c: editorBlocks (reusable blocks).
-//@ uses: editor, editorCanvas, editorInsert, uiIcon, emptyState, escapeHtml, showToast, editorLayers, root, scenes, editorTools, assetRefsOf (from 17-editor-core, 18-editor-canvas, 20-insert-gallery, 03b-icons, 20-editor-gallery, 03-helpers, 03c-interface, 20-editor-extras, 02-state, 19-tools-animations-2, 15-images)
+//@ uses: dataBlocks, editor, editorCanvas, editorInsert, uiIcon, emptyState, escapeHtml, showToast, editorLayers, root, scenes, editorTools, assetRefsOf (from 01b-data-blocks, 17-editor-core, 18-editor-canvas, 20-insert-gallery, 03b-icons, 20-editor-gallery, 03-helpers, 03c-interface, 20-editor-extras, 02-state, 19-tools-animations-2, 15-images)
 //@ where: editor-only
   /* ---- Reusable blocks (Make reusable, Insert › Reusable block…, the Element tab's "Reusable block" section) ----
      The master of a block is stored in the BLOCKS block; the instances are elements with data-block="name" on the slides.
@@ -11,8 +11,7 @@
 
     /** The blocks of the file: [{ name, html, own }]. */
     list(documentNode) {
-      const block = (documentNode || editor.model).getElementById('deckBlocks');
-      const data = parseJsonOr(block && block.textContent, {});
+      const data = dataBlocks.read('deckBlocks', {}, documentNode || editor.model);
       const list = data && Array.isArray(data.blocks) ? data.blocks : [];
       return list.filter(entry => entry && typeof entry.name === 'string' && typeof entry.html === 'string').map(entry => ({ name: entry.name, html: entry.html, own: entry.own && typeof entry.own === 'object' ? entry.own : {} }));
     },

@@ -93,7 +93,7 @@
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript
     narratedPlay.setUp();          // a narrated copy asks for its Start click
     reviewMode.start();            // a review copy: the comment bar
-    if (hasPresenterView()) hidDevices.start();   // Stream Deck and Logitech Spotlight over WebHID (section 12e; nothing without a device)
+    startPresenterDevices();       // Stream Deck and Logitech Spotlight over WebHID (section 12e, through its bridge)
     readAloud.init();              // Settings › Read aloud: voice and rate
     captionTranslation.armAtStart();   // chosen caption languages: their translators are made at the first clicks, before the captions start
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one
@@ -166,7 +166,7 @@
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */
   function resumeKeptPlace(place) {
     if (place.hold) restoreAudienceHold(place.hold);   // (before the view: its message field starts with the words)
-    if (place.presenter) { presenterView.restore(); if (place.clock) presenterTimer.restoreClock(place.clock, place.clock.goneMs); }   // (the presenter view that was open; its audience window finds it again by itself)
+    if (place.presenter) resumePresenterView(place.clock || null);   // (the presenter view that was open, through its bridge: a copy without it skips it)
     if (place.blank) showBlank(true, place.white);   // (the black screen; the audience window hears of it in the snapshot)
   }
 
@@ -201,3 +201,4 @@
   }
 
   init();
+  if (document.currentScript) document.currentScript.deckStarted = true;   // (the unpack script (shell/unpack.js) shows the page only now; a start-up that threw shows its message instead)

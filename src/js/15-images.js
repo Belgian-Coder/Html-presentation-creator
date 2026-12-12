@@ -1,5 +1,5 @@
 //@ Section 15: swap an image without code; assetRefsOf, the one walk over file references.
-//@ uses: dataBlocks, assetUrl, root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf (from 01b-data-blocks, 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages)
+//@ uses: dataBlocks, assetUrl, root, escapeHtml, stage, presenter, deckAssets, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf (from 01b-data-blocks, 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      15. IMAGES: SWAP AN IMAGE WITHOUT CODE
@@ -78,7 +78,7 @@
     walk(root, 'slide');
     if (!root.getElementById) return refs;
     root.querySelectorAll('template').forEach(template => walk(template.content, 'template'));
-    const block = root.getElementById('deckBlocks'), data = parseJsonOr(block && block.textContent, {});
+    const data = dataBlocks.read('deckBlocks', {}, root);
     (data && Array.isArray(data.blocks) ? data.blocks : []).forEach(entry => {
       if (!entry || typeof entry.html !== 'string') return;
       const holder = root.createElement('template');

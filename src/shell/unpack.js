@@ -5,12 +5,13 @@
    To keep this file small, build.py stores the style sheet and the MAIN SCRIPT packed (gzip, then base85), in pieces cut at the
    EDITOR-ONLY and PRESENTER-ONLY marks; the INTERFACE TEXTS are packed too (gzip, then base64). The project's src/ holds them as plain text.
    This script puts the style sheet back where it was at once, and runs the main script once the page is read. Nothing it adds is saved.
-   <html> is aria-busy until the main script has run. A damaged file, or a browser that cannot unpack it (or does not answer in 15 s),
-   shows ONE plain message (in English) instead of a blank page. */
+   The page stays hidden (and <html> aria-busy) until the main script has started: the hold goes in the same task that runs it, so no
+   frame shows the bar or the stage before the script set them up. A damaged file, a browser that cannot unpack or run it, or no answer
+   15 s after the page was read, shows ONE plain message (in English) instead of a blank page; a slow file that starts after all takes it away. */
 (function () {
   var root = document.documentElement, failed = false, ran = false;
   var TEXTS = {
-    browser: 'This presentation cannot start in this browser. Open the file in a current version of Chrome, Edge, Safari or Firefox.',
+    browser: 'This presentation cannot start in this browser. Open the file in Chrome or Edge 111 or later, Firefox 113 or later, or Safari 16.4 or later.',
     damaged: 'This presentation file is damaged and cannot start. Open an earlier copy of the file, or save it again from the editor.'
   };
   /** A plain message instead of a blank page, once: `kind` 'browser' (this browser cannot unpack the file) or 'damaged' (the file is). */
@@ -28,7 +29,7 @@
       note.setAttribute('role', 'alert');
       note.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; margin: 0; padding: 10vh 10vw; background: #fff; color: #111; font: 20px/1.5 system-ui, sans-serif;';
       note.textContent = TEXTS[kind] || TEXTS.browser;
-      document.body.appendChild(note);
+      if (failed) document.body.appendChild(note);   // (not when the file started after all in the meantime)
     };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   }
@@ -47,10 +48,9 @@
   var hold = document.createElement('style');   // (the page stays hidden until its style sheet is in: no unstyled moment)
   hold.setAttribute('data-deck-unpacked', '');
   hold.setAttribute('data-deck-hold', '');
-  hold.textContent = 'html { background: var(--color-background, #0b1a20); } body { display: none !important; }';   // (display: none, so the unstyled page is not laid out either)
+  hold.textContent = 'html { background: var(--color-background, #0b1a20); } body { display: none !important; }';   // (display: none, so the page is not laid out either; the background is the deck's own once the first-paint script at the top of the stage has run, before the first frame)
   document.currentScript.after(hold);
   root.setAttribute('aria-busy', 'true');   // (a screen reader waits until the main script has shown the first slide; the main script's copy of the page drops it)
-  setTimeout(function () { if (!ran) fail(new Error('The presentation did not unpack within 15 s.'), 'browser'); }, 15000);   // (a decoder that never answers: a message, never a blank page)
 
   /** The bytes of base64 text. */
   function fromBase64(text) {
@@ -99,16 +99,26 @@
       style.textContent = texts.join('');
       cssPieces[0].before(style);
     }
-    hold.remove();
   });
   styled.catch(failWith);
+  /** Runs the unpacked main script right after `last` (its last packed piece); false when it threw before its start-up was done (it marks its script element deckStarted at the end). */
+  function run(script, last) {
+    var thrown = null, listen = function (event) { thrown = thrown || event.error || new Error(event.message); };   // (nothing else runs meanwhile: an error now is the script's)
+    window.addEventListener('error', listen);
+    hold.remove();   // (in the same task as the script: no frame between them, so nothing shows before the script set it up)
+    try { last.after(script); } finally { window.removeEventListener('error', listen); }   // (runs at once; an error in it is reported to the window, not thrown here)
+    if (script.deckStarted) return true;
+    fail(thrown || new Error('The main script did not finish its start-up.'), 'browser');   // (the code unpacked whole, so a script that stops is a browser it cannot run in)
+    return false;
+  }
   /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */
   function start() {
+    setTimeout(function () { if (!ran) fail(new Error('The presentation did not start within 15 s of the page being read.'), 'browser'); }, 15000);   // (a decoder that never answers: a message, never a blank page; a big file that is slow to read is not counted)
     try {
       var jsPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="js"]'));
       var blocks = Array.prototype.slice.call(document.querySelectorAll('script#deckUiTexts[type="application/x-gzip-base64"]'));
       Promise.all([unpackAll(jsPieces), unpackAll(blocks), styled]).then(function (done) {
-        if (!jsPieces.length) { ran = true; root.removeAttribute('aria-busy'); return; }
+        if (!jsPieces.length) { ran = true; hold.remove(); root.removeAttribute('aria-busy'); return; }
         var unpacked = new Map();
         blocks.forEach(function (element, i) { unpacked.set(element.textContent, done[1][i]); });
         var script = document.createElement('script');
@@ -116,8 +126,10 @@
         script.deckUnpacked = unpacked;   // (dataBlocks reads the unpacked blocks from here)
         script.textContent = done[0].join('') + '\n//# sourceURL=presentation-main.js\n';   // (the browser's developer tools name it)
         ran = true;
-        jsPieces[jsPieces.length - 1].after(script);   // (runs at once)
-        root.removeAttribute('aria-busy');
+        var slow = failed && document.querySelector('p[data-deck-unpacked][role="alert"]');   // (the 15 s message of a slow start)
+        if (slow) { failed = false; slow.remove(); }
+        if (failed) return;
+        if (run(script, jsPieces[jsPieces.length - 1])) root.removeAttribute('aria-busy');
       }).catch(failWith);
     } catch (error) { failWith(error); }
   }

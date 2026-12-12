@@ -240,17 +240,19 @@
       const picture = await this.decoded(blob, to.w, to.h, from, wide ? 'element' : 'high');
       const canvas = document.createElement('canvas');
       canvas.width = to.w; canvas.height = to.h;
-      const context = (p3 && canvas.getContext('2d', { colorSpace: 'display-p3' })) || canvas.getContext('2d');
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(picture, 0, 0, to.w, to.h);
-      if (picture.close) picture.close();
       const made = [];
-      for (const candidate of plan.candidates) {
-        const out = await new Promise(resolve => canvas.toBlob(resolve, candidate.type, candidate.quality)).catch(() => null);
-        if (!out || out.type !== candidate.type) continue;
-        if (wide && this.colourProfileOf(new Uint8Array(await out.arrayBuffer()), candidate.type) !== 'wide') continue;   // (the new file lost the wide colours: not used)
-        made.push({ type: candidate.type, size: out.size, blob: out });
-      }
+      try {
+        const context = (p3 && canvas.getContext('2d', { colorSpace: 'display-p3' })) || canvas.getContext('2d');
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(picture, 0, 0, to.w, to.h);
+        if (picture.close) picture.close();
+        for (const candidate of plan.candidates) {
+          const out = await new Promise(resolve => canvas.toBlob(resolve, candidate.type, candidate.quality)).catch(() => null);
+          if (!out || out.type !== candidate.type) continue;
+          if (wide && this.colourProfileOf(new Uint8Array(await out.arrayBuffer()), candidate.type) !== 'wide') continue;   // (the new file lost the wide colours: not used)
+          made.push({ type: candidate.type, size: out.size, blob: out });
+        }
+      } finally { canvas.width = canvas.height = 0; }   // (the canvas's pixels, megabytes for a 4K picture, are given back at once, also after an error)
       const best = this.smallest(blob.size, made);
       if (!best) return Object.assign(unchanged, { from, to: { w: to.w, h: to.h } });
       return { dataUrl: await blobToDataUrl(best.blob), changed: true, from, to: { w: to.w, h: to.h } };
