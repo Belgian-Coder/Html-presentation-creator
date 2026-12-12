@@ -979,6 +979,9 @@ try {
     await evaluate(`location.hash = '#in-the-room'`); await sleep(1800);
     const room = await evaluate(`document.querySelector('.phone-text')?.innerText || ''`);
     check(room.includes('Laser pointer') && !/Hold Ctrl|Press D or H|Press L or Z/.test(room), 'phone words 224: the in-the-room words still name keys (' + room.slice(0, 120).replace(/\s+/g, ' ') + ')');
+    await evaluate(`location.hash = '#numbers'`); await sleep(2200);   // round 233: a counting number has no invalid role; the final figure is read, the counter is hidden
+    const stat = await evaluate(`(() => { const bs = [...document.querySelectorAll('.phone-text .phone-stat > b:first-child')]; return { n: bs.length, role: bs.filter(b => b.hasAttribute('role')).length, ok: bs.filter(b => b.querySelector(':scope > [aria-hidden="true"]') && b.querySelector(':scope > .sr-only')).length }; })()`);
+    check(stat.n > 0 && stat.role === 0 && stat.ok === stat.n, 'phone stat a11y: a counting number keeps a role or lacks its hidden counter and final figure (' + JSON.stringify(stat) + ')');
   });
 
   // round 224: a quiz is answered by touch (pick, right or wrong, Next goes on), a 195 px screen keeps Back, Next and the menu, a viewer's menu has My notes and Bookmark, the notebook is touch sized

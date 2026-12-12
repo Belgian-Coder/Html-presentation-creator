@@ -55969,14 +55969,19 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const decimals = count[4] ? count[4].length : 0, to = Number(count[2] + (decimals ? '.' + count[4] : '')), tail = written.slice(count[1].length + count[2].length + (decimals ? 1 + decimals : 0));
         const shown = value => count[1] + (decimals ? value.toFixed(decimals).replace('.', count[3]) : String(Math.round(value))) + tail;
         let start = 0;
-        lead.setAttribute('aria-label', written);
-        lead.setAttribute('role', 'text');
-        const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = shown(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
-        lead.textContent = shown(0);
+        const live = document.createElement('span'), said = document.createElement('span');   // (a screen reader hears the final figure, never the counter on its way)
+        lead.dataset.statFinal = written;
+        live.setAttribute('aria-hidden', 'true');
+        said.className = 'sr-only';
+        said.textContent = written;
+        lead.textContent = '';
+        lead.append(live, said);
+        const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); live.textContent = shown(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        live.textContent = shown(0);
         requestAnimationFrame(step);
       });
       const stats = [...this.box.querySelectorAll('.phone-stat > b:first-child')];
-      this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number, counted in characters: used until it is measured)
+      this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.dataset.statFinal || lead.textContent).trim().length))) : '');   // (the width of the widest number, counted in characters: used until it is measured)
       const widest = Math.max(0, ...stats.map(lead => this.statWidth(lead)));
       this.box.style.setProperty('--stat-px', widest ? widest + 'px' : '');   // (and measured: every label starts in the same column, one that wraps stays beside its number, a number never breaks ("72" over "%"))
     },
@@ -55990,9 +55995,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The width in px the number of a stat needs in its final words ("72%" while it still counts from "0%"); 0 when the words are not on screen. */
     statWidth(lead) {
       const probe = lead.cloneNode(true);
-      probe.removeAttribute('aria-label');
-      probe.removeAttribute('role');
-      if (lead.hasAttribute('aria-label')) probe.textContent = lead.getAttribute('aria-label');   // (the end value of a number that is still counting)
+      delete probe.dataset.statFinal;
+      if (lead.dataset.statFinal) probe.textContent = lead.dataset.statFinal;   // (the end value of a number that is still counting)
       probe.style.cssText = 'position:absolute;visibility:hidden;width:auto;';
       lead.parentElement.prepend(probe);   // (first, so the stat's own rules style it)
       const width = probe.getBoundingClientRect().width;
