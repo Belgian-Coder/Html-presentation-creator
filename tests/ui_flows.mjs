@@ -2011,6 +2011,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
 
     await part('local232', 3, async () => {
     // ---- Round 232 local AI model: AI > On-device AI offers the local model beside Chrome's own; with no files kept it says "Not set up" and what to pick, and Chrome's model stays the choice until the person picks
+    const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
+    for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});   // (an earlier part may leave an audience or extra window open: the editor rightly will not open while one is)
     await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('local 232: the presentation did not start'); return; }
