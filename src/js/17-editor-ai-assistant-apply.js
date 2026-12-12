@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued: the answer shown, the self-check rounds, the proposal and the change list (Show, Undo per change, following Ctrl+Z and Redo by the undo steps), Apply as one undo step; then AI_CHANGE_KINDS, the table of change kinds (apply and undo of each).
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask; the object ends here)
-//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiProblemsPrompt, aiRedoTargets, aiMergeRewrites, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /** The model's answer to a question (or its ideas) in the panel, a paragraph a line; its words in the request's language. */
     showAnswer(text, language) {
@@ -19,11 +19,15 @@
         if (!problems.length) break;
         note(countText(problems.length, 'ai.assistantRoundOne', 'ai.assistantRound', { round }));
         say(ui('ai.assistantFixing'));
-        const again = await askModel(aiProblemsPrompt(problems));
-        if (!again.ok.length) break;
+        const redo = run.provider === 'local' ? aiRedoTargets(problems) : [];   // (only some rewritten texts are wrong: the local model writes those again, not the whole answer)
+        const again = await askModel(aiProblemsPrompt(problems, redo), redo);
+        if (redo.length && again.ok.length) { again.ok = aiMergeRewrites(answer.ok, again.ok); again.message = answer.message; }   // (the reply about a few texts is not the reply to the request)
+        if (!again.ok.length || JSON.stringify(again.ok) === JSON.stringify(answer.ok)) break;   // (the same actions again: one more round would give them a third time)
         if (!again.answer) again.answer = answer.answer;
-        const left = await this.selfCheck(again.ok, ctx, language, signal);
-        problems.filter(problem => !left.some(other => other.text === problem.text)).forEach(problem => fixed.push(problem.text));
+        if (!again.message) again.message = answer.message;
+        const left = await this.selfCheck(again.ok, ctx, language, signal), kind = text => text.replace(/\d+/g, '#');   // (the same problem with other numbers is not fixed)
+        if (left.length > problems.length) break;   // (the new answer is worse: the one before stays)
+        problems.filter(problem => !left.some(other => kind(other.text) === kind(problem.text))).forEach(problem => fixed.push(problem.text));
         answer = again;
         if (!left.length) break;
       }

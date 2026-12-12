@@ -18,12 +18,12 @@
   /** The click effects a setClick may name (the Element tab's list, without "none"). */
   const AI_CLICK_EFFECTS = ['grow', 'from-left', 'from-right', 'rise', 'drop', 'zoom', 'wipe', 'wipe-down', 'iris', 'spin', 'pop', 'blur', 'flip', 'highlight', 'strike', 'underline', 'circled', 'tick', 'shake', 'pulse', 'jump', 'glow'];
 
-  /** The system prompt. `info`: { language (a name), layouts: [{ name, category, keywords }], themes: [names], slideCount }. */
+  /** The system prompt. `info`: { language (a name), layouts: [{ name, category, keywords }], themes: [names] }. It never names what changes as the deck is edited (the number of slides comes with each request), so the local model can keep what it read of it. */
   function aiAssistantGuide(info) {
     const layouts = (info.layouts || []).map(item => '- ' + item.name + (item.category ? ' (' + item.category + ')' : '') + (item.keywords ? ': ' + item.keywords : '')).join('\n');
     return [
-      'You are the assistant inside a presentation editor. The deck has ' + (info.slideCount || 0) + ' slides. A slide has a name, a title, texts (ids t0, t1, …), speaker notes, a planned time in seconds and click steps (a text appears on click N, with a click effect).',
-      'You answer only with JSON: {"message": one short sentence, "answer": text or "", "actions": [...]}.',
+      'You are the assistant inside a presentation editor. A slide has a name, a title, texts (ids t0, t1, …), speaker notes, a planned time in seconds and click steps (a text appears on click N, with a click effect).',
+      'You answer only with JSON, on one line (no line breaks, no indents): {"message": one short sentence, "answer": text or "", "actions": [...]}. A change has "answer": "".',
       '- "message" and "answer" are in the language of the request. Texts you write on slides are in the language of the slide, unless a translation is asked.',
       '- Do only what the request asks: no other actions. Change only the texts the request is about.',
       '- A question (how do I, where is) or a request for ideas: write the answer in "answer" (ideas: each on its own line, a short title, a colon and one sentence) and give no actions.',
@@ -89,7 +89,7 @@
     return 'The deck (slide number, name: title):\n' + slides.map((slide, at) => (at + 1) + '. ' + slide.name + ': ' + (slide.title || '') + (slide.seconds ? ' (' + slide.seconds + ' s' + (slide.words ? ', notes ' + slide.words + ' words' : '') + ')' : '') + (slide.name === current ? '  <- current' : '')).join('\n');
   }
   /** The actions that can be done, made tidy, and those that cannot, with the reason (an interface text key).
-      `known`: { layouts: [names], targets: [ids], slides: [names], slideCount, languages: [codes] }. */
+      `known`: { layouts: [names], targets: [ids], slides: [names], slideCount, languages: [codes], headings, lastPoint (the last point of a list: where one more point goes when the model names a heading) }. */
   function aiValidateActions(actions, known) {
     const ok = [], rejected = [];
     const idKind = { t: (known.targets || []).length > 0, b: (known.blocks || []).length > 0 };   // (an id of the kinds the context sent: all slides send only t0 to t2, "t5:" is still an id)
@@ -109,7 +109,8 @@
         return ok.push(Object.assign({ type, layout, title, texts }, notes ? { notes } : {}));
       }
       if (type === 'rewrite' || type === 'addPoint') {
-        const target = String((type === 'rewrite' ? action.target : action.after || action.target) || ''), words = text(action.text, 600);
+        let target = String((type === 'rewrite' ? action.target : action.after || action.target) || ''), words = text(action.text, 600);
+        if (type === 'addPoint' && (known.headings || []).includes(target) && known.lastPoint) target = known.lastPoint;   // (one more point "after the title": at the end of the list, as a person means it)
         if (!(known.targets || []).includes(target) || (type === 'addPoint' && (known.headings || []).includes(target))) return reject('ai.rejectTarget');   // (a point is never added after a heading)
         if (!words) return reject('ai.rejectEmpty');
         if (type === 'rewrite' && ok.some(item => item.type === 'rewrite' && item.target === target)) return reject('ai.rejectTwice');
@@ -152,10 +153,20 @@
     });
     return { ok, rejected };
   }
-  /** The follow-up prompt that hands the problems the app found back to the model. `problems`: [{ action (its number, from 1), text }]. */
-  function aiProblemsPrompt(problems) {
+  /** The follow-up prompt that hands the problems the app found back to the model. `problems`: [{ action (its number, from 1), text }]; `redo`: the texts asked for again on their own (then only their rewrites come back). */
+  function aiProblemsPrompt(problems, redo) {
     return 'The editor checked your actions and found problems:\n' + problems.map(problem => '- action ' + problem.action + ': ' + problem.text).join('\n') +
-      '\nGive the whole answer again as JSON, with these problems fixed (shorter texts, all places filled, the right language). Keep what was fine.';
+      (redo && redo.length ? '\nGive new rewrite actions for ' + redo.join(', ') + ' only, as JSON, with these problems fixed: new words, not the words the text has now.'
+        : '\nGive the whole answer again as JSON, with these problems fixed (shorter texts, all places filled, the right language). Keep what was fine.');
+  }
+  /** The texts a fix round may ask for on their own: the targets of the problems when every problem is about one rewritten text ([] when any problem is about something else). `problems`: [{ target? }]. */
+  function aiRedoTargets(problems) {
+    return problems.length && problems.every(problem => problem.target) ? Array.from(new Set(problems.map(problem => problem.target))) : [];
+  }
+  /** The actions of an answer with the rewrites of `fresh` in place of the ones of the same texts (a fix round that asked for a few texts again). */
+  function aiMergeRewrites(actions, fresh) {
+    const byTarget = new Map(fresh.filter(action => action.type === 'rewrite').map(action => [action.target, action]));
+    return actions.map(action => (action.type === 'rewrite' && byTarget.has(action.target) ? byTarget.get(action.target) : action));
   }
   /* ---- The panel's pure helpers (unit-tested in tests/ai-assistant-panel.test.mjs) ---- */
   /** The words that name a language in a request, by code (English, Dutch and French; the model never decides the language). */
