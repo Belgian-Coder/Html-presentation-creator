@@ -227,10 +227,11 @@
         document.removeEventListener('editor-closed', this.watching.closed);
         window.removeEventListener('resize', this.watching.refresh);
         cancelAnimationFrame(this.watching.frame);
+        clearTimeout(this.watching.timer);
         this.watching = null;
       }
       if (!on) return;
-      const watching = this.watching = { frame: 0, refresh: () => this.refresh(), closed: () => this.close(true), caret: () => { if (!watching.frame) watching.frame = requestAnimationFrame(() => { watching.frame = 0; this.refresh(); }); } };   // (a caret move comes often: once per frame)
+      const watching = this.watching = { frame: 0, timer: 0, at: null, refresh: () => this.refresh(), closed: () => this.close(true), caret: () => { const sel = document.getSelection(), at = sel ? [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset] : []; if (watching.at && at.length === watching.at.length && at.every((part, index) => part === watching.at[index])) return; watching.at = at; clearTimeout(watching.timer); watching.timer = setTimeout(() => { watching.timer = 0; this.refresh(); }, 150); } };   // (a caret move comes often: the panel follows when it rests)
       document.addEventListener('editor-changed', watching.refresh);
       document.addEventListener('editor-selection', watching.refresh);
       document.addEventListener('selectionchange', watching.caret);

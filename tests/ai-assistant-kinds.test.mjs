@@ -35,7 +35,7 @@ test('aiSettlePaths and aiElementOf: paths taken after an insert; a change finds
 function kinds() {
   const steps = [];
   const editor = { changedNodes: new Set(), nextLabel: null, modelScenes: () => [], edit(change) { steps.push(this.nextLabel); change(); } };
-  const ctx = load(['AI_CHANGE_KINDS', 'aiPutAttribute', 'aiFillNotes'], { editor, document: { createElement: () => ({}) } });
+  const ctx = load(['AI_CHANGE_KINDS', 'aiPutAttribute', 'aiFillNotes', 'aiSlideSignature', 'removeSpeakerNotes', 'speakerNotesOf'], { editor, document: { createElement: () => ({}) } });
   return { K: ctx.AI_CHANGE_KINDS, editor, steps };
 }
 const assistant = scene => ({ sceneNamed: name => (name === 'intro' ? scene : null), describe: action => action.type, describeHtml: action => action.type,

@@ -287,6 +287,9 @@
           this.unload(); this.cpuForced = true;   // (the model loads on the CPU; if that fails too, the GPU is tried again next time)
           try { wllama = await this.ensure(); return await this.answer(wllama, request); } catch (again) { this.cpuForced = false; throw again; }
         }
+      } catch (error) {
+        if (error && typeof error === 'object') error.local = true;   // (from the local model: being offline explains nothing, see aiFailedText)
+        throw error;
       } finally { this.active--; this.settle(); }
     },
     /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background. */

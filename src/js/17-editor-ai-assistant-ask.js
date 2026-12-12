@@ -225,12 +225,12 @@
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
       if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
-      const ctx = Object.assign(this.context(scope, request), { request, scope, shorter: aiWantsShorter(request), keepLength: aiKeepsLength(request) });
-      const allKinds = aiActionsFor(request, scope), kinds = ctx.code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
-      if (ctx.code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(ctx.code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
+      const code = this.shownCode(), allKinds = aiActionsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
+      if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
       const language = await this.languageOf();
       const base = await this.readySession(language, run);
       if (!base) return;
+      const ctx = Object.assign(this.context(scope, request), { request, scope, shorter: aiWantsShorter(request), keepLength: aiKeepsLength(request) });   // (read after the download question: the slide may have changed while it waited)
       ctx.known.layouts = base.layouts;
       const asker = this.modelAsker(run.session, this.schemaFor(base, kinds, ctx), ctx, base.provider, signal);
       say(ui('ai.assistantThinking'));
@@ -256,7 +256,7 @@
       const { signal, say } = run;
       if (!this.base && ['downloadable', 'unknown'].includes(await onDeviceAI.check('prompt', language.ask))) {   // (a download of a few gigabytes: only when asked for)
         say('');
-        if (!(await this.askDownload(signal))) return null;
+        if (!(await this.askDownload(signal))) { if (signal.aborted) say(ui('ai.stopped')); return null; }
         say(ui('ai.working'));
       }
       if (this.warming) await this.warming;

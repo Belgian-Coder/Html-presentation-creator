@@ -87,10 +87,10 @@
       else el.classList.remove('fx-instant');
       el.classList.toggle('fx-chosen', !!el.querySelector('.plan-best.is-revealed'));   // (the CSS keeps the plans equal until the best one is chosen; a class, not :has())
     },
-    /** The slide goes: the running glow stops. */
+    /** The slide goes: the running glow stops (the chosen card stays lifted while the slide leaves; step sets it again on the next visit). */
     leave(el) {
       el._fx = null;
-      el.classList.remove('fx-instant', 'fx-chosen');
+      el.classList.remove('fx-instant');
       el.classList.add('fx-paused');
     },
   });

@@ -21,6 +21,21 @@
     return String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).every(word => words.has(word));
   }
 
+  /** Bakes the language into the masters of the reusable blocks (the deckBlocks JSON of `copy`): written in when `shown`, the other languages taken out. The block data read is never changed (a clone). */
+  function bakeBlockMasters(copy, code, shown) {
+    const blocksNode = copy.getElementById('deckBlocks'), read = dataBlocks.read('deckBlocks', null, copy);
+    const blocks = read && JSON.parse(JSON.stringify(read));
+    if (!blocksNode || !blocks || !Array.isArray(blocks.blocks) || !blocks.blocks.some(entry => entry && typeof entry.html === 'string' && entry.html.includes('data-tr-'))) return;
+    blocks.blocks.forEach(entry => {
+      if (!entry || typeof entry.html !== 'string' || !entry.html.includes('data-tr-')) return;
+      const holder = document.createElement('template');
+      holder.innerHTML = entry.html;
+      if (shown) deckLanguages.showIn(holder.content, code);
+      holder.content.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name)) element.removeAttribute(attribute.name); }));
+      entry.html = holder.innerHTML;
+    });
+    blocksNode.textContent = '\n{"blocks": [\n' + blocks.blocks.map(entry => '  ' + dataJson(entry)).join(',\n') + '\n]}\n';
+  }
   const editorLanguages = {
     chosen: null,     // the language shown on the canvas: '' (the original) or a code; null until it is first needed
     box: null,        // the content of the Translations window while it is open
@@ -326,18 +341,7 @@
       strip(copy);
       // the layouts of + New slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });
-      const blocks = dataBlocks.read('deckBlocks', null, copy);
-      if (blocks && Array.isArray(blocks.blocks) && blocks.blocks.some(entry => entry && typeof entry.html === 'string' && entry.html.includes('data-tr-'))) {
-        blocks.blocks.forEach(entry => {
-          if (!entry || typeof entry.html !== 'string' || !entry.html.includes('data-tr-')) return;
-          const holder = document.createElement('template');
-          holder.innerHTML = entry.html;
-          if (shown) deckLanguages.showIn(holder.content, code);
-          holder.content.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name)) element.removeAttribute(attribute.name); }));
-          entry.html = holder.innerHTML;
-        });
-        blocksNode.textContent = '\n{"blocks": [\n' + blocks.blocks.map(entry => '  ' + dataJson(entry)).join(',\n') + '\n]}\n';
-      }
+      bakeBlockMasters(copy, code, shown);
       const tablesNode = copy.getElementById('deckTables');
       if (tablesNode && tablesNode.textContent.includes('data-tr-')) tablesNode.textContent = tablesNode.textContent.replace(/\s?data-tr-[a-z0-9-]+=\\"(?:[^"\\]|\\[^"])*\\"/gi, '');
       copy.getElementById('deck').removeAttribute('data-languages');

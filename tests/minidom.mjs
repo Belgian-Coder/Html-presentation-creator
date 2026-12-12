@@ -7,6 +7,10 @@ class Txt {
   get data() { return this.text; }
   set data(value) { this.text = value; }
   get nodeType() { return 3; }
+  get textContent() { return this.text; }
+  get previousSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) - 1] || null; }
+  get nextSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) + 1] || null; }
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); this.parent = null; }
 }
 
 class El {
@@ -28,6 +32,8 @@ class El {
   set innerHTML(html) { parseInto(this.content || this, html, this.doc); }
   get textContent() { return this.children.map(child => child.text !== undefined ? child.text : child.textContent).join(''); }
   set textContent(text) { this.children = []; this.append(new Txt(String(text))); }
+  get previousSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) - 1] || null; }
+  get nextSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) + 1] || null; }
   get firstChild() { return this.children[0] || null; }
   get childNodes() { return this.children; }
   get nodeType() { return 1; }
