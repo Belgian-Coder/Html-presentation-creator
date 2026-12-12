@@ -533,8 +533,8 @@ try {
     const moved = await index();
     check(moved !== at && await evaluate(`history.length`) > before, 'phone hash: Next after a load at #name did not add a history entry (' + before + ' to ' + await evaluate(`history.length`) + ')');
     await tap(10, 100);
-    await waitFor(`${JSON.stringify(moved)} !== [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active'))`, 3000);   // (a tap under load needs a moment)
-    check(await index() !== moved, 'phone edge: a tap within 24 px of the left edge did not go back');
+    await waitFor(`${JSON.stringify(moved)} !== [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active'))`, 6000);   // (a tap under load needs a moment; the full run's four parallel browsers can take more than 3 s)
+    check(await index() !== moved, 'phone edge: a tap within 24 px of the left edge did not go back ' + await evaluate(`JSON.stringify({ deck: document.getElementById('deck').className.slice(0, 160), at: document.elementFromPoint(10, 100) && document.elementFromPoint(10, 100).className, w: innerWidth, view: !!document.querySelector('.psv-layer:not([hidden])'), leaving: document.querySelectorAll('.scene.is-leaving').length })`));
   }
   });
 
