@@ -17,7 +17,7 @@
           const on = !element.hasAttribute('data-stand-out');
           editorCanvas.change(() => {
             element.toggleAttribute('data-stand-out', on);
-            element.style.border = on ? '3px solid var(--color-accent)' : '';
+            ['Width', 'Style', 'Color'].forEach((part, n) => { element.style['border' + part] = on ? ['3px', 'solid', 'var(--color-accent)'][n] : ''; });   // (longhands: a border shorthand with var() is not kept in every browser)
             element.style.backgroundColor = on ? 'color-mix(in srgb, var(--color-accent) 14%, transparent)' : '';
             if (on) element.style.setProperty('--element-shadow', 'drop-shadow(0 0 18px color-mix(in srgb, var(--color-accent) 65%, transparent))'); else element.style.removeProperty('--element-shadow');
             if (!element.getAttribute('style')) element.removeAttribute('style');

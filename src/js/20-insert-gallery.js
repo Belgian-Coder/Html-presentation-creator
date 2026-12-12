@@ -62,7 +62,9 @@
       const heading = '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : editorTouch.compact ? 'editor.insertAddToSlide' : 'editor.insertAtEnd')) + '</p>';
       const newSlide = editorTouch.compact ? '<button type="button" class="insert-new-slide" data-action="insert-new-slide">' + uiIcon('plus') + '<span>' + escapeHtml(ui('editor.insertNewSlideAfter')) + '</span></button>' : '';   // (a phone: + here is blocks, so the real New slide is one tap away, above what is added to the slide)
       editorGallery.open(button, 'editor-insert-menu', newSlide + heading +
-        '<div class="editor-segments insert-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.insertTabsLabel')) + '">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
+        '<div class="editor-segments insert-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.insertTabsLabel')) + '">' + tabs + '</div>' +
+        '<input type="search" class="insert-search" autocomplete="off" placeholder="' + escapeHtml(ui('editor.insertSearch')) + '" aria-label="' + escapeHtml(ui('editor.insertSearchLabel')) + '">' + panes +
+        '<p class="editor-note insert-none" role="status" hidden>' + escapeHtml(ui('editor.insertNone')) + '</p><p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
         tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
       if (!list) return;
@@ -72,14 +74,35 @@
       pane.querySelector('.gallery-tile').focus();   // (the first tile has the keyboard, without its ghost)
       editorGallery.stopHover();
       list.addEventListener('pointerdown', event => this.startDrag(event));
+      list.querySelector('.insert-search').addEventListener('input', event => this.search(event.target.value));
+    },
+    /** The search box typed in: only the tiles whose name has every typed word stay (in all three tabs); the tab shows the first one with a match when its own has none. */
+    search(text) {
+      const list = editorLayers.historyList;
+      if (!list) return;
+      const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+      const found = {};
+      list.querySelectorAll('[data-insert-pane]').forEach(pane => {
+        let count = 0;
+        pane.querySelectorAll('.gallery-tile').forEach(tile => {
+          const name = (tile.title + ' ' + (tile.dataset.kind || tile.dataset.icon || '')).toLowerCase(), show = words.every(word => name.includes(word));
+          tile.hidden = !show; if (show) count++;
+        });
+        pane.querySelectorAll('.gallery-group').forEach(group => { group.hidden = !group.querySelector('.gallery-tile:not([hidden])'); });
+        found[pane.dataset.insertPane] = count;
+      });
+      const total = Object.values(found).reduce((sum, count) => sum + count, 0);
+      list.querySelector('.insert-none').hidden = !words.length || total > 0;
+      if (words.length && !found[this.tab] && total) this.showTab(this.TABS.find(name => found[name]), true);
+      this.mountPreviews(list.querySelector('[data-insert-pane="' + this.tab + '"]'));
     },
     /** A tab was pressed. */
-    showTab(name) {
+    showTab(name, keepFocus) {
       const list = editorLayers.historyList;
       if (!list) return;
       this.tab = name;
       list.querySelectorAll('[data-insert-pane]').forEach(pane => { pane.hidden = pane.dataset.insertPane !== name; });
-      list.querySelectorAll('[data-action="insert-tab"]').forEach(button => { button.setAttribute('aria-selected', String(button.dataset.tab === name)); if (button.dataset.tab === name) button.focus(); });   // (the keyboard stays on the tab)
+      list.querySelectorAll('[data-action="insert-tab"]').forEach(button => { button.setAttribute('aria-selected', String(button.dataset.tab === name)); if (button.dataset.tab === name && !keepFocus) button.focus(); });   // (the keyboard stays on the tab)
       placeSegmentMark(list.querySelector('.insert-tabs'));
       this.mountPreviews(list.querySelector('[data-insert-pane="' + name + '"]'));
     },

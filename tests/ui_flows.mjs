@@ -100,11 +100,13 @@ async function part(name, group, body) {
 }
 const slideIndex = name => evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === '${name}')`);
 // The AI assistant parts' helpers: the editor opened at a size (touch or not), the panel opened, an element's box, a request asked (true when a proposal came).
-const startEditor = async (width, height, touch, file = page) => {
+const startEditor = async (width, height, touch, file = page, slide = '', query = '') => {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
   await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-  if (!await openDeck({ call, waitFor }, file)) return false;
+  if (query) { await call('Page.navigate', { url: pathToFileURL(resolve(file)).href + query }); if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false; }
+  else if (!await openDeck({ call, waitFor }, file)) return false;
+  if (slide) { await evaluate(`location.hash = ${JSON.stringify('#' + slide)}; 1`); await sleep(800); }
   await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
   if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]') || !!document.querySelector('.editor-bar')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
   if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 30000)) return false;
@@ -2568,6 +2570,82 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const validated = run([join(here, '..', '.claude', 'skills', 'animated-presentation', 'scripts', 'deck.py'), 'validate', savedFile]);
       check(validated.status === 0, 'pack 236: deck.py validate of the saved file failed ' + (validated.stdout + validated.stderr).slice(-600));
     } finally { rmSync(work, { recursive: true, force: true }); }
+    });
+
+    await part('editor237', 2, async () => {
+    // ---- Round 237 editor: the download card is not under the ask field, Set up button and Checking..., Stop during the check, the slide list at 1366 and 2560, slide languages in the editor and the slide list, 24 px targets
+    const NO_MODEL = `(() => { const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: async () => '{}' };
+      window.LanguageModel = { availability: () => new Promise(done => setTimeout(() => done('downloadable'), window.__availabilityDelay || 0)), create: async () => session, params: async () => ({}) }; })(); 1`;
+    const { result: { identifier: noModel } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: NO_MODEL });
+    if (!await startEditor(1366, 768, false)) problems.push('editor237: the editor did not open');
+    else if (!await openPanel()) problems.push('editor237: the AI panel did not open');
+    else {
+      check(await waitFor(`!!document.querySelector('.ai-model-setup') && !document.querySelector('.ai-model-setup').hidden`, 8000), 'editor237: a model that is not downloaded shows no Set up button');
+      check(await evaluate(`!/Loading the model/.test(document.querySelector('.ai-model-state').textContent)`), 'editor237: the model card says Loading the model for a model that is not downloaded');
+      check(await askNow('Make this shorter') === false, 'editor237: a question without a model gave a proposal');
+      check(await waitFor(`!!document.querySelector('.ai-download-ask')`, 8000), 'editor237: the download card did not show');
+      const covered = await evaluate(`(() => { const yes = document.querySelector('.ai-download-ask .is-primary'), no = document.querySelector('.ai-download-ask button:not(.is-primary)'); return [yes, no].map(b => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return hit === b || b.contains(hit); }); })()`);
+      check(covered[0] && covered[1], 'editor237: the Download or Cancel button of the download card is covered (' + JSON.stringify(covered) + ')');
+      await evaluate(`document.querySelector('.ai-download-ask button:not(.is-primary)').click(); 1`); await sleep(300);
+      check(await evaluate(`!document.querySelector('.ai-download-ask') && !document.querySelector('.editor-assistant').classList.contains('is-asking')`), 'editor237: Cancel left the download card or the hidden ask field');
+      // Stop while the availability check runs: no download card afterwards
+      await evaluate(`window.__availabilityDelay = 1500; 1`);
+      await evaluate(`document.querySelector('.editor-assistant textarea').value = 'Make this shorter'; document.querySelector('[data-ai="ask"]').click(); 1`); await sleep(300);
+      await evaluate(`document.querySelector('[data-ai="stop"]')?.click(); 1`); await sleep(2200);
+      check(await evaluate(`!document.querySelector('.ai-download-ask')`), 'editor237: Stop during the availability check still opened the download card');
+    }
+    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: noModel });
+    // the slide list at 1366x768 is a narrow list, at 2560x1440 the open slide (22) is in view
+    const slides = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(s => s.dataset.name)`);
+    const at22 = slides[21];
+    if (await startEditor(1366, 768, false, page, at22)) {
+      const list = await rect('.editor-slides');
+      check(list && list.width >= 150, 'editor237: at 1366x768 the slide list is ' + (list && Math.round(list.width)) + ' px wide (a narrow list of 150 or more expected)');
+    } else problems.push('editor237: the editor did not open at 1366x768');
+    if (await startEditor(2560, 1440, false, page, at22)) {
+      await sleep(1500);
+      const seen = await evaluate(`(() => { const item = document.querySelector('.editor-slide-list li.is-selected'), list = document.querySelector('.editor-slides'); if (!item) return null; const a = item.getBoundingClientRect(), b = list.getBoundingClientRect(); return { top: a.top, bottom: a.bottom, listTop: b.top, listBottom: b.bottom, index: item.dataset.index }; })()`);
+      check(seen && seen.top >= seen.listTop - 1 && seen.bottom <= seen.listBottom + 1, 'editor237: at 2560x1440 the open slide 22 is outside the slide list view ' + JSON.stringify(seen));
+    } else problems.push('editor237: the editor did not open at 2560x1440');
+    // ?lang=nl: the canvas and the slide list's titles carry nl, their buttons stay English; the slide list window too
+    if (await startEditor(1366, 768, false, page, '', '?lang=nl')) {
+      const langs = JSON.parse(await evaluate(`JSON.stringify({ stage: (document.querySelector('.editor-stage')?.closest('[lang]') || {}).lang, title: (document.querySelector('.editor-slide-title [lang]') || {}).lang, bar: (document.querySelector('.editor-bar')?.closest('[lang]') || {}).lang })`));
+      check(langs.stage === 'nl' && langs.title === 'nl' && langs.bar === 'en', 'editor237: ?lang=nl: the canvas, the slide-list titles and the top bar say ' + JSON.stringify(langs) + ' (nl, nl, en expected)');
+    } else problems.push('editor237: the editor did not open at ?lang=nl');
+    const startAt = async query => { await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await call('Page.navigate', { url: pathToFileURL(page).href + query }); const started = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(1800); return started; };
+    if (await startAt('?lang=nl')) {
+      await evaluate(`document.body.focus(); document.getElementById('slideCounter').click(); 1`); await sleep(600);
+      const jump = JSON.parse(await evaluate(`JSON.stringify({ frame: document.querySelector('.slide-jump')?.getAttribute('lang'), title: (document.querySelector('.slide-jump li button span:not(.slide-jump-picture)') || {}).lang, tools: (document.querySelector('.slide-jump-mode')?.closest('[lang]') || {}).lang })`));
+      check(jump.frame === 'en' && jump.title === 'nl' && jump.tools === 'en', 'editor237: ?lang=nl: the slide list says ' + JSON.stringify(jump) + ' (en, nl, en expected)');
+      // the grid's filter keeps the keyboard when the box is emptied
+      await evaluate(`document.querySelector('.slide-jump-mode').click(); 1`); await sleep(500);
+      await evaluate(`(f => { f.focus(); f.value = 'a'; f.dispatchEvent(new Event('input', { bubbles: true })); f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.slide-jump-filter')); 1`); await sleep(300);
+      check(await evaluate(`document.activeElement === document.querySelector('.slide-jump-filter')`), 'editor237: emptying the slide grid filter moved the keyboard out of the box');
+      await press('Escape'); await sleep(300);
+      // Go to...: Enter on Close closes and does not go to the selected result
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500);
+      const here = await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
+      await call('Input.insertText', { text: 'e' }); await sleep(300);
+      for (let k = 0; k < 3 && await evaluate(`document.querySelector('.goto-option.is-active')?.classList.contains('is-current')`); k++) { await press('ArrowDown'); await sleep(100); }
+      await evaluate(`document.querySelector('.goto-close').focus(); 1`); await press('Enter'); await sleep(500);
+      check(await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`) === here, 'editor237: Enter on the Go to... Close button went to the selected result');
+    } else problems.push('editor237: ?lang=nl did not start');
+    // 24 px targets: the picture handle, the About buttons, the switches
+    if (await startEditor(1366, 768, false)) {
+      await evaluate(`document.querySelector('.editor-slide-list li')?.click(); 1`); await sleep(400);
+      const sizes = JSON.parse(await evaluate(`JSON.stringify({ dot: [...document.querySelectorAll('.help-dot')].map(e => { const r = e.getBoundingClientRect(); return r.width ? Math.min(r.width, r.height) : 99; }).sort((a, b) => a - b)[0], about: [...document.querySelectorAll('.help-about')].map(e => e.getBoundingClientRect().height).sort((a, b) => a - b)[0] || 99, sw: [...document.querySelectorAll('.editor-panel-body.is-cards .editor-check input')].map(e => { const r = e.getBoundingClientRect(); return r.width ? r.height : 99; }).sort((a, b) => a - b)[0] || 99 })`));
+      check(sizes.dot >= 24 && sizes.about >= 24 && sizes.sw >= 24, 'editor237: a target is under 24 px ' + JSON.stringify(sizes));
+      // + Insert: a search box filters the tiles
+      await evaluate(`document.querySelector('[data-action="insert-menu"], .editor-insert-button')?.click(); 1`); await sleep(700);
+      if (await evaluate(`!!document.querySelector('.insert-search')`)) {
+        const total = await evaluate(`document.querySelectorAll('.editor-insert-menu .gallery-tile:not([hidden])').length`);
+        await evaluate(`(f => { f.focus(); f.value = 'quote'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.insert-search')); 1`); await sleep(400);
+        const left = await evaluate(`[...document.querySelectorAll('.editor-insert-menu .gallery-tile:not([hidden])')].map(t => t.title)`);
+        check(left.length >= 1 && left.length < total && left.every(name => /quote/i.test(name)), 'editor237: the Insert search for "quote" left ' + JSON.stringify(left) + ' of ' + total);
+        await evaluate(`(f => { f.value = 'zzzz'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.insert-search')); 1`); await sleep(300);
+        check(await evaluate(`!document.querySelector('.insert-none').hidden`), 'editor237: the Insert search found nothing but said nothing');
+      } else problems.push('editor237: the + Insert list has no search box');
+    } else problems.push('editor237: the editor did not open for the targets');
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

@@ -42,6 +42,7 @@
 .editor-selection { --handle: calc(13px / var(--editor-scale, .5)); --line: calc(2px / var(--editor-scale, .5)); }
 .editor-move, .editor-handle, .editor-rotate { display: none; position: absolute; pointer-events: auto; box-sizing: border-box; }
 .editor-handle { width: var(--handle); height: var(--handle); margin: calc(var(--handle) / -2) 0 0 calc(var(--handle) / -2); background: #fff; border: var(--line) solid var(--color-accent); border-radius: 3px; }
+.editor-handle::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(24px / var(--editor-scale, .5)); height: calc(24px / var(--editor-scale, .5)); transform: translate(-50%, -50%); }   /* (the 13 px handle has a 24 px hit area: a second drag grabs it, not the picture under it) */
 .editor-handle[data-dir="nw"] { left: -4px; top: -4px; cursor: nwse-resize; }
 .editor-handle[data-dir="n"] { left: 50%; top: -4px; cursor: ns-resize; }
 .editor-handle[data-dir="ne"] { left: calc(100% + 4px); top: -4px; cursor: nesw-resize; }

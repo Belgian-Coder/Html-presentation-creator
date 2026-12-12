@@ -77,6 +77,7 @@
 .editor-field.has-stepper { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
 .editor-field.has-stepper > span { grid-area: 1 / 1; padding-right: 0; }
 .editor-field.has-stepper > .editor-stepper { grid-area: 1 / 4; }
+.editor .editor-panel-body.is-cards .editor-check input { --sw-w: 42px; --sw-h: 24px; }   /* (a switch is a 24 px target at least, WCAG 2.5.8; the touch rule makes it bigger) */
 .editor-field.has-stepper > .help-dot { grid-area: 1 / 2; position: relative; top: 0; }   /* (the ⓘ sits beside the name, not on the stepper) */
 .editor-field.has-stepper > small { grid-column: 1 / -1; }
 .editor-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-surface); transition: var(--state-transition); }

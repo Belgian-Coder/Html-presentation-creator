@@ -201,6 +201,14 @@
       scrim.className = 'editor-scrim';
       scrim.addEventListener('pointerdown', event => { event.preventDefault(); this.closeDrawers(); });
       element.appendChild(scrim);
+      // (the scrim's rules read three classes of the editor, set here when a menu sheet or the tall panel opens or closes: no :has() rule that styles the page again at every change)
+      const scrimState = () => {
+        element.classList.toggle('has-menu-sheet', !!element.querySelector(':scope > .editor-menu:not([hidden], .is-leaving)'));
+        element.classList.toggle('has-insert-sheet', !!element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)'));
+        element.classList.toggle('has-tall-panel', !!element.querySelector('.editor-panel.is-open.is-tall'));
+      };
+      new MutationObserver(records => { if (records.some(record => record.type === 'childList' ? record.target === element : record.target.matches('.editor-menu, .editor-insert-menu, .editor-panel'))) scrimState(); })
+        .observe(element, { childList: true, attributes: true, attributeFilter: ['hidden', 'class'], subtree: true });
       element.querySelectorAll('.editor-dock').forEach(dock => this.watchSwipe(dock));
       this.setUpSlideList(element.querySelector('.editor-slide-list'), 'y', item => this.openSlideMenu(item));   // (a slide held and let go without moving: its menu, as in the strip)
       this.setUpSheets(element);

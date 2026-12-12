@@ -102,6 +102,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .insert-pane[hidden] { display: none; }
 button.insert-new-slide { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 8px; border: 1px dashed var(--color-line); border-radius: var(--r-md, 8px); background: transparent; color: var(--color-accent-text, var(--color-text)); cursor: pointer; }
 button.insert-new-slide svg { width: 18px; height: 18px; }
+.editor .insert-search { width: 100%; box-sizing: border-box; margin: 0 0 8px; }
+.editor-insert-menu :is(.gallery-tile, .gallery-group, .insert-none)[hidden] { display: none !important; }   /* (the search box hides the tiles that do not match) */
 .insert-tip { margin: 6px 4px 2px; font-size: var(--fs-xs); }
 .insert-preview { display: block; }
 .insert-preview .video-frame { width: 100%; }   /* (an empty frame has no width of its own) */

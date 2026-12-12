@@ -71,7 +71,7 @@
         this.pasteChange(() => {
           const order = editorCanvas.nextOrder();
           const template = document.createElement('template');
-          const pointsOf = () => lines.map((line, n) => '<li class="reveal" style="--order:' + (order + n) + '">' + escapeHtml(line.replace(marker, '').trim().slice(0, 500)) + '</li>').join('');
+          const pointsOf = () => lines.map((line, n) => '<li class="reveal" style="--order:' + (order + n) + '">' + escapeHtml(line.replace(marker, '').trim().slice(0, this.pasteItemMax)) + '</li>').join('');
           if (listed && hostList) {   // a list item is selected: the points join that list, after it
             template.innerHTML = pointsOf();
             let after = anchor;
@@ -91,13 +91,18 @@
           }
           this.group = [];
         });
-        if (listed) showToast(ui('editor.pastedList'));
-        else {
+        if (listed) {
+          const lost = this.pasteLosses(rows, lines.map(line => line.replace(marker, '').trim()));
+          showToast(lost.items > 0 ? ui('editor.pastedListCut', { count: lost.items, max: this.pasteItemMax }) : ui('editor.pastedList'));
+        } else {
           const pasted = editorCanvas.selected;   // (the new table: the message offers it as a chart)
           this.pastedTable = pasted;   // (a slide that is too full after the paste offers the chart too: js 20c checkOverflow)
           const cut = tabbed && pasted && pasted.matches('table') ? rows.length - 1 - pasted.querySelectorAll('tbody tr').length : 0;
           if (cut > 0) this.pastedTotals.set(pasted, rows.length - 1);   // (more rows than the table keeps: said now, and by Show as chart later)
-          showToast(cut > 0 ? ui('editor.pastedTableCut', { shown: rows.length - 1 - cut, total: rows.length - 1 }) : ui('editor.pastedTable'), undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
+          const lost = this.pasteLosses(rows, []);   // (columns past the limit are said too, never dropped silently)
+          const said = (cut > 0 ? ui('editor.pastedTableCut', { shown: rows.length - 1 - cut, total: rows.length - 1 }) : ui('editor.pastedTable')) +
+            (lost.columns > 0 ? ' ' + ui('editor.pastedColumnsCut', { shown: CONFIG.editor.pasteTableColumns, total: CONFIG.editor.pasteTableColumns + lost.columns }) : '');
+          showToast(said, undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
         }
         return;
       }
@@ -115,6 +120,13 @@
         this.moveOffOthers(box);
         editorCanvas.selected = box;
       });
+    },
+    /** The longest pasted list point, in characters (a longer one is shortened and the message says so). */
+    pasteItemMax: 2000,
+    /** What a paste as table or list leaves out: the columns past the limit and the points longer than the limit (the message tells both). */
+    pasteLosses(rows, items) {
+      const widest = rows.reduce((most, row) => Math.max(most, row.length), 0);
+      return { columns: Math.max(0, widest - CONFIG.editor.pasteTableColumns), items: items.filter(item => item.length > this.pasteItemMax).length };
     },
     /** A pasted text box that would run off the slide: wider (up to the slide less its margins) and higher up, so all its
         text shows; a text too long even then gets a box as high as the slide allows and shrinks to fit it (down to half). */

@@ -96,15 +96,19 @@
       panel.querySelector('.ai-model-name').textContent = line.name || ui('ai.modelBuiltin');
       const device = panel.querySelector('.ai-model-device');
       device.textContent = line.device; device.hidden = !line.device;
+      const checking = state === 'loading' && line.reason === ui('ai.modelChecking');   // (the availability question is not answered yet: not "Loading the model")
       const stateElement = panel.querySelector('.ai-model-state');
       stateElement.className = 'ai-model-state is-' + state;
-      if (stateElement.textContent !== ui(words)) stateElement.textContent = ui(words);   // (the live region speaks a change of state, not each percent)
+      const said = ui(checking ? 'ai.modelChecking' : words);
+      if (stateElement.textContent !== said) stateElement.textContent = said;   // (the live region speaks a change of state, not each percent)
       const bar = panel.querySelector('.ai-model-bar');
       const measured = line.percent !== null && (state === 'downloading' || state === 'warming');
-      bar.hidden = !(measured || state === 'loading');
+      bar.hidden = !(measured || (state === 'loading' && !checking));
       if (measured) bar.value = line.percent / 100; else bar.removeAttribute('value');   // (loading: a bar that moves without a share)
       const reason = panel.querySelector('.ai-model-reason');
-      reason.textContent = line.reason && state !== 'ready' ? line.reason : ''; reason.hidden = !reason.textContent;
+      reason.textContent = line.reason && state !== 'ready' && !checking ? line.reason : ''; reason.hidden = !reason.textContent;
+      const setup = panel.querySelector('.ai-model-setup');   // (not set up: a button to the On-device AI window, not words about a menu)
+      setup.hidden = state !== 'not-set-up';
     },
 
     /* ---- The docked panel ---- */
@@ -121,7 +125,7 @@
         '<button type="button" class="ai-width" data-ai="wider" aria-label="' + escapeHtml(ui('ai.wider')) + '" title="' + escapeHtml(ui('ai.wider')) + '">&#8249;</button><button type="button" class="ai-width" data-ai="narrower" aria-label="' + escapeHtml(ui('ai.narrower')) + '" title="' + escapeHtml(ui('ai.narrower')) + '">&#8250;</button>' +
         '<button type="button" data-ai="close" aria-label="' + escapeHtml(ui('ai.close')) + '" title="' + escapeHtml(ui('ai.close')) + '">' + uiIcon('close') + '</button></span></header>' +
         '<div class="ai-model"><span class="ai-model-name"></span><span class="ai-model-device" hidden></span><span class="ai-model-state" role="status" aria-live="polite"></span>' +
-        '<progress class="ai-model-bar" max="1" hidden aria-label="' + escapeHtml(ui('ai.modelProgress')) + '"></progress><span class="ai-model-reason" hidden></span></div>' +
+        '<progress class="ai-model-bar" max="1" hidden aria-label="' + escapeHtml(ui('ai.modelProgress')) + '"></progress><span class="ai-model-reason" hidden></span><button type="button" class="ai-model-setup" data-ai="setup" hidden>' + escapeHtml(ui('ai.modelSetUp')) + '</button></div>' +
         '<div class="ai-body" tabindex="0" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
         '<ul class="ai-log"></ul><div class="ai-actions"></div><div class="ai-changes"></div></div>' +
         '<p class="ai-progress" role="status" aria-live="polite"></p>' +
@@ -139,6 +143,7 @@
         if (what) {
           if (what.dataset.ai === 'ask') this.ask(textarea.value.trim());
           else if (what.dataset.ai === 'stop') this.stop();
+          else if (what.dataset.ai === 'setup') onDeviceAI.openStatus();
           else if (what.dataset.ai === 'apply') this.apply();
           else if (what.dataset.ai === 'close') this.close();
           else if (what.dataset.ai === 'wider') this.widen(40);
@@ -275,12 +280,15 @@
         const [yes, no] = ask.querySelectorAll('button');
         yes.textContent = ui('ai.download');
         no.textContent = ui('editor.cancel');
-        const done = answer => { ask.remove(); resolve(answer); };
+        const done = answer => { ask.remove(); this.panel.classList.remove('is-asking'); resolve(answer); };
         yes.addEventListener('click', () => done(true));
         no.addEventListener('click', () => done(false));
         signal.addEventListener('abort', () => done(false), { once: true });
-        this.panel.querySelector('.ai-progress').after(ask);
-        yes.focus();
+        const body = this.panel.querySelector('.ai-body');   // (inside the one scroller, above the ask field, which is hidden while the card asks)
+        this.panel.classList.add('is-asking');
+        body.append(ask);
+        ask.scrollIntoView({ block: 'nearest' });
+        yes.focus({ preventScroll: true });
       });
     },
     /** Stops the question on its way to the model. */

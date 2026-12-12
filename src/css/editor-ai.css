@@ -100,6 +100,8 @@
 .ai-looked { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-compose textarea { width: 100%; resize: vertical; max-height: 30vh; }
 .editor-assistant .ai-progress { margin: 0; }
+.editor-assistant.is-asking .ai-compose { display: none; }   /* (the download card asks in the conversation: nothing sits over its buttons) */
+.editor-assistant .ai-model-setup { flex: none; }
 @media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .editor-assistant.is-entering { animation: none; } }
 .calm-motion .editor-assistant.is-entering { animation: none; }
 /* a phone and an upright tablet: a bottom sheet above the status bar, the slide stays above it */
