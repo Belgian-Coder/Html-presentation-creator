@@ -38,6 +38,7 @@
   .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) .presenter-state-stop::before { content: ""; position: absolute; inset: -9px -4px; }   /* (the finger's hit area stays 44 px high) */
   .deck.is-presenter .presenter-states .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-hold-said, .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its word and Message) */
+  .deck.is-presenter .presenter-side { scroll-padding-bottom: 112px; }   /* (the sticky tools (60 px) and the captions row above them never cover the control a key brings into view: WCAG 2.4.11) */
   .deck.is-presenter .presenter-controls { order: 99; margin-top: 0; position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls; last in the column, so the speaker row and the next slide scroll above them, never behind) */
   .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
   .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
@@ -156,6 +157,7 @@
   .deck.is-presenter .presenter-upnext { display: none; }   /* (Coming up is the Next cue and the Slides list here: the room goes to the notes and the tools) */
   .deck.is-presenter .presenter-notes { font-size: calc(1rem * var(--notes-scale, 1)); line-height: 1.35; }
   .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }
+  .deck.is-presenter .presenter-side { scroll-padding-bottom: 76px; }   /* (the pinned tools never cover a focused control: WCAG 2.4.11) */
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-next-row > .presenter-audience-inset { display: none; }   /* (no Next picture: the Audience sees card would cover the hold chip; Black and Hold show the state) */

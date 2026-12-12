@@ -84,7 +84,12 @@
 .editor.is-compact .editor-compact-button { flex: none; }
 .editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
 /* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
-.editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
+.editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; flex-wrap: wrap; row-gap: 2px; }   /* (no width scrolls sideways: a bar that is too full wraps its last chips) */
+@media (max-width: 720px) { .editor.is-compact .editor-statusbar .status-slide > span:not(.status-position) { display: none; } }   /* (a small window: the word count goes first) */
+@media (max-width: 359px) { .editor.is-compact .editor-statusbar .status-time { display: none; } }   /* (a very narrow phone: then the time chip; Play shows the time) */
+.editor.is-touch.is-narrow .editor-statusbar .editor-zoom > .status-group { display: none; }   /* (a phone pinches to zoom; the pan button stays) */
+@media (max-width: 359px) { .editor.is-narrow .editor-tabs { padding-inline: 2px; gap: 0; } .editor.is-narrow .editor-tabs button { padding-inline: 2px; } .editor.is-narrow.is-touch.is-sheet .editor-tabs button.is-selected .tab-label { max-width: 0; opacity: 0; margin-left: 0; } }   /* (the Properties sheet's seven 44 px tabs fit 320 px: the chosen one shows its icon only, the last tab is not cut) */
+@media (max-width: 339px) { .editor.is-compact .editor-bar { gap: 0; padding-inline: 2px; } .editor.is-compact .editor-bar-group:not(.is-history) { gap: 0; } }   /* (a 320 px phone: seven 44 px buttons in one row, no sideways scroll) */
 .editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .status-view) { display: none; }
 .editor.is-compact .editor-statusbar :is(.editor-status, .status-slide) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-compact .editor-statusbar .status-slide { flex: 1 0 auto; }   /* (it grows to push the buttons right but never shrinks: the warning beside it gives way, never the slide number) */
@@ -97,7 +102,7 @@
 .editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { position: absolute; top: var(--editor-bar-height, 52px); bottom: var(--editor-status-height, 0px); grid-row: auto; grid-column: auto; z-index: 70; justify-self: stretch; align-self: stretch; }
 .editor.is-compact.left-unpinned .editor-slides { left: 0; width: min(340px, 86vw); }
 .editor.is-compact.right-unpinned .editor-panel { right: 0; left: auto; width: min(420px, 92vw); }
-.editor.is-sheet.right-unpinned .editor-panel { bottom: 0; left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top: 1px solid var(--color-line); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
+.editor.is-sheet.right-unpinned .editor-panel { bottom: 0; left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); border-bottom-left-radius: 0; border-bottom-right-radius: 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
 .editor.is-sheet.right-unpinned .editor-panel.is-open { translate: 0 0; }
 .editor.is-sheet .editor-panel .editor-dock-head { cursor: grab; }
 .editor.is-sheet .editor-panel .editor-dock-head { position: relative; padding-top: 4px; padding-bottom: 2px; justify-content: flex-end; touch-action: none; }   /* (a phone's Properties sheet: no title, Tips and × on the grip's own row) */
@@ -121,7 +126,7 @@
 .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
-.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(calc(100% - var(--editor-bar-height, 52px) - 12px), 720px) !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px)); }   /* (up to the top bar, so a phone's Menu fits to Close the editor; room under the last row and the home bar) */
+.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(calc(100% - var(--editor-bar-height, 52px) - 12px), 720px) !important; box-sizing: border-box; border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-block: 8px calc(16px + env(safe-area-inset-bottom, 0px)); padding-inline: 8px; }   /* (up to the top bar, so a phone's Menu fits to Close the editor; room under the last row and the home bar) */
 @media (min-width: 900px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide landscape screen: the sheet stays a sheet, in the middle; an upright tablet: full width like the other sheets) */
 .editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: the slide above it stays readable) */
 .editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: lies over the lower part of the slide, which keeps its zoom) */
