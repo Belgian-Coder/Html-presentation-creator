@@ -85,6 +85,8 @@
       // a title read out as one word (aria-label on "IDEA"): its label follows the words
       if (element.matches('h1[aria-label], h2[aria-label]') && !element.hasAttribute('data-edit-attr') && element.textContent.trim()) element.setAttribute('aria-label', element.textContent.replace(/[ \t\r\n]+/g, ' ').trim());
     },
+    /** The element that holds the page's <title> (the head; a file saved before round 237 has it in the body); the head when there is none. */
+    titleHost() { const title = document.querySelector('title'); return title && title.parentElement ? title.parentElement : document.head; },
     /** Every element of `container` (and the container itself) that has a translation in `code` shows it.
         mark: each translated part also says its language (lang="nl"), so a screen reader speaks it in that language. */
     showIn(container, code, mark) {
@@ -146,7 +148,7 @@
       document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', 'en'));   // (the interface is English whatever language the slides show: a screen reader speaks it so)
       if (!code) return;
       this.showIn(stage, code, true);
-      this.showIn(document.head, code);   // (the deck's title in the browser tab)
+      this.showIn(this.titleHost(), code);   // (the deck's title in the browser tab)
       this.narrated = new Set(this.showNarration(stage, code));
       root.setAttribute('lang', code);
       // mixed languages: the slides stay in the original language, each translated part says its own (showIn),

@@ -81,11 +81,18 @@
       // a full flex column or grid squeezes a frame (overflow: hidden) down to a line instead of overflowing: that counts as no room too
       const noRoom = () => this.contentOverflows() || this.squeezed(frame);
       for (let width = parseFloat(frame.style.width) || 50; width > 20 && noRoom(); width -= 5) frame.style.width = (width - 5) + '%';
-      if (!noRoom()) return;
+      if (!noRoom() && (!lifts || parseFloat(frame.style.width) >= 40)) return;   // (a picture squeezed under a third of the slide is no picture: it goes free at half the slide instead)
       if (!lifts) { frame.style.width = before; return; }
-      frame.style.width = '30%';
+      frame.style.width = '50%';
       this.setFree(frame, true);
+      const slideWidth = this.boxInStage(this.scene).width;
+      frame.style.setProperty('--w', Math.round(slideWidth / 2) + 'px');   // (half the slide wide, not half of the content box)
       this.liftFreePicture(frame, true);
+      for (let step = 0; step < 6 && this.coversText(frame); step++) {   // (no free place that size: smaller, down to a quarter of the slide, before it lies over the words)
+        if (this.freeValue(frame, '--w') <= slideWidth / 4) break;
+        frame.style.setProperty('--w', Math.round(Math.max(slideWidth / 4, this.freeValue(frame, '--w') * 0.85)) + 'px');
+        this.placeFree(frame);
+      }
     },
     /** The one place rule for a new free block of `size` ({width, height}) on a slide of `slide` ({width, height}), away from the
         boxes `blocks` ({left, top, width, height}, slide pixels: the slide's texts, line by line, and pictures): of the spots fully inside
@@ -129,10 +136,10 @@
     /** The boxes (stage pixels) a block really covers: a text line by line (a short title leaves room beside it), a picture, a drawing or a free block whole. */
     inkBoxesOf(block) {
       if (this.isFree(block) || !block.textContent.trim() || block.querySelector('img, svg, video, canvas, math, .fx-webcam')) return [this.boxInStage(block)];
-      const range = document.createRange();
-      range.selectNodeContents(block);
+      const range = document.createRange(), rects = [], walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);   // (the text's own lines: a list's boxes span the whole width, its words do not)
+      for (let node = walker.nextNode(); node && rects.length < 400; node = walker.nextNode()) { if (!node.textContent.trim()) continue; range.selectNodeContents(node); rects.push(...Array.from(range.getClientRects()).filter(box => box.width > 0 && box.height > 0)); }
       const stageBox = this.stageElement.getBoundingClientRect();
-      const lines = Array.from(range.getClientRects()).slice(0, 400).map(box => ({ left: (box.left - stageBox.left) / this.scale, top: (box.top - stageBox.top) / this.scale, width: box.width / this.scale, height: box.height / this.scale }));
+      const lines = rects.slice(0, 400).map(box => ({ left: (box.left - stageBox.left) / this.scale, top: (box.top - stageBox.top) / this.scale, width: box.width / this.scale, height: box.height / this.scale }));
       return lines.length ? lines : [this.boxInStage(block)];
     },
     /** True when the layout gives the element less height than it needs at its width (measured once out of the flow). */
