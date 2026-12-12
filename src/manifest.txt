@@ -78,6 +78,7 @@ templates/layouts-2.html
 templates/layouts-3.html
 templates/layouts-3b.html
 templates/layouts-4.html
+templates/layouts-4b.html
 data/starters.html
 data/ai-skill.html
 data/icon-library.html

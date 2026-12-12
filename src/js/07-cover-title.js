@@ -5,22 +5,24 @@
      The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
      (heroTitleRoom: the slide's height less its own top and bottom padding, a small margin and the height of what the
      cover holds besides the title, the eyebrow, tagline and byline, as they are now; at most 560 px), it takes two
-     lines at most (down to 72 px for that) and no word runs wider than its column; a title too long for two lines
-     takes more, down to 96 px (then to 44 px when even that does not fit; a word still too long breaks). The size is a run-time --title-fit on the title: the editor never saves it. */
+     lines while they hold 128 px or more, else three lines at most (down to 72 px for that; balanced lines, css text-wrap),
+     and no word runs wider than its column, so a longer French or Dutch title keeps nearly the size of the English one; a title too long for three lines takes more, down to 96 px (then to 44 px when even that does not fit; a word still too long breaks). The size is a run-time --title-fit on the title: the editor never saves it. */
   const HERO_TITLE_FLOOR = 96;
   const HERO_LONG_FLOOR = 44;   // (a title of several sentences: smaller still, so every word shows; Check my slides still flags one that does not fit even then)
-  const HERO_TWO_LINES_FLOOR = 72;   // (to stay on two lines a title may go this small; one that needs more lines anyway stops at HERO_TITLE_FLOOR)
+  const HERO_LINES_FLOOR = 72;   // (to stay on three lines (HERO_MAX_LINES) a title may go this small; one that needs more lines anyway stops at HERO_TITLE_FLOOR)
+  const HERO_MAX_LINES = 3;
+  const HERO_TWO_LINES_GOOD = 128;   // (a title that fits two lines at this size or more stays on two lines; below it, three lines keep it bigger)
   /** The height (px) a cover title may take: the slide less its padding (64 + 84 px: the controls bar's room), 16 px and what else the cover holds (its own size does not change that). */
   function heroTitleRoom(title) {
     const scene = title.closest('.scene'), content = title.parentElement;
     if (!scene || !scene.clientHeight || !content) return 491;
     const look = getComputedStyle(scene), padding = (parseFloat(look.paddingTop) + parseFloat(look.paddingBottom)) || 148;
-    return Math.max(200, Math.min(560, scene.clientHeight - padding - 16 - (content.offsetHeight - title.offsetHeight)));
+    return Math.max(200, Math.min(560, scene.clientHeight - padding - 16 - (Math.max(content.offsetHeight, content.scrollHeight) - title.offsetHeight)));   // (scrollHeight: a column held to the slide's height still counts what runs past it)
   }
-  /** Whether a cover title, at its size now, fits its room (its lines' height; two lines at most unless `anyLines`; no word wider than the column). */
-  function heroTitleFits(title, room = heroTitleRoom(title), anyLines = false) {
+  /** Whether a cover title, at its size now, fits its room (its lines' height; `lines` lines at most unless `anyLines`; no word wider than the column). */
+  function heroTitleFits(title, room = heroTitleRoom(title), anyLines = false, lines = HERO_MAX_LINES) {
     const line = anyLines ? 0 : parseFloat(getComputedStyle(title).lineHeight) || 0;
-    return title.offsetHeight <= room && (!line || title.offsetHeight <= line * 2.3) && title.scrollWidth <= title.clientWidth + 1;
+    return title.offsetHeight <= room && (!line || title.offsetHeight <= line * (lines + .3)) && title.scrollWidth <= title.clientWidth + 1;
   }
   /** Fits a cover title to its room (a box's heading: fitWordHead); a slide that waits off screen is laid out just for the measuring. */
   function fitHeroTitle(title, shrinkOnly) {
@@ -35,7 +37,7 @@
   function fillWordFits(word) {
     return word.scrollWidth <= word.parentElement.clientWidth + 1 && word.offsetHeight <= parseFloat(getComputedStyle(word).fontSize) * 2.1;
   }
-  const manyLines = new WeakSet();   // cover titles whose last fit went to more than two lines (typing then skips the two-line search)
+  const manyLines = new WeakSet();   // cover titles whose last fit went to more than three lines (typing then skips the three-line search)
   /** Fits a cover title (or a giant gradient word) now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
   function fitHeroTitleNow(title, shrinkOnly) {
     const sofar = shrinkOnly ? parseFloat(title.style.getPropertyValue('--title-fit')) : NaN;   // (typing, the text no longer fits at this size: the answer is below it, and near it)
@@ -59,8 +61,10 @@
       }
       title.style.setProperty('--title-fit', Math.floor(low) + 'px');
     };
-    if (!(room && sofar && manyLines.has(title))) largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, the last full fit already went to more lines: two lines will not do now either)
-    if (room && !fits()) { manyLines.add(title); largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true)); if (!heroTitleFits(title, room, true)) largest(HERO_LONG_FLOOR, () => heroTitleFits(title, room, true)); } else manyLines.delete(title);   // (too long for two lines even small: the usual floor, on more lines; then lower still)
+    const twoLines = () => heroTitleFits(title, room, false, 2);
+    if (room && !(sofar && manyLines.has(title))) largest(HERO_TWO_LINES_GOOD, twoLines);   // (two lines first, while they stay big)
+    if (!(room && sofar && manyLines.has(title)) && !(room && twoLines())) largest(room ? HERO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, the last full fit already went to more lines: three lines will not do now either)
+    if (room && !fits()) { manyLines.add(title); largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true)); if (!heroTitleFits(title, room, true)) largest(HERO_LONG_FLOOR, () => heroTitleFits(title, room, true)); } else manyLines.delete(title);   // (too long for three lines even small: the usual floor, on more lines; then lower still)
     if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }
   /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */
