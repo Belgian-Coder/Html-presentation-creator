@@ -181,7 +181,7 @@
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')), breaks = talk.filter(isBreakSlide);
+        const talk = editor.presentedScenes(), breaks = talk.filter(isBreakSlide);
         const slides = talk.filter(scene => !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
         const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total, breakSeconds = breaks.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
         estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) }) +

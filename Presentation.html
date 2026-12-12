@@ -1258,10 +1258,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- fx-donut: a ring chart with a legend beside it ---- */
 .fx-donut { display: grid; align-items: center; row-gap: 14px; }
-.fx-donut:has(> .fx-donut-ring) { grid-template-columns: 440px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 88px; }
+.fx-donut.fx-drawn { grid-template-columns: 440px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 88px; }
 .fx-donut > .fx-donut-ring { grid-column: 1; grid-row: 1 / span 4; }
-.fx-donut:has(> .fx-donut-ring) > .fx-donut-caption { grid-column: 2; grid-row: 2; }
-.fx-donut:has(> .fx-donut-ring) > .fx-donut-data { grid-column: 2; grid-row: 3; }
+.fx-donut.fx-drawn > .fx-donut-caption { grid-column: 2; grid-row: 2; }
+.fx-donut.fx-drawn > .fx-donut-data { grid-column: 2; grid-row: 3; }
 .fx-donut .fx-donut-caption { margin: 0; font-family: var(--font-mono); font-size: 1.4rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 /* the legend: one line per item, its colour square matches the segment */
 .fx-donut .fx-donut-data { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -1339,10 +1339,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- fx-waffle: a 10 x 10 grid where N of 100 squares fill with the accent colour ---- */
 .fx-waffle { display: grid; align-items: center; row-gap: 10px; }
-.fx-waffle:has(> .fx-waffle-grid) { grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 96px; justify-content: center; }
+.fx-waffle.fx-drawn { grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 96px; justify-content: center; }
 .fx-waffle > .fx-waffle-grid { grid-column: 1; grid-row: 1 / span 4; }
-.fx-waffle:has(> .fx-waffle-grid) > :is(.fx-waffle-big, .fx-waffle-count) { grid-column: 2; grid-row: 2; }
-.fx-waffle:has(> .fx-waffle-grid) > .fx-waffle-label { grid-column: 2; grid-row: 3; }
+.fx-waffle.fx-drawn > :is(.fx-waffle-big, .fx-waffle-count) { grid-column: 2; grid-row: 2; }
+.fx-waffle.fx-drawn > .fx-waffle-label { grid-column: 2; grid-row: 3; }
 .fx-waffle .fx-waffle-start { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count { font-family: var(--font-display); font-weight: 700; font-size: 4rem; line-height: 1; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .fx-waffle .fx-waffle-big b, .fx-waffle .fx-waffle-count b { font-size: 3.4em; font-weight: 800; color: var(--color-accent); margin-right: .06em; }
@@ -2481,7 +2481,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card { transform: none; box-shadow: none; border-color: var(--color-line); background: var(--color-surface); }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card::before { opacity: 0; }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-ribbon { translate: -50% calc(-50% - 40px); opacity: 0; }
-.fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
+.fx-plans.fx-live:not(.fx-chosen) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
 /* the border glows and runs around while the card is chosen */
 .fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin var(--duration-step) var(--ease-in-out) 1; }   /* (one turn of the border light, then the border rests) */
 .fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow var(--duration-step) ease-in-out 1; }   /* (it glows up once and stays) */
@@ -2884,7 +2884,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-text-muted) 42%, var(--color-surface)); }   /* (the other answers neutral: only the winner in the accent) */
 .fx-poll .poll-percent { grid-column: 3; grid-row: 1; justify-self: end; font-family: var(--font-display); font-weight: 800; font-size: 2.8rem; font-variant-numeric: tabular-nums; }
 .fx-poll .poll-track.is-winner .poll-fill { background: var(--color-accent); box-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 45%, transparent); }
-.fx-poll:is(:not(.fx-live), .is-grown):has(> .poll-track.is-winner) .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */
+.fx-poll:is(:not(.fx-live), .is-grown).fx-poll-won .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */
 
 /* live: bars start empty and grow on click 1 */
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }
@@ -2894,7 +2894,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .12s linear calc(var(--i, 0) * 100ms); }   /* (it counts up with its bar: js poll countUp) */
 .fx-poll.fx-live.is-grown :is(.poll-percent, .poll-votes) { opacity: 1; }
 .fx-poll.fx-live.is-instant .poll-fill, .fx-poll.fx-live.is-instant .poll-percent { transition: none; }
-.fx-poll.fx-live.is-grown:has(> .poll-track.is-winner):not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
+.fx-poll.fx-live.is-grown.fx-poll-won:not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
 .fx-poll.fx-live.is-grown:not(.is-instant) .poll-track.is-winner { animation: fx-poll-glow 1.4s ease-out 1.8s; }   /* (a short glow on the winning row once the bars stand) */
 @keyframes fx-poll-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); } 35% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 0 36px 6px color-mix(in srgb, var(--color-accent) 55%, transparent); } }
 @keyframes fx-poll-win { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
@@ -3299,8 +3299,8 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .fx-zoom-detail .zd-summary { margin: 0; max-width: none; text-align: center; }
 /* while playing: a caption shows only for the spot just zoomed into (and all of them after the last click) */
 .fx-zoom-detail.fx-live .zd-caption { opacity: 0; scale: .85; pointer-events: none; }
-.fx-zoom-detail.fx-live .zd-spot.is-revealed:not(:has(~ .zd-spot.is-revealed)) .zd-caption,
-.fx-zoom-detail.fx-live:has(.zd-summary.is-revealed) .zd-spot.is-revealed .zd-caption { opacity: 1; scale: 1; }
+.fx-zoom-detail.fx-live .zd-spot.is-revealed.zd-latest .zd-caption,
+.fx-zoom-detail.fx-live.fx-zd-all .zd-spot.is-revealed .zd-caption { opacity: 1; scale: 1; }
 /* a spot waiting for its click pulses */
 .fx-zoom-detail.fx-live .zd-spot:not(.is-revealed)::after { animation: zd-pulse 1.8s ease-out infinite; }
 @keyframes zd-pulse { 0% { opacity: .9; scale: 1; } 100% { opacity: 0; scale: 1.12; } }
@@ -26269,6 +26269,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   effects.push({
     name: 'donut',
     selector: '.fx-donut',
+    canvasFlags: ['fx-drawn'],   // the class its build puts on the element itself (the canvas copies it too, see editorFxDrawings)
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** The state kept on the element. */
     state(el) {
@@ -26307,6 +26308,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const fx = this.state(el);
       this.stop(el);
       el.querySelectorAll(':scope > .fx-donut-ring').forEach(part => part.remove());
+      el.classList.remove('fx-drawn');
       const items = this.items(el);
       fx.total = items.reduce((sum, entry) => sum + entry.value, 0);
       fx.decimals = Math.max(0, ...items.map(entry => entry.decimals));
@@ -26346,6 +26348,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       ring.appendChild(svg);
       ring.appendChild(total);
       el.appendChild(ring);
+      el.classList.add('fx-drawn');   // (the CSS places the caption and the legend beside the ring only while it is there; a class, not :has())
       fx.signature = this.signature(el);
     },
     /** Lifts the segment of legend item `index` (-1: none lifted). */
@@ -26647,6 +26650,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   effects.push({
     name: 'waffle',
     selector: '.fx-waffle',
+    canvasFlags: ['fx-drawn'],   // the class its build puts on the element itself (the canvas copies it too, see editorFxDrawings)
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     adjust: {
       min: 0, max: 100, step: 1,
@@ -26675,6 +26679,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const fx = this.state(el);
       this.stop(el);
       el.querySelectorAll(':scope > .fx-waffle-grid, :scope > .fx-waffle-count').forEach(part => part.remove());
+      el.classList.remove('fx-drawn');
       fx.value = this.valueOf(el);
       fx.gap = Math.min(24, 2000 / Math.max(fx.value, 1));   // ms between two squares (a full grid still takes about 2 s)
       const grid = chartPart('div', 'fx-waffle-grid');
@@ -26688,6 +26693,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         }
       }
       el.appendChild(grid);
+      el.classList.add('fx-drawn');   // (the CSS places the number and the label beside the grid only while it is there; a class, not :has())
       fx.countNode = null;
       const big = el.querySelector('.fx-waffle-big');
       if (big) {
@@ -28422,11 +28428,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const fx = el._fx || (el._fx = { fresh: false });
       if (fx.fresh) fx.fresh = false;
       else el.classList.remove('fx-instant');
+      el.classList.toggle('fx-chosen', !!el.querySelector('.plan-best.is-revealed'));   // (the CSS keeps the plans equal until the best one is chosen; a class, not :has())
     },
     /** The slide goes: the running glow stops. */
     leave(el) {
       el._fx = null;
-      el.classList.remove('fx-instant');
+      el.classList.remove('fx-instant', 'fx-chosen');
       el.classList.add('fx-paused');
     },
   });
@@ -29350,6 +29357,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (!(row._fx && row._fx.raf)) percent.textContent = percentText(figures.percents[i]);   // (a count running: it ends on this number itself)
         track.classList.toggle('is-winner', figures.winners[i]);   // the mark sits on a run-time part, never on the authored row
         percent.classList.toggle('is-winner', figures.winners[i]);
+        row.classList.toggle('fx-poll-won', figures.winners[i]);   // (the CSS colours the label of a winning row; a class, not :has())
       });
     },
     /** Counts the row's percent up from 0 while its bar grows (same delay and length as the bar's CSS). */
@@ -29908,6 +29916,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The slide comes on: the rings may pulse. */
     enter(el) {
       el.classList.remove('fx-paused');
+    },
+    /** A click: the last spot shown is the current one (its caption shows), and the summary shows every caption (classes, not :has(), for the CSS). */
+    step(el) {
+      const shown = Array.from(el.querySelectorAll('.zd-spot.is-revealed'));
+      el.querySelectorAll('.zd-spot').forEach(spot => spot.classList.toggle('zd-latest', spot === shown[shown.length - 1]));
+      el.classList.toggle('fx-zd-all', !!el.querySelector('.zd-summary.is-revealed'));
     },
     /** The slide goes: the rings stop. */
     leave(el) {
@@ -47437,7 +47451,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.onClick('btnResetBrowser', () => this.resetBrowser());
       this.onClick('btnResetVoice', () => this.resetVoice());
       this.wireUndo();
-      byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
+      if (hasEditor()) byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
       if (hasEditor()) { byId('btnEditorRoutes').hidden = false; byId('btnEditorRoutes').addEventListener('click', () => { this.close(true); editor.showTalkVersions(); }); }   // (talk versions are made in the editor: one press there)
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
@@ -53202,13 +53216,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return out.join('\n') + (out.length ? '\n' : '');
   }
 
-  /** The slide and click at `ms` from the marks [[ms, name, step]] kept as the talk went on (sorted by time): { name, step }, or null before the first. */
-  function transcriptPlaceAt(marks, ms) {
-    let found = null;
-    (marks || []).forEach(mark => { if (mark[0] <= ms) found = { name: mark[1], step: Number(mark[2]) || 0 }; });
-    return found;
-  }
-
   /** The first visit of each slide from the marks: { name: { start, end } } in ms (end: when another slide came, or `endMs`). */
   function transcriptVisits(marks, endMs) {
     const visits = {};
@@ -56776,8 +56783,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** A file's active theme as the tokens it puts on the page (colours, fonts, look), each checked; the CSS's own for the rest. */
     themeOf(documentNode) {
-      const block = documentNode.getElementById('deckThemes');
-      const data = parseJsonOr(block && block.textContent, {}) || {};
+      const data = dataBlocks.read('deckThemes', {}, documentNode);
       const themes = data.themes && typeof data.themes === 'object' ? data.themes : {};
       const theme = typeof data.active === 'string' && hasOwn(themes, data.active) && themes[data.active] && typeof themes[data.active] === 'object' ? themes[data.active] : {};
       return { name: typeof data.active === 'string' ? data.active : '', tokens: this.themeTokens(theme) };
@@ -57784,15 +57790,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     modelAssets() { return readAssetsOf(this.model); },
     /** The animations of the model (the ANIMATIONS block): { name: definition }. */
     animations() {
-      const block = this.model.getElementById('deckAnimations');
-      const data = parseJsonOr(block && block.textContent, {});
-      return data && typeof data === 'object' ? data : {};
+      return dataBlocks.read('deckAnimations', {}, this.model);
     },
     /** Your own text styles (the TEXT STYLES block): { key: { name, values } }. */
     textStyles() {
-      const block = this.model.getElementById('deckTextStyles');
-      const data = parseJsonOr(block && block.textContent, {});
-      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      return dataBlocks.read('deckTextStyles', {}, this.model);
     },
     /** Writes your own text styles into the TEXT STYLES block (made after the ANIMATIONS block in an older file). */
     saveTextStyles(styles) {
@@ -60283,9 +60285,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }).filter(Boolean);
       const assets = {};   // only files written in it (data: pictures, videos, sounds), never an address elsewhere
       Object.entries(readAssetsOf(other)).forEach(([path, value]) => { if (typeof value === 'string' && /^data:(?:(?:image|video|audio)\/|text\/vtt[;,])/i.test(value)) assets[path] = value; });
-      const animationsBlock = other.getElementById('deckAnimations');
       const animations = {};
-      Object.entries(parseJsonOr(animationsBlock && animationsBlock.textContent, {}) || {}).forEach(([name, definition]) => {
+      Object.entries(dataBlocks.read('deckAnimations', {}, other)).forEach(([name, definition]) => {
         const clean = editorMotion.cleanDefinition(definition);   // (within the limits of the animation editor)
         if (clean) animations[name] = clean;
       });
@@ -60342,7 +60343,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (!scenes.length) { showToast(ui('editor.importNone', { file: file.name })); return; }
         if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }))) return;
         this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes());
-        const themes = parseJsonOr((other.getElementById('deckThemes') || {}).textContent, null);
+        const themes = dataBlocks.read('deckThemes', null, other);
         const name = themes && typeof themes.active === 'string' ? cleanThemeName(themes.active, '') : '';
         if (name && !themeLibrary.colorsOf(name) && themes.themes && themes.themes[themes.active] && typeof themes.themes[themes.active] === 'object') {   // (a theme this file does not have: kept in this browser)
           const colours = {};
@@ -64869,7 +64870,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The slides of a version in three lists: the talk (no backup, none marked Skip; numbered 1, 2, …), the backup slides (B1, B2, …) and the skipped ones. The cue sheet, the media checklist and the README all count from these. */
     slideLists(picked) {
       const backups = picked.scenes.filter(scene => scene.hasAttribute('data-backup'));
-      const talk = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip'));
+      const talk = editor.presentedScenes(picked.scenes);
       const skipped = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && scene.hasAttribute('data-skip'));
       return { talk, backups, skipped };
     },
@@ -66000,7 +66001,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       strip(copy);
       // the layouts of + New slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });
-      const blocksNode = copy.getElementById('deckBlocks'), blocks = blocksNode && parseJsonOr(blocksNode.textContent, null);
+      const blocks = dataBlocks.read('deckBlocks', null, copy);
       if (blocks && Array.isArray(blocks.blocks) && blocks.blocks.some(entry => entry && typeof entry.html === 'string' && entry.html.includes('data-tr-'))) {
         blocks.blocks.forEach(entry => {
           if (!entry || typeof entry.html !== 'string' || !entry.html.includes('data-tr-')) return;
@@ -89888,7 +89889,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const limit = parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
       let chip = element.querySelector('.status-time');
       if (!limit) { if (chip) chip.hidden = true; return; }
-      const used = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+      const used = editor.presentedScenes().reduce((sum, scene) => sum + plannedSeconds(scene), 0);
       if (!chip) {
         chip = document.createElement('button');
         chip.className = 'status-time';
@@ -93188,7 +93189,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')), breaks = talk.filter(isBreakSlide);
+        const talk = editor.presentedScenes(), breaks = talk.filter(isBreakSlide);
         const slides = talk.filter(scene => !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
         const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total, breakSeconds = breaks.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
         estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) }) +
