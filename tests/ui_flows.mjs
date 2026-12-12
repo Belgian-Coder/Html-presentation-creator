@@ -2155,6 +2155,64 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(toggles.length > 0 && toggles.every(h => h >= 24), 'layout 233: a section heading button is under 24 px high ' + JSON.stringify(toggles.slice(0, 6)));
     });
 
+    await part('viewer234', 3, async () => {
+    // ---- Round 234 viewer: the keys sheet is modal and gives the keyboard back; no key hint over it; the slide list as a grid (filter, arrow keys, type-ahead); a touch screen shows gesture chips; a phone's progress bar is one slider
+    const load = async (width, height, extra = {}, touch = false) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch, ...extra });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 0 });
+      await call('Page.navigate', { url: pathToFileURL(page).href + '?viewer=1' });
+      const ok = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000);
+      await sleep(1500); await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} document.body.focus(); 1`);
+      return ok;
+    };
+    if (!await load(1366, 768)) { problems.push('viewer 234: the page did not load'); return; }
+    await evaluate(`document.querySelector('#btnPen, #btnSettings')?.focus(); 1`);
+    const opener = await evaluate(`document.activeElement && document.activeElement.id`);
+    await press('?'); await sleep(500);
+    check(await evaluate(`document.querySelector('.viewer-keys').getAttribute('aria-modal') === 'true'`), 'viewer 234: the keys sheet has no aria-modal');
+    check(await evaluate(`!!document.querySelector('.viewer-keys:not([hidden])') && !document.querySelector('.viewer-keys .gesture-chip')`), 'viewer 234: the keys sheet shows no keyboard keys on a desktop');
+    await press('Escape'); await sleep(400);
+    check(await evaluate(`document.activeElement && document.activeElement.id`) === opener && !!opener, 'viewer 234: Esc on the keys sheet did not return the keyboard to ' + opener + ' (' + await evaluate(`document.activeElement && (document.activeElement.id || document.activeElement.tagName)`) + ')');
+    // the slide list as a grid
+    await evaluate(`document.querySelector('#slideCounter').click(); 1`); await sleep(500);
+    check(await evaluate(`!!document.querySelector('.slide-jump .slide-jump-mode') && !document.querySelector('.slide-jump:not(.viewer-keys)').classList.contains('is-grid')`), 'viewer 234: the slide list has no grid switch');
+    const names = await evaluate(`[...document.querySelectorAll('.slide-jump:not(.viewer-keys) ol button span:first-of-type')].map(s => s.textContent)`);
+    const letter = names.map(n => n[0].toLowerCase()).find((c, i, all) => /[a-z]/.test(c) && all.indexOf(c) === i && names.findIndex(n => n[0].toLowerCase() === c) !== 0 && names.filter(n => n[0].toLowerCase() === c).length >= 1);
+    await press(letter); await sleep(200);
+    check(await evaluate(`document.activeElement.querySelector('span').textContent.toLowerCase().startsWith(${JSON.stringify(letter)})`), 'viewer 234: typing ' + letter + ' in the list did not go to a title starting with it');
+    await evaluate(`document.querySelector('.slide-jump-mode').click(); 1`); await sleep(900);
+    const grid = await evaluate(`(l => ({ on: l.classList.contains('is-grid'), pictures: l.querySelectorAll('.slide-jump-picture').length, headers: l.querySelectorAll('.slide-jump-chapter').length, cols: new Set([...l.querySelectorAll('ol > li > button')].map(b => Math.round(b.getBoundingClientRect().left))).size, filter: !!l.querySelector('.slide-jump-filter'), current: (c => { if (!c) return false; const r = c.getBoundingClientRect(), o = l.getBoundingClientRect(); return r.top >= o.top - 1 && r.bottom <= o.bottom + 1; })(l.querySelector('[aria-current]')) }))(document.querySelector('.slide-jump:not(.viewer-keys)'))`);
+    check(grid.on && grid.pictures > 0 && grid.headers > 0 && grid.cols >= 3 && grid.filter && grid.current, 'viewer 234: the grid is not drawn as expected ' + JSON.stringify(grid));
+    // arrow keys by rows
+    await evaluate(`document.querySelector('.slide-jump:not(.viewer-keys) [aria-current]').focus(); 1`);
+    const before = await evaluate(`document.activeElement.getBoundingClientRect().top`);
+    await press('ArrowRight'); await sleep(150);
+    const sameRow = await evaluate(`Math.abs(document.activeElement.getBoundingClientRect().top - ${before}) < 6 || document.activeElement.getBoundingClientRect().top > ${before}`);
+    await press('ArrowDown'); await sleep(150);
+    const down = await evaluate(`document.activeElement.getBoundingClientRect().top`);
+    check(sameRow && down > before, 'viewer 234: the arrow keys do not move through the grid by rows ' + before + ' ' + down);
+    // typing filters
+    await press(names[names.length - 1].trim()[0].toLowerCase()); await sleep(300);
+    const filtered = await evaluate(`(l => ({ value: l.querySelector('.slide-jump-filter').value, shown: l.querySelectorAll('ol > li:not([hidden]) > button').length, all: l.querySelectorAll('ol > li > button').length, focus: document.activeElement.className }))(document.querySelector('.slide-jump:not(.viewer-keys)'))`);
+    check(filtered.value.length === 1 && filtered.shown >= 1 && filtered.shown < filtered.all && filtered.focus.includes('slide-jump-filter'), 'viewer 234: typing in the grid does not filter ' + JSON.stringify(filtered));
+    await press('Escape'); await sleep(300);
+    check(await evaluate(`document.querySelectorAll('.slide-jump:not(.viewer-keys) ol > li[hidden]').length === 0 && !document.querySelector('.slide-jump:not(.viewer-keys)').hidden`), 'viewer 234: Esc in the filter did not clear it');
+    await press('Escape'); await sleep(300);
+    // the key hint never shows over the open keys sheet
+    // a touch screen: gesture chips, and the phone's progress bar is one slider
+    if (!await load(390, 844, {}, true)) { problems.push('viewer 234: the phone page did not load'); return; }
+    await sleep(800);
+    const slider = await evaluate(`(bar => ({ role: bar.getAttribute('role'), tab: bar.tabIndex, h: Math.round(bar.getBoundingClientRect().height), now: bar.getAttribute('aria-valuenow'), text: bar.getAttribute('aria-valuetext'), inert: [...bar.children].filter(c => c.tagName === 'LI').every(c => c.inert), tabbable: [...bar.querySelectorAll('button')].filter(b => !b.closest('[inert]')).length }))(document.getElementById('chapterBar'))`);
+    check(slider.role === 'slider' && slider.tab === 0 && slider.h >= 44 && slider.now === '1' && !!slider.text && slider.inert && slider.tabbable === 0, 'viewer 234: a phone progress bar is not one 44 px slider ' + JSON.stringify(slider));
+    await evaluate(`document.getElementById('chapterBar').focus(); 1`); await press('ArrowRight'); await sleep(900);
+    check(await evaluate(`document.getElementById('chapterBar').getAttribute('aria-valuenow')`) === '2', 'viewer 234: ArrowRight on the phone slider did not go to slide 2');
+    await evaluate(`document.activeElement.blur(); document.body.focus(); 1`);
+    await press('?'); await sleep(700);
+    const touchKeys = await evaluate(`(k => k ? ({ chips: k.querySelectorAll('.gesture-chip').length, caps: k.querySelectorAll('kbd').length, wide: Math.round(k.getBoundingClientRect().width), vw: innerWidth }) : null)(document.querySelector('.viewer-keys:not([hidden])'))`);
+    check(touchKeys && touchKeys.chips >= 4 && touchKeys.caps === 0 && touchKeys.wide >= touchKeys.vw - 2, 'viewer 234: the touch keys sheet shows no gesture chips or is not full width ' + JSON.stringify(touchKeys));
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

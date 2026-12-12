@@ -48,6 +48,7 @@
     chapterBar.addEventListener('pointerleave', () => pointSegment(null));
     chapterBar.addEventListener('click', event => { if (phoneScrub.justEnded()) return; if (event.target === chapterBar && segmentAt(event.clientX)) segmentAt(event.clientX).click(); });   // (a dense bar: the bar itself is the target; a phone's finger was handled by phoneScrub at its lift)
     new ResizeObserver(markDenseChapterBar).observe(chapterBar);
+    new MutationObserver(syncChapterBarSlider).observe(deck, { attributes: true, attributeFilter: ['class'] });   // (the phone view starts or ends: the dots become one slider, or dots again)
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     updateChapterBarTitles();
   }
@@ -135,6 +136,7 @@
   /** The keyboard on the chapter bar: arrows, Home and End move along the segments (Enter or Space goes there).
       PageDown / PageUp (a remote) still change the slide. */
   function onChapterBarKey(event) {
+    if (chapterBar.dataset.slider && event.target === chapterBar) { onChapterSliderKey(event); return; }   // (a phone: the bar is one slider)
     const buttons = talkRoutes.sequence ? talkRoutes.sequence.map(index => chapterBarButtons()[index]) : chapterBarButtons();   // (a route: its segments, in its order)
     const at = buttons.indexOf(document.activeElement);
     if (at < 0 || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -144,6 +146,32 @@
     event.preventDefault();
     event.stopPropagation();   // (not Next or Back: the keys belong to the bar while it has the keyboard)
     focusChapterSegment(buttons, clamp(target, 0, buttons.length - 1));
+  }
+  /** A phone's progress bar as a slider: arrows, Home and End go to the slide before, after, first and last (PageUp and PageDown stay the remote's). */
+  function onChapterSliderKey(event) {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key === 'Escape') { event.stopPropagation(); chapterBar.blur(); return; }
+    const order = talkRoutes.sequence || chapterBarButtons().map((button, index) => index), at = Math.max(0, order.indexOf(state.currentIndex));
+    const target = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, Home: 0, End: order.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    goToSlide(order[clamp(target, 0, order.length - 1)]);
+  }
+  /** On a phone the dots leave the Tab order and the accessibility tree: the bar is one 44 px slider with its value text (a mouse and the desktop keep the dots). */
+  function syncChapterBarSlider() {
+    const on = deck.classList.contains('is-phone-view');
+    if (on !== !!chapterBar.dataset.slider) {
+      if (on) { chapterBar.dataset.slider = '1'; chapterBar.setAttribute('role', 'slider'); chapterBar.tabIndex = 0; }
+      else { delete chapterBar.dataset.slider; ['role', 'tabindex', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].forEach(name => chapterBar.removeAttribute(name)); }
+      chapterBar.querySelectorAll(':scope > li').forEach(item => { item.inert = on; });
+    }
+    if (!on) return;
+    const order = talkRoutes.sequence || chapterBarButtons().map((button, index) => index), at = Math.max(0, order.indexOf(state.currentIndex)), index = order[at];
+    chapterBar.setAttribute('aria-valuemin', '1');
+    chapterBar.setAttribute('aria-valuemax', String(order.length));
+    chapterBar.setAttribute('aria-valuenow', String(at + 1));
+    if (scenes[index]) chapterBar.setAttribute('aria-valuetext', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));
   }
   /** Makes segment `index` the bar's one Tab stop and gives it the keyboard. */
   function focusChapterSegment(buttons, index) {
@@ -175,6 +203,7 @@
       const sequence = talkRoutes.sequence, stop = sequence ? (talkRoutes.positions.has(state.currentIndex) ? state.currentIndex : sequence[clamp(Math.floor(talkPosition(state.currentIndex)), 0, sequence.length - 1)]) : Math.min(Math.max(state.currentIndex, 0), buttons.length - 1);
       buttons.forEach((button, index) => { button.tabIndex = index === stop ? 0 : -1; });
     }
+    syncChapterBarSlider();
   }
 
   /* ---- Auto-hide: the bar and the mouse cursor disappear when not used ---- */

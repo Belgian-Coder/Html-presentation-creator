@@ -102,6 +102,7 @@
   .controls .chapter-bar button { pointer-events: none; }   /* (the strip is one scrub area for a finger: a segment narrower than a finger is never the target; the bar's own click goes to the nearest one) */
   .controls .chapter-bar.is-dense { pointer-events: auto; }   /* (a finger scrubs the dense strip, as in the phone view: a tap goes to the slide under it, a drag shows the bubble; round 222, the review and audience copies' progress dots were 5 px wide boxes) */
 }
+.controls .chapter-bar[role="slider"]:focus-visible { outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--color-accent); border-radius: var(--r-sm); }   /* (a phone's progress bar is one slider: js 9 syncChapterBarSlider) */
 /* a slide number being typed (9, then Enter; js 9 slideNumberEntry): a small label at the top */
 .slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .slide-number-hint[hidden] { display: none; }
@@ -133,6 +134,7 @@
   .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
   .slide-jump:not(.viewer-keys) > .sheet-head { display: flex; position: sticky; top: 22px; z-index: 1; margin: 0 -6px 4px; padding: 0 12px 8px 18px; background: var(--color-surface); touch-action: none; }
   .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 var(--fs-lg) var(--font-body); color: var(--color-text); }
+  .slide-jump.viewer-keys { width: auto; }   /* (the key list is a full-width sheet too: the ⋯ button no longer shows through a gap) */
 }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
 .slide-jump button:not(:where(.slide-jump-picture *)) { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); cursor: pointer;
@@ -151,8 +153,19 @@
 .slide-jump.has-pictures button:not(:where(.slide-jump-picture *)).is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
 .slide-jump.has-pictures button:not(:where(.slide-jump-picture *)) b { min-width: 0; text-align: start; }
 .slide-jump.has-pictures .slide-jump-picture { grid-column: 1 / -1; }
-.slide-jump-picture { order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
+.slide-jump-picture { color: var(--color-text); order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
 .slide-jump button:not(:where(.slide-jump-picture *))[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)):focus-visible { outline-style: none; }   /* (one ring: the picture's, not the button's as well) */
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)):focus-visible .slide-jump-picture { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
+/* the desktop list: a tool row (grid / list, and the grid's filter), the grid of pictures under chapter headers */
+.slide-jump-tools { position: sticky; top: -6px; z-index: 2; display: flex; gap: 8px; align-items: center; margin: -6px -6px 4px; padding: 6px; background: var(--color-surface); }
+.slide-jump .slide-jump-tools button.slide-jump-mode { width: auto; min-height: 32px; flex: none; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); font: 600 var(--fs-sm) var(--font-body); color: var(--color-text); }
+.slide-jump-filter { flex: 1; min-width: 0; box-sizing: border-box; min-height: 32px; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font: var(--fs-md) var(--font-body); }
+.slide-jump-filter:focus-visible { outline-style: solid; outline-width: 2px; outline-offset: 1px; outline-color: var(--color-accent); }
+.slide-jump-empty { margin: 16px 8px; color: var(--color-text-muted); }
+.slide-jump-empty[hidden], .slide-jump li[hidden] { display: none; }
+.slide-jump.is-grid { width: min(980px, calc(100vw - 32px)); max-height: min(78vh, 760px); max-height: min(78dvh, 760px); }
+.slide-jump.is-grid ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .slide-jump-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 
 /* black screen (B or .), white screen (W) */
@@ -262,6 +275,18 @@
   .viewer-keys { width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 120px); }
   .viewer-keys .keys-drawer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
 }
+/* a touch screen: the gestures as small chips (js viewerKeys.gestureRows); the arrow nudges once the way the finger moves */
+.viewer-keys .keys-group > .gesture-row { display: flex; justify-content: flex-start; align-items: center; gap: 14px; padding: 8px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+.viewer-keys .gesture-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; min-width: 9.5em; padding: 4px 12px 4px 8px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 var(--fs-sm) var(--font-body); white-space: nowrap; }
+.viewer-keys .gesture-chip i { display: inline-block; width: 1.6em; text-align: center; font-style: normal; color: var(--color-accent-text, var(--color-accent)); animation: gesture-nudge-x 700ms var(--ease-out) 300ms 2; }
+.viewer-keys .gesture-chip[data-way="left"] i { animation-name: gesture-nudge-left; }
+.viewer-keys .gesture-chip[data-way="up"] i { animation-name: gesture-nudge-up; }
+.viewer-keys .gesture-chip[data-way="tap"] i { animation-name: gesture-nudge-tap; }
+@keyframes gesture-nudge-x { 50% { translate: 6px 0; } }
+@keyframes gesture-nudge-left { 50% { translate: -6px 0; } }
+@keyframes gesture-nudge-up { 50% { translate: 0 -6px; } }
+@keyframes gesture-nudge-tap { 50% { scale: 1.4; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .viewer-keys .gesture-chip i { animation: none; } }
 .viewer-keys .keys-group > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .viewer-keys .keys-group > div { padding: 6px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
 /* keycaps (the viewer's hint and list, the editor's shortcuts sheet) */

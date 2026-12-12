@@ -31,6 +31,7 @@
   const viewerKeys = {
     ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'keyList', 'describe'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
     element: null,
+    back: null,   // the control the keyboard goes back to when the list closes
     hintElement: null,
     hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
 
@@ -49,11 +50,13 @@
     /** Opens the key list (built once). */
     open() {
       this.dismissHint();
+      if (!this.isOpen()) this.back = focusReturn.take(this.element);   // (Esc gives the keyboard back to the control that opened the list)
       if (!this.element) {
         this.element = document.createElement('div');
         this.element.className = 'slide-jump viewer-keys';
         this.element.tabIndex = -1;
         this.element.setAttribute('role', 'dialog');
+        this.element.setAttribute('aria-modal', 'true');   // (Tab stays inside: trapTab)
         this.element.addEventListener('keydown', event => this.onKey(event));
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget)) this.close(true); });
         deck.appendChild(this.element);
@@ -64,17 +67,30 @@
       head.querySelector('h2').textContent = ui('keys.title');
       const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('') + '</div>';
+      const touch = isTouchScreen();   // (a touch screen has no keys: the gestures show as small chips instead)
+      this.element.classList.toggle('is-gestures', touch);
+      this.element.innerHTML = '<div class="keys-drawer-list">' + (touch ? '<div class="keys-group">' + this.gestureRows().map(this.gestureRowHtml).join('') + '</div>' : this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('')) + '</div>';
       head.querySelector('h2').after(Object.assign(document.createElement('span'), { className: 'keys-try', textContent: ui('keys.tryHint') }));   // (a keyboard only: a touch screen has no keys to press, css hides it)
       this.element.prepend(head);
       this.element.hidden = false;
       this.element.focus({ preventScroll: true });
     },
+    /** The gestures a touch screen knows: [direction, gesture text, what it does]; All slides only where the phone view has it. */
+    gestureRows() {
+      return [['left', 'keys.gestureSwipeLeft', 'keys.gestureNext'], ['right', 'keys.gestureSwipeRight', 'keys.gestureBack'], ...(deck.classList.contains('is-phone-view') ? [['up', 'keys.gestureSwipeUp', 'keys.gestureList']] : []), ['tap', 'keys.gestureTap', 'keys.gestureBar'], ['drag', 'keys.gestureDrag', 'keys.gestureScrub']];
+    },
+    /** One gesture row: a chip with a small arrow that nudges once the way the finger moves, and what the gesture does. */
+    gestureRowHtml([way, gesture, does]) {
+      const arrow = { left: '←', right: '→', up: '↑', tap: '●', drag: '↔' }[way];
+      return '<div class="gesture-row"><span class="gesture-chip" data-way="' + way + '"><i aria-hidden="true">' + arrow + '</i>' + escapeHtml(ui(gesture)) + '</span><span>' + escapeHtml(ui(does)) + '</span></div>';
+    },
     /** Closes the key list; the focus goes back unless it moved on. */
     close(focusMoved) {
       if (!this.isOpen()) return;
       this.element.hidden = true;
-      if (!focusMoved) focusReturn.restore(null);
+      const back = this.back;
+      this.back = null;
+      if (!focusMoved) focusReturn.restore(back);
     },
     /** Esc, ?, K and a clicker's page keys close the list; Tab stays inside; no slide key fires meanwhile (except the clicker's). */
     onKey(event) {
@@ -98,7 +114,7 @@
     light(event) {
       if (['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Escape'].includes(event.key)) return;
       const label = keyLabel(event.key);
-      this.element.querySelectorAll('.keys-drawer-list > .keys-group > div').forEach(row => {
+      this.element.querySelectorAll('.keys-drawer-list > .keys-group > div[data-action]').forEach(row => {
         const caps = Array.from(row.querySelectorAll('kbd')).filter(cap => cap.textContent === label);
         if (!(isKey(event, row.dataset.action) || caps.length)) return;
         [row, ...caps].forEach(part => { part.classList.add('is-pressed'); clearTimeout(part.pressTimer); part.pressTimer = setTimeout(() => part.classList.remove('is-pressed'), 700); });
@@ -113,6 +129,7 @@
     /** Shows a short key hint to a viewer that fades by itself. */
     showHint() {
       if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
+      if (this.isOpen()) { this.hintWaits = true; return; }   // (the key list is open: the pill would show through it)
       const touch = isTouchScreen();
       if (touch && deck.querySelector('.phone-text .phone-start')) { storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the words under the slide already say "Swipe left to start": one hint, not two)
       const part = (caps, text) => '<span>' + caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text)) + '</span>';   // (one piece: a narrow screen wraps between the parts, never inside one)

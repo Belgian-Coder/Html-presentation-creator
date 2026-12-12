@@ -4111,6 +4111,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .controls .chapter-bar button { pointer-events: none; }   /* (the strip is one scrub area for a finger: a segment narrower than a finger is never the target; the bar's own click goes to the nearest one) */
   .controls .chapter-bar.is-dense { pointer-events: auto; }   /* (a finger scrubs the dense strip, as in the phone view: a tap goes to the slide under it, a drag shows the bubble; round 222, the review and audience copies' progress dots were 5 px wide boxes) */
 }
+.controls .chapter-bar[role="slider"]:focus-visible { outline-style: solid; outline-width: 2px; outline-offset: 2px; outline-color: var(--color-accent); border-radius: var(--r-sm); }   /* (a phone's progress bar is one slider: js 9 syncChapterBarSlider) */
 /* a slide number being typed (9, then Enter; js 9 slideNumberEntry): a small label at the top */
 .slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .slide-number-hint[hidden] { display: none; }
@@ -4142,6 +4143,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
   .slide-jump:not(.viewer-keys) > .sheet-head { display: flex; position: sticky; top: 22px; z-index: 1; margin: 0 -6px 4px; padding: 0 12px 8px 18px; background: var(--color-surface); touch-action: none; }
   .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 var(--fs-lg) var(--font-body); color: var(--color-text); }
+  .slide-jump.viewer-keys { width: auto; }   /* (the key list is a full-width sheet too: the ⋯ button no longer shows through a gap) */
 }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
 .slide-jump button:not(:where(.slide-jump-picture *)) { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); cursor: pointer;
@@ -4160,8 +4162,19 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .slide-jump.has-pictures button:not(:where(.slide-jump-picture *)).is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
 .slide-jump.has-pictures button:not(:where(.slide-jump-picture *)) b { min-width: 0; text-align: start; }
 .slide-jump.has-pictures .slide-jump-picture { grid-column: 1 / -1; }
-.slide-jump-picture { order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
+.slide-jump-picture { color: var(--color-text); order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
 .slide-jump button:not(:where(.slide-jump-picture *))[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)):focus-visible { outline-style: none; }   /* (one ring: the picture's, not the button's as well) */
+.slide-jump.has-pictures button:not(:where(.slide-jump-picture *)):focus-visible .slide-jump-picture { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
+/* the desktop list: a tool row (grid / list, and the grid's filter), the grid of pictures under chapter headers */
+.slide-jump-tools { position: sticky; top: -6px; z-index: 2; display: flex; gap: 8px; align-items: center; margin: -6px -6px 4px; padding: 6px; background: var(--color-surface); }
+.slide-jump .slide-jump-tools button.slide-jump-mode { width: auto; min-height: 32px; flex: none; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); font: 600 var(--fs-sm) var(--font-body); color: var(--color-text); }
+.slide-jump-filter { flex: 1; min-width: 0; box-sizing: border-box; min-height: 32px; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font: var(--fs-md) var(--font-body); }
+.slide-jump-filter:focus-visible { outline-style: solid; outline-width: 2px; outline-offset: 1px; outline-color: var(--color-accent); }
+.slide-jump-empty { margin: 16px 8px; color: var(--color-text-muted); }
+.slide-jump-empty[hidden], .slide-jump li[hidden] { display: none; }
+.slide-jump.is-grid { width: min(980px, calc(100vw - 32px)); max-height: min(78vh, 760px); max-height: min(78dvh, 760px); }
+.slide-jump.is-grid ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .slide-jump-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 
 /* black screen (B or .), white screen (W) */
@@ -4271,6 +4284,18 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .viewer-keys { width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 120px); }
   .viewer-keys .keys-drawer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
 }
+/* a touch screen: the gestures as small chips (js viewerKeys.gestureRows); the arrow nudges once the way the finger moves */
+.viewer-keys .keys-group > .gesture-row { display: flex; justify-content: flex-start; align-items: center; gap: 14px; padding: 8px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+.viewer-keys .gesture-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; min-width: 9.5em; padding: 4px 12px 4px 8px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 var(--fs-sm) var(--font-body); white-space: nowrap; }
+.viewer-keys .gesture-chip i { display: inline-block; width: 1.6em; text-align: center; font-style: normal; color: var(--color-accent-text, var(--color-accent)); animation: gesture-nudge-x 700ms var(--ease-out) 300ms 2; }
+.viewer-keys .gesture-chip[data-way="left"] i { animation-name: gesture-nudge-left; }
+.viewer-keys .gesture-chip[data-way="up"] i { animation-name: gesture-nudge-up; }
+.viewer-keys .gesture-chip[data-way="tap"] i { animation-name: gesture-nudge-tap; }
+@keyframes gesture-nudge-x { 50% { translate: 6px 0; } }
+@keyframes gesture-nudge-left { 50% { translate: -6px 0; } }
+@keyframes gesture-nudge-up { 50% { translate: 0 -6px; } }
+@keyframes gesture-nudge-tap { 50% { scale: 1.4; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .viewer-keys .gesture-chip i { animation: none; } }
 .viewer-keys .keys-group > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .viewer-keys .keys-group > div { padding: 6px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
 /* keycaps (the viewer's hint and list, the editor's shortcuts sheet) */
@@ -13338,6 +13363,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "summary.usePlanNone": "The plan already matches.",
   "keys.title": "Keys",
   "keys.tryHint": "Press a key to try it",
+  "keys.gestureSwipeLeft": "Swipe left",
+  "keys.gestureSwipeRight": "Swipe right",
+  "keys.gestureSwipeUp": "Swipe up",
+  "keys.gestureTap": "Tap the slide",
+  "keys.gestureDrag": "Drag the bar",
+  "keys.gestureNext": "Next slide (or the next click)",
+  "keys.gestureBack": "Previous slide",
+  "keys.gestureList": "All slides",
+  "keys.gestureBar": "Show or hide the controls",
+  "keys.gestureScrub": "Move through the slides",
   "keys.hint": "K, ? or the keyboard button keeps it open",
   "keys.lastKey": "Last key:",
   "keys.next": "Next (also a clicker's Next button)",
@@ -16901,6 +16936,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.pickedOtherContent": "{file} holds another version or another presentation, not the one open here. Replace it with your work?",
   "editor.savedCopyNewPlace": "Saved a separate copy as {file} in the folder you chose. This file is not changed yet: Save again and choose this file to save into it.",
   "controls.slideList": "All slides: pick one to go there",
+  "slideList.toGrid": "Show as a grid",
+  "slideList.toList": "Show as a list",
+  "slideList.filter": "Filter slides",
+  "slideList.filterPlaceholder": "Type to filter",
+  "slideList.noMatch": "No slide matches.",
   "touch.turnHint": "Tip: turn your phone sideways for a bigger slide",
   "touch.zoomHint": "Double-tap to fit the slide again",
   "touch.resetZoom": "Reset zoom",
@@ -35093,6 +35133,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     chapterBar.addEventListener('pointerleave', () => pointSegment(null));
     chapterBar.addEventListener('click', event => { if (phoneScrub.justEnded()) return; if (event.target === chapterBar && segmentAt(event.clientX)) segmentAt(event.clientX).click(); });   // (a dense bar: the bar itself is the target; a phone's finger was handled by phoneScrub at its lift)
     new ResizeObserver(markDenseChapterBar).observe(chapterBar);
+    new MutationObserver(syncChapterBarSlider).observe(deck, { attributes: true, attributeFilter: ['class'] });   // (the phone view starts or ends: the dots become one slider, or dots again)
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     updateChapterBarTitles();
   }
@@ -35180,6 +35221,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /** The keyboard on the chapter bar: arrows, Home and End move along the segments (Enter or Space goes there).
       PageDown / PageUp (a remote) still change the slide. */
   function onChapterBarKey(event) {
+    if (chapterBar.dataset.slider && event.target === chapterBar) { onChapterSliderKey(event); return; }   // (a phone: the bar is one slider)
     const buttons = talkRoutes.sequence ? talkRoutes.sequence.map(index => chapterBarButtons()[index]) : chapterBarButtons();   // (a route: its segments, in its order)
     const at = buttons.indexOf(document.activeElement);
     if (at < 0 || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -35189,6 +35231,32 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     event.preventDefault();
     event.stopPropagation();   // (not Next or Back: the keys belong to the bar while it has the keyboard)
     focusChapterSegment(buttons, clamp(target, 0, buttons.length - 1));
+  }
+  /** A phone's progress bar as a slider: arrows, Home and End go to the slide before, after, first and last (PageUp and PageDown stay the remote's). */
+  function onChapterSliderKey(event) {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key === 'Escape') { event.stopPropagation(); chapterBar.blur(); return; }
+    const order = talkRoutes.sequence || chapterBarButtons().map((button, index) => index), at = Math.max(0, order.indexOf(state.currentIndex));
+    const target = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, Home: 0, End: order.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    goToSlide(order[clamp(target, 0, order.length - 1)]);
+  }
+  /** On a phone the dots leave the Tab order and the accessibility tree: the bar is one 44 px slider with its value text (a mouse and the desktop keep the dots). */
+  function syncChapterBarSlider() {
+    const on = deck.classList.contains('is-phone-view');
+    if (on !== !!chapterBar.dataset.slider) {
+      if (on) { chapterBar.dataset.slider = '1'; chapterBar.setAttribute('role', 'slider'); chapterBar.tabIndex = 0; }
+      else { delete chapterBar.dataset.slider; ['role', 'tabindex', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].forEach(name => chapterBar.removeAttribute(name)); }
+      chapterBar.querySelectorAll(':scope > li').forEach(item => { item.inert = on; });
+    }
+    if (!on) return;
+    const order = talkRoutes.sequence || chapterBarButtons().map((button, index) => index), at = Math.max(0, order.indexOf(state.currentIndex)), index = order[at];
+    chapterBar.setAttribute('aria-valuemin', '1');
+    chapterBar.setAttribute('aria-valuemax', String(order.length));
+    chapterBar.setAttribute('aria-valuenow', String(at + 1));
+    if (scenes[index]) chapterBar.setAttribute('aria-valuetext', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));
   }
   /** Makes segment `index` the bar's one Tab stop and gives it the keyboard. */
   function focusChapterSegment(buttons, index) {
@@ -35220,6 +35288,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const sequence = talkRoutes.sequence, stop = sequence ? (talkRoutes.positions.has(state.currentIndex) ? state.currentIndex : sequence[clamp(Math.floor(talkPosition(state.currentIndex)), 0, sequence.length - 1)]) : Math.min(Math.max(state.currentIndex, 0), buttons.length - 1);
       buttons.forEach((button, index) => { button.tabIndex = index === stop ? 0 : -1; });
     }
+    syncChapterBarSlider();
   }
 
   /* ---- Auto-hide: the bar and the mouse cursor disappear when not used ---- */
@@ -35945,6 +36014,28 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return head;
   }
 
+  /** A text folded for matching: lower case, without accents. */
+  function foldSlideText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase(); }
+  /** True when every word typed in the filter is somewhere in the slide's text (its number, heading and chapter). */
+  function slideListMatches(text, query) { const hay = foldSlideText(text); return foldSlideText(query).split(/\s+/).filter(Boolean).every(word => hay.includes(word)); }
+  /** The index of the title that starts with what was typed (from the current one on, round the end; one letter typed again steps to the next title with it); -1 when none. */
+  function typeAheadIndex(titles, from, typed) {
+    const wanted = foldSlideText(typed);
+    if (!wanted || !titles.length) return -1;
+    const repeat = wanted.length > 1 && wanted.split('').every(char => char === wanted[0]), key = repeat ? wanted[0] : wanted, begin = repeat ? from + 1 : Math.max(from, 0);
+    for (let step = 0; step < titles.length; step++) { const at = (begin + step) % titles.length; if (foldSlideText(titles[at]).startsWith(key)) return at; }
+    return -1;
+  }
+  /** The button above or below `from` in the grid: the nearest row that way, and in it the one whose middle is closest. */
+  function slideGridNeighbour(buttons, from, down) {
+    const box = from.getBoundingClientRect(), middle = box.left + box.width / 2;
+    const rows = buttons.map(button => ({ button, rect: button.getBoundingClientRect() })).filter(({ rect }) => down ? rect.top > box.top + 4 : rect.top < box.top - 4);
+    if (!rows.length) return null;
+    const top = down ? Math.min(...rows.map(item => item.rect.top)) : Math.max(...rows.map(item => item.rect.top));
+    const row = rows.filter(({ rect }) => Math.abs(rect.top - top) < 4), away = item => Math.abs(item.rect.left + item.rect.width / 2 - middle);
+    return row.reduce((best, item) => away(item) < away(best) ? item : best).button;
+  }
+
   /* ---- The slide list: the counter ("4 / 16") opens a list of every slide, large rows to click or to pick with the
      arrow keys and Enter (the chapter bar's segments get narrow with many slides). Esc closes it. ---- */
   const slideJump = {
@@ -35978,12 +36069,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.head.querySelector('h2').textContent = ui('phone.allSlides');
       const close = this.head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      const list = document.createElement('ol'), pictures = phoneWidth.matches && isTouchScreen();   // (a phone: a picture of each slide, under its chapter's title)
+      const sheet = phoneWidth.matches && isTouchScreen();   // (a phone: a picture of each slide, under its chapter's title)
+      const grid = !sheet && !!this.grid, pictures = sheet || grid, list = document.createElement('ol');
       this.element.classList.toggle('has-pictures', pictures);
+      this.element.classList.toggle('is-grid', grid);
       const order = talkRoutes.listOrder(), title = at => order[at] === undefined ? null : titleOf(scenes[order[at]]);
       order.forEach((index, at) => {   // (a route: its slides first, then the ones it leaves out, faint)
-        const scene = scenes[index], grouped = pictures && (title(at - 1) === titleOf(scene) || title(at + 1) === titleOf(scene));   // (a chapter of several slides: its title once above their pictures)
-        if (grouped && title(at - 1) !== titleOf(scene)) addNode(list, 'li', 'slide-jump-chapter', titleOf(scene)).setAttribute('aria-hidden', 'true');   // (each button says its title already)
+        const scene = scenes[index], grouped = sheet && (title(at - 1) === titleOf(scene) || title(at + 1) === titleOf(scene));   // (a chapter of several slides: its title once above their pictures)
+        const header = (grouped || grid) && title(at - 1) !== titleOf(scene);   // (the grid has a header for every chapter)
+        if (header) addNode(list, 'li', 'slide-jump-chapter', titleOf(scene)).setAttribute('aria-hidden', 'true');   // (each button says its title already)
         const item = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
@@ -35992,6 +36086,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         button.innerHTML = '<b></b><span></span>';
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
         button.querySelector('span').textContent = slideHeadingOf(scene);
+        item.dataset.search = button.querySelector('b').textContent + ' ' + slideHeadingOf(scene) + ' ' + titleOf(scene);
         if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
         if (pictures) addNode(button, 'span', 'slide-jump-picture').dataset.index = index;
         // (then the keyboard is on the slides, as after the bar's other buttons: a clicker's Space or Enter goes on)
@@ -35999,13 +36094,74 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         item.appendChild(button);
         list.appendChild(item);
       });
-      this.element.replaceChildren(this.grip, this.head, list);
+      this.list = list;
+      this.empty = Object.assign(document.createElement('p'), { className: 'slide-jump-empty', hidden: true, textContent: ui('slideList.noMatch') });
+      this.empty.setAttribute('role', 'status');
+      this.element.replaceChildren(this.grip, this.head, ...(sheet ? [] : [this.toolsRow(grid)]), list, this.empty);
+      if (grid && this.filterText) this.applyFilter();
       if (pictures) this.drawPictures(list);
       this.element.hidden = false;
       if (phoneWidth.matches) dropToasts();   // (a sheet from the bottom: a tip above the bar would cover it)
       if (opener) opener.setAttribute('aria-expanded', 'true');
-      const current = list.querySelector('[aria-current]') || list.querySelector('button');
+      this.showCurrent();
+    },
+    /** The current slide's button comes into view and gets the keyboard. */
+    showCurrent() {
+      const current = this.list.querySelector('li:not([hidden]) > [aria-current]') || this.list.querySelector('li:not([hidden]) > button');
       if (current) { current.scrollIntoView({ block: 'center' }); current.focus({ preventScroll: true }); }
+    },
+    /** The desktop list's tool row: the grid / list switch and, in the grid, the filter box. */
+    toolsRow(grid) {
+      const row = document.createElement('div');
+      row.className = 'slide-jump-tools';
+      const mode = addNode(row, 'button', 'slide-jump-mode', ui(grid ? 'slideList.toList' : 'slideList.toGrid'));
+      mode.type = 'button';
+      mode.addEventListener('click', () => this.setGrid(!this.grid));
+      if (grid) {
+        const filter = this.filterBox = document.createElement('input');
+        filter.type = 'search';
+        filter.className = 'slide-jump-filter';
+        filter.value = this.filterText || '';
+        filter.placeholder = ui('slideList.filterPlaceholder');
+        filter.setAttribute('aria-label', ui('slideList.filter'));
+        filter.autocomplete = 'off';
+        filter.addEventListener('input', () => { this.filterText = filter.value; this.applyFilter(); if (!filter.value.trim()) this.showCurrent(); else filter.focus(); });
+        row.appendChild(filter);
+      }
+      return row;
+    },
+    /** Switches between the list and the grid (the desktop list only); the keyboard stays on the switch. */
+    setGrid(on) {
+      this.grid = on;
+      this.filterText = '';
+      const by = this.byKeyboard;
+      this.open(this.opener);
+      this.byKeyboard = by;
+      const mode = this.element.querySelector('.slide-jump-mode');
+      if (mode) mode.focus({ preventScroll: true });
+    },
+    /** Shows only the slides that match the filter, each chapter header only above a slide that shows; a note when none do. */
+    applyFilter() {
+      let header = null, headerUsed = false, shown = 0;
+      const query = this.filterText || '';
+      Array.from(this.list.children).forEach(item => {
+        if (item.classList.contains('slide-jump-chapter')) { if (header) header.hidden = !headerUsed; header = item; headerUsed = false; return; }
+        const match = slideListMatches(item.dataset.search, query);
+        item.hidden = !match;
+        if (match) { headerUsed = true; shown++; }
+      });
+      if (header) header.hidden = !headerUsed;
+      this.empty.hidden = shown > 0;
+    },
+    /** The buttons of the slides that show (the filter hides some). */
+    visibleButtons() { return Array.from(this.element.querySelectorAll('ol > li:not([hidden]) > button')); },
+    /** Letters typed on the list: the keyboard goes to the next slide whose heading starts with them (the grid takes them into its filter instead). */
+    typeAhead(char, buttons) {
+      const now = performance.now();
+      this.typed = now - (this.typedAt || 0) < 800 ? this.typed + char : char;
+      this.typedAt = now;
+      const at = typeAheadIndex(buttons.map(button => button.querySelector('span').textContent), buttons.indexOf(document.activeElement), this.typed);
+      if (at >= 0) buttons[at].focus();
     },
     /** The pictures of the slides, each drawn when it scrolls into sight (a still copy per slide costs time). */
     drawPictures(list) {
@@ -36023,18 +36179,38 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     close(focusMoved) {
       if (!this.isOpen()) return;
       this.element.hidden = true;
+      this.filterText = '';
       if (this.opener) this.opener.setAttribute('aria-expanded', 'false');
       if (!focusMoved && this.opener && this.byKeyboard) this.opener.focus({ preventScroll: true });
       else if (!focusMoved) focusReturn.restore(null);
     },
-    /** Up, Down, Home, End move along the list; Enter or Space go; Esc closes, Tab stays inside. The slides' keys wait meanwhile. */
+    /** Up, Down, Home, End move along the list (the grid also by rows); Enter or Space go; letters type ahead (the grid: filter); Esc closes, Tab stays inside. The slides' keys wait meanwhile. */
     onKey(event) {
-      const buttons = Array.from(this.element.querySelectorAll('ol button'));
-      const at = buttons.indexOf(document.activeElement);
-      const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
+      const buttons = this.visibleButtons(), grid = this.element.classList.contains('is-grid'), active = document.activeElement;
+      const at = buttons.indexOf(active);
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }   // a remote: the list goes, the talk goes on
+      if (active && active.matches('input')) {   // (the grid's filter box: typing stays in it)
+        if (event.key === 'Tab') trapTab(this.element, event);
+        else if (event.key === 'Escape') { event.preventDefault(); if (active.value) { active.value = ''; this.filterText = ''; this.applyFilter(); this.showCurrent(); } else this.close(); }
+        else if (event.key === 'ArrowDown' && buttons.length) { event.preventDefault(); buttons[0].focus(); }
+        else if (event.key === 'Enter' && buttons.length) { event.preventDefault(); buttons[0].click(); }
+        event.stopPropagation();
+        return;
+      }
+      const printable = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.altKey && !event.metaKey && at >= 0;
+      if (printable) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (grid && this.filterBox) { this.filterBox.value += event.key; this.filterBox.dispatchEvent(new Event('input')); }
+        else this.typeAhead(event.key, buttons);
+        return;
+      }
+      const down = grid && at >= 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp') ? slideGridNeighbour(buttons, active, event.key === 'ArrowDown') : null;
+      const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
       if (event.key === 'Escape') { event.preventDefault(); this.close(); }
       else if (event.key === 'Tab') trapTab(this.element, event);
+      else if (down) { event.preventDefault(); down.focus(); }
+      else if (grid && at >= 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) event.preventDefault();   // (no row that way: stay, the sheet does not scroll)
       else if (target !== undefined && buttons.length) { event.preventDefault(); buttons[clamp(target, 0, buttons.length - 1)].focus(); }
       else if (event.key !== 'Enter' && event.key !== ' ') return;   // (Enter and Space press the button)
       event.stopPropagation();
@@ -96964,6 +97140,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   const viewerKeys = {
     ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'keyList', 'describe'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
     element: null,
+    back: null,   // the control the keyboard goes back to when the list closes
     hintElement: null,
     hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
 
@@ -96982,11 +97159,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Opens the key list (built once). */
     open() {
       this.dismissHint();
+      if (!this.isOpen()) this.back = focusReturn.take(this.element);   // (Esc gives the keyboard back to the control that opened the list)
       if (!this.element) {
         this.element = document.createElement('div');
         this.element.className = 'slide-jump viewer-keys';
         this.element.tabIndex = -1;
         this.element.setAttribute('role', 'dialog');
+        this.element.setAttribute('aria-modal', 'true');   // (Tab stays inside: trapTab)
         this.element.addEventListener('keydown', event => this.onKey(event));
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget)) this.close(true); });
         deck.appendChild(this.element);
@@ -96997,17 +97176,30 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       head.querySelector('h2').textContent = ui('keys.title');
       const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('') + '</div>';
+      const touch = isTouchScreen();   // (a touch screen has no keys: the gestures show as small chips instead)
+      this.element.classList.toggle('is-gestures', touch);
+      this.element.innerHTML = '<div class="keys-drawer-list">' + (touch ? '<div class="keys-group">' + this.gestureRows().map(this.gestureRowHtml).join('') + '</div>' : this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('')) + '</div>';
       head.querySelector('h2').after(Object.assign(document.createElement('span'), { className: 'keys-try', textContent: ui('keys.tryHint') }));   // (a keyboard only: a touch screen has no keys to press, css hides it)
       this.element.prepend(head);
       this.element.hidden = false;
       this.element.focus({ preventScroll: true });
     },
+    /** The gestures a touch screen knows: [direction, gesture text, what it does]; All slides only where the phone view has it. */
+    gestureRows() {
+      return [['left', 'keys.gestureSwipeLeft', 'keys.gestureNext'], ['right', 'keys.gestureSwipeRight', 'keys.gestureBack'], ...(deck.classList.contains('is-phone-view') ? [['up', 'keys.gestureSwipeUp', 'keys.gestureList']] : []), ['tap', 'keys.gestureTap', 'keys.gestureBar'], ['drag', 'keys.gestureDrag', 'keys.gestureScrub']];
+    },
+    /** One gesture row: a chip with a small arrow that nudges once the way the finger moves, and what the gesture does. */
+    gestureRowHtml([way, gesture, does]) {
+      const arrow = { left: '←', right: '→', up: '↑', tap: '●', drag: '↔' }[way];
+      return '<div class="gesture-row"><span class="gesture-chip" data-way="' + way + '"><i aria-hidden="true">' + arrow + '</i>' + escapeHtml(ui(gesture)) + '</span><span>' + escapeHtml(ui(does)) + '</span></div>';
+    },
     /** Closes the key list; the focus goes back unless it moved on. */
     close(focusMoved) {
       if (!this.isOpen()) return;
       this.element.hidden = true;
-      if (!focusMoved) focusReturn.restore(null);
+      const back = this.back;
+      this.back = null;
+      if (!focusMoved) focusReturn.restore(back);
     },
     /** Esc, ?, K and a clicker's page keys close the list; Tab stays inside; no slide key fires meanwhile (except the clicker's). */
     onKey(event) {
@@ -97031,7 +97223,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     light(event) {
       if (['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Escape'].includes(event.key)) return;
       const label = keyLabel(event.key);
-      this.element.querySelectorAll('.keys-drawer-list > .keys-group > div').forEach(row => {
+      this.element.querySelectorAll('.keys-drawer-list > .keys-group > div[data-action]').forEach(row => {
         const caps = Array.from(row.querySelectorAll('kbd')).filter(cap => cap.textContent === label);
         if (!(isKey(event, row.dataset.action) || caps.length)) return;
         [row, ...caps].forEach(part => { part.classList.add('is-pressed'); clearTimeout(part.pressTimer); part.pressTimer = setTimeout(() => part.classList.remove('is-pressed'), 700); });
@@ -97046,6 +97238,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Shows a short key hint to a viewer that fades by itself. */
     showHint() {
       if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
+      if (this.isOpen()) { this.hintWaits = true; return; }   // (the key list is open: the pill would show through it)
       const touch = isTouchScreen();
       if (touch && deck.querySelector('.phone-text .phone-start')) { storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the words under the slide already say "Swipe left to start": one hint, not two)
       const part = (caps, text) => '<span>' + caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text)) + '</span>';   // (one piece: a narrow screen wraps between the parts, never inside one)
