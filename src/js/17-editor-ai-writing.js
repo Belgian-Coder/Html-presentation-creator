@@ -97,7 +97,7 @@
     },
     /** The deck's words: every slide (not the backup or skipped ones), a blank line between slides. */
     deckText() {
-      return editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).map(scene => this.slideText(scene)).filter(Boolean).join('\n\n');
+      return editor.presentedScenes().map(scene => this.slideText(scene)).filter(Boolean).join('\n\n');
     },
 
     /* ---- Running a tool ---- */
@@ -266,9 +266,7 @@
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
         editor.edit(() => {
-          const doc = scene.ownerDocument;
-          let notes = scene.querySelector(':scope > aside.speaker-notes');
-          if (!notes) { notes = doc.createElement('aside'); notes.className = 'speaker-notes'; scene.appendChild(notes); }
+          const doc = scene.ownerDocument, notes = ensureSpeakerNotes(scene);
           if (!notes.textContent.trim()) notes.textContent = '';
           text.split(/\n{2,}|\n/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = doc.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
         }, { node: scene });

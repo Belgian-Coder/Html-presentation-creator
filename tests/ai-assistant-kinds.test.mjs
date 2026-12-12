@@ -83,7 +83,7 @@ test('wholeBlocks: one text of each column on a click becomes the whole column; 
 test('fitTimes: a plan with a total adds up to it, slides the model left out keep their share; no total, nothing changes', () => {
   const scenes = ['a', 'b', 'c'].map(name => ({ getAttribute: key => (key === 'data-name' ? name : key === 'data-estimate' ? '60' : null), hasAttribute: () => false }));
   const self = { sceneNamed: name => scenes.find(scene => scene.getAttribute('data-name') === name) };
-  const context = load(['fitTimes', 'aiTotalSeconds', 'aiScaleTimes'], { editor: { modelScenes: () => scenes } });
+  const context = load(['fitTimes', 'aiTotalSeconds', 'aiScaleTimes'], { editor: { modelScenes: () => scenes, presentedScenes: () => scenes.filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')) } });
   const times = [{ type: 'setTime', slide: 'a', seconds: 120 }, { type: 'setTime', slide: '', seconds: 60 }, { type: 'rewrite', target: 't0', text: 'x' }];
   const fitted = context.fitTimes.call(self, times, 'Plan a 4-minute talk', { scene: scenes[1] });
   assert.equal(fitted.filter(action => action.type === 'setTime').reduce((sum, action) => sum + action.seconds, 0), 240);

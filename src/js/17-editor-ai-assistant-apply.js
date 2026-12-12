@@ -245,9 +245,8 @@
       apply(action, run) {
         const { ctx, scene } = run;
         if (!scene) return;
-        let notes = scene.querySelector(':scope > aside.speaker-notes');
-        const before = notes ? notes.outerHTML : '';
-        if (!notes) { notes = scene.ownerDocument.createElement('aside'); notes.className = 'speaker-notes'; scene.appendChild(notes); }
+        const old = speakerNotesOf(scene), before = old ? old.outerHTML : '';
+        const notes = ensureSpeakerNotes(scene);
         if (ctx.code) editorLanguages.store(notes, ctx.code, editorLanguages.notesHtml(action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).join('\n')), 'machine');   // (the canvas shows a translation: the notes in that language)
         else aiFillNotes(notes, action.text);
         run.record('notes', action, scene, { node: notes, before, after: notes.outerHTML });
@@ -299,8 +298,7 @@
         const made = this.buildSlide(action);
         if (!made) return;
         if (action.notes) {   // (the new slide's own notes: never the current slide's)
-          let aside = made.scene.querySelector(':scope > aside.speaker-notes');
-          if (!aside) { aside = made.scene.ownerDocument.createElement('aside'); aside.className = 'speaker-notes'; made.scene.appendChild(aside); }
+          const aside = ensureSpeakerNotes(made.scene);
           Array.from(aside.attributes).forEach(attribute => { if (/^data-(tr-|sample)/.test(attribute.name)) aside.removeAttribute(attribute.name); });
           aiFillNotes(aside, action.notes);
         }
