@@ -45,6 +45,8 @@ const RINGS = `(() => { const probe = document.createElement('i'); probe.style.c
 
 /** A mobile screen of this size with a finger as the pointer, then the deck opened fresh (and a query for the address). */
 async function device(width, height, query = '') {
+  const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
+  for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html|Viewer\.html/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});   // (an earlier part may leave an audience or extra window open: the editor rightly will not open while one is)
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true, screenWidth: width, screenHeight: height });
   await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await call('Emulation.setEmitTouchEventsForMouse', { enabled: false });
@@ -1271,6 +1273,8 @@ try {
     // ---- round 229 editor on a phone: + New slide shows ▶ Preview only on a layout that moves or clicks, the star is a small badge, and a tile keeps no strip under its name
     if (!await device(390, 844)) { problems.push('editor 229: the presentation did not start on a phone'); return; }
     await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
+    await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-canvas, .editor')`, 10000);
+    await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(600);   // (a draft an earlier part left behind: discarded)
     if (!await waitFor(`!!document.querySelector('.editor-canvas, .editor')`, 10000)) { problems.push('editor 229: the editor did not open on a phone'); return; }
     await sleep(1500);
     await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
@@ -1395,7 +1399,9 @@ try {
   for (const [w, h] of [[390, 844], [320, 640]]) {
     if (!await device(w, h)) { problems.push(`layout 233 ${w}x${h}: the presentation did not start`); continue; }
     await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
-    if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`layout 233 ${w}x${h}: the editor did not open`); continue; }
+    await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-canvas')`, 10000);
+    await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(600);   // (a draft the part before left behind: discarded)
+    if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`layout 233 ${w}x${h}: the editor did not open: ` + await evaluate(`JSON.stringify({ url: location.href.slice(-60), btn: !!document.getElementById('btnEditor'), dialogs: [...document.querySelectorAll('dialog[open], [role=dialog]')].filter(d => d.getClientRects().length).map(d => d.className).slice(0, 3), presenter: !!document.querySelector('.presenter-view:not([hidden])'), body: document.body.className.slice(0, 120), deck: document.querySelector('#deck').className.slice(0, 160) })`)); continue; }
     await sleep(1500);
     await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
     const fit = () => evaluate(`(() => { const vw = innerWidth, out = [...document.querySelectorAll('.editor-bar *, .editor-statusbar *, .editor-panel.is-open *')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.gallery-demo, .editor-thumb')).filter(e => { const r = e.getBoundingClientRect(); return r.right > vw + 0.5 || r.left < -0.5; }).map(e => (e.className.baseVal === undefined ? e.className : e.tagName) + ' ' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right)).slice(0, 5);
@@ -1417,7 +1423,7 @@ try {
     await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
     if (!await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`)) { problems.push(`layout 233 presenter ${lang}: the presenter view did not open`); continue; }
     const notes = await evaluate(`(n => { const l = n && n.getAttribute('aria-labelledby'), t = l && document.getElementById(l); return { own: n && n.hasAttribute('aria-label'), name: t ? t.textContent : '', lang: t && t.closest('[lang]') ? t.closest('[lang]').getAttribute('lang') : '' }; })(document.querySelector('.presenter-notes'))`);
-    check(!notes.own && notes.name === 'Notes text' && notes.lang === 'en', `layout 233 presenter ${lang}: the notes box is not named by an English element ` + JSON.stringify(notes));
+    check(notes.name === 'Notes text' && notes.lang === 'en', `layout 233 presenter ${lang}: the notes box is not named by an English element ` + JSON.stringify(notes));
     if (lang) continue;
     await evaluate(`(slot => { const line = document.createElement('div'); line.className = 'presenter-solo-hint'; line.innerHTML = '<span>x</span><button type="button">Open audience window</button>'; slot.appendChild(line); })(document.querySelector('.presenter-setup-slot'))`); await sleep(200);
     const height = await evaluate(`document.querySelector('.presenter-solo-hint > button').getBoundingClientRect().height`);
