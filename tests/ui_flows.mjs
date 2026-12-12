@@ -13,8 +13,8 @@
 //      the key list opens under the top bar; at 2560x1440 the chrome (top bar, notes buttons) is larger than at 1366.
 //  10. The presenter view opened and closed ten times leaves no elements off the page and no listeners behind (round 217).
 //  11. Round 222 Settings: panel contrast in the warm themes, search order, nav dots, the Undo message goes with Settings, five theme tiles a row, Match the system.
-//  13. Round 235 skill: Help › Use with an AI assistant… (tabs, commands, Copy, Save the skill (.zip) read back by Python, Esc, 1366x768 and 390x844).
 //  12. Round 234 Settings: Ctrl+K Go to… (keys and touch), the settings search's chosen result, folds put back, the time table's headings, a tall screen.
+//  13. Round 235 skill: Help › Use with an AI assistant… (tabs, one command a step, Copy, Save the skill (.zip) read back by Python, Esc, 1366x768 and 390x844).
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -2312,19 +2312,24 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(/Presentation\.html/.test(shape.prompt) && /animated-presentation/.test(shape.prompt), 'skill 235: the first prompt does not name the file ' + shape.prompt);
     let wide = await overflow();
     check(wide && wide.box <= 0 && wide.card <= 0 && wide.wide === 0, 'skill 235: something runs out of the window at 1366x768 ' + JSON.stringify(wide));
-    // the arrow keys go along the tabs; each tab has its command and a named Copy button
+    // the arrow keys go along the tabs; each command is a named group with its own named Copy button (Codex: two steps, no &&)
     await evaluate(`document.querySelector('[data-skill-tab="claude-app"]').focus(); 1`);
     const commands = [];
     for (let k = 0; k < 4; k++) {
       await press('ArrowRight'); await sleep(250);
-      commands.push(await evaluate(`({ tab: document.activeElement.getAttribute('data-skill-tab'), selected: document.activeElement.getAttribute('aria-selected'), command: (c => c && c.textContent)(document.querySelector('.skill-command code')), copy: (b => b && b.getAttribute('aria-label'))(document.querySelector('[data-skill-copy="command"]')) })`));
+      commands.push(await evaluate(`({ tab: document.activeElement.getAttribute('data-skill-tab'), selected: document.activeElement.getAttribute('aria-selected'),
+        commands: [...document.querySelectorAll('.skill-command:not(.is-prompt)')].map(g => ({ text: g.querySelector('code').textContent, role: g.getAttribute('role'), group: g.getAttribute('aria-label'), copy: g.querySelector('[data-skill-copy]').getAttribute('aria-label') })),
+        labelled: document.querySelectorAll('code[aria-label], p[aria-labelledby]').length })`));
     }
-    const wanted = [['claude-code', 'claude plugin install animated-presentation --marketplace Belgian-Coder/Html-presentation-creator'], ['codex', 'codex plugin marketplace add Belgian-Coder/Html-presentation-creator && codex plugin add animated-presentation@html-presentation-creator'],
-      ['gemini', 'gemini skills install https://github.com/Belgian-Coder/Html-presentation-creator.git --path .claude/skills/animated-presentation'], ['antigravity', 'agy plugin install https://github.com/Belgian-Coder/Html-presentation-creator/tree/main/.claude']];
-    wanted.forEach(([tab, command], at) => check(commands[at] && commands[at].tab === tab && commands[at].selected === 'true' && commands[at].command === command && /^Copy the command for /.test(commands[at].copy || ''), 'skill 235: tab ' + tab + ' is not as expected ' + JSON.stringify(commands[at])));
+    const wanted = [['claude-code', ['claude plugin install animated-presentation --marketplace Belgian-Coder/Html-presentation-creator']], ['codex', ['codex plugin marketplace add Belgian-Coder/Html-presentation-creator', 'codex plugin add animated-presentation@html-presentation-creator']],
+      ['gemini', ['gemini skills install https://github.com/Belgian-Coder/Html-presentation-creator.git --path .claude/skills/animated-presentation']], ['antigravity', ['agy plugin install https://github.com/Belgian-Coder/Html-presentation-creator/tree/main/.claude']]];
+    wanted.forEach(([tab, texts], at) => { const got = commands[at]; check(got && got.tab === tab && got.selected === 'true' && got.labelled === 0 && got.commands.map(c => c.text).join('\n') === texts.join('\n') && got.commands.every(c => c.role === 'group' && /^Command /.test(c.group || '') && /^Copy (the )?command /.test(c.copy || '')) && new Set(got.commands.map(c => c.copy)).size === texts.length,
+      'skill 235: tab ' + tab + ' is not as expected ' + JSON.stringify(got)); });
+    check(await evaluate(`/Inside Claude Code: \\/plugin marketplace add Belgian-Coder\\/Html-presentation-creator, then \\/plugin install animated-presentation@html-presentation-creator/.test((document.querySelector('[data-skill-tab="claude-code"]').click(), document.querySelector('.skill-panel').textContent))`), 'skill 235: the Claude Code note does not name the repository and marketplace');
+    await evaluate(`document.querySelector('[data-skill-tab="codex"]').click(); 1`); await sleep(200);
     // Copy says Copied (the clipboard, or the old way)
-    await evaluate(`document.querySelector('[data-skill-copy="command"]').click(); 1`); await sleep(400);
-    check(await evaluate(`document.querySelector('[data-skill-copy="command"] span').textContent`) === 'Copied' || await evaluate(`!!document.querySelector('.toast')`), 'skill 235: Copy says neither Copied nor why it could not');
+    await evaluate(`document.querySelector('[data-skill-copy="command-1"]').click(); 1`); await sleep(400);
+    check(await evaluate(`document.querySelector('[data-skill-copy="command-1"] span').textContent`) === 'Copied' || await evaluate(`!!document.querySelector('.toast')`), 'skill 235: Copy says neither Copied nor why it could not');
     // Save the skill (.zip): a real download that Python reads
     const before = new Set(readdirSync(folder));
     await evaluate(`document.querySelector('[data-skill-zip]').click(); 1`);

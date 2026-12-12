@@ -1,6 +1,9 @@
 """Unit tests of the AI skill packed into src/data/ai-skill.html (build.py skill_files, skill_part, --check, --extract) (python -m unittest discover -s tests -p "test_*.py")."""
 import io
+import json
 import os
+import re
+import subprocess
 import shutil
 import sys
 import tempfile
@@ -12,16 +15,14 @@ import build  # noqa: E402
 
 
 def folder_files(root):
-    """Every file of the skill folder as {path with /: text}, evals/ and __pycache__/ left out (read here without build.py)."""
+    """The skill's files that git tracks as {path with /: text}, evals/ and __pycache__/ left out (read here without build.py)."""
+    listed = subprocess.run(['git', 'ls-files', '-z', '--', '.'], cwd=root, capture_output=True, check=True).stdout.decode('utf-8').split('\0')
     found = {}
-    for folder, subfolders, names in os.walk(root):
-        subfolders[:] = [name for name in subfolders if name not in ('evals', '__pycache__')]
-        for name in names:
-            if name.endswith(('.pyc', '.bak')):
-                continue
-            path = os.path.join(folder, name)
-            with open(path, 'rb') as handle:
-                found[os.path.relpath(path, root).replace(os.sep, '/')] = handle.read().decode('utf-8').replace('\r\n', '\n')
+    for path in listed:
+        if not path or path.split('/')[0] == 'evals' or '__pycache__' in path:
+            continue
+        with open(os.path.join(root, path), 'rb') as handle:
+            found[path] = handle.read().decode('utf-8').replace('\r\n', '\n')
     return found
 
 
@@ -91,6 +92,67 @@ class CheckAndExtract(unittest.TestCase):
             self.assertEqual(handle.read(), before)
         self.assertNotIn('ai-skill', out.getvalue())
 
+
+
+class SkillFiles(unittest.TestCase):
+    """skill_files takes what git tracks (no stray or untracked file), walks the folder only without git, and names a file that is not UTF-8."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix='skill-git-')
+        self.saved = build.SKILL_DIR
+        build.SKILL_DIR = os.path.join(self.dir, 'animated-presentation')
+        for path, data in (('SKILL.md', b'---\nname: x\n---\n'), ('scripts/deck.py', b'print(1)\r\n'), ('evals/case/prompt.md', b'eval'), ('scripts/__pycache__/deck.pyc', b'\x00\xff')):
+            os.makedirs(os.path.dirname(os.path.join(build.SKILL_DIR, path)), exist_ok=True)
+            with open(os.path.join(build.SKILL_DIR, path), 'wb') as handle:
+                handle.write(data)
+
+    def tearDown(self):
+        build.SKILL_DIR = self.saved
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def git(self, *args):
+        subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false', *args], cwd=self.dir, check=True, capture_output=True)
+
+    def test_without_git_the_folder_is_walked(self):
+        self.assertEqual(build.skill_files()['files'], [['SKILL.md', '---\nname: x\n---\n'], ['scripts/deck.py', 'print(1)\n']])
+
+    def test_with_git_only_tracked_files(self):
+        self.git('init', '-q')
+        self.git('add', '-A')
+        with open(os.path.join(build.SKILL_DIR, '.DS_Store'), 'wb') as handle:
+            handle.write(b'\x00\x00\x00\x01Bud1\xff')   # (untracked and not text: left out, no crash)
+        with open(os.path.join(build.SKILL_DIR, 'notes.md'), 'w') as handle:
+            handle.write('untracked')
+        self.assertEqual([path for path, text in build.skill_files()['files']], ['SKILL.md', 'scripts/deck.py'])
+
+    def test_a_file_that_is_not_utf8_is_named(self):
+        with open(os.path.join(build.SKILL_DIR, 'scripts', 'logo.bin'), 'wb') as handle:
+            handle.write(b'\x89PNG\xff\xfe')
+        with self.assertRaises(SystemExit) as stop:
+            build.skill_files()
+        self.assertIn('scripts/logo.bin', str(stop.exception))
+
+
+class PluginLayout(unittest.TestCase):
+    """The plugin root .claude/ holds only the two manifests and the skill; the manifests and the marketplace agree."""
+
+    def test_only_the_plugin_is_committed_under_claude(self):
+        listed = subprocess.run(['git', 'ls-files', '-z', '.claude'], cwd=build.ROOT, capture_output=True, check=True).stdout.decode('utf-8').split('\0')
+        allowed = re.compile(r'^\.claude/(plugin\.json|\.claude-plugin/plugin\.json|skills/animated-presentation/.+)$')
+        self.assertTrue([path for path in listed if path])
+        self.assertEqual([path for path in listed if path and not allowed.match(path)], [])
+
+    def test_manifests_agree(self):
+        read = lambda path: json.load(open(os.path.join(build.ROOT, path), encoding='utf-8'))
+        codex, claude, market = read('.claude/plugin.json'), read('.claude/.claude-plugin/plugin.json'), read('.claude-plugin/marketplace.json')
+        entry = market['plugins'][0]
+        self.assertEqual(len(market['plugins']), 1)
+        for key in ('name', 'description', 'version'):
+            self.assertEqual(codex.get(key), claude.get(key), key)
+        self.assertEqual((entry['name'], entry['description'], entry.get('version')), (claude['name'], claude['description'], claude.get('version')))
+        self.assertEqual(entry['source'], './.claude')
+        self.assertEqual(codex['skills'], './skills/')
+        self.assertFalse(market['name'].startswith(('claude-', 'anthropic-')))
 
 if __name__ == '__main__':
     unittest.main()

@@ -31,6 +31,7 @@ import gzip
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -130,18 +131,29 @@ SKILL_HEAD = ('<!--@ AI SKILL: the animated-presentation skill (its SKILL.md, re
               '<!--@ where: editor-only -->\n')
 
 
+def skill_paths():
+    """The skill's files, relative with /: the ones git tracks (so a stray or untracked file never goes in), or every file when there is no git."""
+    try:
+        listed = subprocess.run(['git', 'ls-files', '-z', '--', '.'], cwd=SKILL_DIR, capture_output=True, check=True).stdout
+        paths = [path for path in listed.decode('utf-8').split('\0') if path and os.path.isfile(os.path.join(SKILL_DIR, path))]
+    except (OSError, subprocess.CalledProcessError):
+        paths = []
+        for folder, subfolders, names in os.walk(SKILL_DIR):
+            subfolders[:] = [name for name in subfolders if name not in SKILL_SKIP]
+            paths += [os.path.relpath(os.path.join(folder, name), SKILL_DIR).replace(os.sep, '/') for name in names]
+    return sorted(path for path in paths if not set(path.split('/')[:-1]) & set(SKILL_SKIP) and not path.endswith(('.pyc', '.bak')))
+
+
 def skill_files():
-    """The skill's files as {"name", "files": [[path, text], ...]}, paths with / in a fixed order (evals/ and __pycache__/ left out)."""
+    """The skill's files as {"name", "files": [[path, text], ...]}, paths with / in a fixed order (evals/ and __pycache__/ left out); stops on a file that is not UTF-8 text."""
     files = []
-    for folder, subfolders, names in os.walk(SKILL_DIR):
-        subfolders[:] = sorted(name for name in subfolders if name not in SKILL_SKIP)
-        for name in sorted(names):
-            if name.endswith(('.pyc', '.bak')):
-                continue
-            path = os.path.join(folder, name)
-            text = read(path).decode('utf-8').replace('\r\n', '\n')
-            files.append([os.path.relpath(path, SKILL_DIR).replace(os.sep, '/'), text])
-    return {'name': os.path.basename(SKILL_DIR), 'files': sorted(files)}
+    for path in skill_paths():
+        try:
+            text = read(os.path.join(SKILL_DIR, path)).decode('utf-8').replace('\r\n', '\n')
+        except UnicodeDecodeError:
+            raise SystemExit('build: the skill file %s is not UTF-8 text (only text files go into src/%s)' % ('.claude/skills/animated-presentation/' + path, SKILL_PART))
+        files.append([path, text])
+    return {'name': os.path.basename(SKILL_DIR), 'files': files}
 
 
 def skill_part():

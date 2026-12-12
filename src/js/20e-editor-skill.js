@@ -11,33 +11,40 @@
   const SKILL_NAME = 'animated-presentation';
   /** The repository that holds the skill and its plugin marketplace. */
   const SKILL_REPO = 'Belgian-Coder/Html-presentation-creator';
-  /** One tab per assistant: its id, tab label, steps (the command goes after the step `run`) and its one-line command. */
+  /** The plugin marketplace's name (.claude-plugin/marketplace.json). */
+  const SKILL_MARKETPLACE = 'html-presentation-creator';
+  /** One tab per assistant: its id, tab label, note, and steps [text key, command to run (one per step: Windows PowerShell 5.1 has no &&)]. */
   const SKILL_TOOLS = [
-    { id: 'claude-app', label: 'skill.tabClaudeApp', steps: ['skill.claudeApp1', 'skill.claudeApp2', 'skill.claudeApp3', 'skill.claudeApp4'] },
-    { id: 'claude-code', label: 'skill.tabClaudeCode', steps: ['skill.terminal', 'skill.runOnce', 'skill.claudeCode3'], run: 1, note: 'skill.claudeCodeNote',
-      command: 'claude plugin install ' + SKILL_NAME + ' --marketplace ' + SKILL_REPO },
-    { id: 'codex', label: 'skill.tabCodex', steps: ['skill.terminal', 'skill.runOnce', 'skill.codex3'], run: 1, note: 'skill.codexNote',
-      command: 'codex plugin marketplace add ' + SKILL_REPO + ' && codex plugin add ' + SKILL_NAME + '@html-presentation-creator' },
-    { id: 'gemini', label: 'skill.tabGemini', steps: ['skill.terminal', 'skill.runOnce', 'skill.gemini3'], run: 1, note: 'skill.geminiNote',
-      command: 'gemini skills install https://github.com/' + SKILL_REPO + '.git --path .claude/skills/' + SKILL_NAME },
-    { id: 'antigravity', label: 'skill.tabAntigravity', steps: ['skill.terminalAny', 'skill.runOnce', 'skill.antigravity3'], run: 1, note: 'skill.antigravityNote',
-      command: 'agy plugin install https://github.com/' + SKILL_REPO + '/tree/main/.claude' },
+    { id: 'claude-app', label: 'skill.tabClaudeApp', note: 'skill.claudeAppNote', steps: [['skill.claudeApp1'], ['skill.claudeApp2'], ['skill.claudeApp3'], ['skill.claudeApp4']] },
+    { id: 'claude-code', label: 'skill.tabClaudeCode', note: 'skill.claudeCodeNote',
+      steps: [['skill.terminal'], ['skill.runOnce', 'claude plugin install ' + SKILL_NAME + ' --marketplace ' + SKILL_REPO], ['skill.claudeCode3']] },
+    { id: 'codex', label: 'skill.tabCodex', note: 'skill.codexNote',
+      steps: [['skill.terminal'], ['skill.codexAdd', 'codex plugin marketplace add ' + SKILL_REPO], ['skill.codexInstall', 'codex plugin add ' + SKILL_NAME + '@' + SKILL_MARKETPLACE], ['skill.codex3']] },
+    { id: 'gemini', label: 'skill.tabGemini', note: 'skill.geminiNote',
+      steps: [['skill.terminal'], ['skill.runOnce', 'gemini skills install https://github.com/' + SKILL_REPO + '.git --path .claude/skills/' + SKILL_NAME], ['skill.gemini3']] },
+    { id: 'antigravity', label: 'skill.tabAntigravity', note: 'skill.antigravityNote',
+      steps: [['skill.terminalAny'], ['skill.runOnce', 'agy plugin install https://github.com/' + SKILL_REPO + '/tree/main/.claude'], ['skill.antigravity3']] },
   ];
 
-  /** The files of the skill's zip, [{ name, text }], all in one folder named like the skill, from the unpacked block { name, files: [[path, text]] }; [] when it holds none. */
+  /** The files of the skill's zip, [{ name, text }], all in one folder named like the skill, from the unpacked block { name, files: [[path, text]] }: \ becomes /, a leading / or drive letter goes, and a path that climbs (..) is left out; [] when it holds none. */
   function skillZipFiles(pack) {
     if (!pack || !Array.isArray(pack.files)) return [];
     const folder = String(pack.name || SKILL_NAME).replace(/[^\w.-]+/g, '-');
-    return pack.files.filter(file => Array.isArray(file) && typeof file[0] === 'string' && typeof file[1] === 'string' && !/(^|\/)\.\.(\/|$)/.test(file[0]))
-      .map(([path, text]) => ({ name: folder + '/' + path.replace(/^\/+/, ''), text }));
+    return pack.files.filter(file => Array.isArray(file) && typeof file[0] === 'string' && typeof file[1] === 'string')
+      .map(([path, text]) => [path.replace(/\\/g, '/').replace(/^(?:[A-Za-z]:)?\/*/, ''), text])
+      .filter(([path]) => path && !/(^|\/)\.\.(\/|$)/.test(path))
+      .map(([path, text]) => ({ name: folder + '/' + path, text }));
   }
+
+  /** The commands of a tab, in order. */
+  function skillCommands(tool) { return tool.steps.filter(step => step[1]).map(step => step[1]); }
 
   const editorSkill = {
     tool: 'claude-app',
 
     /** Opens the window on the last tab used. */
     open() {
-      const dialog = editor.openDialog(ui('skill.title'), { icon: 'star', close: true });
+      const dialog = editor.openDialog(ui('skill.title'), { icon: 'package', close: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const box = document.createElement('div');
       box.className = 'skill-box';
@@ -52,17 +59,23 @@
       const tabs = SKILL_TOOLS.map(each => '<button type="button" role="tab" id="skillTab-' + each.id + '" data-skill-tab="' + each.id + '" aria-controls="skillPanel" aria-selected="' + (each === tool) + '" tabindex="' + (each === tool ? 0 : -1) + '">' +
         escapeHtml(ui(each.label)) + '</button>').join('');
       const copyButton = (what, name) => '<button type="button" class="skill-copy" data-skill-copy="' + what + '" aria-label="' + escapeHtml(name) + '">' + uiIcon('copy') + '<span>' + escapeHtml(ui('skill.copy')) + '</span></button>';
-      const command = tool.command ? '<div class="skill-command"><code aria-label="' + escapeHtml(ui('skill.commandLabel', { tool: label })) + '">' + escapeHtml(tool.command) + '</code>' +
-        copyButton('command', ui('skill.copyCommand', { tool: label })) + '</div>' : '';
-      const steps = tool.steps.map((key, at) => '<li>' + escapeHtml(ui(key, { file })) + (at === tool.run ? command : '') + '</li>').join('');
+      const count = skillCommands(tool).length;
+      let number = 0;
+      const command = text => {   // (one command in a group named for its tool, with its own Copy)
+        const words = { tool: label, number: ++number, count };
+        return '<div class="skill-command" role="group" aria-label="' + escapeHtml(ui(count > 1 ? 'skill.commandLabelN' : 'skill.commandLabel', words)) + '"><code>' + escapeHtml(text) + '</code>' +
+          copyButton('command-' + (number - 1), ui(count > 1 ? 'skill.copyCommandN' : 'skill.copyCommand', words)) + '</div>';
+      };
+      const steps = tool.steps.map(([key, text]) => '<li>' + escapeHtml(ui(key, { file })) + (text ? command(text) : '') + '</li>').join('');
+      const note = ui(tool.note, { repo: SKILL_REPO, marketplace: SKILL_MARKETPLACE, skill: SKILL_NAME });
       box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('skill.intro')) + '</p>' +
         '<div class="skill-tabs" role="tablist" aria-label="' + escapeHtml(ui('skill.tabsLabel')) + '">' + tabs + '</div>' +
         '<div class="skill-panel" id="skillPanel" role="tabpanel" aria-labelledby="skillTab-' + tool.id + '">' +
-        '<ol class="skill-steps">' + steps + '</ol>' + (tool.note ? '<p class="editor-note">' + escapeHtml(ui(tool.note)) + '</p>' : '') +
+        '<ol class="skill-steps">' + steps + '</ol><p class="editor-note">' + escapeHtml(note) + '</p>' +
         '<div class="skill-zip"><button type="button" class="is-primary" data-skill-zip>' + uiIcon('download') + '<span>' + escapeHtml(ui('skill.save')) + '</span></button>' +
         '<p class="editor-note">' + escapeHtml(ui('skill.saveNote')) + '</p></div>' +
         '<h3 class="skill-heading" id="skillPromptTitle">' + escapeHtml(ui('skill.promptTitle')) + '</h3>' +
-        '<div class="skill-command is-prompt"><p aria-labelledby="skillPromptTitle">' + escapeHtml(this.prompt()) + '</p>' + copyButton('prompt', ui('skill.copyPrompt')) + '</div></div>';
+        '<div class="skill-command is-prompt" role="group" aria-labelledby="skillPromptTitle"><p>' + escapeHtml(this.prompt()) + '</p>' + copyButton('prompt', ui('skill.copyPrompt')) + '</div></div>';
     },
     /** The first prompt to paste: it names this file. */
     prompt() { return ui('skill.prompt', { file: currentFileName(), skill: SKILL_NAME }); },
@@ -78,15 +91,15 @@
       }
       const copy = event.target.closest('[data-skill-copy]');
       if (copy) {
-        const tool = SKILL_TOOLS.find(each => each.id === this.tool);
-        this.copy(copy.getAttribute('data-skill-copy') === 'prompt' ? this.prompt() : tool.command, copy);
+        const tool = SKILL_TOOLS.find(each => each.id === this.tool), what = copy.getAttribute('data-skill-copy');
+        this.copy(what === 'prompt' ? this.prompt() : skillCommands(tool)[Number(what.replace('command-', ''))], copy);
         return;
       }
       if (event.target.closest('[data-skill-zip]')) this.saveZip();
     },
     /** Puts `text` on the clipboard and says so on the button (the old way, a hidden text box, when the clipboard is not allowed). */
     copy(text, button) {
-      const done = () => { button.querySelector('span').textContent = ui('skill.copied'); announce(ui('skill.copied')); setTimeout(() => { if (button.isConnected) button.querySelector('span').textContent = ui('skill.copy'); }, 2000); };
+      const done = () => { button.querySelector('span').textContent = ui('skill.copied'); announce(ui('skill.copied'), true); setTimeout(() => { if (button.isConnected) button.querySelector('span').textContent = ui('skill.copy'); }, 2000); };
       const old = () => {
         const area = Object.assign(document.createElement('textarea'), { value: text });
         area.setAttribute('aria-hidden', 'true');

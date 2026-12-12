@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname, relative, sep } from 'node:path';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
@@ -14,13 +14,12 @@ const SKILL = join(ROOT, '.claude', 'skills', 'animated-presentation');
 const ctx = load(['SKILL_NAME', 'skillZipFiles', 'zipWriter', 'zipTextFiles'], { ui: key => key, TextEncoder, Blob, Response, DataView, ArrayBuffer, Uint8Array, setTimeout });
 const crcOf = text => (ctx.zipWriter.crcStep(0xFFFFFFFF, new TextEncoder().encode(text)) ^ 0xFFFFFFFF) >>> 0;
 
-/** The skill folder as { path: text }, without evals/ and __pycache__/ (as build.py packs it). */
-function folderFiles(dir = SKILL, found = {}) {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) { if (!['evals', '__pycache__'].includes(name)) folderFiles(path, found); continue; }
-    if (/\.(pyc|bak)$/.test(name)) continue;
-    found[relative(SKILL, path).split(sep).join('/')] = readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+/** The skill's files that git tracks as { path: text }, without evals/ and __pycache__/ (as build.py packs it). */
+function folderFiles() {
+  const found = {};
+  for (const path of execFileSync('git', ['ls-files', '-z', '--', '.'], { cwd: SKILL, encoding: 'utf8' }).split('\0')) {
+    if (!path || path.startsWith('evals/') || path.includes('__pycache__')) continue;
+    found[path] = readFileSync(join(SKILL, path), 'utf8').replace(/\r\n/g, '\n');
   }
   return found;
 }
@@ -36,6 +35,12 @@ test('skillZipFiles: every file in one folder named like the skill; bad entries 
   assert.deepEqual(plain(ctx.skillZipFiles(pack)), [{ name: 'animated-presentation/SKILL.md', text: 'a' }, { name: 'animated-presentation/scripts/deck.py', text: 'b' }]);
   assert.deepEqual(plain(ctx.skillZipFiles(null)), []);
   assert.deepEqual(plain(ctx.skillZipFiles({ files: [['SKILL.md', 'a']] })), [{ name: ctx.SKILL_NAME + '/SKILL.md', text: 'a' }]);
+});
+
+test('skillZipFiles: a leading \\ or / and a drive letter go, \\ becomes /, and a path that climbs or is empty is left out', () => {
+  const pack = { name: 'animated-presentation', files: [['\\scripts\\deck.py', 'a'], ['C:\\Users\\x\\SKILL.md', 'b'], ['d:/abs.md', 'c'], ['C:notes.md', 'd'], ['/', 'e'], ['..\\up.md', 'f'], ['a\\..\\..\\b', 'g']] };
+  assert.deepEqual(plain(ctx.skillZipFiles(pack)).map(file => file.name),
+    ['animated-presentation/scripts/deck.py', 'animated-presentation/Users/x/SKILL.md', 'animated-presentation/abs.md', 'animated-presentation/notes.md']);
 });
 
 test('the built file\'s skill, zipped, is the skill folder (read back by Python\'s zipfile, CRCs checked)', async () => {
