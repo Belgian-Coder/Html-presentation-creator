@@ -36,9 +36,8 @@
       }).filter(Boolean);
       const assets = {};   // only files written in it (data: pictures, videos, sounds), never an address elsewhere
       Object.entries(readAssetsOf(other)).forEach(([path, value]) => { if (typeof value === 'string' && /^data:(?:(?:image|video|audio)\/|text\/vtt[;,])/i.test(value)) assets[path] = value; });
-      const animationsBlock = other.getElementById('deckAnimations');
       const animations = {};
-      Object.entries(parseJsonOr(animationsBlock && animationsBlock.textContent, {}) || {}).forEach(([name, definition]) => {
+      Object.entries(dataBlocks.read('deckAnimations', {}, other)).forEach(([name, definition]) => {
         const clean = editorMotion.cleanDefinition(definition);   // (within the limits of the animation editor)
         if (clean) animations[name] = clean;
       });
@@ -95,7 +94,7 @@
         if (!scenes.length) { showToast(ui('editor.importNone', { file: file.name })); return; }
         if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }))) return;
         this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes());
-        const themes = parseJsonOr((other.getElementById('deckThemes') || {}).textContent, null);
+        const themes = dataBlocks.read('deckThemes', null, other);
         const name = themes && typeof themes.active === 'string' ? cleanThemeName(themes.active, '') : '';
         if (name && !themeLibrary.colorsOf(name) && themes.themes && themes.themes[themes.active] && typeof themes.themes[themes.active] === 'object') {   // (a theme this file does not have: kept in this browser)
           const colours = {};

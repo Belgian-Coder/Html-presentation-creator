@@ -359,8 +359,7 @@
     },
     /** A file's active theme as the tokens it puts on the page (colours, fonts, look), each checked; the CSS's own for the rest. */
     themeOf(documentNode) {
-      const block = documentNode.getElementById('deckThemes');
-      const data = parseJsonOr(block && block.textContent, {}) || {};
+      const data = dataBlocks.read('deckThemes', {}, documentNode);
       const themes = data.themes && typeof data.themes === 'object' ? data.themes : {};
       const theme = typeof data.active === 'string' && hasOwn(themes, data.active) && themes[data.active] && typeof themes[data.active] === 'object' ? themes[data.active] : {};
       return { name: typeof data.active === 'string' ? data.active : '', tokens: this.themeTokens(theme) };

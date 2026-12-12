@@ -41,8 +41,8 @@
 .fx-zoom-detail .zd-summary { margin: 0; max-width: none; text-align: center; }
 /* while playing: a caption shows only for the spot just zoomed into (and all of them after the last click) */
 .fx-zoom-detail.fx-live .zd-caption { opacity: 0; scale: .85; pointer-events: none; }
-.fx-zoom-detail.fx-live .zd-spot.is-revealed:not(:has(~ .zd-spot.is-revealed)) .zd-caption,
-.fx-zoom-detail.fx-live:has(.zd-summary.is-revealed) .zd-spot.is-revealed .zd-caption { opacity: 1; scale: 1; }
+.fx-zoom-detail.fx-live .zd-spot.is-revealed.zd-latest .zd-caption,
+.fx-zoom-detail.fx-live.fx-zd-all .zd-spot.is-revealed .zd-caption { opacity: 1; scale: 1; }
 /* a spot waiting for its click pulses */
 .fx-zoom-detail.fx-live .zd-spot:not(.is-revealed)::after { animation: zd-pulse 1.8s ease-out infinite; }
 @keyframes zd-pulse { 0% { opacity: .9; scale: 1; } 100% { opacity: 0; scale: 1.12; } }

@@ -142,6 +142,7 @@
   effects.push({
     name: 'donut',
     selector: '.fx-donut',
+    canvasFlags: ['fx-drawn'],   // the class its build puts on the element itself (the canvas copies it too, see editorFxDrawings)
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** The state kept on the element. */
     state(el) {
@@ -180,6 +181,7 @@
       const fx = this.state(el);
       this.stop(el);
       el.querySelectorAll(':scope > .fx-donut-ring').forEach(part => part.remove());
+      el.classList.remove('fx-drawn');
       const items = this.items(el);
       fx.total = items.reduce((sum, entry) => sum + entry.value, 0);
       fx.decimals = Math.max(0, ...items.map(entry => entry.decimals));
@@ -219,6 +221,7 @@
       ring.appendChild(svg);
       ring.appendChild(total);
       el.appendChild(ring);
+      el.classList.add('fx-drawn');   // (the CSS places the caption and the legend beside the ring only while it is there; a class, not :has())
       fx.signature = this.signature(el);
     },
     /** Lifts the segment of legend item `index` (-1: none lifted). */
@@ -520,6 +523,7 @@
   effects.push({
     name: 'waffle',
     selector: '.fx-waffle',
+    canvasFlags: ['fx-drawn'],   // the class its build puts on the element itself (the canvas copies it too, see editorFxDrawings)
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     adjust: {
       min: 0, max: 100, step: 1,
@@ -548,6 +552,7 @@
       const fx = this.state(el);
       this.stop(el);
       el.querySelectorAll(':scope > .fx-waffle-grid, :scope > .fx-waffle-count').forEach(part => part.remove());
+      el.classList.remove('fx-drawn');
       fx.value = this.valueOf(el);
       fx.gap = Math.min(24, 2000 / Math.max(fx.value, 1));   // ms between two squares (a full grid still takes about 2 s)
       const grid = chartPart('div', 'fx-waffle-grid');
@@ -561,6 +566,7 @@
         }
       }
       el.appendChild(grid);
+      el.classList.add('fx-drawn');   // (the CSS places the number and the label beside the grid only while it is there; a class, not :has())
       fx.countNode = null;
       const big = el.querySelector('.fx-waffle-big');
       if (big) {

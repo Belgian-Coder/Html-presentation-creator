@@ -375,6 +375,12 @@
     enter(el) {
       el.classList.remove('fx-paused');
     },
+    /** A click: the last spot shown is the current one (its caption shows), and the summary shows every caption (classes, not :has(), for the CSS). */
+    step(el) {
+      const shown = Array.from(el.querySelectorAll('.zd-spot.is-revealed'));
+      el.querySelectorAll('.zd-spot').forEach(spot => spot.classList.toggle('zd-latest', spot === shown[shown.length - 1]));
+      el.classList.toggle('fx-zd-all', !!el.querySelector('.zd-summary.is-revealed'));
+    },
     /** The slide goes: the rings stop. */
     leave(el) {
       el.classList.add('fx-paused');

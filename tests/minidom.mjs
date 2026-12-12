@@ -18,7 +18,12 @@ class El {
   hasAttribute(name) { return this.attrs.has(name); }
   removeAttribute(name) { this.attrs.delete(name); }
   remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); this.parent = null; }
-  append(child) { child.parent = this; this.children.push(child); return child; }
+  append(...nodes) { nodes.forEach(child => { child.parent = this; this.children.push(child); }); return nodes[0]; }
+  appendChild(child) { return this.append(child); }
+  get ownerDocument() { return this.doc; }
+  get className() { return this.getAttribute('class') || ''; }
+  set className(value) { this.setAttribute('class', value); }
+  createTextNode(text) { return new Txt(text); }
   createElement(tag) { return new El(tag, this.doc); }
   set innerHTML(html) { parseInto(this.content || this, html, this.doc); }
   get textContent() { return this.children.map(child => child.text !== undefined ? child.text : child.textContent).join(''); }
@@ -59,7 +64,9 @@ class El {
     return (!tag || this.tag === tag) && (!id || this.getAttribute('id') === id) && (!cls || (this.getAttribute('class') || '').split(' ').includes(cls)) &&
       [...attrs.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, attr, value]) => value === undefined ? this.hasAttribute(attr) : this.getAttribute(attr) === value);
   }
-  querySelectorAll(selectors) { const list = selectors.split(','); return this.all().filter(element => list.some(selector => element.matches(selector))); }
+  querySelectorAll(selectors) {
+    if (/^:scope\s*>/.test(selectors)) { const rest = selectors.replace(/^:scope\s*>\s*/, ''); return this.children.filter(child => child.tag && child.matches(rest)); }   // (:scope > x: the direct children)
+    const list = selectors.split(','); return this.all().filter(element => list.some(selector => element.matches(selector))); }
   querySelector(selectors) { return this.querySelectorAll(selectors)[0] || null; }
   getElementById(id) { return this.all().find(element => element.getAttribute('id') === id) || null; }
 }

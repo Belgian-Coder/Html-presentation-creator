@@ -436,7 +436,7 @@
       const limit = parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
       let chip = element.querySelector('.status-time');
       if (!limit) { if (chip) chip.hidden = true; return; }
-      const used = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+      const used = editor.presentedScenes().reduce((sum, scene) => sum + plannedSeconds(scene), 0);
       if (!chip) {
         chip = document.createElement('button');
         chip.className = 'status-time';

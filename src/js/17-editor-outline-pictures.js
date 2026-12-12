@@ -394,17 +394,9 @@
     },
     /** The end of a made slide: no glides, the outline's speaker notes, a short data-name from the title, the title and the planned time. */
     finishBuilt(scene, slide) {
-      const doc = scene.ownerDocument;
       scene.querySelectorAll('[data-morph]').forEach(element => element.removeAttribute('data-morph'));   // (no glide between the new slides)
       scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { if (notes.previousSibling && notes.previousSibling.nodeType === Node.TEXT_NODE) notes.previousSibling.remove(); notes.remove(); });
-      if (slide.notes.length) {
-        const notes = doc.createElement('aside');
-        notes.className = 'speaker-notes';
-        slide.notes.forEach(note => { const paragraph = doc.createElement('p'); paragraph.textContent = note; notes.appendChild(paragraph); });
-        scene.appendChild(doc.createTextNode('  '));
-        scene.appendChild(notes);
-        scene.appendChild(doc.createTextNode('\n    '));
-      }
+      writeSpeakerNotes(scene, slide.notes);
       const title = this.titleOf(slide);
       let name = slugOf(title);
       if (name.length > 32) { const cut = Array.from(name).slice(0, 32).join(''); name = cut.replace(/-[^-]*$/, '') || cut; }   // (a short name, cut at a word)

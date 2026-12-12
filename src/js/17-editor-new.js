@@ -210,15 +210,7 @@
         scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
         scene.querySelectorAll('[data-goto^="template-"]').forEach(link => link.removeAttribute('data-goto'));
         scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => notes.remove());
-        const notes = doc.createElement('aside');
-        notes.className = 'speaker-notes';
-        const tip = doc.createElement('p');
-        tip.textContent = this.sampleWord(spec.tip, lang) || spec.tip;
-        tip.setAttribute('data-sample', '');   // (a starter tip: Check my slides offers to remove it; narration and the transcript leave it out)
-        notes.appendChild(tip);
-        scene.appendChild(doc.createTextNode('  '));
-        scene.appendChild(notes);
-        scene.appendChild(doc.createTextNode('\n    '));
+        writeSpeakerNotes(scene, [this.sampleWord(spec.tip, lang) || spec.tip], { sample: true });   // (a starter tip: Check my slides offers to remove it; narration and the transcript leave it out)
         const walker = doc.createTreeWalker(scene, NodeFilter.SHOW_TEXT);   // templates sit 2 spaces deeper in the file than slides
         while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
         this.replaceStarterTexts(scene, Array.isArray(spec.texts) ? spec.texts : []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));

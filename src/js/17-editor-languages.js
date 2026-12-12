@@ -326,7 +326,7 @@
       strip(copy);
       // the layouts of + New slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });
-      const blocksNode = copy.getElementById('deckBlocks'), blocks = blocksNode && parseJsonOr(blocksNode.textContent, null);
+      const blocks = dataBlocks.read('deckBlocks', null, copy);
       if (blocks && Array.isArray(blocks.blocks) && blocks.blocks.some(entry => entry && typeof entry.html === 'string' && entry.html.includes('data-tr-'))) {
         blocks.blocks.forEach(entry => {
           if (!entry || typeof entry.html !== 'string' || !entry.html.includes('data-tr-')) return;
@@ -378,15 +378,9 @@
     writeNotes(scene, text) {
       const code = this.code();
       if (!code || scene.ownerDocument !== editor.model) return false;
-      let notes = scene.querySelector(':scope > .speaker-notes');
       const html = this.notesHtml(text);
-      if (!notes) {
-        if (!html) return true;
-        notes = editor.model.createElement('aside');
-        notes.className = 'speaker-notes';
-        scene.append(editor.model.createTextNode('  '), notes, editor.model.createTextNode('\n    '));
-      }
-      this.store(notes, code, html);
+      if (!speakerNotesOf(scene) && !html) return true;
+      this.store(ensureSpeakerNotes(scene), code, html);
       return true;
     },
 

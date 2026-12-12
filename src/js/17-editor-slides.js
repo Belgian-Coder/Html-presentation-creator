@@ -247,9 +247,7 @@
       else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
       else if (newNotes) newNotes.innerHTML = '';
       if (unplaced.length) {
-        let notes = made.querySelector(':scope > .speaker-notes');
-        if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
-        editorLanguages.addToNotes(notes, unplaced);
+        editorLanguages.addToNotes(ensureSpeakerNotes(made), unplaced);
       }
     },
     /** Adds a slide made from `source` after the open one (one undo step; `then`: the second slide of a pair of layouts, after it) and opens it. */

@@ -220,7 +220,7 @@
     /** The slides of a version in three lists: the talk (no backup, none marked Skip; numbered 1, 2, …), the backup slides (B1, B2, …) and the skipped ones. The cue sheet, the media checklist and the README all count from these. */
     slideLists(picked) {
       const backups = picked.scenes.filter(scene => scene.hasAttribute('data-backup'));
-      const talk = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip'));
+      const talk = editor.presentedScenes(picked.scenes);
       const skipped = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && scene.hasAttribute('data-skip'));
       return { talk, backups, skipped };
     },
