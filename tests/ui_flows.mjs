@@ -54,7 +54,8 @@ const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'availa
   translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
 const FAKE_ASSISTANT = `(() => {
   const ask = text => (/Request: (.*)/s.exec(text) || [0, text])[1];
-  const answer = text => /notes/i.test(ask(text)) ? { message: 'Notes written.', actions: [{ type: 'setNotes', text: 'First point.\\nSecond point.' }] } : /shorter/i.test(ask(text)) ? { message: 'Shorter.', actions: [{ type: 'rewrite', target: 't0', text: 'Short words' }] } : { message: '', actions: [] };
+  const midpoint = text => { const ids = (text.match(/^t\\d+(?= |:)/gm) || []); return ids.length < 4 ? { message: '', actions: [] } : { message: 'Two changes.', actions: [{ type: 'rewrite', target: ids[3], text: 'Changed second' }, { type: 'addPoint', after: ids[2], text: 'Inserted point' }] }; };
+  const answer = text => /midpoint/i.test(ask(text)) ? midpoint(text) : /notes/i.test(ask(text)) ? { message: 'Notes written.', actions: [{ type: 'setNotes', text: 'First point.\\nSecond point.' }] } : /shorter/i.test(ask(text)) ? { message: 'Shorter.', actions: [{ type: 'rewrite', target: 't0', text: 'Short words' }] } : { message: '', actions: [] };
   const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: async text => JSON.stringify(answer(text)) };
   window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
   window.Translator = { availability: async () => 'available', create: async o => ({ translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(w => /[<>{}]/.test(w) ? w : o.targetLanguage + '_' + w).join(' ')), 20)), destroy() {} }) };
@@ -1943,6 +1944,44 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(await evaluate(`!!document.querySelector('.ai-changes .is-undone') && !document.querySelector('.ai-changes [data-ai-undo]')`), 'assistant232: Ctrl+Z of Apply left its changes listed as active');
       await press('Escape'); await sleep(300);
     }
+    // Round 233: a timing plan over every slide is ONE undo step that takes every slide's time back, and Redo does it again; a point added in the middle of a list leaves the earlier changes' Undo working
+    if (await startEditor(1366, 768, false) && await openPanel()) {
+      const times = async () => { const all = []; const count = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`); for (let at = 0; at < count; at++) { await evaluate(`document.querySelectorAll('.editor-slide-list li')[${at}].click(); 1`); await sleep(180); all.push(await evaluate(`document.querySelector('.editor-stage section.scene')?.getAttribute('data-estimate')`)); } return all.join(','); };
+      const keyZ = async (modifiers, key, code, vk) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(900); };
+      const was = await times();
+      await evaluate(`(select => { select.value = 'deck'; select.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.ai-scope-select')); 1`);
+      check(await askNow('Plan a 10-minute talk'), 'assistant233: "Plan a 10-minute talk" gave no timing plan');
+      check(await evaluate(`/minutes/.test(document.querySelector('.ai-progress').textContent) && !/\\b1 minutes/.test(document.querySelector('.ai-progress').textContent)`), 'assistant233: the plan line does not say the minutes');
+      await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(800);
+      const planned = await times();
+      check(planned !== was && planned.split(',').every(value => Number(value) % 5 === 0), 'assistant233: the plan did not change the times (' + was + ' -> ' + planned + ')');
+      await evaluate(`document.activeElement?.blur(); document.body.focus(); 1`);
+      await keyZ(2, 'z', 'KeyZ', 90);
+      check(await times() === was, 'assistant233: Ctrl+Z did not give every slide its time back (' + was + ' expected, ' + await times() + ')');
+      await keyZ(2, 'y', 'KeyY', 89);
+      check(await times() === planned, 'assistant233: Redo did not give every slide its planned time again (' + planned + ' expected, ' + await times() + ')');
+      await press('Escape'); await sleep(300);
+    } else problems.push('assistant233: the editor or the panel did not open for the timing plan');
+    if (await startEditor(1366, 768, false) && await openPanel()) {   // a point inserted in the middle of a list: the earlier rewrite is still found by its own Undo
+      const count = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`);
+      let found = false;
+      for (let at = 0; at < count && !found; at++) {   // (a slide with a list of three points where the model's two changes both come)
+        await evaluate(`document.querySelectorAll('.editor-slide-list li')[${at}].click(); 1`); await sleep(200);
+        if (!await evaluate(`document.querySelectorAll('.editor-stage ul > li').length >= 3`)) continue;
+        found = await askNow('Midpoint: add a point after the first point and rewrite the second') && await evaluate(`document.querySelectorAll('.ai-action-list input').length === 2`);
+        if (!found) await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]')?.click(); 1`);
+      }
+      if (!found) problems.push('assistant233: no slide with a list of three points took the two changes');
+      else {
+        await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(800);
+        check(await evaluate(`/Inserted point/.test(document.querySelector('.editor-stage').textContent) && /Changed second/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: Apply did not make both changes');
+        await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Inserted point/.test(li.textContent))?.querySelector('[data-ai-undo]')?.click(); 1`); await sleep(700);   // (the point first, then the rewrite: out of order)
+        check(await evaluate(`!/Inserted point/.test(document.querySelector('.editor-stage').textContent) && /Changed second/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: the Undo of the inserted point did not work');
+        await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Changed second/.test(li.textContent))?.querySelector('[data-ai-undo]')?.click(); 1`); await sleep(700);
+        check(await evaluate(`!/Changed second/.test(document.querySelector('.editor-stage').textContent) && !/Inserted point/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: the Undo of the rewrite did not work after the point was inserted and undone');
+      }
+      await press('Escape'); await sleep(300);
+    } else problems.push('assistant233: the editor or the panel did not open for the inserted point');
     // 200% zoom on a 1366x768 laptop is a 683x384 window: the conversation keeps a few lines and the proposal's Apply can be reached
     if (await startEditor(683, 384, false)) {
       if (await openPanel()) {

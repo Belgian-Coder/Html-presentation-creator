@@ -1,56 +1,72 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel: scope chip (selection, slide, all slides), model line, a guide made from the app itself, answers as checked actions, translation driven by the app, a self-check loop with Check my slides, Apply as one undo step with a change list (Show, Undo) per slide.
-//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES (from 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages)
+//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
   /* ---- The AI assistant (Prompt API, Chrome and Edge) ----
-     1. Guide: a short system prompt made from the app: what a slide is, the layouts (name, kind, search words of the
-        templates), the themes, the rules (short texts, one idea a slide, typography of en/nl/fr) and one example; the
-        layout list is cut to what fits the model's input quota (measured with measureInputUsage).
+     1. Guide: a short system prompt made from the app: what a slide is, the actions, the themes, the rules (short
+        texts, one idea a slide, typography of en/nl/fr) and examples; it holds no layout list: each request that may
+        add a slide brings the few layouts that fit it (layoutsFor).
      2. Actions, not free text: the model answers JSON (responseConstraint, AI_ASSISTANT_ACTIONS) that aiValidateActions
         checks against the deck; the window lists them with a tick each; Apply does the ticked ones as ONE undo step.
      3. Self-check: the slides an answer would make (or change) are built off screen and measured as Check my slides does
         (fit, contrast, too many words, example texts left, the language); problems go back to the model, at most twice.
      4. Context per request: the slide shown, or the titles of the deck; a base session with the guide is kept and cloned. */
-  const AI_ASSISTANT_ACTIONS = ['addSlide', 'rewrite', 'setNotes', 'reorder', 'splitSlide', 'suggestChart', 'translate'];
+  const AI_ASSISTANT_ACTIONS = ['addSlide', 'rewrite', 'addPoint', 'setNotes', 'setTime', 'setClick', 'reorder', 'splitSlide', 'suggestChart', 'translate'];
   /** The layouts Slides from an outline makes by itself (an addSlide may name these too). */
   const AI_OUTLINE_KINDS = ['chapter', 'statement', 'points', 'cards', 'bignumber', 'numbers', 'quote', 'compare', 'steps', 'timeline', 'agenda', 'chart'];
+  /** The click effects a setClick may name (the Element tab's list, without "none"). */
+  const AI_CLICK_EFFECTS = ['grow', 'from-left', 'from-right', 'rise', 'drop', 'zoom', 'wipe', 'wipe-down', 'iris', 'spin', 'pop', 'blur', 'flip', 'highlight', 'strike', 'underline', 'circled', 'tick', 'shake', 'pulse', 'jump', 'glow'];
 
   /** The system prompt. `info`: { language (a name), layouts: [{ name, category, keywords }], themes: [names], slideCount }. */
   function aiAssistantGuide(info) {
     const layouts = (info.layouts || []).map(item => '- ' + item.name + (item.category ? ' (' + item.category + ')' : '') + (item.keywords ? ': ' + item.keywords : '')).join('\n');
     return [
-      'You are the assistant inside a presentation editor. The deck has ' + (info.slideCount || 0) + ' slides. Each slide has a name (its id), a title, texts, speaker notes and click steps (texts that appear on a click).',
-      'You never chat. You answer only with JSON: {"message": one short sentence, "actions": [...]}. Allowed actions:',
-      '- {"type":"addSlide","layout":L,"title":T,"texts":[...]}: a new slide after the current one; texts fill the layout\'s places in order.',
-      '- {"type":"rewrite","target":"t2","text":T}: new words for one text of the current slide (its id from the context).',
-      '- {"type":"setNotes","text":T}: speaker notes of the current slide (what to say, 3 to 6 sentences).',
+      'You are the assistant inside a presentation editor. The deck has ' + (info.slideCount || 0) + ' slides. A slide has a name, a title, texts (ids t0, t1, …), speaker notes, a planned time in seconds and click steps (a text appears on click N, with a click effect).',
+      'You answer only with JSON: {"message": one short sentence, "answer": text or "", "actions": [...]}.',
+      '- "message" and "answer" are in the language of the request. Texts you write on slides are in the language of the slide, unless a translation is asked.',
+      '- Do only what the request asks: no other actions. Change only the texts the request is about.',
+      '- A question (how do I, where is) or a request for ideas: write the answer in "answer" (ideas: each on its own line, a short title, a colon and one sentence) and give no actions.',
+      'Actions:',
+      '- {"type":"rewrite","target":"t2","text":T}: new words for text t2 of the current slide.',
+      '- {"type":"addPoint","after":"t3","text":T}: one more point after point t3, made like it.',
+      '- {"type":"setNotes","text":T}: the speaker notes of the current slide (what to say, short paragraphs).',
+      '- {"type":"setTime","seconds":N,"slide":name}: the planned time of a slide in seconds (no slide: the current one).',
+      '- {"type":"setClick","target":"t4","step":N,"effect":E}: text t4 (or a block b1 of several texts, such as a column) appears on click N (1, 2, 3 …) with click effect E; step 0: shown with the slide.',
+      '- {"type":"addSlide","layout":L,"title":T,"texts":[...],"notes":N}: a new slide after the current one; texts fill the layout\'s places in order; notes (optional): what to say on it.',
       '- {"type":"reorder","slide":name,"position":n}: move a slide to place n (1 is first).',
       '- {"type":"splitSlide"}: split the current slide\'s longest list over two slides.',
       '- {"type":"suggestChart","title":T,"data":[{"label":..,"value":number}]}: a new chart slide.',
       '- {"type":"translate","language":"nl"|"fr"|"en"}: offer to translate the whole deck.',
-      'Rules: write slide texts in ' + (info.language || 'English') + '. One idea per slide. Titles at most 8 words, other texts at most 20 words, at most 6 texts a slide. Concrete words, no filler, no made-up numbers.',
+      'Rules: write slide texts in ' + (info.language || 'English') + ' (or the language given with the slide). One idea per slide. Titles at most 8 words, other texts at most 20 words, at most 6 texts a slide. Concrete words, no filler, no made-up numbers. Shorter means fewer letters than before.',
       'Typography: English “curly quotes”; Dutch ‘…’ or “…”, no space before : ; ! ?; French « … » with a space inside, and a space before : ; ! ?.',
-      'Layouts (name (kind): when to use):\n' + (layouts || '- ' + AI_OUTLINE_KINDS.join(', ')),
+      'Click effects: ' + AI_CLICK_EFFECTS.join(', ') + '.',
+      layouts ? 'Layouts (name (kind): when to use):\n' + layouts : 'Layouts: the request lists the ones that fit (name: the places a new slide fills, in order); fill every place.',
       'Also allowed as layout: ' + AI_OUTLINE_KINDS.join(', ') + '.',
       info.themes && info.themes.length ? 'Themes of the deck: ' + info.themes.join(', ') + ' (themes are chosen by the person, not by you).' : '',
       'Example. Context: slide "intro", title "Why now", texts t0 "Why now", t1 "Costs rise every year and the old system is slow and nobody likes it". Request: make it punchier and add notes.',
-      'Answer: {"message":"Shorter point and notes.","actions":[{"type":"rewrite","target":"t1","text":"Costs rise. The old system holds us back."},{"type":"setNotes","text":"Start with last year\'s bill. Then show how much time the old system costs each week."}]}',
+      'Answer: {"message":"Shorter point and notes.","answer":"","actions":[{"type":"rewrite","target":"t1","text":"Costs rise. The old system holds us back."},{"type":"setNotes","text":"Start with last year\'s bill. Then show how much time the old system costs each week."}]}',
+      'Example. Texts t1 [b1]: Old way, t2 [b1]: Slow, t3 [b2]: New way, t4 [b2]: Fast. Request: the old way on click 1, the new way on click 2.',
+      'Answer: {"message":"Two clicks.","answer":"","actions":[{"type":"setClick","target":"b1","step":1,"effect":"rise"},{"type":"setClick","target":"b2","step":2,"effect":"rise"}]}',
+      'Example. Request (in Dutch): Hoe deel ik mijn dia\'s? Menu items: File › Share and export…',
+      'Answer: {"message":"Zo deel je je dia\'s.","answer":"Kies File › Share and export… en kies daar hoe je deelt.","actions":[]}',
     ].filter(Boolean).join('\n');
   }
-  /** The JSON schema the answer must follow (`layouts`: the names an addSlide may use). */
-  function aiAssistantSchema(layouts) {
+  /** The JSON schema the answer must follow: `layouts` the names an addSlide may use, `kinds` the only types of action allowed (the request's), `targets` the only ids a text or block may have. */
+  function aiAssistantSchema(layouts, kinds, targets) {
     return {
-      type: 'object', required: ['actions'],
+      type: 'object', required: ['message', 'answer', 'actions'],
       properties: {
         message: { type: 'string' },
+        answer: { type: 'string' },
         actions: {
-          type: 'array', maxItems: 12,
+          type: 'array', maxItems: 30,
           items: {
             type: 'object', required: ['type'],
             properties: {
-              type: { type: 'string', enum: AI_ASSISTANT_ACTIONS },
+              type: { type: 'string', enum: kinds && kinds.length ? kinds : AI_ASSISTANT_ACTIONS },
               layout: { type: 'string', enum: Array.from(new Set(layouts.concat(AI_OUTLINE_KINDS))) },
               title: { type: 'string' }, texts: { type: 'array', items: { type: 'string' }, maxItems: 8 },
-              target: { type: 'string' }, text: { type: 'string' }, slide: { type: 'string' }, position: { type: 'number' },
+              target: targets && targets.length ? { type: 'string', enum: targets } : { type: 'string' }, after: targets && targets.length ? { type: 'string', enum: targets } : { type: 'string' }, text: { type: 'string' }, notes: { type: 'string' }, slide: { type: 'string' }, position: { type: 'number' },
+              seconds: { type: 'integer' }, step: { type: 'integer' }, effect: { type: 'string', enum: AI_CLICK_EFFECTS.concat(['none']) },
               data: { type: 'array', maxItems: 12, items: { type: 'object', properties: { label: { type: 'string' }, value: { type: 'number' } }, required: ['label', 'value'] } },
               language: { type: 'string', enum: ['nl', 'fr', 'en'] },
             },
@@ -59,14 +75,16 @@
       },
     };
   }
-  /** The current slide for the model: its name, title, texts with ids (t0, t1, …), notes and click steps. `slide`: { name, title, texts: [{ id, text, step }], notes }. */
+  /** The current slide for the model: its name, title, planned time, texts with ids (t0, t1, …), their click steps, and notes.
+      `slide`: { name, title, seconds, language (a name), texts: [{ id, text, step, effect }], notes }. */
   function aiSlideContext(slide) {
-    const texts = slide.texts.map(item => item.id + (item.step ? ' (click ' + item.step + ')' : '') + ': ' + item.text.replace(/\s+/g, ' ').trim()).join('\n');
-    return 'Current slide "' + slide.name + '", title "' + (slide.title || '') + '".\nTexts:\n' + (texts || '(none)') + (slide.notes ? '\nNotes: ' + slide.notes.replace(/\s+/g, ' ').trim().slice(0, 600) : '');
+    const texts = slide.texts.map(item => item.id + (item.block ? ' [' + item.block + ']' : '') + (item.step ? ' (click ' + item.step + (item.effect ? ', ' + item.effect : '') + ')' : '') + ': ' + item.text.replace(/\s+/g, ' ').trim()).join('\n');
+    return (slide.language ? 'The slide is in ' + slide.language + '.\n' : '') + 'Current slide "' + slide.name + '", title "' + (slide.title || '') + '"' + (slide.seconds ? ', planned time ' + slide.seconds + ' s' : '') + '.\nTexts' + (slide.texts.some(item => item.block) ? ' ([b1]: the block a text is in, such as a column or a card)' : '') + ':\n' + (texts || '(none)') +
+      (slide.notes ? '\nNotes: ' + slide.notes.replace(/\s+/g, ' ').trim().slice(0, 600) : '');
   }
-  /** The deck as titles for the model: one line a slide ("3. name: title"), the current one marked. */
+  /** The deck as titles for the model: one line a slide ("3. name: title (40 s)"), the current one marked. */
   function aiOutlineContext(slides, current) {
-    return 'The deck (slide number, name: title):\n' + slides.map((slide, at) => (at + 1) + '. ' + slide.name + ': ' + (slide.title || '') + (slide.name === current ? '  <- current' : '')).join('\n');
+    return 'The deck (slide number, name: title):\n' + slides.map((slide, at) => (at + 1) + '. ' + slide.name + ': ' + (slide.title || '') + (slide.seconds ? ' (' + slide.seconds + ' s' + (slide.words ? ', notes ' + slide.words + ' words' : '') + ')' : '') + (slide.name === current ? '  <- current' : '')).join('\n');
   }
   /** The model's JSON (also inside ``` marks), or null. */
   function aiParseJson(text) {
@@ -80,7 +98,8 @@
       `known`: { layouts: [names], targets: [ids], slides: [names], slideCount, languages: [codes] }. */
   function aiValidateActions(actions, known) {
     const ok = [], rejected = [];
-    const text = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
+    const idKind = { t: (known.targets || []).length > 0, b: (known.blocks || []).length > 0 };   // (an id of the kinds the context sent: all slides send only t0 to t2, "t5:" is still an id)
+    const text = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().replace(/^(t\d+|b\d+)(?:\s*\[b\d+\])?(?:\s*\([^)]*\))?\s*:\s*/, (whole, id) => idKind[id[0]] ? '' : whole).slice(0, max);   // (an id of the context copied in front of the words is dropped; "T1 : chiffre d'affaires" is words)
     const layouts = new Set((known.layouts || []).concat(AI_OUTLINE_KINDS));
     (Array.isArray(actions) ? actions : []).forEach(action => {
       const type = action && action.type;
@@ -91,17 +110,34 @@
         if (!layouts.has(layout)) return reject('ai.rejectLayout');
         const title = text(action.title, 120), texts = (Array.isArray(action.texts) ? action.texts : []).map(item => text(item, 400)).filter(Boolean).slice(0, 8);
         if (!title && !texts.length) return reject('ai.rejectEmpty');
-        return ok.push({ type, layout, title, texts });
+        const notes = String(action.notes || '').trim().slice(0, 3000);
+        return ok.push(Object.assign({ type, layout, title, texts }, notes ? { notes } : {}));
       }
-      if (type === 'rewrite') {
-        const target = String(action.target || ''), words = text(action.text, 600);
-        if (!(known.targets || []).includes(target)) return reject('ai.rejectTarget');
+      if (type === 'rewrite' || type === 'addPoint') {
+        const target = String((type === 'rewrite' ? action.target : action.after || action.target) || ''), words = text(action.text, 600);
+        if (!(known.targets || []).includes(target) || (type === 'addPoint' && (known.headings || []).includes(target))) return reject('ai.rejectTarget');   // (a point is never added after a heading)
         if (!words) return reject('ai.rejectEmpty');
-        return ok.push({ type, target, text: words });
+        if (type === 'rewrite' && ok.some(item => item.type === 'rewrite' && item.target === target)) return reject('ai.rejectTwice');
+        return ok.push(type === 'rewrite' ? { type, target, text: words } : { type, after: target, text: words });
       }
       if (type === 'setNotes') {
         const words = String(action.text || '').trim().slice(0, 3000);
         return words ? ok.push({ type, text: words }) : reject('ai.rejectEmpty');
+      }
+      if (type === 'setTime') {
+        const seconds = Math.round(Number(action.seconds)), slide = action.slide ? String(action.slide) : '';
+        if (slide && !(known.slides || []).includes(slide)) return reject('ai.rejectSlide');
+        if (!(seconds >= 5 && seconds <= 3600)) return reject('ai.rejectSeconds');
+        if (ok.some(item => item.type === 'setTime' && item.slide === slide)) return reject('ai.rejectTwice');
+        return ok.push({ type, slide, seconds });
+      }
+      if (type === 'setClick') {
+        const target = String(action.target || ''), step = Math.round(Number(action.step)), effect = String(action.effect || '').toLowerCase();
+        if (!(known.targets || []).concat(known.blocks || []).includes(target)) return reject('ai.rejectTarget');
+        if (!(step >= 0 && step <= 20)) return reject('ai.rejectStep');
+        if (effect && effect !== 'none' && !AI_CLICK_EFFECTS.includes(effect)) return reject('ai.rejectEffect');
+        if (ok.some(item => item.type === 'setClick' && item.target === target)) return reject('ai.rejectTwice');
+        return ok.push({ type, target, step, effect: step && effect !== 'none' ? effect : '' });
       }
       if (type === 'reorder') {
         const position = Math.round(Number(action.position));
@@ -124,7 +160,6 @@
     return 'The editor checked your actions and found problems:\n' + problems.map(problem => '- action ' + problem.action + ': ' + problem.text).join('\n') +
       '\nGive the whole answer again as JSON, with these problems fixed (shorter texts, all places filled, the right language). Keep what was fine.';
   }
-
   /* ---- The panel's pure helpers (unit-tested in tests/ai-assistant-panel.test.mjs) ---- */
   /** The words that name a language in a request, by code (English, Dutch and French; the model never decides the language). */
   const AI_LANGUAGE_WORDS = {
@@ -148,7 +183,7 @@
   /** The language to translate into when the request asks for a translation ("translate to Dutch", "make this Dutch", "vertaal naar het Frans"), else ''. */
   function aiTranslateTarget(request) {
     const text = String(request || '').toLowerCase(), code = aiLanguageIn(text);
-    if (!code) return '';
+    if (!code || aiIsQuestion(text)) return '';   // ("how do I translate …?" asks for the way, not for a translation)
     if (/(?<![\p{L}])(?:translat\p{L}*|vertaal\p{L}*|vertalen|traduis\p{L}*|traduire|traduction|übersetz\p{L}*)(?![\p{L}])/u.test(text)) return code;
     const words = AI_LANGUAGE_WORDS[code].join('|');
     return new RegExp('(?<![\\p{L}])(?:make|turn|put|convert|change|maak|zet|mets|rends)\\s+(?:this|it|these|them|that|all|everything|dit|dat|deze|alles)?\\s*(?:(?:slide|text|deck|selection|presentation|dia|tekst)\\s+)?(?:in|into|to|naar|en|op)?\\s*(?:the\\s+|het\\s+)?(?:' + words + ')(?![\\p{L}])', 'u').test(text) ? code : '';
@@ -157,7 +192,7 @@
   function aiChooseScope(chosen, hasSelection, request) {
     if (chosen === 'selection') return hasSelection ? 'selection' : 'slide';
     if (chosen === 'slide' || chosen === 'deck') return chosen;
-    if (/(?<![\p{L}])(?:all|every|whole|entire|alle|hele|toutes|tous)\s+(?:the\s+|de\s+|les\s+)?(?:slides?|deck|presentation|dia'?s|diapositives|presentatie)(?![\p{L}])/iu.test(String(request || ''))) return 'deck';
+    if (/(?<![\p{L}])(?:all|every|each|whole|entire|alle|elke|iedere|hele|toutes|tous|chaque)\s+(?:the\s+|de\s+|les\s+)?(?:slides?|deck|presentation|dia(?:'|’)?s?|diapositives?|presentatie|présentation)(?![\p{L}])/iu.test(String(request || ''))) return 'deck';
     return hasSelection ? 'selection' : 'slide';
   }
   /** The text with each placeholder swapped for a numbered mark the translator keeps: { text, tokens }. */
@@ -206,6 +241,10 @@
     for (let node = element; node && node !== scene; node = node.parentElement) path.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
     return path;
   }
+  /** Gives each change that holds its element (`node`) its path from the slide, once every insert is done (a point added in the middle of a list moves the places of the others). */
+  function aiSettlePaths(changes, scene) { changes.forEach(change => { if (change.node) change.path = aiPathIn(scene, change.node); }); }   // (the element stays on the change: Undo finds it even when the others were undone first)
+  /** The element a change made: its own element while it is still in the slide, else the one at its path. */
+  function aiElementOf(change, scene) { return change.node && change.node.isConnected && scene.contains(change.node) ? change.node : aiAtPath(scene, change.path); }
   /** The element at a path from a slide (null when it is not there). */
   function aiAtPath(scene, path) {
     let node = scene;
@@ -228,7 +267,7 @@
     listening: false,  // the model-state listener is added once
     appliedAt: 0,      // the undo steps there were when Apply ended
     appliedLabel: '',  // the label of the step Apply made
-    base: null,        // { key, session, quota, layouts } the session that holds the guide (cloned for each request)
+    base: null,        // { key, provider, session, layouts } the session that holds the guide (cloned for each request)
     controller: null,
     request: '',
     chosenScope: null, // the scope the person picked on the chip (null: it follows the selection and the words)
@@ -240,10 +279,21 @@
     pick: null,        // the selection as model elements: { scene, elements, count, label }
     signature: '',     // what the scope chip last showed
     modelAsk: 0,       // the newest read of the model line
+    helpItems: null,   // the menu bar's commands with their place, for questions (made once)
 
-    /** The layouts of + New slide for the guide: [{ name, category, keywords }] (their data-category and data-keywords). */
+    /** The layouts of + New slide: [{ name, category, keywords (the first six), words (all its search words) }] (their data-category and data-keywords). */
     layoutInfo() {
-      return editor.layoutScenes().map(scene => ({ name: String(scene.getAttribute('data-name') || '').replace(/^template-/, ''), category: scene.getAttribute('data-category') || '', keywords: String(scene.getAttribute('data-keywords') || '').split(/\s+/).slice(0, 6).join(' ') })).filter(item => item.name);
+      return editor.layoutScenes().map(scene => ({ name: String(scene.getAttribute('data-name') || '').replace(/^template-/, ''), category: scene.getAttribute('data-category') || '', keywords: String(scene.getAttribute('data-keywords') || '').split(/\s+/).slice(0, 6).join(' '), words: scene.getAttribute('data-keywords') || '' })).filter(item => item.name);
+    },
+    /** The few layouts whose search words (in English, Dutch and French) fit the request best, with the places a new slide fills, as lines for the model (the guide holds no layout list: it stays short). */
+    layoutsFor(request) {
+      const asked = new Set((String(request || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => word.length > 3).map(word => word.slice(0, 5)));
+      const scored = this.layoutInfo().map((item, at) => ({ item, at, score: (item.words.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter((word, index, all) => all.indexOf(word) === index && asked.has(word.slice(0, 5))).length }));
+      const placesOf = item => { const template = this.templateOf(item.name); return template ? this.textsOf(template).map(element => /^H[1-6]$/.test(element.tagName) ? 'title' : element.tagName === 'LI' ? 'point' : 'text') : []; };
+      const fits = item => { const count = placesOf(item).length; return count >= 2 && count <= 9; };   // (a layout of many places is seldom filled well by a small model: not offered, still allowed)
+      const best = scored.filter(entry => entry.score > 0 && fits(entry.item)).sort((x, y) => y.score - x.score || x.at - y.at).slice(0, 5).map(entry => entry.item);
+      ['title-bullets', 'cards', 'compare'].forEach(name => { const item = scored.find(entry => entry.item.name === name); if (item && fits(item.item) && !best.includes(item.item) && best.length < 7) best.push(item.item); });   // (the everyday ones are always offered)
+      return best.map(item => { const places = placesOf(item); return '- ' + item.name + (item.category ? ' (' + item.category + ')' : '') + ': ' + places.length + ' places (' + places.join(', ') + ')'; }).join('\n');
     },
     /** The language to write in: its code, and whether the model takes it (else it is asked in English and told the language). */
     async languageOf() {
@@ -251,7 +301,7 @@
       const direct = code === 'en' || (await onDeviceAI.check('prompt', code)) !== 'unavailable';
       return { code, ask: direct ? code : 'en', name: aiWriting.languageName() };
     },
-    /** The session with the guide (made once per language; the layout list cut to what fits half the input quota). Needs a click for a download. */
+    /** The session with the guide (made once per language; its layouts are all the names an addSlide may use). Needs a click for a download. */
     async baseSession(language, hooks) {
       const provider = onDeviceAI.usingLocal() ? 'local' : 'builtin';
       const key = provider + ' ' + language.ask + ' ' + language.name;
@@ -259,23 +309,11 @@
       if (this.base) runSafely('ai session', () => this.base.session.destroy());
       this.base = null;
       const options = aiOptionsFor('prompt', language.ask);
-      let layouts = this.layoutInfo();
-      const info = () => ({ language: language.name, layouts, themes: themeLibrary.names().slice(0, 12), slideCount: editor.modelScenes().length });
-      const probe = await onDeviceAI.create('prompt', Object.assign({}, options, { onProgress: hooks.onProgress }));
-      try {
-        const quota = probe.inputQuota || probe.contextWindow || 0;
-        const measure = text => (typeof probe.measureInputUsage === 'function' ? probe.measureInputUsage(text) : typeof probe.measureContextUsage === 'function' ? probe.measureContextUsage(text) : Promise.resolve(text.length / 4));
-        if (quota) {
-          let used = await measure(aiAssistantGuide(info()));
-          while (used > quota * 0.5 && layouts.length > 6) {   // (half the quota for the guide: the rest for the slide, the request and the answer)
-            layouts = layouts.slice(0, Math.floor(layouts.length * 0.7));
-            used = await measure(aiAssistantGuide(info()));
-          }
-        }
-        const session = await onDeviceAI.create('prompt', Object.assign({}, options, { initialPrompts: [{ role: 'system', content: aiAssistantGuide(info()) }] }));
-        this.base = { key, provider, session, quota, layouts: layouts.map(item => item.name) };
-        return this.base;
-      } finally { runSafely('ai session', () => probe.destroy()); }
+      const layouts = this.layoutInfo();
+      const info = () => ({ language: language.name, layouts: [], themes: themeLibrary.names().slice(0, 12), slideCount: editor.modelScenes().length });   // (the layouts that fit come with each request: layoutsFor)
+      const session = await onDeviceAI.create('prompt', Object.assign({}, options, { onProgress: hooks.onProgress, initialPrompts: [{ role: 'system', content: aiAssistantGuide(info()) }] }));
+      this.base = { key, provider, session, layouts: layouts.map(item => item.name) };
+      return this.base;
     },
     /** Lets go of the guide session when the other model (Chrome's or the local one) is chosen now. */
     dropStaleBase() {
@@ -283,17 +321,55 @@
       runSafely('ai session', () => this.base.session.destroy());
       this.base = null;
     },
-    /** What the model is told about the deck now, and what the answer may point to. */
-    context(scope) {
+    /** The texts of a model slide the assistant may change: each text of the Translations list (a heading, a point, a label, an eyebrow; formatting inside stays one text). */
+    textsOf(scene) {
+      let units = [];
+      runSafely('ai texts', () => { units = editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text' && /[\p{L}\p{N}]/u.test(unit.element.textContent) && !unit.element.closest('table, .chart')).map(unit => unit.element); });
+      return units.length ? units : aiWriting.textsOf(scene);
+    },
+    /** What the model is told about the deck now, and what the answer may point to. `request`: the words typed (their language, a question's menu items). */
+    context(scope, request) {
       const scene = editor.selected, scenes = editor.modelScenes();
       const pick = scope === 'selection' && this.pick && this.pick.scene === scene ? this.pick : null;   // (selection: only the texts inside what is picked)
-      const elements = (scene ? aiWriting.textsOf(scene) : []).filter(element => !pick || pick.elements.some(item => item === element || item.contains(element)));
+      const all = scene ? this.textsOf(scene) : [];
+      const elements = all.filter(element => !pick || pick.elements.some(item => item === element || item.contains(element) || element.contains(item)));
       const targets = elements.map((element, at) => 't' + at);
-      const slide = { name: scene ? scene.getAttribute('data-name') : '', title: scene ? scene.getAttribute('data-title') || '' : '',
-        texts: elements.map((element, at) => ({ id: targets[at], text: element.textContent, step: (element.closest('[data-reveal-step]') || { getAttribute: () => '' }).getAttribute('data-reveal-step') })),
-        notes: scene && scene.querySelector(':scope > aside.speaker-notes') ? scene.querySelector(':scope > aside.speaker-notes').textContent : '' };
-      const text = scope === 'deck' ? aiOutlineContext(scenes.map(each => ({ name: each.getAttribute('data-name'), title: each.getAttribute('data-title') })), slide.name) + '\n' + aiSlideContext(Object.assign({}, slide, { texts: slide.texts.slice(0, 3) })) : aiSlideContext(slide);
-      return { text: text + (pick ? '\nOnly the texts listed are selected: do not change other texts.' : ''), scene, picked: pick ? pick.elements : null, elements, texts: elements.map(element => element.textContent), known: { layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
+      const holder = element => { const step = element.closest('[data-reveal-step]'); return step && scene.contains(step) ? step : null; };
+      const pool = all.filter(element => !element.matches('h1, h2') && !element.closest('.eyebrow'));
+      const blockOf = element => { let block = element; for (let node = element.parentElement; node && node !== scene; node = node.parentElement) { if (pool.every(other => node.contains(other))) break; block = node; } return block; };   // (the biggest part around it that does not hold all the slide's texts: a column, a card)
+      const blocks = [];
+      elements.forEach(element => { const block = blockOf(element); if (block !== element && elements.filter(other => block.contains(other)).length > 1 && !blocks.includes(block)) blocks.push(block); });
+      const notesOf = each => { const aside = each.querySelector(':scope > aside.speaker-notes'); return aside ? aside.textContent : ''; };
+      const slideLanguage = AI_LANGUAGE_ENGLISH[aiBaseLanguage(onDeviceAI.language() || 'en')] || 'English';
+      const slide = { name: scene ? scene.getAttribute('data-name') : '', title: scene ? scene.getAttribute('data-title') || '' : '', seconds: scene ? Number(scene.getAttribute('data-estimate')) || 0 : 0, language: slideLanguage,
+        texts: elements.map((element, at) => ({ id: targets[at], block: blocks.includes(blockOf(element)) ? 'b' + (blocks.indexOf(blockOf(element)) + 1) : '', text: element.textContent, step: holder(element) ? holder(element).getAttribute('data-reveal-step') : '', effect: holder(element) ? holder(element).getAttribute('data-reveal-effect') || '' : '' })),
+        notes: scene && !(pick && !/(?<![\p{L}])(?:notes?|notities|sprekersnotities|orateur)/iu.test(String(request || ''))) ? notesOf(scene) : '' };   // (a selected text: its words only, not the notes, unless notes are asked for)
+      const words = text => (String(text).match(/[\p{L}\p{N}]+/gu) || []).length;
+      let text = scope === 'deck' ? aiOutlineContext(scenes.filter(each => !each.hasAttribute('data-backup') && !each.hasAttribute('data-skip')).map(each => ({ name: each.getAttribute('data-name'), title: each.getAttribute('data-title'), seconds: Number(each.getAttribute('data-estimate')) || 0, words: words(notesOf(each)) })), slide.name) + '\n' + aiSlideContext(Object.assign({}, slide, { texts: slide.texts.slice(0, 3) })) : aiSlideContext(slide);
+      if (pick) text += '\nSelected: ' + targets.join(', ') + ' (the person selected ' + (targets.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (targets.length === 1 ? 'it' : 'them') + '.';
+      const kinds = aiActionsFor(request, scope);
+      if (kinds.includes('addSlide')) text += '\nLayouts for a new slide:\n' + this.layoutsFor(request);
+      if (kinds.includes('setClick') && blocks.length) text += '\nTo show a whole block (' + blocks.map((block, at) => 'b' + (at + 1)).join(', ') + ') on one click, give the block as the target of one setClick.';
+      if (aiIsQuestion(request)) {
+        const items = aiHelpItems(this.helpIndex(), request, 12);
+        if (items.length) text += '\nMenu items of the editor that may answer the question:\n' + items.map(item => '- ' + item.path).join('\n');
+      }
+      return { text, scene, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: elements.map(element => element.textContent), known: { layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
+    },
+    /** Every command of the menu bar with its place ("File › Share and export… › Print or save as PDF…") and its search words: [{ path, words }] (made once). */
+    helpIndex() {
+      if (this.helpItems) return this.helpItems;
+      const items = [], label = id => { const command = editorCommands.commandById(id); return command ? ui(command[1]) : ''; };
+      const walk = (rows, trail) => rows.forEach(row => {
+        if (Array.isArray(row)) walk(row[1], trail.concat(ui(row[0])));
+        else if (typeof row === 'string' && row !== '-' && label(row)) items.push({ id: row, path: trail.concat(label(row)).join(' › '), words: (COMMAND_WORDS[row] || '') });
+      });
+      runSafely('ai help', () => MENUS.forEach(([, name, rows]) => walk(rows, [ui(name)])));
+      runSafely('ai help', () => {   // (what only Share and export reaches: listed under it)
+        const share = items.find(item => item.id === 'share-export');
+        Object.keys(MENU_OF).filter(id => MENU_OF[id] === 'file' && !items.some(item => item.id === id) && label(id)).forEach(id => items.push({ id, path: (share ? share.path : ui('menu.file')) + ' › ' + label(id), words: COMMAND_WORDS[id] || '' }));
+      });
+      return (this.helpItems = items);
     },
 
     /* ---- Off-screen checks of a proposal ---- */
@@ -310,7 +386,7 @@
       }
       const scene = editor.model.importNode(template, true);
       scene.removeAttribute('data-category'); scene.removeAttribute('data-keywords');
-      const places = aiWriting.textsOf(scene), heading = places.find(element => element.matches('h1, h2'));
+      const places = this.textsOf(scene), heading = places.find(element => element.matches('h1, h2'));
       const words = action.texts.slice();
       if (heading && action.title) heading.textContent = action.title;
       places.filter(element => element !== heading || !action.title).forEach((element, at) => { if (at < words.length) { element.textContent = words[at]; element.removeAttribute('data-sample'); } });
@@ -321,7 +397,13 @@
     /** The problems Check my slides would find in what the actions make: [{ action (number from 1), text }]. */
     async selfCheck(actions, ctx, language, signal) {
       const problems = [], built = [];
-      const changed = ctx.scene ? ctx.scene.cloneNode(true) : null, changedTexts = changed ? aiWriting.textsOf(changed) : [];
+      const kinds = aiActionsFor(ctx.request, ctx.scope);
+      ['setNotes', 'setTime'].filter(kind => kinds.includes(kind) && !actions.some(action => action.type === kind)).forEach(kind => problems.push({ action: actions.length, text: 'the request also asks for ' + (kind === 'setNotes' ? 'speaker notes: add a setNotes action' : 'the planned time: add a setTime action') }));
+      if (aiWantsEvery(ctx.request) && actions.some(action => action.type === 'rewrite')) {
+        const missing = ctx.known.targets.filter(target => !actions.some(action => action.type === 'rewrite' && action.target === target));
+        if (missing.length) problems.push({ action: actions.length, text: 'the request asks for every text: ' + missing.join(', ') + ' ' + (missing.length === 1 ? 'is' : 'are') + ' missing' });
+      }
+      const changed = ctx.scene ? ctx.scene.cloneNode(true) : null, twin = target => { const element = ctx.elements[Number(String(target).slice(1))]; return element && changed ? aiAtPath(changed, aiPathIn(ctx.scene, element)) : null; };
       actions.forEach((action, at) => runSafely('ai self-check', () => {
         if (action.type === 'addSlide' || action.type === 'suggestChart') {
           const made = this.buildSlide(action);
@@ -330,8 +412,12 @@
           if (made.extra) problems.push({ action: at + 1, text: made.extra + ' texts more than the layout has places: use fewer texts or another layout' });
           built.push([made.scene, at]);
         } else if (action.type === 'rewrite' && changed) {
-          const element = changedTexts[Number(action.target.slice(1))];
+          const element = twin(action.target), before = ctx.texts[Number(action.target.slice(1))] || '';
           if (element) element.textContent = action.text;
+          const was = before.replace(/\s+/g, ' ').trim();
+          if (action.text === was) problems.push({ action: at + 1, text: action.target + ' has the same words as before: ' + (aiWantsEvery(ctx.request) ? 'the request asks for new words for every text, so write new words for it too' : 'change them as asked, or leave this action out') });
+          else if (ctx.keepLength && action.text.length > Math.ceil(was.length * 1.15) + 2) problems.push({ action: at + 1, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': keep it as short as before' });
+          if (ctx.shorter && action.text.length >= before.replace(/\s+/g, ' ').trim().length) problems.push({ action: at + 1, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + before.replace(/\s+/g, ' ').trim().length + ': make it shorter' });
         }
         const words = [action.title, action.text].concat(action.texts || []).filter(Boolean);
         words.forEach(item => { if (item.split(/\s+/).length > (action.type === 'setNotes' ? 140 : 30)) problems.push({ action: at + 1, text: 'a text has ' + item.split(/\s+/).length + ' words: make it shorter' }); });
@@ -341,15 +427,16 @@
         const found = editorTools.measureScenes(built.map(([scene]) => scene));
         built.forEach(([scene, at]) => {
           (found.get(scene) || []).filter(finding => finding[4] === 'fit' || finding[4] === 'contrast').forEach(finding => problems.push({ action: at + 1, text: finding[4] === 'fit' ? 'a text does not fit its place on the slide: make it shorter' : 'a text is hard to read' }));
-          const count = (scene.textContent.match(/[\p{L}\p{N}]+/gu) || []).length;
-          if (count > editorTools.CHECK_MAX_WORDS) problems.push({ action: at + 1, text: 'the slide has ' + count + ' words: at most ' + editorTools.CHECK_MAX_WORDS });
+          const wordsOn = each => { const copy = each.cloneNode(true); copy.querySelectorAll('aside.speaker-notes').forEach(aside => aside.remove()); return (copy.textContent.match(/[\p{L}\p{N}]+/gu) || []).length; };   // (the words on the slide, not its notes)
+          const count = wordsOn(scene);
+          if (count > editorTools.CHECK_MAX_WORDS && !(scene === changed && count <= wordsOn(ctx.scene))) problems.push({ action: at + 1, text: 'the slide has ' + count + ' words: at most ' + editorTools.CHECK_MAX_WORDS });
         });
       }
       const all = actions.map(action => [action.title, action.text].concat(action.texts || []).filter(Boolean).join(' ')).join(' ');
       if (all.length > 40 && !signal.aborted && (await onDeviceAI.check('detector')) === 'available') {   // (never a download in the middle of a check)
         try {
           const found = await onDeviceAI.detect(all, { signal });
-          if (found && found.confidence > 0.7 && aiBaseLanguage(found.code) !== language.code) problems.push({ action: 1, text: 'the texts are in ' + (LANGUAGE_NAMES[aiBaseLanguage(found.code)] || found.code) + ', not in ' + language.name });
+          if (found && found.confidence > 0.7 && aiBaseLanguage(found.code) !== language.code) problems.push({ action: 1, text: 'the slide texts are in ' + (AI_LANGUAGE_ENGLISH[aiBaseLanguage(found.code)] || found.code) + ', not in ' + (AI_LANGUAGE_ENGLISH[language.code] || language.name) + ': write them in ' + (AI_LANGUAGE_ENGLISH[language.code] || language.name) });
         } catch (error) { /* no detector: the language is not checked */ }
       }
       return problems;
@@ -367,7 +454,7 @@
       let twin = null;
       for (let node = from; node && node !== editorCanvas.scene && !twin; node = node.parentElement) twin = editorTools.modelTwinOf(node, editorCanvas.scene, scene);
       if (!twin) return null;
-      const texts = aiWriting.textsOf(scene).filter(element => element === twin || twin.contains(element));
+      const texts = this.textsOf(scene).filter(element => element === twin || twin.contains(element) || element.contains(twin));   // (a click on the words inside a point picks that point)
       if (!texts.length) return null;
       const first = texts[0].textContent.replace(/\s+/g, ' ').trim();
       return { scene, elements: [twin], count: texts.length, quoted: texts.length === 1, label: texts.length === 1 ? '“' + (first.length > 40 ? first.slice(0, 38) + '…' : first) + '”' : countText(texts.length, 'ai.lookedTextsOne', 'ai.lookedTexts') };
@@ -397,7 +484,10 @@
     /** The model line: onDeviceAI.modelInfo() when the engine has it, else the browser's own model and its availability. */
     async readModel() {
       if (typeof onDeviceAI.modelInfo === 'function') {
-        try { const info = onDeviceAI.modelInfo(); if (info) return info; } catch (error) { /* the line says the browser's own model */ }
+        let info = null;
+        try { info = onDeviceAI.modelInfo(); } catch (error) { /* the line says the browser's own model */ }
+        if (info && info.provider === 'builtin' && info.state === 'unavailable' && onDeviceAI.language() !== 'en' && (await onDeviceAI.check('prompt', 'en')) === 'available') info = Object.assign({}, info, { state: 'ready', reason: null });   // (no model for the slides' language: the assistant asks it in English: languageOf)
+        if (info) return info;
       }
       let word = 'unknown';
       try { word = await onDeviceAI.check('prompt', onDeviceAI.language()); } catch (error) { word = 'unavailable'; }
@@ -608,6 +698,7 @@
         say(ui('ai.working'));
         const translateTo = aiTranslateTarget(request);
         if (translateTo) { await this.translate(translateTo, scope, { say, note, signal }); return; }
+        if (scope === 'deck' && aiAsksTiming(request) && aiTotalSeconds(request)) { this.planTimes(aiTotalSeconds(request), say); return; }   // (a timing plan is sums: the app makes it from what each slide has to say)
         const model = await this.readModel();
         if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
         const language = await this.languageOf();
@@ -618,21 +709,54 @@
         }
         if (this.warming) await this.warming;
         const base = await this.baseSession(language, { onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
-        const ctx = this.context(scope);
+        const ctx = Object.assign(this.context(scope, request), { request, scope, shorter: aiWantsShorter(request), keepLength: aiKeepsLength(request) });
         session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
-        const schema = aiAssistantSchema(base.layouts);
+        const kinds = aiActionsFor(request, scope);
+        const schema = aiAssistantSchema(base.layouts, kinds.length ? kinds : ['rewrite'], ctx.known.targets.concat(ctx.known.blocks || []));   // (only the kinds the request asks for, only the ids on the slide)
+        if (base.provider === 'builtin') aiCapLengths(schema);   // (the browser's model has no answer limit: caps on each text keep it from running on until its quota is gone)
+        if (!kinds.length) schema.properties.actions.maxItems = 0;   // (a question or ideas: an answer, no change)
+        else {
+          schema.properties.actions.minItems = 1;   // (a change was asked for: at least one action, not only words)
+          if (ctx.picked && ctx.known.targets.length === 1 && kinds.length === 1) schema.properties.actions.maxItems = 1;   // (one selected text, new words for it: one answer, not a list of tries)
+        }
+        const typed = aiRequestLanguage(request), typedName = typed ? AI_LANGUAGE_ENGLISH[typed] : '';
+        const deadline = base.provider === 'builtin' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(90000) : null;   // (one deadline for the whole question: the asks, the once more and the fix rounds together)
+        let timedOut = false;
         const askModel = async text => {
-          const answer = await session.prompt(text, { responseConstraint: schema, signal });
+          let answer = '';
+          if (timedOut) return { ok: [], rejected: [], message: '', answer: '' };   // (the time is up: no more rounds)
+          if (!deadline) answer = await session.prompt(text, { responseConstraint: schema, signal });
+          else {   // (the browser's model has no answer limit and can loop until its quota is gone, minutes later: a question gets 90 s, then counts as no answer)
+            try { answer = await session.prompt(text, { responseConstraint: schema, signal: AbortSignal.any([signal, deadline]) }); } catch (error) { if (signal.aborted || !error || error.name !== 'TimeoutError') throw error; timedOut = true; }
+          }
           const parsed = aiParseJson(answer) || {};
-          return Object.assign(aiValidateActions(parsed.actions, ctx.known), { message: String(parsed.message || '') });
+          return Object.assign(aiValidateActions(parsed.actions, ctx.known), { message: String(parsed.message || ''), answer: String(parsed.answer || '').trim() });
         };
         say(ui('ai.assistantThinking'));
-        let answer = await askModel(ctx.text + '\n\nRequest: ' + request + (language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : ''));
+        const question = aiIsQuestion(request) || aiWantsIdeas(request), slideName = AI_LANGUAGE_ENGLISH[language.code] || language.name;
+        const told = typedName && typed !== language.code ? '\n(The request is in ' + typedName + ', the slide in ' + slideName + ': texts on the slide stay in ' + slideName + '.)' : language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : '';
+        const first = ctx.text + '\n\nRequest' + (typedName ? ' (in ' + typedName + '; write "message" and "answer" in ' + typedName + ')' : '') + ': ' + request + told + (aiIsQuestion(request) ? '\n(This is a question: answer it in "answer", with the menu path; no actions.)' : aiWantsIdeas(request) ? '\n(Write all the ideas asked for in "answer", each idea on its own line; no actions.)' : '');
+        let answer = await askModel(first);
+        if (!question && !answer.ok.length && kinds.length && !signal.aborted) {   // (words came back but no change: asked once more, for the actions)
+          say(ui('ai.assistantFixing'));
+          const again = await askModel('No action came back. Give the actions that do the request (' + kinds.join(', ') + '), as JSON.');
+          if (again.ok.length) answer = again;
+        }
+        if (question) { answer.ok = []; answer.rejected = []; }   // (a question changes nothing)
         const checked = await this.checkAndFix(answer, askModel, { ctx, language, signal, say, note });
         answer = checked.answer;
+        answer.ok = this.fitTimes(this.wholeBlocks(answer.ok, request, ctx), request, ctx);
+        if (kinds.includes('setTime') && scope !== 'deck' && !answer.ok.some(action => action.type === 'setTime')) {   // (a planned time was asked for and the model gave none: the time it takes to say the notes, as a speaker does at about 130 words a minute)
+          const notes = (answer.ok.find(action => action.type === 'setNotes') || {}).text || ctx.notes || '';
+          const words = (notes.match(/[\p{L}\p{N}]+/gu) || []).length;
+          if (words) answer.ok.push({ type: 'setTime', slide: '', seconds: Math.max(15, Math.round((words * 60 / 130 + 5) / 5) * 5) });
+        }
+        if (typed && answer.message && aiRequestLanguage(answer.message) && aiRequestLanguage(answer.message) !== typed) answer.message = '';   // (a reply in another language than the request's: the panel's own words instead)
         if (checked.fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(checked.fixed)).join('; ') }));
-        this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, ctx };
-        say(answer.ok.length ? answer.message || ui('ai.done') : ui('ai.assistantNothing'));
+        if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed);
+        else answer.answer = '';
+        this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx };
+        say(answer.ok.length ? answer.message || ui('ai.done') : answer.answer ? answer.message || ui('ai.answerShown') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
         this.drawActions();
       } catch (error) {
         say(signal.aborted ? ui('ai.stopped') : aiFailedText(error));
@@ -694,6 +818,48 @@
       say(done ? countText(done, 'ai.translateDoneOne', 'ai.translateDone', { language: name }) + (failed ? ' ' + countText(failed, 'ai.translateFailedOne', 'ai.translateFailed') : '') : ui('ai.assistantNothing'));
       this.drawActions();
     },
+    /** Click steps on one text of a column (or card) become the whole column's, when the request speaks of columns, cards or blocks and the model named one text of each. */
+    wholeBlocks(actions, request, ctx) {
+      if (!ctx.blocks || !ctx.blocks.length || !/(?<![\p{L}])(?:columns?|kolom\p{L}*|colonnes?|cards?|kaart\p{L}*|cartes?|blocks?|blok\p{L}*|blocs?|groups?|groep\p{L}*|groupes?|sections?)(?![\p{L}])/iu.test(String(request || ''))) return actions;
+      const clicks = actions.filter(action => action.type === 'setClick' && action.target[0] === 't');
+      const blockOf = action => ctx.blocks.findIndex(block => block.contains(ctx.elements[Number(action.target.slice(1))]));
+      const seen = clicks.map(blockOf);
+      if (!clicks.length || seen.includes(-1) || new Set(seen).size !== seen.length) return actions;   // (two texts of one block: the model meant them one by one)
+      return actions.map(action => clicks.includes(action) ? Object.assign({}, action, { target: 'b' + (blockOf(action) + 1) }) : action);
+    },
+    /** The planned times of a timing plan made to add up to the total the request names ("a 10-minute talk"): the model guesses the shares, the app does the sum. */
+    fitTimes(actions, request, ctx) {
+      const total = aiTotalSeconds(request), times = actions.filter(action => action.type === 'setTime');
+      if (!total || times.length < 2) return actions;
+      const current = ctx.scene ? ctx.scene.getAttribute('data-name') : '', named = [];
+      times.forEach(action => { const slide = action.slide || current; if (!named.some(item => item.slide === slide)) named.push({ slide, seconds: action.seconds }); });   // (the current slide named and unnamed is one slide)
+      const live = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name'));
+      live.filter(name => !named.some(item => item.slide === name)).forEach(name => { const scene = this.sceneNamed(name); named.push({ slide: name, seconds: Number(scene && scene.getAttribute('data-estimate')) || 30 }); });   // (a slide the plan left out keeps its share)
+      const fitted = aiScaleTimes(named, total);
+      return actions.filter(action => action.type !== 'setTime').concat(fitted.map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })));
+    },
+    /** A timing plan made by the app: every slide shown in the talk gets a share of `total` seconds by what it has to say (its words, its notes, its clicks); the result is a proposal. */
+    planTimes(total, say) {
+      const count = text => (String(text || '').match(/[\p{L}\p{N}]+/gu) || []).length;
+      const live = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip'));
+      const times = live.map(scene => {
+        const notes = scene.querySelector(':scope > aside.speaker-notes'), words = count(scene.textContent) - count(notes ? notes.textContent : '');
+        return { slide: scene.getAttribute('data-name'), seconds: 10 + words * 0.4 + count(notes ? notes.textContent : '') * 0.6 + scene.querySelectorAll('[data-reveal-step]').length * 2 };
+      });
+      const ctx = this.context('deck', '');
+      this.result = { actions: aiScaleTimes(times, total).map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })), rejected: [], message: '', ctx };
+      const minutes = Math.round(total / 6) / 10;
+      say(ui('ai.planMade', { time: total < 60 ? ui('ai.planSeconds', { count: total }) : ui(minutes === 1 ? 'ai.planMinuteOne' : 'ai.planMinutes', { count: minutes }), count: live.length }));
+      this.drawActions();
+    },
+    /** The model's answer to a question (or its ideas) in the panel, a paragraph a line; its words in the request's language. */
+    showAnswer(text, language) {
+      const box = document.createElement('li');
+      box.className = 'ai-answer';
+      if (language) box.lang = language;
+      aiAnswerLines(text).slice(0, 30).forEach(line => { const paragraph = document.createElement('p'); paragraph.textContent = line; box.appendChild(paragraph); });
+      this.panel.querySelector('.ai-log').appendChild(box);
+    },
     /** Hands the answer's problems back to the model, at most twice, until a check finds none; gives the final answer and the problems that were fixed. */
     async checkAndFix(answer, askModel, run) {
       const { ctx, language, signal, say, note } = run, fixed = [];
@@ -705,6 +871,7 @@
         say(ui('ai.assistantFixing'));
         const again = await askModel(aiProblemsPrompt(problems));
         if (!again.ok.length) break;
+        if (!again.answer) again.answer = answer.answer;
         const left = await this.selfCheck(again.ok, ctx, language, signal);
         problems.filter(problem => !left.some(other => other.text === problem.text)).forEach(problem => fixed.push(problem.text));
         answer = again;
@@ -721,6 +888,9 @@
       if (action.type === 'addSlide') return ['ai.actAddSlide', { layout: action.layout, title: short(action.title || action.texts[0]) }, ['title']];
       if (action.type === 'rewrite') return ['ai.actRewrite', { text: short(action.text) }, ['text']];
       if (action.type === 'setNotes') return ['ai.actNotes', { text: short(action.text) }, ['text']];
+      if (action.type === 'addPoint') return ['ai.actPoint', { text: short(action.text) }, ['text']];
+      if (action.type === 'setTime') { const named = action.slide ? this.sceneNamed(action.slide) : null; return [action.slide ? 'ai.actTimeOf' : 'ai.actTime', { seconds: action.seconds, slide: named ? short(editorLanguages.titleOf(named) || action.slide) : action.slide }, ['slide']]; }
+      if (action.type === 'setClick') { const ctx = this.result && this.result.ctx, words = short(!ctx ? action.target : action.target[0] === 'b' ? (ctx.blocks[Number(action.target.slice(1)) - 1] || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim() : ctx.texts[Number(action.target.slice(1))]); return action.step ? ['ai.actClick', { step: action.step, effect: action.effect || '—', text: words }, ['text']] : ['ai.actClickNone', { text: words }, ['text']]; }
       if (action.type === 'reorder') return ['ai.actReorder', { slide: action.slide, position: action.position }, []];
       if (action.type === 'splitSlide') return ['ai.actSplit', {}, []];
       if (action.type === 'suggestChart') return ['ai.actChart', { title: short(action.title), count: action.data.length }, ['title']];
@@ -770,7 +940,7 @@
     show(change) {
       const scene = this.sceneNamed(change.slide);
       if (!scene) { showToast(ui('ai.textGone')); return; }
-      const element = change.path ? aiAtPath(scene, change.path) : null;
+      const element = change.path ? aiElementOf(change, scene) : null;
       editorTools.goToFinding(scene, element);
       if (editorCanvas.selected) runSafely('ai show', () => editorCanvas.scrollToSelection());
     },
@@ -800,8 +970,27 @@
           try { editor.edit(() => { if (!change.before) { if (notes) notes.remove(); } else { const box = document.createElement('template'); box.innerHTML = change.before; const old = editor.model.importNode(box.content.firstElementChild, true); if (notes) notes.replaceWith(old); else scene.appendChild(old); } }, { node: scene }); } finally { editor.nextLabel = null; }
           ok = true;
         }
+      } else if (scene && change.kind === 'time') {
+        if (scene.getAttribute('data-estimate') === change.after) { editor.nextLabel = label; try { editor.edit(() => { if (change.before === null) scene.removeAttribute('data-estimate'); else scene.setAttribute('data-estimate', change.before); }, { node: scene }); } finally { editor.nextLabel = null; } ok = true; }
+      } else if (scene && change.kind === 'click') {
+        const element = aiElementOf(change, scene);
+        if (element && element.getAttribute('data-reveal-step') === change.after.step && element.getAttribute('data-reveal-effect') === change.after.effect) {
+          editor.nextLabel = label;
+          try {
+            editor.edit(() => {
+              const put = (name, value) => { if (value === null || value === '') element.removeAttribute(name); else element.setAttribute(name, value); };
+              put('data-reveal-step', change.before.step); put('data-reveal-effect', change.before.effect);
+              element.classList.toggle('reveal', change.before.reveal);
+              if (change.before.order) element.style.setProperty('--order', change.before.order);
+            }, { node: scene });
+          } finally { editor.nextLabel = null; }
+          ok = true;
+        }
+      } else if (scene && change.kind === 'addPoint') {
+        const element = aiElementOf(change, scene);
+        if (element && element.outerHTML === change.after) { editor.nextLabel = label; try { editor.edit(() => element.remove(), { node: scene }); } finally { editor.nextLabel = null; } ok = true; }
       } else if (scene && change.kind === 'rewrite') {
-        const element = aiAtPath(scene, change.path);
+        const element = aiElementOf(change, scene);
         if (element && element.innerHTML === change.after) {
           editor.nextLabel = label;
           try { editor.edit(() => { element.innerHTML = change.before; }, { node: scene }); } finally { editor.nextLabel = null; }
@@ -843,29 +1032,69 @@
       let translate = null, skipped = 0;
       editor.asOneStep(ui('ai.history', { tool: ui('ai.assistantTitle') }), () => {
         let after = scene;
-        const edits = picked.filter(action => ['rewrite', 'setNotes', 'addSlide', 'suggestChart'].includes(action.type));
-        if (edits.length) editor.edit(() => edits.forEach(action => runSafely('ai action', () => {
-          if (action.type === 'rewrite') {
+        const edits = picked.filter(action => ['rewrite', 'addPoint', 'setNotes', 'setTime', 'setClick', 'addSlide', 'suggestChart'].includes(action.type));
+        if (edits.length) editor.edit(() => edits.sort((x, y) => (x.type === 'addPoint') - (y.type === 'addPoint')).forEach(action => runSafely('ai action', () => {   // (new points last: the others' places stay as the model saw them)
+          if (action.type === 'setTime') {
+            const target = action.slide ? this.sceneNamed(action.slide) : scene;
+            if (!target) return;
+            const before = target.getAttribute('data-estimate');
+            target.setAttribute('data-estimate', String(action.seconds));
+            editor.changedNodes.add(target);   // (a slide other than the current one: Undo and Redo read it again)
+            changes.push({ kind: 'time', slide: target.getAttribute('data-name'), title: titleOf(target), text: this.describe(action), html: this.describeHtml(action), path: null, before, after: String(action.seconds) });
+          } else if (action.type === 'setClick') {
+            const element = action.target[0] === 'b' ? ctx.blocks[Number(action.target.slice(1)) - 1] : ctx.elements[Number(action.target.slice(1))];
+            if (!element || !element.isConnected) return;
+            const item = action.target[0] === 'b' ? element : element.parentElement && element.parentElement.matches('li') && element.parentElement.children.length === 1 && !element.parentElement.textContent.replace(element.textContent, '').trim() ? element.parentElement : element;   // (a point's words in a span: the point gets the click)
+            const before = { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect'), reveal: item.classList.contains('reveal'), order: item.style.getPropertyValue('--order') };
+            if (action.step) { item.classList.remove('reveal'); item.style.removeProperty('--order'); item.setAttribute('data-reveal-step', String(action.step)); if (action.effect) item.setAttribute('data-reveal-effect', action.effect); else item.removeAttribute('data-reveal-effect'); }   // (never reveal and a click step on one element)
+            else { item.removeAttribute('data-reveal-step'); item.removeAttribute('data-reveal-effect'); }
+            if (!item.getAttribute('style')) item.removeAttribute('style');
+            changes.push({ kind: 'click', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: item, path: null, before, after: { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect') } });
+          } else if (action.type === 'addPoint') {
+            let element = ctx.elements[Number(action.after.slice(1))];
+            if (!element || !element.isConnected) return;
+            if (element.matches('h1, h2, h3, h4, h5, h6') && !element.closest('li')) return;   // (a heading is not a point: a second heading would be made)
+            let item = element.closest('li') && scene.contains(element.closest('li')) ? element.closest('li') : element;
+            const where = /(?<![\p{L}])(?:after|before|below|above|between|na|voor|tussen|onder|boven|après|avant|entre|sous)(?![\p{L}])/iu.test(ctx.request || '');
+            const last = item.matches('li') && item.parentElement ? Array.from(item.parentElement.children).filter(child => child.matches('li')).pop() : null;
+            if (!where && last && last !== item) { element = aiAtPath(last, aiPathIn(item, element)) || element; item = last; }   // (one more point, no place named: at the end of the list)
+            const copy = item.cloneNode(true);
+            const words = item === element ? copy : aiAtPath(copy, aiPathIn(item, element));
+            if (!words) return;
+            words.textContent = action.text;
+            [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-sample$|^id$|^data-rid$|^data-editor-note$|^data-editor-name$|^data-review-ids$/.test(attribute.name) || attribute.name === translationMarks.ATTRIBUTE) node.removeAttribute(attribute.name); }));
+            if (item.hasAttribute('data-reveal-step')) copy.setAttribute('data-reveal-step', String(Math.min(20, Math.max(0, ...Array.from(scene.querySelectorAll('[data-reveal-step]'), node => Number(node.getAttribute('data-reveal-step')) || 0)) + 1)));   // (the new point comes on the next click)
+            item.after(copy);
+            changes.push({ kind: 'addPoint', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: copy, path: null, after: copy.outerHTML });
+          } else if (action.type === 'rewrite') {
             const element = ctx.elements[Number(action.target.slice(1))];
             if (!element || !element.isConnected || element.textContent !== ctx.texts[Number(action.target.slice(1))]) return;
-            const before = element.innerHTML, path = aiPathIn(scene, element), range = aiRangeAt(element, 0, element.textContent.length);
+            const before = element.innerHTML, range = aiRangeAt(element, 0, element.textContent.length);
             range.deleteContents(); range.insertNode(element.ownerDocument.createTextNode(action.text)); element.normalize();
             element.removeAttribute('data-sample');
-            changes.push({ kind: 'rewrite', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), path, before, after: element.innerHTML });
+            changes.push({ kind: 'rewrite', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: element, path: null, before, after: element.innerHTML });
           } else if (action.type === 'setNotes' && scene) {
             let notes = scene.querySelector(':scope > aside.speaker-notes');
             const before = notes ? notes.outerHTML : '';
             if (!notes) { notes = scene.ownerDocument.createElement('aside'); notes.className = 'speaker-notes'; scene.appendChild(notes); }
             notes.textContent = '';
             action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = scene.ownerDocument.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
-            changes.push({ kind: 'notes', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), path: aiPathIn(scene, notes), before, after: notes.outerHTML });
+            changes.push({ kind: 'notes', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: notes, path: null, before, after: notes.outerHTML });
           } else {
             const made = this.buildSlide(action);
             if (!made) return;
+            if (action.notes) {   // (the new slide's own notes: never the current slide's)
+              let aside = made.scene.querySelector(':scope > aside.speaker-notes');
+              if (!aside) { aside = made.scene.ownerDocument.createElement('aside'); aside.className = 'speaker-notes'; made.scene.appendChild(aside); }
+              aside.textContent = '';
+              Array.from(aside.attributes).forEach(attribute => { if (/^data-(tr-|sample)/.test(attribute.name)) aside.removeAttribute(attribute.name); });
+              action.notes.split(/\n+/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = made.scene.ownerDocument.createElement('p'); paragraph.textContent = line; aside.appendChild(paragraph); });
+            }
             after = editor.insertSlide(made.scene, after);
             changes.push({ kind: 'addSlide', slide: after.getAttribute('data-name'), title: titleOf(after), text: this.describe(action), html: this.describeHtml(action), path: null });
           }
         })), { node: scene || undefined, render: false });
+        aiSettlePaths(changes, scene);   // (after every insert: a point added in the middle of a list moves the places of the others)
         picked.filter(action => action.type === 'translateSlide').forEach(action => runSafely('ai translate', () => {
           const target = this.sceneNamed(action.slide);
           if (!target) return;
