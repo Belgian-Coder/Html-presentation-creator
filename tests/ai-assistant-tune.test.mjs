@@ -1,9 +1,9 @@
-// Unit tests of the AI assistant's request helpers (17-editor-ai-assistant.js, round 233): the new actions checked, a timing plan made to add up, the request's language, questions and their menu items.
+// Unit tests of the AI assistant's request helpers (17-editor-ai-requests.js and the pure helpers of 17-editor-ai-assistant.js, round 233): the new actions checked, a timing plan made to add up, the request's language, questions and their menu items.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'AI_HELP_WORDS', 'aiValidateActions', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiWantsShorter', 'aiIsQuestion', 'aiHelpItems', 'aiWantsIdeas', 'aiAsksTiming', 'aiActionsFor', 'aiAnswerLines', 'aiWantsEvery', 'aiKeepsLength', 'aiCapLengths', 'aiAssistantSchema']);
+const a = load(['AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'AI_HELP_WORDS', 'aiValidateActions', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiWantsShorter', 'aiIsQuestion', 'aiHelpItems', 'aiWantsIdeas', 'aiAsksTiming', 'aiActionsFor', 'aiAsksNewSlide', 'aiAnswerLines', 'aiWantsEvery', 'aiKeepsLength', 'aiCapLengths', 'aiAssistantSchema', 'aiSlideContext', 'aiChooseScope', 'aiTranslateTarget', 'aiLanguageIn', 'AI_LANGUAGE_WORDS', 'aiPathIn', 'aiSettlePaths']);
 
 test('aiValidateActions: addPoint, setTime and setClick are checked against the slide', () => {
   const known = { layouts: [], targets: ['t0', 't1'], slides: ['intro', 'end'], slideCount: 2, languages: ['nl', 'fr', 'en'] };
@@ -81,4 +81,133 @@ test('aiCapLengths: every text of the answer schema gets a length cap (the brows
   assert.equal(schema.properties.actions.items.properties.text.maxLength, 900);
   assert.equal(schema.properties.actions.items.properties.texts.items.maxLength, 300);
   assert.equal(schema.properties.actions.maxItems, 12);
+});
+
+const known = { layouts: ['cards'], targets: ['t0', 't1', 't2'], headings: ['t0'], blocks: ['b1'], slides: ['intro', 'end'], slideCount: 2, languages: ['nl', 'fr', 'en'] };
+
+test('finding 1-2: words that only start like a kind do not ask for it (direct, te duur, ik heb 10 minuten tijd)', () => {
+  const kinds = (request, scope = 'slide') => plain(a.aiActionsFor(request, scope));
+  assert.deepEqual(kinds('Rends ce texte plus direct'), ['rewrite'], '"direct" is not "dire"');
+  assert.ok(!kinds('Make the direction clearer').includes('setNotes') && !kinds('Het is te duur').includes('setTime') && !kinds('Het is te duur').includes('setNotes'));
+  assert.ok(!kinds('Maak het voor de directeur duidelijker').includes('setNotes'));
+  assert.ok(!kinds('C’est trop long, le temps presse').includes('setTime'));
+  assert.ok(kinds('Dis ce qu’il faut dire sur cette diapositive').includes('setNotes') && kinds('Write what to say').includes('setNotes'));
+  assert.ok(!kinds('Maak alle dia\'s korter, ik heb maar 10 minuten tijd').includes('setTime'), 'a limit is not a time to set');
+  assert.ok(kinds('Make this slide take 2 minutes').includes('setTime') && kinds('Deze dia duurt 45 seconden').includes('setTime') && kinds('Zet de geplande tijd op 1 minuut').includes('setTime'));
+  assert.ok(!a.aiAsksTiming('het is te duur') && !a.aiAsksTiming('Je n’ai pas le temps') && !a.aiAsksTiming('Hoeveel tijd'));
+});
+
+test('finding 5: a timing plan is "plan … talk" or the timing words, never "tijd" alone', () => {
+  assert.ok(a.aiAsksTiming('Plan a 10-minute talk') && a.aiAsksTiming('Plan een presentatie van 10 minuten') && a.aiAsksTiming('Planifie un exposé de 10 minutes') && a.aiAsksTiming('Maak een tijdsplan van 10 minuten'));
+  assert.ok(!a.aiAsksTiming('Maak alle dia\'s korter, ik heb maar 10 minuten tijd'), 'not a plan: the slides are made shorter');
+  assert.equal(a.aiTotalSeconds('Plan a 10-minute talk'), 600);
+});
+
+test('finding 3: ideas need a verb that asks for them', () => {
+  ['Give me 5 ideas for a title', 'Geef me drie ideeën voor deze dia', 'Donne-moi des idées pour la conclusion', 'Bedenk 5 ideeën over veiligheid', 'Brainstorm titles', 'Ideas for a closing slide'].forEach(request => assert.ok(a.aiWantsIdeas(request), request));
+  ['Bedenk een pakkendere titel voor deze dia', 'Make the ideas on this slide clearer', 'Turn these ideas into three short points', 'Rends ces idées plus courtes', 'Ajoute une idée reçue de plus'].forEach(request => assert.ok(!a.aiWantsIdeas(request), request));
+  assert.deepEqual(plain(a.aiActionsFor('Bedenk een pakkendere titel voor deze dia', 'slide')), ['rewrite']);
+  assert.deepEqual(plain(a.aiActionsFor('Turn these ideas into three short points', 'slide')).slice(0, 1), ['rewrite']);
+});
+
+test('finding 4: "make this slide clearer" is no new slide; "make a slide about" is', () => {
+  assert.ok(!a.aiActionsFor('Make this slide clearer', 'slide').includes('addSlide') && !a.aiActionsFor('Make this slide clearer', 'slide').includes('suggestChart'));
+  assert.deepEqual(plain(a.aiActionsFor('Maak deze dia duidelijker', 'slide')), ['rewrite']);
+  assert.ok(!a.aiActionsFor('Rends cette diapositive plus claire', 'slide').includes('addSlide'));
+  ['Make a slide about safety', 'Maak een nieuwe dia over veiligheid', 'Ajoute une diapositive sur la sécurité', 'Add a slide after this one', 'Fais une autre diapositive', 'Voeg een dia toe over kosten'].forEach(request => assert.ok(a.aiAsksNewSlide(request), request));
+  assert.ok(!a.aiAsksNewSlide('Voeg een punt toe aan deze dia') && !a.aiAsksNewSlide('Add a point to this slide') && !a.aiAsksNewSlide('Make the slide shorter'));
+});
+
+test('finding 6: a request that starts with wat / what / where is a question only with a verb after it', () => {
+  ['Wat korter graag', 'What about adding a point on safety', 'Where it says 2020, write 2024', 'Waar 2020 staat, zet 2024'].forEach(request => assert.ok(!a.aiIsQuestion(request), request));
+  ['What is a layout?', 'What can I do with a theme?', 'Wat is een thema?', 'Wat voor effecten zijn er?', 'Where is the theme?', 'Where do I find the colours?', 'Waar vind ik de kleuren?', 'Où est le thème ?', 'Hoe deel ik dit?'].forEach(request => assert.ok(a.aiIsQuestion(request), request));
+  assert.deepEqual(plain(a.aiActionsFor('Wat korter graag', 'slide')), ['rewrite']);
+});
+
+test('finding 7: an id in front of the words is dropped only when it is an id of this slide, in lower case', () => {
+  const { ok } = a.aiValidateActions([{ type: 'rewrite', target: 't1', text: 't1: Costs rise' }, { type: 'rewrite', target: 't2', text: "T1 : chiffre d'affaires" }, { type: 'addPoint', after: 't1', text: 'B2: upper intermediate' },
+    { type: 'addSlide', layout: 'cards', title: 't9: Title', texts: ['t1 [b1] (click 1, rise): Words', 'b1: Block words'] }], known);
+  assert.deepEqual(plain(ok), [{ type: 'rewrite', target: 't1', text: 'Costs rise' }, { type: 'rewrite', target: 't2', text: "T1 : chiffre d'affaires" }, { type: 'addPoint', after: 't1', text: 'B2: upper intermediate' },
+    { type: 'addSlide', layout: 'cards', title: 't9: Title', texts: ['Words', 'Block words'] }]);
+});
+
+test('finding 8: no point after a heading', () => {
+  const { ok, rejected } = a.aiValidateActions([{ type: 'addPoint', after: 't0', text: 'Another title' }, { type: 'addPoint', after: 't1', text: 'A point' }], known);
+  assert.deepEqual(plain(ok), [{ type: 'addPoint', after: 't1', text: 'A point' }]);
+  assert.deepEqual(plain(rejected.map(item => item.reason)), ['ai.rejectTarget']);
+});
+
+test('finding 9: paths are taken after every insert, so a point in the middle of a list moves nothing', () => {
+  const make = (name, parent) => { const node = { name, parentElement: parent, children: [] }; if (parent) parent.children.push(node); return node; };
+  const scene = make('scene', null), list = make('ul', scene), first = make('li1', list), second = make('li2', list);
+  const changes = [{ kind: 'rewrite', node: second, path: null }, { kind: 'time', path: null }];
+  const added = { name: 'new', parentElement: list, children: [] };
+  list.children.splice(1, 0, added);   // (a point added after the first one)
+  changes.push({ kind: 'addPoint', node: added, path: null });
+  a.aiSettlePaths(changes, scene);
+  assert.deepEqual(plain(changes.map(change => change.path)), [[0, 2], null, [0, 1]]);
+  assert.ok(changes.every(change => !('node' in change)));
+  assert.equal(first.parentElement, list);
+});
+
+test('finding 11: a plan that cannot keep 5 s a slide counts in single seconds and still adds up', () => {
+  const many = Array.from({ length: 30 }, (_, at) => ({ slide: 's' + at, seconds: 20 + at }));
+  const scaled = a.aiScaleTimes(many, 60);
+  assert.equal(scaled.reduce((sum, item) => sum + item.seconds, 0), 60);
+  assert.ok(scaled.every(item => item.seconds >= 1));
+  assert.equal(a.aiScaleTimes(many, 900).reduce((sum, item) => sum + item.seconds, 0), 900);
+  assert.ok(a.aiScaleTimes(many, 900).every(item => item.seconds % 5 === 0 && item.seconds >= 5));
+  assert.equal(a.aiScaleTimes([{ slide: 'a', seconds: 10 }, { slide: 'b', seconds: 10 }], 7).reduce((sum, item) => sum + item.seconds, 0), 7);
+});
+
+test('aiAssistantSchema: the answer may only use the request\'s kinds and the slide\'s ids', () => {
+  const schema = a.aiAssistantSchema(['cards'], ['rewrite', 'setNotes'], ['t0', 't1', 'b1']);
+  const item = schema.properties.actions.items.properties;
+  assert.deepEqual(plain(item.type.enum), ['rewrite', 'setNotes']);
+  assert.deepEqual(plain(item.target.enum), ['t0', 't1', 'b1']);
+  assert.deepEqual(plain(item.after.enum), ['t0', 't1', 'b1']);
+  assert.ok(item.layout.enum.includes('cards') && item.layout.enum.includes('timeline'));
+  assert.deepEqual(plain(a.aiAssistantSchema([], [], []).properties.actions.items.properties.type.enum), plain(a.AI_ASSISTANT_ACTIONS), 'no kinds: every kind');
+  assert.equal(a.aiAssistantSchema([], ['rewrite'], []).properties.actions.items.properties.target.enum, undefined, 'no ids: free text');
+});
+
+test('aiSlideContext: name, title, planned time, the texts with block, click and effect, and the notes', () => {
+  const text = a.aiSlideContext({ name: 'intro', title: 'Why now', seconds: 40, language: 'Dutch', notes: '  Start   with\nthe bill ', texts: [{ id: 't0', text: 'Why  now', step: '', effect: '', block: '' }, { id: 't1', text: 'Old way', step: '1', effect: 'rise', block: 'b1' }, { id: 't2', text: 'New way', step: '2', effect: '', block: 'b2' }] });
+  assert.ok(text.startsWith('The slide is in Dutch.\nCurrent slide "intro", title "Why now", planned time 40 s.'));
+  assert.ok(text.includes('Texts ([b1]: the block a text is in, such as a column or a card):'));
+  assert.ok(text.includes('t0: Why now\n') && text.includes('t1 [b1] (click 1, rise): Old way') && text.includes('t2 [b2] (click 2): New way'));
+  assert.ok(text.endsWith('Notes: Start with the bill'));
+  assert.ok(a.aiSlideContext({ name: 'x', title: '', seconds: 0, texts: [], notes: '' }).includes('(none)'));
+});
+
+test('aiValidateActions: the same text rewritten twice, addSlide notes, setClick on a block', () => {
+  const { ok, rejected } = a.aiValidateActions([{ type: 'rewrite', target: 't1', text: 'One' }, { type: 'rewrite', target: 't1', text: 'Two' }, { type: 'rewrite', target: 't2', text: 'Three' },
+    { type: 'addSlide', layout: 'template-cards', title: 'Safety', texts: ['A', 'B'], notes: '  Say this.  ' }, { type: 'addSlide', layout: 'cards', title: 'No notes', texts: ['A'] },
+    { type: 'setClick', target: 'b1', step: 1, effect: 'rise' }, { type: 'setClick', target: 'b2', step: 1, effect: 'rise' }, { type: 'setClick', target: 'b1', step: 2 }], known);
+  assert.deepEqual(plain(rejected.map(item => item.reason)), ['ai.rejectTwice', 'ai.rejectTarget', 'ai.rejectTwice']);
+  assert.deepEqual(plain(ok.filter(item => item.type === 'rewrite')), [{ type: 'rewrite', target: 't1', text: 'One' }, { type: 'rewrite', target: 't2', text: 'Three' }]);
+  assert.equal(ok.find(item => item.title === 'Safety').notes, 'Say this.');
+  assert.ok(!('notes' in ok.find(item => item.title === 'No notes')));
+  assert.deepEqual(plain(ok.find(item => item.type === 'setClick')), { type: 'setClick', target: 'b1', step: 1, effect: 'rise' });
+});
+
+test('aiChooseScope: the chosen scope wins; "all slides", "alle dia\'s", "toutes les diapositives" mean the deck', () => {
+  assert.equal(a.aiChooseScope('slide', true, 'every slide'), 'slide');
+  assert.equal(a.aiChooseScope('selection', false, 'x'), 'slide');
+  assert.equal(a.aiChooseScope('selection', true, 'x'), 'selection');
+  assert.equal(a.aiChooseScope(null, true, 'Shorten this'), 'selection');
+  assert.equal(a.aiChooseScope(null, false, 'Shorten this'), 'slide');
+  ['Make all slides shorter', 'Maak alle dia\'s korter', 'Raccourcis toutes les diapositives', 'Check every slide', 'Controleer de hele presentatie', 'Traduis chaque diapositive', 'Shorten the whole deck'].forEach(request => assert.equal(a.aiChooseScope(null, false, request), 'deck', request));
+  assert.equal(a.aiChooseScope(null, false, 'Make the slide shorter'), 'slide');
+});
+
+test('aiTranslateTarget: a translation by its verbs or "make this Dutch", but not a question about how', () => {
+  assert.equal(a.aiTranslateTarget('Translate this slide into Dutch'), 'nl');
+  assert.equal(a.aiTranslateTarget('Vertaal naar het Frans'), 'fr');
+  assert.equal(a.aiTranslateTarget('Traduis en anglais'), 'en');
+  assert.equal(a.aiTranslateTarget('Make this Dutch'), 'nl');
+  assert.equal(a.aiTranslateTarget('How do I translate this to Dutch?'), '');
+  assert.equal(a.aiTranslateTarget('Hoe vertaal ik dit naar het Frans?'), '');
+  assert.equal(a.aiTranslateTarget('Comment traduire en néerlandais ?'), '');
+  assert.equal(a.aiTranslateTarget('Make this shorter'), '');
 });

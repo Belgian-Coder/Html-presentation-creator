@@ -1,10 +1,10 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel: scope chip (selection, slide, all slides), model line, a guide made from the app itself, answers as checked actions, translation driven by the app, a self-check loop with Check my slides, Apply as one undo step with a change list (Show, Undo) per slide.
-//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
   /* ---- The AI assistant (Prompt API, Chrome and Edge) ----
-     1. Guide: a short system prompt made from the app: what a slide is, the layouts (name, kind, search words of the
-        templates), the themes, the rules (short texts, one idea a slide, typography of en/nl/fr) and one example; the
-        layout list is cut to what fits the model's input quota (measured with measureInputUsage).
+     1. Guide: a short system prompt made from the app: what a slide is, the actions, the themes, the rules (short
+        texts, one idea a slide, typography of en/nl/fr) and examples; it holds no layout list: each request that may
+        add a slide brings the few layouts that fit it (layoutsFor).
      2. Actions, not free text: the model answers JSON (responseConstraint, AI_ASSISTANT_ACTIONS) that aiValidateActions
         checks against the deck; the window lists them with a tick each; Apply does the ticked ones as ONE undo step.
      3. Self-check: the slides an answer would make (or change) are built off screen and measured as Check my slides does
@@ -50,7 +50,7 @@
       'Answer: {"message":"Zo deel je je dia\'s.","answer":"Kies File › Share and export… en kies daar hoe je deelt.","actions":[]}',
     ].filter(Boolean).join('\n');
   }
-  /** The JSON schema the answer must follow (`layouts`: the names an addSlide may use). */
+  /** The JSON schema the answer must follow: `layouts` the names an addSlide may use, `kinds` the only types of action allowed (the request's), `targets` the only ids a text or block may have. */
   function aiAssistantSchema(layouts, kinds, targets) {
     return {
       type: 'object', required: ['message', 'answer', 'actions'],
@@ -98,7 +98,8 @@
       `known`: { layouts: [names], targets: [ids], slides: [names], slideCount, languages: [codes] }. */
   function aiValidateActions(actions, known) {
     const ok = [], rejected = [];
-    const text = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().replace(/^(?:t\d+|b\d+)(?:\s*\[b\d+\])?(?:\s*\([^)]*\))?\s*:\s*/i, '').slice(0, max);   // (an id copied from the context in front of the words is dropped)
+    const ids = new Set((known.targets || []).concat(known.blocks || []));
+    const text = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().replace(/^(t\d+|b\d+)(?:\s*\[b\d+\])?(?:\s*\([^)]*\))?\s*:\s*/, (whole, id) => ids.has(id) ? '' : whole).slice(0, max);   // (an id of this slide copied from the context in front of the words is dropped; "T1 : chiffre d'affaires" is words)
     const layouts = new Set((known.layouts || []).concat(AI_OUTLINE_KINDS));
     (Array.isArray(actions) ? actions : []).forEach(action => {
       const type = action && action.type;
@@ -114,7 +115,7 @@
       }
       if (type === 'rewrite' || type === 'addPoint') {
         const target = String((type === 'rewrite' ? action.target : action.after || action.target) || ''), words = text(action.text, 600);
-        if (!(known.targets || []).includes(target)) return reject('ai.rejectTarget');
+        if (!(known.targets || []).includes(target) || (type === 'addPoint' && (known.headings || []).includes(target))) return reject('ai.rejectTarget');   // (a point is never added after a heading)
         if (!words) return reject('ai.rejectEmpty');
         if (type === 'rewrite' && ok.some(item => item.type === 'rewrite' && item.target === target)) return reject('ai.rejectTwice');
         return ok.push(type === 'rewrite' ? { type, target, text: words } : { type, after: target, text: words });
@@ -240,6 +241,8 @@
     for (let node = element; node && node !== scene; node = node.parentElement) path.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
     return path;
   }
+  /** Gives each change that holds its element (`node`) its path from the slide, once every insert is done (a point added in the middle of a list moves the places of the others). */
+  function aiSettlePaths(changes, scene) { changes.forEach(change => { if (change.node) { change.path = aiPathIn(scene, change.node); delete change.node; } }); }
   /** The element at a path from a slide (null when it is not there). */
   function aiAtPath(scene, path) {
     let node = scene;
@@ -262,7 +265,7 @@
     listening: false,  // the model-state listener is added once
     appliedAt: 0,      // the undo steps there were when Apply ended
     appliedLabel: '',  // the label of the step Apply made
-    base: null,        // { key, session, quota, layouts } the session that holds the guide (cloned for each request)
+    base: null,        // { key, provider, session, layouts } the session that holds the guide (cloned for each request)
     controller: null,
     request: '',
     chosenScope: null, // the scope the person picked on the chip (null: it follows the selection and the words)
@@ -296,7 +299,7 @@
       const direct = code === 'en' || (await onDeviceAI.check('prompt', code)) !== 'unavailable';
       return { code, ask: direct ? code : 'en', name: aiWriting.languageName() };
     },
-    /** The session with the guide (made once per language; the layout list cut to what fits half the input quota). Needs a click for a download. */
+    /** The session with the guide (made once per language; its layouts are all the names an addSlide may use). Needs a click for a download. */
     async baseSession(language, hooks) {
       const provider = onDeviceAI.usingLocal() ? 'local' : 'builtin';
       const key = provider + ' ' + language.ask + ' ' + language.name;
@@ -304,23 +307,11 @@
       if (this.base) runSafely('ai session', () => this.base.session.destroy());
       this.base = null;
       const options = aiOptionsFor('prompt', language.ask);
-      let layouts = this.layoutInfo();
+      const layouts = this.layoutInfo();
       const info = () => ({ language: language.name, layouts: [], themes: themeLibrary.names().slice(0, 12), slideCount: editor.modelScenes().length });   // (the layouts that fit come with each request: layoutsFor)
-      const probe = await onDeviceAI.create('prompt', Object.assign({}, options, { onProgress: hooks.onProgress }));
-      try {
-        const quota = probe.inputQuota || probe.contextWindow || 0;
-        const measure = text => (typeof probe.measureInputUsage === 'function' ? probe.measureInputUsage(text) : typeof probe.measureContextUsage === 'function' ? probe.measureContextUsage(text) : Promise.resolve(text.length / 4));
-        if (quota) {
-          let used = await measure(aiAssistantGuide(info()));
-          while (used > quota * 0.5 && layouts.length > 6) {   // (half the quota for the guide: the rest for the slide, the request and the answer)
-            layouts = layouts.slice(0, Math.floor(layouts.length * 0.7));
-            used = await measure(aiAssistantGuide(info()));
-          }
-        }
-        const session = await onDeviceAI.create('prompt', Object.assign({}, options, { initialPrompts: [{ role: 'system', content: aiAssistantGuide(info()) }] }));
-        this.base = { key, provider, session, quota, layouts: layouts.map(item => item.name) };
-        return this.base;
-      } finally { runSafely('ai session', () => probe.destroy()); }
+      const session = await onDeviceAI.create('prompt', Object.assign({}, options, { onProgress: hooks.onProgress, initialPrompts: [{ role: 'system', content: aiAssistantGuide(info()) }] }));
+      this.base = { key, provider, session, layouts: layouts.map(item => item.name) };
+      return this.base;
     },
     /** Lets go of the guide session when the other model (Chrome's or the local one) is chosen now. */
     dropStaleBase() {
@@ -361,7 +352,7 @@
         const items = aiHelpItems(this.helpIndex(), request, 12);
         if (items.length) text += '\nMenu items of the editor that may answer the question:\n' + items.map(item => '- ' + item.path).join('\n');
       }
-      return { text, scene, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: elements.map(element => element.textContent), known: { layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
+      return { text, scene, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: elements.map(element => element.textContent), known: { layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
     },
     /** Every command of the menu bar with its place ("File › Share and export… › Print or save as PDF…") and its search words: [{ path, words }] (made once). */
     helpIndex() {
@@ -727,11 +718,14 @@
           if (ctx.picked && ctx.known.targets.length === 1 && kinds.length === 1) schema.properties.actions.maxItems = 1;   // (one selected text, new words for it: one answer, not a list of tries)
         }
         const typed = aiRequestLanguage(request), typedName = typed ? AI_LANGUAGE_ENGLISH[typed] : '';
+        const deadline = base.provider === 'builtin' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(90000) : null;   // (one deadline for the whole question: the asks, the once more and the fix rounds together)
+        let timedOut = false;
         const askModel = async text => {
           let answer = '';
-          if (base.provider !== 'builtin' || typeof AbortSignal.any !== 'function') answer = await session.prompt(text, { responseConstraint: schema, signal });
+          if (timedOut) return { ok: [], rejected: [], message: '', answer: '' };   // (the time is up: no more rounds)
+          if (!deadline) answer = await session.prompt(text, { responseConstraint: schema, signal });
           else {   // (the browser's model has no answer limit and can loop until its quota is gone, minutes later: a question gets 90 s, then counts as no answer)
-            try { answer = await session.prompt(text, { responseConstraint: schema, signal: AbortSignal.any([signal, AbortSignal.timeout(90000)]) }); } catch (error) { if (signal.aborted || !error || error.name !== 'TimeoutError') throw error; }
+            try { answer = await session.prompt(text, { responseConstraint: schema, signal: AbortSignal.any([signal, deadline]) }); } catch (error) { if (signal.aborted || !error || error.name !== 'TimeoutError') throw error; timedOut = true; }
           }
           const parsed = aiParseJson(answer) || {};
           return Object.assign(aiValidateActions(parsed.actions, ctx.known), { message: String(parsed.message || ''), answer: String(parsed.answer || '').trim() });
@@ -760,7 +754,7 @@
         if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed);
         else answer.answer = '';
         this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx };
-        say(answer.ok.length ? answer.message || ui('ai.done') : answer.answer ? answer.message : ui('ai.assistantNothing'));
+        say(answer.ok.length ? answer.message || ui('ai.done') : answer.answer ? answer.message || ui('ai.answerShown') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
         this.drawActions();
       } catch (error) {
         say(signal.aborted ? ui('ai.stopped') : aiFailedText(error));
@@ -835,7 +829,8 @@
     fitTimes(actions, request, ctx) {
       const total = aiTotalSeconds(request), times = actions.filter(action => action.type === 'setTime');
       if (!total || times.length < 2) return actions;
-      const named = times.map(action => ({ slide: action.slide || (ctx.scene ? ctx.scene.getAttribute('data-name') : ''), seconds: action.seconds }));
+      const current = ctx.scene ? ctx.scene.getAttribute('data-name') : '', named = [];
+      times.forEach(action => { const slide = action.slide || current; if (!named.some(item => item.slide === slide)) named.push({ slide, seconds: action.seconds }); });   // (the current slide named and unnamed is one slide)
       const live = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name'));
       live.filter(name => !named.some(item => item.slide === name)).forEach(name => { const scene = this.sceneNamed(name); named.push({ slide: name, seconds: Number(scene && scene.getAttribute('data-estimate')) || 30 }); });   // (a slide the plan left out keeps its share)
       const fitted = aiScaleTimes(named, total);
@@ -851,7 +846,8 @@
       });
       const ctx = this.context('deck', '');
       this.result = { actions: aiScaleTimes(times, total).map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })), rejected: [], message: '', ctx };
-      say(ui('ai.planMade', { minutes: Math.round(total / 6) / 10, count: live.length }));
+      const minutes = Math.round(total / 6) / 10;
+      say(ui('ai.planMade', { time: total < 60 ? ui('ai.planSeconds', { count: total }) : ui(minutes === 1 ? 'ai.planMinuteOne' : 'ai.planMinutes', { count: minutes }), count: live.length }));
       this.drawActions();
     },
     /** The model's answer to a question (or its ideas) in the panel, a paragraph a line; its words in the request's language. */
@@ -891,7 +887,7 @@
       if (action.type === 'rewrite') return ['ai.actRewrite', { text: short(action.text) }, ['text']];
       if (action.type === 'setNotes') return ['ai.actNotes', { text: short(action.text) }, ['text']];
       if (action.type === 'addPoint') return ['ai.actPoint', { text: short(action.text) }, ['text']];
-      if (action.type === 'setTime') return [action.slide ? 'ai.actTimeOf' : 'ai.actTime', { seconds: action.seconds, slide: action.slide }, []];
+      if (action.type === 'setTime') { const named = action.slide ? this.sceneNamed(action.slide) : null; return [action.slide ? 'ai.actTimeOf' : 'ai.actTime', { seconds: action.seconds, slide: named ? short(editorLanguages.titleOf(named) || action.slide) : action.slide }, ['slide']]; }
       if (action.type === 'setClick') { const ctx = this.result && this.result.ctx, words = short(!ctx ? action.target : action.target[0] === 'b' ? (ctx.blocks[Number(action.target.slice(1)) - 1] || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim() : ctx.texts[Number(action.target.slice(1))]); return action.step ? ['ai.actClick', { step: action.step, effect: action.effect || '—', text: words }, ['text']] : ['ai.actClickNone', { text: words }, ['text']]; }
       if (action.type === 'reorder') return ['ai.actReorder', { slide: action.slide, position: action.position }, []];
       if (action.type === 'splitSlide') return ['ai.actSplit', {}, []];
@@ -1041,6 +1037,7 @@
             if (!target) return;
             const before = target.getAttribute('data-estimate');
             target.setAttribute('data-estimate', String(action.seconds));
+            editor.changedNodes.add(target);   // (a slide other than the current one: Undo and Redo read it again)
             changes.push({ kind: 'time', slide: target.getAttribute('data-name'), title: titleOf(target), text: this.describe(action), html: this.describeHtml(action), path: null, before, after: String(action.seconds) });
           } else if (action.type === 'setClick') {
             const element = action.target[0] === 'b' ? ctx.blocks[Number(action.target.slice(1)) - 1] : ctx.elements[Number(action.target.slice(1))];
@@ -1050,10 +1047,11 @@
             if (action.step) { item.classList.remove('reveal'); item.style.removeProperty('--order'); item.setAttribute('data-reveal-step', String(action.step)); if (action.effect) item.setAttribute('data-reveal-effect', action.effect); else item.removeAttribute('data-reveal-effect'); }   // (never reveal and a click step on one element)
             else { item.removeAttribute('data-reveal-step'); item.removeAttribute('data-reveal-effect'); }
             if (!item.getAttribute('style')) item.removeAttribute('style');
-            changes.push({ kind: 'click', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), path: aiPathIn(scene, item), before, after: { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect') } });
+            changes.push({ kind: 'click', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: item, path: null, before, after: { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect') } });
           } else if (action.type === 'addPoint') {
             let element = ctx.elements[Number(action.after.slice(1))];
             if (!element || !element.isConnected) return;
+            if (element.matches('h1, h2, h3, h4, h5, h6') && !element.closest('li')) return;   // (a heading is not a point: a second heading would be made)
             let item = element.closest('li') && scene.contains(element.closest('li')) ? element.closest('li') : element;
             const where = /(?<![\p{L}])(?:after|before|below|above|between|na|voor|tussen|onder|boven|après|avant|entre|sous)(?![\p{L}])/iu.test(ctx.request || '');
             const last = item.matches('li') && item.parentElement ? Array.from(item.parentElement.children).filter(child => child.matches('li')).pop() : null;
@@ -1062,24 +1060,24 @@
             const words = item === element ? copy : aiAtPath(copy, aiPathIn(item, element));
             if (!words) return;
             words.textContent = action.text;
-            [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-sample$|^id$|^data-rid$/.test(attribute.name) || attribute.name === translationMarks.ATTRIBUTE) node.removeAttribute(attribute.name); }));
+            [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-sample$|^id$|^data-rid$|^data-editor-note$|^data-editor-name$|^data-review-ids$/.test(attribute.name) || attribute.name === translationMarks.ATTRIBUTE) node.removeAttribute(attribute.name); }));
             if (item.hasAttribute('data-reveal-step')) copy.setAttribute('data-reveal-step', String(Math.min(20, Math.max(0, ...Array.from(scene.querySelectorAll('[data-reveal-step]'), node => Number(node.getAttribute('data-reveal-step')) || 0)) + 1)));   // (the new point comes on the next click)
             item.after(copy);
-            changes.push({ kind: 'addPoint', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), path: aiPathIn(scene, copy), after: copy.outerHTML });
+            changes.push({ kind: 'addPoint', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: copy, path: null, after: copy.outerHTML });
           } else if (action.type === 'rewrite') {
             const element = ctx.elements[Number(action.target.slice(1))];
             if (!element || !element.isConnected || element.textContent !== ctx.texts[Number(action.target.slice(1))]) return;
-            const before = element.innerHTML, path = aiPathIn(scene, element), range = aiRangeAt(element, 0, element.textContent.length);
+            const before = element.innerHTML, range = aiRangeAt(element, 0, element.textContent.length);
             range.deleteContents(); range.insertNode(element.ownerDocument.createTextNode(action.text)); element.normalize();
             element.removeAttribute('data-sample');
-            changes.push({ kind: 'rewrite', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), path, before, after: element.innerHTML });
+            changes.push({ kind: 'rewrite', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: element, path: null, before, after: element.innerHTML });
           } else if (action.type === 'setNotes' && scene) {
             let notes = scene.querySelector(':scope > aside.speaker-notes');
             const before = notes ? notes.outerHTML : '';
             if (!notes) { notes = scene.ownerDocument.createElement('aside'); notes.className = 'speaker-notes'; scene.appendChild(notes); }
             notes.textContent = '';
             action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = scene.ownerDocument.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
-            changes.push({ kind: 'notes', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), path: aiPathIn(scene, notes), before, after: notes.outerHTML });
+            changes.push({ kind: 'notes', slide: scene.getAttribute('data-name'), title: titleOf(scene), text: this.describe(action), html: this.describeHtml(action), node: notes, path: null, before, after: notes.outerHTML });
           } else {
             const made = this.buildSlide(action);
             if (!made) return;
@@ -1094,6 +1092,7 @@
             changes.push({ kind: 'addSlide', slide: after.getAttribute('data-name'), title: titleOf(after), text: this.describe(action), html: this.describeHtml(action), path: null });
           }
         })), { node: scene || undefined, render: false });
+        aiSettlePaths(changes, scene);   // (after every insert: a point added in the middle of a list moves the places of the others)
         picked.filter(action => action.type === 'translateSlide').forEach(action => runSafely('ai translate', () => {
           const target = this.sceneNamed(action.slide);
           if (!target) return;

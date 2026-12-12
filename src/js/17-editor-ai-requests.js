@@ -1,5 +1,5 @@
 //@ Section 17: the AI assistant's request helpers (round 233): what a request asks for (the kinds of change, its language, a question, ideas, shorter, every text, the length kept, a timing plan's total), the planned times made to add up, an answer as lines, and the menu items that may answer a question.
-//@ uses: AI_ASSISTANT_ACTIONS (from 17-editor-ai-assistant)
+//@ uses: nothing
 //@ where: editor-only
   /* ---- Reading a request (pure helpers, unit-tested in tests/ai-assistant-tune.test.mjs) ---- */
   /** The total time a request asks for, in seconds ("a 10-minute talk", "10 minuten", "15 minutes", "90 seconds"), or 0. */
@@ -10,15 +10,22 @@
     const seconds = /(\d+)\s*-?\s*(?:seconds|seconden|secondes)\b/u.exec(text);
     return seconds && Number(seconds[1]) >= 60 ? Number(seconds[1]) : 0;
   }
-  /** The planned times scaled so they add up to `total` (rounded to 5 s, at least 5 s each): [{ slide, seconds }] in the same order. */
+  /** The planned times scaled so they add up to `total` (steps of 5 s and at least 5 s each; steps of 1 s and at least 1 s when the total is under 5 s a slide): [{ slide, seconds }] in the same order. */
   function aiScaleTimes(times, total) {
     const sum = times.reduce((all, item) => all + item.seconds, 0);
-    if (!total || !sum) return times;
-    const scaled = times.map(item => Object.assign({}, item, { seconds: Math.max(5, Math.round(item.seconds * total / sum / 5) * 5) }));
+    if (!total || !sum || !times.length) return times;
+    const unit = total >= 5 * times.length ? 5 : 1;
+    const scaled = times.map(item => Object.assign({}, item, { seconds: Math.max(unit, Math.round(item.seconds * total / sum / unit) * unit) }));
     let left = total - scaled.reduce((all, item) => all + item.seconds, 0);
-    for (let at = 0; left !== 0 && at < scaled.length * 4; at++) {   // (the rounding off spread over the slides, 5 s at a time)
-      const item = scaled[at % scaled.length], by = left > 0 ? 5 : -5;
-      if (item.seconds + by >= 5 && Math.abs(left) >= 5) { item.seconds += by; left -= by; } else if (Math.abs(left) < 5) { item.seconds += left; left = 0; }
+    for (let pass = 0; left !== 0 && pass < 400; pass++) {   // (the rounding off spread over the slides, one step at a time, the longest first when time must go)
+      const order = scaled.slice().sort((x, y) => (left > 0 ? x.seconds - y.seconds : y.seconds - x.seconds));
+      let moved = false;
+      for (const item of order) {
+        if (left === 0) break;
+        const by = left > 0 ? Math.min(unit, left) : -Math.min(unit, -left);
+        if (item.seconds + by >= unit) { item.seconds += by; left -= by; moved = true; }
+      }
+      if (!moved) break;
     }
     return scaled;
   }
@@ -33,8 +40,12 @@
     const best = Object.entries(score).sort((x, y) => y[1] - x[1]);
     return best[0][1] > 0 && best[0][1] > best[1][1] ? best[0][0] : '';
   }
-  /** True when a request is about the planned time of slides ("timing plan", "tijdsplan", "minutage", "planned time"). */
-  function aiAsksTiming(request) { return /(?<![\p{L}])(?:timing|time plan|planned time|how long|tijdsplan|tijd|geplande|minutage|durée|temps|duur)(?![\p{L}])/iu.test(String(request || '')); }
+  /** True when a request is about the planned time of slides ("timing plan", "tijdsplan", "minutage", "planned time", "plan a 10-minute talk"); never on "time" alone ("te duur" is expensive). */
+  function aiAsksTiming(request) {
+    const text = String(request || '');
+    return /(?<![\p{L}])(?:timing|time plan|time planning|planned time|how long|time per slide|tijdsplan(?:ning)?|tijdsindeling|geplande(?: tijd)?|tijd per dia|minutage|temps prévu|durée prévue|temps par diapositive|spreektijd)(?![\p{L}])/iu.test(text) ||
+      /(?<![\p{L}])(?:plan|planning|planifie\p{L}*)(?![\p{L}])[^.?!]{0,40}?(?<![\p{L}])(?:talk|presentation|presentatie|exposé|expose|présentation|deck|toespraak|speech|lezing|voordracht)(?![\p{L}])/iu.test(text);
+  }
   /** An answer as lines: its own lines, else its numbered points ("1. … 2. …") one a line. */
   function aiAnswerLines(text) {
     const lines = String(text || '').split(/\n+/).map(line => line.trim()).filter(Boolean);
@@ -43,16 +54,21 @@
     if (numbered.length > 1) return numbered;
     return String(text || '').split(/[,;•]\s+(?=\p{Lu}[^,;:]{1,50}:)/u).map(line => line.trim()).filter(Boolean);   // ("Title: point, Title: point")
   }
+  /** True when a request asks for a NEW slide ("add a slide", "nieuwe dia", "une autre diapositive", "make a slide about"), not for a change of this one ("make this slide clearer"). */
+  function aiAsksNewSlide(request) {
+    const slide = "(?:slides?|dia(?:['’]s)?|diapositives?)(?![\\p{L}])";
+    return new RegExp("(?<![\\p{L}])(?:new|nieuwe?|nouvelle|nouveau|another|extra|une autre|nog een)\\s+(?:\\p{L}+\\s+){0,2}" + slide + "|(?<![\\p{L}])(?:add|voeg|ajoute|insert|insère|create|maak|crée|make|fais|build)\\s+(?:me\\s+|nog\\s+)?(?:a|an|one|een|une|un|1|\\d+)\\s+(?:\\p{L}+\\s+)?" + slide, 'iu').test(String(request || ''));
+  }
   /** The kinds of action a request may need, from its words (English, Dutch, French): a rewrite always; notes, a planned time, click steps, a new point or slide only when the words ask for them; nothing for a question. */
   function aiActionsFor(request, scope) {
-    const text = String(request || '').toLowerCase(), has = pattern => new RegExp('(?<![\\p{L}])(?:' + pattern + ')', 'iu').test(text);
+    const text = String(request || '').toLowerCase(), has = pattern => new RegExp('(?<![\\p{L}])(?:' + pattern + ')', 'iu').test(text), whole = pattern => has('(?:' + pattern + ')(?![\\p{L}])');   // (has: the start of a word; whole: the whole word, so "dire" is not "direct")
     if (aiIsQuestion(text) || aiWantsIdeas(text)) return [];
     const kinds = [];
-    if (has('notes?|notities|notitie|sprekersnotities|orateur|say|zeggen|dire|script')) kinds.push('setNotes');
-    if (aiAsksTiming(text) || /\d+\s*-?\s*(?:seconds?|seconden|secondes|sec|minutes?|minuten|min)(?![\p{L}])/iu.test(text)) kinds.push('setTime');
+    if (whole('notes?|notities|notitie|sprekersnotities|orateur|say|zeggen|dire|script')) kinds.push('setNotes');
+    if (aiAsksTiming(text) || (/\d+\s*-?\s*(?:seconds?|seconden|secondes|sec|minutes?|minuten|min)(?![\p{L}])/iu.test(text) && whole('takes?|last|lasts|duurt|duren|dure|durent|prend|prennent|set|zet|stel|mets|fixe|planned|geplande|planifie'))) kinds.push('setTime');   // ("10 minutes" alone is a limit, not a time to set)
     if (has('click|klik|clic|appear|verschijn|apparai|affiche|toon|show|effect|effet|animat|one by one|één voor één|un par un|reveal')) kinds.push('setClick');
     if (has('add|voeg|ajoute|extra|another|nog een|one more|un autre|une autre|de plus') && (has('list|lijst|liste|points?|punt|items?|bullets?|opsomming') || !has('slides?|dia|diapositives?'))) kinds.push('addPoint');   // (one more point: not when a new slide is meant)
-    if (scope !== 'selection' && has('add|new|nieuwe?|nouvelle|voeg|ajoute|create|maak|crée|make|fais') && has('slides?|dia|dia\'s|diapositives?')) kinds.push('addSlide', 'suggestChart');
+    if (scope !== 'selection' && aiAsksNewSlide(text)) kinds.push('addSlide', 'suggestChart');
     if (scope !== 'selection' && has('chart|grafiek|graphique|diagram')) kinds.push('suggestChart');
     if (scope !== 'selection' && has('move|order|verplaats|volgorde|déplace|ordre')) kinds.push('reorder');
     if (scope !== 'selection' && has('split|splits|verdeel|divise|sépare|two slides|twee dia|deux diapositives')) kinds.push('splitSlide');
@@ -60,17 +76,28 @@
     if (!kinds.length || has('rewrit|herschrijf|réécri|short|kort|court|long|lang|words?|woord|mots?|texts?|tekst|texte|friendl|vriendelijk|aimable|clear|duidelijk|clair|simpl|eenvoud|chang|verander|improv|verbeter|amélior|title|titel|titre|fix|correct|punch|krachtig')) kinds.unshift('rewrite');   // (new words: asked for, or nothing else was)
     return Array.from(new Set(kinds));
   }
-  /** True when a request asks for ideas (they are listed in the answer, nothing on the slides changes). */
-  function aiWantsIdeas(request) { return /(?<![\p{L}])(?:ideas|ideeën|idees|idées|brainstorm\p{L}*|bedenk)(?![\p{L}])/iu.test(String(request || '')); }   // (plural: "une idée reçue" is a belief, not a request for ideas)
+  /** True when a request asks for ideas (they are listed in the answer, nothing on the slides changes): a verb that asks ("give", "geef", "donne") then ideas, or "brainstorm"; not "make the ideas clearer" or "bedenk een titel". */
+  function aiWantsIdeas(request) {
+    const text = String(request || ''), noun = '(?<![\\p{L}])(?:ideas?|ideeën|ideeen|idee|idées|idees|idée)(?![\\p{L}])';   // (singular only after a verb: "une idée reçue" is a belief, not a request)
+    return /(?<![\p{L}])brainstorm\p{L}*(?![\p{L}])/iu.test(text) ||
+      new RegExp('(?<![\\p{L}])(?:give|list|suggest|propose|generate|provide|think of|come up with|geef|noem|bedenk|verzin|stel voor|donne|suggère|suggere|trouve|liste)(?![\\p{L}])[^.?!]{0,40}?' + noun, 'iu').test(text) ||
+      new RegExp('^\\W*(?:\\d+\\s+|some\\s+|any\\s+|more\\s+)?(?:\\p{L}+\\s+)?(?:ideas|ideeën|ideeen|idées|idees)(?![\\p{L}])', 'iu').test(text);
+  }
   /** True when a request asks for fewer words ("shorter", "korter", "plus court"). */
   function aiWantsShorter(request) { return /(?<![\p{L}])(?:short(?:er|en)|korter|inkorten|plus courte?s?|raccourci\p{L}*|concise|beknopter)(?![\p{L}])/iu.test(String(request || '')); }
   /** True when a request is about every text of the slide ("every text", "elke tekst", "chaque texte", "all the texts"). */
   function aiWantsEvery(request) { return /(?<![\p{L}])(?:every|each|all(?: the)?|elke|iedere|alle|chaque|tous les|toutes les)\s+(?:texts?|teksten|tekst|textes?|points?|punten)(?![\p{L}])/iu.test(String(request || '')); }
   /** True when a request asks to keep the length ("as short as now", "niet langer", "pas plus long", "within the limits"). */
   function aiKeepsLength(request) { return /(?:as short as|no longer|not longer|same length|even kort|niet langer|zo kort|aussi court|pas plus long|même longueur|within the)/iu.test(String(request || '')); }
-  /** True when a request is a question about how to do something (it gets an answer, not a change). */
+  /** True when a request is a question about how to do something (it gets an answer, not a change). "What", "wat" and "where" count only with a verb after them: "Wat korter graag" and "Where it says 2020, write 2024" are requests. */
   function aiIsQuestion(request) {
-    return /^\s*(?:how|where|what|which|why|can i|could i|is there|hoe|waar|wat|welke|waarom|kan ik|comment|où|ou est|quel\p{L}*|pourquoi|est-ce)(?![\p{L}])/iu.test(String(request || '')) && !/(?<![\p{L}])(?:give|geef|donne|bedenk|suggest)(?![\p{L}])/iu.test(String(request || ''));
+    const text = String(request || '');
+    const asks = [/^\s*(?:how|which|why|can i|could i|is there|hoe|welke|waarom|kan ik|comment|quel\p{L}*|pourquoi|est-ce)(?![\p{L}])/iu,
+      /^\s*(?:what|where)(?:['’]s|\s+(?:is|are|do|does|did|can|could|should|would|will|to|kind|type|happens|i|we|you))(?![\p{L}])/iu,
+      /^\s*wat\s+(?:is|zijn|kan|kun|kunnen|doet|betekent|moet|moeten|zou|gebeurt|voor|heb|als)(?![\p{L}])/iu,
+      /^\s*waar\s+(?:is|zijn|kan|kun|kunnen|vind\p{L}*|zit|staat|moet|doe|doen)(?![\p{L}])/iu,
+      /^\s*où\s+(?:est|sont|puis|peut|peux|trouve\p{L}*|se|dois|faut|ai|va)(?![\p{L}])|^\s*ou est(?![\p{L}])/iu];
+    return asks.some(pattern => pattern.test(text)) && !/(?<![\p{L}])(?:give|geef|donne|bedenk|suggest)(?![\p{L}])/iu.test(text);
   }
   /** Words of a request in another language, with the English words the menus use (a small list for finding menu items). */
   const AI_HELP_WORDS = { versie: 'version', oudere: 'earlier', ancienne: 'earlier', vorige: 'earlier', précédente: 'earlier', vertaal: 'translate', vertalen: 'translate', traduire: 'translate', traduis: 'translate', thema: 'theme', thème: 'theme',
