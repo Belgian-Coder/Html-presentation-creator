@@ -4169,8 +4169,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .slide-jump.has-pictures button:not(:where(.slide-jump-picture *)):focus-visible .slide-jump-picture { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
 /* the desktop list: a tool row (grid / list, and the grid's filter), the grid of pictures under chapter headers */
 .slide-jump-tools { position: sticky; top: -6px; z-index: 2; display: flex; gap: 8px; align-items: center; margin: -6px -6px 4px; padding: 6px; background: var(--color-surface); }
-.slide-jump .slide-jump-tools button.slide-jump-mode { width: auto; min-height: 32px; flex: none; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); font: 600 var(--fs-sm) var(--font-body); color: var(--color-text); }
-.slide-jump-filter { flex: 1; min-width: 0; box-sizing: border-box; min-height: 32px; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font: var(--fs-md) var(--font-body); }
+.slide-jump .slide-jump-tools button.slide-jump-mode { width: auto; min-height: 32px; flex: none; padding: 4px 12px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); font-weight: 600; font-size: var(--fs-sm); line-height: normal; font-family: var(--font-body); color: var(--color-text); }
+.slide-jump-filter { flex: 1; min-width: 0; box-sizing: border-box; min-height: 32px; padding: 4px 12px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font-size: var(--fs-md); line-height: normal; font-family: var(--font-body); }
 .slide-jump-filter:focus-visible { outline-style: solid; outline-width: 2px; outline-offset: 1px; outline-color: var(--color-accent); }
 .slide-jump-empty { margin: 16px 8px; color: var(--color-text-muted); }
 .slide-jump-empty[hidden], .slide-jump li[hidden] { display: none; }
@@ -4286,9 +4286,9 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .viewer-keys .keys-drawer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
 }
 /* a touch screen: the gestures as small chips (js viewerKeys.gestureRows); the arrow nudges once the way the finger moves */
-.viewer-keys .keys-group > .gesture-row { display: flex; justify-content: flex-start; align-items: center; gap: 14px; padding: 8px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
-.viewer-keys .gesture-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; min-width: 9.5em; padding: 4px 12px 4px 8px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 var(--fs-sm) var(--font-body); white-space: nowrap; }
-.viewer-keys .gesture-chip i { display: inline-block; width: 1.6em; text-align: center; font-style: normal; color: var(--color-accent-text, var(--color-accent)); animation: gesture-nudge-x 700ms var(--ease-out) 300ms 2; }
+.viewer-keys .keys-group > .gesture-row { display: flex; justify-content: flex-start; align-items: center; gap: 14px; padding: 8px 0; font-size: var(--fs-md); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: color-mix(in srgb, var(--color-line) 60%, transparent); }
+.viewer-keys .gesture-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; min-width: 9.5em; padding: 4px 12px 4px 8px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font-weight: 600; font-size: var(--fs-sm); line-height: normal; font-family: var(--font-body); white-space: nowrap; }
+.viewer-keys .gesture-chip i { display: inline-block; width: 1.6em; text-align: center; font-style: normal; color: var(--color-accent-text, var(--color-accent)); animation-name: gesture-nudge-x; animation-duration: 700ms; animation-timing-function: var(--ease-out); animation-delay: 300ms; animation-iteration-count: 2; }
 .viewer-keys .gesture-chip[data-way="left"] i { animation-name: gesture-nudge-left; }
 .viewer-keys .gesture-chip[data-way="up"] i { animation-name: gesture-nudge-up; }
 .viewer-keys .gesture-chip[data-way="tap"] i { animation-name: gesture-nudge-tap; }
@@ -5925,9 +5925,9 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .rv-look > summary:focus-visible { outline: 3px solid var(--rv-link); outline-offset: 2px; }
 .rv-look-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 10px; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--rv-bg); box-shadow: var(--shadow-pop); white-space: nowrap; }
 @media (max-width: 599px) { .rv-look { position: static; } .rv-look-menu { top: auto; left: 12px; right: 12px; margin-top: 6px; white-space: normal; } }   /* (a phone: the "⋯" menu spans the bar, under its button) */
-.reading-view .rv-pill { align-self: flex-start; min-height: 36px; padding: 2px 14px; border-radius: var(--r-pill); border: 1px solid var(--rv-link); background: var(--rv-soft); color: var(--rv-link); font: 600 var(--fs-sm)/1.2 system-ui, sans-serif; cursor: pointer; }
+.reading-view .rv-pill { align-self: flex-start; min-height: 36px; padding: 2px 14px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--rv-link); background-color: var(--rv-soft); color: var(--rv-link); font-weight: 600; font-size: var(--fs-sm); line-height: 1.2; font-family: system-ui, sans-serif; cursor: pointer; }
 .reading-view .rv-pill[hidden] { display: none; }
-.reading-view .rv-pill.is-pulsing { animation: rv-pill-pulse 900ms var(--ease-out) 1; }
+.reading-view .rv-pill.is-pulsing { animation-name: rv-pill-pulse; animation-duration: 900ms; animation-timing-function: var(--ease-out); animation-iteration-count: 1; }
 @keyframes rv-pill-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rv-link) 55%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
 .rv-state { flex: 1 0 100%; margin: 0; font-size: var(--fs-md); }
 @media (max-width: 600px) { .rv-state { font-size: var(--fs-sm); line-height: 1.3; } }   /* (a phone: the status line is a small note, the bar stays short) */
@@ -6026,10 +6026,10 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
 .phone-text, #btnPhoneMore, .phone-menu, .phone-end, .phone-strip { display: none; }
 @media screen {
-  .phone-slide-view { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 0px; }
-  .psv-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: hidden; transform-origin: 0 0; pointer-events: none; background: var(--color-background); color: var(--color-text); }
+  .phone-slide-view { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; animation-name: ui-in; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); animation-fill-mode: both; --ui-shift: 0px; }
+  .psv-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: hidden; transform-origin: 0 0; pointer-events: none; background-color: var(--color-background); color: var(--color-text); }
   .psv-close { position: absolute; z-index: 1; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: rgb(255 255 255 / .4); background-color: rgb(0 0 0 / .6); color: #fff; cursor: pointer; touch-action: manipulation; }
-  .psv-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+  .psv-close:focus-visible { outline-style: solid; outline-width: 2px; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: var(--focus-offset); }
   .psv-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); margin: 0; text-align: center; font-size: var(--fs-sm); color: rgb(255 255 255 / .75); pointer-events: none; }
   .phone-slide-view.is-zoomed .psv-hint { display: none; }
   .deck.is-phone-view.is-touch-zoomed:not(.is-editing) > .stage { z-index: 0; }   /* (a slide pinched bigger goes under the words panel, never over it) */
@@ -6888,14 +6888,14 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 /* ==== Go to… (Ctrl+K): a dim backdrop, a card near the top with the field, the results in two groups and a line of keys ==== */
 .goto-box { position: absolute; inset: 0; z-index: 86; display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; padding: min(12vh, 120px) 16px 16px; background-color: rgba(0, 0, 0, .5); user-select: text; -webkit-user-select: text; }
 .goto-box[hidden] { display: none; }
-.goto-box:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out) backwards; }
+.goto-box:not([hidden]) { animation-name: ui-fade; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); animation-fill-mode: backwards; }
 .goto-card { --color-text: var(--panel-text); --color-text-muted: var(--panel-text-muted); --color-accent: var(--panel-accent); --color-accent-text: var(--panel-accent-text); --focus-ring: 2px solid var(--panel-accent-text);
   display: flex; flex-direction: column; gap: 8px; width: min(640px, 100%); max-height: 100%; box-sizing: border-box; padding: 12px; color: var(--color-text); font-size: var(--fs-base);
   background-color: var(--color-surface); border-width: 1px; border-style: solid; border-color: color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); }
-.goto-box:not([hidden]) .goto-card { animation: ui-in var(--motion-base) var(--ease-out) backwards; --ui-shift: 10px; --ui-scale: .98; }
+.goto-box:not([hidden]) .goto-card { animation-name: ui-in; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); animation-fill-mode: backwards; --ui-shift: 10px; --ui-scale: .98; }
 .goto-head { display: flex; align-items: center; gap: 8px; }
 .goto-input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 8px 14px; font-family: inherit; font-size: var(--fs-lg); color: var(--color-text); background-color: var(--color-background); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); }
-.goto-input:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.goto-input:focus-visible { outline-style: solid; outline-width: 2px; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 .goto-list { min-height: 0; padding: 2px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-direction: column; gap: 6px; }
 .goto-group-title { padding: 6px 10px 2px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .goto-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border-radius: var(--r-md); cursor: pointer; scroll-margin: 6px; }
@@ -13423,6 +13423,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "keys.gestureBack": "Previous slide",
   "keys.gestureList": "All slides",
   "keys.gestureBar": "Show or hide the controls",
+  "keys.gesturePhoneTap": "See the slide full screen",
+  "keys.gestureEdge": "Tap the screen edge",
+  "keys.gestureEdgeDoes": "Left edge: previous slide. Right edge: next slide",
   "keys.gestureScrub": "Move through the slides",
   "keys.hint": "K, ? or the keyboard button keeps it open",
   "keys.lastKey": "Last key:",
@@ -13458,7 +13461,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "goto.results": "Results",
   "goto.slides": "Slides",
   "goto.settings": "Settings",
-  "goto.count": "{count} results",
+  "goto.countOne": "1 result",
+  "goto.countMany": "{count} results",
   "goto.none": "Nothing found for \u201c{query}\u201d",
   "goto.hint": "\u2191 \u2193 choose \u00b7 Enter go \u00b7 Esc close",
   "keys.slideGrid": "All slides as pictures",
@@ -35319,10 +35323,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     }
     if (!on) return;
     const order = talkRoutes.sequence || chapterBarButtons().map((button, index) => index), at = Math.max(0, order.indexOf(state.currentIndex)), index = order[at];
-    chapterBar.setAttribute('aria-valuemin', '1');
-    chapterBar.setAttribute('aria-valuemax', String(order.length));
-    chapterBar.setAttribute('aria-valuenow', String(at + 1));
-    if (scenes[index]) chapterBar.setAttribute('aria-valuetext', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));
+    const set = (name, value) => { if (chapterBar.getAttribute(name) !== value) chapterBar.setAttribute(name, value); };   // (an attribute that already has its value is left alone)
+    set('aria-valuemin', '1');
+    set('aria-valuemax', String(order.length));
+    set('aria-valuenow', String(at + 1));
+    if (scenes[index]) set('aria-valuetext', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));
   }
   /** Makes segment `index` the bar's one Tab stop and gives it the keyboard. */
   function focusChapterSegment(buttons, index) {
@@ -36088,7 +36093,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function typeAheadIndex(titles, from, typed) {
     const wanted = foldSlideText(typed);
     if (!wanted || !titles.length) return -1;
-    const repeat = wanted.length > 1 && wanted.split('').every(char => char === wanted[0]), key = repeat ? wanted[0] : wanted, begin = repeat ? from + 1 : Math.max(from, 0);
+    const repeat = wanted.length > 1 && wanted.split('').every(char => char === wanted[0]), key = repeat ? wanted[0] : wanted, begin = repeat || wanted.length === 1 ? from + 1 : Math.max(from, 0);
     for (let step = 0; step < titles.length; step++) { const at = (begin + step) % titles.length; if (foldSlideText(titles[at]).startsWith(key)) return at; }
     return -1;
   }
@@ -36129,7 +36134,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.search = document.createElement('button');   // (a phone has no Ctrl+K: a magnifier before Close opens the Go to… box)
         this.search.type = 'button';
         this.search.className = 'sheet-search close-x';
-        this.search.addEventListener('click', () => { const back = this.opener; this.close(true); goToBox.open(back); });
+        this.search.addEventListener('click', () => { this.close(true); goToBox.open(byId('slideCounter')); });
         this.head.insertBefore(this.search, this.head.querySelector('.sheet-close'));
         pullSheet(this.head, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.element.addEventListener('keydown', event => this.onKey(event));
@@ -36339,6 +36344,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function keyLabel(key) {
     if (KEY_NAMES[key]) return KEY_NAMES[key];
     if (KEY_WORDS[key]) return ui(KEY_WORDS[key]);
+    if (/^Ctrl\+./.test(key)) return IS_MAC ? '\u2318' + key.slice(5) : key;   // (a Mac's Cmd key)
     if (/^(Shift|Control)\+./.test(key)) return key.split('+').map(keyLabel).join('+');
     if (key.startsWith('code:')) return key.slice(5);
     return key.length === 1 ? key.toUpperCase() : key;
@@ -36654,7 +36660,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
     else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
     else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
-    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
+    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(true); }   // (the presenter view's drawer, else the viewer's list)
     else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
     else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
     else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
@@ -36860,6 +36866,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
+      else if (deck.classList.contains('is-phone-view') && (x < 24 || x > innerWidth - 24)) { if (x < 24) goBack(); else goNext(); return true; }   // (a phone held upright: the screen's edge still goes back and on)
       else if (deck.classList.contains('is-phone-view')) { if (target && target.closest && target.closest(PHONE_PLAY)) return false; phoneSlideView.open(); return true; }   // (a phone held upright: a tap on the picture never moves the talk; it opens the slide full screen, a part played by touch keeps its own tap)
       else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
@@ -56422,6 +56429,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     gesture: null,     // { kind: 'tap' | 'pan' | 'pinch', ... }
     lastTap: 0,
     returnTo: null,    // the element that had the focus before
+    inerted: [],       // the page parts made inert while it is open
 
     /** True while the slide is open. */
     isOpen() { return !!this.layer; },
@@ -56454,10 +56462,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       layer.addEventListener('touchmove', event => this.move(event), { passive: false });
       layer.addEventListener('touchend', event => this.end(event), { passive: true });
       layer.addEventListener('touchcancel', () => { this.gesture = null; }, { passive: true });
-      layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.close(); } });
+      layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.close(); } else if (event.key === 'Tab') trapTab(layer, event); });   // (Tab stays on the Close button)
       this.returnTo = document.activeElement;
       this.zoom = 1; this.x = 0; this.y = 0;
       deck.appendChild(layer);
+      this.inerted = Array.from(deck.children).filter(part => part !== layer && !part.inert);   // (the page behind is out of reach of Tab and screen readers)
+      this.inerted.forEach(part => { part.inert = true; });
       this.paint();
       close.focus({ preventScroll: true });
       announce(ui('phone.slideViewOpened'), true);
@@ -56466,6 +56476,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     close() {
       if (!this.layer) return false;
       this.layer.remove();
+      this.inerted.forEach(part => { part.inert = false; });
+      this.inerted = [];
       this.layer = this.stageBox = this.gesture = null;
       if (this.returnTo && this.returnTo.isConnected) this.returnTo.focus({ preventScroll: true });
       this.returnTo = null;
@@ -97421,17 +97433,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** True when the key list is on screen. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens or closes the key list (not in the audience window). */
-    toggle() {
+    toggle(byKey) {
       if (sync.isAudience) return;   // (the audience window shows the slides only)
-      if (this.isOpen()) this.close(); else this.open();
+      if (this.isOpen()) this.close(); else this.open(byKey);
     },
     /** Does the key list show this action here? (a viewer's copy has no editor or presenter view; N and R are the notebook's) */
     shows(action) {
       if (action === 'notebook' || action === 'bookmark') return audienceNotebook.available();
+      if (action === 'goTo') return goToBox.available();
       return action === 'presenter' ? hasPresenterView() : action === 'editor' ? hasEditor() : true;
     },
     /** Opens the key list (built once). */
-    open() {
+    open(byKey) {
       this.dismissHint();
       if (!this.isOpen()) this.back = focusReturn.take(this.element);   // (Esc gives the keyboard back to the control that opened the list)
       if (!this.element) {
@@ -97450,7 +97463,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       head.querySelector('h2').textContent = ui('keys.title');
       const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      const touch = isTouchScreen();   // (a touch screen has no keys: the gestures show as small chips instead)
+      const touch = !byKey && isTouchScreen();   // (opened by touch on a touch screen: the gestures show as small chips; the ? key shows the keycaps)
       this.element.classList.toggle('is-gestures', touch);
       this.element.innerHTML = '<div class="keys-drawer-list">' + (touch ? '<div class="keys-group">' + this.gestureRows().map(this.gestureRowHtml).join('') + '</div>' : this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('')) + '</div>';
       head.querySelector('h2').after(Object.assign(document.createElement('span'), { className: 'keys-try', textContent: ui('keys.tryHint') }));   // (a keyboard only: a touch screen has no keys to press, css hides it)
@@ -97460,11 +97473,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The gestures a touch screen knows: [direction, gesture text, what it does]; All slides only where the phone view has it. */
     gestureRows() {
-      return [['left', 'keys.gestureSwipeLeft', 'keys.gestureNext'], ['right', 'keys.gestureSwipeRight', 'keys.gestureBack'], ...(deck.classList.contains('is-phone-view') ? [['up', 'keys.gestureSwipeUp', 'keys.gestureList']] : []), ['tap', 'keys.gestureTap', 'keys.gestureBar'], ['drag', 'keys.gestureDrag', 'keys.gestureScrub']];
+      return [['left', 'keys.gestureSwipeLeft', 'keys.gestureNext'], ['right', 'keys.gestureSwipeRight', 'keys.gestureBack'], ...(deck.classList.contains('is-phone-view') ? [['up', 'keys.gestureSwipeUp', 'keys.gestureList']] : []), ...(deck.classList.contains('is-phone-view') ? [['tap', 'keys.gestureTap', 'keys.gesturePhoneTap'], ['edge', 'keys.gestureEdge', 'keys.gestureEdgeDoes']] : [['tap', 'keys.gestureTap', 'keys.gestureBar']]), ['drag', 'keys.gestureDrag', 'keys.gestureScrub']];
     },
     /** One gesture row: a chip with a small arrow that nudges once the way the finger moves, and what the gesture does. */
     gestureRowHtml([way, gesture, does]) {
-      const arrow = { left: '←', right: '→', up: '↑', tap: '●', drag: '↔' }[way];
+      const arrow = { left: '←', right: '→', up: '↑', tap: '●', edge: '⇤', drag: '↔' }[way];
       return '<div class="gesture-row"><span class="gesture-chip" data-way="' + way + '"><i aria-hidden="true">' + arrow + '</i>' + escapeHtml(ui(gesture)) + '</span><span>' + escapeHtml(ui(does)) + '</span></div>';
     },
     /** Closes the key list; the focus goes back unless it moved on. */
@@ -97617,7 +97630,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (viewerKeys.isOpen()) viewerKeys.close(true);
       if (slideJump.isOpen()) slideJump.close(true);
       if (!this.element) this.build();
-      this.returnTo = focusReturn.take(this.element) || opener || null;
+      this.returnTo = (opener && opener.isConnected && opener.getClientRects().length ? opener : null) || focusReturn.take(this.element) || null;   // (from the phone's magnifier: the slide counter, not the hidden magnifier)
       this.slides = this.slideSource();
       this.settings = this.settingSource();
       this.card.setAttribute('aria-label', ui('goto.title'));
@@ -97711,7 +97724,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         });
       });
       const words = query.trim();
-      this.status.textContent = this.options.length ? ui('goto.count', { count: this.options.length }) : ui('goto.none', { query: words });
+      this.status.textContent = this.options.length ? this.options.length === 1 ? ui('goto.countOne') : ui('goto.countMany', { count: this.options.length }) : ui('goto.none', { query: words });
       this.list.classList.toggle('is-empty', !this.options.length);
       if (!this.options.length) { const none = addNode(this.list, 'div', 'goto-none', ui('goto.none', { query: words })); none.setAttribute('aria-hidden', 'true'); }
       this.mark(this.options.length ? 0 : -1, true);

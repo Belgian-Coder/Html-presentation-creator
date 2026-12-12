@@ -187,7 +187,7 @@
   function typeAheadIndex(titles, from, typed) {
     const wanted = foldSlideText(typed);
     if (!wanted || !titles.length) return -1;
-    const repeat = wanted.length > 1 && wanted.split('').every(char => char === wanted[0]), key = repeat ? wanted[0] : wanted, begin = repeat ? from + 1 : Math.max(from, 0);
+    const repeat = wanted.length > 1 && wanted.split('').every(char => char === wanted[0]), key = repeat ? wanted[0] : wanted, begin = repeat || wanted.length === 1 ? from + 1 : Math.max(from, 0);
     for (let step = 0; step < titles.length; step++) { const at = (begin + step) % titles.length; if (foldSlideText(titles[at]).startsWith(key)) return at; }
     return -1;
   }
@@ -228,7 +228,7 @@
         this.search = document.createElement('button');   // (a phone has no Ctrl+K: a magnifier before Close opens the Go to… box)
         this.search.type = 'button';
         this.search.className = 'sheet-search close-x';
-        this.search.addEventListener('click', () => { const back = this.opener; this.close(true); goToBox.open(back); });
+        this.search.addEventListener('click', () => { this.close(true); goToBox.open(byId('slideCounter')); });
         this.head.insertBefore(this.search, this.head.querySelector('.sheet-close'));
         pullSheet(this.head, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.element.addEventListener('keydown', event => this.onKey(event));

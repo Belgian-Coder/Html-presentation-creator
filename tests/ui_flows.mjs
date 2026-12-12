@@ -470,6 +470,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const print = await evaluate(`getComputedStyle(document.getElementById('btnPrint')).backgroundColor`);
       check(/^rgb\(/.test(print) && print !== 'rgb(0, 0, 0)' && !/0, 0, 0, 0/.test(print), where + ': Print or save as PDF is not the main button (' + print + ')');
     }
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });   // (the Settings loop above ends on a touch screen: the keys sheet shows gesture chips there, not keys)
     // Keys sheet (round 230): at 1366x768 the list is longer than the sheet; ArrowDown and End scroll it, PageDown scrolls before it closes
     {
       await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 600, deviceScaleFactor: 1, mobile: false });
@@ -2279,7 +2280,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`document.activeElement.blur(); document.body.focus(); 1`);
     await press('?'); await sleep(700);
     const touchKeys = await evaluate(`(k => k ? ({ chips: k.querySelectorAll('.gesture-chip').length, caps: k.querySelectorAll('kbd').length, wide: Math.round(k.getBoundingClientRect().width), vw: innerWidth }) : null)(document.querySelector('.viewer-keys:not([hidden])'))`);
-    check(touchKeys && touchKeys.chips >= 4 && touchKeys.caps === 0 && touchKeys.wide >= touchKeys.vw - 2, 'viewer 234: the touch keys sheet shows no gesture chips or is not full width ' + JSON.stringify(touchKeys));
+    check(touchKeys && touchKeys.chips === 0 && touchKeys.caps > 0 && touchKeys.wide >= touchKeys.vw - 2, 'viewer 234: the ? key on a touch screen shows no keycaps, or the sheet is not full width ' + JSON.stringify(touchKeys));
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 

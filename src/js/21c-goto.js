@@ -60,7 +60,7 @@
       if (viewerKeys.isOpen()) viewerKeys.close(true);
       if (slideJump.isOpen()) slideJump.close(true);
       if (!this.element) this.build();
-      this.returnTo = focusReturn.take(this.element) || opener || null;
+      this.returnTo = (opener && opener.isConnected && opener.getClientRects().length ? opener : null) || focusReturn.take(this.element) || null;   // (from the phone's magnifier: the slide counter, not the hidden magnifier)
       this.slides = this.slideSource();
       this.settings = this.settingSource();
       this.card.setAttribute('aria-label', ui('goto.title'));
@@ -154,7 +154,7 @@
         });
       });
       const words = query.trim();
-      this.status.textContent = this.options.length ? ui('goto.count', { count: this.options.length }) : ui('goto.none', { query: words });
+      this.status.textContent = this.options.length ? this.options.length === 1 ? ui('goto.countOne') : ui('goto.countMany', { count: this.options.length }) : ui('goto.none', { query: words });
       this.list.classList.toggle('is-empty', !this.options.length);
       if (!this.options.length) { const none = addNode(this.list, 'div', 'goto-none', ui('goto.none', { query: words })); none.setAttribute('aria-hidden', 'true'); }
       this.mark(this.options.length ? 0 : -1, true);

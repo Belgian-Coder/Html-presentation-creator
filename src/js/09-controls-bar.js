@@ -168,10 +168,11 @@
     }
     if (!on) return;
     const order = talkRoutes.sequence || chapterBarButtons().map((button, index) => index), at = Math.max(0, order.indexOf(state.currentIndex)), index = order[at];
-    chapterBar.setAttribute('aria-valuemin', '1');
-    chapterBar.setAttribute('aria-valuemax', String(order.length));
-    chapterBar.setAttribute('aria-valuenow', String(at + 1));
-    if (scenes[index]) chapterBar.setAttribute('aria-valuetext', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));
+    const set = (name, value) => { if (chapterBar.getAttribute(name) !== value) chapterBar.setAttribute(name, value); };   // (an attribute that already has its value is left alone)
+    set('aria-valuemin', '1');
+    set('aria-valuemax', String(order.length));
+    set('aria-valuenow', String(at + 1));
+    if (scenes[index]) set('aria-valuetext', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));
   }
   /** Makes segment `index` the bar's one Tab stop and gives it the keyboard. */
   function focusChapterSegment(buttons, index) {

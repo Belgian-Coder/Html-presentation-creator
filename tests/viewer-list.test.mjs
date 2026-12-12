@@ -15,7 +15,9 @@ test('slideListMatches: every typed word is found, without accents or case', () 
 test('typeAheadIndex: the next title that starts with the typed letters, round the end', () => {
   const { typeAheadIndex } = load(['foldSlideText', 'typeAheadIndex']);
   const titles = ['Welcome', 'Words that hit', 'Numbers', 'Wrap up', 'Étoile'];
-  assert.equal(typeAheadIndex(titles, 0, 'w'), 0);
+  assert.equal(typeAheadIndex(titles, 0, 'w'), 1);   // (one letter: the next title with it, as the ARIA list pattern does)
+  assert.equal(typeAheadIndex(titles, -1, 'w'), 0);   // (nothing focused yet: from the first)
+  assert.equal(typeAheadIndex(['Alpha', 'Apple', 'Beta'], 0, 'a'), 1);
   assert.equal(typeAheadIndex(titles, 0, 'ww'), 1);   // (one letter again: the next title with it)
   assert.equal(typeAheadIndex(titles, 1, 'wr'), 3);
   assert.equal(typeAheadIndex(titles, 4, 'w'), 0);   // (round the end)

@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui, markInterface (from 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
+//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
@@ -38,17 +38,18 @@
     /** True when the key list is on screen. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens or closes the key list (not in the audience window). */
-    toggle() {
+    toggle(byKey) {
       if (sync.isAudience) return;   // (the audience window shows the slides only)
-      if (this.isOpen()) this.close(); else this.open();
+      if (this.isOpen()) this.close(); else this.open(byKey);
     },
     /** Does the key list show this action here? (a viewer's copy has no editor or presenter view; N and R are the notebook's) */
     shows(action) {
       if (action === 'notebook' || action === 'bookmark') return audienceNotebook.available();
+      if (action === 'goTo') return goToBox.available();
       return action === 'presenter' ? hasPresenterView() : action === 'editor' ? hasEditor() : true;
     },
     /** Opens the key list (built once). */
-    open() {
+    open(byKey) {
       this.dismissHint();
       if (!this.isOpen()) this.back = focusReturn.take(this.element);   // (Esc gives the keyboard back to the control that opened the list)
       if (!this.element) {
@@ -67,7 +68,7 @@
       head.querySelector('h2').textContent = ui('keys.title');
       const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      const touch = isTouchScreen();   // (a touch screen has no keys: the gestures show as small chips instead)
+      const touch = !byKey && isTouchScreen();   // (opened by touch on a touch screen: the gestures show as small chips; the ? key shows the keycaps)
       this.element.classList.toggle('is-gestures', touch);
       this.element.innerHTML = '<div class="keys-drawer-list">' + (touch ? '<div class="keys-group">' + this.gestureRows().map(this.gestureRowHtml).join('') + '</div>' : this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('')) + '</div>';
       head.querySelector('h2').after(Object.assign(document.createElement('span'), { className: 'keys-try', textContent: ui('keys.tryHint') }));   // (a keyboard only: a touch screen has no keys to press, css hides it)
@@ -77,11 +78,11 @@
     },
     /** The gestures a touch screen knows: [direction, gesture text, what it does]; All slides only where the phone view has it. */
     gestureRows() {
-      return [['left', 'keys.gestureSwipeLeft', 'keys.gestureNext'], ['right', 'keys.gestureSwipeRight', 'keys.gestureBack'], ...(deck.classList.contains('is-phone-view') ? [['up', 'keys.gestureSwipeUp', 'keys.gestureList']] : []), ['tap', 'keys.gestureTap', 'keys.gestureBar'], ['drag', 'keys.gestureDrag', 'keys.gestureScrub']];
+      return [['left', 'keys.gestureSwipeLeft', 'keys.gestureNext'], ['right', 'keys.gestureSwipeRight', 'keys.gestureBack'], ...(deck.classList.contains('is-phone-view') ? [['up', 'keys.gestureSwipeUp', 'keys.gestureList']] : []), ...(deck.classList.contains('is-phone-view') ? [['tap', 'keys.gestureTap', 'keys.gesturePhoneTap'], ['edge', 'keys.gestureEdge', 'keys.gestureEdgeDoes']] : [['tap', 'keys.gestureTap', 'keys.gestureBar']]), ['drag', 'keys.gestureDrag', 'keys.gestureScrub']];
     },
     /** One gesture row: a chip with a small arrow that nudges once the way the finger moves, and what the gesture does. */
     gestureRowHtml([way, gesture, does]) {
-      const arrow = { left: '←', right: '→', up: '↑', tap: '●', drag: '↔' }[way];
+      const arrow = { left: '←', right: '→', up: '↑', tap: '●', edge: '⇤', drag: '↔' }[way];
       return '<div class="gesture-row"><span class="gesture-chip" data-way="' + way + '"><i aria-hidden="true">' + arrow + '</i>' + escapeHtml(ui(gesture)) + '</span><span>' + escapeHtml(ui(does)) + '</span></div>';
     },
     /** Closes the key list; the focus goes back unless it moved on. */

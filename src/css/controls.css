@@ -160,8 +160,8 @@
 .slide-jump.has-pictures button:not(:where(.slide-jump-picture *)):focus-visible .slide-jump-picture { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
 /* the desktop list: a tool row (grid / list, and the grid's filter), the grid of pictures under chapter headers */
 .slide-jump-tools { position: sticky; top: -6px; z-index: 2; display: flex; gap: 8px; align-items: center; margin: -6px -6px 4px; padding: 6px; background: var(--color-surface); }
-.slide-jump .slide-jump-tools button.slide-jump-mode { width: auto; min-height: 32px; flex: none; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); font: 600 var(--fs-sm) var(--font-body); color: var(--color-text); }
-.slide-jump-filter { flex: 1; min-width: 0; box-sizing: border-box; min-height: 32px; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font: var(--fs-md) var(--font-body); }
+.slide-jump .slide-jump-tools button.slide-jump-mode { width: auto; min-height: 32px; flex: none; padding: 4px 12px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); font-weight: 600; font-size: var(--fs-sm); line-height: normal; font-family: var(--font-body); color: var(--color-text); }
+.slide-jump-filter { flex: 1; min-width: 0; box-sizing: border-box; min-height: 32px; padding: 4px 12px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font-size: var(--fs-md); line-height: normal; font-family: var(--font-body); }
 .slide-jump-filter:focus-visible { outline-style: solid; outline-width: 2px; outline-offset: 1px; outline-color: var(--color-accent); }
 .slide-jump-empty { margin: 16px 8px; color: var(--color-text-muted); }
 .slide-jump-empty[hidden], .slide-jump li[hidden] { display: none; }
@@ -277,9 +277,9 @@
   .viewer-keys .keys-drawer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
 }
 /* a touch screen: the gestures as small chips (js viewerKeys.gestureRows); the arrow nudges once the way the finger moves */
-.viewer-keys .keys-group > .gesture-row { display: flex; justify-content: flex-start; align-items: center; gap: 14px; padding: 8px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
-.viewer-keys .gesture-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; min-width: 9.5em; padding: 4px 12px 4px 8px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 var(--fs-sm) var(--font-body); white-space: nowrap; }
-.viewer-keys .gesture-chip i { display: inline-block; width: 1.6em; text-align: center; font-style: normal; color: var(--color-accent-text, var(--color-accent)); animation: gesture-nudge-x 700ms var(--ease-out) 300ms 2; }
+.viewer-keys .keys-group > .gesture-row { display: flex; justify-content: flex-start; align-items: center; gap: 14px; padding: 8px 0; font-size: var(--fs-md); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: color-mix(in srgb, var(--color-line) 60%, transparent); }
+.viewer-keys .gesture-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; min-width: 9.5em; padding: 4px 12px 4px 8px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font-weight: 600; font-size: var(--fs-sm); line-height: normal; font-family: var(--font-body); white-space: nowrap; }
+.viewer-keys .gesture-chip i { display: inline-block; width: 1.6em; text-align: center; font-style: normal; color: var(--color-accent-text, var(--color-accent)); animation-name: gesture-nudge-x; animation-duration: 700ms; animation-timing-function: var(--ease-out); animation-delay: 300ms; animation-iteration-count: 2; }
 .viewer-keys .gesture-chip[data-way="left"] i { animation-name: gesture-nudge-left; }
 .viewer-keys .gesture-chip[data-way="up"] i { animation-name: gesture-nudge-up; }
 .viewer-keys .gesture-chip[data-way="tap"] i { animation-name: gesture-nudge-tap; }

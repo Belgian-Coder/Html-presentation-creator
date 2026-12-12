@@ -1440,6 +1440,7 @@ try {
   await part('phone234', 1, async () => {
   // ---- Round 234: a tap on the slide picture of a phone never moves the talk (it opens the slide full screen: pinch zooms, a swipe down closes); the words panel is a keyboard stop and its tables never send the browser back;
   //      the lying remote fits its screen in two columns; the remote's pair screen leads with the laptop step; its English lines say lang="en" in a French deck; the reading view's menu button is 44 px and its page a keyboard stop
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);   // (a part before may have left the presenter view open in this tab, and the presenting page writes its place again as it leaves: ours clears after it)
   if (!await device(390, 844, '#quiz')) { problems.push('phone 234: the phone did not start'); return; }
   const slideAt = async () => (await index()) + ':' + await evaluate(`document.getElementById('slideCounter').textContent`);
   const wasAt = await slideAt();
@@ -1448,7 +1449,9 @@ try {
     if (!at) continue;
     await tap(at[0], at[1]); await sleep(500);
     check(await slideAt() === wasAt, 'phone 234: a tap on the slide picture moved the slide (' + wasAt + ' to ' + await slideAt() + ')');
-    check(await evaluate(`!!document.querySelector('.phone-slide-view')`), 'phone 234: a tap on the slide picture did not open it full screen');
+    const opened = await waitFor(`!!document.querySelector('.phone-slide-view .psv-stage')`, 3000);   // (the view builds a moment after the tap)
+    check(opened, 'phone 234: a tap on the slide picture did not open it full screen');
+    if (!opened) continue;
     if (where.includes('quiz')) {
       const pinchFrom = () => evaluate(`document.querySelector('.psv-stage').style.transform`);
       const before = await pinchFrom();
@@ -1484,6 +1487,7 @@ try {
   } else problems.push('phone 234: the remote page did not start');
   // the reading view
   if (await device(390, 844, '?view=reading#numbers')) {
+    await waitFor(`!!document.querySelector('.rv-page') && !!document.querySelector('.rv-look > summary') && !!document.querySelector('.rv-pill')`, 10000);   // (the reading view draws a moment after the page starts)
     const rv = await evaluate(`({ summary: document.querySelector('.rv-look > summary').getBoundingClientRect().height, tab: document.querySelector('.rv-page').tabIndex })`);
     check(rv.summary >= 44, 'phone 234: the reading view menu button is ' + rv.summary + ' px high');
     check(rv.tab === 0, 'phone 234: the reading view page is no keyboard stop');
@@ -1530,8 +1534,9 @@ try {
     if (!await open(768, 1024, 'tablet')) return;
     const toggle = await evaluate(`(b => { if (!b || !b.getClientRects().length) return null; const s = getComputedStyle(b); return { align: s.alignItems, gap: s.columnGap }; })(document.querySelector('.editor-strip-toggle'))`);
     check(!toggle || (toggle.align === 'center' && toggle.gap === '6px'), 'editor 234 tablet: the Slide strip button has no gap between icon and label ' + JSON.stringify(toggle));
-    const film = await evaluate(`(items => ({ n: items.length, hidden: items.filter(b => !b.querySelector('button .editor-thumb') && b.querySelector('button.film-hit')?.getAttribute('aria-label')).length, add: (a => a && [a.getAttribute('aria-label'), a.textContent.trim()])(document.querySelector('.film-add')) }))([...document.querySelectorAll('.film-item')])`);
+    const film = await evaluate(`(items => ({ n: items.length, hidden: items.filter(b => !b.querySelector('button .editor-thumb') && b.querySelector('button.film-hit')?.getAttribute('aria-label')).length, thumbs: items.filter(b => b.querySelector('.editor-thumb[aria-hidden="true"]')).length, add: (a => a && [a.getAttribute('aria-label'), a.textContent.trim()])(document.querySelector('.film-add')) }))([...document.querySelectorAll('.film-item')])`);
     check(film.n === 0 || film.hidden === film.n, 'editor 234 tablet: a slide strip button holds its mini slide (its words are in the name check) ' + JSON.stringify(film));
+    check(film.thumbs === film.n, 'editor 234 tablet: a slide strip picture is hidden from the screen reader (aria-hidden) ' + JSON.stringify(film));
     check(!film.add || film.add[0] === null, 'editor 234 tablet: the Add slide button has a name apart from its visible words ' + JSON.stringify(film.add));
   });
 

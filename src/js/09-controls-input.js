@@ -1,5 +1,5 @@
 //@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js.
-//@ uses: CONFIG, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, presenterView, chapterDrawer, keysDrawer, showLastKey, textsDrawer, slidesDrawer, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init, liveCaptions (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core, 21b-viewer-keys, 23-startup)
+//@ uses: CONFIG, IS_MAC, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, presenterView, chapterDrawer, keysDrawer, showLastKey, textsDrawer, slidesDrawer, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init, liveCaptions (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core, 21b-viewer-keys, 23-startup)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */
@@ -50,6 +50,7 @@
   function keyLabel(key) {
     if (KEY_NAMES[key]) return KEY_NAMES[key];
     if (KEY_WORDS[key]) return ui(KEY_WORDS[key]);
+    if (/^Ctrl\+./.test(key)) return IS_MAC ? '\u2318' + key.slice(5) : key;   // (a Mac's Cmd key)
     if (/^(Shift|Control)\+./.test(key)) return key.split('+').map(keyLabel).join('+');
     if (key.startsWith('code:')) return key.slice(5);
     return key.length === 1 ? key.toUpperCase() : key;
@@ -365,7 +366,7 @@
     else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
     else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
     else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
-    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
+    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(true); }   // (the presenter view's drawer, else the viewer's list)
     else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
     else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
     else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)

@@ -1,5 +1,5 @@
 //@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (pinch to zoom, a swipe down or the Close button closes it).
-//@ uses: deck, state, CONFIG, makeStillCopy, fitHeroTitles, runSafely, ui, uiIcon, markInterface, announce (from 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 04-texts, 03b-icons, 03c-interface)
+//@ uses: deck, state, CONFIG, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce (from 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
 //@ where: shared
   /* ---- Phone slide view ----
      In the phone view a tap on the slide's picture never moves the talk: it opens the slide full screen over everything (a still copy
@@ -23,6 +23,7 @@
     gesture: null,     // { kind: 'tap' | 'pan' | 'pinch', ... }
     lastTap: 0,
     returnTo: null,    // the element that had the focus before
+    inerted: [],       // the page parts made inert while it is open
 
     /** True while the slide is open. */
     isOpen() { return !!this.layer; },
@@ -55,10 +56,12 @@
       layer.addEventListener('touchmove', event => this.move(event), { passive: false });
       layer.addEventListener('touchend', event => this.end(event), { passive: true });
       layer.addEventListener('touchcancel', () => { this.gesture = null; }, { passive: true });
-      layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.close(); } });
+      layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.close(); } else if (event.key === 'Tab') trapTab(layer, event); });   // (Tab stays on the Close button)
       this.returnTo = document.activeElement;
       this.zoom = 1; this.x = 0; this.y = 0;
       deck.appendChild(layer);
+      this.inerted = Array.from(deck.children).filter(part => part !== layer && !part.inert);   // (the page behind is out of reach of Tab and screen readers)
+      this.inerted.forEach(part => { part.inert = true; });
       this.paint();
       close.focus({ preventScroll: true });
       announce(ui('phone.slideViewOpened'), true);
@@ -67,6 +70,8 @@
     close() {
       if (!this.layer) return false;
       this.layer.remove();
+      this.inerted.forEach(part => { part.inert = false; });
+      this.inerted = [];
       this.layer = this.stageBox = this.gesture = null;
       if (this.returnTo && this.returnTo.isConnected) this.returnTo.focus({ preventScroll: true });
       this.returnTo = null;

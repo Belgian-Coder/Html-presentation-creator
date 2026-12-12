@@ -5,10 +5,10 @@
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
 .phone-text, #btnPhoneMore, .phone-menu, .phone-end, .phone-strip { display: none; }
 @media screen {
-  .phone-slide-view { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 0px; }
-  .psv-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: hidden; transform-origin: 0 0; pointer-events: none; background: var(--color-background); color: var(--color-text); }
+  .phone-slide-view { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; animation-name: ui-in; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); animation-fill-mode: both; --ui-shift: 0px; }
+  .psv-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: hidden; transform-origin: 0 0; pointer-events: none; background-color: var(--color-background); color: var(--color-text); }
   .psv-close { position: absolute; z-index: 1; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: rgb(255 255 255 / .4); background-color: rgb(0 0 0 / .6); color: #fff; cursor: pointer; touch-action: manipulation; }
-  .psv-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+  .psv-close:focus-visible { outline-style: solid; outline-width: 2px; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: var(--focus-offset); }
   .psv-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); margin: 0; text-align: center; font-size: var(--fs-sm); color: rgb(255 255 255 / .75); pointer-events: none; }
   .phone-slide-view.is-zoomed .psv-hint { display: none; }
   .deck.is-phone-view.is-touch-zoomed:not(.is-editing) > .stage { z-index: 0; }   /* (a slide pinched bigger goes under the words panel, never over it) */

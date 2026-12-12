@@ -96,6 +96,7 @@
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
+      else if (deck.classList.contains('is-phone-view') && (x < 24 || x > innerWidth - 24)) { if (x < 24) goBack(); else goNext(); return true; }   // (a phone held upright: the screen's edge still goes back and on)
       else if (deck.classList.contains('is-phone-view')) { if (target && target.closest && target.closest(PHONE_PLAY)) return false; phoneSlideView.open(); return true; }   // (a phone held upright: a tap on the picture never moves the talk; it opens the slide full screen, a part played by touch keeps its own tap)
       else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
