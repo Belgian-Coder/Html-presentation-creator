@@ -390,7 +390,7 @@
       const above = box.top - menu.offsetHeight - 6;   // (above the slide; where there is no room above, below it)
       menu.style.top = (atPointer ? clamp(y, 8, window.innerHeight - menu.offsetHeight - 8) : above >= 8 ? above : clamp(box.bottom + 6, 8, window.innerHeight - menu.offsetHeight - 8)) + 'px';
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** The labelled More of the slide drawer: the open slide's menu, up from the button. */
     slideMore(button) {

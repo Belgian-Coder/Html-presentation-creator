@@ -159,8 +159,9 @@
 .editor .editor-typing-done { display: none; }
 .editor.is-touch.is-typing .editor-statusbar .editor-zoom { visibility: hidden; }   /* (✓ Done sits there while typing) */
 .editor.is-phone .icon-options { display: grid; grid-template-columns: auto 1fr; }
-.editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
+.editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: calc(var(--editor-status-h, 64px) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
   border-radius: var(--r-pill); font-weight: 700; background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); box-shadow: var(--shadow-pop); }
+.editor.is-touch.has-keyboard.is-typing .editor-typing-done { bottom: max(12px, env(safe-area-inset-bottom, 0px)); }   /* (the keyboard hides the status bar: ✓ Done sits at the bottom edge) */
 /* ✋ Pan: one finger scrolls the slide (nothing on it takes the finger) */
 .editor .editor-pan-button { display: none; }
 .editor.is-touch .editor-pan-button { display: inline-flex; }

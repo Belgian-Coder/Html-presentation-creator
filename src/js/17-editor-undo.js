@@ -1,6 +1,6 @@
 //@ Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle).
 //@ inside: const editor = { ... } (from 17-editor-core)
-//@ uses: CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core)
+//@ uses: stepMessageText, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core)
 //@ where: editor-only
     /* ---- Changes, undo and redo ---- */
     htmlOf(node) {
@@ -137,7 +137,7 @@
       this.future.push(now);
       this.restore(step);
       this.settleSoon();
-      showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'undo');   // (what went back, and where)
+      showToast(ui('editor.undid', { what: stepMessageText(step, now.children, ui('editor.historyChange')) }), 'undo');   // (what went back, and where)
     },
     /** Redo: the last undone step done again, and said in a message. */
     redo() {
@@ -146,10 +146,11 @@
       editorLayers.closeHistory();
       const step = this.future.pop();
       editorCanvas.lastDuplicate = null;
-      this.history.push(Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
+      const before = Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain });
+      this.history.push(before);
       this.restore(step);
       this.settleSoon();
-      showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
+      showToast(ui('editor.redid', { what: stepMessageText(step, before.children, ui('editor.historyChange')) }), 'redo');
     },
     /** After Undo or Redo: a moment later the work is compared with the opened file, so the status says "All changes are in the file" at once when it is back to it. */
     settleSoon() {

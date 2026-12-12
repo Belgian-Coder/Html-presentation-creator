@@ -34,6 +34,7 @@
       this.stageElement.style.transform = 'scale(' + this.scale + ')';
       this.stageElement.style.setProperty('--editor-scale', this.scale);   // handles and readouts keep their size on screen (css/13)
       if (editorLayers.transitionPreview) editorLayers.transitionPreview.stage.style.transform = this.stageElement.style.transform;   // section 20
+      area.tabIndex = area.scrollWidth > area.clientWidth + 1 || area.scrollHeight > area.clientHeight + 1 ? 0 : -1;   // (a zoomed slide scrolls: the keyboard can reach it; otherwise it is no Tab stop)
       editorTools.showZoom();
       this.drawSelection();
       editorCommands.placeTextBar();   // zoomed: the text bar stays above its words

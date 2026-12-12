@@ -162,7 +162,7 @@
       element.className = 'editor-form-card';
       element.dataset.formSlide = name;
       element.setAttribute('aria-labelledby', id);
-      element.innerHTML = '<header class="editor-form-head"><div class="editor-form-thumb editor-thumb still-slide" role="button" tabindex="0" data-form="slide-view" data-ui-title="editor.formThumbTooltip" data-ui-aria-label="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
+      element.innerHTML = '<header class="editor-form-head"><div class="editor-form-thumb editor-thumb still-slide" aria-hidden="true" data-form="slide-view" data-ui-title="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
         '<p class="editor-form-where"><span id="' + id + '"></span><button class="editor-form-to-slide" data-form="slide-view" data-ui="editor.formToSlide"></button></p></header><div class="editor-form-body"></div>';
       applyInterfaceTexts(element);
       return { name, id, element, drawn: false, visible: false };

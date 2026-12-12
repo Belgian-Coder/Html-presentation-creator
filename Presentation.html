@@ -9855,8 +9855,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor .editor-typing-done { display: none; }
 .editor.is-touch.is-typing .editor-statusbar .editor-zoom { visibility: hidden; }   /* (✓ Done sits there while typing) */
 .editor.is-phone .icon-options { display: grid; grid-template-columns: auto 1fr; }
-.editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
+.editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: calc(var(--editor-status-h, 64px) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
   border-radius: var(--r-pill); font-weight: 700; background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); box-shadow: var(--shadow-pop); }
+.editor.is-touch.has-keyboard.is-typing .editor-typing-done { bottom: max(12px, env(safe-area-inset-bottom, 0px)); }   /* (the keyboard hides the status bar: ✓ Done sits at the bottom edge) */
 /* ✋ Pan: one finger scrolls the slide (nothing on it takes the finger) */
 .editor .editor-pan-button { display: none; }
 .editor.is-touch .editor-pan-button { display: inline-flex; }
@@ -9930,7 +9931,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 @media (min-width: 600px) and (max-width: 899px), (min-width: 2000px) { .editor.is-touch .editor-tabs button { flex: 1 1 auto; } .editor.is-touch .editor-tabs .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; } }   /* (in the docked panel of a laptop only the open tab names itself: seven names do not fit 300 to 420 px, they were cut mid-letter) */
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
-.editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
+.editor.can-bottom .editor-strip-toggle { display: inline-flex !important; align-items: center; gap: 6px; }
 .editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
 .editor.drawer-left-open.has-bottom .editor-bottom { visibility: hidden; }   /* (the slide list is open: the row of slides is the same list again) */
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
@@ -9943,7 +9944,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 :is(.editor-bottom-bar, .editor-statusbar) .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
 .editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
 .editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
-.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: var(--r-md); border: 2px solid transparent; background: none; position: relative; text-align: left; }
+.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; box-sizing: border-box; padding: 4px; border-radius: var(--r-md); border: 2px solid transparent; background: none; position: relative; text-align: left; }
 .editor .film-add { display: grid; place-items: center; align-content: center; gap: 4px; width: 96px; height: 100%; min-height: 96px; padding: 4px; border-radius: var(--r-md); border: 2px dashed var(--color-line); background: none; color: var(--color-text-muted); font-size: var(--fs-md); }
 .editor .film-add .ic { width: 22px; height: 22px; }
 .editor .film-item.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
@@ -9953,6 +9954,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor .film-item .film-caption { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
 .editor .film-item .film-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); color: var(--color-text); }   /* (a short title under the picture; the whole one is in the button's name) */
 .editor .film-item .editor-thumb { display: block; }
+.editor .film-item .film-hit { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0 !important; border: 0; border-radius: inherit; background: none !important; box-shadow: none; }   /* (the slide's own button lies over the picture and the title, empty: a tap anywhere on the item is its tap) */
 .editor .film-item .editor-thumb-stage { display: block; }
 .editor .film-item .film-number { flex: none; font-size: var(--fs-md); color: var(--color-text-muted); }   /* (13.6 px: the touch audit wants 13 px or more) */
 .editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
@@ -18608,6 +18610,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.layerItems": "{count} items",
   "editor.numberKeptWithin": "That number is kept between {min} and {max}.",
   "editor.regionSlide": "The slide",
+  "editor.regionSlideScroll": "Slide area (scrolls when zoomed)",
   "editor.regionNow": "Keyboard: {region} (F6: the next part)",
   "editor.key_f2": "Enter or F2",
   "editor.key_f2Text": "Type in the selected text (the caret at the end)",
@@ -58138,6 +58141,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     return outputStem(/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60));
   }
 
+  /** The words of an undo or redo message: the step's label, and its slide only when a slide changed (`otherChildren`: the slides on the other side of the step; a theme or deck-wide change names none). */
+  function stepMessageText(step, otherChildren, fallback) { const same = !!step.children && !!otherChildren && step.children.length === otherChildren.length && step.children.every((html, at) => html === otherChildren[at]); return (step.label || fallback) + (step.where && !step.themeChange && !same ? ' (' + step.where + ')' : ''); }
+
+  /** The first row of a menu gets the keyboard; after a finger the focus ring stays away (a ring is for the keyboard). */
+  let lastInputWasTouch = false;
+  document.addEventListener('pointerdown', event => { lastInputWasTouch = event.pointerType === 'touch'; }, true);
+  document.addEventListener('keydown', () => { lastInputWasTouch = false; }, true);
+  function focusMenuRow(row) { row.focus(lastInputWasTouch ? { focusVisible: false } : undefined); }
+
   /** A menu or pop-up list placed on the screen: when it would reach below the window it moves up, and when it is
       taller than the window it gets the window's height and scrolls (the mouse wheel, or the arrow keys), so every
       item can be reached. Called by every menu after it is placed (menu bar, right-click, + Insert, History, easing).
@@ -58639,7 +58651,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.future.push(now);
       this.restore(step);
       this.settleSoon();
-      showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'undo');   // (what went back, and where)
+      showToast(ui('editor.undid', { what: stepMessageText(step, now.children, ui('editor.historyChange')) }), 'undo');   // (what went back, and where)
     },
     /** Redo: the last undone step done again, and said in a message. */
     redo() {
@@ -58648,10 +58660,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editorLayers.closeHistory();
       const step = this.future.pop();
       editorCanvas.lastDuplicate = null;
-      this.history.push(Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain }));
+      const before = Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain });
+      this.history.push(before);
       this.restore(step);
       this.settleSoon();
-      showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
+      showToast(ui('editor.redid', { what: stepMessageText(step, before.children, ui('editor.historyChange')) }), 'redo');
     },
     /** After Undo or Redo: a moment later the work is compared with the opened file, so the status says "All changes are in the file" at once when it is back to it. */
     settleSoon() {
@@ -60219,7 +60232,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
             '</div>' +
           '</div>' +
         '</nav>' +
-        '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
+        '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll" role="region" tabindex="-1" data-ui-aria-label="editor.regionSlideScroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
         '<aside class="editor-panel editor-dock" data-dock="right" data-ui-aria-label="editor.dockPanel">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
             '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
@@ -73454,6 +73467,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.stageElement.style.transform = 'scale(' + this.scale + ')';
       this.stageElement.style.setProperty('--editor-scale', this.scale);   // handles and readouts keep their size on screen (css/13)
       if (editorLayers.transitionPreview) editorLayers.transitionPreview.stage.style.transform = this.stageElement.style.transform;   // section 20
+      area.tabIndex = area.scrollWidth > area.clientWidth + 1 || area.scrollHeight > area.clientHeight + 1 ? 0 : -1;   // (a zoomed slide scrolls: the keyboard can reach it; otherwise it is no Tab stop)
       editorTools.showZoom();
       this.drawSelection();
       editorCommands.placeTextBar();   // zoomed: the text bar stays above its words
@@ -85524,7 +85538,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       menu.hidden = false;
       placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Copy from the menu: the system clipboard gets the same marker as with Ctrl+C, so a later Ctrl+V pastes
         this element and not whatever was copied before in another app. */
@@ -85580,7 +85594,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       menu.hidden = false;
       placeMenuAt(menu, event.clientX, event.clientY);
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Runs the right-click menu's choice `action`. */
     runMenu(action) {
@@ -91892,7 +91906,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       window.addEventListener('keydown', this.easeKeys, true);
       this.easeMenu = menu;
       const first = menu.querySelector('button');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** Closes the easing menu (the keyboard goes back to the timeline). */
     closeEaseMenu() {
@@ -94822,13 +94836,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const opens = !previous || titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
       let line = this.kept.get(name);
       if (!line) {
-        // a list item holds a native button (no role changed): the number and a short title under the picture
+        // a list item holds a box with the picture and the short title (read by no screen reader) and, over all of it, the slide's own empty button: its name is the label, never the mini slide's words
         const cell = document.createElement('li');
         cell.className = 'film-cell';
-        const item = document.createElement('button');
-        item.type = 'button';
+        const item = document.createElement('div');
         item.className = 'film-item';
-        item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
+        item.innerHTML = '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="film-caption" aria-hidden="true"><span class="film-number"></span><span class="film-title"></span></span><button type="button" class="film-hit"></button>';
         cell.appendChild(item);
         line = { markup, index: -1, item, cell, title: null, opens: null };
         this.kept.set(name, line);
@@ -94840,7 +94853,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         line.cell.dataset.chapter = opens;
         line.cell.classList.toggle('opens-chapter', !!opens && index > 0);
         line.item.dataset.index = index;
-        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: slideSpokenName(scene) }));
+        line.item.querySelector('.film-hit').setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: slideSpokenName(scene) }));
         line.item.querySelector('.film-number').textContent = index + 1;
         line.item.querySelector('.film-title').textContent = title;
       }
@@ -94850,7 +94863,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }
       line.item.classList.toggle('is-selected', scene === editor.selected);
       line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-      if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
+      const hit = line.item.querySelector('.film-hit');
+      if (scene === editor.selected) hit.setAttribute('aria-current', 'true'); else hit.removeAttribute('aria-current');
       this.pending.set(line.item, scene);
       return line;
     },
@@ -94869,7 +94883,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     makeAddCell() {
       const cell = document.createElement('li');
       cell.className = 'film-cell';
-      cell.innerHTML = '<button type="button" class="film-add" data-action="add-slide" data-ui-aria-label="cmd.addSlide" data-ui-title="cmd.addSlide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>';
+      cell.innerHTML = '<button type="button" class="film-add" data-action="add-slide" data-ui-title="cmd.addSlide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>';
       applyInterfaceTexts(cell);
       return cell;
     },
@@ -94877,7 +94891,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     rove(strip, preferred) {
       const items = Array.from(strip.querySelectorAll('.film-item'));
       const current = items.includes(preferred) ? preferred : strip.querySelector('.film-item.is-selected') || items[0];
-      items.forEach(item => { item.tabIndex = item === current ? 0 : -1; });
+      items.forEach(item => { item.querySelector('.film-hit').tabIndex = item === current ? 0 : -1; });
     },
     /** ← → move to the neighbouring slide, Home and End to the first and the last (Enter or Space opens the one in focus: it is a button). */
     onKey(event, strip) {
@@ -94888,7 +94902,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!(event.key in keys)) return;
       event.preventDefault();
       const next = items[Math.max(0, Math.min(items.length - 1, keys[event.key]))];
-      if (next && next !== items[index]) { next.focus(); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      if (next && next !== items[index]) { next.querySelector('.film-hit').focus(); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     },
     /** A slide's picture is built when its place in the row comes near the screen (a long talk builds a few, not all). */
     mount(item) {
@@ -95225,9 +95239,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (this.downloads()) rows.unshift(['download', ui('editor.touchDownloadRow'), false]);   // a phone or tablet: Save downloads the file
       const box = document.createElement('div');
       box.className = 'editor-menu editor-more-menu';
-      box.setAttribute('role', 'menu');
-      box.innerHTML = this.fileInfoHtml() + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
-        uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
+      box.innerHTML = this.fileInfoHtml() + '<div class="editor-more-items" role="menu">' + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
+        uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('') + '</div>';   // (the language row sits beside the menu, not inside it: a menu holds only items)
       this.addLanguageRow(box);
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();
@@ -95700,7 +95713,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const above = box.top - menu.offsetHeight - 6;   // (above the slide; where there is no room above, below it)
       menu.style.top = (atPointer ? clamp(y, 8, window.innerHeight - menu.offsetHeight - 8) : above >= 8 ? above : clamp(box.bottom + 6, 8, window.innerHeight - menu.offsetHeight - 8)) + 'px';
       const first = menu.querySelector('button:not([disabled])');
-      if (first) first.focus();
+      if (first) focusMenuRow(first);
     },
     /** The labelled More of the slide drawer: the open slide's menu, up from the button. */
     slideMore(button) {
@@ -96529,7 +96542,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.className = 'editor-form-card';
       element.dataset.formSlide = name;
       element.setAttribute('aria-labelledby', id);
-      element.innerHTML = '<header class="editor-form-head"><div class="editor-form-thumb editor-thumb still-slide" role="button" tabindex="0" data-form="slide-view" data-ui-title="editor.formThumbTooltip" data-ui-aria-label="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
+      element.innerHTML = '<header class="editor-form-head"><div class="editor-form-thumb editor-thumb still-slide" aria-hidden="true" data-form="slide-view" data-ui-title="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
         '<p class="editor-form-where"><span id="' + id + '"></span><button class="editor-form-to-slide" data-form="slide-view" data-ui="editor.formToSlide"></button></p></header><div class="editor-form-body"></div>';
       applyInterfaceTexts(element);
       return { name, id, element, drawn: false, visible: false };
@@ -96984,7 +96997,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Enter: the next field (in a point of a list: a new point after it); Shift+Enter: a new line in the text. */
     onKeyDown(event) {
       const input = event.target;
-      if (input.matches('.editor-form-thumb') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); this.setView(false); return; }
       if (!input.matches('.editor-form-input') || event.isComposing || event.keyCode === 229) return;   // (typing with an input method: left alone)
       if (input.isContentEditable && (event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(event.key.toLowerCase())) { event.preventDefault(); return; }   // (bold and the like: Slide view)
       if (event.key !== 'Enter' || input.matches('textarea')) return;
