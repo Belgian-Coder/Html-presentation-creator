@@ -25,7 +25,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 
 ## The parts
 
-- shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
+- shell/head.html, 17 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 210 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 206 lines: Section 4: slide transitions
 - css/components.css, 122 lines: Section 5: shared text and components (lists, cards, icons), first part; then components-blocks.css, components-media-charts.css and components-2.css
@@ -104,7 +104,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - templates/layouts-3b.html [editor], 150 lines: Hidden slide layouts for + New slide, part 3b (chart effects: waterfall, radar, slope, dumbbell, bubble, small multiples)
 - templates/layouts-4.html [editor], 548 lines: Hidden slide layouts for + New slide, part 4 (the last layouts; closes the template list)
 - data/starters.html [editor], 1205 lines, 102 KB, large: grep it, do not read it whole: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
-- data/ai-skill.html [editor], 85 KB, 725 lines: DATA, do not read. AI SKILL: the animated-presentation skill (its SKILL.md, references/ and scripts/), packed (gzip, then base64) for Help > Use with an AI assistant. Made by build.py: do not edit
+- data/ai-skill.html [editor], 86 KB, 727 lines: DATA, do not read. AI SKILL: the animated-presentation skill (its SKILL.md, references/ and scripts/), packed (gzip, then base64) for Help > Use with an AI assistant. Made by build.py: do not edit
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 370 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
@@ -116,9 +116,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
 - data/fonts.html, 1.5 MB, 43 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 8 KB, 11 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
-- shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
+- shell/script-open.html, 19 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
 - js/01-config.js, 224 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
-- js/01b-data-blocks.js, 88 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
+- js/01b-data-blocks.js, 89 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
 - js/02-state.js, 157 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 518 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 147 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
@@ -207,7 +207,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12e-hid-devices.js [presenter], 298 lines: Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block
 - js/13-themes.js, 423 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 208 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
-- js/13-copy-policy.js, 226 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
+- js/13-copy-policy.js, 227 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
 - js/13-settings-panel.js, 357 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, foldSearchText, settingsMatch, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2)
 - js/13-settings-panel-nav.js, 395 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-reset)
 - js/13-settings-panel-reset.js, 129 lines: Section 13: the settings panel, reset buttons and Undo messages (the object continues in 13-settings-panel-2)

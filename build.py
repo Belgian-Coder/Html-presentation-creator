@@ -22,6 +22,11 @@ The large editor-only JSON blocks (PACKED_IDS: icon library, starters, sample wo
 build writes them packed (gzip, then base64) in a <script type="application/x-gzip-base64">, and the page unpacks
 them when the editor needs them (readPackedJson). --extract unpacks them again, so src/ never holds the packed form.
 
+The page's own style sheet and its MAIN SCRIPT are written packed too (pack_code: gzip, then base85, cut into pieces at the
+EDITOR-ONLY and PRESENTER-ONLY marks, so a copy without the editor still cuts them out); the unpack script src/shell/unpack.js
+(not a manifest part) puts them back in the page at start-up, and --extract and --check unpack them (unpack_page). The INTERFACE
+TEXTS block is packed like the editor's blocks; the unpack script unpacks it at start-up for dataBlocks.
+
 One part is made, not written: src/data/ai-skill.html holds the AI skill (.claude/skills/animated-presentation, without
 evals/ and __pycache__/) packed the same way, for Help > Use with an AI assistant (Save the skill as a .zip). A build writes
 it again when the skill changed; --check fails when it is out of date. It is compared by its files, not its bytes.
@@ -91,7 +96,7 @@ def slide_name(section):
     return re.search(r'data-name="([^"]+)"', section).group(1)
 
 
-PACKED_IDS = ('deckStarters', 'deckSampleWords', 'deckIconLibrary')
+PACKED_IDS = ('deckStarters', 'deckSampleWords', 'deckIconLibrary', 'deckUiTexts')   # (deckUiTexts: the unpack script unpacks it at start-up)
 PACKED_TYPE = 'application/x-gzip-base64'
 PLAIN_BLOCK = re.compile(r'<script type="application/json" id="(%s)">(.*?)</script>' % '|'.join(PACKED_IDS), re.S)
 PACKED_BLOCK = re.compile(r'<script type="%s" id="(%s)">([A-Za-z0-9+/=\s]*)</script>' % (re.escape(PACKED_TYPE), '|'.join(PACKED_IDS)))
@@ -119,6 +124,99 @@ def unpack_blocks(html):
     """The page with the packed blocks back as plain JSON (as src/ holds them)."""
     return PACKED_BLOCK.sub(lambda m: '<script type="application/json" id="%s">%s</script>' % (m.group(1), unpack_text(m.group(2))), html)
 
+
+
+# ---- the style sheet and the main script, packed ----
+# The page's own CSS (the <style> after the title) and the MAIN SCRIPT are written packed: gzip (mtime 0, level 9: the same
+# text always gives the same bytes), then base85 (PACK_ALPHABET: Python's b85 alphabet with "." for "<", so no "</script" can
+# appear). Each is cut at its EDITOR-ONLY and PRESENTER-ONLY marks: every piece is one <script type=PACK_TYPE data-pack="css|js">,
+# and a marked piece sits between HTML comment marks, so a copy without the editor or the presenter view still cuts it out
+# (markedPart). The unpack script (src/shell/unpack.js, put right after the CSS pieces) joins the pieces at start-up.
+
+PACK_TYPE = 'application/x-gzip-base85'
+B85_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~'
+PACK_ALPHABET = B85_ALPHABET.replace('<', '.')
+TO_PACKED, FROM_PACKED = str.maketrans(B85_ALPHABET, PACK_ALPHABET), str.maketrans(PACK_ALPHABET, B85_ALPHABET)
+CODE_MARK = re.compile(r'/\* (EDITOR|PRESENTER)-ONLY-START|(EDITOR|PRESENTER)-ONLY-END \*/')
+UNPACK_PART = 'shell/unpack.js'
+UNPACK_SCRIPT = re.compile(r'<script data-deck-unpack(?:="")?>.*?</script>', re.S)   # (written with ="", as the editor's save writes it)
+MAIN_SCRIPT_BANNER = '<!-- ==================== MAIN SCRIPT ==================== -->\n'
+
+
+def pack_code_text(text):
+    """A piece of CSS or script as gzip in base85 (PACK_ALPHABET)."""
+    return base64.b85encode(gzip.compress(text.encode('utf-8'), compresslevel=9, mtime=0)).decode('ascii').translate(TO_PACKED)
+
+
+def unpack_code_text(packed):
+    """The text of a packed piece (pack_code_text the other way)."""
+    return gzip.decompress(base64.b85decode(packed.translate(FROM_PACKED))).decode('utf-8')
+
+
+def code_pieces(text):
+    """The text cut at its EDITOR-ONLY / PRESENTER-ONLY marks: [(kind or None, piece)], a marked piece from the start of its START
+    comment to the end of its END comment (what markedPart cuts), no empty pieces."""
+    pieces, at = [], 0
+    for mark in CODE_MARK.finditer(text):
+        if mark.group(1):
+            pieces.append((None, text[at:mark.start()]))
+        else:
+            pieces.append((mark.group(2), text[at:mark.end()]))
+        at = mark.start() if mark.group(1) else mark.end()
+    pieces.append((None, text[at:]))
+    return [piece for piece in pieces if piece[1]]
+
+
+def packed_pieces(text, name):
+    """The HTML of the packed pieces of `text` (data-pack `name`), the marked ones between HTML comment marks."""
+    html = ''
+    for kind, piece in code_pieces(text):
+        tag = '<script type="%s" data-pack="%s">%s</script>' % (PACK_TYPE, name, pack_code_text(piece))
+        html += '<!-- %s-ONLY-START -->%s<!-- %s-ONLY-END -->' % (kind, tag, kind) if kind else tag
+    return html
+
+
+def pieces_run(name):
+    """A regular expression for a run of packed pieces (with their marks) of data-pack `name`."""
+    return re.compile(r'(?:<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="%s" data-pack="%s">[^<]*</script>)+' % (re.escape(PACK_TYPE), name))
+
+
+def joined_pieces(run, name):
+    """The text of a run of packed pieces, joined in order."""
+    return ''.join(unpack_code_text(packed) for packed in re.findall(r'<script type="%s" data-pack="%s">([^<]*)</script>' % (re.escape(PACK_TYPE), name), run))
+
+
+def pack_code(html):
+    """The page with its style sheet and main script packed, the unpack script right after the style sheet."""
+    start = html.index('<style>')
+    end = html.index('</style>', start)
+    loader = '<script data-deck-unpack="">%s</script>' % read_part(os.path.join(SRC, UNPACK_PART)).decode('utf-8')
+    html = html[:start] + packed_pieces(html[start + 7:end], 'css') + loader + html[end + 8:]
+    start = html.index(MAIN_SCRIPT_BANNER) + len(MAIN_SCRIPT_BANNER)
+    if not html.startswith('<script>', start):
+        raise SystemExit('build: no <script> after the MAIN SCRIPT banner')
+    end = html.rindex('</script>')
+    return html[:start] + packed_pieces(html[start + 8:end], 'js') + html[end + 9:]
+
+
+def unpack_code(html):
+    """The page with its style sheet and main script plain again (pack_code the other way; a plain page is returned as it is)."""
+    loader = UNPACK_SCRIPT.search(html)
+    if not loader:
+        return html
+    css = re.compile(pieces_run('css').pattern + '(?=<script data-deck-unpack)').search(html, 0, loader.end())
+    css_start = css.start() if css else loader.start()
+    html = html[:css_start] + '<style>' + (joined_pieces(css.group(0), 'css') if css else '') + '</style>' + html[loader.end():]
+    banner = html.find(MAIN_SCRIPT_BANNER)
+    js = pieces_run('js').match(html, banner + len(MAIN_SCRIPT_BANNER)) if banner >= 0 else None
+    if js:
+        html = html[:js.start()] + '<script>' + joined_pieces(js.group(0), 'js') + '</script>' + html[js.end():]
+    return html
+
+
+def unpack_page(html):
+    """The page as src/ holds it: style sheet, main script and data blocks plain."""
+    return unpack_blocks(unpack_code(html))
 
 # ---- the AI skill, packed into an editor-only data part ----
 
@@ -187,8 +285,8 @@ def refresh_skill_part():
 
 
 def build():
-    """The whole file as bytes (the PACKED_IDS blocks packed)."""
-    return pack_blocks(join_parts().decode('utf-8')).encode('utf-8')
+    """The whole file as bytes (the PACKED_IDS blocks, the style sheet and the main script packed)."""
+    return pack_code(pack_blocks(join_parts().decode('utf-8'))).encode('utf-8')
 
 
 def join_parts():
@@ -246,7 +344,7 @@ def find_part(lines, first, at):
 
 def extract(saved_path, prefixes):
     """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given)."""
-    lines = unpack_blocks(clean_saved(read(saved_path).decode('utf-8'))).split('\n')
+    lines = unpack_page(clean_saved(read(saved_path).decode('utf-8'))).split('\n')
     items = manifest_items()
     starts = []   # (item, first line); the slides start at their first banner or section
     at = 0
@@ -537,7 +635,7 @@ def main(args):
             print('src/%s does not hold the skill as it is now. Run: python %s' % (SKILL_PART, os.path.join(ROOT, 'build.py')))
             return 1
         built, kept = build(), read(OUTPUT)
-        same = built == kept or unpack_blocks(built.decode('utf-8')) == unpack_blocks(kept.decode('utf-8', 'replace'))   # (another zlib may pack the same text in other bytes)
+        same = built == kept or unpack_page(built.decode('utf-8')) == unpack_page(kept.decode('utf-8', 'replace'))   # (another zlib may pack the same text in other bytes)
         if not same:
             print('Presentation.html is not what build.py makes from src/. Run: python %s' % os.path.join(ROOT, 'build.py'))
             return 1

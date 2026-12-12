@@ -14,11 +14,14 @@ How the single HTML file is built, so you can edit it directly. Slide markup is 
 
 ## 2. Map of the file
 
-In this order: short comment and `<title>` (it sits in `<body>`, fine) - main `<style>` (find `DESIGN TOKENS`) -
+In this order: short comment and `<title>` (it sits in `<body>`, fine) - main `<style>` (find `DESIGN TOKENS`; in a file built by
+`build.py` it is packed: `<script type="application/x-gzip-base85" data-pack="css">` pieces and the unpack script `<script data-deck-unpack>`) -
 `deckCustomCss` and `deckCustomJs` - `<div class="deck" id="deck" data-deck-id="...">` - `<div class="stage" id="stage">`
 (logo, spotlight, slides with banners, `END OF THE SLIDES`) - `<template id="slideTemplates">` (EDITOR-ONLY) - controls bar
 and settings panel, then `</div>` closing `#deck` - JSON scripts `deckThemes`, `deckUiTexts` (about 2000 keys),
-`deckAnimations`, `deckTextStyles`, `deckTables`, `deckBlocks` - `deckFonts` and `deckAssets` (`BINARY DATA`) - main `<script>` (`MAIN SCRIPT`).
+`deckAnimations`, `deckTextStyles`, `deckTables`, `deckBlocks` - `deckFonts` and `deckAssets` (`BINARY DATA`) - main `<script>` (`MAIN SCRIPT`;
+packed too in a built file, `data-pack="js"`). Packed pieces and `deckUiTexts` packed as `application/x-gzip-base64` are never edited by hand: `deck.py`
+reads and writes the JSON blocks as JSON, and the slides stay plain HTML.
 
 Orientation: `grep -n 'id="deck\|SLIDE [0-9]\|END OF THE SLIDES\|id="slideTemplates"' file`.
 
