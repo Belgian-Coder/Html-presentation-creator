@@ -2028,9 +2028,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await sleep(700);
       await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]').click(); 1`); await sleep(500);
       check(await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent === 'Stopped.'`), 'assistant233: Stop left the status at "' + await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`) + '" (Stopped. expected)');
-      const kept = await evaluate(`(() => { const box = document.createElement('p'); box.innerHTML = 'Costs <b>rise</b> fast'; ${[sourceOf('aiNodePoint'), sourceOf('aiRangeAt'), sourceOf('aiChangedRange'), sourceOf('aiRewriteIn')].join('\n')}
+      const kept = await evaluate(`(() => { const box = document.createElement('p'); box.innerHTML = 'Costs <b>rise</b> fast'; ${[sourceOf('aiNodePoint'), sourceOf('aiRangeAt'), sourceOf('aiChangedRange'), sourceOf('aiDropEmptyFormatting'), sourceOf('aiRewriteIn')].join('\n')}
         aiRewriteIn(box, 'Costs rise slowly today'); const one = box.innerHTML; aiRewriteIn(box, 'Prices rise slowly today'); return one + ' | ' + box.innerHTML; })()`);
       check(kept === 'Costs <b>rise</b> slowly today | Prices <b>rise</b> slowly today', 'assistant233: a rewrite did not keep the bold of the words that stay (' + kept + ')');
+      const emptied = await evaluate(`(() => { const box = document.createElement('p'); box.innerHTML = 'Costs <b>rise</b> fast'; ${[sourceOf('aiNodePoint'), sourceOf('aiRangeAt'), sourceOf('aiChangedRange'), sourceOf('aiDropEmptyFormatting'), sourceOf('aiRewriteIn')].join('\n')}
+        aiRewriteIn(box, 'Costs fast'); return box.innerHTML; })()`);
+      check(emptied === 'Costs fast', 'assistant233: deleting a bold word left an empty element (' + emptied + ')');
       // a new slide, edited by hand, is not removed by its Undo
       const slides = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`);
       if (await askNow('Make a new slide about it')) {

@@ -31,7 +31,7 @@
   }
   /** The words for a failed AI task: one calm line when a download or availability check of the browser's model failed while offline, our own words for the errors a person can act on, else the reason. */
   function aiFailedText(error) {
-    if (isOffline() && aiIsDownloadError(error) && !onDeviceAI.usingLocal()) return ui('ai.offline');
+    if (isOffline() && aiIsDownloadError(error) && !(onDeviceAI.usingLocal() && error && error.local)) return ui('ai.offline');
     const key = aiErrorKey(error);
     return key ? ui(key) : ui('ai.failed', { reason: (error && error.message) || String(error) });
   }
@@ -72,7 +72,7 @@
     String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(paragraph => paragraph.trim()).filter(Boolean).forEach(paragraph => {
       let joiner = '\n\n';
       paragraph.split('\n').map(line => line.trim()).filter(Boolean).forEach(line => {
-        (line.length <= max ? [line] : line.match(/[^.!?]+[.!?]*/g).map(sentence => sentence.trim()).filter(Boolean)).forEach(sentence => { cut(sentence, joiner); joiner = ' '; });
+        (line.length <= max ? [line] : (line.match(/[.!?]*[^.!?]+[.!?]*|[.!?]+/g) || [line]).map(sentence => sentence.trim()).filter(Boolean)).forEach(sentence => { cut(sentence, joiner); joiner = ' '; });
         joiner = '\n';
       });
     });

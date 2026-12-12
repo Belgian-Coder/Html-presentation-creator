@@ -29,6 +29,15 @@
     if (onCreate) onCreate(notes);
     return notes;
   }
+  /** Takes the slide's own speaker notes out with the space ensureSpeakerNotes put round them. */
+  function removeSpeakerNotes(scene) {
+    const notes = speakerNotesOf(scene);
+    if (!notes) return;
+    const blank = node => !!node && node.nodeType === 3 && !node.textContent.trim();
+    if (blank(notes.previousSibling)) notes.previousSibling.remove();
+    if (blank(notes.nextSibling)) notes.nextSibling.remove();
+    notes.remove();
+  }
   /** Writes the speaker notes as one <p> per line of `text` (a string split at line breaks, or a list of lines); empty lines are left out.
       Nothing to write: the notes stay as they are, or go when `options.clear`. Options: `steps` ("2: text" lights up on click 2), `sample` (every line is a starter tip,
       or only those lines that were tips before), `clear`, `onCreate(notes)`. Returns the notes, or null when there are none. */
@@ -302,11 +311,11 @@
     modelAssets() { return readAssetsOf(this.model); },
     /** The animations of the model (the ANIMATIONS block): { name: definition }. */
     animations() {
-      return dataBlocks.read('deckAnimations', {}, this.model);
+      return JSON.parse(JSON.stringify(dataBlocks.read('deckAnimations', {}, this.model)));   // (a copy: callers change it, then save it)
     },
     /** Your own text styles (the TEXT STYLES block): { key: { name, values } }. */
     textStyles() {
-      return dataBlocks.read('deckTextStyles', {}, this.model);
+      return JSON.parse(JSON.stringify(dataBlocks.read('deckTextStyles', {}, this.model)));   // (a copy: callers change it, then save it)
     },
     /** Writes your own text styles into the TEXT STYLES block (made after the ANIMATIONS block in an older file). */
     saveTextStyles(styles) {

@@ -106,6 +106,7 @@
     },
     /** A new undo step: the oldest goes past the limit, the redo list is cleared, an open History list (its numbers old now) closes. */
     pushStep(step) {
+      if (step.id === undefined) step.id = this.stepSeq = (this.stepSeq || 0) + 1;   // (every step has an id)
       if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // (other lists stay)
       this.history.push(step);
       if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();

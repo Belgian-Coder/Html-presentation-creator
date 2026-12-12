@@ -146,7 +146,7 @@
       this.applied = changes;
       const made = editor.history[editor.history.length - 1];
       this.appliedStep = made && made !== lastStep ? made : null;
-      changes.forEach(change => { if (change.kind === 'addSlide' && change.made) { change.after = change.made.outerHTML; delete change.made; } });   // (the slide as Apply left it: Undo removes it only while it is still so)
+      changes.forEach(change => { if (change.kind === 'addSlide' && change.made) { change.after = aiSlideSignature(change.made); delete change.made; } });   // (the slide as Apply left it: Undo removes it only while it is still so)
       this.result = null;
       this.panel.querySelector('.ai-actions').innerHTML = '';
       this.drawChanges();
@@ -211,7 +211,7 @@
       actions: ['rewrite'], phase: 1,
       apply(action, run) {
         const { ctx, scene } = run, element = ctx.elements[Number(action.target.slice(1))];
-        if (!element || !element.isConnected || this.wordsOf(element, ctx.code) !== ctx.texts[Number(action.target.slice(1))]) return;
+        if (!element || !element.isConnected || this.wordsOf(element, ctx.code) !== ctx.texts[Number(action.target.slice(1))]) { run.skipped++; return; }   // (edited meanwhile: left as it is, and counted in the message)
         const extra = { node: element };
         if (ctx.code) {   // (the canvas shows a translation: the new words are that translation; the original stays)
           const attribute = 'data-tr-' + ctx.code, holder = element.cloneNode(false), shown = deckLanguages.translationOf(element, ctx.code);
@@ -255,7 +255,7 @@
         const notes = scene.querySelector(':scope > aside.speaker-notes');
         if ((notes ? notes.outerHTML : '') !== change.after) return 'ai.cannotUndo';
         this.withLabel(label, () => editor.edit(() => {
-          if (!change.before) { if (notes) notes.remove(); return; }
+          if (!change.before) { if (notes) removeSpeakerNotes(scene); return; }
           const box = document.createElement('template');
           box.innerHTML = change.before;
           const old = editor.model.importNode(box.content.firstElementChild, true);
@@ -307,7 +307,7 @@
       },
       undo(change, scene, label) {
         const all = editor.modelScenes();
-        if (scene && change.after && scene.outerHTML !== change.after) return 'ai.slideChanged';   // (edited by hand since: never thrown away)
+        if (scene && change.after && aiSlideSignature(scene) !== change.after) return 'ai.slideChanged';   // (edited by hand since: never thrown away)
         if (!scene || all.length < 2) return 'ai.cannotUndo';
         const index = all.indexOf(scene);
         this.withLabel(label, () => editor.edit(() => { editor.detachSlide(scene); editorRoutes.dropMissing(); }, { render: false }));

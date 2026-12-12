@@ -85,7 +85,7 @@ test('aiFailedText: "offline" only for a download or availability error of the b
   const net = Object.assign(new Error('Failed to download the model'), { name: 'NetworkError' }), plainError = new Error('The model returned bad JSON');
   assert.equal(make(true, false).aiFailedText(net), 'ai.offline');
   assert.equal(make(true, false).aiFailedText(plainError), 'ai.failed:The model returned bad JSON', 'offline, but not a download error: the reason');
-  assert.equal(make(true, true).aiFailedText(net), 'ai.failed:Failed to download the model', 'the local model never downloads');
+  assert.equal(make(true, true).aiFailedText(Object.assign(new Error('Failed to download the model'), { name: 'NetworkError', local: true })), 'ai.failed:Failed to download the model', 'the local model never downloads');
   assert.equal(make(false, false).aiFailedText(net), 'ai.failed:Failed to download the model');
   assert.equal(make(true, false).aiFailedText(Object.assign(new Error('x'), { name: 'QuotaExceededError' })), 'ai.tooMuch');
 });

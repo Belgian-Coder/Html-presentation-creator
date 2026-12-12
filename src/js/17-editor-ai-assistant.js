@@ -255,6 +255,12 @@
   function aiFillHtml(key, values, words) {
     return escapeHtml(ui(key)).replace(/\{(\w+)\}/g, (whole, name) => !values || !Object.prototype.hasOwnProperty.call(values, name) ? whole : (words || []).includes(name) ? slideWordsHtml(String(values[name])) : escapeHtml(String(values[name])));
   }
+  /** A slide's markup without its example points (data-sample: leaving the slide drops them) and without the space between tags, to tell whether the words were changed by hand. */
+  function aiSlideSignature(scene) {
+    const copy = scene.cloneNode(true);
+    Array.from(copy.querySelectorAll('[data-sample]')).forEach(node => { (node.closest('li') || node).remove(); });
+    return copy.outerHTML.replace(/>\s+</g, '><');
+  }
   /** True when an undo step is in `list`: the same object, or the copy Undo and Redo make of it (the same id, given when the step is recorded). */
   function aiStepIn(list, step) { return !!step && list.some(each => each === step || (step.id !== undefined && each.id === step.id)); }
   /** True while an undo step is done: it is in the history; not while Ctrl+Z holds it for Redo, nor after a new edit dropped it; a step that fell off the oldest end of a full history stays done. */
@@ -281,6 +287,10 @@
     if (head) return { start: old[head - 1].end, end: old[head - 1].end, text: ' ' + words };   // (words put in after a word that stays)
     return old.length ? { start: old[0].start, end: old[0].start, text: words + ' ' } : { start: 0, end: String(before).length, text: words };
   }
+  /** Takes the empty formatting elements (an emptied <b></b>) out of `element`, the innermost first. */
+  function aiDropEmptyFormatting(element) {
+    Array.from(element.querySelectorAll('b,i,u,s,em,strong,mark,sub,sup,code')).reverse().forEach(inner => { if (!inner.textContent && !inner.querySelector('img,br,svg,video,audio,canvas')) inner.remove(); });
+  }
   /** Puts `text` in place of `element`'s words, changing only the words that differ: the formatting of the words that stay (a bold word) stays. */
   function aiRewriteIn(element, text) {
     const change = aiChangedRange(element.textContent, text);
@@ -288,6 +298,7 @@
     const range = aiRangeAt(element, change.start, change.end);
     range.deleteContents();
     if (change.text) range.insertNode(element.ownerDocument.createTextNode(change.text));
+    aiDropEmptyFormatting(element);
     element.normalize();
   }
 
