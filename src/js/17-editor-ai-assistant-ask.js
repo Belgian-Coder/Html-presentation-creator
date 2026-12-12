@@ -309,7 +309,7 @@
     /** The first prompt: the context, the request, its language and the slide's, and what kind of answer it wants. */
     firstPrompt(ctx, request, language, typed) {
       const typedName = typed ? AI_LANGUAGE_ENGLISH[typed] : '', slideName = AI_LANGUAGE_ENGLISH[language.code] || language.name;
-      const told = typedName && typed !== language.code ? '\n(The request is in ' + typedName + ', the slide in ' + slideName + ': write every text for the slide, and the speaker notes, in ' + slideName + ', not in ' + typedName + '.)' : language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : '';
+      const told = typedName && typed !== language.code ? '\n(The request is in ' + typedName + ', the slide in ' + slideName + ': write every text for the slide' + (aiActionsFor(request, ctx.scope).includes('setNotes') ? ', and the speaker notes,' : '') + ' in ' + slideName + ', not in ' + typedName + '.)' : language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : '';
       return ctx.text + '\n\nRequest' + (typedName ? ' (in ' + typedName + '; write "message" and "answer" in ' + typedName + ')' : '') + ': ' + request + told + (aiIsQuestion(request) ? '\n(This is a question: answer it in "answer", with the menu path; no actions.)' : aiWantsIdeas(request) ? '\n(Write all the ideas asked for in "answer", each idea on its own line; no actions.)' : '');
     },
     /** The checked answer made whole: no click on the title unless asked, blocks, times that add up, a planned time from the notes when one was asked for and none came, no reply in another language. */
