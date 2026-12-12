@@ -1,112 +1,91 @@
 ---
 name: animated-presentation
-description: Edit, check and repair an animated presentation, a single HTML file with slides, a presenter view and a built-in editor (Presentation.html or any file with div#deck and div#stage holding section.scene slides that have a data-name). Use it when someone wants to change such a file without the editor - texts, translation, new or moved slides, notes, timings, images, theme, animations, click steps, transitions, links, custom CSS - or to validate it, find out why something does not show, or make a copy without editor or presenter view. Also use it for bulk work the editor cannot do (translate everything, generate slides from data).
+description: Edit, translate, check and repair a one-file animated HTML presentation (Presentation.html, or any .html with div#deck and section.scene slides) without opening its built-in editor. Use it for slide texts, new, moved or deleted slides, speaker notes, timings, click steps, themes and colours, pictures, footers, languages of the slides, validating the file, and finding out why an edit does not show.
 ---
 
 # Animated presentation
 
-One HTML file holds everything: slides, images (base64), code, presenter view (P) and editor (E). The file is its own
-source. People change it with the editor (Ctrl+S saves into the file); you change the same file directly. Everything
-the editor does is plain markup (see `references/features.md`).
+One HTML file holds a whole talk: slides, pictures, fonts, code, presenter view (P) and editor (E). You change it with
+`scripts/deck.py`, which edits the file precisely and validates every write. Slides use a fixed 1600 x 900 stage.
 
-In the project repository itself (it has `src/` and `build.py`) `Presentation.html` is built from `src/`: change the parts in
-`src/` (start with `src/INDEX.md`) and run `python build.py`, or take a file saved by the editor back with `python build.py --extract FILE` (see AGENTS.md).
-A direct change of the built file there is lost at the next build. Any other deck file is its own source, as described here.
+- **Never grep or read the file for code.** Its style sheet, script and interface texts are packed (gzip). The slides
+  stay plain HTML: read them with `deck.py`, not with grep.
+- **In the project repository itself** (it has `src/` and `build.py`): `Presentation.html` is built. Change `src/` and
+  run `python build.py` (see `AGENTS.md`); a direct edit of the built file is lost at the next build.
 
-Slides use a fixed 1600 x 900 stage that is scaled to the screen. Think in those pixels.
+## Find the step
 
-## Tools
+`D` = `python <skill>/scripts/deck.py`, `F` = the file. Slides are named by `data-name`; `D slides F` lists each slide's
+name, chapter title and "heading". Find a slide by what it says with `D texts F | grep -i "words"` (column 1 is the name).
 
-- `scripts/deck.py` (Python 3.8+, no packages): read, change and validate the file. Every write keeps `F.bak` (and once
-  `F.orig`), renumbers the slide banners, and refuses a change that adds errors.
-- `scripts/render_check.mjs` (Node 22+, Chrome or Edge): headless run that plays every click, reports script errors
-  and overflowing text, saves a screenshot per slide. Exit code 1 on problems (also a slide still moving when its
-  picture is taken, another slide on screen, or click items not shown).
-- `scripts/theme_check.mjs F [--templates]` (Node 22+, Chrome or Edge): switches through every theme and runs the editor's
-  Check my slides in each (texts hard to read, texts that do not fit); `--templates` includes the + New slide layouts.
-- `scripts/cue_parity.mjs F [--templates] [--slide a,b]` (Node 22+, Chrome or Edge): plays every slide live and compares its click
-  state at the start, a middle click and the end with the still copy (thumbnails, print) and the picture export; run it after
-  changing an effect, a click item or a still-copy path (exit 1 on differences; exceptions are listed at the top of the script).
-- `scripts/browser.mjs`: the browser the three checks above share (throw-away profile, Windows password-check answer, watchdog, sweep
-  of old browsers). Do not start browsers for these checks another way.
-- `references/file-format.md` (anatomy of the file, what breaks it) and `references/features.md` (every editor feature as markup).
+| The user wants | Do |
+|---|---|
+| A slide setting: time, transition, skip, backup, background, chapter title | `D set-slide F S data-estimate=45 data-skip data-title="Results"` (`--remove attr` undoes) |
+| A setting for all slides: footer, slide numbers, progress line, fonts, text size | `D set-deck F data-footer=both "data-footer-text=Q1 2026"` (attributes: `file-format.md` 3) |
+| A theme colour | `D set-theme-color F color-accent "#e86a92"` (the active theme; `--theme NAME` for another) |
+| Words in one piece changed | `D replace-text F "old" "new" [--slide S] [--all]` (text only, never tags) |
+| Anything else inside a slide (layout, cards, click steps, words split by tags) | `D show-slide F S > s.html`, edit with the markup in `features.md`, `D replace-slide F S --file s.html` |
+| A new slide | `D templates F`, then `D add-slide F --template T --after S --title "..."`, then fill it in as above |
+| Order, copy, delete | `D move-slide F S --before S2`, `D duplicate-slide F S`, `D delete-slide F S1 S2 ...` (several in one write; a delete that breaks another slide's link is refused) |
+| Speaker notes | `D set-notes F S --text "Intro.\n2: Point at the chart."` (`2:` lights at click 2) |
+| A picture, video or sound | `D add-asset F img/team.jpg C:\path\team.jpg`, then `data-asset="img/team.jpg"` on the `img` |
+| The slides in another language | see "Translating" below |
+| Talk length | `D info F` shows the planned total; set `data-estimate` (seconds) per slide |
+| A copy without editor or presenter view | the editor's File › Share and export… (by hand: `file-format.md` 9) |
+| An edit that does not show in the browser | see "No effect?" below |
 
-Run `python <skill>/scripts/deck.py <command> F [args] [options]` (`F` = the presentation file, right after the command).
-Slides are named by `data-name` (`numbers`), not by title: run `deck.py slides F` first.
+Everything else the editor can do is plain markup in `references/features.md` (slide settings 1, element settings 2,
+text 3, clicks and animations 4, layout blocks 5, free elements 6, languages 8). The file's anatomy, data blocks and what
+breaks it: `references/file-format.md`. Open a reference only for the section you need.
 
-```
-read:    info F | slides F | show-slide F S | notes F S | texts F [--slide S] [--json] | templates F | assets F
-         block F themes|animations|text-styles|tables|blocks|ui-texts|custom-css|custom-js | validate F
-slides:  add-slide F (--template T | --file f.html) [--name N] [--title T] [--after S | --before S | --first]
-         duplicate-slide F S | delete-slide F S | move-slide F S (--after S2 | --before S2 | --first | --last)
-         replace-slide F S --file f.html | set-slide F S attr=value ... [--remove attr ...] | set-notes F S --text "..."
-deck:    set-deck F attr=value ... [--remove attr] | set-title F "..." | set-theme-color F color-accent "#e86a92" [--theme T]
-         set-block F NAME --file f | add-asset F NAME path | remove-asset F NAME | extract-asset F NAME out
-texts:   replace-text F "old" "new" [--slide S] [--all]
-options: --dry-run (write nothing) | --out other.html (write elsewhere) | --force (write despite new errors)
-```
+## Work in four steps
 
-## How to work
+1. **Look.** `D info F`, `D slides F`, `D validate F`. Report errors that were already there; fix only what was asked.
+2. **Change** the file the user named, in place, with the step from the table. Every write keeps `F.bak` (and once
+   `F.orig`), renumbers the slide banners and refuses a change that adds errors. `--dry-run` writes nothing;
+   `--out other.html` writes a copy (only when the user asks for one).
+3. **Check.** `D validate F` must show 0 errors. Then, after a change to what a slide shows:
+   `node <skill>/scripts/render_check.mjs F OUTDIR --slide a,b --fast` for the changed slides (about 15 s), or without
+   `--slide` after a deck-wide change (order, footer, theme: about 2 minutes). Exit 1 means a script error, overflowing
+   text or a slide that did not show. Look at the screenshots `OUTDIR/NN-name.png` of the slides you changed.
+4. **Tell the user** what changed, what you checked, and what to do in the browser if the change does not show.
 
-1. **Look first.** Run `info F`, `slides F`, `validate F`. Report existing errors; do not fix what was not asked.
-2. **Make the smallest precise change.**
-   - Slide setting (title, time, transition, skip, background) -> `set-slide`. Setting for all slides (footer, numbers,
-     progress line, fonts, text size, pace) -> `set-deck`.
-   - Text in one piece -> `replace-text` (text only, never tags). Text split by tags -> edit the slide HTML.
-   - Anything inside a slide -> `show-slide F S > slide.html`, edit it with the markup from `features.md`, then
-     `replace-slide F S --file slide.html`.
-   - New slide -> `add-slide F --template NAME` (`templates F` lists them), then fill it in. Templates carry the
-     classes, reveal order and spacing the design expects.
-   - Order, copy, delete -> `move-slide`, `duplicate-slide`, `delete-slide`. Notes -> `set-notes`.
-   - Image, video, sound -> `add-asset F NAME PATH`, then `data-asset="NAME"` on the element, or
-     `set-slide F S data-asset-background=NAME`. Never write `src="data:..."` or a web URL in a slide.
-   - Theme colour -> `set-theme-color`. Whole data block -> `block F NAME` to read, `set-block F NAME --file x.json` to write.
-   - Shared numbers: the `tables` block + `data-from-table` / `data-from-column` on a chart or effect; reusable blocks: the `blocks` block + `data-block` (file-format.md 7.4b). Change the block and the slides together.
-   - Unsure? Add `--dry-run`, or work on a copy with `--out`.
-3. **Validate after every change** (`validate F`), then render check after layout, block, slide or style changes:
-   `node scripts/render_check.mjs F [outDir] [--slide NAME]`. Look at the screenshots of the slides you changed: the
-   check finds errors and overflow, not ugliness. Check its presenting order for skipped and backup slides.
-4. **Tell the user** what changed, what you checked, and what they must do in the browser (see "No effect?").
+Other checks: `theme_check.mjs F` (contrast and fit in every theme, after colour changes) and `cue_parity.mjs F` (after
+changing an effect or click item's still copy). All three scripts need Node 22+ and Chrome or Edge; they share `browser.mjs`.
 
 ## Rules that keep the file working
 
-- **One file, offline.** No CDN, web fonts or `https://` images. Embed media as assets. Links the audience clicks
-  (`data-href`, `<a href>`) are fine.
-- **Slide names** (`data-name`) are unique: lower-case letters, digits, dashes. Links (`data-goto`, `data-until`), `#name`
-  and saved settings use them. `set-slide ... data-name=new` updates the links.
-- **Do not write what the page makes at run time:** footers, progress line, split letters, drawn charts and QR codes,
-  `src` on `[data-asset]`, state classes (`is-active`...), editor marks (`contenteditable`). `validate` warns about these.
-- **Slide code is inert text:** `<script type="text/plain" data-slide-js>`. No normal `<script>`, `on...=` attributes,
-  `javascript:` links or iframes in a slide.
-- **Data blocks stay valid JSON.** A block with bad JSON is not lost: the page shows a message, runs with safe
-  defaults, and Save writes the block back unchanged. `deck.py validate` reports it as an error. Never write `</script`
-  inside a script block. `set-block` checks both.
-- **Leave the engine alone:** main `<style>` and `<script>`, controls, fonts block, EDITOR-ONLY and PRESENTER-ONLY marks.
-- **Use theme colours** (`var(--color-accent)`, `--color-teal`, `--color-rose`, `--color-text`, `--color-surface`...) so theme switches work.
-
-## No effect?
-
-The browser keeps some settings per presentation (`data-deck-id`) and they win over the file: theme, colours, times,
-Texts-drawer texts, swapped images. Tell the user: Settings (S) › Look › Reset the look, Talk › Reset times and talk length, Advanced › Texts › Undo all text changes,
-or Advanced › Reset everything kept in this browser for all of it at once, or open the file in a private window. `render_check.mjs` uses a fresh browser, so it shows the file itself. A later editor save
-rewrites the themes and interface-texts blocks, renumbers banners, drops unused images and normalises HTML. That is expected.
-
-## Recipes (markup in `features.md`)
-
-| Task | How |
-|---|---|
-| One item per click | `data-reveal-step="1"`, `"2"`... on the items. **Remove** their `reveal` class and `--order` (both together fight). The slide takes as many clicks as its highest step. |
-| Notes with a hint at click 2 | `set-notes F S --text "Intro.\n2: Point at the chart."` (empty text removes the notes) |
-| Time, transition, skip | `set-slide F S data-estimate=45 data-transition=fade data-transition-speed=slow data-skip` (seconds; `info F` shows the total). `data-backup` makes an extra slide after the talk. `data-speaker=Anna` on a chapter's first slide gives the chapter to a speaker (a chapter without one stays with the one before). Undo with `--remove`. |
-| Picture | `add-asset F img/team.jpg C:\path\team.jpg`, then `<div class="image-frame"><img data-asset="img/team.jpg" alt="..."></div>` |
-| Footer, numbers, progress | `set-deck F data-footer=both "data-footer-text=Q1 2026" data-progress-line=bottom` |
-| Copy without editor or presenter view | Open the file in the editor, then File › Share and export… › Save a view-only copy with notes… / Save a copy without the presenter view… / Save a copy with the slides only… (or File › Share and export…). By hand: delete the marked blocks (`file-format.md` section 9). |
+- **Offline.** No CDN, web fonts or `https://` pictures: embed media with `add-asset`. Links the audience clicks are fine.
+- **Slide names** (`data-name`) stay unique: lower-case letters, digits, dashes. `set-slide S data-name=new` updates links.
+- **One item per click:** `data-reveal-step="1"`, `"2"`... and remove that item's `reveal` class and `--order` (both fight).
+- **Never write what the page makes at run time:** footers, progress line, split letters, drawn charts and QR codes, `src`
+  on `[data-asset]`, `is-*` state classes, `contenteditable`. `validate` warns about them.
+- **Slide code is inert text:** `<script type="text/plain" data-slide-js>`. No other `<script>`, `on...=`, `javascript:` or iframes.
+- **Data blocks stay valid JSON:** change them with `D block F NAME` and `D set-block F NAME --file x.json`.
+- **Leave the engine alone:** main style and script, controls, fonts, EDITOR-ONLY and PRESENTER-ONLY marks.
+- **Theme colours** (`var(--color-accent)`, `--color-teal`, `--color-text`...) instead of fixed colours.
 
 ## Translating
 
-`texts F --json` lists every text a person sees: slide texts, plus `[attr]` rows for `data-title`, `alt`, `aria-label` and
-`title`. Translate all of them and the notes. Leave alone: `data-name`, e-mail addresses, URLs, `data-qr`, counting numbers,
-code. A heading drawn letter by letter (`<h1 aria-label="IDEA"><span>I</span>...`): change the spans and `aria-label` together.
-Interface texts: `block F ui-texts`, translate the values (never the keys), then `set-block F ui-texts --file ui.json`.
-Afterwards check `slides F` (same names and order) and render (longer words can overflow). Before you finish, `validate F`
-shows 0 errors and `slides F` shows the count, order and titles the user asked for.
+The interface is always English; only slide content is translated. First ask what the user wants, if unclear:
+
+- **Add a language** (the file keeps English and can show German too): the editor's model, stored as `data-tr-de` on
+  each element. `D translations F de --slide S > de.json` lists each text unit (`id`, `kind`, `original` HTML, `de`).
+  Fill in `de` (keep the tags and their attributes; translate the words only; the notes' `<p>` too), then
+  `D set-translations F de --file de.json`: it writes every `data-tr-de`, lists the language in `data-languages` on
+  `#deck`, and validates. Without `--slide` it lists every slide; `--missing` lists only the units without a translation.
+- **Turn the slides themselves into another language:** `D texts F --json` lists every visible text, plus `[attr]` rows
+  for `data-title`, `alt`, `aria-label` and `title`. Change them with `replace-text` or `replace-slide`, and the notes
+  with `set-notes`. Then the editor's language switcher › Language of the slides… sets `<html lang>` to the new language.
+
+Leave alone: `data-name`, e-mail addresses, URLs, `data-qr`, counting numbers, code. A heading split into letters or
+words (`<h1 aria-label="Thank you"><span>Thank</span> ...`): change the spans and `aria-label` together. Afterwards run
+`D validate F`, `D slides F` (same names and order) and a render check (longer words can overflow).
+
+## No effect?
+
+The browser keeps some settings per presentation (`data-deck-id`), and they win over the file: theme, colours, times,
+texts changed in the Texts drawer, swapped pictures. Tell the user to open the file in a private window, or to press
+Reset everything kept in this browser under Settings (S) › Advanced › Kept in this browser. `render_check.mjs` uses a
+fresh browser, so it shows the file itself.
+A later editor save rewrites the themes block, renumbers banners and drops unused pictures; that is expected.

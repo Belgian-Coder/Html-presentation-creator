@@ -10,7 +10,7 @@ Slides are named by their data-name (see `slides`), not by their title.
 
 Read:
   info                         summary: slides, assets, blocks, size
-  slides [--json]              the slides in order: number, name, title, time, steps, flags
+  slides [--json]              the slides in order: number, name, chapter title, "heading", time, clicks, flags
   show-slide NAME              the slide's HTML (its <section>)
   notes NAME                   its speaker notes (HTML)
   texts [--slide NAME] [--json]  every visible text on the slides (and the texts in alt, aria-label, title
@@ -19,7 +19,8 @@ Read:
   assets [--json]              the embedded images/videos/sounds: name, type, size, used where
   block NAME                   a data block: themes, animations, text-styles, tables, blocks, ui-texts, slide-texts, custom-css, custom-js,
                                starters, sample-words, icon-library (packed in the file: read and written as JSON)
-  validate [--json]            checks the file; exit code 1 when there are errors
+  translations LANG [--slide NAME ...] [--missing]   the texts to translate as JSON: id, kind, original, LANG (now)
+  validate [--json] [--all]    checks the file; exit code 1 when there are errors (the first 12 warnings unless --all)
 Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run shows what would change):
   set-slide NAME attr=value ... [--remove attr ...]   slide settings (data-title, data-estimate, data-skip, ...)
   set-deck attr=value ... [--remove attr ...]         deck settings on <div id="deck"> (data-footer, data-progress-line, ...)
@@ -27,7 +28,7 @@ Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run 
   replace-slide NAME --file SECTION.html              the whole slide from a file (one <section class="scene">)
   add-slide (--template T | --file F) [--name N] [--title T] [--after S | --before S | --first]
   duplicate-slide NAME [--name N] [--title T]
-  delete-slide NAME
+  delete-slide NAME [NAME ...]                       (several in one write: links between them do not count)
   move-slide NAME (--after S | --before S | --first | --last)
   set-notes NAME (--text "..." | --file F)            speaker notes ("2: text" lights up at click 2)
   replace-text OLD NEW [--slide NAME] [--all]         text only (never tags or attributes)
@@ -35,6 +36,8 @@ Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run 
   remove-asset NAME [--force]                         (refused while a slide uses it, unless --force)
   extract-asset NAME OUT                              write an embedded file back to disk
   set-block NAME --file F                             replace a data block (JSON is checked and pretty-printed)
+  set-translations LANG --file F.json [--name NAME]   write the LANG texts of F (the translations list, filled in, or {id: text})
+                                                      as data-tr-LANG; adds LANG to data-languages on #deck
   set-theme-color VAR VALUE [--theme NAME]            one colour of a theme (default: the active one), e.g. color-accent "#e86a92"
   renumber                                            renumber the SLIDE banner comments (done after every change)
 """
@@ -321,6 +324,8 @@ class Edit:
             print('Not written: the change would add these errors (use --force to write anyway):')
             for error in new_errors:
                 print('  ERROR ' + error)
+            if any('points to no slide' in error for error in new_errors):
+                print('Another slide links to it: delete that slide first, or change its link (show-slide, replace-slide).')
             sys.exit(1)
         if os.path.exists(out):
             if not os.path.exists(out + '.orig'):   # (the file as it was before the first change: kept once, never overwritten)
@@ -725,7 +730,7 @@ FRENCH_RULES = (   # (what is wrong, pattern): the editor's frenchTypography (ro
     ('a plain space before ; ? ! (write a narrow no-break space, U+202F)', re.compile(r' [;?!]')),
     ('a plain space before : (write a narrow no-break space, U+202F)', re.compile(r' :')),
     ('a plain space inside « » (write a no-break space, U+00A0)', re.compile('« | »')),
-    ('two spaces in a row', re.compile(r'[ \u00a0]{2}(?=\S)')),
+    ('two spaces in a row', re.compile(r'(?<=\S)[ \u00a0]{2}(?=\S)')),   # (not the indent after a line break)
 )
 
 
@@ -749,7 +754,7 @@ def check_french_typography(deck, slides, errors, warnings):
         for node in walk(slide):
             value = node.get('data-tr-fr')
             if value and node.tag not in ('code', 'pre'):
-                for name in french_typography_problems(re.sub(r'<[^>]*>', ' ', html.unescape(value)) if node.tag != 'img' else value):
+                for name in french_typography_problems(re.sub(r'<[^>]*>', '', html.unescape(value)) if node.tag != 'img' else value):
                     found[name] = found.get(name, 0) + 1
         if found:
             warnings.append('slide %s: French typography: %s (the editor writes it right as you type)' % (slide.get('data-name'), '; '.join('%s ×%d' % (name, count) for name, count in found.items())))
@@ -1014,7 +1019,13 @@ def slide_row(deck, index, slide):
     flags = [flag for flag in ('data-skip', 'data-backup', 'data-hide-logo', 'data-end-state') if slide.get(flag) is not None]
     return {'number': index, 'name': slide.get('data-name'), 'title': slide.get('data-title'), 'estimate': slide.get('data-estimate'),
             'steps': str(clicks_of(deck, slide) or '') or None, 'transition': slide.get('data-transition'), 'flags': [f[5:] for f in flags],
-            'own_script': any(n.tag == 'script' for n in walk(slide)), 'words': len(text_of(deck, slide).split())}
+            'own_script': any(n.tag == 'script' for n in walk(slide)), 'words': len(text_of(deck, slide).split()), 'heading': heading_of(deck, slide)}
+
+
+def heading_of(deck, slide):
+    """The words of a slide's first heading (h1 to h3, not in the notes): how people name a slide."""
+    found = next((n for n in walk(slide) if n.tag in ('h1', 'h2', 'h3') and not any('speaker-notes' in a.classes() for a in ancestors(n))), None)
+    return html.unescape(text_of(deck, found)) if found else ''
 
 
 def option(args, name, default=None):
@@ -1027,7 +1038,7 @@ def parse_args(argv):
     while index < len(argv):
         item = argv[index]
         if item.startswith('--'):
-            if item in ('--json', '--dry-run', '--force', '--all', '--replace', '--first', '--last'):
+            if item in ('--json', '--dry-run', '--force', '--all', '--replace', '--first', '--last', '--missing'):
                 options[item] = True
             elif item == '--remove':
                 options.setdefault('--remove', [])
@@ -1115,7 +1126,7 @@ def cmd_slides(deck, command, rest, options):
         print(json.dumps(rows, indent=1, ensure_ascii=False))
     else:
         for row in rows:
-            print('%2d  %-14s %-36s %5ss %s%s%s' % (row['number'], row['name'], (row['title'] or '')[:36], row['estimate'] or '-',
+            print('%2d  %-14s %-20s %-34s %5ss %s%s%s' % (row['number'], row['name'], (row['title'] or '')[:20], ('"%s"' % row['heading'][:32]) if row['heading'] else '-', row['estimate'] or '-',
                   ('clicks=' + row['steps'] + ' ') if row['steps'] else '', ' '.join(row['flags']), ' [own script]' if row['own_script'] else ''))
     return 0
 
@@ -1194,9 +1205,12 @@ def cmd_validate(deck, command, rest, options):
     else:
         for error in errors:
             print('ERROR   ' + error)
-        for warning in warnings:
+        shown = warnings if options.get('--all') else warnings[:12]
+        for warning in shown:
             print('warning ' + warning)
-        print('%s: %d errors, %d warnings' % (deck.path, len(errors), len(warnings)))
+        if len(shown) < len(warnings):
+            print('warning ... %d more (validate --all lists them)' % (len(warnings) - len(shown)))
+        print('%s: %d errors, %d warnings%s' % (deck.path, len(errors), len(warnings), '' if errors else ' (OK: warnings do not block a write)'))
     return 1 if errors else 0
 
 
@@ -1309,14 +1323,17 @@ def cmd_add_or_duplicate_slide(deck, command, rest, options):
 
 
 def cmd_delete_slide(deck, command, rest, options):
-    """delete-slide: remove a slide (never the last one)."""
+    """delete-slide: remove one or more slides in one write (never all of them)."""
     edit = Edit(deck, options)
-    slide = deck.slide(rest[0])
-    if len(deck.slides()) == 1:
+    names = list(dict.fromkeys(rest))
+    if not names:
+        raise SystemExit('Name the slide(s) to delete.')
+    if len(names) >= len(deck.slides()):
         raise SystemExit('The last slide cannot go.')
-    start, end = deck.unit_span(slide)
-    edit.replace(start, end, '')
-    edit.commit('slide "%s" deleted' % rest[0])
+    for name in names:
+        start, end = deck.unit_span(deck.slide(name))
+        edit.replace(start, end, '')
+    edit.commit('%s "%s" deleted' % ('slides' if len(names) > 1 else 'slide', '", "'.join(names)))
     return 0
 
 
@@ -1467,6 +1484,144 @@ def cmd_set_theme_color(deck, command, rest, options):
     return 0
 
 
+TRANSLATE_SKIP_TAGS = ('svg', 'style', 'script', 'template')
+TRANSLATE_SKIP_CLASSES = ('count-up', 'qr-code', 'slide-footer')
+TRANSLATE_SKIP_ATTRS = ('data-no-edit', 'data-edit-attr', 'data-fx-runtime', 'data-editor-wrap')
+INLINE_TAGS = ('span', 'b', 'i', 'em', 'strong', 'small', 'br', 'sup', 'sub', 'mark', 'code', 'a', 's', 'u')
+LANGUAGE_NAMES = {'en': 'English', 'nl': 'Nederlands', 'fr': 'Français', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano', 'pt': 'Português',
+                  'pt-br': 'Português (Brasil)', 'da': 'Dansk', 'sv': 'Svenska', 'nb': 'Norsk bokmål', 'fi': 'Suomi', 'pl': 'Polski', 'cs': 'Čeština'}
+
+
+def has_translations(node):
+    return any(name.startswith('data-tr-') and name != 'data-tr-orig' and value for name, value in node.attrs.items())
+
+
+def translation_units(deck, slide):
+    """The slide's texts to translate, as the editor's Translations window finds them (editorLanguages.unitsOf): [(node, kind)]."""
+    own = {}
+    for start, end, owner, data in deck.tree.texts:
+        if slide.start <= start < slide.end:
+            own.setdefault(id(owner), []).append(data)
+    letter = re.compile(r'[^\W\d_]')
+    inline_only = lambda node: all(c.tag in INLINE_TAGS and not ({'count-up'} & set(c.classes())) and 'data-edit-attr' not in c.attrs and 'data-no-edit' not in c.attrs for c in node.children)
+    units = []
+    if (slide.get('data-title') or '').strip() or has_translations(slide):
+        units.append((slide, 'title'))
+
+    def visit(node):
+        classes = node.classes()
+        if 'chart' in classes:   # (a chart: its caption, its row and series names and its callouts; never its numbers)
+            for child in node.children:
+                if child.tag == 'figcaption':
+                    visit(child)
+            for cell in walk(node):
+                if cell.tag == 'th' and (text_of(deck, cell) or has_translations(cell)):
+                    units.append((cell, 'text'))
+                elif cell.tag == 'td' and 'data-note' in cell.attrs:
+                    units.append((cell, 'note'))
+            return
+        if node.tag in TRANSLATE_SKIP_TAGS or set(classes) & set(TRANSLATE_SKIP_CLASSES) or any(a in node.attrs for a in TRANSLATE_SKIP_ATTRS) \
+                or (node.tag == 'time' and any('break-timer' in a.classes() for a in ancestors(node.parent))):
+            return
+        if node.tag == 'aside' and 'speaker-notes' in classes:
+            if letter.search(text_of(deck, node)) or has_translations(node):
+                units.append((node, 'notes'))
+            return
+        if node.tag == 'img':
+            if (node.get('alt') or '').strip() or has_translations(node):
+                units.append((node, 'alt'))
+            return
+        words = ''.join(own.get(id(node), []))
+        heading = node.tag in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6') and node.children and letter.search(text_of(deck, node))
+        if ((letter.search(words) or heading) and inline_only(node)) or (has_translations(node) and (not node.children or inline_only(node))):
+            units.append((node, 'text'))
+            return
+        for child in node.children:
+            visit(child)
+    for child in slide.children:
+        visit(child)
+    return units
+
+
+def unit_value(deck, node, kind):
+    """What a unit shows in the original language (the editor's readUnit)."""
+    if kind == 'title':
+        return node.get('data-title') or ''
+    if kind == 'alt':
+        return node.get('alt') or ''
+    if kind == 'note':
+        return node.get('data-note') or ''
+    return deck.text[node.open_end:node.close_start].strip()
+
+
+def translation_rows(deck, code, names):
+    rows = []
+    for slide in [deck.slide(n) for n in names] if names else deck.slides():
+        for at, (node, kind) in enumerate(translation_units(deck, slide), 1):
+            rows.append({'id': '%s#%d' % (slide.get('data-name'), at), 'kind': kind, 'original': unit_value(deck, node, kind), code: node.get('data-tr-' + code) or '', '_node': node})
+    return rows
+
+
+def language_code(deck, code):
+    code = (code or '').lower()
+    if not re.match(r'^[a-z]{2,3}(-[a-z0-9]{2,8})?$', code):
+        raise SystemExit('Give a language code, like de, nl or pt-br.')
+    html_node = next((n for n in deck.nodes if n.tag == 'html'), None)
+    if ((html_node.get('lang') if html_node else '') or '').lower() == code:
+        raise SystemExit('"%s" is the language the slides are written in (<html lang>): change the texts themselves (replace-text, replace-slide).' % code)
+    return code
+
+
+def cmd_translations(deck, command, rest, options):
+    """translations: the texts to translate (the editor's Translations rows) as JSON, with the language's translation so far."""
+    code = language_code(deck, rest[0] if rest else '')
+    rows = translation_rows(deck, code, rest[1:] + ([options['--slide']] if '--slide' in options else []))
+    if options.get('--missing'):
+        rows = [row for row in rows if not row[code]]
+    print(json.dumps([{k: v for k, v in row.items() if k != '_node'} for row in rows], indent=1, ensure_ascii=False))
+    return 0
+
+
+def cmd_set_translations(deck, command, rest, options):
+    """set-translations: write data-tr-<code> on the units of a filled-in translations list, and list the language on #deck."""
+    code = language_code(deck, rest[0] if rest else '')
+    with open(options['--file'], encoding='utf-8') as handle:
+        given = json.load(handle)
+    wanted = {str(k): v for k, v in given.items()} if isinstance(given, dict) else {str(row.get('id')): row.get(code) for row in given if isinstance(row, dict)}
+    rows = {row['id']: row for row in translation_rows(deck, code, sorted({key.split('#')[0] for key in wanted}))}
+    unknown = [key for key in wanted if key not in rows]
+    if unknown:
+        raise SystemExit('Unknown id(s): %s (run: deck.py translations FILE %s --slide NAME)' % (', '.join(unknown), code))
+    edit = Edit(deck, options)
+    written = 0
+    for key, value in wanted.items():
+        if value is None:
+            continue
+        node = rows[key]['_node']
+        changes, removals = {}, []
+        if str(value).strip():
+            changes['data-tr-' + code] = str(value).strip()
+        else:
+            removals.append('data-tr-' + code)
+        state = [token for token in (node.get('data-trans-state') or '').split() if token.split(':')[0] != code]   # (a hand translation counts as checked)
+        if node.get('data-trans-state') is not None:
+            if state:
+                changes['data-trans-state'] = ' '.join(state)
+            else:
+                removals.append('data-trans-state')
+        edit.replace(node.start, node.open_end, start_tag_with(deck, node, changes, removals))
+        written += 1
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    listed = json.loads(deck_node.get('data-languages') or '[]') if deck_node else []
+    added = ''
+    if deck_node and not any(isinstance(entry, dict) and (entry.get('code') or '').lower() == code for entry in listed):
+        listed.append({'code': code, 'name': options.get('--name') or LANGUAGE_NAMES.get(code, code)})
+        edit.replace(deck_node.start, deck_node.open_end, start_tag_with(deck, deck_node, {'data-languages': json.dumps(listed, ensure_ascii=False, separators=(',', ':'))}))
+        added = '; "%s" added to data-languages' % code
+    edit.commit('%d text(s) in "%s"%s' % (written, code, added))
+    return 0
+
+
 def cmd_renumber(deck, command, rest, options):
     """renumber: renumber the SLIDE banner comments."""
     edit = Edit(deck, options)
@@ -1500,6 +1655,8 @@ COMMANDS = {   # command -> its function (python deck.py COMMAND file.html ...)
     'set-block': cmd_set_block,
     'set-theme-color': cmd_set_theme_color,
     'renumber': cmd_renumber,
+    'translations': cmd_translations,
+    'set-translations': cmd_set_translations,
 }
 
 

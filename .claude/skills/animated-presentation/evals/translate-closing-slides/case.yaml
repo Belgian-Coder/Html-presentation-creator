@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: translate-closing-slides
 expected_outcome: |
-  The feedback and thanks slides are in Dutch (texts and data-title), all other slides are byte-identical to before, and the file validates.
+  German (de) is listed in data-languages next to nl and fr; the next and thanks slides carry data-tr-de translations on their texts, data-title and notes; the English text and all other slides are unchanged, and the file validates.
 context:
   scaffold_script: place-files.sh

@@ -9,8 +9,8 @@ How the single HTML file is built, so you can edit it directly. Slide markup is 
 - Slides use a fixed **1600 x 900 px** stage, scaled to the window.
 - The script keeps a copy of the page as loaded. The editor edits that copy and Save writes it back. Whatever the script
   adds at run time is never saved (section 10).
-- About 3 MB, almost all in `deckFonts` and `deckAssets` (very long lines). Grep by key; never print them whole.
-- The comment at the top of the file is short. Use this guide and the repo's `AGENTS.md`.
+- About 4.5 MB, almost all in `deckFonts`, `deckAssets` and the packed style sheet and script (very long lines). Read the
+  file through `deck.py` (`info`, `slides`, `show-slide`, `block`); never print or grep those parts.
 
 ## 2. Map of the file
 
@@ -23,7 +23,7 @@ and settings panel, then `</div>` closing `#deck` - JSON scripts `deckThemes`, `
 packed too in a built file, `data-pack="js"`). Packed pieces and `deckUiTexts` packed as `application/x-gzip-base64` are never edited by hand: `deck.py`
 reads and writes the JSON blocks as JSON, and the slides stay plain HTML.
 
-Orientation: `grep -n 'id="deck\|SLIDE [0-9]\|END OF THE SLIDES\|id="slideTemplates"' file`.
+Orientation: `deck.py info F` and `deck.py slides F`.
 
 ## 3. The deck element
 
@@ -50,7 +50,7 @@ Deck settings are attributes on `<div class="deck" id="deck">`. `deck.py set-dec
 | `data-speaker-roles` | JSON object: `{"Anna":"CFO"}` | Role of each speaker (`data-speaker` on slides) for the broadcast overlay's lower third. Private: dropped from copies without the editor or presenter view |
 | `data-sample-deck` | boolean | Marks the example file as shipped: the editor's start screen offers *Look around the example*. Every file the editor writes drops it, so never add it to your own file |
 
-Not on `#deck`: theme (themes block), interface language (interface texts), time per slide (`data-estimate` on the slide).
+Not on `#deck`: theme (themes block), time per slide (`data-estimate` on the slide).
 URL flags, not stored: `#slide-name` opens a slide, `?templates=1` appends the templates as slides, `?safe=1` turns custom
 JS off, `?booth=20` starts booth mode, `?route=10-minute-version` presents a talk version (its name, any case, spaces as dashes).
 
@@ -136,7 +136,8 @@ Shape: `{ "active": "Dark", "themes": { "Dark": { "--color-background": "#0b1a20
 
 `{ "controls.previous": "Previous", "toast.themeSaved": "Theme \"{name}\" saved in this browser.", ... }`. Keys are fixed;
 keep `{placeholders}`. HTML uses `data-ui="key"` (also `data-ui-title`, `data-ui-aria-label`, `data-ui-placeholder`). Save merges
-browser overrides in. Keys starting `editor.` or `cmd.` are dropped in a copy without the editor. Never translate keys.
+browser overrides in. Keys starting `editor.` or `cmd.` are dropped in a copy without the editor. The interface is English
+only: do not translate this block; translate the slides (`features.md` 8).
 
 ### 7.3 `deckAnimations`
 
