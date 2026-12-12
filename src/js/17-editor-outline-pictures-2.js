@@ -171,6 +171,7 @@
       const area = document.createElement('div');
       area.className = 'stage no-transitions still-slide';
       area.dataset.slide = name;
+      markHideLogo(area, modelScene);   // (a "No logo" slide shows none in the picture)
       area.style.cssText = 'left:0;top:0;transform:none;';
       const logo = editor.modelStage().querySelector(':scope > .logo');
       if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); area.appendChild(logoCopy); }

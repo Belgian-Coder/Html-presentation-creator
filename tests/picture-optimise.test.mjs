@@ -187,6 +187,18 @@ test('fileShrink.partsOf: fonts, code (no data blocks), interface texts, picture
   assert.deepEqual(plain(g.partsOf(model, assets)), { fonts: 300, code: 157, texts: 40, pictures: 100, media: 200 });
 });
 
+test('fileShrink.partsOf and droppedOf: a file nothing uses (Save leaves it out) is not part of the file, so the parts never add up to more than the total', () => {
+  const model = parseDocument('<html><script id="deckUiTexts">' + 't'.repeat(40) + '</script></html>');
+  const pic = 'data:image/png;base64,' + 'A'.repeat(78);
+  const assets = { 'img/used.png': pic, 'img/old.png': pic, 'img/master.png': pic };
+  const uses = new Map([['img/used.png', { unused: false }], ['img/old.png', { unused: true }]]);
+  const dropped = g.droppedOf({ assets, uses }, true);
+  assert.deepEqual([...dropped].sort(), ['img/master.png', 'img/old.png']);   // (no use at all counts as unused)
+  assert.equal(g.partsOf(model, assets, dropped).pictures, 100);
+  assert.equal(g.partsOf(model, assets).pictures, 300);
+  assert.equal(g.droppedOf({ assets, uses }, false).size, 0);
+});
+
 test('fileShrink.partsText: the size when saved and the rest (never below 0); "…" while the size is worked out', () => {
   const parts = { fonts: 1000, code: 2000, texts: 500, pictures: 3000, media: 0 };
   const known = JSON.parse(g.partsText(parts, 9000).replace(/^shrinkFile\.parts /, ''));

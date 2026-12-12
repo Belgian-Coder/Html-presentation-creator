@@ -286,9 +286,12 @@
     },
     /** True while the speech language downloads and moves on (the button waits; a stuck or failed one offers Try again). */
     speechBusy() { const state = downloadWatch.state('speech'); return !!state && state.phase === 'downloading'; },
+    /** True while the captions on this computer stopped by a failure and wait for Try again. */
+    deviceFailed() { return liveCaptions.machine.deviceFailed && liveCaptions.machine.mode === 'none'; },
     /** The download button's text, or '' when there is nothing to download. The browser's own "downloading" (an earlier try, perhaps stuck) keeps the button usable. */
     downloadLabel() {
       const local = liveCaptions.machine.local, language = liveCaptions.languageName();
+      if (this.deviceFailed()) return ui('captions.tryAgain');   // (private captions stopped: this button restarts them on this computer, never through the server)
       if (downloadWatch.needsRetry('speech') && local !== 'available') return ui('download.retryName', { name: language });
       if (this.speechBusy()) return ui('captions.downloading', { language });
       if (local === 'unknown') return ui('models.tryDownloadName', { name: language });   // (no clear answer: the download is tried, and the outcome said)
@@ -312,13 +315,14 @@
     /** A press on Download or Try again: everything that waits starts now, inside the click (the browser needs one), never after an await;
         a speech download that runs is left alone (a press never starts it again). */
     downloadAll() {
+      if (this.deviceFailed()) { liveCaptions.feed({ type: 'retryDevice' }); return; }
       if (this.downloadLabel() && !this.speechBusy()) liveCaptions.install();
       this.translationsToGet().forEach(code => captionTranslation.prepare(code, true));
     },
     /** Wires the Settings parts once (the language boxes are drawn again on every render). */
     wireSettings() {
       byId('captionsState').parentNode.before(microphone.picker(false));   // the microphone choice, its level meter and its test (16-microphone)
-      byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
+      byId('btnCaptionsDownload').addEventListener('click', () => { if (this.deviceFailed()) liveCaptions.feed({ type: 'retryDevice' }); else liveCaptions.install(); });
       byId('captionsTranslatedOnly').addEventListener('change', event => { liveCaptions.save({ translatedOnly: event.target.checked }); liveCaptions.resend(); });
       byId('captionsSize').addEventListener('change', event => liveCaptions.setSize(event.target.value));   // (Caption timing and place: S, M, L, XL; the A- and A+ buttons and keys use the same setSize)
       byId('captionsRows').addEventListener('change', event => { liveCaptions.save({ rows: Number(event.target.value) }); liveCaptions.resend(); });   // (1 or 2 rows per language)

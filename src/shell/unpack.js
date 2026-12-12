@@ -12,9 +12,10 @@
   var root = document.documentElement, failed = false, ran = false;
   var TEXTS = {
     browser: 'This presentation cannot start in this browser. Open the file in Chrome or Edge 111 or later, Firefox 113 or later, or Safari 16.4 or later.',
+    start: 'This presentation could not start. Reload the page. If it fails again, open an earlier copy of the file.',
     damaged: 'This presentation file is damaged and cannot start. Open an earlier copy of the file, or save it again from the editor.'
   };
-  /** A plain message instead of a blank page, once: `kind` 'browser' (this browser cannot unpack the file) or 'damaged' (the file is). */
+  /** A plain message instead of a blank page, once: `kind` 'browser' (this browser cannot unpack the file), 'start' (the script unpacked but stopped) or 'damaged' (the file is). */
   function fail(error, kind) {
     if (window.console) console.error(error);
     if (failed) return;
@@ -108,7 +109,7 @@
     hold.remove();   // (in the same task as the script: no frame between them, so nothing shows before the script set it up)
     try { last.after(script); } finally { window.removeEventListener('error', listen); }   // (runs at once; an error in it is reported to the window, not thrown here)
     if (script.deckStarted) return true;
-    fail(thrown || new Error('The main script did not finish its start-up.'), 'browser');   // (the code unpacked whole, so a script that stops is a browser it cannot run in)
+    fail(thrown || new Error('The main script did not finish its start-up.'), 'start');   // (the code unpacked whole and this browser can unpack: the script stopped on its own)
     return false;
   }
   /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */

@@ -45,13 +45,19 @@
       return { before, after, count, waiting };
     },
 
-    /** What the file is made of, in characters as Save writes them: { fonts, code (style sheet and program), texts (interface texts), pictures, media (video and sound) } (pure on `model` and its `assets`). */
-    partsOf(model, assets) {
+    /** What the file is made of, in characters as Save writes them: { fonts, code (style sheet and program), texts (interface texts), pictures, media (video and sound) } (pure on `model` and its `assets`;
+        `unused`: the names of the files Save leaves out, which are not counted). */
+    partsOf(model, assets, unused = new Set()) {
       const textOf = element => (element ? element.textContent.length : 0);
       const parts = { fonts: textOf(model.getElementById('deckFonts')), code: 0, texts: textOf(model.getElementById('deckUiTexts')), pictures: 0, media: 0 };
       model.querySelectorAll('script, style').forEach(element => { if (!element.id || /^deck(Custom|Css)/i.test(element.id)) parts.code += textOf(element); });   // (the packed pieces, the start-up scripts and the user's own code; data blocks have an id)
-      Object.keys(assets).forEach(name => { const data = String(assets[name]); parts[/^data:image\//i.test(data) ? 'pictures' : 'media'] += data.length; });
+      Object.keys(assets).filter(name => !unused.has(name)).forEach(name => { const data = String(assets[name]); parts[/^data:image\//i.test(data) ? 'pictures' : 'media'] += data.length; });
       return parts;
+    },
+    /** The names of the files Save leaves out (nothing uses them; none when the block masters cannot be read: Save keeps them all then) (pure on the scan). */
+    droppedOf(scan, blocksRead = true) {
+      if (!blocksRead) return new Set();
+      return new Set(Object.keys(scan.assets).filter(name => { const use = scan.uses.get(name); return use ? mediaInventory.isUnused(use) : !/^data:text\/vtt/i.test(String(scan.assets[name])); }));
     },
     /** The line under the note: the file's size when saved (`total`, null while it is worked out) and its parts (partsOf), each in MB. */
     partsText(parts, total) {
@@ -87,7 +93,7 @@
     start() {
       const scan = mediaInventory.scan();
       this.items = this.listOf(scan, this.blocksRead());
-      this.parts = this.partsOf(editor.model, scan.assets);
+      this.parts = this.partsOf(editor.model, scan.assets, this.droppedOf(scan, this.blocksRead()));
       this.results = new Map();
       this.source = Object.fromEntries(this.items.filter(item => item.kind === 'picture').map(item => [item.name, scan.assets[item.name]]));
       this.draw();

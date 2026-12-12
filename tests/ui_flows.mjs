@@ -2767,12 +2767,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(slow.notes.length === 1 && slow.left === 0 && !slow.hold && slow.active && slow.busy === null, 'startup 237: a start after 15 s did not end as a started deck without the message ' + JSON.stringify(slow));
     // 3. an error while the main script starts: the message (never a half-started page), aria-busy gone
     errors.length = 0;
-    await open(page, `performance.mark = () => { throw new TypeError('test: this browser has no performance.mark'); };`, `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked]')`, 15000);
+    await open(page, `window.ResizeObserver = function () { throw new TypeError('test: no ResizeObserver'); };`, `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked]')`, 15000);
     await sleep(400);
     const broken = await evaluate(`({ notes: [...document.querySelectorAll('p[data-deck-unpacked]')].map(p => ({ text: p.textContent, role: p.getAttribute('role'), lang: p.getAttribute('lang'), covers: (r => r.width >= innerWidth - 1 && r.height >= innerHeight - 1)(p.getBoundingClientRect()) })), busy: document.documentElement.getAttribute('aria-busy'), hold: !!document.querySelector('style[data-deck-hold]') })`);
-    check(broken.notes.length === 1 && /cannot start in this browser/.test(broken.notes[0].text) && /Chrome or Edge 111/.test(broken.notes[0].text) && broken.notes[0].role === 'alert' && broken.notes[0].lang === 'en' && broken.notes[0].covers && broken.busy === null && !broken.hold,
+    check(broken.notes.length === 1 && /^This presentation could not start\. Reload the page/.test(broken.notes[0].text) && !/browser/.test(broken.notes[0].text) && broken.notes[0].role === 'alert' && broken.notes[0].lang === 'en' && broken.notes[0].covers && broken.busy === null && !broken.hold,
       'startup 237: an error while starting did not show ONE covering message ' + JSON.stringify(broken));
     errors.length = 0;   // (the error above is on purpose)
+    // 3b. an error AFTER the first slide is up (a late start-up step): the deck stays, no "cannot start" screen
+    await open(page, `performance.mark = () => { throw new TypeError('test: no performance.mark'); };`, startedClean, 15000);
+    await sleep(500);
+    const late = await evaluate(`({ notes: document.querySelectorAll('p[data-deck-unpacked]').length, active: !!document.querySelector('#stage > section.scene.is-active'), ready: document.documentElement.hasAttribute('data-ready'), busy: document.documentElement.getAttribute('aria-busy') })`);
+    check(late.notes === 0 && late.active && late.ready && late.busy === null, 'startup 237: an error after the first slide was up hid the deck ' + JSON.stringify(late));
+    errors.length = 0;
     // 4. a slide that holds the save markers' own words, narration in two languages: Save as and reopen; a copy without notes and one for review
     const tagged = html.replace('data-name="title" data-title="Welcome"', 'data-name="title" data-narration-tts="SECRET-TTS-en" data-narration-tts-nl="SECRET-TTS-nl" data-transcript="SECRET-TRANSCRIPT" data-title="Welcome"')
       .replace(/(<section class="scene hero-art hero-turn" data-name="title"[^>]*>)/, '$1<p class="marker-words">@@deck-part-0@@ @@deck-part-4@@ @@deck-part&amp;x-1@@</p>');
@@ -2800,15 +2806,95 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       if (text) check(!/SECRET-(TTS|TRANSCRIPT)|data-narration-tts|data-transcript=/.test(text), 'startup 237: the copy (' + label + ') still holds narration words: ' + (text.match(/.{40}SECRET-[A-Z-]+.{10}/) || [''])[0]);
     }
     // 5. File › Make this file smaller… says the file's size and its parts; with nothing to make smaller no button that cannot be pressed, and one way out
-    if (!await startEditor(1366, 768)) { problems.push('startup 237: the editor did not open on the sample deck'); return; }
-    await fileCommand('Make this file smaller');
-    await waitFor(`!!document.querySelector('.shrink-file-parts') && !/…/.test(document.querySelector('.shrink-file-parts').textContent) && !/Working/.test((document.querySelector('.media-shrink-total') || {}).textContent || '')`, 20000);
-    const shrink = await evaluate(`(d => ({ parts: d.querySelector('.shrink-file-parts').textContent, total: (d.querySelector('.media-shrink-total') || {}).textContent || '', pictures: d.querySelectorAll('.shrink-file-section li[data-kind="picture"]').length,
-      apply: (b => !!b && !!b.getClientRects().length)(d.querySelector('.shrink-file-apply')), closes: [...d.querySelectorAll('[data-action="close-dialog"], .editor-dialog-x')].filter(b => b.getClientRects().length).map(b => b.textContent.trim() || b.getAttribute('aria-label')) }))(document.querySelector('.editor-dialog'))`);
-    check(/^File size when saved: [\d.,]+ MB\. Fonts [\d.,]+ (MB|KB|kB).*Interface texts .*Slides and the rest /.test(shrink.parts), 'startup 237: Make this file smaller does not say the file size and its parts: ' + shrink.parts);
-    if (/Nothing gets smaller/.test(shrink.total)) check(!shrink.apply && shrink.closes.length === 1, 'startup 237: with nothing to make smaller the window still shows Make smaller or two ways out ' + JSON.stringify(shrink));
-    else check(shrink.apply && shrink.closes.length === 2, 'startup 237: Make this file smaller lost its button or its × ' + JSON.stringify(shrink));
-    await press('Escape'); await sleep(400);
+    // (two files made for it, so both outcomes are always checked: no files at all -> nothing to make smaller; one big file no slide uses -> Make smaller is offered)
+    const assetsAt = html.indexOf('id="deckAssets">') + 'id="deckAssets">'.length, assetsEnd = html.indexOf('</script>', assetsAt);
+    const bare = join(folder, 'shrink-nothing.html'), unusedFile = join(folder, 'shrink-unused.html');
+    writeFileSync(bare, html.slice(0, assetsAt) + '\n{}\n' + html.slice(assetsEnd));
+    writeFileSync(unusedFile, html.slice(0, assetsAt) + '\n{"img/old-unused.png": "data:image/png;base64,' + 'A'.repeat(40000) + '"}\n' + html.slice(assetsEnd));
+    for (const [file, nothing] of [[bare, true], [unusedFile, false]]) {
+      if (!await startEditor(1366, 768, false, file)) { problems.push('startup 237: the editor did not open on ' + (nothing ? 'the file without pictures' : 'the file with an unused picture')); return; }
+      await fileCommand('Make this file smaller');
+      await waitFor(`!!document.querySelector('.shrink-file-parts') && !/…/.test(document.querySelector('.shrink-file-parts').textContent) && !/Working/.test((document.querySelector('.media-shrink-total') || {}).textContent || '')`, 20000);
+      const shrink = await evaluate(`(d => ({ parts: d.querySelector('.shrink-file-parts').textContent, total: (d.querySelector('.media-shrink-total') || {}).textContent || '', pictures: d.querySelectorAll('.shrink-file-section li[data-kind="picture"]').length,
+        apply: (b => !!b && !!b.getClientRects().length)(d.querySelector('.shrink-file-apply')), closes: [...d.querySelectorAll('[data-action="close-dialog"], .editor-dialog-x')].filter(b => b.getClientRects().length).map(b => b.textContent.trim() || b.getAttribute('aria-label')) }))(document.querySelector('.editor-dialog'))`);
+      check(/^File size when saved: [\d.,]+ MB\. Fonts [\d.,]+ (MB|KB|kB).*Interface texts .*Slides and the rest /.test(shrink.parts), 'startup 237: Make this file smaller does not say the file size and its parts: ' + shrink.parts);
+      if (nothing) check(/Nothing gets smaller/.test(shrink.total) || !shrink.total, 'startup 237: a file without pictures did not say nothing gets smaller ' + JSON.stringify(shrink));
+      if (nothing) check(!shrink.apply && shrink.closes.length === 1, 'startup 237: with nothing to make smaller the window still shows Make smaller or two ways out ' + JSON.stringify(shrink));
+      else check(shrink.apply && shrink.closes.length === 2, 'startup 237: Make this file smaller lost its button or its × ' + JSON.stringify(shrink));
+      const sizes = (shrink.parts.match(/[\d.,]+ (?:MB|KB|kB)/g) || []).length;
+      check(sizes >= 6, 'startup 237: the parts line does not name the file and its parts ' + shrink.parts);
+      await press('Escape'); await sleep(400);
+    }
+    });
+
+    await part('final237', 0, async () => {
+    // ---- Round 237, final review: the + Insert search takes typed keys; a "No logo" slide has no logo in the picture export and the transition preview; Try again stays on the captions control; the past chapter marks differ from the current one
+    const key = async (text, code, vk) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: text, code, text, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: text, code, windowsVirtualKeyCode: vk }); await sleep(60); };
+    const html = readFileSync(page, 'utf8'), assetsAt = html.indexOf('id="deckAssets">') + 'id="deckAssets">'.length;
+    const redLogo = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="#e00"/></svg>').toString('base64');
+    const logoFile = join(folder, 'final-logo.html');   // (a real logo, and the slide "numbers" without it)
+    writeFileSync(logoFile, html.slice(0, assetsAt).replace('<img data-asset="img/logo-placeholder.svg" alt="Logo">', '<img data-asset="img/logo-real.svg" alt="Logo">').replace('data-name="numbers" ', 'data-name="numbers" data-hide-logo ') + '\n{"img/logo-real.svg": "data:image/svg+xml;base64,' + redLogo + '", ' + html.slice(assetsAt).replace(/^\s*\{/, ''));
+    if (!await startEditor(1366, 768, false, logoFile, 'numbers')) { problems.push('final 237: the editor did not open'); return; }
+    // 1. + Insert: real key presses in the search box type, filter, and leave the list open (arrows and letters alike)
+    await evaluate(`document.querySelector('[data-action="insert-menu"], .editor-insert-button')?.click(); 1`); await sleep(700);
+    if (!await evaluate(`!!document.querySelector('.insert-search')`)) problems.push('final 237: the + Insert list has no search box');
+    else {
+      await evaluate(`document.querySelector('.insert-search').focus(); 1`);
+      for (const [letter, vk] of [['q', 81], ['u', 85], ['o', 79]]) await key(letter, 'Key' + letter.toUpperCase(), vk);
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+      await key('t', 'KeyT', 84); await sleep(300);
+      const typed = await evaluate(`({ open: !!document.querySelector('.editor-insert-menu'), value: (document.querySelector('.insert-search') || {}).value, focused: document.activeElement === document.querySelector('.insert-search'), tiles: [...document.querySelectorAll('.editor-insert-menu .gallery-tile:not([hidden])')].map(t => t.title) })`);
+      check(typed.open && typed.focused && typed.value === 'quto' && typed.tiles.length < 40, 'final 237: typing in the + Insert search (real key presses) closed the list or lost keys ' + JSON.stringify(typed));
+      await press('Escape'); await sleep(500);
+      check(await evaluate(`!document.querySelector('.editor-insert-menu')`), 'final 237: Esc in the + Insert search did not close the list');
+    }
+    // 2. a slide marked "No logo": the picture export and the transition preview build their stages without the logo
+    await evaluate(`window.__stages = []; new MutationObserver(records => { for (const record of records) for (const node of record.addedNodes) { if (node.nodeType !== 1) continue; const found = node.matches('.stage') ? [node] : [...node.querySelectorAll('.stage.still-slide, .stage.editor-transition-preview')]; found.forEach(stage => { const logo = stage.querySelector(':scope > .logo'); window.__stages.push({ cls: stage.className, slide: stage.dataset.slide, hide: stage.hasAttribute('data-hide-logo'), logo: !!logo, opacity: logo ? getComputedStyle(logo).opacity : null }); }); } }).observe(document, { childList: true, subtree: true }); 1`);
+    await evaluate(`document.querySelector('[data-action="preview-transition"]')?.click(); 1`); await sleep(800);
+    await evaluate(`document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500);
+    await call('Input.insertText', { text: 'Save slides as pictures' }); await sleep(600); await press('Enter'); await sleep(800);
+    await evaluate(`(r => r && r.click())(document.querySelector('.reading-box input[name="scope"][value="current"]')); 1`); await sleep(200);
+    await evaluate(`document.querySelector('.pic-go')?.click(); 1`);
+    await waitFor(`window.__stages.some(s => /still-slide/.test(s.cls))`, 30000);
+    const stages = await evaluate(`window.__stages`);
+    const picture = stages.find(s => /still-slide/.test(s.cls)), preview = stages.find(s => /editor-transition-preview/.test(s.cls));
+    check(picture && picture.slide === 'numbers' && picture.logo && picture.hide && picture.opacity === '0', 'final 237: the picture export shows the logo on a "No logo" slide ' + JSON.stringify(picture));
+    check(preview && preview.slide === 'numbers' && preview.logo && preview.hide && preview.opacity === '0', 'final 237: the transition preview shows the logo on a "No logo" slide ' + JSON.stringify(preview));
+    await sleep(1500); await press('Escape'); await sleep(300);
+    // 3. the captions: the computer's own recognition fails; Try again stays on the control (Settings), after the message is gone, and works
+    await evaluate(`localStorage.clear(); 1`);
+    await openDeck({ call, waitFor }, page);
+    await evaluate(`const R = window.SpeechRecognition; R.available = async () => 'available'; R.install = async () => true; window.__fail = () => { const r = window.__recognition; if (r && r.started) { r.started = false; r.onerror && r.onerror({ error: 'network' }); r.onend && r.onend(); } return !!r; }; 1`);
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(800);
+    await evaluate(`(b => b && !b.checked && b.click())(document.getElementById('captionsOn')); 1`);
+    const heard = await waitFor(`!!window.__recognition && window.__recognition.started`, 8000);
+    check(heard, 'final 237: the captions did not start listening on this computer');
+    if (heard) {
+      await evaluate(`window.__fail(); 1`);
+      await sleep(600);
+      const failed = await evaluate(`(b => ({ shown: !!b && !b.hidden, label: b && b.textContent, status: document.getElementById('captionsState').textContent, toast: document.querySelectorAll('.toast').length }))(document.getElementById('btnCaptionsDownload'))`);
+      check(failed.shown && failed.label === 'Try again' && /Press Try again/.test(failed.status), 'final 237: after the captions on this computer failed there is no Try again on the control ' + JSON.stringify(failed));
+      await evaluate(`document.querySelectorAll('.toast').forEach(t => t.remove()); 1`); await sleep(500);   // (the message is gone; the button is not)
+      const later = await evaluate(`(b => !!b && !b.hidden && b.textContent === 'Try again')(document.getElementById('btnCaptionsDownload'))`);
+      check(later, 'final 237: Try again left the captions control with the message');
+      await evaluate(`document.getElementById('btnCaptionsDownload').click(); 1`);
+      const again = await waitFor(`!!window.__recognition && window.__recognition.started && document.getElementById('btnCaptionsDownload').hidden`, 6000);
+      check(again, 'final 237: Try again did not start the captions on this computer again');
+    }
+    // 4. the chapter bar: a past mark is not the current one, and every theme keeps 3:1 for it
+    await openDeck({ call, waitFor }, page); await evaluate(`location.hash = 'numbers'; 1`); await sleep(1500);
+    const marks = await evaluate(`(() => {
+      document.head.insertAdjacentHTML('beforeend', '<style>*, *::before, *::after { transition: none !important; }</style>');
+      const themes = JSON.parse(document.getElementById('deckThemes').textContent).themes, root = document.documentElement, out = {};
+      const px = layers => { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); layers.forEach(l => { x.fillStyle = l; x.fillRect(0, 0, 1, 1); }); const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; };
+      const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+      const ratio = (a, b) => { const [l1, l2] = [lum(a), lum(b)].sort((p, q) => q - p); return (l1 + .05) / (l2 + .05); };
+      const bar = document.querySelector('.controls .chapter-bar'), past = bar.querySelector('button.is-past'), current = bar.querySelector('button.is-current');
+      if (!past || !current) return null;
+      Object.entries(themes).forEach(([name, tokens]) => { Object.entries(tokens).forEach(([k, v]) => root.style.setProperty(k, v)); const base = tokens['--color-background'], barBg = getComputedStyle(bar).backgroundColor, a = getComputedStyle(past, '::before').backgroundColor, b = getComputedStyle(current, '::before').backgroundColor;
+        out[name] = { ratio: Math.round(ratio(px([base, barBg, a]), px([base, barBg])) * 100) / 100, differs: a !== b || getComputedStyle(current, '::before').height !== getComputedStyle(past, '::before').height }; });
+      return out; })()`);
+    check(marks && Object.keys(marks).length === 10 && Object.values(marks).every(m => m.ratio >= 3 && m.differs), 'final 237: the past chapter marks are under 3:1 or look like the current one ' + JSON.stringify(marks));
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

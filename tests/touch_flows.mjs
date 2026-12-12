@@ -34,6 +34,7 @@ async function part(name, group, body) {
   if (process.env.TOUCH_FLOWS_ONLY && !process.env.TOUCH_FLOWS_ONLY.split(',').includes(name)) return;   // (TOUCH_FLOWS_ONLY=a,b runs only those parts, to chase one failure)
   partsRun++;
   const began = Date.now();
+  if (process.env.TOUCH_CPU_THROTTLE) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.TOUCH_CPU_THROTTLE) });   // (TOUCH_CPU_THROTTLE=20: the page runs 20 times slower, as in a loaded full run: taps and waits must still hold)
   await body();
   if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
 }
@@ -59,17 +60,24 @@ async function device(width, height, query = '') {
   if (hash) await goTo(hash.slice(1), 300);
   return true;
 }
-const touch = (type, points) => call('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+let gestureStart = 0;   // (the clock of the finger that is down: seconds)
+/** One touch event; with `after` (seconds from the touchStart) it carries its own timestamp, so a slow machine cannot stretch a tap past the page's 400 ms limit (the page reads event.timeStamp, not the time the test got round to sending it). */
+const touch = (type, points, after) => {
+  if (type === 'touchStart') gestureStart = Date.now() / 1000;
+  const params = { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) };
+  if (after !== undefined) params.timestamp = gestureStart + after;
+  return call('Input.dispatchTouchEvent', params);
+};
 /** A tap with a finger. */
-async function tap(x, y) { await touch('touchStart', [[x, y]]); await sleep(40); await touch('touchEnd', []); await sleep(450); }
+async function tap(x, y) { await touch('touchStart', [[x, y]], 0); await sleep(40); await touch('touchEnd', [], 0.05); await sleep(450); }
 /** A swipe from (x1, y1) to (x2, y2) in steps. */
 async function swipe(x1, y1, x2, y2, steps = 8) {
-  await touch('touchStart', [[x1, y1]]);
-  for (let i = 1; i <= steps; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps]]); await sleep(16); }
-  await touch('touchEnd', []); await sleep(600);
+  await touch('touchStart', [[x1, y1]], 0);
+  for (let i = 1; i <= steps; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps]], 0.016 * i); await sleep(16); }
+  await touch('touchEnd', [], 0.016 * steps + 0.016); await sleep(600);
 }
 /** A finger held `ms` without moving. */
-async function hold(x, y, ms = 800) { await touch('touchStart', [[x, y]]); await sleep(ms); await touch('touchEnd', []); await sleep(500); }
+async function hold(x, y, ms = 800) { await touch('touchStart', [[x, y]], 0); await sleep(ms); await touch('touchEnd', [], ms / 1000); await sleep(500); }
 /** The middle of what the expression `selector` finds, scrolled into view, or null. */
 const middle = selector => evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return r.width && r.height ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(${selector})`);
 /** A tap on what the CSS `selector` finds; false when nothing visible is there. */
@@ -524,12 +532,12 @@ try {
     await call('Page.navigate', { url: 'about:blank' }); await sleep(300);
     const url = await evaluate(`1`).then(() => 'file:///' + page.replace(/\\/g, '/').replace(/^\//, '') + '#numbers');
     await call('Page.navigate', { url });
-    hashed = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 15000); await sleep(1500);
+    hashed = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 15000); await settle(300);
   }
   if (!hashed) problems.push('phone hash: the presentation did not start');
   else {
     const before = await evaluate(`history.length`), at = await index();
-    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`); await sleep(1200);
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`); await settle(300);
     const moved = await index();
     check(moved !== at && await evaluate(`history.length`) > before, 'phone hash: Next after a load at #name did not add a history entry (' + before + ' to ' + await evaluate(`history.length`) + ')');
     await tap(10, 100);

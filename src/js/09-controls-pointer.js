@@ -101,6 +101,8 @@
     },
     /** Esc: all off, in every window. */
     turnOff() {
+      if (this.spotlight) announce(ui('announce.spotlightOff'), true);   // (Esc ends them like the keys do: said)
+      if (this.zoom) announce(ui('announce.zoomOff'), true);
       this.spotlight = false;
       this.zoom = false;
       this.laser = false;

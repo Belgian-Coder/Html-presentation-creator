@@ -211,7 +211,7 @@
     forceReflow(scene);                         // so its entrance animations play again
     scene.style.removeProperty('content-visibility');
     scene.classList.add('is-active', 'is-visible');
-    stage.classList.toggle('is-hide-logo', scene.hasAttribute('data-hide-logo'));   // (css: no logo on this slide)
+    markHideLogo(stage, scene);   // (css: no logo on this slide)
     scene.classList.toggle('is-whole', whole);
   }
 

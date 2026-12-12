@@ -15,13 +15,14 @@
     initWindows();
     initStage();
     initTalk();
-    reopenEditorAfterSave();
+    if (document.currentScript) document.currentScript.deckStarted = true;   // (the first slide is up: the unpack script (shell/unpack.js) shows the page; a later step that fails is reported, never a "cannot start" screen)
+    runSafely('reopening the editor', reopenEditorAfterSave);
     root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
-    performance.mark('deck-ready');
+    runSafely('start-up mark', () => performance.mark('deck-ready'));
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
-    if (motion.reduced && !sync.isAudience) noteReducedMotion();
-    dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
+    runSafely('reduced motion note', () => { if (motion.reduced && !sync.isAudience) noteReducedMotion(); });
+    runSafely('data blocks', () => dataBlocks.warn());             // a data block that cannot be read: named once (its text is kept on save)
   }
 
   /** The language, the texts and the slides texts, before anything reads them. */
@@ -201,4 +202,3 @@
   }
 
   init();
-  if (document.currentScript) document.currentScript.deckStarted = true;   // (the unpack script (shell/unpack.js) shows the page only now; a start-up that threw shows its message instead)

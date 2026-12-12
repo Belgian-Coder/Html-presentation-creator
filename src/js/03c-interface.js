@@ -79,12 +79,18 @@
   /** Shows a short message at the top of the window. */
   /** A note for the presenter about a key they pressed: here, or in the presenter window when this is the audience window (the projector shows none). */
   function presenterHint(message, action) {
-    if (sync.isAudience) sendToPeer('hint', { text: message });
-    else showToast(message, null, action);
+    if (sync.isAudience) { sendToPeer('hint', { text: message }); return null; }
+    return showToast(message, null, action);   // (the message's element, so its owner can take just it away)
   }
   /** Takes the messages on screen away at once (a new one, or a phone menu or sheet that opens where they sit). */
   function dropToasts() {
-    deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
+    deck.querySelectorAll('.toast').forEach(dropToast);
+  }
+  /** Takes one message away at once (its timer and watch end with it); nothing when it is not on screen any more. */
+  function dropToast(old) {
+    if (!old || !old.isConnected) return;
+    if (old.stopToast) old.stopToast();
+    old.remove();
   }
   const toastCentre = { at: '', avoid: null };   // (the editor: where it wants messages centred, e.g. "640px", written on each message and never on the deck; and a function that lifts a message off a card it would cover)
   /** A short message at the bottom of the page (one at a time), with an optional icon and action button; returns its element. */

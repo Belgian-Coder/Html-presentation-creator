@@ -19,6 +19,8 @@
     deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
     return box;
   }
+  /** Marks a stage that shows `scene` with data-hide-logo when the slide has no logo (css: .stage, .print-stage and .editor-stage hide their .logo): every stage builder calls it. */
+  function markHideLogo(stageElement, scene) { stageElement.toggleAttribute('data-hide-logo', scene.hasAttribute('data-hide-logo')); }
   /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   function makeStillCopy(index, step) {
     slideFiles.put(scenes[index]);   // (its pictures in place first: a slide not shown yet has none)
@@ -145,7 +147,7 @@
       const printStage = document.createElement('div');
       printStage.className = 'print-stage';
       printStage.dataset.slide = scene.dataset.name;   // the logo is large on the first and last slide
-      printStage.toggleAttribute('data-hide-logo', scene.hasAttribute('data-hide-logo'));
+      markHideLogo(printStage, scene);
       const backdrop = stillDeckBox(scene.dataset.name);
       printStage.appendChild(backdrop);
       if (logo) backdrop.appendChild(logo.cloneNode(true));

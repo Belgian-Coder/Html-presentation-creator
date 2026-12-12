@@ -84,8 +84,8 @@
     ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
     ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
-    ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],
-    ['noNarration', 'attrs', 'data-narration data-transcript', 'section.scene'],   // (a narration, its spoken words and transcript, in every language: made from the notes, so not in a copy without them nor for a reviewer)   // (spoken words made from the notes, on a slide whose recording is what plays)
+    ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
+    ['noNarration', 'attrs', 'data-narration data-transcript', 'section.scene'],   // (a narration, its spoken words and transcript, in every language: made from the notes, so not in a copy without them nor for a reviewer)
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)

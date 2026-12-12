@@ -38,7 +38,7 @@
 .presenter-upnext.is-compact .presenter-upnext-tile { width: auto; min-height: 24px; align-content: center; }   /* (round 237: a target of at least 24 px) */
 @media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
 .presenter-upnext-row { display: grid; grid-template-columns: repeat(var(--upnext-n, 3), var(--upnext-tile, 200px)); justify-content: space-between; gap: 10px; }   /* (the columns fill the width: the spare room goes between the pictures) */
-.presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr); width: var(--upnext-tile, 200px); min-width: 0; border-radius: var(--r-sm); }
+.presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr); width: var(--upnext-tile, 200px); min-width: 0; border-top-left-radius: var(--r-sm); border-top-right-radius: var(--r-sm); border-bottom-right-radius: var(--r-sm); border-bottom-left-radius: var(--r-sm); }
 .presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), var(--shadow-pop); transition: var(--state-transition); }
 .presenter-upnext-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--upnext-scale, .125)); pointer-events: none; }

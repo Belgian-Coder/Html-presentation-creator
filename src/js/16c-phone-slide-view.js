@@ -67,6 +67,7 @@
       turn.type = 'button';
       turn.className = 'psv-turn';
       turn.setAttribute('aria-label', ui('phone.slideViewTurn'));
+      turn.setAttribute('aria-pressed', 'false');   // (a switch: the slide is turned or not; paint() keeps it)
       turn.innerHTML = uiIcon('rotateCcw');
       turn.addEventListener('click', () => { this.turned = !this.turned; this.zoom = 1; this.x = this.y = 0; this.paint(); });
       layer.appendChild(turn);
@@ -102,11 +103,17 @@
         const reading = readingText.read(currentScene(), true), box = document.createElement('div');
         box.innerHTML = reading.html;
         const text = (reading.title ? reading.title + '. ' : '') + box.textContent.replace(/\s+/g, ' ').trim();
-        this.layer.querySelector('#psvWords').textContent = text + ' (' + ui('phone.clickOf', { n: state.step + 1, total: Math.max(state.step + 1, stepsOf(currentScene()) + 1) }) + ')';
+        const words = this.layer.querySelector('#psvWords'), place = document.createElement('span');
+        words.textContent = text;
+        place.lang = 'en';   // (the click's place is an interface text, in English; the words before it are the slide's)
+        place.textContent = ' (' + ui('phone.clickOf', { n: state.step + 1, total: Math.max(state.step + 1, stepsOf(currentScene()) + 1) }) + ')';
+        words.appendChild(place);
       });
+      this.shownKey = state.currentIndex + ':' + state.step;   // (what the view shows now: a second refresh for the same place does nothing)
     },
     /** The talk moved on by this view's own edge tap: the view shows the new slide (fitted) instead of closing. */
     refresh() {
+      if (this.shownKey === state.currentIndex + ':' + state.step) return;   // (already drawn for this place: update() and step() both ask)
       this.zoom = 1; this.x = this.y = 0;
       this.fill();
       this.paint();
@@ -145,6 +152,8 @@
         : 'translate(' + (screen.w / 2 + place.x - slide.w * scale / 2) + 'px, ' + (screen.h / 2 + place.y - slide.h * scale / 2) + 'px) scale(' + scale + ')';
       this.layer.classList.toggle('is-zoomed', place.zoom > 1);
       this.layer.classList.toggle('is-turned', this.turned);
+      const turn = this.layer.querySelector('.psv-turn');
+      if (turn) turn.setAttribute('aria-pressed', String(this.turned));
     },
     /** A point of the screen as the slide sees it: [x, y] from the screen's middle, along the slide's own sides (a turned slide has them turned a quarter). */
     rel(x, y) {

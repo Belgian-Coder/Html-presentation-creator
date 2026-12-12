@@ -76,8 +76,9 @@
       const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
         (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
         (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
-      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label" title="' + escapeHtml(chapter.text) + '">' + slideWordsHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div></div>' +
-        '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + slideWordsHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
+      const wordsLanguage = editorLanguages.code() || editorLanguages.originalCode();   // (the language the list shows, as the canvas does)
+      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label" title="' + escapeHtml(chapter.text) + '">' + slideWordsHtml(chapter.text, wordsLanguage) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div></div>' +
+        '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + slideWordsHtml(editorLanguages.headingOf(scene), wordsLanguage) + '</span>' + badges;
       item.setAttribute('aria-label', [(chapter.text ? chapter.text + ' ' : '') + (index + 1) + ' ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
       return item;
     },
@@ -127,7 +128,10 @@
       clearTimeout(this.openLineLater || 0);
       if (selectedItem) {
         this.openLineFrame = requestAnimationFrame(() => { this.openLineFrame = 0; reveal(motion.reduced ? 'auto' : 'smooth'); });   // (in the next frame, when the page is laid out anyway)
-        this.openLineLater = setTimeout(() => reveal('auto'), 400);   // (the pictures got their sizes since: the lines moved, the open one may be out of view again)
+        let moved = false;   // (the person scrolled the list since: the second look leaves it where they put it)
+        const userMoved = () => { moved = true; };
+        ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(type => list.addEventListener(type, userMoved, { once: true, passive: true }));
+        this.openLineLater = setTimeout(() => { ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(type => list.removeEventListener(type, userMoved)); if (!moved) reveal('auto'); }, 400);   // (the pictures got their sizes since: the lines moved, the open one may be out of view again)
       }
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)

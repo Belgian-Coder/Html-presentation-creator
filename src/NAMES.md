@@ -74,7 +74,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +12 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, +60 more
 - js/03b-icons.js: UI_ICONS, uiIcon
-- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, markInterface, toastButtonText, presenterHint, dropToasts, toastCentre, +19 more
+- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, markInterface, toastButtonText, presenterHint, dropToasts, dropToast, +20 more
 - js/03d-zip.js: zipWriter, zipTextFiles
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, shownTitle, settleTitle, INTERFACE_CONTROLS, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages, slideTextTable, shownLanguage, slidesNotEnglish, slideTextCode, slideText, slideTextLang, markSlideText, slideWordsSpan, slideWordsHtml, uiHtml, +6 more
@@ -132,7 +132,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-rehearsal-coach.js: COACH_HESITATION, COACH_HESITATION_WORDS, coachHesitation, COACH_FILLERS, coachWords, coachFillers, withoutFillers, withoutFillersHeard, coachWpm, coachPace, coachOverlap, coachFillerList, rehearsalCoach
 - js/10-talk-routes.js: talkRoutes, talkPosition, laterInTalk, talkLength, runSkips, isSkipped, putBackRunSkips, sendRunSkips, applyRunSkips, nextSlideIndex, firstSlideOfTalk, lastSlideOfTalk, previousSlideIndex
 - js/10-speakers-cues.js: speakers, productionCues, cueRowsOf, stepCues, cueTableHtml
-- js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, buildPrintPages
+- js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, buildPrintPages
 - js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, startPresenterDevices, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, holdAudience, applyAudienceHold, audienceIsHeld, +22 more
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
 - js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, soloToastShown, scaleNextSlidePreview, +16 more

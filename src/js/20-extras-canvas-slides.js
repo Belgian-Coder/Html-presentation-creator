@@ -330,6 +330,7 @@
       stage.dataset.transitionSpeed = scene.getAttribute('data-transition-speed') || '';
       stage.setAttribute('aria-hidden', 'true');
       stage.dataset.slide = scene.getAttribute('data-name');   // the logo's size and place follow the slide (as in the presentation)
+      markHideLogo(stage, scene);
       const logo = editor.modelStage().querySelector(':scope > .logo');
       if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); stage.appendChild(logoCopy); }
       const incoming = playingCopy(scene);
@@ -487,6 +488,7 @@
         closes it; nothing reaches the slide. True when the list was open. */
     onHistoryKey(event) {
       if (!this.historyList) return false;
+      if (event.key !== 'Escape' && event.target && event.target.closest && event.target.closest('.insert-search')) return false;   // (typing in the + Insert search: the list stays open)
       const items = Array.from(this.historyList.querySelectorAll('button')).filter(item => item.getClientRects().length);   // (not the ones of a hidden tab)
       const index = items.indexOf(document.activeElement);
       if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: a gallery is a grid)

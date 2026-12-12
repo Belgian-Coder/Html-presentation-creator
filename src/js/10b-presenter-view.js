@@ -187,7 +187,7 @@
       const printStage = document.createElement('div');
       printStage.className = 'print-stage';
       printStage.dataset.slide = scenes[index].dataset.name;
-      printStage.toggleAttribute('data-hide-logo', scenes[index].hasAttribute('data-hide-logo'));
+      markHideLogo(printStage, scenes[index]);
       const logo = stage.querySelector('.logo');
       const backdrop = stillDeckBox(scenes[index].dataset.name);
       printStage.appendChild(backdrop);

@@ -223,9 +223,11 @@
     if (slidesNotEnglish()) span.setAttribute('lang', shownLanguage());
     return span;
   }
-  /** The HTML of slide words for an English part of the interface: in a span with their language when the slides are not English. */
-  function slideWordsHtml(text) {
-    return slidesNotEnglish() ? '<span lang="' + escapeHtml(shownLanguage()) + '">' + escapeHtml(text) + '</span>' : escapeHtml(text);
+  /** The HTML of slide words for an English part of the interface: in a span with their language when the slides are not English
+      (`language`: the language the words are in, when it is not the one shown, as in the editor). */
+  function slideWordsHtml(text, language) {
+    const code = language || shownLanguage();
+    return code.split('-')[0] !== 'en' ? '<span lang="' + escapeHtml(code) + '">' + escapeHtml(text) + '</span>' : escapeHtml(text);
   }
   /** The HTML of an interface text whose {name} parts are slide words, for a part in the slides' language (the reading view):
       the English words say lang="en", the slide words their own (just the text when the slides are English). */
