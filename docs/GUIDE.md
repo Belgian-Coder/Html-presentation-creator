@@ -1179,7 +1179,7 @@ Chrome and Edge have a small AI model built in. The editor uses it for writing h
    `npm install --ignore-scripts --prefix .work/ai-runtime-build @wllama/wllama@4.0.0 esbuild`
    `node tools/build_ai_runtime.mjs`
    The second command writes `.work/ai-runtime/local-ai-runtime.js` in that folder (about 4 MB; a pack made before round 238 was about 15 MB and still works). Add `--modules FOLDER` or `--out FILE` to use other folders. The window says where the pack comes from too.
-2. Download a model file. Recommended: Gemma 4 E2B-it Q4_0 (2.84 GB, the best answers) or Qwen3.5-2B Q4_0 (1.21 GB, the small choice).
+2. Download a model file. Recommended: Gemma 4 E2B-it Q4_0 (2.84 GB, the best answers) or Granite 4.0 1B Q4_K_M (1.02 GB, the small choice). On 55 test tasks in English, Dutch and French, Gemma got 52 right, Granite 45 and Qwen3.5-2B 42; Granite is weaker at adding new slides and sometimes answers a French task in English.
 3. Choose **Local model**, press **Choose files**, and pick the runtime pack and the `.gguf` together. The window shows the model, the device (graphics card or processor), the state and the progress. **Use the processor only** skips the graphics card. **Forget the model** removes both files from this browser.
 
 The assistant reads its guide in the background when it opens, so the first answer comes sooner. It keeps what it has read in this browser, so the next start needs no warm-up (about 5 s on the graphics card, about 1 minute on the processor the first time). If the graphics card fails, the model loads again on the processor by itself. A question that is too long for the model gets the usual "too much text" message instead.
