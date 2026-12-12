@@ -1984,7 +1984,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.body.focus(); 1`); await press('e');
       editorOpen = await waitFor(`!!document.querySelector('#editorMenu-ai')`, 10000);
     }
-    if (!editorOpen) { problems.push('local 232: the editor did not open: ' + await evaluate(`JSON.stringify({ dialogs: [...document.querySelectorAll('dialog[open], [role=dialog]')].filter(d => d.getClientRects().length).map(d => d.className).slice(0, 3), presenter: !!document.querySelector('.presenter-view:not([hidden])'), active: document.activeElement && document.activeElement.className })`)); return; }
+    if (!editorOpen) {
+      await evaluate(`window.__k = []; addEventListener('keydown', e => window.__k.push('win:' + e.key + ':' + e.defaultPrevented), false); document.addEventListener('keydown', e => window.__k.push('cap:' + e.key + ':' + (e.target && e.target.nodeName)), true); 1`);
+      await press('e'); await sleep(500);
+      problems.push('DIAG ' + await evaluate(`JSON.stringify({ k: window.__k, toast: [...document.querySelectorAll('.toast, [class*=toast]')].map(t => t.className + '=' + t.textContent.slice(0, 80)).slice(0, 3), deck: document.querySelector('#deck').className, html: document.documentElement.className, attrs: [...document.querySelector('#deck').attributes].map(a => a.name).join(' ') })`));
+    }
+    if (!editorOpen) { problems.push('local 232: the editor did not open: ' + await evaluate(`JSON.stringify({ dialogs: [...document.querySelectorAll('dialog[open], [role=dialog]')].filter(d => d.getClientRects().length).map(d => d.className).slice(0, 3), presenter: !!document.querySelector('.presenter-view:not([hidden])'), active: document.activeElement && document.activeElement.className, url: location.href, body: document.body.className.slice(0, 200), editor: !!document.querySelector('.editor-menubar'), menus: [...document.querySelectorAll('.editor-menubar [id^=editorMenu-]')].map(m => m.id).join(' '), focus: document.hasFocus(), visible: document.visibilityState, scenes: document.querySelectorAll('#stage > section.scene').length })`) + ' errors: ' + errors.slice(-3).join(' | ')); return; }
     await sleep(500);
     await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(300);
     await evaluate(`(b => b && b.click())(document.querySelector('.editor-menubar-menu [data-command="ai-status"]'))`); await sleep(700);
