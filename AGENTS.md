@@ -54,7 +54,7 @@ and a line in `src/slides/order.txt`. Extract finds a part by its first lines af
 
 - **Packed parts (round 236):** `build.py` writes the main style sheet, the MAIN SCRIPT and `deckUiTexts` packed (gzip + base85, in pieces cut at the
   EDITOR-ONLY/PRESENTER-ONLY marks, so copies can still drop them); `src/shell/unpack.js` unpacks them at start. `src/` stays plain. To read code in
-  `Presentation.html`, use `tests/page.mjs` (`plainPage`) or `build.py`'s `unpack_page`; never grep the built file for code.
+  `Presentation.html`, use `tests/page.mjs` (`plainPage`) or `build.py`'s `unpack_page`; never grep the built file for code. Since round 238 the packed code holds no comments: `plainPage` gives that code, `sourcePage` the code with comments from `src/`.
 - **Commands:** `python build.py` (build), `python build.py --check` (exit 1 when the built file differs),
   `python test.py` (unit tests, build check, index check, `tools/find_unused.py`, `deck.py validate`, `render_check --fast`, under 3 minutes; `--quick` skips the browser; `--full` adds `cue_parity --fast` and `tests/ui_flows.mjs`).
   `python tools/find_unused.py` lists what nothing uses any more: interface text keys and `docs/` pictures fail the test, unused CSS rules, top-level names, methods and CONFIG entries are warnings (`css --fix` removes dead CSS rules; `--uncertain` also lists the names that may be built at run time).
