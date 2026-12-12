@@ -947,7 +947,8 @@ try {
     await evaluate(`location.hash = 'numbers'; 1`); await sleep(1100);
     const before = await evaluate(`location.hash`);
     await tap(195, 120); await sleep(500);
-    check(await evaluate(`location.hash`) !== before, 'phone: a tap on the slide in the middle did not go on');
+    check(await evaluate(`location.hash`) === before && await evaluate(`!!document.querySelector('.phone-slide-view')`), 'phone: a tap on the slide picture moved the talk or did not open it full screen (round 234)');
+    await swipe(195, 300, 195, 520);
   });
 
   // round 222 final: a phone lying down marks the row it tapped (the mark survives the effect's restart) and says a vote was added; a tablet adds votes and says nothing
