@@ -599,7 +599,7 @@ Tips for single layouts:
 - **Numbers that count themselves.** The agenda's 01, 02, 03 and the quiz's A, B, C come from the order of the items (they are empty marks in the file): copy or move an item and the numbers follow. Older files keep the numbers they have.
 - **Sample data.** A layout with made-up names or figures (a team, a chart, a table) shows a small *Sample data* tag in + New slide. Type over the examples.
 
-- **Cover.** The big title gets smaller by itself when it is long, so the tagline and your name keep their room. It stays on two lines at most, with lines of even length.
+- **Cover.** The big title gets smaller by itself when it is long, so the tagline and your name keep their room. It stays on two lines, or three when two would make it much smaller (a longer French or Dutch title), with lines of even length.
 - **Highlighted words.** The highlighted words of a heading get one light sweep as the heading lands (not with reduced motion).
 - **Wheel.** It lands on other names each time you present (the same in the audience window). A name wins once: past winners turn grey until every name has won. Point at the wheel and press *New round* to open all names again.
 - **Exercise countdown.** Leave the slide while it runs and come back with Back: the clock goes on with the time left.
