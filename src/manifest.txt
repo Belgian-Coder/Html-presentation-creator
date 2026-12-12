@@ -177,6 +177,7 @@ js/13-files-import.js
 js/13-copy-policy.js
 js/13-settings-panel.js
 js/13-settings-panel-nav.js
+js/13-settings-panel-reset.js
 js/13-settings-panel-2.js
 js/13-projector-check.js
 js/13-colour-picker.js
@@ -185,6 +186,7 @@ js/15-images.js
 js/16-booth-captions.js
 js/16-narrated-play.js
 js/16-lesson-paths.js
+js/16-lesson-answers.js
 js/16-transcript-captions.js
 js/16-caption-helpers.js
 js/16-model-helpers.js
