@@ -1475,8 +1475,9 @@ try {
     if (!await open(768, 1024, 'tablet')) return;
     const toggle = await evaluate(`(b => { if (!b || !b.getClientRects().length) return null; const s = getComputedStyle(b); return { align: s.alignItems, gap: s.columnGap }; })(document.querySelector('.editor-strip-toggle'))`);
     check(!toggle || (toggle.align === 'center' && toggle.gap === '6px'), 'editor 234 tablet: the Slide strip button has no gap between icon and label ' + JSON.stringify(toggle));
-    const film = await evaluate(`(items => ({ n: items.length, hidden: items.filter(b => b.querySelector('.editor-thumb[aria-hidden="true"]')).length }))([...document.querySelectorAll('.film-item')])`);
-    check(film.n === 0 || film.hidden === film.n, 'editor 234 tablet: slide strip pictures show their words to a screen reader ' + JSON.stringify(film));
+    const film = await evaluate(`(items => ({ n: items.length, hidden: items.filter(b => !b.querySelector('button .editor-thumb') && b.querySelector('button.film-hit')?.getAttribute('aria-label')).length, add: (a => a && [a.getAttribute('aria-label'), a.textContent.trim()])(document.querySelector('.film-add')) }))([...document.querySelectorAll('.film-item')])`);
+    check(film.n === 0 || film.hidden === film.n, 'editor 234 tablet: a slide strip button holds its mini slide (its words are in the name check) ' + JSON.stringify(film));
+    check(!film.add || film.add[0] === null, 'editor 234 tablet: the Add slide button has a name apart from its visible words ' + JSON.stringify(film.add));
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

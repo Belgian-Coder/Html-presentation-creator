@@ -16,7 +16,7 @@
 :is(.editor-bottom-bar, .editor-statusbar) .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
 .editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
 .editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
-.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: var(--r-md); border: 2px solid transparent; background: none; position: relative; text-align: left; }
+.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; box-sizing: border-box; padding: 4px; border-radius: var(--r-md); border: 2px solid transparent; background: none; position: relative; text-align: left; }
 .editor .film-add { display: grid; place-items: center; align-content: center; gap: 4px; width: 96px; height: 100%; min-height: 96px; padding: 4px; border-radius: var(--r-md); border: 2px dashed var(--color-line); background: none; color: var(--color-text-muted); font-size: var(--fs-md); }
 .editor .film-add .ic { width: 22px; height: 22px; }
 .editor .film-item.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
@@ -26,6 +26,7 @@
 .editor .film-item .film-caption { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
 .editor .film-item .film-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); color: var(--color-text); }   /* (a short title under the picture; the whole one is in the button's name) */
 .editor .film-item .editor-thumb { display: block; }
+.editor .film-item .film-hit { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0 !important; border: 0; border-radius: inherit; background: none !important; box-shadow: none; }   /* (the slide's own button lies over the picture and the title, empty: a tap anywhere on the item is its tap) */
 .editor .film-item .editor-thumb-stage { display: block; }
 .editor .film-item .film-number { flex: none; font-size: var(--fs-md); color: var(--color-text-muted); }   /* (13.6 px: the touch audit wants 13 px or more) */
 .editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }

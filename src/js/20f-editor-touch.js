@@ -82,13 +82,12 @@
       const opens = !previous || titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
       let line = this.kept.get(name);
       if (!line) {
-        // a list item holds a native button (no role changed): the number and a short title under the picture
+        // a list item holds a box with the picture and the short title (read by no screen reader) and, over all of it, the slide's own empty button: its name is the label, never the mini slide's words
         const cell = document.createElement('li');
         cell.className = 'film-cell';
-        const item = document.createElement('button');
-        item.type = 'button';
+        const item = document.createElement('div');
         item.className = 'film-item';
-        item.innerHTML = '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
+        item.innerHTML = '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="film-caption" aria-hidden="true"><span class="film-number"></span><span class="film-title"></span></span><button type="button" class="film-hit"></button>';
         cell.appendChild(item);
         line = { markup, index: -1, item, cell, title: null, opens: null };
         this.kept.set(name, line);
@@ -100,7 +99,7 @@
         line.cell.dataset.chapter = opens;
         line.cell.classList.toggle('opens-chapter', !!opens && index > 0);
         line.item.dataset.index = index;
-        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: slideSpokenName(scene) }));
+        line.item.querySelector('.film-hit').setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: slideSpokenName(scene) }));
         line.item.querySelector('.film-number').textContent = index + 1;
         line.item.querySelector('.film-title').textContent = title;
       }
@@ -110,7 +109,8 @@
       }
       line.item.classList.toggle('is-selected', scene === editor.selected);
       line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-      if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
+      const hit = line.item.querySelector('.film-hit');
+      if (scene === editor.selected) hit.setAttribute('aria-current', 'true'); else hit.removeAttribute('aria-current');
       this.pending.set(line.item, scene);
       return line;
     },
@@ -129,7 +129,7 @@
     makeAddCell() {
       const cell = document.createElement('li');
       cell.className = 'film-cell';
-      cell.innerHTML = '<button type="button" class="film-add" data-action="add-slide" data-ui-aria-label="cmd.addSlide" data-ui-title="cmd.addSlide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>';
+      cell.innerHTML = '<button type="button" class="film-add" data-action="add-slide" data-ui-title="cmd.addSlide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>';
       applyInterfaceTexts(cell);
       return cell;
     },
@@ -137,7 +137,7 @@
     rove(strip, preferred) {
       const items = Array.from(strip.querySelectorAll('.film-item'));
       const current = items.includes(preferred) ? preferred : strip.querySelector('.film-item.is-selected') || items[0];
-      items.forEach(item => { item.tabIndex = item === current ? 0 : -1; });
+      items.forEach(item => { item.querySelector('.film-hit').tabIndex = item === current ? 0 : -1; });
     },
     /** ← → move to the neighbouring slide, Home and End to the first and the last (Enter or Space opens the one in focus: it is a button). */
     onKey(event, strip) {
@@ -148,7 +148,7 @@
       if (!(event.key in keys)) return;
       event.preventDefault();
       const next = items[Math.max(0, Math.min(items.length - 1, keys[event.key]))];
-      if (next && next !== items[index]) { next.focus(); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      if (next && next !== items[index]) { next.querySelector('.film-hit').focus(); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     },
     /** A slide's picture is built when its place in the row comes near the screen (a long talk builds a few, not all). */
     mount(item) {
