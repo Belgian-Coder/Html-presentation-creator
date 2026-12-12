@@ -318,6 +318,7 @@ js/20c-commands-menu-table.js
 js/20c-editor-commands-2.js
 js/20c-commands-menus.js
 js/20c-commands-menubar.js
+js/20c-commands-spelling.js
 js/20c-commands-palette.js
 js/20c-commands-bar.js
 js/20c-commands-ai.js
