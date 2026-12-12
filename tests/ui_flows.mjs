@@ -2570,6 +2570,85 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } finally { rmSync(work, { recursive: true, force: true }); }
     });
 
+    await part('presenter237', 3, async () => {
+    // ---- Round 237 presenter fixes: C1 Coming up fits, C2 lang of the cue, C4 announcements, C5 target sizes, C6 what-if clear of the bar, C7 chapter marker contrast, C11
+    const openAt = async (width, height, query, hash) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') + (hash || '') });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height, query) => { if (!await openAt(width, height, query)) return false; await press('p'); await sleep(1200); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    // C1: the Coming up titles stay in their tiles (a span in English too), nothing runs wider than the row, at 960x540 and 1366x768, English and Dutch
+    for (const [width, height, query] of [[960, 540, ''], [1366, 768, ''], [960, 540, '?lang=nl'], [1366, 768, '?lang=nl']]) {
+      if (!await openPresenter(width, height, query)) { problems.push('presenter 237 ' + width + 'x' + height + query + ': the presenter view did not open'); continue; }
+      const fit = await evaluate(`(row => row ? ({ tiles: row.children.length, wide: row.scrollWidth - row.clientWidth, past: [...row.children].filter(t => t.getBoundingClientRect().right > row.getBoundingClientRect().right + 1).length, bare: [...row.querySelectorAll('.presenter-upnext-caption')].filter(c => !c.querySelector(':scope > span')).length, page: document.documentElement.scrollWidth - innerWidth }) : null)(document.querySelector('.presenter-upnext-row'))`);
+      check(fit && fit.tiles > 1 && fit.wide <= 0 && fit.past === 0 && fit.bare === 0 && fit.page <= 0, 'presenter 237 C1 ' + width + 'x' + height + query + ': Coming up runs over its row ' + JSON.stringify(fit));
+    }
+    // C2: the cue "goes to 2. Title" names the title in the slides' language inside the English words
+    if (await openPresenter(1366, 768, '?lang=nl')) {
+      const cue = await evaluate(`(b => b ? ({ en: !!b.querySelector('[lang="en"]'), nl: !!b.querySelector('[lang="nl"]') }) : null)(document.querySelector('.presenter-cue b'))`);
+      check(cue && cue.en && cue.nl, 'presenter 237 C2: the "goes to" cue has no lang on its parts at ?lang=nl ' + JSON.stringify(cue));
+    }
+    // C5: targets of at least 24 px: the checks row button, the compact Coming up tiles, the solo hint button
+    if (await openPresenter(1366, 768, '')) {
+      const sizes = await evaluate(`(() => { const row = document.querySelector('.presenter-checks'); row.insertAdjacentHTML('beforeend', '<span class="check is-warn"><i></i>x <button type="button" data-action="one-screen-ok">I use one screen</button></span>'); const up = document.querySelector('.presenter-upnext'); up.classList.add('is-compact'); up.classList.remove('has-room'); const h = e => Math.round(e.getBoundingClientRect().height); return { one: h(row.querySelector('button[data-action="one-screen-ok"]')), tiles: [...up.querySelectorAll('.presenter-upnext-tile')].map(h), hint: [...document.querySelectorAll('.presenter-solo-hint > button')].map(h) }; })()`);
+      check(sizes.one >= 24 && sizes.tiles.every(h => h >= 24) && sizes.hint.every(h => h >= 24), 'presenter 237 C5: a target is under 24 px high ' + JSON.stringify(sizes));
+    }
+    // C7: the upcoming chapter marks reach 3:1 against the controls bar in all 10 themes
+    if (await openAt(1366, 768, '')) {
+      const ratios = await evaluate(`(() => {
+        document.head.insertAdjacentHTML('beforeend', '<style>*, *::before, *::after { transition: none !important; }</style>');
+        const themes = JSON.parse(document.getElementById('deckThemes').textContent).themes, root = document.documentElement, out = {};
+        const px = layers => { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); layers.forEach(l => { x.fillStyle = l; x.fillRect(0, 0, 1, 1); }); const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; };
+        const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+        const ratio = (a, b) => { const [l1, l2] = [lum(a), lum(b)].sort((p, q) => q - p); return (l1 + .05) / (l2 + .05); };
+        const bar = document.querySelector('.controls .chapter-bar'), up = [...bar.querySelectorAll('button')].find(b => !b.classList.contains('is-past') && !b.classList.contains('is-current'));
+        Object.entries(themes).forEach(([name, tokens]) => { Object.entries(tokens).forEach(([k, v]) => root.style.setProperty(k, v)); const base = tokens['--color-background'], barBg = getComputedStyle(bar).backgroundColor, mark = getComputedStyle(up, '::before').backgroundColor; out[name] = ratio(px([base, barBg, mark]), px([base, barBg])); });
+        return out; })()`);
+      const names = Object.keys(ratios);
+      check(names.length === 10 && names.every(name => ratios[name] >= 3), 'presenter 237 C7: the upcoming chapter marks are under 3:1 in ' + JSON.stringify(ratios));
+    }
+    // C6: at 1366x768 the awake controls bar leaves the what-if preset chips alone
+    if (await openAt(1366, 768, '?c6=1', '#what-if')) {
+      await waitFor(`document.querySelector('.scene.is-active').dataset.name === 'what-if'`, 10000); await sleep(1800);   // (the slide's entrance has played)
+      await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 748, button: 'none' }); await sleep(300);
+      await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 650, y: 738, button: 'none' }); await sleep(900);
+      const gap = await evaluate(`(() => { const bar = document.querySelector('.controls').getBoundingClientRect(), chips = document.querySelector('.scene.is-active .wi-chips'); return chips ? Math.round(bar.top - chips.getBoundingClientRect().bottom) : null; })()`);
+      check(gap !== null && gap >= 8, 'presenter 237 C6: the controls bar covers the what-if chips at 1366x768 (gap ' + gap + ' px)');
+    }
+    // C4: Black, White, Spotlight and Zoom say themselves to a screen reader; the pen's message goes with the pen
+    if (await openAt(1366, 768, '')) {
+      const said = () => evaluate(`(document.getElementById('srAnnouncer') || {}).textContent || ''`);
+      const heard = async (key, pattern, what) => { await press(key); await sleep(400); const text = await said(); check(pattern.test(text), 'presenter 237 C4: ' + what + ' was not announced (' + JSON.stringify(text) + ')'); };
+      await heard('b', /black/i, 'Black on'); await heard('b', /off|screen/i, 'Black off');
+      await heard('l', /spotlight on/i, 'Spotlight on'); await heard('l', /spotlight off/i, 'Spotlight off');
+      await heard('z', /zoom on/i, 'Zoom on'); await heard('z', /zoom off/i, 'Zoom off');
+      await press('d'); await sleep(400);
+      check(await evaluate(`[...document.querySelectorAll('.toast')].some(t => /Pen/.test(t.textContent))`), 'presenter 237 C4: the pen message did not show');
+      await press('Escape'); await sleep(400);
+      check(!await evaluate(`[...document.querySelectorAll('.toast')].some(t => /Pen: draw/.test(t.textContent))`), 'presenter 237 C4: the pen message stays after the pen ended');
+    }
+    // C8: Esc leaves the presenter view while the timer runs: a message offers Undo, and Undo opens the view again
+    if (await openPresenter(1366, 768, '')) {
+      await press('ArrowRight'); await sleep(900); await press('Escape'); await sleep(600);
+      const closed = await evaluate(`!document.querySelector('.presenter-tools')`), offered = await evaluate(`[...document.querySelectorAll('.toast')].some(t => /Presenter view closed/.test(t.textContent))`);
+      check(closed && offered, 'presenter 237 C8: Esc in a running presenter view gave no Undo message ' + JSON.stringify({ closed, offered }));
+      await evaluate(`(b => b && b.click())([...document.querySelectorAll('.toast button')].find(b => /Undo/.test(b.textContent)))`); await sleep(1000);
+      check(await evaluate(`!!document.querySelector('.presenter-tools')`), 'presenter 237 C8: Undo did not open the presenter view again');
+    }
+    // C11: Settings is modal: the page behind is inert while it is open and free again after
+    if (await openAt(1366, 768, '')) {
+      await press('s'); await sleep(900);
+      const behind = await evaluate(`({ open: !document.getElementById('settingsPanel').hidden, stage: !!document.querySelector('#stage').closest('[inert]') || !!document.querySelector('.controls').closest('[inert]') })`);
+      check(behind.open && behind.stage, 'presenter 237 C11: the page behind Settings is not inert ' + JSON.stringify(behind));
+      await press('Escape'); await sleep(700);
+      check(await evaluate(`!document.querySelector('[inert]') || ![...document.querySelectorAll('[inert]')].some(e => e.matches('#stage, .controls') || e.contains(document.querySelector('#stage')))`), 'presenter 237 C11: the page stays inert after Settings closed');
+    }
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

@@ -1,5 +1,5 @@
 //@ Section 10b: next-slide preview, notes, countdown and showPresenterView (continues the PRESENTER-ONLY block).
-//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow, slideLangOf, markInterface (from 04b-languages, 03c-interface)
+//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow, slideLangOf, markInterface, uiHtml, slideWordsHtml (from 04b-languages, 03c-interface)
 //@ where: presenter-only
   /** The words of "0:21 of 3:40": the plan of the whole talk, or (fewer slides shown) "planned for the slides shown". */
   function talkPlanKey(plan) { return Math.round(plan / 1000) < Math.round(paceTracker.plannedTotalMs() / 1000) ? 'presenter.talkTimeOfShownPlan' : 'presenter.talkTimeOfPlan'; }
@@ -171,7 +171,7 @@
     clicksBadge.title = zoomsOut ? ui('cue.talkEnds') : !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
-    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(zoomsOut ? ui('cue.talkEnds') : isLastClick ? lastText : plainIndex >= 0 ? slideNumberText(plainIndex) + '. ' + slideHeadingOf(scenes[plainIndex]) : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
+    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + (zoomsOut ? escapeHtml(ui('cue.talkEnds')) : isLastClick ? escapeHtml(lastText) : plainIndex >= 0 ? escapeHtml(slideNumberText(plainIndex)) + '. ' + slideWordsHtml(slideHeadingOf(scenes[plainIndex])) : (nextClickCue(true) || escapeHtml(ui('cue.goesOn')))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     const upNext = panel.querySelector('.presenter-phone-next-title'), afterSlide = nextSlideIndex(index);   // (the Next button on a phone names what it does: the next click, or the next slide)

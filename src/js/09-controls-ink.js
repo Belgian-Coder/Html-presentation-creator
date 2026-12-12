@@ -80,6 +80,7 @@
       this.end();
       this.render();
       if (this.shown().length && !this.chipShows()) this.offToast();   // (Esc says it only when lines are on the slide, with their Wipe button: with nothing drawn the pen button already shows it, and the toast would sit on the notes while sheets close)
+      else if (!this.chipShows()) dropToasts();   // (the "Pen: draw..." message goes with the pen)
       return true;
     },
     /** X: the lines on this slide go. */

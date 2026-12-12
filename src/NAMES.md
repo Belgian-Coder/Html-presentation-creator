@@ -117,12 +117,12 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, activateScene, +9 more
 - js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, urlHashSet, +4 more
 - js/08-picture-popout.js: picturePopout
-- js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkEnd
+- js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkEnd. Methods: talkEnd.hasCard, talkEnd.hasHint, talkEnd.hasTitle, talkEnd.titleElement, talkEnd.hintElement, talkEnd.cardElement, talkEnd.phoneList, talkEnd.takeNext, talkEnd.tiles, talkEnd.fill, talkEnd.drawTile, talkEnd.firstTiles, talkEnd.prepare, talkEnd.build, talkEnd.watchTiles, talkEnd.unwatch, talkEnd.onKey, talkEnd.zoomOn, talkEnd.open, talkEnd.leave, talkEnd.remove, talkEnd.release, talkEnd.goTo, talkEnd.close
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, phoneScrub, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, onChapterSliderKey, syncChapterBarSlider, focusChapterSegment, updateChapterBarTitles, updateChapterBar, +12 more
 - js/09-controls-pointer.js: spotlightRadiusMinPx, spotlightRadiusMaxPx, spotlightSettings, pointerTools, laserDot
 - js/09-controls-ink.js: INK_KINDS, INK_MAX_POINTS, INK_PEN_REST_MS, inkLines, inkTakes, inkPathData, inkPathsHtml, inkSvgHtml, ink, isOverSlide, setUpPointerTools, toggleFullscreen, toggleForcedMotion
 - js/09-controls-modal.js: focusReturn, modalWindow, openWithTexts, setUpButtons, phoneWidth, pullSheet, sheetHead, foldSlideText, slideListMatches, typeAheadIndex, slideGridNeighbour, slideJump
-- js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, +3 more
+- js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, closePresenterAfterEsc, escapeKey, +4 more
 - js/09-controls-touch.js: touchView, setUpTouch
 - js/09-controls-tips.js: controlTips
 - js/10-timer.js: presenter, presenterTimer, fitEstimates, fitMinimum, timePlan, planTotalText, paceTracker, clicksLeft, stepsLeft, clicksBadgeOf

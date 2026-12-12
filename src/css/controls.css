@@ -57,8 +57,8 @@
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
 .controls .chapter-bar button.is-off-route { display: none; }
 :is(.slide-jump button, .estimate-table tr).is-off-route { opacity: .55; }
-.chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 16%, transparent); transition: background var(--duration-fast) var(--ease-out), height var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
-.chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
+.chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 56%, transparent); transition: background var(--duration-fast) var(--ease-out), height var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+.chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 80%, transparent); }   /* (round 237: the upcoming marks are now 56% text, so the past ones stay clearly the accent) */
 .chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
 @media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: CanvasText; } .chapter-bar button.is-past::before { background: Highlight; } .slide-counter, .controls button.slide-counter { color: ButtonText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the dots are text and highlight colours, the counter reads as a button: GrayText looked disabled, and green in some themes) */
 .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 8px; background: var(--color-text); }

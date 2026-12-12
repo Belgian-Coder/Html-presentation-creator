@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c).
-//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes (from 04-texts, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers)
+//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, uiHtml (from 04-texts, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================
@@ -84,12 +84,12 @@
 
   const PRESENTER_PHONE_LAYOUT = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)';   // (the one-column presenter view, css presenter-phone-qa)
   /** What the next click will do, e.g. "starts the car" or "goes to 4. The numbers". */
-  function nextClickCue() {
-    const scene = currentScene();
-    if (state.step >= stepsOf(scene) && agenda.cue()) return agenda.cue();
-    if (state.step < stepsOf(scene)) return stepClickCue(scene, state.step + 1);
-    const nextIndex = nextSlideIndex(state.currentIndex);
-    return nextIndex < 0 ? '' : ui('cue.goesTo', { number: slideNumberText(nextIndex), title: slideHeadingOf(scenes[nextIndex]) });
+  function nextClickCue(asHtml) {
+    const scene = currentScene(), say = text => (asHtml ? escapeHtml(text) : text);
+    if (state.step >= stepsOf(scene) && agenda.cue()) return say(agenda.cue());
+    if (state.step < stepsOf(scene)) return say(stepClickCue(scene, state.step + 1));
+    const nextIndex = nextSlideIndex(state.currentIndex), values = nextIndex < 0 ? null : { number: slideNumberText(nextIndex), title: slideHeadingOf(scenes[nextIndex]) };
+    return !values ? '' : asHtml ? uiHtml('cue.goesTo', values) : ui('cue.goesTo', values);   // (as HTML the slide's title says its own language inside the English words)
   }
 
   /** What click number `step` of a slide does ("shows the second card", "plays the gauge"): the same words as the presenter's cue. */
@@ -187,6 +187,7 @@
       const printStage = document.createElement('div');
       printStage.className = 'print-stage';
       printStage.dataset.slide = scenes[index].dataset.name;
+      printStage.toggleAttribute('data-hide-logo', scenes[index].hasAttribute('data-hide-logo'));
       const logo = stage.querySelector('.logo');
       const backdrop = stillDeckBox(scenes[index].dataset.name);
       printStage.appendChild(backdrop);
