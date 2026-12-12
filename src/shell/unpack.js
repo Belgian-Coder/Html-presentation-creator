@@ -4,21 +4,44 @@
 /* ==================== UNPACK ====================
    To keep this file small, build.py stores the style sheet and the MAIN SCRIPT packed (gzip, then base85), in pieces cut at the
    EDITOR-ONLY and PRESENTER-ONLY marks; the INTERFACE TEXTS are packed too (gzip, then base64). The project's src/ holds them as plain text.
-   This script puts the style sheet back where it was at once, and runs the main script once the page is read. Nothing it adds is saved. */
+   This script puts the style sheet back where it was at once, and runs the main script once the page is read. Nothing it adds is saved.
+   <html> is aria-busy until the main script has run. A damaged file, or a browser that cannot unpack it (or does not answer in 15 s),
+   shows ONE plain message (in English) instead of a blank page. */
 (function () {
-  /** A plain message instead of a blank page when this browser cannot unpack the file. */
-  function fail(error) {
+  var root = document.documentElement, failed = false, ran = false;
+  var TEXTS = {
+    browser: 'This presentation cannot start in this browser. Open the file in a current version of Chrome, Edge, Safari or Firefox.',
+    damaged: 'This presentation file is damaged and cannot start. Open an earlier copy of the file, or save it again from the editor.'
+  };
+  /** A plain message instead of a blank page, once: `kind` 'browser' (this browser cannot unpack the file) or 'damaged' (the file is). */
+  function fail(error, kind) {
     if (window.console) console.error(error);
+    if (failed) return;
+    failed = true;
     var hold = document.querySelector('style[data-deck-hold]');
     if (hold) hold.remove();
-    var note = document.createElement('p');
-    note.setAttribute('data-deck-unpacked', '');
-    note.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; margin: 0; padding: 10vh 10vw; background: #fff; color: #111; font: 20px/1.5 system-ui, sans-serif;';
-    note.textContent = 'This presentation cannot start in this browser. Open the file in a current version of Chrome, Edge, Safari or Firefox.';
-    document.body.appendChild(note);
+    root.removeAttribute('aria-busy');
+    var show = function () {
+      var note = document.createElement('p');
+      note.setAttribute('data-deck-unpacked', '');
+      note.setAttribute('lang', 'en');
+      note.setAttribute('role', 'alert');
+      note.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; margin: 0; padding: 10vh 10vw; background: #fff; color: #111; font: 20px/1.5 system-ui, sans-serif;';
+      note.textContent = TEXTS[kind] || TEXTS.browser;
+      document.body.appendChild(note);
+    };
+    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+  }
+  /** A rejected promise that says what failed: { error, kind } ('damaged' or 'browser', as fail takes it). */
+  function failure(error, kind) {
+    return Promise.reject({ error: error, kind: kind });
+  }
+  /** Shows the message for a rejection of failure() (any other error: the file is damaged). */
+  function failWith(reason) {
+    if (reason && reason.kind) fail(reason.error, reason.kind); else fail(reason, 'damaged');
   }
   if (typeof DecompressionStream !== 'function' || typeof Response !== 'function' || typeof Blob !== 'function' || !document.currentScript) {
-    document.addEventListener('DOMContentLoaded', function () { fail(new Error('This browser has no DecompressionStream.')); });
+    fail(new Error('This browser has no DecompressionStream.'), 'browser');
     return;
   }
   var hold = document.createElement('style');   // (the page stays hidden until its style sheet is in: no unstyled moment)
@@ -26,6 +49,8 @@
   hold.setAttribute('data-deck-hold', '');
   hold.textContent = 'html { background: var(--color-background, #0b1a20); } body { display: none !important; }';   // (display: none, so the unstyled page is not laid out either)
   document.currentScript.after(hold);
+  root.setAttribute('aria-busy', 'true');   // (a screen reader waits until the main script has shown the first slide; the main script's copy of the page drops it)
+  setTimeout(function () { if (!ran) fail(new Error('The presentation did not unpack within 15 s.'), 'browser'); }, 15000);   // (a decoder that never answers: a message, never a blank page)
 
   /** The bytes of base64 text. */
   function fromBase64(text) {
@@ -48,43 +73,53 @@
     }
     return bytes;
   }
-  /** The text a packed element holds (a promise). */
+  /** The text a packed element holds (a promise; never throws: an error is a rejected failure()). */
   function unpack(element) {
-    var text = element.textContent.replace(/\s+/g, '');
-    var bytes = element.type === 'application/x-gzip-base85' ? fromBase85(text) : fromBase64(text);
-    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    var bytes, gunzip;
+    try {
+      var text = element.textContent.replace(/\s+/g, '');
+      bytes = element.type === 'application/x-gzip-base85' ? fromBase85(text) : fromBase64(text);
+    } catch (error) { return failure(error, 'damaged'); }
+    try { gunzip = new DecompressionStream('gzip'); } catch (error) { return failure(error, 'browser'); }   // (an extension or a policy that blocks it)
+    try {
+      return new Response(new Blob([bytes]).stream().pipeThrough(gunzip)).text().catch(function (error) { return failure(error, 'damaged'); });
+    } catch (error) { return failure(error, 'damaged'); }
   }
-  /** The text of the packed pieces `list`, joined (a promise). */
-  function joined(list) {
-    return Promise.all(list.map(unpack)).then(function (texts) { return texts.join(''); });
+  /** The texts of the packed elements `list` (a promise of a list). */
+  function unpackAll(list) {
+    return Promise.all(list.map(unpack));
   }
   // the style sheet at once (the pieces are right in front of this script), so it is in while the rest of the page is read;
   // the main script and the interface texts once the page is read, then the script runs, after the style sheet
   var cssPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="css"]'));
-  var styled = joined(cssPieces).then(function (css) {
+  var styled = unpackAll(cssPieces).then(function (texts) {
     if (cssPieces.length) {
       var style = document.createElement('style');
       style.setAttribute('data-deck-unpacked', '');
-      style.textContent = css;
+      style.textContent = texts.join('');
       cssPieces[0].before(style);
     }
     hold.remove();
   });
-  styled.catch(fail);
-  /** Unpacks the main script and the interface texts, then runs the script. */
+  styled.catch(failWith);
+  /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */
   function start() {
-    var jsPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="js"]'));
-    var blocks = Array.prototype.slice.call(document.querySelectorAll('script#deckUiTexts[type="application/x-gzip-base64"]'));
-    Promise.all([joined(jsPieces), Promise.all(blocks.map(unpack)), styled]).then(function (done) {
-      if (!jsPieces.length) return;
-      var unpacked = new Map();
-      blocks.forEach(function (element, i) { unpacked.set(element.textContent, done[1][i]); });
-      var script = document.createElement('script');
-      script.setAttribute('data-deck-unpacked', '');
-      script.deckUnpacked = unpacked;   // (dataBlocks reads the unpacked blocks from here)
-      script.textContent = done[0];
-      jsPieces[jsPieces.length - 1].after(script);
-    }).catch(fail);
+    try {
+      var jsPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="js"]'));
+      var blocks = Array.prototype.slice.call(document.querySelectorAll('script#deckUiTexts[type="application/x-gzip-base64"]'));
+      Promise.all([unpackAll(jsPieces), unpackAll(blocks), styled]).then(function (done) {
+        if (!jsPieces.length) { ran = true; root.removeAttribute('aria-busy'); return; }
+        var unpacked = new Map();
+        blocks.forEach(function (element, i) { unpacked.set(element.textContent, done[1][i]); });
+        var script = document.createElement('script');
+        script.setAttribute('data-deck-unpacked', '');
+        script.deckUnpacked = unpacked;   // (dataBlocks reads the unpacked blocks from here)
+        script.textContent = done[0].join('') + '\n//# sourceURL=presentation-main.js\n';   // (the browser's developer tools name it)
+        ran = true;
+        jsPieces[jsPieces.length - 1].after(script);   // (runs at once)
+        root.removeAttribute('aria-busy');
+      }).catch(failWith);
+    } catch (error) { failWith(error); }
   }
   document.addEventListener('DOMContentLoaded', start);
 })();

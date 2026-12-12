@@ -6,6 +6,7 @@
 (function () { try { var d = document.getElementById('deck'), c = JSON.parse(localStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.backdrop')) || d.dataset.backdrop; if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--color-background', c); } catch (e) {}
   try { var h = document.documentElement; if (sessionStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.reopenEditor')) { h.classList.add('is-reopening'); setTimeout(function () { h.classList.remove('is-reopening'); }, 8000); } } catch (e) {} })();   /* after Save the page hides until the editor is open again (js/23); 8 s at most */
 </script>
+<noscript><p lang="en" role="alert" style="position: fixed; inset: 0; z-index: 2147483647; margin: 0; padding: 10vh 10vw; background: #fff; color: #111; font: 20px/1.5 system-ui, sans-serif;">This presentation needs JavaScript. Open the file in a current version of Chrome, Edge, Safari or Firefox with JavaScript on.</p></noscript>
 <div class="glow glow-amber" aria-hidden="true"></div><div class="glow glow-teal" aria-hidden="true"></div><div class="glow glow-rose" aria-hidden="true"></div>
 <div class="stage no-transitions" id="stage" role="main" data-ui-aria-label="stage.label">
   <div class="logo"><img data-asset="img/logo-placeholder.svg" alt="Logo"></div>

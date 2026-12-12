@@ -1,5 +1,5 @@
 //@ Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, and the video and sound that stay, sizes before and after, one undo step.
-//@ uses: mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui (from 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts)
+//@ uses: dataBlocks, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui (from 01b-data-blocks, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts)
 //@ where: editor-only
   /* ---- File › Make this file smaller… ----
      The pictures already in the deck are saved the way a new picture is (pictureOptimiser: at most 2560 px, WebP or PNG, the original when
@@ -15,13 +15,14 @@
     results: new Map(),   // picture name -> { after, from, to } | { stays } | { failed }
     source: {},           // the pictures' files as they are now: name -> data URL
 
-    /** What the window lists, from a scan: [{ name, kind, size, type }] biggest first inside each kind (pure on the scan). */
-    listOf(scan) {
+    /** What the window lists, from a scan: [{ name, kind, size, type }] biggest first inside each kind (pure on the scan). `blocksRead` false:
+        the block masters could not be read, so a file only they use looks unused; no file is listed as unused then (Save keeps them all too). */
+    listOf(scan, blocksRead = true) {
       const { assets, uses } = scan;
       return Object.keys(assets).map(name => {
         const data = String(assets[name]), use = uses.get(name), { kind, format } = mediaInventory.kindOf(data);
         if (!use || /^data:text\/vtt/i.test(data)) return null;
-        if (mediaInventory.isUnused(use)) return { name, kind: 'unused', size: data.length, type: format };
+        if (mediaInventory.isUnused(use)) return blocksRead ? { name, kind: 'unused', size: data.length, type: format } : null;
         if (kind === 'video' || kind === 'audio') return { name, kind: 'media', size: data.length, type: format };
         if (kind !== 'image') return null;
         const isSvg = /^data:image\/svg/i.test(data);
@@ -54,17 +55,19 @@
     /** Scans the file, draws the list and starts the calculation. */
     start() {
       const scan = mediaInventory.scan();
-      this.items = this.listOf(scan);
+      this.items = this.listOf(scan, this.blocksRead());
       this.results = new Map();
       this.source = Object.fromEntries(this.items.filter(item => item.kind === 'picture').map(item => [item.name, scan.assets[item.name]]));
       this.draw();
       this.calculate();
     },
+    /** True when the block masters could be read (pruneAssetsOf keeps every file when they cannot). */
+    blocksRead() { return dataBlocks.readable('deckBlocks', editor.model); },
     /** One section of the list: a heading and its rows ('' when there are none). */
     sectionHtml(kind, titleKey) {
       const rows = this.items.filter(item => item.kind === kind);
       if (!rows.length) return '';
-      return '<section class="shrink-file-section"><h4>' + escapeHtml(ui(titleKey, { count: rows.length })) + '</h4><ul class="media-shrink-list">' +
+      return '<section class="shrink-file-section"><h3>' + escapeHtml(ui(titleKey, { count: rows.length })) + '</h3><ul class="media-shrink-list">' +
         rows.map(item => '<li data-name="' + escapeHtml(item.name) + '" data-kind="' + kind + '"><b class="media-name">' + escapeHtml(item.name) + '</b><span class="shrink-size"></span><small class="shrink-detail"></small></li>').join('') + '</ul></section>';
     },
     /** Draws the window: the note, the three sections, the total and the buttons. */
@@ -85,7 +88,7 @@
         if (round !== this.round || !this.isShown()) return;   // (the window was drawn again or closed)
         let result;
         try {
-          const made = await pictureOptimiser.shrink(this.source[item.name], {});
+          const made = await pictureOptimiser.shrink(this.source[item.name], { fills: !!editor.model.querySelector('[data-asset-background="' + CSS.escape(item.name) + '"]') });   // (a slide's background: kept up to 3840 px, as when it was chosen)
           result = made.changed && made.dataUrl.length < item.size ? { after: made.dataUrl, from: made.from, to: made.to } : { stays: true };
         } catch (error) { result = { failed: true }; }
         if (round !== this.round) return;
@@ -123,7 +126,7 @@
     apply() {
       const known = mediaInventory.scan();
       const pictures = Array.from(this.results.entries()).filter(([name, result]) => result.after && known.uses.get(name) && hasOwn(known.assets, name));
-      const unused = this.items.filter(item => item.kind === 'unused' && hasOwn(known.assets, item.name) && mediaInventory.isUnused(known.uses.get(item.name)));
+      const unused = this.blocksRead() ? this.items.filter(item => item.kind === 'unused' && hasOwn(known.assets, item.name) && mediaInventory.isUnused(known.uses.get(item.name))) : [];
       if (!pictures.length && !unused.length) { showToast(ui('shrinkFile.totalNone')); return; }
       let saved = 0;
       mediaInventory.change(ui('shrinkFile.history'), () => {
@@ -139,5 +142,7 @@
       });
       showToast(ui('shrinkFile.done', { size: mediaInventory.megabytes(saved) }));
       this.start();
+      const done = this.grid.closest('.editor-dialog').querySelector('[data-action="close-dialog"]');
+      if (done) done.focus();   // (the button pressed is gone with the redraw: the keyboard stays in the window, on Done)
     },
   };

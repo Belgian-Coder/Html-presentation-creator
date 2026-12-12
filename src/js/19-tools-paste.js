@@ -44,7 +44,8 @@
         const ours = text.startsWith(CLIPBOARD_MARK);
         const item = this.clipboardItem();
         const matches = item && (!text || text.slice(CLIPBOARD_MARK.length) === item.label);   // the marker names what was copied
-        if (image && !text.trim()) { event.preventDefault(); if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) editorCanvas.fillPlaceholder(editorCanvas.selected, image); else this.pasteImage(image); }   // (the selected "Your image here" takes a pasted picture)   // with text too (Excel, PowerPoint): the text
+        if (image && !text.trim() && editorCanvas.picturesBusy) { event.preventDefault(); showToast(ui('editor.pictureShrinking')); }   // (the picture pasted before is still being made smaller: a second one is not pasted twice)
+        else if (image && !text.trim()) { event.preventDefault(); if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) editorCanvas.fillPlaceholder(editorCanvas.selected, image); else this.pasteImage(image); }   // (the selected "Your image here" takes a pasted picture)   // with text too (Excel, PowerPoint): the text
         else if ((ours || !text) && matches) { event.preventDefault(); this.paste(); }
         else if (ours) { event.preventDefault(); showToast(ui('editor.copyAgain')); }   // copied in another tab or file
         else if (text.trim()) { event.preventDefault(); this.pasteText(text); }

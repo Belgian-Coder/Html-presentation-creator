@@ -131,7 +131,7 @@
 .media-shrink-total { margin: 0; font-weight: 600; }
 /* Make this file smaller (js 17 fileShrink) */
 .shrink-file-section { display: grid; gap: 6px; min-width: 0; }
-.shrink-file-section h4 { margin: 4px 0 0; }
+.shrink-file-section h3 { margin: 4px 0 0; font-size: 1em; }
 .shrink-file-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
 .editor.is-touch .shrink-file-box button { min-height: 44px; }
 /* Compare talk versions (js 17 editorRoutes.compareHtml) */

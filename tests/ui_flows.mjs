@@ -15,15 +15,16 @@
 //  11. Round 222 Settings: panel contrast in the warm themes, search order, nav dots, the Undo message goes with Settings, five theme tiles a row, Match the system.
 //  12. Round 234 Settings: Ctrl+K Go to… (keys and touch), the settings search's chosen result, folds put back, the time table's headings, a tall screen.
 //  13. Round 235 skill: Help › Use with an AI assistant… (tabs, one command a step, Copy, Save the skill (.zip) read back by Python, Esc, 1366x768 and 390x844).
+//  15. Round 236 pack: a damaged file or a browser that cannot unpack shows ONE message (lang en, role alert), aria-busy until the main script ran, <noscript>; a Retina screenshot keeps its size; Save keeps the interface texts packed (reopened, extracted, deck.py).
 //  14. Round 236 pictures: a big photo pasted into the editor is stored smaller (WebP, at most 2560 px, still shown), a see-through PNG keeps its see-through parts, one Undo takes it away; File › Make this file smaller… lists pictures, unused files and sound with sizes, applies as one undo step, at 1366x768 and 390x844.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
-import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { sourceOf } from './helpers.mjs';
 
@@ -2445,7 +2446,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`document.querySelector('[data-command="shrink-file"]').click(); 1`);
     if (!await waitFor(`!!document.querySelector('.shrink-file-box')`, 5000)) { problems.push('pictures 236: the window did not open'); return; }
     check(await waitFor(`/^The file gets/.test(document.querySelector('.media-shrink-total').textContent)`, 40000), 'pictures 236: the window did not work out a total: ' + await evaluate(`document.querySelector('.media-shrink-total').textContent`));
-    const shape = await evaluate(`(d => ({ modal: d.getAttribute('aria-modal') || (d.matches(':modal') ? 'true' : ''), named: (id => !!id && document.getElementById(id).textContent)(d.getAttribute('aria-labelledby')), heads: [...d.querySelectorAll('.shrink-file-section h4')].map(h => h.textContent),
+    const shape = await evaluate(`(d => ({ modal: d.getAttribute('aria-modal') || (d.matches(':modal') ? 'true' : ''), named: (id => !!id && document.getElementById(id).textContent)(d.getAttribute('aria-labelledby')), heads: [...d.querySelectorAll('.shrink-file-section h3')].map(h => h.textContent),
       rows: [...d.querySelectorAll('.shrink-file-section li')].map(li => [li.dataset.name, li.dataset.kind, li.querySelector('.shrink-size').textContent]), total: d.querySelector('.media-shrink-total').textContent, live: d.querySelector('.media-shrink-total').getAttribute('aria-live'),
       apply: !d.querySelector('.shrink-file-apply').disabled, unnamed: [...d.querySelectorAll('.shrink-file-box button')].filter(b => !b.textContent.trim()).length }))(document.querySelector('.editor-dialog'))`);
     check(shape.named === 'Make this file smaller' && shape.heads.length >= 3 && shape.heads.some(h => /^Pictures/.test(h)) && shape.heads.some(h => /no slide uses/.test(h)) && shape.heads.some(h => /Video and sound/.test(h)), 'pictures 236: the window is not as expected ' + JSON.stringify(shape));
@@ -2453,7 +2454,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(/→.*\(−\d+%\)/.test(rowOf('img/big.jpg')) && /dropped/.test(rowOf('img/old.png')) && /stays as it is/.test(rowOf('img/voice.mp3')) && shape.apply && shape.live === 'polite' && shape.unnamed === 0, 'pictures 236: rows are not as expected ' + JSON.stringify(shape.rows));
     let wide = await overflow();
     check(wide && wide.box <= 0 && wide.card <= 0 && wide.wide === 0, 'pictures 236: something runs out of the window at 1366x768 ' + JSON.stringify(wide));
-    await evaluate(`document.querySelector('.shrink-file-apply').click(); 1`); await sleep(2500);
+    await evaluate(`document.querySelector('.shrink-file-apply').focus(); document.querySelector('.shrink-file-apply').click(); 1`); await sleep(2500);
+    check(await evaluate(`!!document.activeElement && document.activeElement.matches('.editor-dialog [data-action="close-dialog"]')`), 'pictures 236: after Make smaller the keyboard is not on Done (the window was drawn again): ' + await evaluate(`document.activeElement && document.activeElement.outerHTML.slice(0, 80)`));
     const after = await imgState();
     check(after && after.type === 'image/webp' && after.asset === 'img/big.webp' && after.alt === 'Test photo' && after.credit === 'Photo: Test', 'pictures 236: after Make smaller the photo is not a WebP with its alt text and credit ' + JSON.stringify(after));
     check(await evaluate(`[...document.querySelectorAll('.editor-canvas img[alt="Test photo"]')].every(i => i.complete && i.naturalWidth > 0)`), 'pictures 236: the smaller photo does not show');
@@ -2481,6 +2483,91 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await press('Escape'); await sleep(400);
     }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
+    });
+
+    await part('pack236', 3, async () => {
+    // ---- Round 236 final review: the packed file's start-up (a message, never a blank page; one message; aria-busy; noscript), a Retina
+    //      screenshot keeps its size, a second paste waits, and an own Save keeps the interface texts packed (reopened, extracted, deck.py)
+    const html = readFileSync(page, 'utf8');
+    const flip = (text, at) => text.slice(0, at) + (text[at] === 'A' ? 'B' : 'A') + text.slice(at + 1);
+    const firstPiece = name => { const m = new RegExp(`data-pack="${name}">`).exec(html); return m.index + m[0].length; };
+    const variants = {
+      normal: html,
+      badcss: flip(html, firstPiece('css') + 5000),
+      badjs: flip(html, firstPiece('js') + 5000),
+      baduitexts: html.replace(/(id="deckUiTexts">)/, '$1!!'),
+    };
+    for (const [name, text] of Object.entries(variants)) writeFileSync(join(folder, 'pack-' + name + '.html'), text);
+    const PROBE = `document.addEventListener('DOMContentLoaded', () => { window.__busyAtReady = document.documentElement.getAttribute('aria-busy'); });`;
+    const DAMAGED = /^This presentation file is damaged/, BROWSER = /^This presentation cannot start in this browser/;
+    const cases = [
+      ['normal', '', 'runs'],
+      ['badcss', '', DAMAGED], ['badjs', '', DAMAGED], ['baduitexts', '', DAMAGED],
+      ['normal', `window.DecompressionStream = class { constructor() { throw new TypeError('blocked by a policy'); } };`, BROWSER],
+      ['normal', `window.DecompressionStream = undefined;`, BROWSER],
+      ['normal', `Response.prototype.text = function () { return new Promise(() => {}); };`, BROWSER],   // (a decoder that never answers: the 15 s watchdog)
+    ];
+    for (const [file, pre, expected] of cases) {
+      const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: pre + PROBE });
+      errors.length = 0;
+      await call('Page.navigate', { url: pathToFileURL(join(folder, 'pack-' + file + '.html')).href });
+      const label = file + (pre ? ' (' + pre.slice(0, 60) + ')' : '');
+      await waitFor(`document.readyState === 'complete' && (!!document.querySelector('p[data-deck-unpacked]') || (!!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')))`, /never answers|Promise\(\(\) => \{\}\)/.test(pre) ? 20000 : 15000);
+      await sleep(600);
+      const state = await evaluate(`({ notes: [...document.querySelectorAll('p[data-deck-unpacked]')].map(p => ({ text: p.textContent, lang: p.getAttribute('lang'), role: p.getAttribute('role'), shown: p.getBoundingClientRect().width > 100 })),
+        hold: !!document.querySelector('style[data-deck-hold]'), busy: document.documentElement.getAttribute('aria-busy'), busyAtReady: window.__busyAtReady, active: !!document.querySelector('#stage > section.scene.is-active'),
+        named: [...document.querySelectorAll('script[data-deck-unpacked]')].some(s => /\\n\\/\\/# sourceURL=presentation-main\\.js\\n$/.test(s.textContent)), uiWord: typeof document.querySelector('#btnSettings')?.getAttribute('aria-label') === 'string' && !/^[a-z]+\\.[a-zA-Z]+$/.test(document.querySelector('#btnSettings').getAttribute('aria-label')) })`);
+      await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
+      if (expected === 'runs') {
+        check(state.active && !state.notes.length && !state.hold && state.busy === null && state.busyAtReady === 'true' && state.named && state.uiWord, 'pack 236: the packed page did not start as it should (aria-busy until the main script ran, a named script, interface words) ' + JSON.stringify(state));
+      } else {
+        check(state.notes.length === 1 && expected.test(state.notes[0].text) && state.notes[0].lang === 'en' && state.notes[0].role === 'alert' && state.notes[0].shown && !state.hold && state.busy === null && !state.active,
+          'pack 236: ' + label + ' did not show ONE message (' + expected + ', lang="en", role="alert"; no hold, no aria-busy) ' + JSON.stringify(state));
+      }
+    }
+    errors.length = 0;   // (the broken files above log their error on purpose)
+    // with JavaScript off: the <noscript> note, in English, over the raw page
+    await call('Emulation.setScriptExecutionDisabled', { value: true });
+    await call('Page.navigate', { url: pathToFileURL(join(folder, 'pack-normal.html')).href }); await sleep(2500);
+    const quiet = await evaluate(`(p => p ? ({ text: p.textContent, lang: p.getAttribute('lang'), wide: p.getBoundingClientRect().width, position: getComputedStyle(p).position }) : null)(document.querySelector('noscript p'))`).catch(error => ({ error: String(error) }));
+    await call('Emulation.setScriptExecutionDisabled', { value: false });
+    check(quiet && /needs JavaScript/.test(quiet.text) && quiet.lang === 'en' && quiet.wide > 300 && quiet.position === 'fixed', 'pack 236: with JavaScript off the page shows no <noscript> note ' + JSON.stringify(quiet));
+    // a Retina screenshot (2880x1800, flat, sharp text) pasted keeps its size; a second paste while the first is made smaller is not pasted twice
+    if (!await startEditor(1366, 768)) { problems.push('pack 236: the editor did not open'); return; }
+    const shot = await evaluate(`(async () => { const c = document.createElement('canvas'); c.width = 2880; c.height = 1800; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 2880, 1800); x.fillStyle = '#e8eef4'; x.fillRect(0, 0, 2880, 120); x.fillStyle = '#123';
+      x.font = '28px sans-serif'; for (let row = 0; row < 50; row++) x.fillText('Quarterly report ' + row + ': the numbers of this line ' + (row * 37 % 101) + ' and more words to read', 60, 180 + row * 32);
+      return new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png')); })()`);
+    const pasteShot = () => evaluate(`(async () => { const blob = await (await fetch(${JSON.stringify(shot)})).blob(); const dt = new DataTransfer(); dt.items.add(new File([blob], 'screenshot.png', { type: 'image/png' })); document.body.focus(); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return 1; })()`);
+    const shown = () => evaluate(`[...document.querySelectorAll('.editor-canvas img[data-asset]')].map(i => ({ asset: i.getAttribute('data-asset'), w: i.naturalWidth, h: i.naturalHeight, ok: i.complete && i.naturalWidth > 0 }))`);
+    const known = (await shown()).map(i => i.asset);
+    await pasteShot(); await sleep(80); await pasteShot();
+    const busyNote = await waitFor(`[...document.querySelectorAll('.toast')].some(t => /Making the picture smaller/.test(t.textContent))`, 2500);
+    await sleep(5000);
+    const pasted = (await shown()).filter(i => !known.includes(i.asset));
+    check(pasted.length === 1 && pasted[0].ok && pasted[0].w === 2880 && pasted[0].h === 1800, 'pack 236: a pasted 2880x1800 screenshot was not kept at its own size, once ' + JSON.stringify(pasted));
+    check(busyNote, 'pack 236: no "Making the picture smaller…" message while a pasted picture was made smaller');
+    check(!await evaluate(`[...document.querySelectorAll('.toast')].some(t => /Making the picture smaller/.test(t.textContent))`), 'pack 236: the "Making the picture smaller…" message stays after the picture is in');
+    // the own Save (Ctrl+S, a download here) keeps the interface texts packed; the saved file opens, extracts and validates
+    await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
+      const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; 1`);
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true })); 1`);
+    if (!await waitFor(`window.__files.length > 0`, 20000)) { problems.push('pack 236: Save wrote no file'); return; }
+    const saved = await evaluate(`window.__files[window.__files.length - 1].blob.text()`);
+    const savedFile = join(folder, 'pack-saved.html');
+    writeFileSync(savedFile, saved);
+    check(/<script type="application\/x-gzip-base64" id="deckUiTexts">/.test(saved) && saved.length < html.length + 2000000, 'pack 236: Save wrote the interface texts plain (' + (/<script type="([^"]+)" id="deckUiTexts">/.exec(saved) || [])[1] + ')');
+    if (!await openDeck({ call, waitFor }, savedFile)) problems.push('pack 236: the saved file did not start');
+    else check(await evaluate(`!document.querySelector('p[data-deck-unpacked]') && !/^[a-z]+\\.[a-zA-Z]+$/.test(document.querySelector('#btnSettings').getAttribute('aria-label') || 'x.y')`), 'pack 236: the saved file shows a message or interface keys');
+    const work = mkdtempSync(join(tmpdir(), 'pack236-'));
+    try {
+      cpSync(join(here, '..', 'src'), join(work, 'src'), { recursive: true });
+      cpSync(join(here, '..', 'build.py'), join(work, 'build.py'));
+      const run = args => spawnSync(process.env.PYTHON || 'python', args, { cwd: work, encoding: 'utf8' });
+      const extracted = run([join(work, 'build.py'), '--extract', savedFile]);
+      check(extracted.status === 0 && readFileSync(join(work, 'src', 'data', 'ui-texts.html'), 'utf8') === readFileSync(join(here, '..', 'src', 'data', 'ui-texts.html'), 'utf8'), 'pack 236: build.py --extract of the saved file failed or changed the interface texts ' + extracted.stdout + extracted.stderr);
+      const validated = run([join(here, '..', '.claude', 'skills', 'animated-presentation', 'scripts', 'deck.py'), 'validate', savedFile]);
+      check(validated.status === 0, 'pack 236: deck.py validate of the saved file failed ' + (validated.stdout + validated.stderr).slice(-600));
+    } finally { rmSync(work, { recursive: true, force: true }); }
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

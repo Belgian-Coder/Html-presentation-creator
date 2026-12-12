@@ -11,6 +11,7 @@
   // as text only when something asks (the editor, a copy, the file's fingerprint): opening a big file does not first write out all of it.
   const originalTree = document.implementation.createHTMLDocument('').importNode(document.documentElement, true);
   originalTree.querySelectorAll('[data-deck-unpacked]').forEach(element => element.remove());   // (a packed file: the style sheet and this script as the unpack script put them in, never part of the file)
+  originalTree.removeAttribute('aria-busy');   // (set by the unpack script until this script has run: not part of the file)
   originalTree.style.removeProperty('--color-background');   // (set by the first-paint script of the stage: not part of the file)
   if (!originalTree.getAttribute('style')) originalTree.removeAttribute('style');
   let originalText = null;

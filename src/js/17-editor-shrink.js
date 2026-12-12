@@ -27,7 +27,7 @@
     },
     /** The picture type of a data: URL ("image/jpeg"). */
     mimeOf(dataUrl) { return ((/^data:(image\/[a-z0-9.+-]+)/i.exec(dataUrl) || [])[1] || '').toLowerCase().replace('image/jpg', 'image/jpeg'); },
-    /** True for an animated PNG (an acTL chunk before the first IDAT, found by walking the whole file's chunks) or an animated WebP (an ANIM or ANMF chunk, or the animation flag). */
+    /** True for an animated PNG (an acTL chunk before the first IDAT, found by walking the whole file's chunks), an animated WebP (an ANIM or ANMF chunk, or the animation flag) or an animated AVIF (the brand "avis" in its ftyp box). */
     isAnimated(bytes, mime) {
       const name = at => String.fromCharCode(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
       if (mime === 'image/png') {
@@ -38,6 +38,13 @@
           if (type === 'IDAT' || type === 'IEND') return false;
           at += 12 + ((bytes[at] << 24 | bytes[at + 1] << 16 | bytes[at + 2] << 8 | bytes[at + 3]) >>> 0);
         }
+        return false;
+      }
+      if (mime === 'image/avif') {
+        if (bytes.length < 16 || name(4) !== 'ftyp') return false;
+        const end = Math.min(bytes.length, (bytes[0] << 24 | bytes[1] << 16 | bytes[2] << 8 | bytes[3]) >>> 0);   // (the box: its size, "ftyp", the major brand, a version, then the compatible brands)
+        if (name(8) === 'avis') return true;
+        for (let at = 16; at + 4 <= end; at += 4) if (name(at) === 'avis') return true;
         return false;
       }
       if (mime === 'image/webp') {

@@ -168,22 +168,28 @@ def code_pieces(text):
 
 
 def packed_pieces(text, name):
-    """The HTML of the packed pieces of `text` (data-pack `name`), the marked ones between HTML comment marks."""
+    """The HTML of the packed pieces of `text` (data-pack `name`), the marked ones between HTML comment marks; a piece of white space
+    only (a newline between two marked parts) stays as it is, between the pieces (no script of its own)."""
     html = ''
     for kind, piece in code_pieces(text):
+        if not kind and not piece.strip():
+            html += piece
+            continue
         tag = '<script type="%s" data-pack="%s">%s</script>' % (PACK_TYPE, name, pack_code_text(piece))
         html += '<!-- %s-ONLY-START -->%s<!-- %s-ONLY-END -->' % (kind, tag, kind) if kind else tag
     return html
 
 
 def pieces_run(name):
-    """A regular expression for a run of packed pieces (with their marks) of data-pack `name`."""
-    return re.compile(r'(?:<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="%s" data-pack="%s">[^<]*</script>)+' % (re.escape(PACK_TYPE), name))
+    """A regular expression for a run of packed pieces (with their marks and the white space between them) of data-pack `name`."""
+    item = r'(?:<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="%s" data-pack="%s">[^<]*</script>)' % (re.escape(PACK_TYPE), name)
+    return re.compile(item + r'(?:\s*' + item + ')*')
 
 
 def joined_pieces(run, name):
-    """The text of a run of packed pieces, joined in order."""
-    return ''.join(unpack_code_text(packed) for packed in re.findall(r'<script type="%s" data-pack="%s">([^<]*)</script>' % (re.escape(PACK_TYPE), name), run))
+    """The text of a run of packed pieces, joined in order (the white space between them too)."""
+    token = re.compile(r'<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="%s" data-pack="%s">([^<]*)</script>|(\s+)' % (re.escape(PACK_TYPE), name))
+    return ''.join(unpack_code_text(m.group(1)) if m.group(1) is not None else (m.group(2) or '') for m in token.finditer(run))
 
 
 def pack_code(html):
@@ -204,7 +210,7 @@ def unpack_code(html):
     loader = UNPACK_SCRIPT.search(html)
     if not loader:
         return html
-    css = re.compile(pieces_run('css').pattern + '(?=<script data-deck-unpack)').search(html, 0, loader.end())
+    css = re.compile(pieces_run('css').pattern + r'\s*(?=<script data-deck-unpack)').search(html, 0, loader.end())
     css_start = css.start() if css else loader.start()
     html = html[:css_start] + '<style>' + (joined_pieces(css.group(0), 'css') if css else '') + '</style>' + html[loader.end():]
     banner = html.find(MAIN_SCRIPT_BANNER)

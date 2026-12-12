@@ -1,5 +1,6 @@
 // The built Presentation.html as src/ holds it: the style sheet and the main script that build.py packed, unpacked with the
-// page's own decoder (fromBase85 of src/shell/unpack.js) and gzip, put back as one <style> and one <script> (as build.py --extract does).
+// page's own decoder (fromBase85 of src/shell/unpack.js) and gzip, put back as one <style> and one <script>, and the packed data
+// blocks plain again (as build.py unpack_page does for --extract and --check).
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import vm from 'node:vm';
@@ -15,25 +16,35 @@ export function unpackFunction(name) {
 }
 
 const fromBase85 = unpackFunction('fromBase85');
-const PIECE = /<script type="application\/x-gzip-base85" data-pack="(css|js)">([^<]*)<\/script>/g;
+const MARK = '<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->';
+const pieceOf = name => `<script type="application/x-gzip-base85" data-pack="${name}">([^<]*)</script>`;
+const PACKED_IDS = ['deckStarters', 'deckSampleWords', 'deckIconLibrary', 'deckUiTexts'];   // (build.py PACKED_IDS)
+const PACKED_BLOCK = new RegExp(`<script type="application/x-gzip-base64" id="(${PACKED_IDS.join('|')})">([A-Za-z0-9+/=\\s]*)</script>`, 'g');
 
 /** The text of one packed piece. */
 export function unpackPiece(packed) {
   return gunzipSync(fromBase85(packed.replace(/\s+/g, ''))).toString('utf8');
 }
 
-/** `html` with its packed style sheet and main script plain again (a plain page is returned as it is). */
+/** The text of a run of packed pieces `name`, joined in order with the white space between them (build.py joined_pieces). */
+function joined(run, name) {
+  return [...run.matchAll(new RegExp(`${MARK}|${pieceOf(name)}|(\\s+)`, 'g'))].map(m => (m[1] !== undefined ? unpackPiece(m[1]) : m[2] || '')).join('');
+}
+
+/** `html` with its packed style sheet, main script and data blocks plain again (a plain page is returned as it is). */
 export function plainPage(html) {
   const loader = /<script data-deck-unpack(?:="")?>[\s\S]*?<\/script>/.exec(html);
-  if (!loader) return html;
-  const run = name => `(?:<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="application/x-gzip-base85" data-pack="${name}">[^<]*</script>)+`;
-  const joined = text => [...text.matchAll(PIECE)].map(match => unpackPiece(match[2])).join('');
-  const cssRun = new RegExp(run('css') + '(?=<script data-deck-unpack)').exec(html);
-  html = html.slice(0, cssRun.index) + '<style>' + joined(cssRun[0]) + '</style>' + html.slice(loader.index + loader[0].length);
-  const banner = '<!-- ==================== MAIN SCRIPT ==================== -->\n';
-  const js = new RegExp(run('js'), 'y'); js.lastIndex = html.indexOf(banner) + banner.length;
-  const jsRun = js.exec(html);
-  return html.slice(0, jsRun.index) + '<script>' + joined(jsRun[0]) + '</script>' + html.slice(js.lastIndex);
+  if (loader) {
+    const run = name => `(?:${MARK}|${pieceOf(name)})(?:\\s*(?:${MARK}|${pieceOf(name)}))*`;   // (build.py pieces_run)
+    const cssRun = new RegExp(run('css') + '\\s*(?=<script data-deck-unpack)').exec(html);
+    const cssAt = cssRun ? cssRun.index : loader.index;
+    html = html.slice(0, cssAt) + '<style>' + (cssRun ? joined(cssRun[0], 'css') : '') + '</style>' + html.slice(loader.index + loader[0].length);
+    const banner = '<!-- ==================== MAIN SCRIPT ==================== -->\n';
+    const js = new RegExp(run('js'), 'y'); js.lastIndex = html.indexOf(banner) + banner.length;
+    const jsRun = js.exec(html);
+    if (jsRun) html = html.slice(0, jsRun.index) + '<script>' + joined(jsRun[0], 'js') + '</script>' + html.slice(js.lastIndex);
+  }
+  return html.replace(PACKED_BLOCK, (all, id, packed) => `<script type="application/json" id="${id}">${packed.trim() && !/^[{[]/.test(packed.trim()) ? gunzipSync(Buffer.from(packed.trim(), 'base64')).toString('utf8') : packed}</script>`);
 }
 
 /** Presentation.html, packed as built. */

@@ -93,3 +93,84 @@ test('fileShrink.totals: unused files count in full, pictures by their new size,
   const results = new Map([['a', { after: 'x'.repeat(400) }], ['b', { stays: true }]]);
   assert.deepEqual(plain(f.totals(items, results)), { before: 1300, after: 400, count: 2, waiting: 1 });
 });
+
+// ---- round 236 final review: 4K backgrounds, sharp screenshots, wide colours, animated AVIF, unreadable block masters ----
+
+test('longSideLimit: a background or a picture that fills the slide is kept up to 3840 (a 4K screen)', () => {
+  assert.equal(p.longSideLimit(1920, true), 3840);
+  assert.equal(p.longSideLimit(0, true), 3840);
+  assert.equal(p.longSideLimit(5000, true), 3840);
+  assert.equal(p.longSideLimit(400, true), 800);
+  assert.equal(p.longSideLimit(1920, false), 2560);
+});
+
+test('flatSize: a Retina screenshot (2880x1800) keeps its size; a bigger flat picture is divided by a whole number', () => {
+  assert.deepEqual(plain(p.flatSize(2880, 1800, 2560)), { w: 2880, h: 1800, resized: false });
+  assert.deepEqual(plain(p.flatSize(5120, 2880, 2560)), { w: 5120, h: 2880, resized: false });   // (exactly twice: kept)
+  assert.deepEqual(plain(p.flatSize(6000, 3000, 2560)), { w: 2000, h: 1000, resized: true });   // (a third, not 0.43)
+  assert.deepEqual(plain(p.flatSize(2000, 1000, 800)), { w: 667, h: 333, resized: true });   // (a logo shown small: a third)
+  assert.deepEqual(plain(p.keptSize(2880, 1800, 2560, true)), { w: 2880, h: 1800, resized: false });
+  assert.deepEqual(plain(p.keptSize(2880, 1800, 2560, false)), { w: 2560, h: 1600, resized: true });   // (a photo: the limit, as before)
+});
+
+test('plan: a wide-colour picture is left alone where this browser cannot draw Display P3', () => {
+  const big = 500000;
+  assert.equal(p.plan({ mime: 'image/jpeg', bytes: big, wide: true, p3: false }).action, 'skip');
+  assert.equal(p.plan({ mime: 'image/jpeg', bytes: big, wide: true, p3: true }).action, 'encode');
+  assert.equal(p.plan({ mime: 'image/jpeg', bytes: big, wide: false, p3: false }).action, 'encode');
+});
+
+/** An ICC profile's bytes: 128 header bytes (colour space at 16) and a description. */
+const icc = (description, space = 'RGB ') => { const bytes = new Uint8Array(160); bytes.set(Buffer.from(space, 'latin1'), 16); bytes.set(Buffer.from(description, 'latin1'), 132); return bytes; };
+const utf16 = text => Buffer.from(text, 'utf16le').swap16();
+const be = (value, length = 4) => { const bytes = []; for (let k = length - 1; k >= 0; k--) bytes.push((value >>> (8 * k)) & 255); return bytes; };
+const le32 = value => [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255];
+const ascii = text => [...Buffer.from(text, 'latin1')];
+
+test('profileKind: sRGB (also in UTF-16) and grey profiles are sRGB; Display P3 and Adobe RGB are wide', () => {
+  assert.equal(p.profileKind(icc('sRGB IEC61966-2.1')), 'srgb');
+  assert.equal(p.profileKind(Uint8Array.from([...icc('x'), ...utf16('sRGB built-in')])), 'srgb');
+  assert.equal(p.profileKind(icc('Display P3')), 'wide');
+  assert.equal(p.profileKind(icc('Adobe RGB (1998)')), 'wide');
+  assert.equal(p.profileKind(icc('Dot Gain 20%', 'GRAY')), 'srgb');
+});
+
+test('colourProfileOf reads JPEG, PNG, WebP and AVIF headers', () => {
+  const jpeg = profile => { const body = [...ascii('ICC_PROFILE\0'), 1, 1, ...profile]; return Uint8Array.from([0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 0, 0, 0xFF, 0xE2, ...be(body.length + 2, 2), ...body, 0xFF, 0xDA, 0, 2]); };
+  assert.equal(p.colourProfileOf(jpeg(icc('Display P3')), 'image/jpeg'), 'wide');
+  assert.equal(p.colourProfileOf(jpeg(icc('sRGB IEC61966-2.1')), 'image/jpeg'), 'srgb');
+  assert.equal(p.colourProfileOf(Uint8Array.from([0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 0, 0, 0xFF, 0xDA, 0, 2]), 'image/jpeg'), 'none');
+  const chunk = (type, data) => [...be(data.length), ...ascii(type), ...data, 0, 0, 0, 0];
+  const png = (...chunks) => Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, ...chunk('IHDR', new Array(13).fill(0)), ...chunks.flat(), ...chunk('IDAT', [1, 2]), ...chunk('IEND', [])]);
+  assert.equal(p.colourProfileOf(png(chunk('iCCP', [...ascii('Display P3'), 0, 0, 120, 156])), 'image/png'), 'wide');
+  assert.equal(p.colourProfileOf(png(chunk('iCCP', [...ascii('sRGB IEC61966-2.1'), 0, 0, 120])), 'image/png'), 'srgb');
+  assert.equal(p.colourProfileOf(png(chunk('sRGB', [0])), 'image/png'), 'srgb');
+  assert.equal(p.colourProfileOf(png(), 'image/png'), 'none');
+  const riff = (...chunks) => { const body = [...ascii('WEBP'), ...chunks.flat()]; return Uint8Array.from([...ascii('RIFF'), ...le32(body.length), ...body]); };
+  const webpChunk = (type, data) => [...ascii(type), ...le32(data.length), ...data, ...(data.length % 2 ? [0] : [])];
+  assert.equal(p.colourProfileOf(riff(webpChunk('VP8X', new Array(10).fill(0)), webpChunk('ICCP', [...icc('Display P3')]), webpChunk('VP8 ', [1, 2, 3])), 'image/webp'), 'wide');
+  assert.equal(p.colourProfileOf(riff(webpChunk('VP8 ', [1, 2, 3])), 'image/webp'), 'none');
+  const box = (type, data) => [...be(data.length + 8), ...ascii(type), ...data];
+  const avif = colr => Uint8Array.from([...box('ftyp', [...ascii('avif'), 0, 0, 0, 0, ...ascii('mif1')]), ...box('meta', [0, 0, 0, 0, ...box('iprp', box('ipco', colr))])]);
+  assert.equal(p.colourProfileOf(avif(box('colr', [...ascii('nclx'), 0, 12, 0, 13, 0, 1, 128])), 'image/avif'), 'wide');   // (primaries 12: Display P3)
+  assert.equal(p.colourProfileOf(avif(box('colr', [...ascii('nclx'), 0, 1, 0, 13, 0, 1, 128])), 'image/avif'), 'srgb');
+  assert.equal(p.colourProfileOf(avif(box('colr', [...ascii('prof'), ...icc('Display P3')])), 'image/avif'), 'wide');
+  assert.equal(p.colourProfileOf(avif([]), 'image/avif'), 'none');
+});
+
+test('mediaShrink.isAnimated: an AVIF with the brand "avis" (major or compatible) is animated, a still AVIF is not', () => {
+  const { mediaShrink } = load(['mediaShrink'], {});
+  const ftyp = (major, ...compatible) => { const data = [...ascii(major), 0, 0, 0, 0, ...compatible.flatMap(ascii)]; return Uint8Array.from([...be(data.length + 8), ...ascii('ftyp'), ...data, 0, 0, 0, 8, ...ascii('meta')]); };
+  assert.equal(mediaShrink.isAnimated(ftyp('avis', 'avif', 'mif1', 'msf1'), 'image/avif'), true);
+  assert.equal(mediaShrink.isAnimated(ftyp('avif', 'avif', 'mif1', 'avis'), 'image/avif'), true);
+  assert.equal(mediaShrink.isAnimated(ftyp('avif', 'avif', 'mif1', 'miaf'), 'image/avif'), false);
+  assert.equal(mediaShrink.isAnimated(Uint8Array.from([0, 0, 0, 8]), 'image/avif'), false);
+});
+
+test('fileShrink.listOf: when the block masters cannot be read no file is listed as unused (Save keeps them all too)', () => {
+  const pic = 'data:image/jpeg;base64,' + 'A'.repeat(30000);
+  const assets = { 'img/a.jpg': pic, 'img/master-only.png': pic + 'B' };
+  const uses = new Map([['img/a.jpg', { unused: false }], ['img/master-only.png', { unused: true }]]);
+  assert.deepEqual(plain(f.listOf({ assets, uses }, true)).map(item => [item.name, item.kind]), [['img/master-only.png', 'unused'], ['img/a.jpg', 'picture']]);
+  assert.deepEqual(plain(f.listOf({ assets, uses }, false)).map(item => [item.name, item.kind]), [['img/a.jpg', 'picture']]);
+});

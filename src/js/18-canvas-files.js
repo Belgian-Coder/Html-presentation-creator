@@ -20,11 +20,31 @@
         else editorHeldImports.hold(replay, file.name, dataUrl);   // the page reloads: kept for after it
       });
       // a picture this browser cannot show (an iPhone HEIC, a damaged PNG) is refused with a message: the placeholder or old picture stays
-      // a picture is saved small first (pictureOptimiser: at most 2560 px, WebP or PNG, the original when that is not smaller); a logo is shown small
-      const small = dataUrl => pictureOptimiser.shrink(dataUrl, { displayLong: replay && replay.kind === 'logo' ? 400 : 0 }).then(result => result.dataUrl, () => dataUrl);
+      // a picture is saved small first (pictureOptimiser: at most 2560 px, 3840 when it fills the slide, WebP or PNG, the original when that is not smaller); a logo is shown small;
+      // a message says so when it takes a moment, and a second paste waits for it (picturesBusy)
+      const small = dataUrl => {
+        this.picturesBusy++;
+        let note = null;
+        const timer = setTimeout(() => { note = showToast(ui('editor.pictureShrinking')); }, 300);
+        return pictureOptimiser.shrink(dataUrl, { displayLong: replay && replay.kind === 'logo' ? 400 : 0, fills: this.fillsSlide(replay) }).then(result => result.dataUrl, () => dataUrl).finally(() => {
+          clearTimeout(timer);
+          this.picturesBusy--;
+          if (note && note.isConnected) { if (note.stopToast) note.stopToast(); note.remove(); }
+        });
+      };
       reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => shown && small(reader.result)).then(dataUrl => { if (dataUrl) take(dataUrl); }); else take(reader.result); };
       reader.onerror = () => showToast(ui('editor.pictureCannotShow'));
       reader.readAsDataURL(file);
+    },
+    picturesBusy: 0,   // pictures being made smaller now (readFile): a paste of another picture waits until they are in
+    /** True when the picture `replay` names fills the slide (a background, or a placeholder or picture at least 90% of the slide wide): kept up to 3840 px. */
+    fillsSlide(replay) {
+      if (!replay) return false;
+      if (replay.kind === 'background') return true;
+      const target = replay.tag && this.scene ? this.scene.querySelectorAll(replay.tag)[replay.index] : null;
+      if (!target) return false;
+      const box = target.getBoundingClientRect(), slide = this.scene.getBoundingClientRect();
+      return slide.width > 0 && box.width >= slide.width * 0.9;
     },
     /** True for a file that is a picture by its type or its name (also a HEIC the browser gives no type). */
     isPictureFile(file) {

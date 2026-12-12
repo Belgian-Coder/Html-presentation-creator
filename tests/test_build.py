@@ -109,6 +109,18 @@ class PackedCode(unittest.TestCase):
         for kind in ('EDITOR', 'PRESENTER'):
             self.assertEqual(build.unpack_code(self.cut(packed, kind)), self.cut(self.page, kind), kind)
 
+    def test_white_space_between_marked_parts_is_not_a_piece(self):
+        css = 'a {}\n/* PRESENTER-ONLY-START: p */\n.p {}\n/* PRESENTER-ONLY-END */\n/* PRESENTER-ONLY-START: q */\n.q {}\n/* PRESENTER-ONLY-END */\n'
+        page = self.page.replace(self.css, css)
+        packed = build.pack_code(page)
+        pieces = build.re.findall(r'data-pack="css">([^<]*)</script>', packed)
+        self.assertEqual(len(pieces), 3)
+        self.assertTrue(all(build.unpack_code_text(piece).strip() for piece in pieces))
+        self.assertIn('<!-- PRESENTER-ONLY-END -->\n<!-- PRESENTER-ONLY-START -->', packed)
+        self.assertIn('<!-- PRESENTER-ONLY-END -->\n<script data-deck-unpack', packed)
+        self.assertEqual(build.unpack_code(packed), page)
+        self.assertEqual(build.unpack_code(self.cut(packed, 'PRESENTER')), self.cut(page, 'PRESENTER'))
+
     def test_extract_of_the_built_file_changes_nothing(self):
         import shutil, subprocess, tempfile
         folder = tempfile.mkdtemp()

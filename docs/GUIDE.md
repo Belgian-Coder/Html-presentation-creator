@@ -4,7 +4,7 @@
 
 Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
-**Which browser?** Chrome or Edge on a computer for everything. What works in Safari, Firefox and on phones: [Browsers: what works where](BROWSERS.md).
+**Which browser?** Chrome or Edge on a computer for everything. What works in Safari, Firefox and on phones: [Browsers: what works where](BROWSERS.md). The file needs a current browser: Chrome or Edge 80 or later, Firefox 113 or later, Safari 16.4 or later. An older browser, or one with JavaScript off, shows a short message instead of the slides.
 
 ![The opening slide](slide-01-title.png)
 
@@ -694,7 +694,7 @@ Tips for single layouts:
 - **Missing files.** A file that slides name but is missing gets a red row. **Relink…** picks a file for all of them.
 - **Make smaller…** saves PNG, JPEG and WebP pictures over 300 KB smaller. Pick the largest width (1920, 2560 or keep), the quality and the format (WebP, or JPEG; a picture with see-through parts stays PNG). It shows each picture before and after and the total saving. SVG, animated GIF, video and sound are never touched.
 
-**Small files.** A picture you insert, paste, drop, use as a background or Replace is saved small at once: at most 2560 px on its long side (never enlarged), as WebP (or AVIF when your browser can write it and that is smaller), or as PNG when it has see-through parts or few colours (a logo, a screenshot), unless a lossless WebP is smaller. A GIF stays as it is, an SVG only loses its comments and editor leftovers, and the original stays when the new file would not be smaller. The description and credit are kept. Everything happens in your browser, offline. *File › Make this file smaller…* does the same for the pictures already in the file: one window lists each picture with its size before and after, the files no slide uses (they are dropped), and video and sound (not changed), with the total. **Make smaller** applies all of it as one undo step.
+**Small files.** A picture you insert, paste, drop, use as a background or Replace is saved small at once: at most 2560 px on its long side, 3840 px for a background or a picture as wide as the slide (never enlarged; a screenshot is only made smaller when it is over twice that, and then by a half or a third, so its text stays sharp), as WebP (or AVIF when your browser can write it and that is smaller), or as PNG when it has see-through parts or few colours (a logo, a screenshot), unless a lossless WebP is smaller. A GIF stays as it is, an SVG only loses its comments and editor leftovers, and the original stays when the new file would not be smaller. A photo with wide colours (Display P3, from a phone) keeps them, or stays as it is. A big picture takes a moment: a message says *Making the picture smaller…*. The description and credit are kept. Everything happens in your browser, offline. *File › Make this file smaller…* does the same for the pictures already in the file: one window lists each picture with its size before and after, the files no slide uses (they are dropped), and video and sound (not changed), with the total. **Make smaller** applies all of it as one undo step.
 
 **Reusable blocks.** Select an element (or group) and choose **Make reusable** (Element tab or *Arrange › Reusable block*). *Insert › Blocks › Insert reusable block…* (or *All slides › Reusable blocks…*) puts a use of it on any slide.
 - **Shared and own.** Each use keeps its own position, glide name, click effect and how it appears. The rest is shared.

@@ -32,8 +32,8 @@
   }
 
   /** The settings of the whole presentation written into `copy`: all themes (the one on screen as "active"),
-      the spotlight settings and the interface texts. */
-  function applyGlobalSettingsTo(copy, themeName) {
+      the spotlight settings and the interface texts (`keepPacked`: a file the author keeps, whose texts this browser did not change, keeps them packed). */
+  function applyGlobalSettingsTo(copy, themeName, keepPacked) {
     const themesBlock = copy.getElementById('deckThemes');
     const interfaceTextsBlock = copy.getElementById('deckUiTexts');
     const copyDeck = copy.getElementById('deck');
@@ -52,8 +52,10 @@
     copyDeck.setAttribute('data-spotlight', JSON.stringify(spotlightSettings.current()));
     const startColors = themeName && hasOwn(themes, themeName) && isHexColor((themes[themeName] || {})['--color-background']) ? themes[themeName] : colorSettings.current();
     copyDeck.setAttribute('data-backdrop', startColors['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
+    const packed = interfaceTextsBlock.getAttribute('type') === 'application/x-gzip-base64';
+    if (packed && keepPacked && !Object.keys(interfaceTexts.overrides()).length) return;   // (Save, Save as: the file's own texts, packed as build.py wrote them; build.py --extract and deck.py unpack them)
     interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
-    if (interfaceTextsBlock.getAttribute('type') === 'application/x-gzip-base64') interfaceTextsBlock.setAttribute('type', 'application/json');   // (a file build.py packed holds it packed: the copy holds it plain)
+    if (packed) interfaceTextsBlock.setAttribute('type', 'application/json');   // (a copy for someone else, or texts changed in this browser: plain)
   }
 
   /* ---- What stays private: ONE table of the private things and the copies they must not reach ----
