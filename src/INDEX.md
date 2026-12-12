@@ -70,7 +70,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings-goto.css, 29 lines: Section 10b: Go to… (js 21c-goto, Ctrl+K): the box that finds slides and settings together
 - css/phone-remote.css, 100 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
 - css/print.css, 95 lines: Sections 11-12: reduced motion, accessibility baseline, print
-- css/editor-core.css [editor], 242 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
+- css/editor-core.css [editor], 243 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
 - css/editor-canvas.css [editor], 107 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
 - css/editor-core-2.css [editor], 262 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
 - css/editor-dialogs.css [editor], 148 lines: Section 13: editor dialogs (versions, tables, grid tools, fit to a time slot), first part; continues in editor-dialogs-export.css
@@ -254,7 +254,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-slides.js [editor], 386 lines: Section 17: editor methods for slides (select, insert, change layout, move)
 - js/17-editor-screen.js [editor], 199 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
 - js/17-editor-slides-2.js [editor], 233 lines: Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides
-- js/17-editor-slide-list.js [editor], 233 lines: Section 17: editor methods for drawing the slide list, its pictures, the open line and focus regions, second half of 17-editor-slides-2
+- js/17-editor-slide-list.js [editor], 235 lines: Section 17: editor methods for drawing the slide list, its pictures, the open line and focus regions, second half of 17-editor-slides-2
 - js/17-editor-panel.js [editor], 163 lines: Section 17: editor methods to add a slide and to import slides from another presentation
 - js/17-editor-templates-dialog.js [editor], 216 lines: Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window
 - js/17-editor-panel-tabs.js [editor], 135 lines: Section 17: editor methods that draw the right panel's tabs, the tab line and the folding sections

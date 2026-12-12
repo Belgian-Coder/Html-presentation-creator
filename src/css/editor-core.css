@@ -106,6 +106,7 @@
 .editor .editor-edge-tab.is-left { grid-column: 1; }
 .editor .editor-edge-tab.is-right { grid-column: 3; }
 .editor-edge-tab { align-content: center; gap: 10px; }
+.editor .editor-edge-tab.is-left[data-at]:not([data-at=""])::after { content: attr(data-at); font-size: var(--fs-sm); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the open slide's number under the tab's name) */
 .editor-edge-tab::before { content: '\203A'; font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--color-accent-text, var(--color-accent)); }   /* (an arrow toward the slide: this is a door, not a label) */
 .editor-edge-tab.is-right::before { content: '\2039'; }
 .editor.left-unpinned .editor-edge-tab.is-left { box-shadow: inset -3px 0 0 var(--color-accent); }

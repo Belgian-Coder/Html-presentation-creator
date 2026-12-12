@@ -2596,12 +2596,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(await evaluate(`!document.querySelector('.ai-download-ask')`), 'editor237: Stop during the availability check still opened the download card');
     }
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: noModel });
-    // the slide list at 1366x768 is a narrow list, at 2560x1440 the open slide (22) is in view
+    // the slide list at 1366x768 is folded to its tab (round 227), at 2560x1440 the open slide (22) is in view
     const slides = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(s => s.dataset.name)`);
     const at22 = slides[21];
     if (await startEditor(1366, 768, false, page, at22)) {
       const list = await rect('.editor-slides');
-      check(list && list.width >= 150, 'editor237: at 1366x768 the slide list is ' + (list && Math.round(list.width)) + ' px wide (a narrow list of 150 or more expected)');
+      const tabAt = await evaluate(`getComputedStyle(document.querySelector('.editor-edge-tab.is-left'), '::after').content`);
+      check(list && tabAt === '"22"' && await evaluate(`document.querySelector('.editor').classList.contains('left-unpinned')`), 'editor237: at 1366x768 the slide list is folded to its tab (round 227) and the tab names the open slide ' + JSON.stringify({ width: list && Math.round(list.width), tabAt }));
     } else problems.push('editor237: the editor did not open at 1366x768');
     if (await startEditor(2560, 1440, false, page, at22)) {
       await sleep(1500);

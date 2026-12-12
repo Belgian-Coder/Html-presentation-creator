@@ -133,6 +133,8 @@
         ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(type => list.addEventListener(type, userMoved, { once: true, passive: true }));
         this.openLineLater = setTimeout(() => { ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(type => list.removeEventListener(type, userMoved)); if (!moved) reveal('auto'); }, 400);   // (the pictures got their sizes since: the lines moved, the open one may be out of view again)
       }
+      const tab = this.element.querySelector('.editor-edge-tab.is-left'), at = this.selected ? this.modelScenes().indexOf(this.selected) + 1 : 0;
+      if (tab) tab.dataset.at = at > 0 ? String(at) : '';   // (a folded list's tab names the open slide's number, so the list is easy to find)
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
     },
