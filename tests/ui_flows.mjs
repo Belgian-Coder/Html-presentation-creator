@@ -81,6 +81,8 @@ async function drag(x1, y1, x2, y2, steps = 20) {
   for (let i = 1; i <= steps; i++) { await mouse('mouseMoved', x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps, { buttons: 1 }); await sleep(16); }
   await mouse('mouseReleased', x2, y2); await sleep(500);
 }
+/** Sets the emulated colour scheme ('' = the device's) and keeps animations on: setEmulatedMedia replaces the whole feature list, and dropping reduced-motion lets the machine's own setting leak into the parts after. */
+const emulateScheme = value => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
 const check = (ok, text) => { if (!ok) problems.push(text); };
 const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, count]) => ({ index, count }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
 /** Runs one part of the test when this shard has it (`--shard i/n`: the parts of group g go to shard g % n; without it all run); prints the part's seconds when TEST_LAPS is set. Each part ends with its own page state: parts do not lean on each other. */
@@ -745,18 +747,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(JSON.stringify(before) === JSON.stringify(after), 'settings: the side list changed height with search dots (' + JSON.stringify(before) + ' then ' + JSON.stringify(after) + ')');
     await evaluate(`(f => { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })(document.getElementById('settingsSearch'))`); await sleep(400);
     // Match the system: the theme follows the device's mode, a picked tile sets its side
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await sleep(400);   // (the page's media query follows the emulation on a rendering frame, which a busy shard can delay)
+    await emulateScheme('dark'); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await sleep(400);   // (the page's media query follows the emulation on a rendering frame, which a busy shard can delay)
     await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(400);
     await click(`document.getElementById('themeAuto')`); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000); await sleep(400);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark' && await evaluate(`document.querySelectorAll('#themePane .theme-side').length`) === 2, 'match the system: not on in a dark device (a moon and a sun on two tiles)');
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await waitFor(`!matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Light'`, 10000);
+    await emulateScheme('light'); await waitFor(`!matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Light'`, 10000);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Light', 'match the system: the theme did not follow a light device: ' + await evaluate(`document.documentElement.dataset.theme`));
     await click(`document.querySelector('#themePane [data-name="Swiss"]')`); await waitFor(`document.documentElement.dataset.theme === 'Swiss'`, 10000); await sleep(300);
     await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Swiss', 'match the system: a light tile did not become the light side');
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000);
+    await emulateScheme('dark'); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark', 'match the system: the dark side was lost after picking the light side');
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: '' }] });
+    await emulateScheme('');
     });
 
     await part('presenter', 3, async () => {
