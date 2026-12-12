@@ -254,7 +254,9 @@
     /** The guide session (a download only when the person says yes) and this question's copy of it in `run.session`; null when the person said no. */
     async readySession(language, run) {
       const { signal, say } = run;
-      if (!this.base && ['downloadable', 'unknown'].includes(await onDeviceAI.check('prompt', language.ask))) {   // (a download of a few gigabytes: only when asked for)
+      const word = this.base ? '' : await onDeviceAI.check('prompt', language.ask);
+      if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop during the check: no download card opens afterwards)
+      if (!this.base && ['downloadable', 'unknown'].includes(word)) {   // (a download of a few gigabytes: only when asked for)
         say('');
         if (!(await this.askDownload(signal))) { if (signal.aborted) say(ui('ai.stopped')); return null; }
         say(ui('ai.working'));

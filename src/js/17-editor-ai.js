@@ -121,7 +121,7 @@
       if (this.active) return aiModelInfoOf({ provider: 'builtin', name, state: 'busy' });
       if (state === 'available') return aiModelInfoOf({ provider: 'builtin', name, state: 'ready' });
       if (state === 'downloadable' || state === 'downloading') return aiModelInfoOf({ provider: 'builtin', name, state: 'not-set-up', reason: ui('ai.nanoDownload') });
-      if (!state) return aiModelInfoOf({ provider: 'builtin', name, state: this.has('prompt') ? 'loading' : 'unavailable', reason: this.has('prompt') ? null : ui('ai.stateMissing') });
+      if (!state) return aiModelInfoOf({ provider: 'builtin', name, state: this.has('prompt') ? 'loading' : 'unavailable', reason: this.has('prompt') ? ui('ai.modelChecking') : ui('ai.stateMissing') });   // (no answer yet: the panel says Checking)
       return aiModelInfoOf({ provider: 'builtin', name, state: 'unavailable', reason: state === 'missing' ? ui('ai.stateMissing') : ui('ai.nanoUnavailable') });
     },
 

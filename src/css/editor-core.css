@@ -231,7 +231,7 @@
 
 /* a large screen (2560 x 1440 and up): the editor's words and its side panels grow with it; the slides keep the presentation's own sizes */
 @media (min-width: 2200px) and (min-height: 1200px) {
-  .editor { --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; --fs-base: 1.25rem; --fs-lg: 1.4063rem; --fs-xl: 1.875rem; --left-width: 320px; --right-width: 560px; }   /* (1.25 times the usual tokens) */
+  .editor { --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; --fs-base: 1.25rem; --fs-lg: 1.4063rem; --fs-xl: 1.875rem; --left-width: 320px; --right-width: 480px; }   /* (1.25 times the usual tokens) */
   .editor :is(.scene, .editor-stage) { --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
 }
 .editor .editor-slide-actions .editor-icon-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border: 0; overflow: visible; }

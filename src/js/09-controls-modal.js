@@ -1,5 +1,5 @@
 //@ Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list.
-//@ uses: deck, state, scenes, byId, sync, goToSlide, isTouchScreen, controlTips (from 02-state, 05-sync, 08-navigation, 09-controls-tips)
+//@ uses: deck, state, scenes, byId, sync, goToSlide, isTouchScreen, controlTips, markInterface, slidesNotEnglish, shownLanguage (from 02-state, 05-sync, 08-navigation, 09-controls-tips, 03c-interface, 04b-languages)
 //@ where: shared
   /* ---- Where the keyboard goes back to when Settings or the editor closes ----
      Buttons drop focus after a click (below), so the control is noted first. Pressed with the keyboard (Tab, then
@@ -217,6 +217,7 @@
       if (!this.element) {
         this.element = document.createElement('div');
         this.element.className = 'slide-jump';
+        markInterface(this.element);   // (the page's chrome stays English in a Dutch or French deck: only the slide titles below carry the slide language)
         this.element.setAttribute('role', 'dialog');
         this.element.setAttribute('aria-modal', 'true');   // (Tab stays inside: trapTab)
         this.grip = document.createElement('div');   // (a phone: the list is a sheet; the handle pulls it down to close it)
@@ -249,7 +250,8 @@
       order.forEach((index, at) => {   // (a route: its slides first, then the ones it leaves out, faint)
         const scene = scenes[index], grouped = sheet && (title(at - 1) === titleOf(scene) || title(at + 1) === titleOf(scene));   // (a chapter of several slides: its title once above their pictures)
         const header = (grouped || grid) && title(at - 1) !== titleOf(scene);   // (the grid has a header for every chapter)
-        if (header) addNode(list, 'li', 'slide-jump-chapter', titleOf(scene)).setAttribute('aria-hidden', 'true');   // (each button says its title already)
+        const slideCode = slidesNotEnglish() ? shownLanguage() : '';   // (titles are slide words: the slide language, not the English chrome)
+        if (header) { const chapter = addNode(list, 'li', 'slide-jump-chapter', titleOf(scene)); chapter.setAttribute('aria-hidden', 'true'); if (slideCode) chapter.lang = slideCode; }   // (each button says its title already)
         const item = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
@@ -258,6 +260,7 @@
         button.innerHTML = '<b></b><span></span>';
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
         button.querySelector('span').textContent = slideHeadingOf(scene);
+        if (slideCode) button.querySelector('span').lang = slideCode;
         item.dataset.search = button.querySelector('b').textContent + ' ' + slideHeadingOf(scene) + ' ' + titleOf(scene);
         if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
         if (pictures) addNode(button, 'span', 'slide-jump-picture').dataset.index = index;
@@ -278,9 +281,9 @@
       this.showCurrent();
     },
     /** The current slide's button comes into view and gets the keyboard. */
-    showCurrent() {
+    showCurrent(keepFocus) {
       const current = this.list.querySelector('li:not([hidden]) > [aria-current]') || this.list.querySelector('li:not([hidden]) > button');
-      if (current) { current.scrollIntoView({ block: 'center' }); current.focus({ preventScroll: true }); }
+      if (current) { current.scrollIntoView({ block: 'center' }); if (!keepFocus) current.focus({ preventScroll: true }); }   // (emptying the filter box scrolls only: the caret stays where the person types)
     },
     /** The desktop list's tool row: the grid / list switch and, in the grid, the filter box. */
     toolsRow(grid) {
@@ -297,7 +300,7 @@
         filter.placeholder = ui('slideList.filterPlaceholder');
         filter.setAttribute('aria-label', ui('slideList.filter'));
         filter.autocomplete = 'off';
-        filter.addEventListener('input', () => { this.filterText = filter.value; this.applyFilter(); if (!filter.value.trim()) this.showCurrent(); else filter.focus(); });
+        filter.addEventListener('input', () => { this.filterText = filter.value; this.applyFilter(); if (!filter.value.trim()) this.showCurrent(true); else filter.focus(); });
         row.appendChild(filter);
       }
       return row;

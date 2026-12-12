@@ -4,6 +4,8 @@
 /* ==== Design ideas panel (js 17 designIdeas): it lies over the right panel, as a designer pane; Esc or × closes it ==== */
 .editor .design-ideas { grid-row: 2; grid-column: 3; z-index: 42; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px 14px 12px; box-sizing: border-box; overflow: auto;
   border-left: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: var(--color-presenter-background); box-shadow: -12px 0 32px -18px rgb(0 0 0 / .45); outline: none; }
+/* a phone, an upright tablet and a narrow window: a bottom sheet above the status bar, like the AI assistant; the slide stays above it */
+.editor:is(.is-sheet, .is-narrow) .design-ideas { position: absolute; left: 0; right: 0; bottom: var(--editor-status-height, 0px); top: auto; grid-row: auto; grid-column: auto; z-index: 70; height: min(72%, 560px); border-left-width: 0; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); box-shadow: 0 -12px 32px -18px rgb(0 0 0 / .45); }
 .editor .design-ideas[hidden] { display: none; }
 .design-ideas.is-entering { animation: ui-in var(--motion-base) var(--ease-out); }
 .design-ideas-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

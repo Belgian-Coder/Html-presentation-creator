@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for drawing the slide list, its pictures, the open line and focus regions, second half of 17-editor-slides-2.
 //@ inside: const editor = { ... } (from 17-editor-slides-2)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 20f-editor-touch)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 20f-editor-touch, 04b-languages)
 //@ where: editor-only
     /** Draws the slide list again: a small picture of each slide, its number and marks. */
     renderSlideList() {
@@ -76,8 +76,8 @@
       const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
         (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
         (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
-      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label" title="' + escapeHtml(chapter.text) + '">' + escapeHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div></div>' +
-        '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
+      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label" title="' + escapeHtml(chapter.text) + '">' + slideWordsHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div></div>' +
+        '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + slideWordsHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
       item.setAttribute('aria-label', [(chapter.text ? chapter.text + ' ' : '') + (index + 1) + ' ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
       return item;
     },
@@ -119,12 +119,16 @@
     showOpenLine(list, hadKeyboard) {
       const selectedItem = list.querySelector('.is-selected');
       cancelAnimationFrame(this.openLineFrame || 0);
-      if (selectedItem) this.openLineFrame = requestAnimationFrame(() => {   // (in the next frame, when the page is laid out anyway; a line already in view does not scroll)
-        this.openLineFrame = 0;
+      const reveal = behavior => {   // (a line already in view does not scroll)
         if (!selectedItem.isConnected) return;
         const box = selectedItem.getBoundingClientRect(), view = list.getBoundingClientRect();
-        if (box.top < view.top || box.bottom > view.bottom || box.left < view.left || box.right > view.right) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
-      });
+        if (box.top < view.top || box.bottom > view.bottom || box.left < view.left || box.right > view.right) selectedItem.scrollIntoView({ block: 'nearest', behavior });
+      };
+      clearTimeout(this.openLineLater || 0);
+      if (selectedItem) {
+        this.openLineFrame = requestAnimationFrame(() => { this.openLineFrame = 0; reveal(motion.reduced ? 'auto' : 'smooth'); });   // (in the next frame, when the page is laid out anyway)
+        this.openLineLater = setTimeout(() => reveal('auto'), 400);   // (the pictures got their sizes since: the lines moved, the open one may be out of view again)
+      }
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
     },

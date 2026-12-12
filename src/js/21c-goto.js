@@ -116,12 +116,12 @@
         return { index, label, number: /^\d+$/.test(label) ? Number(label) : 0, name: slideHeadingOf(scene), chapter: titleOf(scene), text: this.wordsOf(scene) };
       });
     },
-    /** The words of a slide (not its notes, run-time parts or hidden parts), spaces cleaned, the first 800 signs. */
+    /** The words of a slide (not its notes, run-time parts or hidden parts), spaces cleaned, the first 20,000 signs (all of it for any real slide). */
     wordsOf(scene) {
       const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.speaker-notes, script, style, [hidden], [data-fx-runtime]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
       let text = '';
-      while (text.length < 800 && walker.nextNode()) text += ' ' + walker.currentNode.nodeValue;
-      return text.replace(/\s+/g, ' ').trim().slice(0, 800);
+      while (text.length < 20000 && walker.nextNode()) text += ' ' + walker.currentNode.nodeValue;
+      return text.replace(/\s+/g, ' ').trim().slice(0, 20000);
     },
     /** The Settings cards to search: [{ key (the heading's text key), name, page, text, keys }]; a card of a tool this copy lacks is left out. */
     settingSource() {
@@ -180,6 +180,7 @@
       const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 }[event.key], count = this.options.length;
       if (event.key === 'Tab') trapTab(this.card, event);
       else if (event.key === 'Escape') { event.preventDefault(); this.close(); }
+      else if (event.target !== this.input) { /* (the Close button and the results keep their own keys: only the search field moves or picks a result) */ }
       else if (step && count) { event.preventDefault(); this.mark(Math.abs(step) === 1 ? (this.active + step + count) % count : clamp(this.active + step, 0, count - 1)); }
       else if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); this.use(this.active); }
       event.stopPropagation();
