@@ -48,8 +48,9 @@ test('caption errors: the server failing leaves it; a refused service marks it f
   assert.equal(next.mode, 'on-device');
 });
 
-test('caption errors: on-device failing goes to the server when online, else waits; other errors leave a quiet state alone', () => {
-  assert.equal(onError({ mode: 'on-device', local: 'available' }, 'network').next.mode, 'server');
+test('caption errors: on-device failing never goes to the server (online: Try again notice, else waits); other errors leave a quiet state alone', () => {
+  assert.equal(onError({ mode: 'on-device', local: 'available' }, 'network').next.mode, 'none');
+  assert.equal(onError({ mode: 'on-device', local: 'available' }, 'network').next.notice, 'local-failed');
   const offline = onError({ mode: 'on-device', local: 'available', online: false }, 'network').next;
   assert.equal(offline.mode, 'none');
   assert.equal(offline.local, 'unavailable');

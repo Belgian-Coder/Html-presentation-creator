@@ -1,5 +1,5 @@
 //@ Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch.
-//@ uses: CONFIG, deck, stage, state, clamp, glide, storage, editorIsOpen, showToast, markInterface, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, phoneSlideView, settingsPanel, reviewMode, presenter, pointerTools, hapticTick, currentScene, PHONE_PLAY (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer, 16c-phone-view)
+//@ uses: phoneEdgeSide, CONFIG, deck, stage, state, clamp, glide, storage, editorIsOpen, showToast, markInterface, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, phoneSlideView, settingsPanel, reviewMode, presenter, pointerTools, hapticTick, currentScene, PHONE_PLAY (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer, 16c-phone-view)
 //@ where: shared
   /* ---- Touch: a finger on the slide (a phone or tablet) ----
      One finger: a swipe changes slides (the slide follows the finger a little, then snaps back); a tap on the left or right third
@@ -96,7 +96,7 @@
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
-      else if (deck.classList.contains('is-phone-view') && (x < 24 || x > innerWidth - 24)) { if (x < 24) goBack(); else goNext(); return true; }   // (a phone held upright: the screen's edge still goes back and on)
+      else if (deck.classList.contains('is-phone-view') && phoneEdgeSide(x, innerWidth)) { if (x < 24) goBack(); else goNext(); return true; }   // (a phone held upright: the screen's edge still goes back and on)
       else if (deck.classList.contains('is-phone-view')) { if (target && target.closest && target.closest(PHONE_PLAY)) return false; phoneSlideView.open(); return true; }   // (a phone held upright: a tap on the picture never moves the talk; it opens the slide full screen, a part played by touch keeps its own tap)
       else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)

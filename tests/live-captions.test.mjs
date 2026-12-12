@@ -53,8 +53,16 @@ test('language not installed: a download while waiting starts on this computer',
   assert.deepEqual(steps.map(step => step.mode), ['none', 'none', 'on-device']);
   assert.equal(steps[2].restart, true);
 });
-test('on-device fails: the server takes over when online; the microphone refused stops', () => {
-  assert.deepEqual(plain(run({ ...OFF, local: 'available', mode: 'on-device' }, [{ type: 'error', code: 'language-not-supported' }]).steps[0]), { mode: 'server', restart: true, notice: 'local-failed' });
+test('on-device fails: it stays on this computer (never the server), only Try again restarts it; the microphone refused stops', () => {
+  const failed = run({ ...OFF, local: 'available', mode: 'on-device' }, [{ type: 'error', code: 'language-not-supported' }]);
+  assert.deepEqual(plain(failed.steps[0]), { mode: 'none', restart: false, notice: 'local-failed' });
+  const later = run(failed.state, [{ type: 'online' }, { type: 'offline' }, { type: 'online' }, { type: 'retry' }, { type: 'end', quick: true }]);
+  assert.deepEqual(later.steps.map(step => step.mode), ['none', 'none', 'none', 'none', 'none']);
+  assert.ok(later.steps.every(step => !step.restart));
+  assert.equal(h.captionStatusKey(failed.state), 'captions.state.deviceFailed');
+  const again = run(failed.state, [{ type: 'retryDevice' }]);
+  assert.deepEqual(plain(again.steps[0]), { mode: 'on-device', restart: true, notice: '' });
+  assert.equal(run(failed.state, [{ type: 'start', online: true, local: 'unavailable' }]).state.deviceFailed, false);
   assert.deepEqual(plain(run({ ...OFF, local: 'available', mode: 'on-device' }, [{ type: 'error', code: 'not-allowed' }]).steps[0]), { mode: 'off', restart: false, notice: 'no-microphone' });
 });
 test('browser without support: today\'s behaviour (server online), status says it needs internet', () => {

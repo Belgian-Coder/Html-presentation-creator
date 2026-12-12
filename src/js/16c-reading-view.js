@@ -1,5 +1,5 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
-//@ uses: slideFiles, CONFIG, hapticTick, motion, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles, slideWordsSpan, englishHtml (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
+//@ uses: nextSlideIndex, previousSlideIndex, talkPosition, slideFiles, CONFIG, hapticTick, motion, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles, slideWordsSpan, englishHtml (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
 //@ where: shared
   /** The reading view (?view=reading): the slide of the talk as large text in a window of its own. */
   /** What the "Live: slide N" pill does: { show (paused, with a talk behind, and the talk is ahead of the slide shown), pulse (it shows and the talk is on another slide than when it was last drawn) }. */
@@ -7,6 +7,8 @@
     const show = !!paused && !alone && live > shown;
     return { show, pulse: show && last !== live };
   }
+  /** Where a paused reading view goes from slide `from` (direction 1 or -1) in the active talk version, or -1 when there is none or it would pass the live slide of a tied window; talk: { next, previous, position } of the talk version. */
+  function readingStep(from, direction, live, tied, talk) { const to = direction > 0 ? talk.next(from) : talk.previous(from); return to < 0 || (tied && live >= 0 && talk.position(to) > talk.position(live)) ? -1 : to; }
   const readingView = {
     KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
@@ -187,7 +189,7 @@
     /** True when this window is tied to a talk (a presenting window is or was behind it): it then never shows more than the audience has seen. */
     linked() { return !!peerWindow() || this.hadPeer; },
     /** A slide number held back to the live slide while tied to a talk (a pause only goes back, never ahead). */
-    limited(index) { return this.linked() && state.currentIndex >= 0 ? Math.min(index, state.currentIndex) : index; },
+    limited(index) { return this.linked() && state.currentIndex >= 0 && talkPosition(index) > talkPosition(state.currentIndex) ? state.currentIndex : index; },   // (by place in the talk version being presented, not by file number)
     /** True when the page shows the live slide: following, or paused on the slide the talk is on (then its clicks are the live ones). */
     onLive(index) { return (this.following || this.linked()) && index === state.currentIndex; },
     /** The slide and click the viewer is on (a note or a bookmark belongs to it): { name, step }. */
@@ -213,13 +215,11 @@
       announce(ui('readview.liveAnnounce'), true);
       this.focusPage();
     },
-    /** Paused: one slide on (direction 1) or back (-1), slides left out passed over. */
+    /** Paused: one slide on (direction 1) or back (-1) in the active talk version. */
     move(direction) {
       if (this.following) return;
-      let index = this.limited(this.pinned) + direction;
-      while (index >= 0 && index < scenes.length && isSkipped(scenes[index])) index += direction;
-      if (index < 0 || index >= scenes.length || index !== this.limited(index)) return;   // (tied to a talk: not ahead of the live slide)
-      this.show(index);
+      const index = readingStep(this.limited(this.pinned), direction, state.currentIndex, this.linked(), { next: nextSlideIndex, previous: previousSlideIndex, position: talkPosition });   // (the talk version's own order: a slide it leaves out is passed over)
+      if (index >= 0) this.show(index);
     },
     /** Shows one slide of its own (the notebook's jump, Previous and Next): the viewer is paused there. */
     show(index) {

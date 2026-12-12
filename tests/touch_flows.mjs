@@ -1495,6 +1495,61 @@ try {
   } else problems.push('phone 234: the reading view did not start');
   });
 
+  await part('phone237', 1, async () => {
+  // ---- Round 237: one edge rule for the picture and the words; the full-screen slide: edges, Esc after a tap, no ring after a touch, no keyboard hint, a text equivalent, lang; the paused reading view follows its talk version
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const stepAt = () => evaluate(`document.getElementById('slideCounter').textContent`);
+  if (!await device(390, 844, '#numbers')) { problems.push('phone 237: the phone did not start'); return; }
+  // D2: a tap 8 px from the left edge goes the same way on the picture and on the words
+  { const start = await index();
+    await tap(8, 120); const onPicture = await index();
+    await goTo('numbers', 300);
+    const words = await evaluate(`(r => r ? Math.round(r.top + 40) : 0)(document.querySelector('.phone-text') && document.querySelector('.phone-text').getBoundingClientRect())`);
+    await tap(8, words || 500); const onWords = await index();
+    check(onPicture === start - 1 && onWords === start - 1, 'phone 237: edge taps differ: picture ' + (onPicture - start) + ', words ' + (onWords - start) + ' (both should be -1)'); }
+  // D3: the full-screen slide
+  await goTo('title', 300);
+  await tap(195, 120); await sleep(500);
+  const opened = await waitFor(`!!document.querySelector('.phone-slide-view .psv-stage')`, 3000);
+  check(opened, 'phone 237: a tap on the picture did not open the full-screen slide');
+  if (opened) {
+    const info = await evaluate(`(v => { const close = v.querySelector('.psv-close'), cs = getComputedStyle(close), words = v.querySelector('#psvWords'); return { ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, keys: [...v.querySelectorAll('.on-keys')].filter(e => getComputedStyle(e).display !== 'none').length, words: words ? words.textContent.length : 0, lang: v.querySelector('.psv-stage').lang, wordsLang: words ? words.lang : '', root: document.documentElement.lang, turned: v.classList.contains('is-turned'), described: v.getAttribute('aria-describedby') }; })(document.querySelector('.phone-slide-view'))`);
+    check(!info.ring, 'phone 237: the Close button shows a focus ring after a touch open');
+    check(info.keys === 0, 'phone 237: a keyboard hint shows in the full-screen slide (' + info.keys + ')');
+    check(info.words > 5 && info.described === 'psvWords', 'phone 237: the full-screen slide has no text equivalent ' + JSON.stringify(info));
+    check(info.lang && info.lang === info.root && info.wordsLang === info.root, 'phone 237: the still has no lang ' + JSON.stringify(info));
+    check(info.turned, 'phone 237: the slide did not open turned to fill the upright screen');
+    const size = await evaluate(`(r => ({ w: Math.round(r.width), h: Math.round(r.height) }))(document.querySelector('.psv-stage').getBoundingClientRect())`);
+    check(size.w <= 390 && size.h > 600 && size.h <= 844, 'phone 237: the turned slide does not fill the screen ' + JSON.stringify(size));
+    await tap(195, 422); await sleep(300);   // (a tap on the slide moves the focus off the Close button)
+    await key('Escape', 'Escape', 27); await sleep(400);
+    check(await evaluate(`!document.querySelector('.phone-slide-view')`), 'phone 237: Esc after a tap on the slide does not close it');
+  }
+  await goTo('numbers', 300);
+  await tap(195, 120); await sleep(500);
+  if (await waitFor(`!!document.querySelector('.phone-slide-view .psv-stage')`, 3000)) {
+    const before = await index(), nameIn = () => evaluate(`document.querySelector('.psv-stage .scene') ? document.querySelector('.psv-stage .scene').dataset.name : ''`), live = () => evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
+    await tap(195, 832); await sleep(500);   // (the turned slide's right edge is the screen's foot: on)
+    check(await index() === before + 1 && await evaluate(`!!document.querySelector('.phone-slide-view')`) && await nameIn() === await live(), 'phone 237: an edge tap in the full-screen slide does not go on and show the new slide');
+    await tap(195, 10); await sleep(500);   // (the left edge, the screen's head: back)
+    check(await index() === before && await evaluate(`!!document.querySelector('.phone-slide-view')`) && await nameIn() === await live(), 'phone 237: an edge tap in the full-screen slide does not go back and show the slide');
+    await swipe(195, 300, 195, 520); await sleep(300);
+    check(await evaluate(`!document.querySelector('.phone-slide-view')`), 'phone 237: a swipe down does not close the full-screen slide');
+  } else problems.push('phone 237: the full-screen slide did not open on the numbers slide');
+  // D4: the reading view, paused, steps through the talk version (title, what-if, cockpit, ...), not the file order
+  if (await device(390, 844, '?view=reading&route=v-5min#title')) {
+    await waitFor(`!!document.querySelector('.rv-page') && !!document.querySelector('.rv-next')`, 10000);
+    const shown = () => evaluate(`document.querySelector('.rv-page').getAttribute('data-slide')`);
+    const route = ['title', 'what-if', 'cockpit', 'captions'];
+    const seen = [await shown()];
+    for (let i = 0; i < 3; i++) { await evaluate(`document.querySelector('.rv-next').click()`); await sleep(500); seen.push(await shown()); }
+    check(JSON.stringify(seen) === JSON.stringify(route), 'phone 237: the reading view\'s Next left the talk version ' + JSON.stringify(seen));
+    const back = [];
+    for (let i = 0; i < 3; i++) { await evaluate(`document.querySelector('.rv-previous').click()`); await sleep(500); back.push(await shown()); }
+    check(JSON.stringify(back) === JSON.stringify(['cockpit', 'what-if', 'title']), 'phone 237: the reading view\'s Previous left the talk version ' + JSON.stringify(back));
+  } else problems.push('phone 237: the reading view did not start');
+  });
+
   await part('editor234', 3, async () => {
     // ---- round 234 editor on a phone and an upright tablet: ✓ Done clears the Form button, the More sheet's menu holds only items, picture buttons hide their mini slide's words, a long-press menu shows no focus ring, the Slide strip button keeps a gap
     const open = async (w, h, label) => {

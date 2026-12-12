@@ -192,12 +192,12 @@
     /** A message for the presenter (each kind once per language, except the ones that stop the captions). */
     notify(notice) {
       const language = this.languageName(), seen = notice + ':' + this.language();
-      const once = ['switched', 'not-installed', 'no-offline', 'can-download', 'local-failed'];
+      const once = ['switched', 'not-installed', 'no-offline', 'can-download'];
       if (once.includes(notice)) { if (this.noticed[seen]) return; this.noticed[seen] = true; }
       const download = { label: ui('captions.download', { language }), run: () => this.install() };
       const messages = {
         switched: ['captions.notice.switched'], 'not-installed': ['captions.notice.notInstalled', download], 'no-offline': ['captions.notice.noOffline'],
-        'can-download': ['captions.notice.canDownload', download], 'local-failed': ['captions.notice.localFailed'],
+        'can-download': ['captions.notice.canDownload', download], 'local-failed': ['captions.notice.localFailed', { label: ui('captions.tryAgain'), run: () => this.feed({ type: 'retryDevice' }) }],
         'no-microphone': ['toast.captionsNoMicrophone'], language: ['toast.captionsLanguage'], stopped: ['toast.captionsStopped'],
         'server-blocked': ['captions.notice.serverBlocked'], 'server-blocked-download': ['captions.notice.serverBlockedDownload', download],
       };

@@ -65,7 +65,8 @@
 /* a line for keys (on-keys: "Press → to start") and its twin for a finger (on-touch: "Swipe left to start"): the live slide shows the one this screen uses,
    pictures and print the keys line, the editor's canvas both (css/editor-canvas) */
 .scene .on-touch { display: none; }
-@media (pointer: coarse) { #stage .on-keys { display: none; } #stage .on-touch { display: revert; } }
+.phone-slide-view .on-keys { display: none; }   /* (the full-screen slide of a phone says nothing for keys, with a finger or not) */
+@media (pointer: coarse) { :is(#stage, .phone-slide-view) .on-keys { display: none; } #stage .on-touch { display: revert; }   /* (the full-screen slide of a phone never shows the line for a finger either: swiping there does not start the talk) */ }
 .missed { position: relative; display: inline-block; }
 .missed .missed-word { display: inline-block; opacity: 0; }
 .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + .5s), ghost-flicker 5s ease-in-out calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 2.1s) infinite; }

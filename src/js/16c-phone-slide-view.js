@@ -1,10 +1,15 @@
-//@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (pinch to zoom, a swipe down or the Close button closes it).
-//@ uses: deck, state, CONFIG, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce (from 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
+//@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, an edge tap goes back or on, a swipe down or the Close button closes it).
+//@ uses: deck, state, CONFIG, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, slideCounterText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce (from 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
 //@ where: shared
   /* ---- Phone slide view ----
      In the phone view a tap on the slide's picture never moves the talk: it opens the slide full screen over everything (a still copy
-     at the click the talk is on). Two fingers zoom it (1 to 4 times), one finger moves it when it is zoomed, a double tap fits it again,
-     a swipe down (fitted) or the Close button or Esc closes it. A new slide or click of the talk closes it too. Run-time only, never saved. */
+     at the click the talk is on). On a screen taller than wide it opens turned a quarter (the 16:9 slide then fills the screen's whole height and
+     width: 1.78 times bigger than upright, nothing cropped; the Turn button puts it upright). Two fingers zoom it (1 to 4 times), one finger moves it when it is zoomed,
+     a double tap fits it again, a tap at the slide's left or right edge goes back or on (the view follows), a swipe down (fitted) or the Close button or Esc closes it.
+     A slide or click the talk moves to by other means closes it. Run-time only, never saved. */
+
+  /** Which edge a tap at `x` (px) on a `width` px wide screen is on: -1 the left (back), 1 the right (on), 0 neither; the one rule of the phone view's picture, words and full-screen slide. */
+  function phoneEdgeSide(x, width) { return x < 24 ? -1 : x > width - 24 ? 1 : 0; }
 
   /** Where the full-screen slide sits: { zoom 1 to 4, x and y (px from the middle, kept so the slide never leaves the screen), base (the fitted scale) }; `screen` and `slide` are { w, h }. */
   function slideViewPlace(zoom, x, y, screen, slide) {
@@ -24,6 +29,9 @@
     lastTap: 0,
     returnTo: null,    // the element that had the focus before
     inerted: [],       // the page parts made inert while it is open
+    turned: false,     // the slide is turned a quarter to fill an upright screen
+    movedAt: -1e4,     // when an edge tap last moved the talk (the view follows it for a moment instead of closing)
+    keys: null,        // the keyboard listener of the document while it is open
 
     /** True while the slide is open. */
     isOpen() { return !!this.layer; },
@@ -35,12 +43,19 @@
       layer.setAttribute('role', 'dialog');
       layer.setAttribute('aria-modal', 'true');
       layer.setAttribute('aria-label', ui('phone.slideView'));
+      layer.setAttribute('aria-describedby', 'psvWords');
+      layer.classList.add('is-touch-opened');   // (opened by a finger: the Close button shows no focus ring until a key is pressed)
       markInterface(layer);
       this.stageBox = document.createElement('div');
       this.stageBox.className = 'psv-stage';
-      this.stageBox.appendChild(makeStillCopy(state.currentIndex, state.step));
+      this.stageBox.lang = shownLanguage();   // (the slide's words are in the slides' language, whatever the interface says)
       layer.appendChild(this.stageBox);
-      runSafely('phone slide view cover title', () => fitHeroTitles(this.stageBox));
+      const words = document.createElement('p');
+      words.id = 'psvWords';
+      words.className = 'sr-only';
+      words.lang = shownLanguage();
+      layer.appendChild(words);
+      this.fill();
       const close = document.createElement('button');
       close.type = 'button';
       close.className = 'psv-close';
@@ -48,6 +63,13 @@
       close.innerHTML = uiIcon('close');
       close.addEventListener('click', () => this.close());
       layer.appendChild(close);
+      const turn = document.createElement('button');
+      turn.type = 'button';
+      turn.className = 'psv-turn';
+      turn.setAttribute('aria-label', ui('phone.slideViewTurn'));
+      turn.innerHTML = uiIcon('rotateCcw');
+      turn.addEventListener('click', () => { this.turned = !this.turned; this.zoom = 1; this.x = this.y = 0; this.paint(); });
+      layer.appendChild(turn);
       const hint = document.createElement('p');
       hint.className = 'psv-hint';
       hint.textContent = ui('phone.slideViewHint');
@@ -56,9 +78,15 @@
       layer.addEventListener('touchmove', event => this.move(event), { passive: false });
       layer.addEventListener('touchend', event => this.end(event), { passive: true });
       layer.addEventListener('touchcancel', () => { this.gesture = null; }, { passive: true });
-      layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.close(); } else if (event.key === 'Tab') trapTab(layer, event); });   // (Tab stays on the Close button)
+      this.keys = event => {   // (on the document, so Esc and Tab work after a tap on the slide moved the focus away from the buttons)
+        layer.classList.remove('is-touch-opened');
+        if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); this.close(); }
+        else if (event.key === 'Tab') trapTab(layer, event);   // (Tab stays on the Close and Turn buttons)
+      };
+      document.addEventListener('keydown', this.keys, true);
       this.returnTo = document.activeElement;
       this.zoom = 1; this.x = 0; this.y = 0;
+      this.turned = innerHeight > innerWidth * 1.2;
       deck.appendChild(layer);
       this.inerted = Array.from(deck.children).filter(part => part !== layer && !part.inert);   // (the page behind is out of reach of Tab and screen readers)
       this.inerted.forEach(part => { part.inert = true; });
@@ -66,9 +94,37 @@
       close.focus({ preventScroll: true });
       announce(ui('phone.slideViewOpened'), true);
     },
+    /** Puts the live slide's still copy (at the click the talk is on) and its words for a screen reader into the open view. */
+    fill() {
+      this.stageBox.replaceChildren(makeStillCopy(state.currentIndex, state.step));
+      runSafely('phone slide view cover title', () => fitHeroTitles(this.stageBox));
+      runSafely('phone slide view words', () => {
+        const reading = readingText.read(currentScene(), true), box = document.createElement('div');
+        box.innerHTML = reading.html;
+        const text = (reading.title ? reading.title + '. ' : '') + box.textContent.replace(/\s+/g, ' ').trim();
+        this.layer.querySelector('#psvWords').textContent = text + ' (' + ui('phone.clickOf', { n: state.step + 1, total: Math.max(state.step + 1, stepsOf(currentScene()) + 1) }) + ')';
+      });
+    },
+    /** The talk moved on by this view's own edge tap: the view shows the new slide (fitted) instead of closing. */
+    refresh() {
+      this.zoom = 1; this.x = this.y = 0;
+      this.fill();
+      this.paint();
+      announce(slideCounterText(state.currentIndex), true);
+    },
+    /** True when the talk's move is the one an edge tap asked for just now (update() then refreshes the view instead of closing it). */
+    follows() { return !!this.layer && performance.now() - this.movedAt < 1500; },
+    /** An edge tap: goes back (-1) or on (1) in the talk, and the view shows where it landed. */
+    step(side) {
+      this.movedAt = performance.now();
+      if (side < 0) goBack(); else goNext();
+      if (this.layer) this.refresh();
+    },
     /** Closes it and gives the focus back; true when it was open. */
     close() {
       if (!this.layer) return false;
+      document.removeEventListener('keydown', this.keys, true);
+      this.keys = null;
       this.layer.remove();
       this.inerted.forEach(part => { part.inert = false; });
       this.inerted = [];
@@ -80,20 +136,28 @@
     /** Writes the zoom and place into the copy's transform (the slide fitted to the screen, then shifted and zoomed round the middle). */
     paint() {
       if (!this.layer) return;
-      const screen = { w: this.layer.clientWidth || innerWidth, h: this.layer.clientHeight || innerHeight }, slide = { w: CONFIG.stage.width, h: CONFIG.stage.height };
+      const real = { w: this.layer.clientWidth || innerWidth, h: this.layer.clientHeight || innerHeight }, screen = this.turned ? { w: real.h, h: real.w } : real, slide = { w: CONFIG.stage.width, h: CONFIG.stage.height };
       const place = slideViewPlace(this.zoom, this.x, this.y, screen, slide);
       this.zoom = place.zoom; this.x = place.x; this.y = place.y;
       const scale = place.base * place.zoom;
-      this.stageBox.style.transform = 'translate(' + (screen.w / 2 + place.x - slide.w * scale / 2) + 'px, ' + (screen.h / 2 + place.y - slide.h * scale / 2) + 'px) scale(' + scale + ')';
+      this.stageBox.style.transform = this.turned
+        ? 'translate(' + real.w / 2 + 'px, ' + real.h / 2 + 'px) rotate(90deg) translate(' + (place.x - slide.w * scale / 2) + 'px, ' + (place.y - slide.h * scale / 2) + 'px) scale(' + scale + ')'   // (the screen's middle, a quarter turn clockwise, then the same place as upright)
+        : 'translate(' + (screen.w / 2 + place.x - slide.w * scale / 2) + 'px, ' + (screen.h / 2 + place.y - slide.h * scale / 2) + 'px) scale(' + scale + ')';
       this.layer.classList.toggle('is-zoomed', place.zoom > 1);
+      this.layer.classList.toggle('is-turned', this.turned);
+    },
+    /** A point of the screen as the slide sees it: [x, y] from the screen's middle, along the slide's own sides (a turned slide has them turned a quarter). */
+    rel(x, y) {
+      const view = this.layer.getBoundingClientRect(), dx = x - view.width / 2, dy = y - view.height / 2;
+      return this.turned ? [dy, -dx] : [dx, dy];
     },
     /** A finger or two touch the layer. */
     start(event) {
       const touches = event.touches;
-      if (event.target.closest('.psv-close')) { this.gesture = null; return; }
+      if (event.target.closest('.psv-close, .psv-turn')) { this.gesture = null; return; }
       if (touches.length === 2) {
-        const [a, b] = touches, view = this.layer.getBoundingClientRect();
-        this.gesture = { kind: 'pinch', size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, zoom: this.zoom, x: this.x, y: this.y, centre: [(a.clientX + b.clientX) / 2 - view.width / 2, (a.clientY + b.clientY) / 2 - view.height / 2] };
+        const [a, b] = touches;
+        this.gesture = { kind: 'pinch', size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, zoom: this.zoom, x: this.x, y: this.y, centre: this.rel((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2) };
       } else if (touches.length === 1) this.gesture = { kind: 'tap', x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
       else this.gesture = null;
     },
@@ -104,8 +168,8 @@
       if (event.cancelable) event.preventDefault();
       if (g.kind === 'pinch') {
         if (touches.length !== 2) return;
-        const [a, b] = touches, view = this.layer.getBoundingClientRect(), zoom = Math.min(4, Math.max(1, g.zoom * (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || g.size) / g.size));
-        const middle = [(a.clientX + b.clientX) / 2 - view.width / 2, (a.clientY + b.clientY) / 2 - view.height / 2];
+        const [a, b] = touches, zoom = Math.min(4, Math.max(1, g.zoom * (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || g.size) / g.size));
+        const middle = this.rel((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
         this.zoom = zoom; this.x = middle[0] - zoom * (g.centre[0] - g.x) / g.zoom; this.y = middle[1] - zoom * (g.centre[1] - g.y) / g.zoom;   // (the slide point between the fingers stays between them)
         this.paint();
         return;
@@ -113,7 +177,7 @@
       if (touches.length !== 1) return;
       const t = touches[0];
       if (g.kind === 'tap' && Math.hypot(t.clientX - g.x, t.clientY - g.y) > 10) g.kind = 'pan';
-      if (g.kind === 'pan' && this.zoom > 1) { this.x += t.clientX - g.lastX; this.y += t.clientY - g.lastY; this.paint(); }
+      if (g.kind === 'pan' && this.zoom > 1) { const [fromX, fromY] = this.rel(g.lastX, g.lastY), [toX, toY] = this.rel(t.clientX, t.clientY); this.x += toX - fromX; this.y += toY - fromY; this.paint(); }
       g.lastX = t.clientX; g.lastY = t.clientY;
     },
     /** A finger lifts: a swipe down closes the fitted slide, a double tap zooms in or fits it again. */
@@ -126,6 +190,8 @@
       if (!point || g.kind === 'pinch') return;
       if (slideViewSwipeDown(point.clientX - g.x, point.clientY - g.y, this.zoom)) { this.close(); return; }
       if (g.kind === 'tap') {
+        const side = this.zoom <= 1.02 ? phoneEdgeSide(this.rel(point.clientX, point.clientY)[0] + (this.turned ? this.layer.clientHeight : this.layer.clientWidth) / 2, this.turned ? this.layer.clientHeight : this.layer.clientWidth) : 0;   // (fitted: a tap at the slide's own left or right edge goes back or on)
+        if (side) { this.lastTap = 0; this.step(side); return; }
         if (event.timeStamp - this.lastTap < 320) { this.zoom = this.zoom > 1 ? 1 : 2; this.x = this.y = 0; this.paint(); this.lastTap = 0; }
         else this.lastTap = event.timeStamp;
       }
