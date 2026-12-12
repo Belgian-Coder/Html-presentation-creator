@@ -2841,6 +2841,48 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
+    await part('editor239', 2, async () => {
+    // ---- Round 239 editor: a pasted or dropped photo is half the slide wide, in the free area, never over the title, keeping its shape; Hide logo redraws the canvas and undo brings the logo back
+    const photo = await evaluate(`(async () => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; const x = c.getContext('2d'); x.fillStyle = '#2a6'; x.fillRect(0, 0, 4000, 3000); x.fillStyle = '#a42'; x.fillRect(500, 500, 2000, 1500); return await new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png')); })()`);
+    const deckFile = join(folder, 'editor239.html');
+    const words = n => Array.from({ length: n }, (_, i) => 'Point number ' + (i + 1) + ' says something fairly long about the topic of this slide').map(t => '<li>' + t + '</li>').join('');
+    const slidesHtml = '<section class="scene" data-name="e239-empty" data-title="Empty"><div class="content"></div></section>' +
+      '<section class="scene" data-name="e239-list" data-title="List"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li><li>Third point</li></ul></div></section>' +
+      '<section class="scene" data-name="e239-full" data-title="Full"><div class="content"><h2>A full slide with a long title that takes room</h2><ul class="big-list">' + words(5) + '</ul><p>' + words(1).replace(/<\/?li>/g, '') + ' and a closing paragraph with more words.</p><ul class="big-list">' + words(3) + '</ul></div></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const ctrlZ = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await sleep(500); };
+    const bring = kind => evaluate(`(async () => { const blob = await (await fetch(${JSON.stringify(photo)})).blob(); const dt = new DataTransfer(); dt.items.add(new File([blob], 'holiday.png', { type: blob.type })); document.body.focus();
+      if (${JSON.stringify(kind)} === 'paste') document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      else { const t = document.querySelector('.editor-canvas .scene, .editor-canvas section') || document.querySelector('.editor-canvas'); t.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true, clientX: 300, clientY: 300 })); }
+      return 1; })()`);
+    const picState = () => evaluate(`(() => { const scene = document.querySelector('.editor-canvas section.scene.is-active, .editor-canvas section.scene') ; const img = [...document.querySelectorAll('.editor-canvas img[data-asset]')].find(i => /holiday/.test(i.getAttribute('data-asset'))); if (!img || !scene) return null;
+      const frame = img.closest('.image-frame') || img, f = frame.getBoundingClientRect(), s = scene.getBoundingClientRect(), t = scene.querySelector('h1, h2'), tb = t && t.getBoundingClientRect();
+      const texts = [...scene.querySelectorAll('h1, h2, li, p')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; }).flat();
+      const hit = texts.some(r => r.width > 1 && r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top);
+      return { w: Math.round(f.width), h: Math.round(f.height), slideW: Math.round(s.width), ratio: +(f.width / f.height).toFixed(2), inside: f.left >= s.left - 1 && f.right <= s.right + 1 && f.top >= s.top - 1 && f.bottom <= s.bottom + 1, hit, free: frame.classList.contains('is-free') }; })()`);
+    for (const [slide, kind] of [['e239-empty', 'paste'], ['e239-list', 'paste'], ['e239-full', 'paste'], ['e239-list', 'drop']]) {
+      if (!await startEditor(1366, 768, false, deckFile, slide)) { problems.push('editor239: the editor did not open'); break; }
+      await bring(kind); await sleep(3500);
+      const got = await picState();
+      check(got && got.w >= got.slideW * 0.3 && got.w <= got.slideW * 0.62 && Math.abs(got.ratio - 4 / 3) < 0.05 && got.inside && !got.hit, 'editor239: a ' + kind + 'ed photo on ' + slide + ' is not big (30 to 62% of the slide wide, 4:3), on the slide and clear of the texts ' + JSON.stringify(got));
+    }
+    // Hide logo (Slide tab): the canvas stage takes the mark at once and undo takes it away again
+    if (await startEditor(1366, 768, false, deckFile, 'e239-list')) {
+      const tabs = 'panel tabs';
+      if (!await evaluate(`!!document.querySelector('[data-slide-field="hideLogo"]')`)) for (let i = 0; i < 8 && !await evaluate(`!!document.querySelector('[data-slide-field="hideLogo"]')`); i++) { await evaluate(`(b => b && b.click())([...document.querySelectorAll('.editor-panel [role="tab"]')][${i}]); 1`); await sleep(400); }
+      const box = () => evaluate(`document.querySelector('[data-slide-field="hideLogo"]')`);
+      if (!await box()) problems.push('editor239: no Hide logo box in the panel ' + JSON.stringify(tabs));
+      else {
+        const marked = () => evaluate(`document.querySelector('.editor-stage').hasAttribute('data-hide-logo')`);
+        check(!await marked(), 'editor239: the canvas starts with the logo hidden');
+        await evaluate(`document.querySelector('[data-slide-field="hideLogo"]').click(); 1`); await sleep(500);
+        check(await marked(), 'editor239: ticking Hide logo did not hide the logo on the canvas at once');
+        await ctrlZ();
+        check(!await marked(), 'editor239: Undo did not bring the logo back on the canvas');
+      }
+    } else problems.push('editor239: the editor did not open for Hide logo');
+    });
+
     await part('final237', 0, async () => {
     // ---- Round 237, final review: the + Insert search takes typed keys; a "No logo" slide has no logo in the picture export and the transition preview; Try again stays on the captions control; the past chapter marks differ from the current one
     const key = async (text, code, vk) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: text, code, text, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: text, code, windowsVirtualKeyCode: vk }); await sleep(60); };
