@@ -3744,11 +3744,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('#deck > .hold-screen').remove(); 1`); await sleep(100); const again = await look();
       check(plain && !black && !held && again, 'present 242 S5: the audience full screen pill does not hide over black and hold ' + JSON.stringify({ plain, black, held, again }));
     }
-    // S8: the phone viewer's bar counts the clicks done ("click 1 of 4")
+    // S8: the phone viewer's bar counts the slide's parts ("part 2 of 5", round 243)
     if (await openAt(390, 844, '', '#coach', true)) {
       await press('ArrowRight'); await sleep(700);
       const counter = await evaluate(`document.getElementById('slideCounter').textContent`);
-      check(/click 1 of \d/.test(counter), 'present 242 S8: the phone bar does not count the clicks done: ' + counter);
+      check(/part 2 of \d/.test(counter), 'present 242 S8: the phone bar does not count the slide\'s parts: ' + counter);
     }
     // S10: 683 x 384 (a 1366 screen at 200%) with an audience window: Hold shows once (by the thumb); Hold moves nothing
     if (await openPresenter(683, 384)) {

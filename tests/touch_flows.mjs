@@ -8,6 +8,7 @@
 //   8. Phone lying down 844x390: touch-played slide, 44 px hit areas, the bar waits for a tap; Settings at 683x384 keeps only its tab row.
 //   9. Phone lying down 844x390: the presenter's More sheet reaches every row; the caption size buttons stay on screen at the largest size.
 //  16. Round 213: tablet presenter Next is not under a tool; the phone presenter's Set up row and tool labels (en, nl, fr); Find as a full sheet; the progress bar's scrub bubble; a pair's name on its own line; a tap on slide 1; the lying phone's stage edge fades; forced colours; Settings: search order, no key hint, pull to close.
+//  phone243. Round 243: live full-screen what-if and poll, chevrons in the margin, hint pill, focus after Close and a turn, ⋯ item and Enter on the picture.
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
@@ -1733,6 +1734,95 @@ try {
     check(await evaluate(`!document.querySelector('.phone-slide-view')`), label + ': the full-screen slide did not close');
     const focus = await evaluate(`(a => ({ tag: a.tagName, cls: String(a.className).slice(0, 40), body: a === document.body }))(document.activeElement)`);
     check(!focus.body, label + ': the focus is lost after closing the full-screen slide ' + JSON.stringify(focus));
+  }
+  });
+
+  await part('phone243', 1, async () => {
+  // ---- Round 243 (phone): a what-if, poll or wheel opens LIVE in the full-screen slide (a finger drags the slider and taps a poll row on the big slide; the click state is the talk's),
+  //      chevrons in the margin beyond the turned slide (P1), the hint a dark pill that fits (P2), the focus after a turn of the phone (P3) and after a finger's Close (P4),
+  //      the ⋯ item and Enter on the picture (P5), one counter wording (P6), Turn before Close (P7), the live region after Close (P8)
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const viewOpen = () => evaluate(`!!document.querySelector('.phone-slide-view')`);
+  const rectOf = css => evaluate(`(e => e && (r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }))(e.getBoundingClientRect()))(document.querySelector(${JSON.stringify(css)}))`);
+  const overlaps = (a, b) => !!a && !!b && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+  const openByMenu = async label => {
+    await tapOn('#btnPhoneMore'); await sleep(300);
+    const item = await evaluate(`[...document.querySelectorAll('.phone-menu [data-do="fullScreen"]')].length`);
+    if (!item) { problems.push(label + ': the ⋯ menu has no "Open the slide full screen" item'); return false; }
+    await tapOn('.phone-menu [data-do="fullScreen"]');
+    return waitFor(`!!document.querySelector('.phone-slide-view .psv-stage')`, 3000);
+  };
+  for (const [w, h] of [[390, 844], [320, 640], [768, 1024]]) {
+    const label = 'phone 243 ' + w + 'x' + h;
+    if (!await device(w, h, '#what-if')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(800);
+    // P6: the bar counts the slide's parts
+    const counted = await counter();
+    check(/part 1 of \d/.test(counted) || w < 260, label + ': the bar does not say "part 1 of N" on the what-if ' + counted);
+    if (!await openByMenu(label)) { problems.push(label + ': the ⋯ item did not open the slide full screen'); continue; }
+    const live = await evaluate(`(v => ({ live: v.classList.contains('is-live'), still: v.classList.contains('still-slide'), lifted: v.querySelector('.psv-stage > section.scene')?.dataset.name || '', inStage: !!document.querySelector('#stage > section.scene[data-name="what-if"]'),
+      turned: v.classList.contains('is-turned'), order: [...v.children].filter(e => e.matches('button')).map(e => e.className.split(' ')[0]).slice(0, 2), focus: document.activeElement.className }))(document.querySelector('.phone-slide-view'))`);
+    check(live.live && !live.still && live.lifted === 'what-if' && !live.inStage, label + ': the what-if does not open live in the full-screen slide ' + JSON.stringify(live));
+    check(live.order[0] === 'psv-turn' && live.order[1] === 'psv-close' && live.focus === 'psv-close', label + ': Turn is not before Close in the Tab order, or the first focus is not on Close ' + JSON.stringify(live));
+    // P1: turned with a margin of 48 px or more, the chevrons sit in the margin, off the slide; P2: the hint is a dark pill, on one line when the full words do not fit below the slide
+    const slideBox = await rectOf('.psv-stage > section.scene');
+    const chevrons = [await rectOf('.psv-chevron.is-back'), await rectOf('.psv-chevron.is-on')], hint = await rectOf('.psv-hint');
+    const hintLook = await evaluate(`(h => ({ bg: getComputedStyle(h).backgroundColor, short: h.classList.contains('is-short'), lines: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)) }))(document.querySelector('.psv-hint'))`);
+    const margin = live.turned ? (h - slideBox.h) / 2 : 0;
+    if (live.turned && margin >= 48) check(!overlaps(chevrons[0], slideBox) && !overlaps(chevrons[1], slideBox), label + ': the chevrons sit on the turned slide although its margins are ' + Math.round(margin) + ' px ' + JSON.stringify({ chevrons, slideBox }));
+    check(!overlaps(chevrons[1], hint), label + ': the on chevron sits on the hint ' + JSON.stringify({ chevron: chevrons[1], hint }));
+    check(/rgba?\(0, 0, 0, 0\.[5-9]/.test(hintLook.bg), label + ': the hint has no dark pill ' + JSON.stringify(hintLook));
+    check(!overlaps(hint, slideBox) || hintLook.lines <= 1, label + ': the hint lies over the slide on more than one line ' + JSON.stringify({ hint, slideBox, hintLook }));
+    // the live slider: a finger drags it on the big slide; the talk stays where it is
+    const before = await evaluate(`JSON.stringify([${'location.hash'}, document.getElementById('slideCounter').textContent, document.querySelector('.psv-stage .fx-what-if input[type=range]')?.value])`);
+    const range = await rectOf('.psv-stage .fx-what-if input[type=range]');
+    if (!range) problems.push(label + ': the live what-if has no slider');
+    else {
+      const vertical = range.h > range.w, at = f => vertical ? [range.l + range.w / 2, range.t + range.h * f] : [range.l + range.w * f, range.t + range.h / 2];
+      const [x1, y1] = at(0.2), [x2, y2] = at(0.85);
+      await swipe(x1, y1, x2, y2, 10); await sleep(400);
+      const after = await evaluate(`JSON.stringify([${'location.hash'}, document.getElementById('slideCounter').textContent, document.querySelector('.psv-stage .fx-what-if input[type=range]')?.value])`);
+      const [b, a] = [JSON.parse(before), JSON.parse(after)];
+      check(a[2] !== b[2] && a[0] === b[0] && a[1] === b[1] && await viewOpen(), label + ': a finger on the live slider did not move it, or moved the talk or closed the view ' + JSON.stringify({ b, a }));
+      check(await evaluate(`(i => i && (document.querySelector('.phone-whatif input')?.value === i.value))(document.querySelector('.psv-stage .fx-what-if input[type=range]'))`) || !await evaluate(`!!document.querySelector('.phone-whatif input')`), label + ': the words\' slider does not follow the live one');
+    }
+    // an end tap goes on with the click state in step; leaving the slide puts the what-if back in the stage, the next slide shows as a still copy
+    for (let i = 0; i < 8 && await evaluate(`document.querySelector('.psv-stage > section.scene')?.dataset.name === 'what-if' && !!document.querySelector('.psv-stage > section.scene.is-active')`); i++) {
+      const on = await rectOf('.psv-chevron.is-on');
+      await tap(on.l + on.w / 2, on.t + on.h / 2); await sleep(350);
+    }
+    const left = await evaluate(`({ open: !!document.querySelector('.phone-slide-view'), home: document.querySelector('#stage > section.scene[data-name="what-if"]') ? 'stage' : 'gone', active: document.querySelectorAll('#stage > section.scene.is-active').length,
+      shown: document.querySelector('.psv-stage > section.scene')?.dataset.name, live: document.querySelector('#stage > section.scene.is-active')?.dataset.name, still: document.querySelector('.phone-slide-view')?.classList.contains('still-slide') })`);
+    check(left.open && left.home === 'stage' && left.active === 1 && left.shown === left.live && left.live !== 'what-if' && left.still, label + ': leaving the live what-if by an end tap did not put it back or show the next slide ' + JSON.stringify(left));
+    // P4: Close by a finger: no focus ring left; P8: the live region says it closed
+    await tapOn('.psv-close'); await sleep(300);
+    const closed = await evaluate(`({ open: !!document.querySelector('.phone-slide-view'), ring: document.activeElement.matches(':focus-visible'), body: document.activeElement === document.body, said: document.getElementById('srAnnouncer')?.textContent || '' })`);
+    check(!closed.open && !closed.body && !closed.ring, label + ': Close by a finger leaves no focus or a focus ring ' + JSON.stringify(closed));
+    check(!/is open full screen/.test(closed.said), label + ': the live region still says the slide is open full screen ' + JSON.stringify(closed));
+    // P5: Enter on the slide's picture opens it full screen, the talk stays
+    await goTo('what-if', 300);
+    const hashBefore = await evaluate(`location.hash + document.getElementById('slideCounter').textContent`);
+    await evaluate(`document.querySelector('.phone-open-slide').focus(); 1`);
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(500);
+    check(await viewOpen() && await evaluate(`location.hash + document.getElementById('slideCounter').textContent`) === hashBefore, label + ': Enter on the slide picture did not open it full screen, or moved the talk');
+    // P3: turning the phone closes it and the focus goes to a part that is seen
+    await call('Emulation.setDeviceMetricsOverride', { width: h, height: w, deviceScaleFactor: 2, mobile: true, screenWidth: h, screenHeight: w }); await sleep(700);
+    const turnedAway = await evaluate(`(a => ({ open: !!document.querySelector('.phone-slide-view'), body: a === document.body, seen: a.getClientRects().length > 0, name: a.id || String(a.className).slice(0, 30), lifted: !document.querySelector('#stage > section.scene[data-name="what-if"]')}))(document.activeElement)`);
+    check(!turnedAway.open && !turnedAway.body && turnedAway.seen && !turnedAway.lifted, label + ': turning the phone did not close the full-screen slide, put the slide back, or give the focus to a part that is seen ' + JSON.stringify(turnedAway));
+    // the poll: a tap on a row of the big slide is this device's one vote
+    if (!await device(w, h, '#poll')) { problems.push(label + ': the poll did not open'); continue; }
+    await settle(600);
+    if (!await openByMenu(label + ' poll')) continue;
+    const rowsBefore = await evaluate(`[...document.querySelectorAll('.psv-stage .fx-poll .poll-votes')].map(b => b.textContent.trim()).join(',')`);
+    await tapOn('.psv-stage .fx-poll:nth-child(2) .poll-label'); await sleep(400);
+    const vote = await evaluate(`({ rows: [...document.querySelectorAll('.psv-stage .fx-poll .poll-votes')].map(b => b.textContent.trim()).join(','), mine: document.querySelector('.psv-stage .fx-poll.is-mine .poll-label')?.textContent, open: !!document.querySelector('.phone-slide-view'), name: document.querySelector('#stage > section.scene.is-active, .psv-stage > section.scene.is-active')?.dataset.name })`);
+    check(vote.open && vote.rows !== rowsBefore && vote.mine === 'Google Slides' && vote.name === 'poll', label + ': a tap on a poll row of the live slide is no vote, or it moved or closed the view ' + JSON.stringify({ rowsBefore, vote }));
+    await tapOn('.psv-stage .fx-poll:nth-child(3) .poll-label'); await sleep(400);
+    const moved = await evaluate(`({ rows: [...document.querySelectorAll('.psv-stage .fx-poll .poll-votes')].map(b => b.textContent.trim()).join(','), mine: document.querySelector('.psv-stage .fx-poll.is-mine .poll-label')?.textContent })`);
+    const sum = text => text.split(',').reduce((s, n) => s + (Number(n) || 0), 0);
+    check(moved.mine === 'Keynote' && sum(moved.rows) === sum(vote.rows), label + ': a tap on another row does not move the one vote ' + JSON.stringify({ vote, moved }));
+    await tapOn('.psv-close'); await sleep(300);
+    check(await evaluate(`!!document.querySelector('#stage > section.scene[data-name="poll"]') && [...document.querySelectorAll('.phone-text .phone-vote[aria-pressed="true"]')].map(b => b.dataset.label).join() === 'Keynote'`), label + ': after Close the poll is not back in the stage, or the words do not show the vote');
   }
   });
 
