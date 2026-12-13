@@ -1,4 +1,4 @@
-//@ Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, the guide warmed in the background, a Prompt-API-like session, and the model panel of the On-device AI window.
+//@ Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, the guide warmed in the background, a Prompt-API-like session; the model panel of the On-device AI window is in 17-editor-ai-local-panel.
 //@ uses: onDeviceAI, openIdb, idbRun, ui, escapeHtml, runSafely (from 17-editor-ai, 03-helpers, 04-texts, 03)
 //@ where: editor-only
   /* ---- The local AI model ----
@@ -36,6 +36,29 @@
   function aiLocalModelName(metaName, fileName) {
     const name = String(metaName || '').trim();
     return name || String(fileName || '').replace(/\.gguf$/i, '');
+  }
+  /** The model's own name (general.name) in the first bytes `buffer` (an ArrayBuffer) of a .gguf file, or '' (another file, a name further on, or bytes cut short): the window and the panel name the model the same way before it is loaded. */
+  function aiGgufName(buffer) {
+    try {
+      const view = new DataView(buffer), sizes = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };   // (the value types of GGUF: 8 is a text, 9 a list)
+      if (view.getUint32(0, true) !== 0x46554747 || view.getUint32(4, true) < 2) return '';   // ("GGUF", version 2 or later: lengths of 64 bits)
+      let at = 24;
+      const count = Number(view.getBigUint64(16, true)), long = () => { const value = Number(view.getBigUint64(at, true)); at += 8; return value; };
+      const text = () => { const length = long(), value = new TextDecoder().decode(new Uint8Array(buffer, at, length)); at += length; return value; };
+      const skip = type => {
+        if (type === 8) { text(); return; }
+        if (type === 9) { const inner = view.getUint32(at, true); at += 4; const items = long(); if (inner === 8) for (let item = 0; item < items; item++) text(); else if (sizes[inner]) at += items * sizes[inner]; else throw new Error('list'); return; }
+        if (!sizes[type]) throw new Error('type');
+        at += sizes[type];
+      };
+      for (let item = 0; item < Math.min(count, 64); item++) {
+        const key = text(), type = view.getUint32(at, true);
+        at += 4;
+        if (key === 'general.name' && type === 8) return text().trim();
+        skip(type);
+      }
+    } catch (error) { /* bytes cut short, or not a GGUF file */ }
+    return '';
   }
   /** True when a failed GPU run is worth one more try on the CPU: the GPU was in use, the person had not pressed Stop, and the error is about the device or its memory (not a prompt that is too long or a bad grammar). */
   function aiShouldFallBackToCpu(error, device) {
@@ -85,6 +108,7 @@
     generation: 0, loadingGeneration: 0,                           // counts every unload: a load that began before it is out of date and lets its model go
     saving: false,                           // a picked file is being written to IndexedDB
     cpuForced: false,                        // a GPU run failed: the CPU is used until the files or the choice change
+    panelWatch: null,                        // the On-device AI window's listener on the page (bindPanel), or null
     lastError: '',                           // why the last load failed ('' when it did not); a new request clears it (retry) and loads again
     activity: null,                          // what the answer running now does: { phase: 'reading' | 'writing', share, chars }, or null
     idleWaiters: [],                         // what waits for every request to end (idle)
@@ -97,7 +121,7 @@
         this.restoring = this.db().then(db => Promise.all(['runtime', 'model'].map(kind => idbRun(db, AI_LOCAL.store, 'readonly', store => store.get(kind)))))
           .then(([runtime, model]) => { this.files.runtime = runtime || this.files.runtime; this.files.model = model || this.files.model; })
           .catch(() => { /* blocked: nothing kept */ })
-          .then(() => { this.modelName = aiLocalModelName('', this.files.model && this.files.model.name); this.settle(); });
+          .then(() => { this.modelName = aiLocalModelName('', this.files.model && this.files.model.name); this.settle(); this.readName(); });
       }
       return this.restoring;
     },
@@ -125,7 +149,16 @@
       } finally { this.saving = false; }
       if (kept.length) this.modelName = aiLocalModelName('', this.files.model && this.files.model.name);
       this.settle();
+      if (kept.includes('model')) await this.readName();
       return { kept, ignored, unsaved };
+    },
+    /** Reads the model's own name from the start of its file (aiGgufName), so it is named as the loaded model is; the file name stays when the file has none. */
+    async readName() {
+      const file = this.files.model;
+      if (!file || !file.blob || typeof file.blob.slice !== 'function') return;
+      let name = '';
+      try { name = aiGgufName(await file.blob.slice(0, 1 << 16).arrayBuffer()); } catch (error) { /* unreadable: the file name stays */ }
+      if (name && this.files.model === file && !this.wllama) { this.modelName = aiLocalModelName(name, file.name); onDeviceAI.changed(); }
     },
     /** Lets the runtime pack's script and its wasm go (a new pack was picked, or the files were forgotten). */
     forgetRuntime() {
@@ -417,60 +450,3 @@
       };
     },
 
-    /* ---- The model part of the On-device AI window ---- */
-    /** The words of a state, by the state's name. */
-    stateText(state, info) {
-      if (state === 'ready' && info && info.provider === 'local' && !info.device) return ui('ai.mstateReadyToLoad');   // (the files are kept, the model is not in memory yet: the first question loads it)
-      return ui({ ready: 'ai.mstateReady', downloading: 'ai.mstateDownloading', loading: 'ai.mstateLoading', warming: 'ai.mstateWarming', busy: 'ai.mstateBusy', unavailable: 'ai.mstateUnavailable', 'not-set-up': 'ai.mstateNotSetUp' }[state] || 'ai.mstateUnavailable');
-    },
-    /** The window's markup: the two choices, then the chosen model's facts (a list), one calm status line for changes of state, the progress and the reason. */
-    panelHtml() {
-      const local = onDeviceAI.usingLocal();
-      const radio = (value, key) => '<label class="ai-choice"><input type="radio" name="ai-provider" value="' + value + '"' + (local === (value === 'local') ? ' checked' : '') + '> <span>' + escapeHtml(ui(key)) + '</span></label>';
-      return '<fieldset class="ai-provider"><legend>' + escapeHtml(ui('ai.providerLegend')) + '</legend>' + radio('builtin', 'ai.providerBuiltin') + radio('local', 'ai.providerLocal') +
-        '<dl class="ai-model-facts"></dl><p class="sr-only ai-model-live" role="status"></p><progress class="ai-model-progress" hidden></progress><p class="ai-reason" hidden></p>' +
-        '<div class="ai-local-set"><p class="editor-note">' + escapeHtml(ui('ai.localHelp')) + '</p>' +
-        '<label class="ai-local-pick"><span>' + escapeHtml(ui('ai.localPick')) + '</span><input type="file" multiple accept=".js,.gguf" data-ai-local-files></label>' +
-        '<label class="ai-choice"><input type="checkbox" data-ai-local-cpu' + (this.cpuOnly() ? ' checked' : '') + '> <span>' + escapeHtml(ui('ai.localCpuOnly')) + '</span></label>' +
-        '<p class="editor-note ai-local-note" role="status"></p><div class="editor-buttons"><button type="button" data-ai-local-forget>' + escapeHtml(ui('ai.localForget')) + '</button></div></div></fieldset>';
-    },
-    /** Draws the model facts (provider, model, device, state), the progress and the reason in place; the status line (spoken) changes only when the state does. */
-    drawModel(box) {
-      const info = onDeviceAI.modelInfo(), rows = [[ui('ai.modelProvider'), ui(info.provider === 'local' ? 'ai.providerLocal' : 'ai.providerBuiltin')], [ui('ai.modelName'), info.name || ui('ai.modelNone')],
-        [ui('ai.modelDevice'), info.device ? ui(info.device === 'gpu' ? 'ai.deviceGpu' : 'ai.deviceCpu') : ui('ai.deviceNone')], [ui('ai.modelState'), this.stateText(info.state, info)]];
-      box.querySelector('.ai-model-facts').innerHTML = rows.map(row => '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>').join('');
-      const live = box.querySelector('.ai-model-live'), say = info.provider + ' ' + info.state + ' ' + (info.device || '');
-      if (live.dataset.said !== say) { live.dataset.said = say; live.textContent = this.stateText(info.state, info); }   // (said by screen readers; the facts above show it)
-      const bar = box.querySelector('.ai-model-progress'), measured = info.progress !== null && ['downloading', 'warming'].includes(info.state);
-      bar.hidden = !(measured || info.state === 'loading');
-      if (measured) { bar.max = 1; bar.value = info.progress; } else bar.removeAttribute('value');
-      const reason = box.querySelector('.ai-reason');
-      reason.textContent = info.reason && info.state !== 'ready' ? info.reason : '';
-      reason.hidden = !reason.textContent;
-      box.querySelector('.ai-local-set').hidden = info.provider !== 'local';
-      const holder = box.closest('.ai-box');   // (the local model chosen: the browser's own AI, its intro and its table are not what is used)
-      if (holder) holder.querySelectorAll('.ai-builtin-part').forEach(part => { part.hidden = info.provider === 'local'; });
-    },
-    /** Wires the model part of the window: the choice, the file picker, CPU only, Forget; redraws on every change of state. */
-    bindPanel(box) {
-      this.drawModel(box);
-      const redraw = () => { if (box.isConnected) this.drawModel(box); else document.removeEventListener('ai-model-state', redraw); };
-      document.addEventListener('ai-model-state', redraw);
-      box.addEventListener('change', async event => {
-        const target = event.target;
-        if (target.matches('[name="ai-provider"]')) { onDeviceAI.setProvider(target.value); this.drawModel(box); }
-        else if (target.matches('[data-ai-local-cpu]')) this.setCpuOnly(target.checked);
-        else if (target.matches('[data-ai-local-files]')) {
-          const result = await this.choose(target.files);
-          target.value = '';
-          const note = box.querySelector('.ai-local-note');   // (said in the window itself: a toast would sit over it)
-          if (note) note.textContent = [result.unsaved.length ? ui('ai.localNotSaved', { names: result.unsaved.join(', ') }) : result.kept.length ? ui('ai.localKept') : ui('ai.localNothingKept'), result.ignored.length ? ui('ai.localIgnored', { names: result.ignored.join(', ') }) : ''].filter(Boolean).join(' ');
-        }
-      });
-      box.addEventListener('click', event => {
-        if (!event.target.closest('[data-ai-local-forget]')) return;
-        this.forget().then(() => { const note = box.querySelector('.ai-local-note'); if (note) note.textContent = ui('ai.localForgotten'); });
-      });
-      this.init();
-    },
-  };

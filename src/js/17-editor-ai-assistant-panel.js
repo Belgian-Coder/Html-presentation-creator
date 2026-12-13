@@ -1,4 +1,4 @@
-//@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel, first part: its state, the scope chip and what it looked at, the parts a phone sheet covers, the model line, the panel (build, resizer, chips, open, close, the download question, Stop). Asking is in 17-editor-ai-assistant-ask, Apply and the change list in 17-editor-ai-assistant-apply.
+//@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel, first part: its state, the scope chip and what it looked at, the parts a phone sheet covers, the model line, the panel (build, resizer, chips, open, close, the download question, Stop; the point-and-ask bar is in 17-editor-ai-assistant-point). Asking is in 17-editor-ai-assistant-ask, Apply and the change list in 17-editor-ai-assistant-apply.
 //@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
   const aiAssistant = {
@@ -48,6 +48,7 @@
       this.coverBehind();
       const inside = panel.contains(document.activeElement);
       if (!inside || !this.pick || this.pick.scene !== editor.selected) this.pick = this.readPick();
+      this.drawPoint();
       const scope = this.scopeNow(), select = panel.querySelector('.ai-scope-select'), scene = editor.selected;
       const name = scene ? editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name') : '', number = scene ? editor.modelScenes().indexOf(scene) + 1 : 0;   // (the slide's own heading and number: the slides of a chapter share a title)
       const looked = scope === 'selection' && this.pick ? aiFillHtml('ai.lookedSelection', { name, number, what: this.pick.label }, this.pick.quoted ? ['name', 'what'] : ['name']) : scope === 'deck' ? aiFillHtml('ai.lookedDeck', { count: editor.modelScenes().length }, []) : aiFillHtml('ai.lookedSlide', { name, number }, ['name']);
@@ -129,7 +130,7 @@
         '<div class="ai-body" tabindex="0" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
         '<ul class="ai-log"></ul><div class="ai-actions"></div><div class="ai-changes"></div></div>' +
         '<div class="ai-status"><p class="ai-progress" role="status" aria-live="polite"></p><span class="ai-elapsed" hidden></span></div>' +
-        '<div class="ai-compose"><div class="ai-scope-row"><label>' + escapeHtml(ui('ai.assistantScope')) + ' <select class="ai-scope-select"><option value="selection">' + escapeHtml(ui('ai.scopeSelection')) + '</option><option value="slide">' + escapeHtml(ui('ai.scopeSlide')) + '</option><option value="deck">' + escapeHtml(ui('ai.scopeDeck')) + '</option></select></label>' +
+        '<div class="ai-compose">' + this.pointHtml() + '<div class="ai-scope-row"><label>' + escapeHtml(ui('ai.assistantScope')) + ' <select class="ai-scope-select"><option value="selection">' + escapeHtml(ui('ai.scopeSelection')) + '</option><option value="slide">' + escapeHtml(ui('ai.scopeSlide')) + '</option><option value="deck">' + escapeHtml(ui('ai.scopeDeck')) + '</option></select></label>' +
         '<span class="ai-looked"></span></div><textarea rows="3" aria-label="' + escapeHtml(ui('ai.assistantAsk')) + '" aria-describedby="aiAskKeys" placeholder="' + escapeHtml(ui('ai.assistantPlaceholder')) + '"></textarea><span class="sr-only" id="aiAskKeys">' + escapeHtml(ui('ai.askKeys')) + '</span>' +
         '<div class="editor-buttons"><button type="button" class="is-primary ai-ask" data-ai="ask">' + escapeHtml(ui('ai.assistantGo')) + '<kbd class="ai-key" aria-hidden="true">' + escapeHtml(ui('ai.askKey')) + '</kbd></button><button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div>' +
         '<p class="editor-note ai-warn">' + escapeHtml(ui('ai.checkFacts')) + '</p></div>';
@@ -139,6 +140,9 @@
       panel.addEventListener('click', event => {
         const chip = event.target.closest('[data-ai-chip]');
         if (chip) { textarea.value = chip.dataset.aiChip; textarea.focus({ preventScroll: true }); this.ask(textarea.value.trim()); return; }
+        const point = event.target.closest('[data-ai-point]'), retry = event.target.closest('[data-ai-retry]');
+        if (point) { this.askPoint(point.dataset.aiPoint); return; }
+        if (retry) { this.retryRow(Number(retry.dataset.aiRetry)); return; }
         const what = event.target.closest('[data-ai]');
         if (what) {
           if (what.dataset.ai === 'ask') this.ask(textarea.value.trim());

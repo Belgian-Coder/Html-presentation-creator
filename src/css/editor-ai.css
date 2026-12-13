@@ -2,7 +2,8 @@
 /*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== On-device AI ==== */
-.ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
+.ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
+.ai-box > p { max-width: 80ch; }   /* (the window's full width for the model part and the table; lines of text stay easy to read) */
 .ai-box p { margin: 0; }
 .ai-box .ai-builtin-part[hidden] { display: none; }   /* (the local model chosen: the parts about the browser's own AI go, the .editor-buttons rule would keep one) */
 .ai-browser { font-weight: 600; }
@@ -102,6 +103,30 @@
 .ai-row-body { padding-inline-start: 26px; font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
 .ai-row-note { margin: 0; padding-inline-start: 26px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ai-row-what { display: block; }
+/* round 242: what was asked against what came back, under each row's words; Try again on one row */
+.ai-row-sum { margin: 0; padding-inline-start: 26px; font-size: var(--fs-xs); line-height: 1.45; color: var(--color-text-muted); position: relative; }
+.ai-sum-got::before { content: "·" / ""; margin-inline: 2px 6px; }   /* (one line in most widths: "Asked: shorter · Came back: 12 → 7 words") */
+.ai-row-sum .ic { position: absolute; inset-inline-start: 4px; top: 2px; width: 14px; height: 14px; }
+.ai-row-sum.is-ok .ic { color: var(--color-teal); }
+.ai-row-sum.is-off { color: var(--color-text); }
+.ai-row-sum.is-off .ic { color: var(--color-rose); }
+.ai-sum-label { font-weight: 600; }
+.editor .ai-row-retry { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 1px 8px; font-size: var(--fs-xs); border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); }
+.ai-row-retry .ic { width: 14px; height: 14px; }
+.ai-row.is-busy { border-color: var(--color-accent); }
+.ai-row.is-busy .ai-row-retry .ic { animation: ai-spin 1s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .ai-row.is-busy .ai-row-retry .ic { animation: none; } }
+.calm-motion .ai-row.is-busy .ai-row-retry .ic { animation: none; }
+/* round 242: point and ask, above the ask field while a text is selected */
+.ai-point { display: grid; gap: 6px; padding: 8px 10px; border-width: 1px; border-style: solid; --ai-point-line: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-top-color: var(--ai-point-line); border-right-color: var(--ai-point-line); border-bottom-color: var(--ai-point-line); border-left-color: var(--ai-point-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); background-color: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)); }
+.ai-point-label { margin: 0; font-size: var(--fs-sm); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-point-lead { font-weight: 700; }
+.ai-point-what { color: var(--color-text-muted); }
+.ai-point-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.editor .ai-point-button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 12px; white-space: nowrap; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); }
+.ai-point-button .ic { width: 16px; height: 16px; flex: none; }
+@media (max-height: 420px) { .editor-assistant .ai-point { padding: 4px 8px; gap: 4px; } .editor-assistant .ai-point-label { display: none; } }   /* (200% zoom of a laptop: the buttons stay, the ask field still fits) */
 .ai-diff-text del, .ai-diff-text ins, .ai-new-slide ins, .ai-diff del, .ai-diff ins { padding-inline: 2px; border-top-left-radius: 3px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; border-bottom-left-radius: 3px; color: var(--color-text); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ai-diff-text del, .ai-diff del { background-color: color-mix(in srgb, var(--color-rose) 16%, transparent); text-decoration-line: line-through; text-decoration-color: var(--color-rose); text-decoration-thickness: 1.5px; }
 .ai-diff-text ins, .ai-new-slide ins, .ai-diff ins { background-color: color-mix(in srgb, var(--color-teal) 18%, transparent); text-decoration-line: underline; text-decoration-color: var(--color-teal); text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 400; }   /* (removed and added differ by more than colour: struck through, underlined) */
