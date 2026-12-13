@@ -166,7 +166,7 @@
         editorCanvas.change(() => { work(); if (editorCanvas.selected && editor.panelTab !== 'code') editor.panelTab = 'element'; }, { rerender: true });
       } finally { editor.nextLabel = null; }
     },
-    /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block; a dropped one goes near `at` (slide pixels, the drop point). */
+    /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new picture placed freely; a dropped one goes near `at` (slide pixels, the drop point). */
     pasteImage(file, at = null) {
       if (editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
       editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl, at), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
@@ -183,14 +183,14 @@
         frame.firstChild.setAttribute('alt', editorCanvas.altOfFile(file));
         frame.firstChild.setAttribute('data-asset', name);
         frame.firstChild.setAttribute('src', dataUrl);
-        let anchor = at ? editorCanvas.blockAbove(at) : editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null;
-        if (anchor && anchor.matches('li')) anchor = anchor.closest('ul, ol');   // a point of a list selected: the picture goes after the list, not into it
+        let anchor = at ? editorCanvas.blockAbove(at) : null;   // (pasted: placed freely, never in the text flow where it would push the title up; a selected "Your image here" took it before: pastePicture)
+        if (anchor && anchor.matches('li')) anchor = anchor.closest('ul, ol');   // a point of a list: the picture goes after the list, not into it
         if (anchor && anchor.parentElement === editorCanvas.scene) anchor = null;
         frame.style.width = '50%';
         editorCanvas.placeBlock(frame, anchor);
         editorCanvas.selected = frame;
         editorCanvas.placeNear = at;   // (placed freely: at the drop point when that leaves the words free)
-        try { runSafely('picture size', () => editorCanvas.fitNewPicture(frame)); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
+        try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.naturalWidthOf(frame) * 1.5))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
       })).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
     },
     /** All elements Tab walks through, in the order they are in the slide. */

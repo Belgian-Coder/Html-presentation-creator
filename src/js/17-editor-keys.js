@@ -77,12 +77,20 @@
       else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
       else if (editorTools.playStep >= 0) editorTools.stopPlaying();
       else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
+      else if (this.keysAwayFromSlide(active, false)) this.focusRegion(0, true);   // a button of the panel, a results list, the menu bar: the keyboard goes back to the slide first
       else if (editorFocus.isOn()) editorFocus.set(false);   // Focus mode: Esc brings the panels back (also with a selection, as the hint says; before Esc closes the editor)
-      else if (editorCanvas.selected) editorCanvas.selectElement(null);
+      else if (editorCanvas.selected) editorCanvas.selectElement(editorTools.group.length > 1 ? null : editorCanvas.outerLevelOf(editorCanvas.selected));   // one level out: the part, then the block around it, then nothing
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
+      else if (this.keysAwayFromSlide(active, true)) this.focusRegion(0, true);   // (the slide list: the keyboard goes to the slide; only Esc on the slide closes the editor)
       else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
       else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)
+    },
+    /** True when the keyboard is in a part of the editor other than the slide (the panel, a results list, the menu bar; the slide list only when `withList`). */
+    keysAwayFromSlide(active, withList) {
+      if (!active || active === document.body || active === this.element || !this.element.contains(active)) return false;
+      if (this.element.querySelector('.editor-canvas').contains(active)) return false;
+      return withList || !active.closest('.editor-slides');
     },
     /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */
     onCanvasKey(event, active, withModifier, key) {
@@ -157,6 +165,12 @@
       }
       return false;
     },
+    /** How far an arrow key moves a free element, in slide pixels [dx, dy]: 1 % of the slide's width or height, with Shift 5 %. */
+    nudgeDelta(key, shift) {
+      const share = shift ? .05 : .01;
+      const x = Math.round(CONFIG.stage.width * share), y = Math.round(CONFIG.stage.height * share);
+      return { ArrowLeft: [-x, 0], ArrowRight: [x, 0], ArrowUp: [0, -y], ArrowDown: [0, y] }[key];
+    },
     /** The arrow keys on the selected element (onCanvasKey): Alt turns a freely placed one, the arrows nudge it (or the group); an element of the layout gets a hint once. True when the key was used. */
     arrowKey(event, onSlide, withModifier) {
       const selected = editorCanvas.selected, grouped = editorTools.group.length > 1;
@@ -169,8 +183,7 @@
       }
       if (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(selected)) {
         event.preventDefault();
-        const step = event.shiftKey ? 10 : 1;
-        const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+        const delta = this.nudgeDelta(event.key, event.shiftKey);
         if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
         return true;
       }

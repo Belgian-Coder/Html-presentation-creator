@@ -3015,6 +3015,125 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
+    await part('editor241', 2, async () => {
+    // ---- Round 241 editor: direct manipulation (a drag inside the selected card moves the card, a click takes the part; Alt+drag leaves a copy; the arrows nudge 1 % and 5 %;
+    // Esc steps out one level), a screenshot pasted into a text becomes a free picture, a PDF-only paste adds nothing, a menu of the menu bar closes for Ctrl+K, typing on + Add reaches its search
+    const deckFile = join(folder, 'editor241.html');
+    const slidesHtml = '<section class="scene" data-name="e241-free" data-title="Free"><div class="content"><h2>A slide with a free box</h2></div><p class="text-box is-free" style="--x: 300px; --y: 600px; --w: 420px">Free words here</p></section>' +
+      '<section class="scene" data-name="e241-list" data-title="List"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li><li>Third point</li></ul></div></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0, commands) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk, ...(commands ? { commands } : {}) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(250); };
+    const ctrlZ = () => keyDown('z', 'KeyZ', 90, 2);
+    const selectedIs = () => evaluate(`(s => s ? (s.className || '').replace(/\\s*is-editor-selected/, '').trim() || s.tagName : null)(document.querySelector('.editor-canvas .is-editor-selected'))`);
+    const labels = () => evaluate(`[...document.querySelectorAll('.editor-canvas .stats > .stat .stat-label')].map(e => e.textContent.trim())`);
+    const at = selector => middle(`document.querySelector(${JSON.stringify(selector)})`);
+    const blurText = () => evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+    const shot = await evaluate(`(async () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#36c'; x.fillRect(0, 0, 1200, 800); return await new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png')); })()`);
+    const pasteInto = (where, files) => evaluate(`(async () => { const dt = new DataTransfer(); ${files}; const t = ${where}; t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return 1; })()`);
+    const pictures = () => evaluate(`document.querySelectorAll('.editor-canvas img[data-asset]:not(.logo img)').length`);
+    // 1. the numbers slide: the first click on a card's words takes the card; a drag from its number moves the card (not the number); one Undo puts it back
+    if (!await startEditor(1366, 768, false, deckFile, 'numbers')) { problems.push('editor241: the editor did not open'); return; }
+    const order = await evaluate(`[...document.querySelectorAll('.editor-bar-group.is-history > button')].map(b => b.dataset.action).join(' ')`);
+    check(order === 'undo redo history', 'editor241: the steps list button is not after Redo (' + order + ')');
+    const before = await labels();
+    const label = await at('.editor-canvas .stats > .stat:nth-child(1) .stat-label');
+    await click(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .stat-label')`); await sleep(300);
+    check(/\bstat\b/.test(await selectedIs() || ''), 'editor241: the first click on a card\'s words did not take the card (' + await selectedIs() + ')');
+    const number = await at('.editor-canvas .stats > .stat:nth-child(1) .count-up'), third = await at('.editor-canvas .stats > .stat:nth-child(3)');
+    if (!label || !number || !third) problems.push('editor241: no cards on the numbers slide');
+    else {
+      await drag(number[0], number[1], third[0] + 40, third[1], 24); await sleep(600);
+      const after = await labels();
+      const numbersHome = await evaluate(`[...document.querySelectorAll('.editor-canvas .stats > .stat')].every(s => s.querySelectorAll('.stat-value .count-up').length === 1)`);
+      check(after.length === before.length && after[0] !== before[0] && after.includes(before[0]) && numbersHome, 'editor241: a drag from the number of the selected card did not move the card ' + JSON.stringify({ before, after, numbersHome }));
+      await ctrlZ(); await sleep(500);
+      check(JSON.stringify(await labels()) === JSON.stringify(before), 'editor241: one Undo did not put the moved card back ' + JSON.stringify(await labels()));
+      // a click without moving on the number of the selected card takes the number; Esc steps out to the card, then to nothing
+      await click(`document.querySelector('.editor-canvas .stats > .stat:nth-child(2) .stat-label')`); await sleep(300);
+      await click(`document.querySelector('.editor-canvas .stats > .stat:nth-child(2) .count-up')`); await sleep(300);
+      check(/count-up/.test(await selectedIs() || ''), 'editor241: a click on the number of the selected card did not take the number (' + await selectedIs() + ')');
+      await blurText(); await press('Escape'); await sleep(300);
+      check(/\bstat\b/.test(await selectedIs() || ''), 'editor241: Esc on the number did not step out to its card (' + await selectedIs() + ')');
+      await press('Escape'); await sleep(300);
+      check(await selectedIs() === null && await evaluate(`!!document.querySelector('.editor:not([hidden]) .editor-canvas')`), 'editor241: the second Esc did not leave nothing selected (or closed the editor) ' + await selectedIs());
+      // a screenshot pasted with nothing selected lies inside the slide's margin, not flush at its edge over the cards
+      await pasteInto('document.body', `dt.items.add(new File([await (await fetch(${JSON.stringify(shot)})).blob()], 'image.png', { type: 'image/png' }))`); await sleep(3000);
+      const pasted = await evaluate(`(() => { const s = document.querySelector('.editor-canvas section.scene'), img = [...s.querySelectorAll('img[data-asset]')].find(i => /pasted/.test(i.getAttribute('data-asset'))), f = img && img.closest('.image-frame'); if (!f) return null; const a = s.getBoundingClientRect(), b = f.getBoundingClientRect(), k = a.width / s.offsetWidth;
+        return { free: f.classList.contains('is-free'), gaps: [b.left - a.left, a.right - b.right, b.top - a.top, a.bottom - b.bottom].map(v => Math.round(v / k)) }; })()`);
+      check(pasted && pasted.free && pasted.gaps.every(g => g >= 39), 'editor241: a screenshot pasted on the numbers slide is not placed freely inside the margin ' + JSON.stringify(pasted));
+      await ctrlZ(); await sleep(500);
+      // Esc on a button of the panel gives the keyboard back to the slide first; the editor stays open
+      await evaluate(`(b => b && b.focus())([...document.querySelectorAll('.editor-panel button')].find(b => b.getClientRects().length)); 1`);
+      await press('Escape'); await sleep(300);
+      check(await evaluate(`!!document.querySelector('.editor-canvas') && document.querySelector('.editor-canvas').contains(document.activeElement) && !document.querySelector('.editor').hidden`), 'editor241: Esc on a panel button did not give the keyboard back to the slide ' + await evaluate(`document.activeElement && document.activeElement.className`));
+    }
+    // 2. the menu bar: an open menu closes when Ctrl+K opens Find an action
+    await evaluate(`document.querySelector('.editor-menubar button').click(); 1`); await sleep(400);
+    const menuOpen = await evaluate(`!!document.querySelector('.editor-menubar button[aria-expanded="true"]')`);
+    await keyDown('k', 'KeyK', 75, 2); await sleep(500);
+    const both = await evaluate(`({ menu: !!document.querySelector('.editor-menubar button[aria-expanded="true"]') || document.querySelector('.editor').classList.contains('has-menu-open'), palette: !!document.querySelector('.command-palette, [aria-modal="true"]') })`);
+    check(menuOpen && both.palette && !both.menu, 'editor241: a menu of the menu bar stayed open under Find an action ' + JSON.stringify({ menuOpen, ...both }));
+    await press('Escape'); await sleep(400);
+    // 3. the free box: Alt+drag leaves a copy (one Undo takes it away), the arrows nudge 1 % (Shift 5 %), one Undo for a run of presses
+    if (await startEditor(1366, 768, false, deckFile, 'e241-free')) {
+      const boxes = () => evaluate(`document.querySelectorAll('.editor-canvas .text-box.is-free').length`);
+      const place = () => evaluate(`(e => e ? [parseFloat(e.style.getPropertyValue('--x')), parseFloat(e.style.getPropertyValue('--y'))] : null)(document.querySelector('.editor-canvas .text-box.is-free.is-editor-selected') || document.querySelector('.editor-canvas .text-box.is-free'))`);
+      await click(`document.querySelector('.editor-canvas .text-box.is-free')`); await sleep(300); await blurText();
+      const box = await at('.editor-canvas .text-box.is-free');
+      const count = await boxes();
+      await mouse('mouseMoved', box[0], box[1], { button: 'none', modifiers: 1 }); await mouse('mousePressed', box[0], box[1], { modifiers: 1 });
+      for (let i = 1; i <= 16; i++) { await mouse('mouseMoved', box[0] + 12 * i, box[1], { buttons: 1, modifiers: 1 }); await sleep(16); }
+      await mouse('mouseReleased', box[0] + 192, box[1], { modifiers: 1 }); await sleep(600);
+      check(await boxes() === count + 1, 'editor241: Alt+drag did not leave a copy of the free box (' + count + ' → ' + await boxes() + ')');
+      await ctrlZ(); await sleep(500);
+      check(await boxes() === count, 'editor241: one Undo did not take the Alt+drag copy away (' + await boxes() + ')');
+      await click(`document.querySelector('.editor-canvas .text-box.is-free')`); await sleep(300); await blurText();
+      const start = await place();
+      await keyDown('ArrowRight', 'ArrowRight', 39); await keyDown('ArrowRight', 'ArrowRight', 39);
+      await keyDown('ArrowDown', 'ArrowDown', 40, 8);
+      const moved = await place(), slide = await evaluate(`(s => [s.offsetWidth, s.offsetHeight])(document.querySelector('.editor-canvas section.scene'))`);
+      check(start && moved && moved[0] - start[0] === 2 * Math.round(slide[0] * .01) && moved[1] - start[1] === Math.round(slide[1] * .05), 'editor241: the arrows did not nudge 1 % (Shift 5 %) of the slide ' + JSON.stringify({ start, moved, slide }));
+      await ctrlZ(); await sleep(500);
+      const back = await place();
+      check(back && back[0] === start[0] && back[1] === start[1], 'editor241: one Undo did not take a run of nudges back ' + JSON.stringify({ start, back }));
+    } else problems.push('editor241: the editor did not open on the free slide');
+    // 4. a screenshot pasted while a slide text is focused: a free picture, the title stays where it was; one Undo takes it away
+    if (await startEditor(1366, 768, false, deckFile, 'e241-list')) {
+      await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      const typing = await evaluate(`!!document.activeElement && document.activeElement.isContentEditable && document.activeElement.matches('h2')`);
+      const titleTop = await evaluate(`Math.round(document.querySelector('.editor-canvas h2').getBoundingClientRect().top)`), count = await pictures();
+      await pasteInto('document.activeElement', `dt.items.add(new File([await (await fetch(${JSON.stringify(shot)})).blob()], 'image.png', { type: 'image/png' }))`); await sleep(3000);
+      const got = await evaluate(`(() => { const img = [...document.querySelectorAll('.editor-canvas img[data-asset]')].find(i => /pasted/.test(i.getAttribute('data-asset'))); const frame = img && img.closest('.image-frame'); return { free: !!frame && frame.classList.contains('is-free'), title: Math.round(document.querySelector('.editor-canvas h2').getBoundingClientRect().top), words: document.querySelector('.editor-canvas h2').textContent }; })()`);
+      check(typing && await pictures() === count + 1 && got.free && Math.abs(got.title - titleTop) <= 1 && got.words === 'Three points', 'editor241: a screenshot pasted into the focused title is not a free picture, or the title moved ' + JSON.stringify({ typing, count, now: await pictures(), titleTop, ...got }));
+      await ctrlZ(); await sleep(500);
+      check(await pictures() === count, 'editor241: one Undo did not take the pasted screenshot away');
+      // a PDF-only paste after a copy adds nothing (never the element copied before)
+      await click(`document.querySelector('.editor-canvas li')`); await sleep(300); await blurText();
+      await keyDown('c', 'KeyC', 67, 2, ['copy']); await sleep(300);
+      const items = await evaluate(`document.querySelectorAll('.editor-canvas section.scene *').length`);
+      await pasteInto('document.body', `dt.items.add(new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' }))`); await sleep(1200);
+      check(await evaluate(`document.querySelectorAll('.editor-canvas section.scene *').length`) === items && await pictures() === count, 'editor241: a PDF-only paste added something to the slide');
+    } else problems.push('editor241: the editor did not open on the list slide');
+    // 5. + Add on a tablet: the first tile has the keyboard; typed letters go into the search field
+    if (await startEditor(1024, 768, true, deckFile, 'e241-list')) {
+      await evaluate(`document.querySelector('[data-action="insert-menu"], .editor-insert-button')?.click(); 1`); await sleep(700);
+      const onTile = await evaluate(`!!document.activeElement && document.activeElement.matches('.gallery-tile')`);
+      await keyDown('q', 'KeyQ', 81); await call('Input.insertText', { text: '' });
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'u', code: 'KeyU', text: 'u', windowsVirtualKeyCode: 85 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'u', code: 'KeyU', windowsVirtualKeyCode: 85 }); await sleep(300);
+      const typed = await evaluate(`({ open: !!document.querySelector('.editor-insert-menu'), value: (document.querySelector('.insert-search') || {}).value, focused: document.activeElement === document.querySelector('.insert-search') })`);
+      check(onTile && typed.open && typed.focused && typed.value === 'qu', 'editor241: letters typed on a tile of + Add did not reach its search field ' + JSON.stringify({ onTile, ...typed }));
+    } else problems.push('editor241: the editor did not open on the tablet');
+    // 6. the Form view in French on a 320 px phone: fields and notes carry lang="fr", the chapter label is the French title, the language notice wraps, the notes have no resize grip
+    if (await startEditor(320, 640, true, deckFile, 'numbers', '?lang=fr')) {
+      await waitFor(`document.querySelector('.editor').classList.contains('is-form-view') && !!document.querySelector('.editor-form-input.is-notes')`, 8000);
+      const form = await evaluate(`(() => { const notes = [...document.querySelectorAll('.editor-form-input.is-notes')], fields = [...document.querySelectorAll('.editor-form-input:not(.is-notes)')], note = document.querySelector('.editor-form > .editor-lang-note');
+        return { notes: notes.length, notesFr: notes.filter(n => n.lang === 'fr').length, fields: fields.length, fieldsFr: fields.filter(n => n.lang === 'fr').length, where: [...document.querySelectorAll('.editor-form-where')].map(w => w.textContent).join(' | '), resize: notes[0] && getComputedStyle(notes[0]).resize,
+          note: note && !note.hidden ? { wraps: getComputedStyle(note).whiteSpace !== 'nowrap', cut: note.scrollWidth > note.clientWidth + 1 } : null }; })()`);
+      check(form.notes > 0 && form.notesFr === form.notes && form.fields > 0 && form.fieldsFr === form.fields && /Voyez-le/.test(form.where) && form.resize === 'none' && (!form.note || (form.note.wraps && !form.note.cut)), 'editor241: the French Form view: lang, chapter title, notice or notes grip wrong ' + JSON.stringify(form).slice(0, 400));
+    } else problems.push('editor241: the editor did not open in French on a phone');
+    });
+
     await part('final237', 0, async () => {
     // ---- Round 237, final review: the + Insert search takes typed keys; a "No logo" slide has no logo in the picture export and the transition preview; Try again stays on the captions control; the past chapter marks differ from the current one
     const key = async (text, code, vk) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: text, code, text, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: text, code, windowsVirtualKeyCode: vk }); await sleep(60); };

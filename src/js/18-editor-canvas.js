@@ -204,6 +204,7 @@
       canvas.addEventListener('paste', event => {   // only plain text comes in
         if (!event.target.closest || !event.target.closest('[contenteditable="true"]')) return;
         event.preventDefault();
+        if (this.pasteFileInText(event)) return;   // (a screenshot: a picture placed freely, not into the text)
         if (editorGrid.pasteIntoTable(event)) return;   // (cells from Excel into a table: the grid fills from this cell)
         const text = (event.clipboardData || window.clipboardData).getData('text/plain').replace(/\s*\r?\n\s*/g, ' ');   // one line: a new paragraph would break the layout
         if (text.length > 2000) showToast(ui('editor.pasteCut'));   // (as for a slide: the first 2,000 characters)
@@ -231,6 +232,19 @@
         // keyframe values change while you type; "at %" only when you leave the field (it re-sorts the rows)
         if (event.target.matches('[data-keyframe]') && event.target.dataset.key !== 'at') this.onPanelChange(event);
       });
+    },
+    /** A paste into a slide text that brings a picture file (a screenshot) or only another file (a PDF): the typing ends and the picture is placed freely,
+        or nothing is pasted; the editor's own paste does not run again. True when it took the paste. */
+    pasteFileInText(event) {
+      const data = event.clipboardData;
+      const { image, otherFiles } = editorTools.pasteKinds(data ? Array.from(data.files || []) : [], data ? data.getData('text/plain') : '');
+      if (!image && !otherFiles) return false;
+      event.stopPropagation();
+      if (otherFiles) { showToast(ui('editor.pasteFileKind')); return true; }
+      const active = document.activeElement;
+      if (active && active.isContentEditable && this.scene && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
+      editorTools.pastePicture(image);
+      return true;
     },
     /** Tab from outside the slide landed in one of its texts: the slide is one stop, its first element (Shift+Tab: its last) is selected
         and no typing starts (Enter or a double-click does that). True when it did. */

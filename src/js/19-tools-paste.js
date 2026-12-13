@@ -39,17 +39,31 @@
         if (!usable() || !editorCanvas.scene) return;
         if (this.playStep >= 0) this.stopPlaying();   // a paste from a menu (no key press): never into the playing slide
         const data = event.clipboardData;
-        const image = data && Array.from(data.files || []).find(file => /^image\//.test(file.type));
         const text = data ? data.getData('text/plain') : '';
+        const { image, otherFiles } = this.pasteKinds(data ? Array.from(data.files || []) : [], text);
         const ours = text.startsWith(CLIPBOARD_MARK);
         const item = this.clipboardItem();
         const matches = item && (!text || text.slice(CLIPBOARD_MARK.length) === item.label);   // the marker names what was copied
-        if (image && !text.trim() && editorCanvas.picturesBusy) { event.preventDefault(); showToast(ui('editor.pictureShrinking')); }   // (the picture pasted before is still being made smaller: a second one is not pasted twice)
-        else if (image && !text.trim()) { event.preventDefault(); if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) editorCanvas.fillPlaceholder(editorCanvas.selected, image); else this.pasteImage(image); }   // (the selected "Your image here" takes a pasted picture)   // with text too (Excel, PowerPoint): the text
+        if (otherFiles) { event.preventDefault(); showToast(ui('editor.pasteFileKind')); }   // (a PDF or another file: nothing, never the picture copied before)
+        else if (image) { event.preventDefault(); this.pastePicture(image); }   // (with text too (Excel, PowerPoint): the text, unless the text only names the picture)
         else if ((ours || !text) && matches) { event.preventDefault(); this.paste(); }
         else if (ours) { event.preventDefault(); showToast(ui('editor.copyAgain')); }   // copied in another tab or file
         else if (text.trim()) { event.preventDefault(); this.pasteText(text); }
       });
+    },
+    /** What a paste brings ({ image, otherFiles }): its picture file, when the text with it is empty or only names a picture (a file copied in Finder or Explorer);
+        otherFiles is true when it holds only files that cannot be pasted (a PDF), with no words or only their names. */
+    pasteKinds(files, text) {
+      const picture = files.find(file => /^image\//.test(file.type)) || null, words = String(text || '').trim(), names = files.map(file => file.name).filter(Boolean);
+      const fileLike = !!words && !/\n/.test(words) && words.length < 260 && (/^(?:file|https?):\/\/\S+$/i.test(words) || /\.[a-z0-9]{2,5}$/i.test(words));   // (one line: a path, an address or a file name)
+      const pictureNamed = !words || names.includes(words) || (fileLike && /\.(?:png|jpe?g|gif|webp|avif|bmp|svg|heic|tiff?)(?:[?#]\S*)?$/i.test(words));
+      return { image: picture && pictureNamed ? picture : null, otherFiles: files.length > 0 && !picture && (!words || names.includes(words) || fileLike) };
+    },
+    /** A picture file pasted: the selected "Your image here" takes it, else it is placed freely; not while the picture pasted before is still being made smaller (it would come twice). */
+    pastePicture(image) {
+      if (editorCanvas.picturesBusy) { showToast(ui('editor.pictureShrinking')); return; }
+      if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) editorCanvas.fillPlaceholder(editorCanvas.selected, image);
+      else this.pasteImage(image);
     },
     /** Text from elsewhere: rows with tabs (Excel, Google Sheets, a Word table) become a table, lines that start with a
         bullet or a number ("- ", "• ", "1. ") a list, both in the layout after the selection; anything else a new text box

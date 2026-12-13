@@ -88,6 +88,10 @@
       for (let width = parseFloat(frame.style.width) || 50; width > 20 && noRoom(); width -= 5) { frame.style.width = (width - 5) + '%'; narrowed = true; }
       if (!noRoom() && !(lifts && narrowed && parseFloat(frame.style.width) < 40)) return;   // (a picture the room squeezed under 40% of its column is no picture: it goes free at half the slide instead)
       if (!lifts) { frame.style.width = before; return; }
+      this.freePicture(frame, most);
+    },
+    /** A new picture placed freely: half the slide wide (a small one at most 1.5 times its own pixels, `most`), in the empty part of the slide, smaller (down to a quarter) before it lies over the words. */
+    freePicture(frame, most) {
       frame.style.width = '50%';
       this.setFree(frame, true);
       const slideWidth = this.boxInStage(this.scene).width;
@@ -115,14 +119,15 @@
     /** The one place rule for a new free block of `size` ({width, height}) on a slide of `slide` ({width, height}), away from the
         boxes `blocks` ({left, top, width, height}, slide pixels: the slide's texts, line by line, and pictures): of the spots fully inside
         the slide, the one that covers the least of them; then one inside the margin, below the heading (`headingEnd`, else the first block), nearest the
-        middle (or nearest `near` ({x, y}, its top left corner: where a picture was dropped)). A full slide: its emptiest part. Returns {x, y}. */
-    freeSpotFor(size, slide, blocks, margin = 40, headingEnd = null, near = null) {
+        middle (or nearest `near` ({x, y}, its top left corner: where a picture was dropped)). A full slide: its emptiest part. `inMargin`: only spots inside
+        the margin (a pasted picture never sits flush at the slide's edge). Returns {x, y}. */
+    freeSpotFor(size, slide, blocks, margin = 40, headingEnd = null, near = null, inMargin = false) {
       const width = Math.min(size.width, slide.width), height = Math.min(size.height, slide.height), gap = 16;
       const maxX = slide.width - width, maxY = slide.height - height;
       const covered = (x, y) => blocks.reduce((sum, b) => sum + Math.max(0, Math.min(x + width + gap, b.left + b.width) - Math.max(x - gap, b.left)) * Math.max(0, Math.min(y + height + gap, b.top + b.height) - Math.max(y - gap, b.top)), 0);
       const middle = near ? { x: Math.max(0, Math.min(maxX, near.x)), y: Math.max(0, Math.min(maxY, near.y)) } : { x: maxX / 2, y: maxY / 2 };
       if (headingEnd === null) headingEnd = blocks.length ? blocks[0].top + blocks[0].height : 0;
-      const steps = (max) => { const list = []; for (let at = 0; at < max; at += 20) list.push(at); list.push(max); return list; };
+      const steps = (max) => { const low = inMargin ? Math.min(margin, max / 2) : 0, high = max - low, list = []; for (let at = low; at < high; at += 20) list.push(at); list.push(high); return list; };
       let best = null;
       steps(maxY).forEach(y => steps(maxX).forEach(x => {
         const spot = { x, y, covered: covered(x, y), outside: (x < margin || y < margin || x > maxX - margin || y > maxY - margin) ? 1 : 0, above: y < headingEnd ? 1 : 0, far: Math.hypot(x - middle.x, y - middle.y) };
@@ -142,7 +147,8 @@
       const heading = this.scene.querySelector(':scope > .content h1, :scope > .content h2'), headingBox = heading && heading.getClientRects().length ? this.boxInStage(heading) : null;
       const headingEnd = headingBox ? headingBox.top + headingBox.height - slide.top : null;   // (beside a short heading is no place for it: below the heading, as the kicker above it is no heading)
       const nearOf = box => this.placeNear ? { x: this.placeNear.x - box.width / 2, y: this.placeNear.y - box.height / 2 } : null;   // (dropped: its middle at the drop point, when that is free)
-      let size = { width: own.width, height: own.height }, spot = this.freeSpotFor(size, { width: slide.width, height: slide.height }, blocks, 40, headingEnd, nearOf(size));
+      const inMargin = !this.placeNear && element.matches('.image-frame, .video-frame');   // (a pasted or inserted picture: inside the slide's margin; a dropped one goes where it was dropped)
+      let size = { width: own.width, height: own.height }, spot = this.freeSpotFor(size, { width: slide.width, height: slide.height }, blocks, 40, headingEnd, nearOf(size), inMargin);
       const hits = (at, box) => blocks.some(b => at.x < b.left + b.width && at.x + box.width > b.left && at.y < b.top + b.height && at.y + box.height > b.top);
       if (element.matches('.text-box:not(.note-box)') && this.freeValue(element, '--h') > 0) {   // (a new text box that finds no free place: lower, down to two lines, before it lies over the slide's words)
         for (let height = size.height - 20; hits(spot, size) && height >= 80; height -= 20) {

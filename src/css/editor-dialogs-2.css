@@ -17,7 +17,7 @@
 .editor-lang-menu button[aria-current] .lang-chip { background: var(--color-accent); color: var(--on-accent); }
 .editor-lang-note { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 1px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-xs); text-align: center; pointer-events: none; }
 .editor-lang-note[hidden] { display: none; }
-.editor-form > .editor-lang-note { position: sticky; top: 6px; left: auto; transform: none; margin: 0 auto 8px; width: fit-content; }
+.editor-form > .editor-lang-note { position: sticky; top: 6px; left: auto; transform: none; margin: 0 auto 8px; width: fit-content; white-space: normal; text-overflow: clip; text-wrap: balance; }   /* (a narrow phone: the notice wraps, never cut off) */
 .editor-stage .is-untranslated { opacity: .55 !important; outline: 1px dashed color-mix(in srgb, var(--color-accent) 70%, transparent); outline-offset: 2px; }
 .trans { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .trans .editor-note { margin: 0; }

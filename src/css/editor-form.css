@@ -35,6 +35,7 @@
 .editor .editor-form-input.is-linked, .editor [data-fx-setting][readonly] { opacity: .75; cursor: default; background: color-mix(in srgb, var(--color-text) 5%, transparent); }   /* numbers a data table writes: shown, not typed */
 .editor .editor-form-linked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .editor .editor-form-input.is-notes { min-height: 132px; resize: vertical; white-space: pre-wrap; }
+.editor.is-touch .editor-form-input.is-notes { resize: none; }   /* (a finger has no resize grip: the field grows by its minimum height) */
 .editor .editor-form-input.is-head { font-weight: 700; }
 /* the text's own bold, accent or small words: shown by a line under them only. Their font and colour stay the field's,
    so the browser has no style to keep when you type over them (it would add spans of its own) */

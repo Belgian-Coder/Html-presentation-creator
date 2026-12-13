@@ -426,7 +426,7 @@ The slide list is pinned beside the slide from 1600 px wide, the panel from 1100
 - **Status bar.** It groups zoom, grid, snap, guides and the timeline. A small dot shows saved (green), unsaved (amber, breathing) or saving (turning).
 - **From another file.** *Slide › More ways to add* or *File › Import › Add slides from another presentation file (.html)…* brings slides from another file.
 
-**Place freely.** Select an element and choose *Place freely* in the Element tab. Drag it anywhere. Eight handles resize it and the round handle turns it. It snaps to an 8 px grid and to other elements (red guide lines). Hold **Alt** while dragging to skip snapping. **G** shows the grid. Arrow keys move it 1 px (Shift: 10 px). Double-click an empty spot for a text box. A new free element from *Insert* (text box, shape, icon, formula, or a picture or camera that has no room in the layout) goes to the emptiest part of the slide, always fully on it. The Arrange menu has front and back, flip, group, line up, spread, same size and lock. With a mouse, a drag from the edge of a selected box also moves it: pulled out of its layout it is placed freely. On a tablet or phone, hold a slide in the slide list and let go without moving to open its menu; the *More* button there holds the same actions.
+**Place freely.** Select an element and choose *Place freely* in the Element tab. Drag it anywhere. Eight handles resize it and the round handle turns it. It snaps to an 8 px grid and to other elements (red guide lines). Hold **Alt** while dragging to skip snapping; press **Alt** (or **Ctrl**) before you drag to leave a copy where it was. **G** shows the grid. Arrow keys move it 1% of the slide (Shift: 5%). Double-click an empty spot for a text box. A new free element from *Insert* (text box, shape, icon, formula, or a picture or camera that has no room in the layout) goes to the emptiest part of the slide, always fully on it. The Arrange menu has front and back, flip, group, line up, spread, same size and lock. With a mouse, a drag from the edge of a selected box also moves it: pulled out of its layout it is placed freely. A drag that starts on a part inside the selected block (the number of a selected card) moves the whole block; a click without moving selects the part. **Esc** steps out one level: from typing to the text, from a part to the block around it, then to nothing. On a tablet or phone, hold a slide in the slide list and let go without moving to open its menu; the *More* button there holds the same actions.
 
 ![Element tab](editor-element.png)
 
@@ -627,7 +627,7 @@ Tips for single layouts:
 **Find and replace.** **Ctrl+H** (or **Ctrl+F**) opens a small bar over the slide. It counts the matches ("3 of 12") and lights them on the slide. **Enter** and **Shift+Enter** go to the next and previous one. **Replace** or **Replace all** change them (one undo step). **F7** checks spelling text by text (Shift+F7 goes back, Esc stops).
 
 **+ Add.** The *Insert* menu or the top-bar button adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, image, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more).
-- **Gallery.** The **+ Add** button opens a gallery with three tabs (Blocks, Shapes, Icons). Each tile shows the real block. Pointing at one shows a dashed ghost on the slide where it will land. Drag a tile onto the slide to place it there.
+- **Gallery.** The **+ Add** button opens a gallery with three tabs (Blocks, Shapes, Icons). Each tile shows the real block. Pointing at one shows a dashed ghost on the slide where it will land. Drag a tile onto the slide to place it there. Start typing to search: the letters go into the search field, also when a tile has the keyboard (a tablet or phone).
 
 ![+ Add](editor-insert.png)
 
@@ -641,7 +641,7 @@ Tips for single layouts:
 ![The icon library](editor-icon-library.png)
 
 **Pictures.** Select an image and click **Replace the image…**, or drag a file from Windows Explorer onto it. A replaced picture fades in over the old one.
-- **Add.** Drag a picture file onto the slide to add it as an image block. A pasted screenshot works too and is selected after pasting. While a file is dragged over a picture, the picture is outlined and the file replaces it; anywhere else it adds a new picture. A dropped picture goes where you drop it: after the block above that point, or, on a full slide, placed freely near it without covering the words. Dropped on "Your image here" or replaced, a picture keeps its place in the layout (a full-slide photo stays full); a small picture is never made more than 1.5 times its own size.
+- **Add.** Drag a picture file onto the slide to add it as an image block. A pasted screenshot works too, also while you type in a text: it is placed freely in the empty part of the slide, inside its margin, and selected (a selected "Your image here" takes it instead). A picture file copied in Explorer or Finder pastes as the picture, not its name. A pasted PDF or another file adds nothing and says so. While a file is dragged over a picture, the picture is outlined and the file replaces it; anywhere else it adds a new picture. A dropped picture goes where you drop it: after the block above that point, or, on a full slide, placed freely near it without covering the words. Dropped on "Your image here" or replaced, a picture keeps its place in the layout (a full-slide photo stays full); a small picture is never made more than 1.5 times its own size.
 - **Proportions.** A picture keeps its proportions; **Shift** at a corner frees them.
 - **Look** opens a gallery of your own picture under each filter. The pointer on one shows it on the slide.
 - **Focus.** Drag the dot on the **Focus** picture to choose the part that stays in view.
@@ -1432,13 +1432,13 @@ Editor:
 | ? | List of editor keys |
 | Tab / Shift+Tab | Select next / previous element |
 | Alt+↑ | Select the block that holds it |
-| Arrows (Shift) | Move a freely placed element 1 px (10 px) |
+| Arrows (Shift) | Move a freely placed element 1% of the slide (5%) |
 | Ctrl+↑ / Ctrl+↓ | Move the element up / down |
 | Alt+← / → (Alt+Shift) | Turn a freely placed element 15° (1°) |
 | Shift+click | Select several elements |
 | Space + drag, middle mouse button | Move a zoomed slide around |
 | Alt while dragging | Place without snapping |
-| Ctrl while dragging | Leave a copy behind |
+| Ctrl or Alt at the start of a drag | Leave a copy behind |
 | Ctrl+] / Ctrl+[ (with Shift) | One layer forward / back (to front / to back) |
 | Ctrl+G / Ctrl+Shift+G | Group / ungroup |
 | Ctrl+Alt+C / Ctrl+Alt+V | Copy / paste style |

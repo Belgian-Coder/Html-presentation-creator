@@ -22,10 +22,11 @@
       if (together.length) this.freeTogether(together);   // (in this undo step)
       if (freeFirst) { this.freeTogether([this.selected]); this.drawSelection(); }   // (in this undo step too; the message comes with the first move)
       const element = this.selected;
-      // Ctrl+drag: a copy stays where it was (of the group's free elements too); removed again when nothing moved
-      const copies = mode === 'move' && (event.ctrlKey || event.metaKey) && !editorMotion.records(mode) ? editorLayers.leaveCopies([element].concat(editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)))) : [];
+      // Ctrl+drag or Alt+drag: a copy stays where it was (of the group's free elements too); removed again when nothing moved
+      const altCopy = mode === 'move' && event.altKey && !editorMotion.records(mode);   // (Alt pressed at the start copies; Alt held then does not also turn snapping off)
+      const copies = mode === 'move' && (event.ctrlKey || event.metaKey || altCopy) && !editorMotion.records(mode) ? editorLayers.leaveCopies([element].concat(editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)))) : [];
       // everything the drag needs from its start to its end (moved and heightTouched change on the way)
-      const drag = { mode, dir, element, together, freeFirst, connected, copies, moved: false };
+      const drag = { mode, dir, element, together, freeFirst, connected, copies, altCopy, moved: false };
       drag.start = this.dragStartOf(event, element, mode);
       const turned = (parseFloat(element.style.rotate) || 0) * Math.PI / 180;
       drag.turn = { cos: Math.cos(turned), sin: Math.sin(turned) };   // a resize follows the element's own (turned) sides
@@ -124,7 +125,7 @@
         drag.moved = true;
         if (drag.freeFirst) showToast(ui('editor.placedFreelyToSize'));   // (a picture taken out of the layout to size it: said once it really moves)
       }
-      const free = moveEvent.altKey || !editorLayers.snapping;   // Alt, or Snap switched off under the canvas: no snapping
+      const free = (moveEvent.altKey && !drag.altCopy) || !editorLayers.snapping;   // Alt, or Snap switched off under the canvas: no snapping (an Alt+drag copy still snaps)
       if (drag.mode === 'resize') {
         if (!drag.moved) return;   // a press without a real move changes nothing (no height from a 1 px jitter)
         this.dragResize(drag, moveEvent, dx, dy, free);

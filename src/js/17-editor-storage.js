@@ -134,6 +134,7 @@
   }
   /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
   function askAboutDraft(time, older, what) {
+    dropToasts();   // ("Press E to continue with them" is answered by this question: it never stays over it)
     const text = ui('editor.draftAsk', { time }) + (what ? ' ' + what : '') + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
     return askChoice(text, [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']], 'later');
   }
@@ -141,6 +142,7 @@
       Resolves the chosen value; Esc resolves `onEscape`. With `anchor` (a button on screen) the card hangs under it, at its right edge. */
   function askChoice(text, choices, onEscape, anchor) {
     return new Promise(resolve => {
+      if (editor.element) editorCommands.closeMenu();   // (an open menu of the menu bar never stays drawn over the question)
       const box = document.createElement('div');
       box.className = 'draft-ask';
       modalWindow.wire(box, () => { box.remove(); resolve(onEscape); });   // (no shortcut of the slides fires)

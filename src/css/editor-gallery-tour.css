@@ -167,7 +167,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 @keyframes welcome-float { to { transform: translate(-2px, -4px); } }
 @keyframes welcome-twinkle { 50% { transform: scale(1.5) rotate(20deg); opacity: .6; } }
 .welcome-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; text-align: left; }
-.editor .welcome-tile { display: grid; align-content: start; gap: 4px; padding: 14px; height: auto; border-radius: var(--r-lg); text-align: left; background: color-mix(in srgb, var(--color-text) 5%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: calc(.25s + var(--n) * 70ms); }
+.editor .welcome-tile { display: grid; align-content: start; gap: 4px; padding: 14px; height: auto; border-radius: var(--r-lg); text-align: left; background-color: color-mix(in srgb, var(--color-text) 5%, transparent); animation-name: ui-in; animation-duration: var(--motion-slow); animation-timing-function: var(--ease-out); animation-fill-mode: backwards; animation-delay: calc(.04s + var(--n) * 40ms); }   /* (the tiles follow the card at once: it never shows empty) */
 .editor .welcome-tile:hover { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: var(--shadow-pop); }
 .editor .editor-welcome.no-ring .welcome-tile:focus { outline: none; box-shadow: none; }   /* (touch: no ring on the first tile until a key is pressed) */
 .editor .welcome-tile:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }   /* (the keyboard: the editor's one ring, no second accent edge) */
