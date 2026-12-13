@@ -211,7 +211,7 @@
       const progress = box.querySelector('.ai-progress'), log = box.querySelector('.ai-log'), go = box.querySelector('[data-ai="ask"]');
       const say = text => { if (this.askId === mine) progress.textContent = text; };   // (Stop clears the controller first: "Stopped." is still said; a newer question owns the line)
       const note = text => { const line = document.createElement('li'); line.textContent = text; log.appendChild(line); };
-      log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = [];
+      log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; this.drawApply(false); box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = [];
       box.querySelector('.ai-empty').hidden = true;
       if (document.activeElement === go) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard)
       go.disabled = true; box.querySelector('[data-ai="stop"]').hidden = false;

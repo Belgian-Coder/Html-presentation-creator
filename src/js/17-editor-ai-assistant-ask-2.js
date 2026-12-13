@@ -107,7 +107,7 @@
       const { say, signal } = run, source = editorLanguages.originalCode().split('-')[0], name = AI_LANGUAGE_ENGLISH[target] || LANGUAGE_NAMES[target] || target;
       if (target === source) { say(ui('ai.translateSame', { language: name })); return; }
       const model = await this.readModel();
-      if (!onDeviceAI.has('translator') && (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local'))) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (no translator and no model to ask: said, not "nothing came back")
+      if ((onDeviceAI.usingLocal() || !onDeviceAI.has('translator')) && (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local'))) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (no translator and no model to ask: said, not "nothing came back")
       if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }
       const ctx = this.context(scope, '', run.pick);
       let rows = aiPickRows(editorLanguages.rows().filter(row => !row.wordless), scope, ctx.scene, ctx.picked);
@@ -119,7 +119,7 @@
           const masked = aiMaskPlaceholders(text);
           let back = null;
           for (let attempt = 0; attempt < 2 && !(back && back.ok && back.text); attempt++) {   // (a model may lose a mark once: one more try, then the text is left)
-            const raw = String(await onDeviceAI.translate(masked.text, source, target, { signal, onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) })).trim();
+            const raw = String(await onDeviceAI.translate(masked.text, source, target, { signal, chosen: true, onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) })).trim();
             back = aiRestorePlaceholders(raw, masked.tokens);
           }
           if (!back.ok || !back.text) throw new Error(ui('ai.translateLost'));
@@ -133,11 +133,11 @@
         if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         say(ui('ai.translating', { number: done + failed + 1, count: rows.length, language: name }));
         try {
-          const words = deckLanguages.readUnit(row.element), path = aiPathIn(row.scene, row.element);   // (the words as they are when the translation starts: Apply checks they are still these)
+          const words = deckLanguages.readUnit(row.element), path = aiPathIn(row.scene, row.element), old = deckLanguages.translationOf(row.element, target);   // (the words as they are when the translation starts: Apply checks they are still these; round 243: the translation it replaces, shown struck through)
           const value = await machineTranslation.part(row, translateText, target);
           if (!value) continue;
           if (!slides.has(row.scene)) slides.set(row.scene, []);
-          slides.get(row.scene).push({ path, kind: row.kind, value, words });
+          slides.get(row.scene).push({ path, kind: row.kind, value, words, old: old === null ? '' : old });
           done++;
         } catch (error) {
           if (error && error.name === 'AbortError') throw error;

@@ -1,6 +1,6 @@
 //@ Section 17: aiLocal continued: the model part of the On-device AI window: the choice of model, its facts (its own name before it loads), the kept files and the picker ("Choose other files…"), CPU only, Forget, and its one listener on the page.
 //@ inside: const localAI = { ... } (from 17-editor-ai-local; the object ends here)
-//@ uses: onDeviceAI, ui, escapeHtml, fileSizeText (from 17-editor-ai, 04-texts, 03-helpers)
+//@ uses: onDeviceAI, aiLocalSize, ui, escapeHtml (from 17-editor-ai, 17-editor-ai-local, 04-texts, 03-helpers)
 //@ where: editor-only
     /* ---- The model part of the On-device AI window ---- */
     /** The words of a state, by the state's name. */
@@ -35,7 +35,7 @@
       reason.hidden = !reason.textContent;
       box.querySelector('.ai-local-set').hidden = info.provider !== 'local';
       const kept = ['runtime', 'model'].map(kind => this.files[kind]).filter(Boolean), keptLine = box.querySelector('.ai-local-kept'), choose = box.querySelector('.ai-local-choose-text');
-      const keptText = kept.length ? ui('ai.localKeptFiles', { names: kept.map(file => file.name + ' (' + fileSizeText(file.size) + ')').join(', ') }) : ui('ai.localNoFiles');
+      const keptText = kept.length ? ui('ai.localKeptFiles', { names: kept.map(file => file.name + ' (' + aiLocalSize(file.size) + ')').join(', ') }) : ui('ai.localNoFiles');
       if (keptLine.textContent !== keptText) keptLine.textContent = keptText;   // (the picker itself would say "No file chosen" once the files are kept)
       choose.textContent = ui(kept.length ? 'ai.localChooseOther' : 'ai.localChoose');
       const holder = box.closest('.ai-box');   // (the local model chosen: the browser's own AI, its intro and its table are not what is used)

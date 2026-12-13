@@ -272,11 +272,11 @@
     prompt(system, user, hooks = {}) {
       return this.run({ api: 'prompt', method: 'prompt', input: user, want: { system, image: !!hooks.image }, language: hooks.language, callOptions: hooks.schema ? { responseConstraint: hooks.schema } : {}, onText: hooks.schema ? null : hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal });
     },
-    /** Translates `text` from `source` to `target` (Translator); the result, as text. */
+    /** Translates `text` from `source` to `target` (Translator); with the local model chosen and no Translator, or `hooks.chosen` (round 243: the AI assistant translates with the model its window names), the local model. The result, as text. */
     translate(text, source, target, hooks = {}) {
-      if (this.usingLocal() && !this.globalOf('translator')) {   // (no Translator API: the local model translates, one text a call)
-        const names = { from: LANGUAGE_NAMES[source] || source, to: LANGUAGE_NAMES[target] || target };
-        return this.prompt(ui('ai.localTranslateSystem', names), text, { onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal, language: source }).then(answer => String(answer).trim());
+      if (this.usingLocal() && (hooks.chosen || !this.globalOf('translator'))) {   // (the local model translates, one text a call)
+        const names = { from: AI_LANGUAGE_ENGLISH[source] || LANGUAGE_NAMES[source] || source, to: AI_LANGUAGE_ENGLISH[target] || LANGUAGE_NAMES[target] || target };   // (round 243: a small model knows the languages by their English names)
+        return this.prompt(ui('ai.localTranslateSystem', names), ui('ai.localTranslateUser', { to: names.to, text }), { onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal, language: source }).then(answer => aiCleanTranslation(answer, names.to));
       }
       return this.run({ api: 'translator', method: 'translate', input: text, language: source, want: { source, target }, onText: hooks.onText, onProgress: hooks.onProgress, signal: hooks.signal });
     },
@@ -323,6 +323,14 @@
       return '<span class="ai-state is-' + escapeHtml(state) + '">' + escapeHtml(words) + internetBadge(aiNetKind(state)) + '</span>' +
         (view.button ? button(view.button === 'try' ? 'models.tryDownload' : 'ai.download') : '') + (raw ? '<small class="ai-raw">' + escapeHtml(raw) + '</small>' : '') + other;
     },
+    /** Round 243: once the On-device AI window closed with the keyboard nowhere (it was opened from Find an action, Ctrl+K), the keyboard goes to the AI menu, else the first menu of the menu bar, else the Menu button of a small screen. */
+    focusAfterStatus() {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.isConnected) return;
+      const shown = element => !!element && element.getClientRects().length > 0 && !element.closest('[hidden], [inert]') && !element.disabled;
+      const target = [editor.element.querySelector('#editorMenu-ai'), editor.element.querySelector('.editor-menubar [data-menu-id]'), editor.element.querySelector('[data-action="touch-more"]')].find(shown);
+      if (target) target.focus({ preventScroll: true });
+    },
     /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */
     openStatus() {
       editorCanvas.finishTyping();
@@ -346,7 +354,7 @@
       const box = grid.querySelector('.ai-box');
       box.querySelector('.ai-provider-box').innerHTML = localAI.panelHtml();
       localAI.bindPanel(box);
-      grid.whenClosed = () => { localAI.unbindPanel(); return null; };   // (the window's listener goes with it)
+      grid.whenClosed = () => { localAI.unbindPanel(); return () => this.focusAfterStatus(); };   // (the window's listener goes with it)
       const draw = () => {
         const language = this.language();
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {

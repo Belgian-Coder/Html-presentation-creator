@@ -111,6 +111,8 @@
   /* ---- Round 242: what was asked against what came back (unit-tested in tests/ai-242.test.mjs) ---- */
   /** The kinds of change whose words the model wrote: their rows sum up what came back and offer Try again. */
   const AI_RETRY_KINDS = ['rewrite', 'addPoint', 'setNotes'];
+  /** Round 243: what came back (aiRowSummary's got key) that starts a row unticked: no words, the same words, a copy of another text, not shorter or longer as asked, punchier but longer. */
+  const AI_UNTICK_GOT = ['ai.gotNothing', 'ai.gotSame', 'ai.gotCopied', 'ai.gotNotShorter', 'ai.gotNotShorterOne', 'ai.gotNotLonger', 'ai.gotNotLongerOne', 'ai.gotLonger', 'ai.gotLongerOne'];
   /** What a request asks of a text, in one word: 'shorter', 'longer', 'punchier', 'notes' or 'rewrite'; `point`: the point-and-ask button pressed, which says it. */
   function aiAskedOf(request, point) {
     if (point && point !== 'translate') return point;
@@ -126,17 +128,43 @@
   function aiRowSummary(asked, before, after, languages) {
     const plainText = text => String(text || '').replace(/\s+/g, ' ').trim(), from = aiWordCount(before), to = aiWordCount(after);
     const askedKey = 'ai.ask' + asked[0].toUpperCase() + asked.slice(1), found = languages && languages.found, want = languages && languages.want;
-    const out = (key, values, ok) => ({ asked: askedKey, got: [key, values || {}], ok });
+    const one = { 'ai.gotWords': 'ai.gotWordsOne', 'ai.gotNotShorter': 'ai.gotNotShorterOne', 'ai.gotNotLonger': 'ai.gotNotLongerOne', 'ai.gotLonger': 'ai.gotLongerOne', 'ai.gotNew': 'ai.gotNewOne' };   // (round 243: "6 → 1 word")
+    const out = (key, values, ok) => ({ asked: askedKey, got: [one[key] && (values.to === 1 || values.count === 1) ? one[key] : key, values || {}], ok });
     if (!to) return out('ai.gotNothing', {}, false);
     if (plainText(before) === plainText(after)) return out('ai.gotSame', {}, false);
     if (found && want && found !== want) return out('ai.gotLanguage', { found, want }, false);
-    if (asked === 'notes') return out(from ? 'ai.gotNotesMore' : 'ai.gotNotes', { count: to, added: Math.max(0, to - from), seconds: Math.max(5, Math.round(to * 60 / 130 / 5) * 5) }, !from || to > from);   // (notes that only say the old ones again add nothing)
+    if (asked !== 'notes' && aiCopiedText(before, after, languages && languages.others)) return out('ai.gotCopied', {}, false);   // (round 243: the chapter title or another text of the slide written back is not a rewrite)
+    if (asked === 'notes') {
+      const added = Math.max(0, to - from), values = { count: to, added, seconds: Math.max(5, Math.round(to * 60 / 130 / 5) * 5) };
+      if (from && to > from && aiMostlyReworded(before, after)) return out('ai.gotNotesReworded', values, false);   // (round 243: notes that say the old ones again in other words add little)
+      return out(from ? 'ai.gotNotesMore' : 'ai.gotNotes', values, !from || to > from);   // (notes that only say the old ones again add nothing)
+    }
     if (!from) return out('ai.gotNew', { count: to }, true);
     if (asked === 'shorter') return to < from ? out('ai.gotWords', { from, to }, true) : out('ai.gotNotShorter', { from, to }, false);
     if (asked === 'longer') return to > from ? out('ai.gotWords', { from, to }, true) : out('ai.gotNotLonger', { from, to }, false);
     if (asked === 'punchier' && to > Math.ceil(from * 1.2)) return out('ai.gotLonger', { from, to }, false);   // (punchier is seldom longer: said, so the person can choose Try again)
     const diff = aiDiffParts(before, after), changed = diff.inline ? diff.parts.filter(part => part.kind === 'del').reduce((sum, part) => sum + aiWordCount(part.text), 0) : from;
     return out(asked === 'punchier' && to < from ? 'ai.gotWords' : 'ai.gotChanged', { changed: Math.max(1, changed), from, to }, true);
+  }
+  /** Round 243: true when `after` is word for word one of `others` (the chapter title, another text of the slide) and `before` was not: a copy, not a rewrite. */
+  function aiCopiedText(before, after, others) {
+    const key = text => (String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
+    const now = key(after);
+    return !!now && now !== key(before) && (others || []).some(other => key(other) === now);
+  }
+  /** Round 243: true when the words `after` adds to the notes `before` are mostly words the old notes already had (fewer than 4 in 10 new ones): the old notes said again. */
+  function aiMostlyReworded(before, after) {
+    const stems = text => (String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => word.length > 3).map(word => word.slice(0, 5));
+    const diff = aiDiffParts(before, after), added = stems(diff.inline ? diff.parts.filter(part => part.kind === 'ins').map(part => part.text).join(' ') : after);
+    if (added.length < 4) return false;
+    const old = new Set(stems(before));
+    return added.filter(stem => !old.has(stem)).length < added.length * 0.4;
+  }
+  /** Round 243: true when the model's message names something no row changes: the chapter title `chapter`, or a kind of text (aiNamedTargets) none of `kinds` is; the status line then says the usual done line. */
+  function aiMessageNamesOther(message, chapter, kinds) {
+    const text = String(message || ''), title = String(chapter || '').trim();
+    if (title.length >= 3 && new RegExp('(?<![\\p{L}\\p{N}])' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(text)) return true;
+    return aiNamedTargets(text).some(item => !(kinds || []).includes(item.kind));
   }
   /** True when the model's message only says the request again (most of its words are the request's): it is left out of the status line. */
   function aiEchoes(message, request) {

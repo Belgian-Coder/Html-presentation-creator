@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued (round 241): the proposal as rows: each row names its text (Title, Point 2, Card 3 text), shows old and new words as a diff, outlines its text on the slide on hover and focus, marks a change the request did not name, starts unticked when it still fails the check or was not asked for (round 242), and keeps a keys-and-touch pair as one row; each row sums up what was asked against what came back and may offer Try again (17-editor-ai-assistant-point).
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask-2)
-//@ uses: aiDiffParts, aiDiffHtml, aiTargetName, aiTargetFacts, aiNamedTargets, aiRowAsked, aiFailReason, aiRowSummary, aiTextLanguage, aiBaseLanguage, AI_LANGUAGE_ENGLISH, aiPathIn, aiAtPath, editor, editorCanvas, editorLanguages, machineTranslation, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-assistant, 17-editor-core, 18-editor-canvas, 17-editor-languages, 04-texts, 03-helpers)
+//@ uses: AI_RETRY_KINDS, AI_UNTICK_GOT, aiDiffParts, aiDiffHtml, aiTargetName, aiTargetFacts, aiNamedTargets, aiRowAsked, aiFailReason, aiRowSummary, aiTextLanguage, aiBaseLanguage, AI_LANGUAGE_ENGLISH, aiPathIn, aiAtPath, editor, editorCanvas, editorLanguages, machineTranslation, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-assistant, 17-editor-core, 18-editor-canvas, 17-editor-languages, 04-texts, 03-helpers)
 //@ where: editor-only
     /** The rows of the proposal `result`: [{ picks (action numbers), name, body (HTML), asked, reason (why it still fails the check, '' when it passes), targets (model elements to outline), facts, type, before, after (the first change's old and new words), retry (Try again can ask for it) }]. */
     rowsOf(result) {
@@ -65,31 +65,51 @@
           facts: first.facts, type: row.type, before: first.before, after: first.after, action: first.action, retry: AI_RETRY_KINDS.includes(row.type) };
       });
     },
-    /** A translation of a slide: its texts old and new, folded (the row's body says what it does). */
+    /** A translation of a slide, text by text (round 243): the original as plain context, the translation it replaces struck through, the new one added; a text that had a translation offers Keep mine. Folded past three texts. */
     translateDetail(action, result) {
       if (action.type !== 'translateSlide') return '';
-      const from = result.source || editorLanguages.originalCode().split('-')[0], said = key => '<span class="sr-only" lang="en">' + escapeHtml(ui(key)) + ' </span>';
-      const list = '<ul class="ai-diff">' + action.items.map(item => '<li><del lang="' + escapeHtml(from) + '">' + said('ai.removed') + escapeHtml(machineTranslation.plainOf(item.words)) + '</del> <ins lang="' + escapeHtml(action.language) + '">' + said('ai.added') + escapeHtml(machineTranslation.plainOf(item.value)) + '</ins></li>').join('') + '</ul>';
+      const from = result.source || editorLanguages.originalCode().split('-')[0], said = key => '<span class="sr-only" lang="en">' + escapeHtml(ui(key)) + ' </span>', at = result.actions.indexOf(action);
+      const list = '<ul class="ai-diff ai-tr-list">' + action.items.map((item, index) => {
+        const mine = item.old ? machineTranslation.plainOf(item.old) : '', fresh = machineTranslation.plainOf(item.value), keep = at + ':' + index;
+        return '<li class="ai-tr-item"><span class="ai-tr-source" lang="' + escapeHtml(from) + '">' + said('ai.trOriginal') + escapeHtml(machineTranslation.plainOf(item.words)) + '</span>' +
+          '<span class="ai-tr-words">' + (mine && mine !== fresh ? '<del lang="' + escapeHtml(action.language) + '">' + said('ai.removed') + escapeHtml(mine) + '</del> ' : '') + '<ins lang="' + escapeHtml(action.language) + '">' + said('ai.added') + escapeHtml(fresh) + '</ins></span>' +
+          (mine && mine !== fresh ? '<label class="ai-tr-keep"><input type="checkbox" data-ai-keep="' + keep + '"> <span>' + escapeHtml(ui('ai.keepMine')) + '</span></label>' : '') + '</li>';
+      }).join('') + '</ul>';
       return action.items.length <= 3 ? list : '<details><summary>' + escapeHtml(ui('ai.showTexts')) + '</summary>' + list + '</details>';   // (a selected text or two: their old and new words in view, as for a rewrite)
     },
-    /** Lists the proposed changes as rows, each with a tick box (a row that still fails the check, or that the request did not ask for, starts unticked), what was asked against what came back, Try again, and the button that applies the ticked ones. */
+    /** Lists the proposed changes as rows, each with a tick box (a row that still fails the check, that the request did not ask for, or whose words are not what was asked (round 243) starts unticked), what was asked against what came back, Try again; Apply sits in the footer under the rows. */
     drawActions() {
       const result = this.result, list = this.panel.querySelector('.ai-actions');
       this.panel.querySelector('.ai-changes').innerHTML = '';
       this.outlineRow(null);
-      if (!result) { list.innerHTML = ''; this.rows = []; return; }
+      if (!result) { list.innerHTML = ''; this.rows = []; this.drawApply(false); return; }
       const rows = this.rows = this.rowsOf(result), id = 'aiRow' + this.askId + '-';
-      const failed = rows.filter(row => row.reason).length, extra = rows.filter(row => !row.reason && !row.asked).length;
-      list.innerHTML = '<h3 class="ai-heading">' + escapeHtml(ui('ai.proposal')) + '</h3>' + (rows.length ? '<ul class="ai-action-list ai-rows">' + rows.map((row, at) =>
-        '<li class="ai-row' + (row.asked ? '' : ' is-extra') + (row.reason ? ' is-failed' : '') + '" data-ai-row="' + at + '"><div class="ai-row-head"><input type="checkbox" id="' + id + at + '" data-ai-pick="' + row.picks.join(' ') + '"' + (row.reason || !row.asked ? '' : ' checked') +
-        ' aria-describedby="' + id + at + 'b' + (row.reason || !row.asked ? ' ' + id + at + 'n' : '') + (this.summaryOf(row) ? ' ' + id + at + 's' : '') + '"><label for="' + id + at + '" class="ai-row-name">' + escapeHtml(row.name) + '</label>' +
-        (row.asked ? '' : '<span class="ai-row-tag is-extra">' + escapeHtml(ui('ai.notAsked')) + '</span>') + (row.reason ? '<span class="ai-row-tag is-failed">' + escapeHtml(ui('ai.checkFailed')) + '</span>' : '') + this.retryHtml(row, at) + '</div>' +
-        '<div class="ai-row-body" id="' + id + at + 'b">' + row.body + '</div>' + this.summaryHtml(row, id + at + 's') +
-        (row.reason || !row.asked ? '<p class="ai-row-note" id="' + id + at + 'n">' + escapeHtml(row.reason ? ui('ai.rowFailed', { reason: row.reason }) + (row.asked ? '' : ' ' + ui('ai.notAskedNote')) : ui('ai.notAskedUnticked')) + '</p>' : '') + '</li>').join('') + '</ul>' : '') +
+      const sums = rows.map(row => this.summaryOf(row)), off = rows.map((row, at) => !row.reason && row.asked && !!sums[at] && !sums[at].ok && AI_UNTICK_GOT.includes(sums[at].got[0]));   // (a language problem alone never unticks a row: the detector misreads short texts; nor do notes that are shorter or reworded: said, still ticked)
+      const failed = rows.filter(row => row.reason).length, extra = rows.filter(row => !row.reason && !row.asked).length, offCount = off.filter(Boolean).length;
+      const noteOf = (row, at) => row.reason ? ui('ai.rowFailed', { reason: row.reason }) + (row.asked ? '' : ' ' + ui('ai.notAskedNote')) : !row.asked ? ui('ai.notAskedUnticked') : off[at] ? ui('ai.offUnticked') : '';
+      list.innerHTML = '<h3 class="ai-heading">' + escapeHtml(ui('ai.proposal')) + '</h3>' + (rows.length ? '<ul class="ai-action-list ai-rows">' + rows.map((row, at) => {
+        const note = noteOf(row, at);
+        return '<li class="ai-row' + (row.asked ? '' : ' is-extra') + (row.reason ? ' is-failed' : '') + (off[at] ? ' is-off' : '') + '" data-ai-row="' + at + '"><div class="ai-row-head"><input type="checkbox" id="' + id + at + '" data-ai-pick="' + row.picks.join(' ') + '"' + (note ? '' : ' checked') +
+          ' aria-describedby="' + id + at + 'b' + (note ? ' ' + id + at + 'n' : '') + (sums[at] ? ' ' + id + at + 's' : '') + '"><label for="' + id + at + '" class="ai-row-name">' + escapeHtml(row.name) + '</label>' +
+          (row.asked ? '' : '<span class="ai-row-tag is-extra">' + escapeHtml(ui('ai.notAsked')) + '</span>') + (row.reason ? '<span class="ai-row-tag is-failed">' + escapeHtml(ui('ai.checkFailed')) + '</span>' : '') + this.retryHtml(row, at) + '</div>' +
+          '<div class="ai-row-body" id="' + id + at + 'b">' + row.body + '</div>' + this.summaryHtml(row, id + at + 's') +
+          (note ? '<p class="ai-row-note" id="' + id + at + 'n">' + escapeHtml(note) + '</p>' : '') + '</li>';
+      }).join('') + '</ul>' : '') +
         (result.rejected.length ? '<p class="editor-note">' + escapeHtml(countText(result.rejected.length, 'ai.assistantRejectedOne', 'ai.assistantRejected')) + ' ' + escapeHtml(Array.from(new Set(result.rejected.map(item => ui(item.reason)))).join(' ')) + '</p>' : '') +
         (failed ? '<p class="editor-note">' + escapeHtml(countText(failed, 'ai.failedUntickedOne', 'ai.failedUnticked')) + '</p>' : '') +
         (extra ? '<p class="editor-note">' + escapeHtml(countText(extra, 'ai.extraUntickedOne', 'ai.extraUnticked')) + '</p>' : '') +
-        (rows.length ? '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button></div>' : '');
+        (offCount ? '<p class="editor-note">' + escapeHtml(countText(offCount, 'ai.offUntickedOne', 'ai.offUntickedMany')) + '</p>' : '');
+      this.drawApply(rows.length > 0);
+    },
+    /** Round 243: Apply in the footer under the rows, beside the status line, so it is in view however long the proposal is (`on` false: it goes). */
+    drawApply(on) {
+      const bar = this.panel && this.panel.querySelector('.ai-apply-bar');
+      if (!bar) return;
+      bar.parentElement.classList.toggle('has-apply', !!on);
+      if (!on) { bar.innerHTML = ''; bar.hidden = true; return; }
+      if (!bar.querySelector('[data-ai="apply"]')) bar.innerHTML = '<button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button>';
+      bar.querySelector('[data-ai="apply"]').disabled = false;
+      bar.hidden = false;
     },
     /** The rows follow the pointer and the keyboard: the row under the pointer, else the one with the keyboard, has its text outlined on the slide. */
     bindRows(list) {
