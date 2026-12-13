@@ -1,5 +1,5 @@
 //@ Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command.
-//@ uses: editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, editorReview, editorInk, hasPresenterView, runSafely, COPY_POLICY, copyDestinations, videoCanRecord (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-reading-version, 03-helpers, 03b-icons, 17-editor-review, 17-editor-ink, 13-copy-policy, 20e-editor-video-export)
+//@ uses: editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, editorReview, editorInk, hasPresenterView, runSafely, copyThemeOnly, COPY_POLICY, copyDestinations, videoCanRecord (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-reading-version, 03-helpers, 03b-icons, 17-editor-review, 17-editor-ink, 13-copy-policy, 20e-editor-video-export, 17-editor-file-shrink)
 //@ where: editor-only
   /* ---- File › Share and export… ----
      One card per outcome: an icon, one sentence, a small picture of the file, the choices of that outcome, what the copy holds and
@@ -50,7 +50,7 @@
     /** A file was written (a download or a chosen save place): what the last Save asked for is now made. */
     commit(event) {
       const size = event && event.detail && event.detail.size;   // (a download knows its size; a file written into a chosen place does not say)
-      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now(), size: size > 0 ? size : 0 };
+      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now(), size: size > 0 ? size : 0, download: !!(event && event.detail && event.detail.download) };
       this.pending = null;
     },
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
@@ -59,7 +59,7 @@
       const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
-      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards" style="--share-cols:' + this.columnsFor(SHARE_CARDS.length - later.length) + '">' +
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only" style="white-space: nowrap;"><input type="checkbox" class="share-theme-only-box" style="width: 1em; height: 1em; margin-top: 0; margin-bottom: 0; margin-left: .5em; vertical-align: -.125em;"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p><div class="share-cards" style="--share-cols:' + this.columnsFor(SHARE_CARDS.length - later.length) + '">' +
         SHARE_CARDS.filter(card => !later.includes(card)).map((card, n) => this.cardHtml(card, n)).join('') + '</div>' +
         (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>';
       const box = grid.querySelector('.share-box');
@@ -76,6 +76,7 @@
         else if (button.dataset.go) this.run(card);
       });
       box.addEventListener('change', event => {
+        if (event.target.matches('.share-theme-only-box')) { copyThemeOnly.set(event.target.checked); return; }   // (a setting of this browser for every copy without the editor)
         const element = event.target.closest('.share-card');
         if (element && event.target.matches('select')) Object.assign(this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)), { language: event.target.value, languagePicked: true });
       });
@@ -116,7 +117,7 @@
       const made = this.made[card.id];
       if (!made) return '';
       const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time }) + (made.size ? ' \u00b7 ' + fileSizeText(made.size) : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
+      return '<p class="share-last"><span>' + escapeHtml(ui(made.download ? 'share.lastDownloaded' : 'share.lastMade', { time }) + (made.size ? ' \u00b7 ' + fileSizeText(made.size) : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
     },
     /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
     laterHtml(card) {

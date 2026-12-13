@@ -128,7 +128,7 @@
       stage.querySelectorAll(':scope > .scene:is(.is-active, .is-leaving)').forEach(scene => {
         const shown = getComputedStyle(scene);
         const turned = stage.dataset.transition === 'cube';   // (a cube's slides keep the stage's depth once it fades: css/04)
-        Object.assign(scene.style, { transform: (turned && shown.transform !== 'none' ? 'perspective(2600px) ' : '') + shown.transform, transformOrigin: turned ? '50% 50%' : '', backfaceVisibility: turned ? 'hidden' : '', clipPath: shown.clipPath, maskImage: shown.maskImage, transition: 'opacity var(--duration-fast) var(--ease-in), visibility 0s linear var(--duration-fast)' });
+        Object.assign(scene.style, { transform: (turned && shown.transform !== 'none' ? 'perspective(2600px) ' : '') + shown.transform, transformOrigin: turned ? '50% 50%' : '', backfaceVisibility: turned ? 'hidden' : '', clipPath: shown.clipPath, maskImage: shown.maskImage, transitionProperty: 'opacity, visibility', transitionDuration: 'var(--duration-fast), 0s', transitionTimingFunction: 'var(--ease-in), linear', transitionDelay: '0s, var(--duration-fast)' });
       });
       state.pushBusyUntil = 0;
       transition = 'fade';

@@ -12,7 +12,7 @@
     document.body.appendChild(link);
     link.click();
     link.remove();
-    document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: blob.size } }));   // (the editor's Share and export notes what was made, and how big)
+    document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: blob.size, download: true } }));   // (handed to the browser's downloads: the editor's Share and export notes what was made, and how big)
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 

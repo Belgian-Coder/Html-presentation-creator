@@ -164,7 +164,7 @@
       for (let index = 0; index < 24; index++) {
         const piece = document.createElement('span'), angle = Math.random() * Math.PI * 2, reach = 60 + Math.random() * 140, turn = (Math.random() - .5) * 900;
         const dx = Math.cos(angle) * reach, dy = Math.sin(angle) * reach * .7 - 60;
-        piece.style.cssText = 'left:' + x + 'px; top:' + y + 'px; background: var(' + colours[index % colours.length] + ');' + (index % 3 ? '' : ' border-radius: 50%;');
+        piece.style.cssText = 'left:' + x + 'px; top:' + y + 'px; background-color: var(' + colours[index % colours.length] + ');' + (index % 3 ? '' : ' border-radius: 50%;');
         layer.appendChild(piece);
         piece.animate([{ transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) rotate(' + turn / 2 + 'deg)', opacity: 1, offset: .45 },
           { transform: 'translate(calc(-50% + ' + dx * 1.2 + 'px), calc(-50% + ' + (dy + 160) + 'px)) rotate(' + turn + 'deg)', opacity: 0 }], { duration: 1100 * (.75 + Math.random() * .5), easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });

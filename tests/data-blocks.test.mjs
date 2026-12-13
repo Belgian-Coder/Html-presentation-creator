@@ -81,13 +81,13 @@ function pipeline() {
   const blocks = load([...DATA_BLOCK_PIECES], { parseJsonOr: base.parseJsonOr, document: parseDocument('') });
   return load(
     ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
-      'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'applyGlobalSettingsTo', 'buildCopy', 'serialize', 'buildPresentationCopy'],
+      'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'applyGlobalSettingsTo', 'buildCopy', 'serialize', 'buildPresentationCopy', 'keepActiveThemeOnly'],
     {
       parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks: blocks.dataBlocks, Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math, JSON,
       rehearsalAudio: { keptNamesOf: () => [] }, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
       themeLibrary: { all: () => ({}) }, colorSettings: { activeThemeName: () => '', hasOverrides: () => false, current: () => ({ '--color-background': '#000000' }), currentWithLook: () => ({ '--color-background': '#000000' }) },
       spotlightSettings: { current: () => ({}) }, interfaceTexts: { merged: () => ({}) }, isHexColor: () => true, ui: key => key,
-      applySlideSettingsTo() {}, serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
+      applySlideSettingsTo() {}, serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/, copyThemeOnly: { on: () => true },
     });
 }
 
