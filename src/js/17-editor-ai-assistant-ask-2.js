@@ -37,7 +37,7 @@
       if (checked.fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(checked.fixed)).join('; ') }));
       if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed);
       else answer.answer = '';
-      this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx };
+      this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx, failing: checked.failing };
       say(answer.ok.length ? answer.message || ui('ai.assistantDone') : answer.answer ? answer.message || ui('ai.answerShown') : asker.timedOut() ? ui('ai.assistantTimedOut') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
       this.drawActions();
     },
@@ -69,17 +69,15 @@
       }
       return schema;
     },
-    /** Asks the session with the schema `whole` (or the one given to that ask) and checks each answer: { ask(text, schema?) -> { ok, rejected, message, answer }, timedOut() }; the browser's model gets one deadline of 90 s for the whole question. */
+    /** Asks the session with the schema `whole` (or the one given to that ask) and checks each answer: { ask(text, schema?) -> { ok, rejected, message, answer }, timedOut() }; the browser's model gets one deadline of 90 s for the whole question, the local model stops when it goes quiet (localAI.answer). */
     modelAsker(session, whole, ctx, provider, signal) {
       const deadline = provider === 'builtin' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(90000) : null;   // (the asks, the once more and the fix rounds together)
       let timedOut = false;
       const ask = async (text, only) => {
         let answer = '', schema = only || whole;
         if (timedOut) return { ok: [], rejected: [], message: '', answer: '' };   // (the time is up: no more rounds)
-        if (!deadline) answer = await session.prompt(text, { responseConstraint: schema, signal });
-        else {   // (the browser's model has no answer limit and can loop until its quota is gone, minutes later: a question gets 90 s, then counts as no answer)
-          try { answer = await session.prompt(text, { responseConstraint: schema, signal: AbortSignal.any([signal, deadline]) }); } catch (error) { if (signal.aborted || !error || error.name !== 'TimeoutError') throw error; timedOut = true; }
-        }
+        try { answer = await session.prompt(text, { responseConstraint: schema, signal: deadline ? AbortSignal.any([signal, deadline]) : signal }); }   // (the browser's model has no answer limit and can loop until its quota is gone, minutes later: a question gets 90 s, then counts as no answer)
+        catch (error) { if (signal.aborted || !error || error.name !== 'TimeoutError') throw error; timedOut = true; }   // (also the local model that stopped writing: no answer, said as a time-out)
         const parsed = aiParseJson(answer) || aiCutAnswer(answer) || {};   // (an answer cut off at the token limit: its words are still shown)
         return Object.assign(aiValidateActions(parsed.actions, ctx.known), { message: String(parsed.message || ''), answer: String(parsed.answer || '').trim() });
       };

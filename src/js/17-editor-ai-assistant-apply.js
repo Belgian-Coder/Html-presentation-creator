@@ -1,5 +1,5 @@
 //@ Section 17: aiAssistant continued: the answer shown, the self-check rounds, the proposal and the change list (Show, Undo per change, following Ctrl+Z and Redo by the undo steps), Apply as one undo step; then AI_CHANGE_KINDS, the table of change kinds (apply and undo of each).
-//@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask-2; the object ends here)
+//@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-rows; the object ends here)
 //@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiProblemsPrompt, aiRedoTargets, aiMergeRewrites, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /** The model's answer to a question (or its ideas) in the panel, a paragraph a line; its words in the request's language. */
@@ -10,12 +10,14 @@
       aiAnswerLines(text).slice(0, 30).forEach(line => { const paragraph = document.createElement('p'); paragraph.textContent = line; box.appendChild(paragraph); });
       this.panel.querySelector('.ai-log').appendChild(box);
     },
-    /** Hands the answer's problems back to the model, at most twice, until a check finds none; gives the final answer and the problems that were fixed. */
+    /** Hands the answer's problems back to the model, at most twice, until a check finds none; gives the final answer, the problems that were fixed and `failing` (each action that still fails the check -> the problem). */
     async checkAndFix(answer, askModel, run) {
       const { ctx, language, signal, say, note } = run, fixed = [];
+      let left = [];   // (the problems of the answer kept: its rows that still fail start unticked)
       for (let round = 1; round <= 2 && answer.ok.length; round++) {
         say(ui('ai.assistantChecking'));
-        const problems = await this.selfCheck(answer.ok, ctx, language, signal);
+        const problems = round === 1 || !left.length ? await this.selfCheck(answer.ok, ctx, language, signal) : left;   // (the answer kept was checked at the end of the round before)
+        left = problems;
         if (!problems.length) break;
         note(countText(problems.length, 'ai.assistantRoundOne', 'ai.assistantRound', { round }));
         say(ui('ai.assistantFixing'));
@@ -26,13 +28,15 @@
         if (!again.ok.length || JSON.stringify(again.ok) === JSON.stringify(answer.ok)) break;   // (the same actions again: one more round would give them a third time)
         if (!again.answer) again.answer = answer.answer;
         if (!again.message) again.message = answer.message;
-        const left = await this.selfCheck(again.ok, ctx, language, signal), kind = text => text.replace(/\d+/g, '#');   // (the same problem with other numbers is not fixed)
-        if (left.length > problems.length) break;   // (the new answer is worse: the one before stays)
-        problems.filter(problem => !left.some(other => kind(other.text) === kind(problem.text))).forEach(problem => fixed.push(problem.text));
-        answer = again;
+        const after = await this.selfCheck(again.ok, ctx, language, signal), kind = text => text.replace(/\d+/g, '#');   // (the same problem with other numbers is not fixed)
+        if (after.length > problems.length) break;   // (the new answer is worse: the one before stays)
+        problems.filter(problem => !after.some(other => kind(other.text) === kind(problem.text))).forEach(problem => fixed.push(problem.text));
+        answer = again; left = after;
         if (!left.length) break;
       }
-      return { answer, fixed };
+      const failing = new Map();
+      left.forEach(problem => { if (problem.subject && answer.ok.includes(problem.subject) && !failing.has(problem.subject)) failing.set(problem.subject, problem.text); });
+      return { answer, fixed, failing };
     },
 
     /* ---- The proposal and the change list ---- */
@@ -55,24 +59,13 @@
     describe(action) { const [key, values] = this.describeParts(action); return ui(key, values); },
     /** One action as HTML: its slide words say their own language. */
     describeHtml(action) { const [key, values, words] = this.describeParts(action); return aiFillHtml(key, values, words); },
-    /** Lists the proposed changes, each with a tick box, and the button that applies them. */
-    drawActions() {
-      const result = this.result, list = this.panel.querySelector('.ai-actions');
-      this.panel.querySelector('.ai-changes').innerHTML = '';
-      if (!result) { list.innerHTML = ''; return; }
-      const from = result.source || editorLanguages.originalCode().split('-')[0];
-      const detail = action => action.type === 'translateSlide' ? '<details><summary>' + escapeHtml(ui('ai.showTexts')) + '</summary><ul class="ai-diff">' + action.items.map(item => '<li><del lang="' + escapeHtml(from) + '">' + escapeHtml(machineTranslation.plainOf(item.words)) + '</del> <ins lang="' + escapeHtml(action.language) + '">' + escapeHtml(machineTranslation.plainOf(item.value)) + '</ins></li>').join('') + '</ul></details>' : '';
-      list.innerHTML = '<h4 class="ai-heading" aria-level="2">' + escapeHtml(ui('ai.proposal')) + '</h4>' + (result.actions.length ? '<ul class="ai-action-list">' + result.actions.map((action, at) => '<li><label><input type="checkbox" checked data-ai-pick="' + at + '"> ' + this.describeHtml(action) + '</label>' + detail(action) + '</li>').join('') + '</ul>' : '') +
-        (result.rejected.length ? '<p class="editor-note">' + escapeHtml(countText(result.rejected.length, 'ai.assistantRejectedOne', 'ai.assistantRejected')) + ' ' + escapeHtml(Array.from(new Set(result.rejected.map(item => ui(item.reason)))).join(' ')) + '</p>' : '') +
-        (result.actions.length ? '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button></div>' : '');
-    },
     /** The changes made, a heading per slide, each with Show (selects it on the slide) and Undo (this change only). */
     drawChanges() {
       const box = this.panel.querySelector('.ai-changes'), was = document.activeElement, inside = box.contains(was);
       const mark = inside && was.dataset ? (was.dataset.aiShow !== undefined ? '[data-ai-show="' + was.dataset.aiShow + '"]' : was.dataset.aiUndo !== undefined ? '[data-ai-undo="' + was.dataset.aiUndo + '"]' : '') : '';
       if (!this.applied.length) { box.innerHTML = ''; return; }
       const groups = aiGroupBySlide(this.applied.map((change, at) => Object.assign({ at }, change)));
-      box.innerHTML = '<h4 class="ai-heading" tabindex="-1" aria-level="2">' + escapeHtml(ui('ai.changesMade')) + '</h4>' + groups.map(group => '<section class="ai-change-slide" aria-label="' + escapeHtml(group.title) + '"><h4 aria-level="3">' + slideWordsHtml(group.title) + '</h4><ul class="ai-change-list">' +
+      box.innerHTML = '<h3 class="ai-heading" tabindex="-1">' + escapeHtml(ui('ai.changesMade')) + '</h3>' + groups.map(group => '<section class="ai-change-slide" aria-label="' + escapeHtml(group.title) + '"><h4>' + slideWordsHtml(group.title) + '</h4><ul class="ai-change-list">' +
         group.items.map(change => '<li class="' + (change.undone ? 'is-undone' : '') + '"><span class="ai-change-text">' + (change.html || escapeHtml(change.text)) + '</span><span class="ai-change-buttons">' +
           '<button type="button" data-ai-show="' + change.at + '" aria-label="' + escapeHtml(ui('ai.showChange', { what: change.text })) + '">' + escapeHtml(ui('ai.show')) + '</button>' +
           (change.undone ? '<span class="ai-undone">' + escapeHtml(ui('ai.undone')) + '</span>' : change.undo === false ? '' : '<button type="button" data-ai-undo="' + change.at + '" aria-label="' + escapeHtml(ui('ai.undoChange', { what: change.text })) + '">' + escapeHtml(ui('ai.undo')) + '</button>') + '</span></li>').join('') + '</ul></section>').join('') +
@@ -127,7 +120,7 @@
     apply() {
       const result = this.result;
       if (!result) return;
-      const picked = Array.from(this.panel.querySelectorAll('[data-ai-pick]')).filter(input => input.checked).map(input => result.actions[Number(input.dataset.aiPick)]);
+      const picked = [].concat(...Array.from(this.panel.querySelectorAll('[data-ai-pick]')).filter(input => input.checked).map(input => input.dataset.aiPick.split(' ').map(at => result.actions[Number(at)]))).filter(Boolean);   // (a keys-and-touch pair: one tick box, two actions)
       if (!picked.length) return;
       const ctx = result.ctx, scene = ctx.scene;
       if (scene && !scene.isConnected && picked.some(action => action.type !== 'translateSlide')) { showToast(ui('ai.textGone')); return; }
@@ -152,7 +145,8 @@
       const made = editor.history[editor.history.length - 1];
       this.appliedStep = made && made !== lastStep ? made : null;
       changes.forEach(change => { if (change.kind === 'addSlide' && change.made) { change.after = aiSlideSignature(change.made); delete change.made; } });   // (the slide as Apply left it: Undo removes it only while it is still so)
-      this.result = null;
+      this.result = null; this.rows = [];
+      this.outlineRow(null);
       this.panel.querySelector('.ai-actions').innerHTML = '';
       this.drawChanges();
       if (fromApply) { const heading = this.panel.querySelector('.ai-changes .ai-heading'); (heading || this.panel.querySelector('textarea')).focus({ preventScroll: true }); }   // (Apply went away: the keyboard goes to the list of changes)

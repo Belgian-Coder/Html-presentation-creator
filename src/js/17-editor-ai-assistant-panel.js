@@ -49,8 +49,8 @@
       const inside = panel.contains(document.activeElement);
       if (!inside || !this.pick || this.pick.scene !== editor.selected) this.pick = this.readPick();
       const scope = this.scopeNow(), select = panel.querySelector('.ai-scope-select'), scene = editor.selected;
-      const name = scene ? editorLanguages.titleOf(scene) || scene.getAttribute('data-name') : '';
-      const looked = scope === 'selection' && this.pick ? aiFillHtml('ai.lookedSelection', { name, what: this.pick.label }, this.pick.quoted ? ['name', 'what'] : ['name']) : scope === 'deck' ? aiFillHtml('ai.lookedDeck', { count: editor.modelScenes().length }, []) : aiFillHtml('ai.lookedSlide', { name }, ['name']);
+      const name = scene ? editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name') : '', number = scene ? editor.modelScenes().indexOf(scene) + 1 : 0;   // (the slide's own heading and number: the slides of a chapter share a title)
+      const looked = scope === 'selection' && this.pick ? aiFillHtml('ai.lookedSelection', { name, number, what: this.pick.label }, this.pick.quoted ? ['name', 'what'] : ['name']) : scope === 'deck' ? aiFillHtml('ai.lookedDeck', { count: editor.modelScenes().length }, []) : aiFillHtml('ai.lookedSlide', { name, number }, ['name']);
       const key = [scope, !!this.pick, looked].join('|');
       if (key === this.signature) return;
       this.signature = key;
@@ -99,7 +99,7 @@
       const checking = state === 'loading' && line.reason === ui('ai.modelChecking');   // (the availability question is not answered yet: not "Loading the model")
       const stateElement = panel.querySelector('.ai-model-state');
       stateElement.className = 'ai-model-state is-' + state;
-      const said = ui(checking ? 'ai.modelChecking' : words);
+      const said = ui(checking ? 'ai.modelChecking' : state === 'ready' && info.provider === 'local' && !info.device ? 'ai.modelReadyToLoad' : words);   // (the local model's files are kept but it is not in memory yet)
       if (stateElement.textContent !== said) stateElement.textContent = said;   // (the live region speaks a change of state, not each percent)
       const bar = panel.querySelector('.ai-model-bar');
       const measured = line.percent !== null && (state === 'downloading' || state === 'warming');
@@ -121,17 +121,17 @@
       panel.setAttribute('role', 'region');
       panel.setAttribute('aria-labelledby', 'aiAssistantTitle');
       panel.innerHTML = '<div class="ai-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-label="' + escapeHtml(ui('ai.resize')) + '" aria-valuemin="280" aria-valuemax="640"></div>' +
-        '<header class="ai-head"><b id="aiAssistantTitle">' + escapeHtml(ui('ai.assistantTitle')) + '</b><span class="ai-head-buttons">' +
-        '<button type="button" class="ai-width" data-ai="wider" aria-label="' + escapeHtml(ui('ai.wider')) + '" title="' + escapeHtml(ui('ai.wider')) + '">&#8249;</button><button type="button" class="ai-width" data-ai="narrower" aria-label="' + escapeHtml(ui('ai.narrower')) + '" title="' + escapeHtml(ui('ai.narrower')) + '">&#8250;</button>' +
+        '<header class="ai-head"><h2 id="aiAssistantTitle" class="ai-title">' + uiIcon('star') + escapeHtml(ui('ai.assistantTitle')) + '</h2><span class="ai-head-buttons">' +
+        '<span class="ai-width-pair" role="group" aria-label="' + escapeHtml(ui('ai.widthGroup')) + '"><button type="button" class="ai-width" data-ai="wider" aria-label="' + escapeHtml(ui('ai.wider')) + '" title="' + escapeHtml(ui('ai.wider')) + '">' + uiIcon('back') + '</button><button type="button" class="ai-width" data-ai="narrower" aria-label="' + escapeHtml(ui('ai.narrower')) + '" title="' + escapeHtml(ui('ai.narrower')) + '">' + uiIcon('chevron') + '</button></span>' +
         '<button type="button" data-ai="close" aria-label="' + escapeHtml(ui('ai.close')) + '" title="' + escapeHtml(ui('ai.close')) + '">' + uiIcon('close') + '</button></span></header>' +
         '<div class="ai-model"><span class="ai-model-name"></span><span class="ai-model-device" hidden></span><span class="ai-model-state" role="status" aria-live="polite"></span>' +
         '<progress class="ai-model-bar" max="1" hidden aria-label="' + escapeHtml(ui('ai.modelProgress')) + '"></progress><span class="ai-model-reason" hidden></span><button type="button" class="ai-model-setup" data-ai="setup" hidden>' + escapeHtml(ui('ai.modelSetUp')) + '</button></div>' +
         '<div class="ai-body" tabindex="0" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
         '<ul class="ai-log"></ul><div class="ai-actions"></div><div class="ai-changes"></div></div>' +
-        '<p class="ai-progress" role="status" aria-live="polite"></p>' +
+        '<div class="ai-status"><p class="ai-progress" role="status" aria-live="polite"></p><span class="ai-elapsed" hidden></span></div>' +
         '<div class="ai-compose"><div class="ai-scope-row"><label>' + escapeHtml(ui('ai.assistantScope')) + ' <select class="ai-scope-select"><option value="selection">' + escapeHtml(ui('ai.scopeSelection')) + '</option><option value="slide">' + escapeHtml(ui('ai.scopeSlide')) + '</option><option value="deck">' + escapeHtml(ui('ai.scopeDeck')) + '</option></select></label>' +
-        '<span class="ai-looked"></span></div><textarea rows="3" aria-label="' + escapeHtml(ui('ai.assistantAsk')) + '" placeholder="' + escapeHtml(ui('ai.assistantPlaceholder')) + '"></textarea>' +
-        '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="ask">' + escapeHtml(ui('ai.assistantGo')) + '</button><button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div>' +
+        '<span class="ai-looked"></span></div><textarea rows="3" aria-label="' + escapeHtml(ui('ai.assistantAsk')) + '" aria-describedby="aiAskKeys" placeholder="' + escapeHtml(ui('ai.assistantPlaceholder')) + '"></textarea><span class="sr-only" id="aiAskKeys">' + escapeHtml(ui('ai.askKeys')) + '</span>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary ai-ask" data-ai="ask">' + escapeHtml(ui('ai.assistantGo')) + '<kbd class="ai-key" aria-hidden="true">' + escapeHtml(ui('ai.askKey')) + '</kbd></button><button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div>' +
         '<p class="editor-note ai-warn">' + escapeHtml(ui('ai.checkFacts')) + '</p></div>';
       editor.element.append(panel);
       const textarea = panel.querySelector('textarea');
@@ -161,12 +161,13 @@
       textarea.addEventListener('input', () => { this.request = textarea.value; this.refresh(); });
       panel.querySelector('.ai-resize').setAttribute('aria-valuenow', String(parseInt(getComputedStyle(editor.element).getPropertyValue('--assistant-width'), 10) || 380));
       this.buildResizer(panel.querySelector('.ai-resize'));
+      this.bindRows(panel.querySelector('.ai-actions'));
       if (!this.listening) { this.listening = true; document.addEventListener('ai-model-state', () => { this.dropStaleBase(); this.drawModel(); }); }
     },
-    /** Esc closes the panel; Ctrl+Enter asks. */
+    /** Esc closes the panel; in the ask field Enter (or Ctrl+Enter) asks and Shift+Enter starts a new line. */
     onKey(event, textarea) {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); return; }
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.target === textarea) { event.preventDefault(); if (!this.controller) this.ask(textarea.value.trim()); }   // (not while a question is on its way: its Stop button is the way out)
+      if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.isComposing && event.keyCode !== 229 && event.target === textarea) { event.preventDefault(); if (!this.controller && !this.stopping) this.ask(textarea.value.trim()); }   // (not while a question is on its way or stopping: its Stop button is the way out; a word being composed (IME) is not asked)
     },
     /** The edge of the panel that sets its width: drag it, the left and right arrow keys (Home: narrowest, End: widest), or the Wider and Narrower buttons. */
     buildResizer(handle) {
@@ -293,4 +294,12 @@
     },
     /** Stops the question on its way to the model. */
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
+    /** While a question runs: the seconds it has taken and, for the local model, what it is doing (loading, reading, writing), beside the status line (not spoken each second). */
+    tick(run) {
+      const box = this.panel && this.panel.querySelector('.ai-elapsed');
+      if (!box || this.askId !== run.mine) return;
+      const seconds = Math.round((Date.now() - run.began) / 1000), doing = onDeviceAI.usingLocal() ? localAI.activityText() : '';
+      box.hidden = seconds < 3;
+      box.textContent = seconds < 3 ? '' : ui('ai.elapsed', { seconds }) + (doing ? ' · ' + doing : '');
+    },
 

@@ -4,6 +4,7 @@
 /* ==== On-device AI ==== */
 .ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
 .ai-box p { margin: 0; }
+.ai-box .ai-builtin-part[hidden] { display: none; }   /* (the local model chosen: the parts about the browser's own AI go, the .editor-buttons rule would keep one) */
 .ai-browser { font-weight: 600; }
 .ai-language { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ai-language select { width: auto; }
@@ -55,12 +56,17 @@
 .editor.has-assistant:not(.is-sheet):not(.is-narrow):not(.is-compact.right-unpinned) .editor-panel { display: none; }   /* (the assistant takes the place of the panel while it is open) */
 .editor.has-assistant:not(.is-sheet):not(.is-narrow) .editor-edge-tab.is-right { display: none; }
 .editor.is-focus .editor-assistant { display: none; }
-.ai-resize { position: absolute; left: -4px; top: 0; bottom: 0; width: 9px; cursor: col-resize; z-index: 2; touch-action: none; }
-.ai-resize::after { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: transparent; transition-property: background-color; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
+.ai-resize { position: absolute; left: -12px; top: 0; bottom: 0; width: 24px; cursor: col-resize; z-index: 2; touch-action: none; }   /* (a 24 px target to grab, WCAG 2.5.8; the line shows on the panel's edge) */
+.ai-resize::after { content: ''; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: transparent; transition-property: background-color; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
 .ai-resize:hover::after, .ai-resize:focus-visible::after { background-color: var(--color-accent); }
 .ai-resize:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
 .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ai-head b { font-size: var(--fs-md); font-weight: 700; }
+.ai-title { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-md); font-weight: 700; line-height: 1.3; }
+.ai-title .ic { width: 18px; height: 18px; color: var(--color-accent); }
+.ai-width-pair { display: inline-flex; align-items: center; margin-inline-end: 4px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); overflow: hidden; }
+.editor .ai-width-pair .ai-width { min-width: 30px; border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; border-bottom-left-radius: 0; }
+.ai-width-pair .ai-width + .ai-width { border-inline-start-width: 1px; border-inline-start-style: solid; border-inline-start-color: var(--color-line); }
+.ai-head .ic { width: 16px; height: 16px; }
 .editor .ai-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent; background-color: transparent; color: var(--color-text-muted); }
 .editor .ai-head button:hover { background-color: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
 .ai-model { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; background-color: var(--color-surface); font-size: var(--fs-sm); }
@@ -81,9 +87,39 @@
 .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .editor .ai-chip { border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 4px 12px; white-space: normal; text-align: start; }
 .ai-heading { margin: 0; font-size: var(--fs-md); font-weight: 700; }
+/* the proposal as rows (round 241): the text's name, old and new words, an outline on the slide while the row is pointed at or has the keyboard */
+.ai-rows { gap: 8px; }
+.ai-row { display: grid; gap: 4px; padding: 8px 10px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); background-color: var(--color-surface); transition-property: border-color, background-color; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
+.ai-row:hover, .ai-row:focus-within { border-color: var(--color-accent); }
+.ai-row.is-failed { border-inline-start-width: 4px; border-inline-start-color: var(--color-rose); background-color: color-mix(in srgb, var(--color-rose) 5%, var(--color-surface)); }
+.ai-row.is-extra:not(.is-failed) { border-style: dashed; }
+.ai-row-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.editor .ai-row-head input { width: 18px; height: 18px; flex: none; min-width: 0; margin: 0; accent-color: var(--color-accent); }
+.ai-row-name { flex: 1 1 auto; min-width: 0; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+.ai-row-tag { flex: none; padding: 1px 8px; border-width: 1px; border-style: solid; border-color: currentColor; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.ai-row-tag.is-failed { color: var(--color-rose); }
+.ai-row-tag.is-extra { color: var(--color-text-muted); }
+.ai-row-body { padding-inline-start: 26px; font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
+.ai-row-note { margin: 0; padding-inline-start: 26px; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.ai-row-what { display: block; }
+.ai-diff-text del, .ai-diff-text ins, .ai-new-slide ins, .ai-diff del, .ai-diff ins { padding-inline: 2px; border-top-left-radius: 3px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; border-bottom-left-radius: 3px; color: var(--color-text); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ai-diff-text del, .ai-diff del { background-color: color-mix(in srgb, var(--color-rose) 16%, transparent); text-decoration-line: line-through; text-decoration-color: var(--color-rose); text-decoration-thickness: 1.5px; }
+.ai-diff-text ins, .ai-new-slide ins, .ai-diff ins { background-color: color-mix(in srgb, var(--color-teal) 18%, transparent); text-decoration-line: underline; text-decoration-color: var(--color-teal); text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 400; }   /* (removed and added differ by more than colour: struck through, underlined) */
+.ai-diff-text.is-lines { display: grid; gap: 4px; }
+.ai-diff-text.is-lines :is(del, ins) { display: block; justify-self: start; }
+.ai-diff-text.is-lines del::before { content: "\2212\00a0" / ""; font-weight: 700; color: var(--color-rose); }
+.ai-diff-text.is-lines ins::before { content: "+\00a0" / ""; font-weight: 700; color: var(--color-teal); }
+.ai-twin-part { display: grid; gap: 2px; }
+.ai-twin-part + .ai-twin-part { margin-top: 6px; }
+.ai-twin-side { font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted); }
+.ai-new-slide { display: grid; gap: 4px; }
+.ai-new-slide .ai-new-title { justify-self: start; font-weight: 700; }
+.ai-new-slide ul { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 2px; }
+.ai-target-box { position: absolute; box-sizing: border-box; pointer-events: none; --ai-ring: calc(3px / var(--editor-scale, 1)); border-top-width: var(--ai-ring); border-right-width: var(--ai-ring); border-bottom-width: var(--ai-ring); border-left-width: var(--ai-ring); border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: var(--color-accent); border-right-color: var(--color-accent); border-bottom-color: var(--color-accent); border-left-color: var(--color-accent); border-top-left-radius: calc(6px / var(--editor-scale, 1)); border-top-right-radius: calc(6px / var(--editor-scale, 1)); border-bottom-right-radius: calc(6px / var(--editor-scale, 1)); border-bottom-left-radius: calc(6px / var(--editor-scale, 1)); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); animation-name: ui-in; animation-duration: var(--motion-quick); animation-timing-function: var(--ease-out); }   /* (the row's text on the slide: overlay only, never saved) */
+.ai-target-box[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .ai-target-box { animation: none; } }
+.calm-motion .ai-target-box { animation: none; }
 .ai-diff { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
-.ai-diff del { color: var(--color-text-muted); }
-.ai-diff ins { text-decoration: none; font-weight: 600; }
 .ai-change-slide h4 { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--color-text-muted); font-weight: 600; }
 .ai-change-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .ai-change-list li { display: grid; gap: 4px; padding: 6px 8px; background-color: var(--color-surface); font-size: var(--fs-sm); }
@@ -100,6 +136,11 @@
 .ai-looked { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-compose textarea { width: 100%; resize: vertical; max-height: 30vh; }
 .editor-assistant .ai-progress { margin: 0; }
+.ai-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.ai-elapsed { font-size: var(--fs-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.ai-ask { display: inline-flex; align-items: center; gap: 8px; }
+.ai-key { padding: 0 5px; border-width: 1px; border-style: solid; border-color: color-mix(in srgb, currentColor 45%, transparent); border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; font-family: inherit; font-size: var(--fs-xs); line-height: 1.5; opacity: .9; }
+.editor.is-touch .ai-key { display: none; }   /* (no keyboard on a phone) */
 .editor-assistant.is-asking .ai-compose { display: none; }   /* (the download card asks in the conversation: nothing sits over its buttons) */
 .editor-assistant .ai-model-setup { flex: none; }
 @media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .editor-assistant.is-entering { animation: none; } }

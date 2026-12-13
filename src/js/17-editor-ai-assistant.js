@@ -302,13 +302,52 @@
   function aiDropEmptyFormatting(element) {
     Array.from(element.querySelectorAll('b,i,u,s,em,strong,mark,sub,sup,code')).reverse().forEach(inner => { if (!inner.textContent && !inner.querySelector('img,br,svg,video,audio,canvas')) inner.remove(); });
   }
-  /** Puts `text` in place of `element`'s words, changing only the words that differ: the formatting of the words that stay (a bold word) stays. */
+  /** Where formatting whose words all go comes back in the new words (round 241): `spans` [{ start, count }] in words of the `goneCount` words that go; gives [{ from, count, index (of the span) }] in words of the `newCount` new ones, in order, never overlapping
+      (formatting at the end stays at the end, at the start at the start, else at the same share of the way; its share of the words is kept, at least one word). */
+  function aiPlaceFormatting(goneCount, newCount, spans) {
+    const placed = [];
+    if (!goneCount || !newCount) return placed;
+    spans.forEach((span, index) => {
+      const count = Math.max(1, Math.min(newCount, Math.round(span.count * newCount / goneCount)));
+      const from = span.start + span.count >= goneCount ? newCount - count : span.start === 0 ? 0 : Math.max(0, Math.min(newCount - count, Math.round(span.start * newCount / goneCount)));
+      const before = placed[placed.length - 1];
+      if (!before || from >= before.from + before.count) placed.push({ from, count, index });
+    });
+    return placed;
+  }
+  /** Puts `text` in place of `element`'s words, changing only the words that differ: the formatting of the words that stay (a bold word) stays, and formatting whose words all change (an accent span) holds the new words in its place (aiPlaceFormatting). */
   function aiRewriteIn(element, text) {
     const change = aiChangedRange(element.textContent, text);
     if (!change) return;
+    const doc = element.ownerDocument, words = value => (String(value).match(/\S+/g) || []).length;
+    const offsetOf = node => { const range = doc.createRange(); range.setStart(element, 0); range.setEndBefore(node); return range.toString().length; };
+    const covered = [];
+    if (change.text) Array.from(element.querySelectorAll('span, b, strong, i, em, mark, u, s, sub, sup, small, a')).forEach(node => {   // (formatting wholly inside the words that go, the outermost)
+      if (!node.textContent.trim() || covered.some(item => item.node.contains(node))) return;
+      const start = offsetOf(node), end = start + node.textContent.length;
+      if (start >= change.start && end <= change.end) covered.push({ node, start: words(element.textContent.slice(change.start, start)), count: words(node.textContent) });
+    });
+    const placed = aiPlaceFormatting(words(element.textContent.slice(change.start, change.end)), words(change.text), covered);
     const range = aiRangeAt(element, change.start, change.end);
     range.deleteContents();
-    if (change.text) range.insertNode(element.ownerDocument.createTextNode(change.text));
+    const home = covered.find(item => item.node.contains(range.startContainer));
+    if (home) { range.setStartBefore(home.node); range.collapse(true); }   // (the words go next to the emptied formatting, not inside it)
+    if (change.text && placed.length) {
+      const tokens = Array.from(change.text.matchAll(/\S+/g), found => ({ start: found.index, end: found.index + found[0].length })), piece = doc.createDocumentFragment();
+      let cursor = 0;
+      placed.forEach(spot => {
+        const first = tokens[spot.from], last = tokens[spot.from + spot.count - 1];
+        piece.append(doc.createTextNode(change.text.slice(cursor, first.start)));
+        const holder = covered[spot.index].node.cloneNode(false);
+        Array.from(holder.attributes).forEach(attribute => { if (/^(?:data-tr-|data-sample$|data-rid$|id$)/.test(attribute.name)) holder.removeAttribute(attribute.name); });   // (its old words' translation and marks do not fit the new words)
+        holder.textContent = change.text.slice(first.start, last.end);
+        piece.append(holder);
+        cursor = last.end;
+      });
+      piece.append(doc.createTextNode(change.text.slice(cursor)));
+      range.insertNode(piece);
+    } else if (change.text) range.insertNode(doc.createTextNode(change.text));
+    covered.forEach(item => { if (item.node.isConnected && !item.node.textContent) item.node.remove(); });
     aiDropEmptyFormatting(element);
     element.normalize();
   }

@@ -1,5 +1,5 @@
 //@ Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, the guide warmed in the background, a Prompt-API-like session, and the model panel of the On-device AI window.
-//@ uses: onDeviceAI, openIdb, idbRun, ui, escapeHtml, showToast, runSafely (from 17-editor-ai, 03-helpers, 04-texts, 03)
+//@ uses: onDeviceAI, openIdb, idbRun, ui, escapeHtml, runSafely (from 17-editor-ai, 03-helpers, 04-texts, 03)
 //@ where: editor-only
   /* ---- The local AI model ----
      The runtime pack (local-ai-runtime.js, made by tools/build_ai_runtime.mjs) and a .gguf model are picked once in the On-device AI window
@@ -19,6 +19,8 @@
     guides: 2,                                      // guides kept in this browser for the model in use (one per language of the slides), the two used last
     guideBytes: 256 * 1024 * 1024,                  // a guide's kept state larger than this is not kept (it is read again instead)
     parallel: 1,                                    // one request at a time (wllama's default is 4): the guide is always in slot 0, where it is kept and put back
+    firstTokenMs: 180000,                           // an answer whose first word has not come after this long has stopped (a long prompt on a slow CPU still fits)
+    quietMs: 30000,                                 // an answer that has written nothing more for this long has stopped (the idle-token limit)
   };
 
   /** The provider in use: 'local' when it was chosen, else the browser's own ('builtin'). */
@@ -84,6 +86,8 @@
     saving: false,                           // a picked file is being written to IndexedDB
     cpuForced: false,                        // a GPU run failed: the CPU is used until the files or the choice change
     lastError: '',                           // why the last load failed ('' when it did not); a new request clears it (retry) and loads again
+    activity: null,                          // what the answer running now does: { phase: 'reading' | 'writing', share, chars }, or null
+    idleWaiters: [],                         // what waits for every request to end (idle)
 
     /** The browser database of the picked files (made once). */
     db() { return this.library || (this.library = openIdb(AI_LOCAL.database, 1, { [AI_LOCAL.store]: {} }, 'deck')); },
@@ -157,6 +161,7 @@
     /** The state the model is in when nothing is loading: busy, warming, ready, failed or not set up. */
     settle() {
       const missing = aiLocalMissing({ runtime: this.files.runtime, model: this.files.model });
+      if (!this.active && this.idleWaiters.length) this.idleWaiters.splice(0).forEach(done => done());   // (a stopped request has left the worker: Ask can come back)
       if (this.loading) return;
       if (this.saving) { this.setState('loading', { reason: ui('ai.localSaving') }); return; }
       if (missing.length) this.setState('not-set-up', { reason: ui(missing.length === 2 ? 'ai.localMissingBoth' : missing[0] === 'runtime' ? 'ai.localMissingRuntime' : 'ai.localMissingModel') });
@@ -164,6 +169,17 @@
       else if (this.active) this.setState('busy');
       else if (this.warmingNow) this.setState('warming', { progress: this.progress });
       else this.setState('ready');
+    },
+    /** A promise that ends when no request runs any more (a stopped one still finishes its step in the worker). */
+    idle() { return this.active ? new Promise(done => this.idleWaiters.push(done)) : Promise.resolve(); },
+    /** What the request running now does, in words for the assistant's elapsed-time line ('' when nothing runs). */
+    activityText() {
+      if (!this.active) return '';
+      if (this.loading || this.status === 'loading') return ui('ai.doingLoading');
+      const now = this.activity;
+      if (!now) return ui('ai.doingWaiting');
+      if (now.phase === 'writing') return ui('ai.doingWriting', { count: now.chars });
+      return now.share === null ? ui('ai.doingReading') : ui('ai.doingReadingShare', { percent: Math.round(now.share * 100) });
     },
     /** A new request after a failed load: the old reason goes and the next request (ensure) loads again. */
     retry() { if (!this.lastError) return; this.lastError = ''; this.settle(); },
@@ -259,25 +275,35 @@
         throw new Error(this.lastError);
       }
     },
-    /** One chat request on the loaded model: the text so far goes to `onText`; the share of the prompt read to `onProgress`. */
+    /** One chat request on the loaded model: the text so far goes to `onText`; the share of the prompt read to `onProgress`. An answer that goes quiet (no first word after AI_LOCAL.firstTokenMs, nothing more after AI_LOCAL.quietMs) is stopped with a TimeoutError. */
     async answer(wllama, { messages, schema, signal, onText, onProgress, maxTokens }) {
       this.slotSystem = messages[0] && messages[0].role === 'system' ? messages[0].content : '';   // (the prompt the one slot holds from now on)
+      const quiet = new AbortController(), activity = this.activity = { phase: 'reading', share: null, chars: 0 };
+      let timer = 0;
+      const wait = ms => { clearTimeout(timer); timer = setTimeout(() => quiet.abort(), ms); };
       const options = { messages, stream: true, max_tokens: maxTokens || AI_LOCAL.answerTokens, temperature: 0.2, top_p: 0.9, cache_prompt: true,
-        chat_template_kwargs: { enable_thinking: false }, abortSignal: signal, return_progress: !!onProgress };
+        chat_template_kwargs: { enable_thinking: false }, abortSignal: quiet.signal, return_progress: !!onProgress };
       if (schema) options.response_format = { type: 'json_schema', json_schema: { name: 'answer', schema, strict: true } };
       let text = '';
+      if (signal) { if (signal.aborted) quiet.abort(); else signal.addEventListener('abort', () => quiet.abort(), { once: true }); }   // (Stop reaches the worker through the same signal)
+      wait(AI_LOCAL.firstTokenMs);
       try {
         for await (const chunk of await wllama.createChatCompletion(options)) {
           const piece = chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
-          if (piece) { text += piece; if (onText) onText(text); }
+          if (piece) { text += piece; activity.phase = 'writing'; activity.chars = text.length; wait(AI_LOCAL.quietMs); if (onText) onText(text); }
           const progress = chunk.prompt_progress;
-          if (progress && onProgress && progress.total > 0) onProgress(Math.min(1, progress.processed / progress.total));
+          if (progress && progress.total > 0) { activity.share = Math.min(1, progress.processed / progress.total); if (!piece) wait(AI_LOCAL.firstTokenMs); if (onProgress) onProgress(activity.share); }
         }
       } catch (error) {
         if (signal && signal.aborted) throw aiStopped();
+        if (quiet.signal.aborted) throw new DOMException(ui('ai.localQuiet'), 'TimeoutError');
         throw error;
+      } finally {
+        clearTimeout(timer);
+        if (this.activity === activity) this.activity = null;
       }
       if (signal && signal.aborted) throw aiStopped();
+      if (quiet.signal.aborted) throw new DOMException(ui('ai.localQuiet'), 'TimeoutError');
       return text;
     },
     /** The full answer to `request` ({ messages, schema, signal, onText }): loads the model first, and on a failed GPU run tries once on the CPU. */
@@ -355,10 +381,10 @@
         if (!state || state.byteLength > AI_LOCAL.guideBytes) return;   // (too big to keep in this browser)
         const db = await this.db(), key = this.guideKey(system), mine = key.split(' ').slice(0, -1).join(' ') + ' ';
         await idbRun(db, AI_LOCAL.store, 'readwrite', store => {
-          const all = store.getAll(), keys = store.getAllKeys();
+          const guides = IDBKeyRange.bound('guide ', 'guide \uffff'), all = store.getAll(guides), keys = store.getAllKeys(guides);   // (only the kept guides are read, never the model file in the same store)
           keys.onsuccess = () => {   // (a guide of another model, device or runtime goes; of this one, the two used last stay)
-            const guides = keys.result.map((other, at) => ({ key: other, at: (all.result[at] && all.result[at].at) || 0 })).filter(item => String(item.key).startsWith('guide ') && item.key !== key);
-            guides.filter(item => !String(item.key).startsWith(mine)).concat(guides.filter(item => String(item.key).startsWith(mine)).sort((x, y) => y.at - x.at).slice(AI_LOCAL.guides - 1)).forEach(item => store.delete(item.key));
+            const kept = keys.result.map((other, at) => ({ key: other, at: (all.result[at] && all.result[at].at) || 0 })).filter(item => String(item.key).startsWith('guide ') && item.key !== key);
+            kept.filter(item => !String(item.key).startsWith(mine)).concat(kept.filter(item => String(item.key).startsWith(mine)).sort((x, y) => y.at - x.at).slice(AI_LOCAL.guides - 1)).forEach(item => store.delete(item.key));
           };
           return store.put({ system, state: new Blob([state]), at: Date.now() }, key);
         });
@@ -391,7 +417,8 @@
 
     /* ---- The model part of the On-device AI window ---- */
     /** The words of a state, by the state's name. */
-    stateText(state) {
+    stateText(state, info) {
+      if (state === 'ready' && info && info.provider === 'local' && !info.device) return ui('ai.mstateReadyToLoad');   // (the files are kept, the model is not in memory yet: the first question loads it)
       return ui({ ready: 'ai.mstateReady', downloading: 'ai.mstateDownloading', loading: 'ai.mstateLoading', warming: 'ai.mstateWarming', busy: 'ai.mstateBusy', unavailable: 'ai.mstateUnavailable', 'not-set-up': 'ai.mstateNotSetUp' }[state] || 'ai.mstateUnavailable');
     },
     /** The window's markup: the two choices, then the chosen model's facts (a list), one calm status line for changes of state, the progress and the reason. */
@@ -399,19 +426,19 @@
       const local = onDeviceAI.usingLocal();
       const radio = (value, key) => '<label class="ai-choice"><input type="radio" name="ai-provider" value="' + value + '"' + (local === (value === 'local') ? ' checked' : '') + '> <span>' + escapeHtml(ui(key)) + '</span></label>';
       return '<fieldset class="ai-provider"><legend>' + escapeHtml(ui('ai.providerLegend')) + '</legend>' + radio('builtin', 'ai.providerBuiltin') + radio('local', 'ai.providerLocal') +
-        '<dl class="ai-model-facts"></dl><p class="editor-note ai-model-live" role="status"></p><progress class="ai-model-progress" hidden></progress><p class="ai-reason" hidden></p>' +
+        '<dl class="ai-model-facts"></dl><p class="sr-only ai-model-live" role="status"></p><progress class="ai-model-progress" hidden></progress><p class="ai-reason" hidden></p>' +
         '<div class="ai-local-set"><p class="editor-note">' + escapeHtml(ui('ai.localHelp')) + '</p>' +
         '<label class="ai-local-pick"><span>' + escapeHtml(ui('ai.localPick')) + '</span><input type="file" multiple accept=".js,.gguf" data-ai-local-files></label>' +
         '<label class="ai-choice"><input type="checkbox" data-ai-local-cpu' + (this.cpuOnly() ? ' checked' : '') + '> <span>' + escapeHtml(ui('ai.localCpuOnly')) + '</span></label>' +
-        '<div class="editor-buttons"><button type="button" data-ai-local-forget>' + escapeHtml(ui('ai.localForget')) + '</button></div></div></fieldset>';
+        '<p class="editor-note ai-local-note" role="status"></p><div class="editor-buttons"><button type="button" data-ai-local-forget>' + escapeHtml(ui('ai.localForget')) + '</button></div></div></fieldset>';
     },
     /** Draws the model facts (provider, model, device, state), the progress and the reason in place; the status line (spoken) changes only when the state does. */
     drawModel(box) {
       const info = onDeviceAI.modelInfo(), rows = [[ui('ai.modelProvider'), ui(info.provider === 'local' ? 'ai.providerLocal' : 'ai.providerBuiltin')], [ui('ai.modelName'), info.name || ui('ai.modelNone')],
-        [ui('ai.modelDevice'), info.device ? ui(info.device === 'gpu' ? 'ai.deviceGpu' : 'ai.deviceCpu') : ui('ai.deviceNone')], [ui('ai.modelState'), this.stateText(info.state)]];
+        [ui('ai.modelDevice'), info.device ? ui(info.device === 'gpu' ? 'ai.deviceGpu' : 'ai.deviceCpu') : ui('ai.deviceNone')], [ui('ai.modelState'), this.stateText(info.state, info)]];
       box.querySelector('.ai-model-facts').innerHTML = rows.map(row => '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>').join('');
       const live = box.querySelector('.ai-model-live'), say = info.provider + ' ' + info.state + ' ' + (info.device || '');
-      if (live.dataset.said !== say) { live.dataset.said = say; live.textContent = this.stateText(info.state); }
+      if (live.dataset.said !== say) { live.dataset.said = say; live.textContent = this.stateText(info.state, info); }   // (said by screen readers; the facts above show it)
       const bar = box.querySelector('.ai-model-progress'), measured = info.progress !== null && ['downloading', 'warming'].includes(info.state);
       bar.hidden = !(measured || info.state === 'loading');
       if (measured) { bar.max = 1; bar.value = info.progress; } else bar.removeAttribute('value');
@@ -419,6 +446,8 @@
       reason.textContent = info.reason && info.state !== 'ready' ? info.reason : '';
       reason.hidden = !reason.textContent;
       box.querySelector('.ai-local-set').hidden = info.provider !== 'local';
+      const holder = box.closest('.ai-box');   // (the local model chosen: the browser's own AI, its intro and its table are not what is used)
+      if (holder) holder.querySelectorAll('.ai-builtin-part').forEach(part => { part.hidden = info.provider === 'local'; });
     },
     /** Wires the model part of the window: the choice, the file picker, CPU only, Forget; redraws on every change of state. */
     bindPanel(box) {
@@ -432,13 +461,13 @@
         else if (target.matches('[data-ai-local-files]')) {
           const result = await this.choose(target.files);
           target.value = '';
-          showToast(result.unsaved.length ? ui('ai.localNotSaved', { names: result.unsaved.join(', ') }) : result.kept.length ? ui('ai.localKept') : ui('ai.localNothingKept'));
-          if (result.ignored.length) showToast(ui('ai.localIgnored', { names: result.ignored.join(', ') }));
+          const note = box.querySelector('.ai-local-note');   // (said in the window itself: a toast would sit over it)
+          if (note) note.textContent = [result.unsaved.length ? ui('ai.localNotSaved', { names: result.unsaved.join(', ') }) : result.kept.length ? ui('ai.localKept') : ui('ai.localNothingKept'), result.ignored.length ? ui('ai.localIgnored', { names: result.ignored.join(', ') }) : ''].filter(Boolean).join(' ');
         }
       });
       box.addEventListener('click', event => {
         if (!event.target.closest('[data-ai-local-forget]')) return;
-        this.forget().then(() => showToast(ui('ai.localForgotten')));
+        this.forget().then(() => { const note = box.querySelector('.ai-local-note'); if (note) note.textContent = ui('ai.localForgotten'); });
       });
       this.init();
     },

@@ -140,29 +140,30 @@
       actions.forEach((action, at) => runSafely('ai self-check', () => {
         if (action.type === 'addSlide' || action.type === 'suggestChart') {
           const made = this.buildSlide(action);
-          if (!made) { problems.push({ action: at + 1, text: 'this layout could not be made' }); return; }
-          if (made.left) problems.push({ action: at + 1, text: made.left + ' places of the layout are still empty: give a text for each' });
-          if (made.extra) problems.push({ action: at + 1, text: made.extra + ' texts more than the layout has places: use fewer texts or another layout' });
+          if (!made) { problems.push({ action: at + 1, subject: action, text: 'this layout could not be made' }); return; }
+          if (made.left) problems.push({ action: at + 1, subject: action, text: made.left + ' places of the layout are still empty: give a text for each' });
+          if (made.extra) problems.push({ action: at + 1, subject: action, text: made.extra + ' texts more than the layout has places: use fewer texts or another layout' });
           built.push([made.scene, at]);
         } else if (action.type === 'rewrite' && changed) {
           const element = twin(action.target), before = ctx.texts[Number(action.target.slice(1))] || '';
           if (element) element.textContent = action.text;
           const was = before.replace(/\s+/g, ' ').trim();
-          if (action.text === was) problems.push({ action: at + 1, target: action.target, text: action.target + ' has the same words as before: ' + (aiWantsEvery(ctx.request) ? 'the request asks for new words for every text, so write new words for it too' : 'change them as asked, or leave this action out') });
-          else if (ctx.keepLength && action.text.length > Math.ceil(was.length * 1.15) + 2) problems.push({ action: at + 1, target: action.target, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': keep it as short as before' });
-          if (ctx.shorter && action.text.length >= was.length) problems.push({ action: at + 1, target: action.target, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': make it shorter, at most ' + Math.max(2, Math.floor(aiWordCount(was) * 0.75)) + ' words' });   // (a small model counts words better than letters)
+          if (action.text === was) problems.push({ action: at + 1, target: action.target, subject: action, text: action.target + ' has the same words as before: ' + (aiWantsEvery(ctx.request) ? 'the request asks for new words for every text, so write new words for it too' : 'change them as asked, or leave this action out') });
+          else if (ctx.keepLength && action.text.length > Math.ceil(was.length * 1.15) + 2) problems.push({ action: at + 1, target: action.target, subject: action, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': keep it as short as before' });
+          if (ctx.shorter && action.text.length >= was.length) problems.push({ action: at + 1, target: action.target, subject: action, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': make it shorter, at most ' + Math.max(2, Math.floor(aiWordCount(was) * 0.75)) + ' words' });   // (a small model counts words better than letters)
         }
         const words = [action.title, action.text].concat(action.texts || []).filter(Boolean);
-        words.forEach(item => { if (item.split(/\s+/).length > (action.type === 'setNotes' ? 140 : 30)) problems.push({ action: at + 1, text: 'a text has ' + item.split(/\s+/).length + ' words: make it shorter' }); });
+        words.forEach(item => { if (item.split(/\s+/).length > (action.type === 'setNotes' ? 140 : 30)) problems.push({ action: at + 1, subject: action, text: 'a text has ' + item.split(/\s+/).length + ' words: make it shorter' }); });
       }));
       if (changed && actions.some(action => action.type === 'rewrite')) built.push([changed, actions.findIndex(action => action.type === 'rewrite')]);
       if (built.length) {
         const found = editorTools.measureScenes(built.map(([scene]) => scene));
         built.forEach(([scene, at]) => {
-          (found.get(scene) || []).filter(finding => finding[4] === 'fit' || finding[4] === 'contrast').forEach(finding => problems.push({ action: at + 1, text: finding[4] === 'fit' ? 'a text does not fit its place on the slide: make it shorter' : 'a text is hard to read' }));
+          const subjectOf = finding => { if (scene !== changed) return actions[at]; const where = finding[0]; return where ? actions.find(action => action.type === 'rewrite' && (element => !!element && (where === element || where.contains(element)))(twin(action.target))) : undefined; };   // (a new slide: its action; the changed slide: the rewrite whose text is in the part that does not fit)
+          (found.get(scene) || []).filter(finding => finding[4] === 'fit' || finding[4] === 'contrast').forEach(finding => problems.push({ action: at + 1, subject: subjectOf(finding), text: finding[4] === 'fit' ? 'a text does not fit its place on the slide: make it shorter' : 'a text is hard to read' }));
           const wordsOn = each => { const copy = each.cloneNode(true); copy.querySelectorAll('aside.speaker-notes').forEach(aside => aside.remove()); return aiWordCount(copy.textContent); };   // (the words on the slide, not its notes)
           const count = wordsOn(scene);
-          if (count > editorTools.CHECK_MAX_WORDS && !(scene === changed && count <= wordsOn(shownCopy()))) problems.push({ action: at + 1, text: 'the slide has ' + count + ' words: at most ' + editorTools.CHECK_MAX_WORDS });
+          if (count > editorTools.CHECK_MAX_WORDS && !(scene === changed && count <= wordsOn(shownCopy()))) problems.push({ action: at + 1, subject: scene !== changed ? actions[at] : undefined, text: 'the slide has ' + count + ' words: at most ' + editorTools.CHECK_MAX_WORDS });
         });
       }
       const all = actions.map(action => [action.title, action.text].concat(action.texts || []).filter(Boolean).join(' ')).join(' ');
@@ -210,7 +211,10 @@
       if (document.activeElement === go) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard)
       go.disabled = true; box.querySelector('[data-ai="stop"]').hidden = false;
       this.drawModel();
-      return { request, scope: aiChooseScope(this.chosenScope, !!this.pick, request), controller, signal: controller.signal, mine, say, note, session: null };
+      const run = { request, scope: aiChooseScope(this.chosenScope, !!this.pick, request), controller, signal: controller.signal, mine, say, note, session: null, began: Date.now() };
+      clearInterval(this.ticker);
+      this.ticker = setInterval(() => this.tick(run), 1000);   // (the seconds and what the model does, for a long question)
+      return run;
     },
     /** The end of a question: its session goes, and Ask and Stop come back unless a newer question owns them. */
     endAsk(run) {
@@ -218,8 +222,16 @@
       if (run.session && this.base && run.session !== this.base.session) runSafely('ai session', () => run.session.destroy());
       if (this.controller === run.controller) this.controller = null;
       if (this.askId === run.mine) {
+        clearInterval(this.ticker); this.ticker = 0;
+        const elapsed = box.querySelector('.ai-elapsed'), go = box.querySelector('[data-ai="ask"]');
+        elapsed.hidden = true; elapsed.textContent = '';
         if (document.activeElement === stop) box.querySelector('textarea').focus({ preventScroll: true });   // (Stop hides: the keyboard goes to the ask field, not to the page)
-        box.querySelector('[data-ai="ask"]').disabled = false; stop.hidden = true;
+        stop.hidden = true;
+        if (run.signal.aborted && onDeviceAI.usingLocal() && localAI.active > 0) {   // (the local model still finishes its step in the worker: Ask waits for it, and the line says so)
+          this.stopping = true;
+          run.say(ui('ai.stopping'));
+          localAI.idle().then(() => { this.stopping = false; if (this.askId !== run.mine) return; go.disabled = false; run.say(ui('ai.stopped')); this.drawModel(); });
+        } else go.disabled = false;
       }
       this.drawModel();
     },

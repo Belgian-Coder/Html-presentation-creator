@@ -332,17 +332,17 @@
       const deckCodes = [editorLanguages.originalCode()].concat(editorLanguages.list().map(entry => entry.code)).map(aiBaseLanguage);
       const codes = Array.from(new Set(deckCodes.concat(AI_LANGUAGES)));
       const current = this.language();
-      grid.innerHTML = '<div class="ai-box"><p class="editor-note is-tip">' + escapeHtml(ui('ai.statusIntro')) + '</p>' +
+      grid.innerHTML = '<div class="ai-box"><p class="editor-note is-tip ai-builtin-part">' + escapeHtml(ui('ai.statusIntro')) + '</p>' +   // (.ai-builtin-part: about the browser's own AI, hidden while the local model is chosen: localAI.drawModel)
         '<div class="ai-provider-box"></div>' +
-        '<p class="ai-browser">' + escapeHtml(browser.name ? ui('ai.browserIs', { name: browser.name, version: browser.version }) : ui('ai.browserUnknown')) +
+        '<p class="ai-browser ai-builtin-part">' + escapeHtml(browser.name ? ui('ai.browserIs', { name: browser.name, version: browser.version }) : ui('ai.browserUnknown')) +
         (browser.mobile ? ' ' + escapeHtml(ui('ai.noPhones')) : '') + '</p>' +
         '<label class="ai-language"><span>' + escapeHtml(ui('ai.languageLabel')) + '</span><select data-ai-language>' +
         codes.map(code => '<option value="' + escapeHtml(code) + '"' + (code === current ? ' selected' : '') + '>' + escapeHtml(LANGUAGE_NAMES[code] || code) + '</option>').join('') + '</select></label>' +
-        '<div class="ai-table-wrap"><table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table></div>' +
-        '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p><p class="editor-note">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
-        (this.any() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('ai.noneHere')) + '</p>') +
-        '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +
-        '<details class="models-fold"><summary>' + escapeHtml(ui('ai.allModels')) + '</summary><div class="models-list"></div></details></div>';
+        '<div class="ai-table-wrap ai-builtin-part"><table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table></div>' +
+        '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p><p class="editor-note ai-builtin-part">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
+        (this.any() ? '' : '<p class="editor-note is-warning ai-builtin-part">' + escapeHtml(ui('ai.noneHere')) + '</p>') +
+        '<div class="editor-buttons ai-builtin-part"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +
+        '<details class="models-fold ai-builtin-part"><summary>' + escapeHtml(ui('ai.allModels')) + '</summary><div class="models-list"></div></details></div>';
       const box = grid.querySelector('.ai-box');
       box.querySelector('.ai-provider-box').innerHTML = localAI.panelHtml();
       localAI.bindPanel(box);
