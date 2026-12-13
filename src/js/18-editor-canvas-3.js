@@ -144,15 +144,19 @@
     /** Words typed into `target` of the canvas copy (on the canvas, or through a field of the form view, section 20g; null:
         the speaker notes went): one undo step until typing ends, written into the file after a short pause. */
     noteTyping(target) {
+      const now = Date.now(), watch = this.titleWatch;
+      if (this.typingRecorded && now - this.typedAt > this.typingPauseMs) this.breakTyping(false);   // (after a pause: a new undo step; the words before it were written into the file at writeBackAfterMs)
+      this.typedAt = now;
       if (!this.typingRecorded) {
         const future = editor.future;   // (record() empties it: kept for the case that nothing was typed after all)
-        editor.nextLabel = ui('editor.historyTyping'); editor.record(); editor.nextLabel = null; this.typingRecorded = true;
+        editor.nextLabel = this.typingLabel || ui('editor.historyTyping'); editor.record(); editor.nextLabel = null; this.typingRecorded = true;
         this.typingStep = { step: editor.history[editor.history.length - 1], future };
         // typing in the slide's heading: the slide list's name may follow it (finishTyping), when that name is still the
         // layout's or the heading's own (a name chosen in the Slide tab stays)
         const heading = this.scene && this.scene.querySelector('h1, h2'), modelHeading = editor.selected && editor.selected.querySelector('h1, h2');
         this.titleWatch = target && target !== this.scene && heading && modelHeading && (heading.contains(target) || target.contains(heading))
           ? { title: (editor.selected.getAttribute('data-title') || '').trim(), heading: modelHeading.textContent.replace(/\s+/g, ' ').trim() } : null;
+        if (watch) this.titleWatch = watch;   // (a second step of the same typing: the slide's name still follows the heading as it was)
       }
       editorTools.unmarkSample(target);   // (typed in: no longer the layout's example)
       this.typingHero = target && target.closest ? target.closest('.hero h1') : null;
@@ -254,6 +258,13 @@
       // a click number typed on the slide that left a gap closes now (after the typing is written back, which would bring it back;
       // the canvas copy too, so the next typing does not either); no undo step of its own
       if (editor.selected && editorTools.closeClickGaps(editor.selected)) { if (this.scene) editorTools.closeClickGaps(this.scene); editor.changed(editor.selected); }
+    },
+    /** Ends the undo step of the typing so far (`write`: the canvas is written into the file first); typing goes on in a new step. */
+    breakTyping(write) {
+      if (!this.typingRecorded) return;
+      if (write) { clearTimeout(this.writeTimer); this.writeBack(); }
+      runSafely('typing step', () => this.dropIdleTypingStep());
+      this.typingRecorded = false;
     },
     /** A Typing step of a text that is back to what it was (typed and deleted, or undone by the browser's own Ctrl+Z) is
         not kept: Ctrl+Z would spend a step on nothing. Redo steps from before the typing come back with it. */

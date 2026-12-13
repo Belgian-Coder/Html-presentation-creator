@@ -193,49 +193,85 @@
         try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.naturalWidthOf(frame) * 1.5))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
       })).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
     },
-    /** Several pictures dropped together (2 to 6): read first, then laid out as a tidy gallery in the empty part of the slide (near `at`,
-        the drop point), selected together, one undo step. One that is left over goes the usual way; more than six each the usual way. */
+    /** Several pictures dropped together (any number from 2): read first, then laid out as a tidy gallery in the empty part of the slide (near `at`,
+        the drop point), selected together, one undo step. Seven or more that find no room off the slide's words go on a new slide right after it. */
     pasteGallery(files, at = null) {
-      if (files.length < 2 || files.length > 6) { files.forEach(file => this.pasteImage(file, at)); return; }
+      if (files.length < 2) { files.forEach(file => this.pasteImage(file, at)); return; }
       if (editorLayers.refusesInto(null, true)) return;
       const slide = editor.selected.getAttribute('data-name');
       Promise.all(files.map(file => new Promise(done => editorCanvas.readFile(file, dataUrl => done({ file, dataUrl }), { kind: 'paste', slide }, () => done(null))))).then(read => {
         const pictures = read.filter(Boolean);
         if (pictures.length === 1) { this.pasteImageData(pictures[0].file, pictures[0].dataUrl, at); return; }
         if (!pictures.length || !editorCanvas.scene || editor.selected.getAttribute('data-name') !== slide) return;   // (another slide is open now: nothing lands on the wrong one)
-        const { slide: slideBox, blocks, headingEnd } = editorCanvas.freeObstacles(null);
-        const plan = editorCanvas.galleryPlan(pictures.length, { width: slideBox.width, height: slideBox.height }, blocks, headingEnd, at, editorCanvas.freeSpotFor.bind(editorCanvas));
-        editor.nextLabel = ui('editor.historyGallery', { count: pictures.length });
-        try {
-          editorCanvas.change(() => {
-            const assets = editor.modelAssets();
-            const frames = pictures.map(({ file, dataUrl }, index) => {
-              const name = addAsset(assets, dataUrl, slide + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));
-              const frame = document.createElement('div');
-              frame.className = 'image-frame is-free';
-              frame.innerHTML = '<img alt="">';
-              const image = frame.firstChild;
-              image.setAttribute('alt', editorCanvas.altOfFile(file));
-              image.setAttribute('data-asset', name);
-              image.setAttribute('src', dataUrl);
-              image.style.objectFit = 'cover';   // (same cells: each picture fills its own, cut to it; Fit in the Element tab shows it whole)
-              editorCanvas.placeBlock(frame, null);
-              const origin = editorCanvas.freeOrigin(frame), cell = plan.cells[index];
-              frame.style.setProperty('--x', Math.round(cell.x + slideBox.left - origin.left) + 'px');
-              frame.style.setProperty('--y', Math.round(cell.y + slideBox.top - origin.top) + 'px');
-              frame.style.setProperty('--w', plan.cellWidth + 'px');
-              frame.style.setProperty('--h', plan.cellHeight + 'px');
-              return frame;
-            });
-            writeAssetsOf(editor.model, assets);
-            editorCanvas.selected = frames[0];
-            this.group = frames;
-            if (editor.panelTab !== 'code') editor.panelTab = 'element';
-          }, { rerender: true, appear: true });
-        } finally { editor.nextLabel = null; }
-        if (plan.crowded) showToast(ui('editor.galleryCrowded'));   // (round 242: no free room for the gallery; it never lands on the words without a word)
-        mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);   // (one message, for the biggest)
+        const plan = this.galleryHere(pictures.length, at);
+        if (plan.crowded && pictures.length > 6) { this.gallerySlide(pictures, slide); return; }   // (many pictures, no room: never a pile over the words)
+        this.placeGallery(pictures, plan, slide, false);
       });
+    },
+    /** The gallery plan for `count` pictures on the open slide (galleryPlan with its obstacles), near `at` (slide pixels, or null). */
+    galleryHere(count, at) {
+      const { slide: slideBox, blocks, headingEnd } = editorCanvas.freeObstacles(null);
+      const plan = editorCanvas.galleryPlan(count, { width: slideBox.width, height: slideBox.height }, blocks, headingEnd, at, editorCanvas.freeSpotFor.bind(editorCanvas));
+      plan.slideBox = slideBox;
+      return plan;
+    },
+    /** Puts the read `pictures` ({file, dataUrl}) on the open slide as `plan` says, selected together; one undo step (`joined`: part of the step just recorded). */
+    placeGallery(pictures, plan, slide, joined) {
+      const slideBox = plan.slideBox;
+      editor.nextLabel = ui('editor.historyGallery', { count: pictures.length });
+      if (joined) editor.oneStep = { recorded: true };
+      try {
+        editorCanvas.change(() => {
+          const assets = editor.modelAssets();
+          const frames = pictures.map(({ file, dataUrl }, index) => {
+            const name = addAsset(assets, dataUrl, slide + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));
+            const frame = document.createElement('div');
+            frame.className = 'image-frame is-free';
+            frame.innerHTML = '<img alt="">';
+            const image = frame.firstChild;
+            image.setAttribute('alt', editorCanvas.altOfFile(file));
+            image.setAttribute('data-asset', name);
+            image.setAttribute('src', dataUrl);
+            image.style.objectFit = 'cover';   // (same cells: each picture fills its own, cut to it; Fit in the Element tab shows it whole)
+            editorCanvas.placeBlock(frame, null);
+            const origin = editorCanvas.freeOrigin(frame), cell = plan.cells[index];
+            frame.style.setProperty('--x', Math.round(cell.x + slideBox.left - origin.left) + 'px');
+            frame.style.setProperty('--y', Math.round(cell.y + slideBox.top - origin.top) + 'px');
+            frame.style.setProperty('--w', plan.cellWidth + 'px');
+            frame.style.setProperty('--h', plan.cellHeight + 'px');
+            return frame;
+          });
+          writeAssetsOf(editor.model, assets);
+          editorCanvas.selected = frames[0];
+          this.group = frames;
+          if (editor.panelTab !== 'code') editor.panelTab = 'element';
+        }, { rerender: true, appear: true });
+      } finally { editor.nextLabel = null; if (joined) editor.oneStep = null; }
+      if (plan.crowded) showToast(ui('editor.galleryCrowded'));   // (round 242: no free room for the gallery; it never lands on the words without a word)
+      mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);   // (one message, for the biggest)
+    },
+    /** Many pictures and a full slide: a copy of the slide right after it keeps only its heading, opens, and takes the gallery; one undo step with the pictures. */
+    gallerySlide(pictures, slide) {
+      editorCanvas.finishTyping();
+      editor.nextLabel = ui('editor.historyGallery', { count: pictures.length });
+      let second = null;
+      try {
+        editor.edit(() => {
+          const first = editor.selected;
+          second = editor.insertSlide(first, first);
+          second.querySelectorAll(':scope > .content > *, :scope > .is-free').forEach(child => { if (!child.matches('h1, h2, style, script, template') && !child.querySelector('h1, h2')) child.remove(); });
+          second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
+          this.closeClickGaps(second);
+          editor.changed(second);
+        }, { render: false });
+      } finally { editor.nextLabel = null; }
+      editor.select(second);
+      const name = second.getAttribute('data-name');
+      requestAnimationFrame(() => requestAnimationFrame(() => runSafely('gallery slide', () => {
+        if (!editorCanvas.scene || editorCanvas.scene.dataset.name !== name) return;
+        this.placeGallery(pictures, this.galleryHere(pictures.length, null), name, true);
+        showToast(ui('editor.galleryOwnSlide', { count: pictures.length }));
+      })));
     },
     /** All elements Tab walks through, in the order they are in the slide. */
     selectableElements() {

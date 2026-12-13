@@ -289,7 +289,7 @@
         if (office) { officeImport.read(office); return; }
         const page = files.find(file => /\.html?$/i.test(file.name));   // (another presentation: the import window)
         const media = files.find(file => /^video\/(mp4|webm)$/.test(file.type) || /^audio\//.test(file.type));
-        const images = files.filter(file => /^image\//.test(file.type)).slice(0, 8);
+        const images = files.filter(file => /^image\//.test(file.type)).slice(0, 48);   // (any number of photos: a gallery; a sane limit for one drop)
         if (page) { page.text().then(html => editor.openImportDialog(html, page.name)).catch(() => showToast(ui('editor.importUnreadable'))); return; }
         if (!images.length && !media) { showToast(ui('cmd.dropOnlyImages')); return; }
         if (!images.length) {   // a video or sound: a new block holding it
@@ -301,7 +301,7 @@
         if (holder) editorCanvas.fillPlaceholder(holder, images.shift());
         const box = editorCanvas.scene && editorCanvas.scene.getBoundingClientRect(), scale = editorCanvas.scale || 1;
         const at = box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom ? { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale } : null;   // (the drop point in slide pixels; off the slide: none)
-        if (images.length > 1) editorTools.pasteGallery(images, at); else images.forEach(file => editorTools.pasteImage(file, at));   // (2 to 6 together: a tidy gallery, one undo step)
+        if (images.length > 1) editorTools.pasteGallery(images, at); else images.forEach(file => editorTools.pasteImage(file, at));   // (2 or more together: a tidy gallery, one undo step)
       });
     },
     /** Selects the first block of the slide's content that reaches below its bottom edge, and says what to do with it. */

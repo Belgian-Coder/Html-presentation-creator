@@ -172,6 +172,9 @@
     selected: null,          // the selected element in that copy
     nudgeStopped: null,      // the element an arrow key last found at the slide's edge (said once)
     typingRecorded: false,
+    typedAt: 0,              // when the last words were typed (a pause of typingPauseMs starts a new undo step)
+    typingPauseMs: 1000,
+    typingLabel: null,       // the name of the next typing step ("Paste"), else "Typing"
     writeTimer: null,
     drag: null,
     stopBodyDrag: null,      // ends a press on a free element that is waiting to become a drag (armBodyDrag)
@@ -209,7 +212,10 @@
         if (editorGrid.pasteIntoTable(event)) return;   // (cells from Excel into a table: the grid fills from this cell)
         const text = (event.clipboardData || window.clipboardData).getData('text/plain').replace(/\s*\r?\n\s*/g, ' ');   // one line: a new paragraph would break the layout
         if (text.length > 2000) showToast(ui('editor.pasteCut'));   // (as for a slide: the first 2,000 characters)
-        document.execCommand('insertText', false, text.slice(0, 2000));
+        this.breakTyping(true);   // (a paste is an undo step of its own: the words typed before it stay when it is taken back)
+        this.typingLabel = ui('cmd.paste');
+        try { document.execCommand('insertText', false, text.slice(0, 2000)); } finally { this.typingLabel = null; }
+        this.breakTyping(true);   // (and the words typed after it are a new step)
       });
       canvas.addEventListener('keydown', event => this.onTypingKey(event));
       // the format buttons must not take the text selection away when they are pressed

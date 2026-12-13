@@ -165,11 +165,11 @@
       const headingEnd = headingBox ? headingBox.top + headingBox.height - slide.top : null;   // (beside a short heading is no place for it: below the heading, as the kicker above it is no heading)
       return { slide, blocks, headingEnd };
     },
-    /** A tidy gallery of `count` pictures (2 to 6) dropped together: 2 or 3 in a row, 4 as two by two, 5 and 6 in rows of three (a short last
-        row centred), cells of 4:3 with a gap, as big as the empty part of the slide allows (`spotFor`: freeSpotFor; `at`: the drop point, slide
+    /** A tidy gallery of `count` pictures (2 or more) dropped together: 2 or 3 in a row, 4 as two by two, 5, 6 and 9 in rows of three, 7, 8 and 10 to 12
+        in rows of four, more in rows of up to six (a short last row centred), cells of 4:3 with a gap, as big as the empty part of the slide allows (`spotFor`: freeSpotFor; `at`: the drop point, slide
         pixels, or null). Returns { cellWidth, cellHeight, cells: [{ x, y }] } in slide pixels, and crowded (true: no grid found room off the words, so it lies over them). */
     galleryPlan(count, slide, blocks, headingEnd, at, spotFor) {
-      const columns = count <= 3 ? count : count === 4 ? 2 : 3, rows = Math.ceil(count / columns), gap = 24;
+      const columns = count <= 3 ? count : count === 4 ? 2 : count <= 6 || count === 9 ? 3 : Math.min(6, Math.ceil(Math.sqrt(count * 4 / 3))), rows = Math.ceil(count / columns), gap = 24;
       const sizeOf = width => { const cellWidth = Math.floor((width - gap * (columns - 1)) / columns), cellHeight = Math.round(cellWidth * 3 / 4); return { cellWidth, cellHeight, width: cellWidth * columns + gap * (columns - 1), height: cellHeight * rows + gap * (rows - 1) }; };
       const hits = (spot, size) => blocks.some(b => spot.x < b.left + b.width && spot.x + size.width > b.left && spot.y < b.top + b.height && spot.y + size.height > b.top);
       const placeOf = size => spotFor(size, slide, blocks, 40, headingEnd, at ? { x: at.x - size.width / 2, y: at.y - size.height / 2 } : null, true);   // (inside the margin, never flush at the edge)
@@ -194,6 +194,7 @@
     inkBoxesOf(block) {
       const whole = INK_WHOLE_BOXES;
       if (this.isFree(block) || !block.textContent.trim() || block.matches(whole)) return [this.boxInStage(block)];
+      if (parseFloat(getComputedStyle(block).fontSize) >= 96) return [this.boxInStage(block)];   // (display-size text such as a chapter's big "01": its glyphs reach past its text lines, so its whole box)
       const inBox = node => { const box = node.parentElement && node.parentElement.closest(whole); return !!box && box !== block && block.contains(box); };
       const boxes = Array.from(block.querySelectorAll(whole)).filter(element => !inBox(element) && element.getClientRects().length).map(element => this.boxInStage(element));   // (the outermost ones: an empty "Your image here" or a card is in the way as a whole)
       const range = document.createRange(), rects = [], walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);   // (the text's own lines: a list's boxes span the whole width, its words do not)

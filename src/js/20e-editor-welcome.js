@@ -1,5 +1,5 @@
 //@ Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks.
-//@ uses: editor, brandKit, editorTour, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core-editor, 20h-brand-kit-window, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
+//@ uses: editor, brandKit, editorTour, editorTouch, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core-editor, 20h-brand-kit-window, 20f-editor-touch-start, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. WELCOME (editorWelcome; css/13 "Welcome")
@@ -81,14 +81,24 @@
       });
       modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
+      this.behind = Array.from(editor.element.children).filter(node => node !== layer && !node.inert);   // (a modal card: the editor behind it takes no keys, clicks or screen reader)
+      this.behind.forEach(node => { node.inert = true; });
       if (editor.element.classList.contains('is-touch')) { layer.classList.add('no-ring'); layer.addEventListener('keydown', () => layer.classList.remove('no-ring'), { once: true }); }   // (a finger: the first tile has the focus but no ring until a key is pressed)
       layer.querySelector('.welcome-tile[data-welcome="template"]').focus({ preventScroll: true });   // (the first choice, with the editor's usual ring)
+    },
+    /** Gives the editor behind the start screen its keys and clicks back (called once the screen is gone). */
+    freeBehind() {
+      if (!this.behind) return;
+      this.behind.forEach(node => { node.inert = false; });
+      this.behind = null;
+      if (editor.isOpen()) editorTouch.docksChanged();   // (a folded drawer is inert again)
     },
     /** Takes the start screen away. */
     end() {
       const hadFocus = this.layer && this.layer.contains(document.activeElement);
       if (this.layer) fadeOut(this.layer);
-      this.layer = null;
+      this.layer = null;   // (before freeBehind: the docks ask it)
+      this.freeBehind();
       if (hadFocus) this.focusSlide();
     },
 
@@ -178,6 +188,7 @@
       this.stopExpecting();
       if (this.layer) this.layer.remove();
       this.layer = null;
+      this.freeBehind();
       this.endCoach();
     },
   };

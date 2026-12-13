@@ -47,8 +47,9 @@
       // that changes nothing at all leaves no empty undo step (dragEnd)
       drag.alsoChanged = (drag.members || []).map(({ child }) => child).concat(drag.followers.map(({ other }) => other));
       drag.othersBefore = drag.alsoChanged.map(other => other.getAttribute('style') || '');
-      const onMove = moveEvent => this.dragMove(drag, moveEvent);
+      const onMove = moveEvent => { if (copies.length) this.copyBadge(moveEvent); this.dragMove(drag, moveEvent); };   // (a copying drag: a "+" beside the pointer)
       const onUp = () => {
+        this.copyBadge(null);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
@@ -58,6 +59,27 @@
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);   // touch: the browser may take the gesture over; the drag ends there
       return true;
+    },
+    /** The "+" badge beside the pointer while a drag leaves a copy (Ctrl or Alt at its start): placed at `event`'s pointer; null takes it away. */
+    copyBadge(event) {
+      let badge = this.copyBadgeElement;
+      if (!event || !editor.element) {
+        if (badge) badge.remove();
+        this.copyBadgeElement = null;
+        if (editor.element) editor.element.classList.remove('is-drag-copy');
+        return;
+      }
+      if (!badge) {
+        badge = this.copyBadgeElement = document.createElement('div');
+        badge.className = 'editor-copy-badge';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.textContent = '+';
+        editor.element.appendChild(badge);
+        editor.element.classList.add('is-drag-copy');
+      }
+      const area = editor.element.getBoundingClientRect();
+      badge.style.left = Math.round(event.clientX - area.left + 12) + 'px';
+      badge.style.top = Math.round(event.clientY - area.top + 12) + 'px';
     },
     /** Where a drag starts: the pointer, the element's place and sizes, whether it keeps its proportions and whether a corner scales its text. */
     dragStartOf(event, element, mode) {

@@ -1,5 +1,5 @@
 //@ Section 20f: editorTouch, tablets and phones, first half (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-2.
-//@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
+//@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName, editorWelcome (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts, 20e-editor-welcome)
 //@ where: editor-only
   /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
   const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-template-tabs > .editor-segments, .editor-textbar, .editor-quickbar';
@@ -177,7 +177,7 @@
       element.classList.toggle('sheet-open', sheetOpen);
       element.classList.toggle('drawer-left-open', this.compact && open('left'));   // (the slide list open: the row of slides under the slide would show them twice)
       element.classList.toggle('has-drawer', this.compact && (open('left') || (!this.sheet && !beside && open('right'))));
-      ['left', 'right'].forEach(side => { const dock = editorCommands.dockOf(side); if (dock) dock.inert = this.isFolded(side) && !open(side); });   // (a closed drawer off the screen: no Tab stops, nothing for a screen reader)
+      ['left', 'right'].forEach(side => { const dock = editorCommands.dockOf(side); if (dock) dock.inert = (this.isFolded(side) && !open(side)) || !!editorWelcome.layer; });   // (a closed drawer off the screen: no Tab stops, nothing for a screen reader; nor one behind the start card)
       const slides = element.querySelector('.editor-compact-slides'), panel = element.querySelector('.editor-compact-panel');
       if (slides) slides.setAttribute('aria-pressed', String(open('left') || !this.isFolded('left')));
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));

@@ -53,6 +53,7 @@
       const onMove = moveEvent => {
         if (!moved && Math.abs(moveEvent.clientX - downEvent.clientX) + Math.abs(moveEvent.clientY - downEvent.clientY) < 5) return;
         if (!moved) { moved = true; editor.element.classList.add('is-moving'); }
+        if (copying) this.copyBadge(moveEvent);   // (a "+" beside the pointer: this drag leaves a copy)
         const point = this.stagePoint(moveEvent);
         const [dx, dy] = keepOnSlide((moveEvent.clientX - downEvent.clientX) / this.scale, (moveEvent.clientY - downEvent.clientY) / this.scale);
         const outside = point.x < parentBox.left - reach || point.x > parentBox.left + parentBox.width + reach || point.y < parentBox.top - reach || point.y > parentBox.top + parentBox.height + reach;
@@ -74,6 +75,7 @@
         window.removeEventListener('pointercancel', cancel);
         window.removeEventListener('keydown', onKey, true);
         element.classList.remove('is-editor-dragged');
+        this.copyBadge(null);
         if (editor.element) editor.element.classList.remove('is-moving');
         requestAnimationFrame(() => editorCommands.placeBar());
         line.hidden = true;

@@ -93,6 +93,11 @@
         if (this.isFree(whole) || this.canMoveAsGroup()) { this.armBodyDrag(event, whole, takePart); return; }
         if (this.canReorder(whole)) { this.armBodyDrag(event, whole, takePart, () => this.startReorder(event)); return; }
       }
+      if (this.pressOnOwnArea(event, block, typingHere) && canDrag(block) && !this.isFree(block) && !this.canMoveAsGroup() && this.canReorder(block)) {   // the selected block's own empty inside (a card's padding): grab anywhere, as on its edge
+        if (block.querySelectorAll('[contenteditable="true"]').length !== 1) { event.preventDefault(); this.blurTypingIn(this.scene); }   // (a click on it with one text still puts the cursor there)
+        this.armBodyDrag(event, block, null, () => this.startReorder(event));
+        return;
+      }
       this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
       if (block !== this.selected) this.selectElement(block);
       if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
@@ -124,6 +129,11 @@
     pressInsideSelected(event, block, typingHere) {
       const whole = this.selected;
       return !!(whole && block && block !== whole && whole.contains(block) && !whole.isContentEditable && !typingHere && event.button === 0 && !event.shiftKey && event.pointerType !== 'touch');
+    },
+    /** True when a mouse or pen press lands on the selected block itself, beside its texts (its padding, the gap between its parts): a drag there moves it. */
+    pressOnOwnArea(event, block, typingHere) {
+      return !!(block && block === this.selected && !block.isContentEditable && !typingHere && event.button === 0 && !event.shiftKey && event.pointerType !== 'touch' &&
+        !(event.target.closest && event.target.closest('[contenteditable="true"]')));
     },
     /** True when the press lands in the text being typed in (its caret and word selection win over the edge drag). */
     typingInPress(event) {

@@ -198,7 +198,7 @@
         const box = this.openMenu(buttons[index].dataset.menuId);
         const first = box && box.querySelector('[data-command], .menu-sub-head');
         if (first) first.focus();
-      } else if (event.key === 'Escape') { event.preventDefault(); if (this.menu) this.closeMenu(true); else buttons[index].blur(); }   // first the open menu, then leave the bar
+      } else if (event.key === 'Escape') { event.preventDefault(); if (this.menu) this.closeMenu(true); else editor.focusRegion(0, true); }   // first the open menu, then back to the slide
     },
     /** Keys in an open menu: move between the rows, → ← open and fold a submenu or go to the next menu, Enter and Space run, Esc and Tab close. */
     onMenuKey(event) {

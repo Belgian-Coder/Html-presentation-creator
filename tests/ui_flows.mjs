@@ -3273,6 +3273,154 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
+    await part('editor243', 0, async () => {
+    // ---- Round 243 editor: Esc on the menu bar goes to the slide, a drop of many photos (a grid, or a slide of their own when the slide is full), grab a selected card anywhere
+    // (a "+" when the drag copies; a finger too), the start card is modal, no extra scrollbar in the filmstrip, the bottom hint for a mouse, a gallery off a big "01", a paste and a pause start a new undo step
+    const deckFile = join(folder, 'editor243.html');
+    const slidesHtml = '<section class="scene" data-name="e243-list" data-title="List"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li><li>Third point</li></ul></div></section>' +
+      '<section class="scene" data-name="e243-full" data-title="Full"><div class="content"><h2>A full slide</h2><div class="card" style="height: 640px"><p>Words everywhere</p></div></div></section>' +
+      '<section class="scene" data-name="e243-type" data-title="Type"><div class="content"><h2>Typing here</h2><p class="lead">Start</p></div></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(200); };
+    const ctrlZ = () => keyDown('z', 'KeyZ', 90, 2);
+    const blurText = () => evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+    const stats = () => evaluate(`[...document.querySelectorAll('.editor-canvas .stats .stat')].map(s => (s.classList.contains('is-free') ? 'free:' : '') + s.querySelector('.stat-label').textContent.trim())`);
+    const slideCount = () => evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
+    const pictures = count => evaluate(`(async () => { const out = []; for (let i = 0; i < ${count}; i++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = 'hsl(' + i * 37 + ' 60% 50%)'; x.fillRect(0, 0, 400, 300); out.push(await new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png'))); } return out; })()`);
+    const dropPictures = urls => evaluate(`(async () => { const dt = new DataTransfer(); const urls = ${JSON.stringify(urls)}; for (let i = 0; i < urls.length; i++) dt.items.add(new File([await (await fetch(urls[i])).blob()], 'photo-' + (i + 1) + '.png', { type: 'image/png' }));
+      const s = document.querySelector('.editor-canvas section.scene'), r = s.getBoundingClientRect(); s.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); return 1; })()`);
+    const frameCount = () => evaluate(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length`);
+    /** The pictures on the canvas slide: tidy (same size, apart), on the slide, and clear of the words (`words`: a selector of the texts). */
+    const galleryOf = words => evaluate(`(() => { const s = document.querySelector('.editor-canvas section.scene'), k = s.getBoundingClientRect().width / s.offsetWidth, a = s.getBoundingClientRect();
+        const box = e => { const b = e.getBoundingClientRect(); return { l: (b.left - a.left) / k, t: (b.top - a.top) / k, w: b.width / k, h: b.height / k }; };
+        const frames = [...s.querySelectorAll('.image-frame')].map(f => ({ free: f.classList.contains('is-free'), ...box(f) }));
+        const ink = e => { if (e.matches('h1, h2, .section-number')) return [box(e)]; const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map(b => ({ l: (b.left - a.left) / k, t: (b.top - a.top) / k, w: b.width / k, h: b.height / k })); };   // (a heading's row, a big number's box, a point's words)
+        const words = [...s.querySelectorAll(${JSON.stringify(words)})].flatMap(ink), hit = (p, q) => p.l < q.l + q.w - 1 && p.l + p.w > q.l + 1 && p.t < q.t + q.h - 1 && p.t + p.h > q.t + 1;
+        return { boxes: frames.map(f => [f.l, f.t, f.w, f.h].map(Math.round)), words: words.map(f => [f.l, f.t, f.w, f.h].map(Math.round)), frames: frames.length, free: frames.every(f => f.free), same: frames.every(f => Math.abs(f.w - frames[0].w) < 2 && Math.abs(f.h - frames[0].h) < 2), apart: frames.every((f, i) => frames.slice(i + 1).every(g => !hit(f, g))),
+          clear: frames.every(f => words.every(w => !hit(f, w))), onSlide: frames.every(f => f.l >= 0 && f.t >= 0 && f.l + f.w <= s.offsetWidth + 1 && f.t + f.h <= s.offsetHeight + 1), rows: new Set(frames.map(f => Math.round(f.t))).size }; })()`);
+    // 1. E1: Esc on a menu-bar button with no menu open: the keyboard goes to the slide area, the editor stays open
+    if (!await startEditor(1366, 768, false, deckFile, 'e243-list')) { problems.push('editor243: the editor did not open'); return; }
+    await evaluate(`document.querySelector('.editor-menubar [data-menu-id]').focus(); 1`); await sleep(200);
+    await press('Escape'); await sleep(300);
+    const afterEsc = await evaluate(`({ open: !!document.querySelector('.editor:not([hidden])'), onSlide: !!document.activeElement && !!document.activeElement.closest('.editor-canvas, .editor-stage-area, .editor-main') && !document.activeElement.closest('.editor-menubar'), on: document.activeElement && (document.activeElement.className || document.activeElement.tagName) })`);
+    check(afterEsc.open && afterEsc.onSlide, 'editor243: Esc on a menu-bar button did not send the keyboard to the slide ' + JSON.stringify(afterEsc));
+    // 2. E2: eight photos dropped on the list slide: a tidy grid of free pictures off the words, in two rows; one Undo takes all away
+    await dropPictures(await pictures(8));
+    await waitFor(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length >= 8`, 10000); await sleep(900);
+    const eight = await galleryOf('h2, li');
+    check(eight.frames === 8 && eight.free && eight.same && eight.apart && eight.clear && eight.onSlide && eight.rows === 2, 'editor243: eight dropped photos are no tidy grid off the words ' + JSON.stringify(eight));
+    await ctrlZ(); await sleep(600);
+    check(await frameCount() === 0, 'editor243: one Undo did not take the eight photos away (' + await frameCount() + ' left)');
+    // nine photos on a full slide: a new slide right after it holds them as a grid; one Undo takes the slide and the photos away
+    if (await startEditor(1366, 768, false, deckFile, 'e243-full')) {
+      const slidesBefore = await slideCount();
+      await dropPictures(await pictures(9));
+      await waitFor(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length >= 9`, 10000); await sleep(900);
+      const own = await evaluate(`({ name: document.querySelector('.editor-canvas section.scene').dataset.name, card: !!document.querySelector('.editor-canvas section.scene .card'), heading: !!document.querySelector('.editor-canvas section.scene h2') })`);
+      const nine = await galleryOf('h2');
+      check((await slideCount()) === slidesBefore + 1 && own.name !== 'e243-full' && !own.card && own.heading && nine.frames === 9 && nine.same && nine.apart && nine.clear && nine.rows === 3, 'editor243: nine photos on a full slide did not get a tidy slide of their own ' + JSON.stringify({ own, nine }));
+      const fullFrames = await evaluate(`[...document.querySelectorAll('.editor-slide-list > li')].length`);
+      await ctrlZ(); await sleep(800);
+      check((await slideCount()) === slidesBefore && fullFrames === slidesBefore + 1, 'editor243: one Undo did not take the gallery slide away (' + await slideCount() + ' slides)');
+    } else problems.push('editor243: the editor did not open on the full slide');
+    // 3. E7: three photos on the chapter slide keep off its big "01" (its element box) and the title
+    if (await startEditor(1366, 768, false, deckFile, 'chapter-1')) {
+      await dropPictures(await pictures(3));
+      await waitFor(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length >= 3`, 10000); await sleep(900);
+      const three = await galleryOf('.section-number, h2');
+      check(three.frames === 3 && three.clear && three.apart, 'editor243: three photos lie over the big "01" or the title ' + JSON.stringify(three));
+      await ctrlZ(); await sleep(500);
+    } else problems.push('editor243: the editor did not open on the chapter slide');
+    // 4. E3: the numbers slide: a selected card dragged by its own empty inside moves in the row (one Undo); with Ctrl a "+" shows by the pointer and a copy stays
+    if (await startEditor(1366, 768, false, deckFile, 'numbers')) {
+      const before = await stats();
+      await click(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .stat-label')`); await sleep(300); await blurText();
+      const spot = await evaluate(`(() => { const card = document.querySelector('.editor-canvas .stats > .stat:nth-child(1)'), r = card.getBoundingClientRect();
+        for (let y = r.top + 3; y < r.bottom - 3; y += 3) for (let x = r.left + 12; x < r.right - 12; x += 6) if (document.elementFromPoint(x, y) === card) return [x, y, card.classList.contains('is-editor-selected')]; return null; })()`);
+      const third = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(3)')`);
+      if (spot && spot[2]) {
+        await mouse('mouseMoved', spot[0], spot[1], { button: 'none' }); await mouse('mousePressed', spot[0], spot[1]);
+        for (let i = 1; i <= 20; i++) { await mouse('mouseMoved', spot[0] + (third[0] + 60 - spot[0]) * i / 20, spot[1] + (third[1] - spot[1]) * i / 20, { buttons: 1 }); await sleep(16); }
+        await mouse('mouseReleased', third[0] + 60, third[1]); await sleep(700);
+        const moved = await stats();
+        check(moved.length === before.length && moved[0] !== before[0] && !moved.some(l => l.startsWith('free:')), 'editor243: a drag from the selected card\'s empty inside did not move it in the row ' + JSON.stringify({ before, moved }));
+        await ctrlZ(); await sleep(500);
+        check(JSON.stringify(await stats()) === JSON.stringify(before), 'editor243: one Undo did not put the grabbed card back ' + JSON.stringify(await stats()));
+        // Ctrl at the press: a "+" by the pointer during the drag, a copy in the row after it, gone again after one Undo
+        await click(`document.querySelector('.editor-canvas h2')`); await sleep(300); await blurText();
+        await click(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .stat-label')`); await sleep(300); await blurText();
+        await mouse('mouseMoved', spot[0], spot[1], { button: 'none', modifiers: 2 }); await mouse('mousePressed', spot[0], spot[1], { modifiers: 2 });
+        let badge = false;
+        for (let i = 1; i <= 20; i++) { await mouse('mouseMoved', spot[0] + (third[0] + 60 - spot[0]) * i / 20, spot[1] + (third[1] - spot[1]) * i / 20, { buttons: 1, modifiers: 2 }); await sleep(16); if (i === 12) badge = await evaluate(`(b => !!b && b.textContent === '+' && b.getClientRects().length > 0)(document.querySelector('.editor-copy-badge'))`); }
+        await mouse('mouseReleased', third[0] + 60, third[1], { modifiers: 2 }); await sleep(700);
+        const copied = await stats(), gone = await evaluate(`!document.querySelector('.editor-copy-badge')`);
+        check(badge && gone && copied.length === before.length + 1 && copied.filter(l => l === before[0]).length === 2, 'editor243: a Ctrl+drag of the selected card showed no "+" or left no copy ' + JSON.stringify({ badge, gone, copied }));
+        await ctrlZ(); await sleep(500);
+        check(JSON.stringify(await stats()) === JSON.stringify(before), 'editor243: one Undo did not take the Ctrl+drag copy away ' + JSON.stringify(await stats()));
+      } else problems.push('editor243: no empty spot inside the selected card ' + JSON.stringify(spot));
+    } else problems.push('editor243: the editor did not open on the numbers slide');
+    // 5. E4: the start card is a modal dialog: the editor behind it is inert while it shows, and free again after Esc
+    if (await startEditor(1366, 768, false, deckFile, 'e243-list')) {
+      const inertBefore = await evaluate(`[...document.querySelector('.editor').children].map(n => n.inert).join()`);
+      await evaluate(`document.querySelector('.editor-menubar [data-menu-id="help"]').click(); 1`); await sleep(400);
+      await evaluate(`document.querySelector('[data-command="welcome"]').click(); 1`);
+      await sleep(500);
+      const modal = await evaluate(`(c => c ? { dialog: c.getAttribute('role') === 'dialog' && c.getAttribute('aria-modal') === 'true', inert: [...document.querySelector('.editor').children].filter(n => !n.classList.contains('editor-welcome')).every(n => n.inert || n.matches('script, style')), awake: [...document.querySelector('.editor').children].filter(n => !n.classList.contains('editor-welcome') && !n.inert).map(n => n.className) } : null)(document.querySelector('.editor-welcome-card'))`);
+      await press('Escape'); await sleep(500);
+      const freed = await evaluate(`!document.querySelector('.editor-welcome-card') && [...document.querySelector('.editor').children].filter(n => !n.classList.contains('editor-welcome')).map(n => n.inert).join() === ${JSON.stringify(inertBefore)}`);
+      check(modal && modal.dialog && modal.inert && freed, 'editor243: the start card is not modal (or the editor stays inert after it) ' + JSON.stringify({ modal, freed }));
+    } else problems.push('editor243: the editor did not open for the start card');
+    // 6. E6: an upright window with a mouse: the bottom hint does not say "Tap"
+    if (await startEditor(768, 1024, false, deckFile, 'e243-list')) {
+      await sleep(500);
+      const hint = await evaluate(`(h => h ? h.textContent : null)(document.querySelector('.editor-bottom-hint'))`);
+      check(hint && !/^Tap\b/.test(hint), 'editor243: the bottom hint speaks of tapping to a mouse ' + JSON.stringify(hint));
+    } else problems.push('editor243: the editor did not open upright');
+    // 7. E8: words typed, a pause, more words: one Undo takes back only the last; a paste is its own undo step
+    if (await startEditor(1366, 768, false, deckFile, 'e243-type')) {
+      const lead = `document.querySelector('.editor-canvas .lead')`;
+      await click(lead); await sleep(300); await click(lead); await sleep(300);
+      await evaluate(`(e => { e.focus(); const r = document.createRange(); r.selectNodeContents(e); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })(${lead}); 1`);
+      const typeText = async text => { for (const ch of text) { await call('Input.insertText', { text: ch }); await sleep(40); } };
+      await typeText(' one'); await sleep(1500); await typeText(' two'); await sleep(200);
+      await ctrlZ(); await sleep(600);
+      const afterPause = await evaluate(`${lead}.textContent`);
+      check(/one/.test(afterPause) && !/two/.test(afterPause), 'editor243: one Undo after a typing pause did not take back only the last words ' + JSON.stringify(afterPause));
+      await click(lead); await sleep(300); await click(lead); await sleep(300);
+      await evaluate(`(e => { e.focus(); const r = document.createRange(); r.selectNodeContents(e); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })(${lead}); 1`);
+      await typeText(' x'); await sleep(100);
+      await evaluate(`(e => { const dt = new DataTransfer(); dt.setData('text/plain', ' PASTED'); e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })(${lead}); 1`); await sleep(100);
+      await typeText('y'); await sleep(200);
+      await ctrlZ(); await sleep(500);
+      const step1 = await evaluate(`${lead}.textContent`);
+      await ctrlZ(); await sleep(500);
+      const step2 = await evaluate(`${lead}.textContent`);
+      check(/PASTED$/.test(step1.trim()) && /x$/.test(step2.trim()) && !/PASTED/.test(step2), 'editor243: a paste is not an undo step of its own ' + JSON.stringify({ step1, step2 }));
+    } else problems.push('editor243: the editor did not open on the typing slide');
+    // 8. a finger on a tablet: E3 a selected card dragged from its empty inside moves in the row (one Undo); E5 the upright filmstrip has no up-and-down scrollbar
+    if (await startEditor(1024, 768, true, deckFile, 'numbers')) {
+      const tap = async (x, y) => { await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(500); };
+      const fingerDrag = async (x1, y1, x2, y2) => { await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] }); for (let i = 1; i <= 20; i++) { await call('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * i / 20, y: y1 + (y2 - y1) * i / 20 }] }); await sleep(20); } await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(800); };
+      const start = await stats();
+      const label = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .stat-label')`);
+      await tap(label[0], label[1]); await blurText(); await sleep(900);   // (not a double tap)
+      const spot = await evaluate(`(() => { const card = document.querySelector('.editor-canvas .stats > .stat:nth-child(1)'), r = card.getBoundingClientRect();
+        for (let y = r.top + 3; y < r.bottom - 3; y += 3) for (let x = r.left + 12; x < r.right - 12; x += 6) if (document.elementFromPoint(x, y) === card) return [x, y, card.classList.contains('is-editor-selected')]; return null; })()`);
+      const last = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(3)')`);
+      if (spot && spot[2]) await fingerDrag(spot[0], spot[1], last[0] + 40, last[1]);
+      const after = await stats();
+      check(spot && spot[2] && after.length === start.length && after[0] !== start[0] && !after.some(l => l.startsWith('free:')), 'editor243: a finger\'s drag from a selected card\'s empty inside did not move it in the row ' + JSON.stringify({ spot, start, after }));
+      await ctrlZ(); await sleep(500);
+      check(JSON.stringify(await stats()) === JSON.stringify(start), 'editor243: one Undo did not put the card moved by a finger back ' + JSON.stringify(await stats()));
+    } else problems.push('editor243: the editor did not open on the tablet');
+    if (await startEditor(768, 1024, true, deckFile, 'e243-list')) {
+      await sleep(600);
+      const strip = await evaluate(`(f => f && f.getClientRects().length ? { y: getComputedStyle(f).overflowY, extra: f.scrollHeight - f.clientHeight } : null)(document.querySelector('.editor-filmstrip'))`);
+      check(strip && (strip.y === 'hidden' || strip.extra <= 0), 'editor243: the upright filmstrip scrolls up and down too ' + JSON.stringify(strip));
+    } else problems.push('editor243: the editor did not open on the upright tablet');
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     await part('present241', 4, async () => {
     // ---- Round 241 presenting: the board on B / W, the tablet confidence monitor, reconnect on a short screen, 24 px targets, the venn glow, the reading view, Settings at 200%
     const openAt = async (width, height, query = '', hash = '', touch = false, screen = null) => {
