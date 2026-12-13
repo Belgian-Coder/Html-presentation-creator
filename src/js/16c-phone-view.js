@@ -21,8 +21,8 @@
   }
 
   const PHONE_NARROW = 260;   // (below this width, in CSS px, the bar is Back, Next and ⋯ only: css/phone-view.css)
-  /** The place among a slide's `total` clicks after `step` of them, as every phone counter says it (round 242): "click 2 of 4", and before the first "before click 1 of 4". */
-  function phoneClickText(step, total) { return step > 0 ? ui('cue.clickOf', { n: Math.min(step, total), total }) : ui('cue.beforeFirstClick', { total }); }
+  /** The place among a slide's `total` clicks after `step` of them, as every phone counter and the notebook say it (round 243): the slide's parts, "part 1 of 5" before the first click, "part 5 of 5" after the last. */
+  function phoneClickText(step, total) { return ui('phone.clickOf', { n: Math.min(Math.max(step, 0), total) + 1, total: total + 1 }); }
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
   const PHONE_PLAY_BESIDES_POLL = '.fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (those the words cannot play: a poll's answers are buttons there)
   const LEAF_NAMED = '.fx-map-pins, .fx-cycle, .fx-mind-map, .fx-venn, .fx-org-tree, .fx-constellation, .fx-decision-tree';   // (diagrams whose steps are named nodes: the phone's Coming up lists those names)
@@ -101,7 +101,7 @@
         document.addEventListener('pointerdown', event => { if (!event.target.closest('.phone-menu, #btnPhoneMore')) this.closeMenu(); }, true);   // (a touch elsewhere closes it)
         deck.appendChild(menu);
       }
-      const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid']];
+      const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid'], ['do:fullScreen', 'phone.openSlideFull', 'fullscreen']];   // (the full-screen slide for keys, round 243: a finger taps the picture)
       if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
       this.notebookItems(items);
       items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
@@ -122,6 +122,7 @@
     menuAction(name) {
       if (name === 'notes') audienceNotebook.open(false);
       else if (name === 'bookmark') audienceNotebook.toggleBookmark();
+      else if (name === 'fullScreen') { byId('btnPhoneMore').focus({ preventScroll: true }); phoneSlideView.open(); }   // (closing it gives the focus back to ⋯)
       else if (name === 'gestures') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerKeys.open(false); }   // (closing the sheet gives the focus back to ⋯)
     },
     /** A star over the progress bar's segment of every bookmarked slide (a viewer's copy; the bar is the phone's own, so only while the phone view is on). */
@@ -255,6 +256,7 @@
       this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
       const bar = byId('btnPrevious').parentElement;
       deck.insertBefore(this.box, bar.parentElement === deck ? bar : null);   // (before the bar: Tab goes from the slide to its words, then the bar, as the eye does)
+      this.box.before(phoneSlideView.pictureButton());   // (Tab meets the picture first: Enter opens it full screen)
     },
     /** Each table of the words: its caption stands outside the scrolling box, then it is fitted and its edges fade. */
     tidyTables() {

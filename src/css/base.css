@@ -107,14 +107,15 @@
 .scene :is(.card, .fx-card, .plan-card, .slide-card, .tm-card, .op-card, .anim-card) :is(p, li, span) { overflow-wrap: anywhere; }   /* in a card's narrow column a word too long even after hyphenation breaks anywhere: the last resort (a card's heading is made smaller instead: fitWordHead, js/07) */
 .scene :is(h1, h2, .fx-swap) { hyphenate-limit-chars: 10 4 4; }   /* a heading breaks only a long word, and keeps 4 letters on each side (no "trans-/late", "blij-/ven") */
 .is-word-measure { overflow-wrap: normal !important; hyphens: manual !important; }   /* (for a moment, while fitWordHead measures its longest word) */
-/* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
-   shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
+/* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .7 s, so a file that opens quickly never
+   shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s.
+   The unpack script (shell/unpack.js) shows the same ring with the same animation names and timing while it unpacks: the ring goes on turning when its hold goes (round 243). */
 @keyframes boot-in { from { opacity: 0; } }
 @keyframes boot-spin { to { rotate: 360deg; } }
 @keyframes boot-out { to { opacity: 0; } }
 html::after { content: ""; position: fixed; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; box-sizing: border-box; border-radius: 50%; pointer-events: none; z-index: 1000;
   border: 2px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-top-color: var(--color-accent); box-shadow: 0 0 28px color-mix(in srgb, var(--color-accent) 22%, transparent);
-  animation: boot-in var(--motion-slow) .45s backwards, boot-spin .9s linear infinite, boot-out var(--motion-slow) 10s forwards;
+  will-change: rotate, opacity; animation-name: boot-in, boot-spin, boot-out; animation-duration: var(--motion-slow), .9s, var(--motion-slow); animation-delay: .7s, 0s, 10s; animation-timing-function: ease, linear, ease; animation-iteration-count: 1, infinite, 1; animation-fill-mode: backwards, none, forwards;
   transition: opacity var(--motion-slow) var(--ease-out), display var(--motion-slow) allow-discrete; }
 html[data-ready]:not([data-fonts="loading"])::after { opacity: 0; display: none; }   /* (the ring stays while the slides still wait for their fonts: no blank gap between the loading line and the first slide) */
 html[data-fonts="loading"] .stage > .scene { visibility: hidden; }   /* (the theme's fonts first, js loadThemeFonts: the words then never move as they come) */

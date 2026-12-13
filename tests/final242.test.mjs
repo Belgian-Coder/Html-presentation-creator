@@ -92,12 +92,13 @@ test('fontNamesIn: the family of a font shorthand is named too (round 242)', () 
   assert.ok(!fontNamesIn('Interactive charts').has('Inter'));
 });
 
-test('phoneClickText: one wording for every phone counter, the clicks done ("click 2 of 4"), and before the first', () => {
-  const ui = (key, values) => ({ 'cue.clickOf': 'click {n} of {total}', 'cue.beforeFirstClick': 'before click 1 of {total}' })[key].replace(/\{(\w+)\}/g, (whole, name) => values[name]);
+test('phoneClickText: one wording for every phone counter and the notebook (round 243: the slide\'s parts, "part 1 of 5" before the first click)', () => {
+  const ui = (key, values) => ({ 'phone.clickOf': 'part {n} of {total}' })[key].replace(/\{(\w+)\}/g, (whole, name) => values[name]);
   const { phoneClickText } = load(['phoneClickText'], { ui });
-  assert.equal(phoneClickText(2, 4), 'click 2 of 4');
-  assert.equal(phoneClickText(4, 4), 'click 4 of 4');
-  assert.equal(phoneClickText(0, 4), 'before click 1 of 4');
+  assert.equal(phoneClickText(2, 4), 'part 3 of 5');
+  assert.equal(phoneClickText(4, 4), 'part 5 of 5');
+  assert.equal(phoneClickText(0, 4), 'part 1 of 5');
+  assert.equal(phoneClickText(9, 4), 'part 5 of 5', 'never past the last');
 });
 
 test('aiTrimToAsked: one new slide when one is asked; no new point that repeats part of another', () => {
