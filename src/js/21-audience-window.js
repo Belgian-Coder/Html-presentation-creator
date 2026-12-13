@@ -3,7 +3,7 @@
 //@ where: shared
   /* ===========================================================================
      21. AUDIENCE WINDOW (opened by the presenter view with ?audience=1)
-     Shows a "full screen" hint until full screen, a key press or 20 s.
+     Shows a "full screen" hint until full screen, a key press or 8 s.
      =========================================================================== */
   let fullscreenHint = null;
 
@@ -12,11 +12,26 @@
     if (fullscreenHint && fullscreenHint.parentNode) fullscreenHint.remove();
   }
 
+  /** True while the audience window shows no slide to point at: black or white screen, the board, the hold screen or a zoom (the Full screen hint hides then). */
+  function fullscreenHintCovered() {
+    return deck.classList.contains('is-blank') || deck.classList.contains('is-white') || stage.classList.contains('is-board') || stage.classList.contains('is-zoomed') || !!deck.querySelector(':scope > .hold-screen');
+  }
+  /** Hides the Full screen hint while the window shows a black or white screen, the board, the hold screen or a zoom; it shows again after, until its time is up. */
+  function watchFullscreenHint() {
+    const mark = () => { if (fullscreenHint) fullscreenHint.classList.toggle('is-covered', fullscreenHintCovered()); };
+    const watcher = new MutationObserver(mark);
+    watcher.observe(deck, { attributes: true, attributeFilter: ['class'], childList: true });
+    watcher.observe(stage, { attributes: true, attributeFilter: ['class'] });
+    setTimeout(() => watcher.disconnect(), CONFIG.audience.fullscreenHintMs + 1000);
+    mark();
+  }
+
   /** Shows the Full screen hint for a few seconds (not in full screen). */
   function showFullscreenHint() {
     if (!fullscreenHint || fullscreenHint.parentNode || document.fullscreenElement) return;
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
+    watchFullscreenHint();
   }
 
   /** Moves this window to the place the presenter chose (another screen); full screen there when the presenter's click came with the message. */
@@ -87,6 +102,7 @@
     fullscreenHint.addEventListener('click', () => { hideFullscreenHint(); toggleFullscreen(); });
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
+    watchFullscreenHint();
     if (PAGE_PARAMS.get('share') === '1' && !sync.view) { deck.classList.add('is-share-window'); document.title = ui('share.windowTitle'); hideFullscreenHint(); }   // the window for screen sharing (its size comes with the presenter's share message)
     document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) hideFullscreenHint(); });
     document.addEventListener('keydown', hideFullscreenHint);

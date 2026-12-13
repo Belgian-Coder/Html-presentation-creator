@@ -154,7 +154,7 @@
     /** The bar's counter names the click too ("2 / 26 · 3/4") on a slide with clicks, so a swipe that only moves the slide's own parts shows where it is. */
     paintStep() {
       const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
-      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps && innerWidth >= PHONE_NARROW ? ' \u00b7 ' + ui('phone.clickOf', { n: state.step + 1, total: steps + 1 }) : '');   // (a screen under 260 px, a phone at 200% zoom, has room for the slide number only)
+      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps && innerWidth >= PHONE_NARROW ? ' \u00b7 ' + ui('cue.clickOf', { n: state.step, total: steps }) : '');   // (a screen under 260 px, a phone at 200% zoom, has room for the slide number only)
     },
     /** The answer strip of a screen lying down: a moment after a slide, click or turn (so the slide's own marks are in place) it is made again; the same key keeps it as it is. */
     paintStrip() {

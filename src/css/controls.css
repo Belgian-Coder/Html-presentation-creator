@@ -28,6 +28,9 @@
   .controls .chapter-bar { position: absolute; left: 18px; right: 18px; bottom: calc(100% + 6px); height: 14px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
   .controls .chapter-bar::after, .controls .chapter-bar button::after { content: ""; position: absolute; inset: -5px 0; }
+  .controls .chapter-bar::after { inset: -6px 0 -6px; }   /* (round 242: the bar's target reaches down to the pill, no dead line between them) */
+  .controls .chapter-bar { cursor: pointer; }
+  .controls .chapter-bar button { pointer-events: none; }   /* (round 242: as for a finger, the whole bar is the mouse's target and the nearest segment is the one meant (js 9 segmentAt): a 9 px segment is no target to aim at) */
   .controls .chapter-bar.is-dense button::after { inset: -5px -8px; }   /* (a dense bar: each tick has a 24 px square of its own, the bar takes the pointer: the buttons ignore it) */
   .controls .chapter-bar::after { z-index: -1; }   /* (behind the segments: on top it took their hover and click) */   /* (the slim bar is 14 px high: the pointer's target is 24 px, as the bar looks the same) */
   .controls .chapter-bar button::before { height: 3px; }

@@ -69,6 +69,7 @@
   .deck.is-presenter .presenter-notes-label .presenter-preview-size .ic { width: 18px; height: 18px; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }
+  .deck.is-presenter .presenter-tools > .presenter-hold.has-twin { display: none; }   /* (round 242: with an audience window, Hold sits by the thumb in the bottom bar; the tools row does not show it a second time) */
   .deck.is-presenter.is-blank .presenter-main::after { padding: 4px 10px; border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.3; width: auto; }   /* (the small slide: the black-state words wrap inside the badge) */
   .deck.is-presenter .presenter-audience-inset { display: none; }   /* (a small slide: the corner picture of what the audience sees would cover half of it; the Black and Hold buttons show the state) */
   /* Set up: one line ("Set up ›") until pressed, then a sheet from the bottom with Done */
@@ -137,6 +138,8 @@
   .presenter-phone-nav.has-output .presenter-phone-count { min-width: 0; font-size: var(--fs-sm); }
   .presenter-phone-nav button.presenter-phone-hold { min-height: 44px; width: 100%; max-width: 150px; border-radius: var(--r-md); border-color: var(--color-accent); font-size: var(--fs-base); }
   .presenter-phone-nav button.presenter-phone-hold[hidden] { display: none; }
+  .presenter-phone-hold-word { display: grid; justify-items: center; }
+  .presenter-phone-hold-word::after { content: attr(data-other); height: 0; overflow: hidden; visibility: hidden; }   /* (round 242: Hold and Release share one width, so the bottom bar never moves at a press) */
   .presenter-phone-nav button.presenter-phone-hold.is-on { background: var(--color-accent); color: var(--on-accent); }
   .presenter-phone-link { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--fs-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .presenter-phone-link[hidden] { display: none; }

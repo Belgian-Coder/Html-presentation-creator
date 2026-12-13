@@ -2726,9 +2726,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await press('Escape'); await sleep(400);
       check(!await evaluate(`[...document.querySelectorAll('.toast')].some(t => /Pen: draw/.test(t.textContent))`), 'presenter 237 C4: the pen message stays after the pen ended');
     }
-    // C8: Esc leaves the presenter view while the timer runs: a message offers Undo, and Undo opens the view again
+    // C8: Esc leaves the presenter view while the timer runs (round 242: Esc twice, talk-safe): a message offers Undo, and Undo opens the view again
     if (await openPresenter(1366, 768, '')) {
-      await press('ArrowRight'); await sleep(900); await press('Escape'); await sleep(600);
+      await press('ArrowRight'); await sleep(900); await press('Escape'); await press('Escape'); await sleep(600);
       const closed = await evaluate(`!document.querySelector('.presenter-tools')`), offered = await evaluate(`[...document.querySelectorAll('.toast')].some(t => /Presenter view closed/.test(t.textContent))`);
       check(closed && offered, 'presenter 237 C8: Esc in a running presenter view gave no Undo message ' + JSON.stringify({ closed, offered }));
       await evaluate(`(b => b && b.click())([...document.querySelectorAll('.toast button')].find(b => /Undo/.test(b.textContent)))`); await sleep(1000);
@@ -3389,6 +3389,115 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const close = await evaluate(`(() => { const shown = [document.getElementById('btnCloseSettings'), document.querySelector('.settings-pin-close')].filter(b => b && b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return { w: r.width, h: r.height, hit: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b, label: b.getAttribute('aria-label') }; }).filter(b => b.hit && b.w >= 24 && b.h >= 24 && b.label); const nav = document.getElementById('settingsNav'), tab = nav.querySelector('[aria-selected="true"]'); return { close: shown.length, tablist: nav.getAttribute('role') === 'tablist' && !!tab && document.getElementById(tab.getAttribute('aria-controls'))?.getAttribute('role') === 'tabpanel' }; })()`);
       check(close.close >= 1 && close.tablist, 'present 241 PR5: Settings at 675x308 has no visible Close of 24 px, or its page list is no tab list ' + JSON.stringify(close));
       await press('Escape'); await sleep(500);
+    }
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    });
+
+    await part('present242', 2, async () => {
+    // ---- Round 242 presenting: talk-safe Esc, focus after Find and the drawers' keys, Ctrl+K, the audience's full screen pill, the Next picture as the slide opens, the phone's click count, the chapter bar's mouse target, one Hold at 200%
+    const openAt = async (width, height, query = '', hash = '', touch = false) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); Storage.prototype.setItem = () => {}; } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height, hash = '') => { if (!await openAt(width, height, '', hash)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const ctrlK = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(400); };
+    const shown = selector => evaluate(`(e => !!e && !e.hidden && e.getClientRects().length > 0)(document.querySelector(${JSON.stringify(selector)}))`);
+    const enter = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await call('Input.dispatchKeyEvent', { type: 'char', key: 'Enter', text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(400); };   // (a button pressed by the keyboard: its click comes with the char)
+    const open = () => evaluate(`!!document.querySelector('.presenter-tools')`);
+    // S1: nothing runs: one Esc closes; the clock runs: the first Esc shows the chip and keeps the view, it goes after 2 s, then two quick Escs close
+    if (await openPresenter(1366, 768)) {
+      await press('Escape'); await sleep(400);
+      check(!await open(), 'present 242 S1: with the clock stopped, Esc does not close the presenter view');
+    }
+    if (await openPresenter(1366, 768)) {
+      await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(600);
+      await press('Escape'); await sleep(200);
+      const first = { open: await open(), chip: await shown('.presenter-esc-chip') };
+      await sleep(2300);
+      const later = { open: await open(), chip: await shown('.presenter-esc-chip') };
+      await press('Escape'); await press('ArrowRight'); await press('Escape'); await sleep(200);
+      const between = await open();
+      await press('Escape'); await sleep(400);
+      check(first.open && first.chip && later.open && !later.chip && between && !await open(), 'present 242 S1: talk-safe Esc (chip, kept, chip gone after 2 s, another key between asks again, Esc Esc closes) ' + JSON.stringify({ first, later, between }));
+    }
+    // S2 + S4: Find from More by the keyboard: Esc gives the keyboard back to More; Ctrl+K opens Find, Ctrl+K again closes it; "/" and Esc: never the body
+    if (await openPresenter(1366, 768)) {
+      await evaluate(`document.querySelector('.presenter-tools .presenter-more').focus(); 1`); await enter();
+      await evaluate(`document.querySelector('.presenter-more-panel .presenter-search')?.focus(); 1`); await enter();
+      const searching = await shown('.qa-search');
+      await press('Escape'); await sleep(300);
+      const back = await evaluate(`document.activeElement && document.activeElement.matches('.presenter-more') ? 'more' : document.activeElement.tagName + '.' + document.activeElement.className`);
+      check(searching && back === 'more', 'present 242 S2: Esc in Find (opened from More) does not give the keyboard back to More: ' + back);
+      await evaluate(`document.body.focus(); 1`);
+      await ctrlK();
+      const byK = await shown('.qa-search') && await evaluate(`document.activeElement.matches('.qa-input')`);
+      await ctrlK();
+      const closedK = !await shown('.qa-search') && await evaluate(`document.activeElement !== document.body`);
+      check(byK && closedK, 'present 242 S4: Ctrl+K does not open and close the private Find in the presenter view ' + JSON.stringify({ byK, closedK }));
+      // S3: G puts the keyboard on the current slide's card; the arrows move in the grid, not the talk; G again gives the keys back to the slides
+      await evaluate(`document.body.focus(); 1`);
+      const before = await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
+      await press('g'); await sleep(600);
+      const onCard = await evaluate(`!!document.activeElement.closest('.slides-drawer') && document.activeElement.matches('.slide-card.is-current')`);
+      await press('ArrowRight'); await sleep(300);
+      const moved = await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`) !== before;
+      await press('g'); await sleep(500);
+      const after = await evaluate(`({ inDrawer: !!document.activeElement.closest('.presenter-drawer'), onButton: document.activeElement.matches('button') })`);
+      check(onCard && !moved && !after.inDrawer && !after.onButton, 'present 242 S3: G does not move the keyboard into the slide list and back ' + JSON.stringify({ onCard, moved, after }));
+    }
+    // S7: the Next picture shows the next slide as it opens (coach: no tick shown) with a chip "4 clicks"
+    if (await openPresenter(1366, 768, '#cockpit')) {
+      for (let i = 0; i < 8 && await evaluate(`document.querySelector('.presenter-next-row .presenter-label > span[data-ui]').dataset.ui !== 'presenter.nextLabel'`); i++) { await press('ArrowRight'); await sleep(400); }
+      await sleep(800);
+      const next = await evaluate(`(() => { const box = document.querySelector('.presenter-preview'), copy = box.querySelector(':scope > .presenter-preview-stage:last-of-type > section'), chip = box.querySelector('.presenter-preview-clicks');
+        return { slide: copy && copy.dataset.name, revealed: copy ? copy.querySelectorAll('[data-reveal-step].is-revealed').length : -1, ticked: copy ? [...copy.querySelectorAll('[data-reveal-effect="tick"]')].filter(li => getComputedStyle(li, '::before').content.includes('✓')).length : -1, steps: copy ? copy.querySelectorAll('[data-reveal-step]').length : -1, chip: chip ? chip.textContent : '' }; })()`);
+      check(next.slide === 'coach' && next.revealed === 0 && next.ticked === 0 && /^\d+ clicks?$/.test(next.chip), 'present 242 S7: the Next picture is not the next slide as it opens, with its clicks chip ' + JSON.stringify(next));
+    }
+    // S9: the chapter bar: the mouse 5 px under the slim bar (the 9 px segments are no target of their own) points at the nearest segment and a click goes there
+    if (await openAt(1366, 768)) {
+      await mouse('mouseMoved', 683, 700, { button: 'none' }); await sleep(500);
+      const spot = await evaluate(`(() => { const bs = [...document.querySelectorAll('#chapterBar > li > button')].filter(b => b.getClientRects().length), a = bs[9].getBoundingClientRect(), b = bs[10].getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(a.bottom + 5) }; })()`);
+      await mouse('mouseMoved', spot.x, spot.y, { button: 'none' }); await sleep(300);
+      const pointed = await evaluate(`[...document.querySelectorAll('#chapterBar > li > button')].findIndex(b => b.classList.contains('is-pointed'))`);
+      await mouse('mousePressed', spot.x, spot.y); await mouse('mouseReleased', spot.x, spot.y); await sleep(900);
+      const at = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.classList.contains('is-active'))`);
+      check(pointed === 10 && at === 10, 'present 242 S9: the mouse under the bar does not point at and go to the nearest segment ' + JSON.stringify({ pointed, at }));
+    }
+    // S5: the audience window's full screen pill hides over a black screen and the hold screen, and shows again after
+    if (await openAt(1366, 768, '?audience=1')) {
+      const look = () => evaluate(`(e => !!e && getComputedStyle(e).display !== 'none')(document.querySelector('.fullscreen-hint'))`);
+      const plain = await look();
+      await evaluate(`document.getElementById('deck').classList.add('is-blank'); 1`); await sleep(100); const black = await look();
+      await evaluate(`document.getElementById('deck').classList.remove('is-blank'); const h = document.createElement('div'); h.className = 'hold-screen'; document.getElementById('deck').appendChild(h); 1`); await sleep(100); const held = await look();
+      await evaluate(`document.querySelector('#deck > .hold-screen').remove(); 1`); await sleep(100); const again = await look();
+      check(plain && !black && !held && again, 'present 242 S5: the audience full screen pill does not hide over black and hold ' + JSON.stringify({ plain, black, held, again }));
+    }
+    // S8: the phone viewer's bar counts the clicks done ("click 1 of 4")
+    if (await openAt(390, 844, '', '#coach', true)) {
+      await press('ArrowRight'); await sleep(700);
+      const counter = await evaluate(`document.getElementById('slideCounter').textContent`);
+      check(/click 1 of \d/.test(counter), 'present 242 S8: the phone bar does not count the clicks done: ' + counter);
+    }
+    // S10: 683 x 384 (a 1366 screen at 200%) with an audience window: Hold shows once (by the thumb); Hold moves nothing
+    if (await openPresenter(683, 384)) {
+      const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+      await call('Runtime.evaluate', { userGesture: true, expression: `(b => b && b.click())([...document.querySelectorAll('.presenter-view button')].find(b => /Open audience window/.test(b.textContent))); 1` });
+      await sleep(4000);
+      const holds = await evaluate(`[...document.querySelectorAll('.presenter-tools > .presenter-hold, .presenter-phone-hold')].filter(e => e.getClientRects().length).map(e => e.className)`);
+      const PLACES = `[...document.querySelectorAll('.presenter-main, .presenter-top, .presenter-next-row, .presenter-notes-pane, .presenter-tools > button, .presenter-phone-nav button')].filter(e => e.getClientRects().length).map(e => (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())).join(' ')`;
+      const before = await evaluate(PLACES);
+      await evaluate(`document.querySelector('.presenter-phone-hold').click(); 1`); await sleep(900);
+      const held = await evaluate(PLACES);
+      check(holds.length === 1 && /presenter-phone-hold/.test(holds[0]), 'present 242 S10: Hold shows ' + holds.length + ' times at 683x384 with an audience window ' + JSON.stringify(holds));
+      check(held === before, 'present 242 S10: Hold moved or resized something at 683x384\n  ' + before + '\n  ' + held);
+      await evaluate(`document.querySelector('.presenter-phone-hold').click(); 1`); await sleep(400);
+      for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     }
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
