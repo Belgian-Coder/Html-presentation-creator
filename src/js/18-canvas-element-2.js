@@ -139,8 +139,18 @@
         chartStory: () => { element.toggleAttribute('data-story', !!value); if (value) element.removeAttribute('data-reveal-series'); },
         chartSort: () => this.setOrRemove(element, 'data-sort', value ? 'value' : ''),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
-        chartRows: () => { if (input.dataset.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete input.dataset.gridDrop; } if (input.dataset.gridTarget) { const kept = JSON.parse(input.dataset.gridTarget); element.setAttribute('data-target', String(kept.value)); if (kept.label) element.setAttribute('data-target-label', kept.label); delete input.dataset.gridTarget; } if (input.dataset.gridSamples) { editorTools.remarkSamples(element.closest('section.scene'), element); delete input.dataset.gridSamples; } if (input.dataset.gridDecimal) { editor.model.getElementById('deck').setAttribute('data-decimal', input.dataset.gridDecimal); delete input.dataset.gridDecimal; } if (input.dataset.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', input.dataset.gridUnit); delete input.dataset.gridUnit; } this.writeChartRows(element, value); },   // (a grid paste may bring its unit)
+        chartRows: () => this.writeChartGrid(element, input, value),
       };
+    },
+    /** Writes the chart's rows from the Element tab's grid `value`, with what a grid paste left on its `input`: a target dropped or kept, sample marks, the deck's decimal sign, the unit. */
+    writeChartGrid(element, input, value) {
+      const left = input.dataset;
+      if (left.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete left.gridDrop; }
+      if (left.gridTarget) { const kept = JSON.parse(left.gridTarget); element.setAttribute('data-target', String(kept.value)); if (kept.label) element.setAttribute('data-target-label', kept.label); delete left.gridTarget; }
+      if (left.gridSamples) { editorTools.remarkSamples(element.closest('section.scene'), element); delete left.gridSamples; }
+      if (left.gridDecimal) { editor.model.getElementById('deck').setAttribute('data-decimal', left.gridDecimal); delete left.gridDecimal; }
+      if (left.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', left.gridUnit); delete left.gridUnit; }   // (a grid paste may bring its unit)
+      this.writeChartRows(element, value);
     },
     /** The Element tab's changes to a QR code, a table, a list, a progress bar, a break timer and a slide jump, by field name. */
     contentChanges({ element, value }) {

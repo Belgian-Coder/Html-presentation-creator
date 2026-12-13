@@ -1,5 +1,5 @@
 //@ Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, the guide warmed in the background, a Prompt-API-like session; the model panel of the On-device AI window is in 17-editor-ai-local-panel.
-//@ uses: onDeviceAI, openIdb, idbRun, ui, escapeHtml, runSafely (from 17-editor-ai, 03-helpers, 04-texts, 03)
+//@ uses: onDeviceAI, openIdb, idbRun, ui, escapeHtml, runSafely, fileSizeText (from 17-editor-ai, 03-helpers, 04-texts, 03)
 //@ where: editor-only
   /* ---- The local AI model ----
      The runtime pack (local-ai-runtime.js, made by tools/build_ai_runtime.mjs) and a .gguf model are picked once in the On-device AI window
@@ -91,10 +91,16 @@
   }
   /** An error the way a stopped browser task throws it. */
   function aiStopped() { return new DOMException('Stopped', 'AbortError'); }
-  /** The value kept in this browser under `key` ('' when there is none or storage is blocked). */
+  /** The value kept in this browser under `key` ('' when there is none or storage is blocked). Raw text, not the shared storage's JSON (round 243: kept so, the model people chose stays chosen). */
   function aiLocalSetting(key) { try { return localStorage.getItem(key) || ''; } catch (error) { return ''; } }
   /** Keeps `value` under `key` in this browser (nothing when storage is blocked). */
   function aiLocalSave(key, value) { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (error) { /* storage blocked: the choice lasts until the page closes */ } }
+  /** Round 243: the size of a model file in the units of the window's help (decimal: 1.02 GB, 4.1 MB), so both say the same number. */
+  function aiLocalSize(bytes) {
+    if (bytes >= 1e9) return (Math.round(bytes / 1e7) / 100).toLocaleString('en') + ' GB';
+    if (bytes >= 1e6) return (Math.round(bytes / 1e5) / 10).toLocaleString('en') + ' MB';
+    return fileSizeText(bytes);
+  }
 
   const localAI = {
     files: { runtime: null, model: null },   // what is kept: { blob, name, size } each

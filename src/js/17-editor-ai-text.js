@@ -140,5 +140,13 @@
     if (start < 0 || end <= start) return null;
     try { return JSON.parse(raw.slice(start, end + 1)); } catch (error) { return null; }
   }
+  /** Round 243: a local model's translation made clean: a leading language label ("Dutch:") and quotes around the whole answer go. */
+  function aiCleanTranslation(answer, language) {
+    let text = String(answer || '').trim();
+    if (language) text = text.replace(new RegExp('^' + String(language).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:\\s*', 'i'), '');
+    const pair = /^(["“«])([\s\S]*)(["”»])$/.exec(text);
+    if (pair && !/["“”«»]/.test(pair[2]) && ['""', '“”', '«»'].includes(pair[1] + pair[3])) text = pair[2].trim();
+    return text;
+  }
   /** How many words a text has (letters and digits; punctuation does not count). */
   function aiWordCount(text) { return (String(text || '').match(/[\p{L}\p{N}]+/gu) || []).length; }

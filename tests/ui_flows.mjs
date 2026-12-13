@@ -4108,6 +4108,96 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     });
 
+    await part('ai243', 2, async () => {
+    // ---- Round 243 AI assistant: Apply and the status line in a footer under the rows (always in view), a row whose words are not what was asked starts unticked,
+    //      Shorter that gives back the chapter title is caught, the status line drops a message about the chapter, "6 → 1 word"; in a translated view Translate says
+    //      "Translate again from English", its row shows the original, the translation it replaces and the new one, and Keep mine keeps the person's translation;
+    //      the On-device AI window opened from Find an action gives the keyboard back to the editor (683x384, 768x1024) and says "Forget both files"
+    const FAKE_AI243 = `(() => {
+      const ask = text => (/Request[^:\\n]*: (.*)/s.exec(text) || [0, ''])[1];
+      const answer = text => {
+        const request = ask(text), round = /The editor checked your actions/.test(text);
+        if (/^long243/.test(request)) return { message: '', actions: [{ type: 'rewrite', target: 't0', text: 'A much longer eyebrow line that says a lot more than before about the demo' }, { type: 'rewrite', target: 't1', text: 'Your whole talk, every slide and every note, in one single file that you can mail' }, { type: 'rewrite', target: 't2', text: 'Slides, a presenter view and an editor, all of them in the same one file' }, { type: 'setNotes', text: 'Say hello. Then tell them what the file holds, and why one file is enough for a whole talk with slides, notes and pictures.' }] };
+        if (/^punch243/.test(request)) return { message: '', actions: [{ type: 'rewrite', target: 't1', text: round ? 'Your whole talk in one file and every slide and note of it as well' : 'Your whole talk in one file and every slide and note of it as well' }] };
+        if (/^short243/.test(request)) return { message: 'Shorter text for Welcome.', actions: [{ type: 'rewrite', target: 't1', text: 'Welcome' }] };
+        if (/^one243/.test(request)) return { message: '', actions: [{ type: 'rewrite', target: 't1', text: 'Talk' }] };
+        return { message: '', actions: [] };
+      };
+      const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: text => Promise.resolve(JSON.stringify(answer(text))) };
+      window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
+      window.Translator = { availability: async () => 'available', create: async o => ({ translate: text => Promise.resolve(text.split(' ').map(w => /[<>{}]/.test(w) ? w : o.targetLanguage + '_' + w).join(' ')), destroy() {} }) };
+    })(); 1`;
+    const { result: { identifier: stub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_AI243 });
+    const rowsNow = async () => JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('.ai-row')].map(row => ({ name: row.querySelector('.ai-row-name').textContent, checked: row.querySelector('input').checked, off: row.classList.contains('is-off'),
+      body: row.querySelector('.ai-row-body').textContent, sum: (s => s ? s.textContent : '')(row.querySelector('.ai-row-sum')), note: (n => n ? n.textContent : '')(row.querySelector('.ai-row-note')) })))`));
+    const status = () => evaluate(`document.querySelector('.ai-progress').textContent`);
+    const askAndWait = async text => { await askNow(text); return waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && !document.querySelector('[data-ai="ask"]').disabled`, 12000); };
+    const findAction = async words => {
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500);
+      await call('Input.insertText', { text: words }); await sleep(500); await press('Enter'); await sleep(1200);
+    };
+    try {
+      if (!await startEditor(1366, 768, false, page, 'title') || !await openPanel()) { problems.push('ai243: the editor or the AI assistant did not open'); return; }
+      // A2: a long proposal at 1366x768: Apply is in the footer, outside the rows' scroll box, in view and inside the panel; the status line beside it
+      if (!await askAndWait('long243 rewrite every text')) { problems.push('ai243: the long proposal did not come: ' + await status()); return; }
+      const foot = JSON.parse(await evaluate(`JSON.stringify((() => { const apply = document.querySelector('[data-ai="apply"]'), body = document.querySelector('.ai-body'), panel = document.querySelector('.editor-assistant'), r = apply.getBoundingClientRect(), p = panel.getBoundingClientRect(), s = document.querySelector('.ai-progress').getBoundingClientRect();
+        return { inBody: body.contains(apply), scrolls: body.scrollHeight > body.clientHeight + 4, top: Math.round(r.top), bottom: Math.round(r.bottom), height: innerHeight, inPanel: r.left >= p.left - 1 && r.right <= p.right + 1 && r.bottom <= p.bottom + 1, beside: Math.abs((s.top + s.bottom) / 2 - (r.top + r.bottom) / 2) < 40 || s.bottom <= r.top + 2, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === apply, rows: document.querySelectorAll('.ai-row').length }; })())`));
+      check(!foot.inBody && foot.inPanel && foot.bottom <= foot.height && foot.top >= 0 && foot.hit && foot.beside && foot.rows >= 3, 'ai243: Apply should sit in the footer under the rows, in view, with the status line: ' + JSON.stringify(foot));
+      await evaluate(`document.querySelector('.ai-body').scrollTop = 0; 1`); await sleep(200);
+      check(await evaluate(`(a => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; })(document.querySelector('[data-ai="apply"]'))`), 'ai243: Apply should stay in view with the rows scrolled to the top');
+      if (process.env.ASSISTANT_SHOTS) writeFileSync(join(process.env.ASSISTANT_SHOTS, 'ai243-footer.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+      // A1: punchier that came back longer starts unticked and says why
+      await askAndWait('punch243 make the title punchier');
+      let rows = await rowsNow();
+      check(rows.length === 1 && rows[0].name === 'Title' && !rows[0].checked && rows[0].off && /longer than before/.test(rows[0].sum) && /starts unticked/.test(rows[0].note), 'ai243: a punchier title that came back longer should start unticked and say why: ' + JSON.stringify(rows));
+      // A7 + A9: Shorter that gives back the chapter title is caught and unticked; the message about the chapter is not the status line
+      await askAndWait('short243 make the title shorter');
+      rows = await rowsNow();
+      check(rows.length === 1 && !rows[0].checked && /chapter title/.test(rows[0].sum), 'ai243: a title rewritten as the chapter title should be caught and unticked: ' + JSON.stringify(rows));
+      check(/^Done\./.test(await status()), 'ai243: a message about the chapter ("Shorter text for Welcome.") should give way to the done line: ' + await status());
+      // A10: one word
+      await askAndWait('one243 make the title shorter');
+      rows = await rowsNow();
+      check(rows.length === 1 && rows[0].checked && /6 → 1 word$/.test(rows[0].sum), 'ai243: one word should be said as "6 → 1 word": ' + JSON.stringify(rows));
+      await press('Escape'); await sleep(300);
+      // A3 + A5: the Dutch view: Translate says it starts again from English; the row shows the original, the Dutch it replaces and the new Dutch; Keep mine keeps it
+      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai243: the editor did not open for the translated view'); return; }
+      await evaluate(`document.querySelector('.editor-slide-list li')?.click(); 1`); await sleep(400);
+      await findAction('Show the next language of the slides');
+      if (!await evaluate(`!!document.querySelector('.editor-stage [data-tr-orig]')`) || !await openPanel()) { problems.push('ai243: the Dutch view or the panel did not open'); return; }
+      await click(`document.querySelector('.editor-stage h1')`); await sleep(500);
+      const label = await evaluate(`(b => b ? b.textContent : '')(document.querySelector('[data-ai-point="translate"]'))`);
+      check(label === 'Translate again from English', 'ai243: in the Dutch view Translate should say it starts again from English: ' + label);
+      await click(`document.querySelector('[data-ai-point="translate"]')`);
+      await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && !document.querySelector('[data-ai="ask"]').disabled`, 12000);
+      const tr = JSON.parse(await evaluate(`JSON.stringify((i => i ? { source: i.querySelector('.ai-tr-source').textContent, del: (d => d ? d.textContent : '')(i.querySelector('del')), ins: i.querySelector('ins').textContent, keep: !!i.querySelector('[data-ai-keep]'), delLang: (d => d ? d.lang : '')(i.querySelector('del')) } : null)(document.querySelector('.ai-tr-item')))`));
+      check(tr && /Your whole talk in one file/.test(tr.source) && /Je hele talk in één bestand/.test(tr.del) && tr.delLang === 'nl' && /nl_Your/i.test(tr.ins) && tr.keep, 'ai243: the Translate row should show the original as context, the Dutch it replaces struck through and the new Dutch, with Keep mine: ' + JSON.stringify(tr));
+      await evaluate(`document.querySelector('[data-ai-keep]').click(); 1`); await sleep(200);
+      await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(900);
+      check(/every ticked text keeps your own translation/.test(await status()) && await evaluate(`[...document.querySelectorAll('.editor-stage h1')].some(h => /Je hele talk/.test(h.textContent))`), 'ai243: Keep mine should keep the Dutch title and say nothing was applied: ' + await status());
+      await evaluate(`document.querySelector('[data-ai-keep]').click(); 1`); await sleep(200);
+      await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(900);
+      check(await evaluate(`[...document.querySelectorAll('.editor-stage h1')].some(h => /nl_Your/i.test(h.textContent))`), 'ai243: without Keep mine, Apply should write the new Dutch title');
+      await press('Escape'); await sleep(300);
+    } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
+    // A12 + A11: the On-device AI window opened from Find an action: Esc gives the keyboard to the AI menu (or the menu bar), never to the page; "Forget both files"
+    for (const [width, height] of [[683, 384], [768, 1024]]) {
+      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      if (!await startEditor(width, height, false, page, 'title')) { problems.push('ai243: the editor did not open at ' + width + 'x' + height); continue; }
+      await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
+      await findAction('On-device AI');
+      if (!await waitFor(`!document.querySelector('.editor-dialog').hidden && !!document.querySelector('.ai-provider')`, 5000)) { problems.push('ai243: Find an action did not open the On-device AI window at ' + width + 'x' + height); continue; }
+      await evaluate(`(r => r && r.click())(document.querySelector('input[name="ai-provider"][value="local"]')); 1`); await sleep(300);
+      check(await evaluate(`(b => !!b && b.textContent === 'Forget both files')(document.querySelector('[data-ai-local-forget]'))`), 'ai243: the button should say "Forget both files"');
+      await evaluate(`(r => r && r.click())(document.querySelector('input[name="ai-provider"][value="builtin"]')); 1`); await sleep(200);
+      await press('Escape'); await sleep(500);
+      const where = await evaluate(`(a => a && a !== document.body ? (a.id || a.className || a.tagName) : 'body')(document.activeElement)`);
+      check(where !== 'body' && await evaluate(`!!document.activeElement.closest('.editor')`), 'ai243: at ' + width + 'x' + height + ' Esc in the On-device AI window opened from Find an action should give the keyboard to the editor, not ' + where);
+    }
+    await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); } catch (e) {} 1`);
+    });
+
     await part('final242', 3, async () => {
     // ---- Round 242 final: a box as wide as the slide still moves by the arrow keys (the stop at the edge is said once); a gallery with no free room says so; the menu path of a Dutch eyebrow is English to a screen reader
     const deckFile = join(folder, 'final242.html');

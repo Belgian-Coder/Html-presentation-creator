@@ -162,6 +162,17 @@
 .ai-compose textarea { width: 100%; resize: vertical; max-height: 30vh; }
 .editor-assistant .ai-progress { margin: 0; }
 .ai-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+/* round 243: the footer under the rows: the status line and Apply, always in view however long the proposal is */
+.ai-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; flex: none; }
+.ai-foot .ai-status { flex: 1 1 12em; min-width: 0; }
+.ai-apply-bar { flex: none; display: flex; margin-inline-start: auto; }
+.ai-foot.has-apply { padding-block: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); }
+.ai-row.is-off:not(.is-failed) { border-inline-start-width: 4px; border-inline-start-color: var(--color-violet); }
+/* round 243: a translation text by text: the original as context, the translation it replaces struck through, the new one, Keep mine */
+.ai-tr-item { display: grid; gap: 2px; }
+.ai-tr-source { color: var(--color-text-muted); font-size: var(--fs-xs); }
+.ai-tr-keep { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+.editor .ai-tr-keep input { width: 16px; height: 16px; margin: 0; flex: none; min-width: 0; accent-color: var(--color-accent); }
 .ai-elapsed { font-size: var(--fs-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .ai-ask { display: inline-flex; align-items: center; gap: 8px; }
 .ai-key { padding: 0 5px; border-width: 1px; border-style: solid; border-color: color-mix(in srgb, currentColor 45%, transparent); border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; font-family: inherit; font-size: var(--fs-xs); line-height: 1.5; opacity: .9; }
