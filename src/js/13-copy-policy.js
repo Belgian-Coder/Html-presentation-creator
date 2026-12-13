@@ -105,12 +105,20 @@
     return own;
   }
 
+  /** The words a text holds between its quotes, commas, colons and brackets, as a Set: a font family named anywhere in it is one of them whole ("Inter" is not in "Interactive"). */
+  function fontNamesIn(text) {
+    const names = new Set();
+    String(text).split(/&quot;|&#39;|&apos;|&amp;|[,;:='"\\<>{}()\[\]\n]+/).forEach(part => { const name = part.replace(/\s+/g, ' ').trim(); if (name) names.add(name); });
+    return names;
+  }
+
   /** The fonts block of a copy to share (no editor) with only the fonts it uses: the theme's (as shown now), Easy reading's and any
       font named in its slides, text styles or kept themes. The full file keeps them all, so opening it brings every font back. */
   function usedFontFaces(cssText, copy) {
     const theme = getComputedStyle(root), block = id => (copy.getElementById(id) || {}).outerHTML || '';
-    const named = ['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(' ') + block('deck') + block('deckTextStyles') + block('deckThemes') + ' Red Hat Display Red Hat Text Red Hat Mono';   // (Settings › Look can still switch to any theme the copy keeps; Easy reading's fonts always stay)
-    return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.includes(family) ? rule : ''; });
+    const named = fontNamesIn(['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(',') + ',' + block('deck') + ',' + block('deckTextStyles') + ',' + block('deckThemes'));
+    ['Red Hat Display', 'Red Hat Text', 'Red Hat Mono'].forEach(name => named.add(name));   // (Settings › Look can still switch to any theme the copy keeps; Easy reading's fonts always stay)
+    return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.has(family) ? rule : ''; });
   }
 
   /** The destinations of a copy (the names COPY_POLICY uses) from serialize's options. */

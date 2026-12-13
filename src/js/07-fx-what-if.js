@@ -416,6 +416,12 @@
         (el.querySelector(':scope > ul') || parts.row).after(chart.figure);
       }
       const wi = el._wi = { slider, shown, inputLook, inputDecimals, liveInput, range, reset, chips, chart, chartEntry, index: slider.baseIndex, sentAt: 0 };
+      /** The slider as words for another view (the phone's): its label, its value text and its limits. */
+      wi.describe = () => ({ label: range.getAttribute('aria-label') || '', text: range.getAttribute('aria-valuetext') || '', min: range.min, max: range.max, step: range.step, value: range.value });
+      /** Moves the slider to `value` as a finger would (the numbers follow). */
+      wi.set = (value, done) => { range.value = value; range.dispatchEvent(new Event('input', { bubbles: true })); if (done) range.dispatchEvent(new Event('change', { bubbles: true })); };
+      /** The preset buttons as plain data for another view: each one's words, whether it is on, and how to press it. */
+      wi.presets = () => chips.filter(chip => chip.button).map(chip => ({ text: Array.from(chip.button.children, child => child.textContent).join(' '), on: chip.button.getAttribute('aria-pressed') === 'true', press: () => chip.button.click() }));
       // every change tells the other window (at most every WHAT_IF_SEND_MS while dragging, and always at the end)
       const tell = force => {
         const now = performance.now();

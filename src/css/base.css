@@ -116,8 +116,9 @@ html::after { content: ""; position: fixed; left: 50%; top: 50%; width: 40px; he
   border: 2px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-top-color: var(--color-accent); box-shadow: 0 0 28px color-mix(in srgb, var(--color-accent) 22%, transparent);
   animation: boot-in var(--motion-slow) .45s backwards, boot-spin .9s linear infinite, boot-out var(--motion-slow) 10s forwards;
   transition: opacity var(--motion-slow) var(--ease-out), display var(--motion-slow) allow-discrete; }
-html[data-ready]::after { opacity: 0; display: none; }
+html[data-ready]:not([data-fonts="loading"])::after { opacity: 0; display: none; }   /* (the ring stays while the slides still wait for their fonts: no blank gap between the loading line and the first slide) */
 html[data-fonts="loading"] .stage > .scene { visibility: hidden; }   /* (the theme's fonts first, js loadThemeFonts: the words then never move as they come) */
+html[data-fonts="loading"] .controls { visibility: hidden; }   /* (and the bar waits with them: it shows with the first slide, not before it) */
 html.is-reopening :is(#stage, .controls) { visibility: hidden; }   /* after Save: no flash of the deck before the editor is back (stage-start.html, js/23) */
 /* thin scrollbars in the interface's panels and windows (scrollbar-width is not inherited: every element in them gets it; the colour is) */
 :where(.settings-panel, .slide-jump, .presenter-view, .second-window, .notebook, .reading-view, .transcripts-dialog, .tech-check, .phone-remote) { scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }

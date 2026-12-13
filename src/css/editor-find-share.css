@@ -224,3 +224,5 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor-dialog.is-from-share :is(label, .editor-field) { font-size: var(--fs-md); }   /* (the choices of a window opened from Share and export: 14 px like the cards) */
 .editor .editor-dialog-head button.editor-dialog-x[hidden] { display: none; }
 .editor .editor-dialog-head button.editor-dialog-x { margin-left: 6px; }
+.share-theme-only { white-space: nowrap; }
+.editor .share-theme-only input.share-theme-only-box { width: 1em; height: 1em; margin-block: 0; margin-inline-start: .5em; vertical-align: -.125em; }   /* (the "only the theme" tick sits on the intro line) */

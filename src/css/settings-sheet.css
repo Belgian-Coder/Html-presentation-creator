@@ -12,13 +12,14 @@
   .settings-nav { border-bottom: 1px solid var(--color-line); padding-bottom: 0; gap: 2px; }
   :is(.settings-nav, .settings-now)::-webkit-scrollbar { display: none; }
   .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+  .settings-card .settings-nav button:focus-visible { outline-offset: -3px; }   /* (inside the tab: the strip scrolls, so a ring outside would be cut off) */
   .settings-card .settings-nav button.is-current { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
   .settings-card .settings-chip { flex: none; }
   .settings-now, .settings-now:empty { display: none; }   /* (a phone: the cards get the room; each card still says its state) */
   .settings-header > h2 { flex: 1; min-width: 0; }
   .settings-card.is-compact .settings-find-jump { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }
-  .settings-card.is-compact .settings-header > h2, .settings-card.is-compact .settings-search { display: none; }   /* (the list has scrolled: title and search fold away, the tabs stay; the magnifier brings the search back) */
-  .settings-card.is-compact .settings-header { justify-content: flex-end; }
+  .settings-card.is-compact .settings-search { display: none; }   /* (the list has scrolled: the search folds away, the tabs stay; the magnifier brings the search back; a small title stays so the row is not only icons) */
+  .settings-card.is-compact .settings-header > h2 { font-size: var(--fs-md); }
   .settings-sections { padding-right: 2px; }
   .settings-sections section { padding: 14px; }
   .settings-card .theme-choice { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; }   /* (each choice under its label, the full width: a long French label never cuts the select off) */

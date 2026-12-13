@@ -104,7 +104,7 @@
     /** Shows the panel. */
     show() {
       if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
-      if (this.element.hidden && !editorIsOpen() && (!this.returnFocus || this.returnFocus === deck)) this.returnFocus = byId('btnSettings');   // (opened with S from the slides: Esc goes back to the Settings button, a place on the page)
+      if (this.element.hidden && !editorIsOpen() && (!this.returnFocus || this.returnFocus === deck || !this.returnFocus.getClientRects().length)) this.returnFocus = byId(deck.classList.contains('is-phone-view') && byId('btnPhoneMore').getClientRects().length ? 'btnPhoneMore' : 'btnSettings');   // (opened with S from the slides: Esc goes back to the Settings button, a place on the page; from a phone's ⋯ menu, to the ⋯ button)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
       byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)

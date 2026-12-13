@@ -67,7 +67,7 @@
         stage.addEventListener('input', redraw);
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
-      if (!on) { this.closeMenu(); phoneSlideView.close(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
+      if (!on) { stage.querySelectorAll('.fx-what-if [inert]').forEach(part => { part.inert = false; }); this.closeMenu(); phoneSlideView.close(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
       this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
@@ -295,8 +295,9 @@
       this.pollButtons(scene);
       this.quizButtons(scene);
       if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
-      this.whatIfControls(scene);   // (a what-if plays in the words too; turning the phone still shows the whole slide large)
-      if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"' + (slidesNotEnglish() ? ' lang="en"' : '') + '><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
+      const played = this.whatIfControls(scene);   // (a what-if plays in the words too; turning the phone still shows the whole slide large)
+      if (played) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (its controls are the hint; "Tap or swipe for more" would sit between the table and them)
+      if (scene.querySelector(played ? PHONE_PLAY_BESIDES_POLL.replace('.fx-what-if, ', '') : PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"' + (slidesNotEnglish() ? ' lang="en"' : '') + '><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + uiHtml(more || !stepsOf(scene) ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) }) + '</p>');   // (on the last click the line says what a tap does)
       this.pulseNext(next >= 0 && !more && stepsOf(scene) > 0);   // (only a slide that has clicks has a last click: a simple slide keeps "Up next")

@@ -59,7 +59,7 @@
       const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
-      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only" style="white-space: nowrap;"><input type="checkbox" class="share-theme-only-box" style="width: 1em; height: 1em; margin-top: 0; margin-bottom: 0; margin-left: .5em; vertical-align: -.125em;"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p><div class="share-cards" style="--share-cols:' + this.columnsFor(SHARE_CARDS.length - later.length) + '">' +
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only"><input type="checkbox" class="share-theme-only-box"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p><div class="share-cards" style="--share-cols:' + this.columnsFor(SHARE_CARDS.length - later.length) + '">' +
         SHARE_CARDS.filter(card => !later.includes(card)).map((card, n) => this.cardHtml(card, n)).join('') + '</div>' +
         (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>';
       const box = grid.querySelector('.share-box');

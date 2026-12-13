@@ -184,33 +184,37 @@
     /** A what-if upright (round 241): its slider and preset buttons in the words, finger-sized, moving the slide's own (the miniature's are too small); true when it has them. */
     whatIfControls(scene) {
       const el = scene.querySelector('.fx-what-if'), wi = el && el._wi;
-      if (!wi || !wi.range) return false;
-      const part = document.createElement('div'), range = document.createElement('input'), value = document.createElement('p');
+      if (!wi || !wi.describe) return false;
+      const part = document.createElement('div'), range = document.createElement('input'), value = document.createElement('p'), first = wi.describe();
+      el.querySelectorAll('.wi-controls, .wi-chips').forEach(box => { box.inert = true; });   // (the miniature's controls are 9 to 21 px: out of reach of Tab and fingers while the words have the finger-sized ones; a tap on them opens the slide full screen)
       part.className = 'phone-whatif';
       value.className = 'phone-whatif-value';
       value.setAttribute('aria-hidden', 'true');   // (the slider says its value itself)
       range.type = 'range';
-      ['min', 'max', 'step', 'value'].forEach(name => { range[name] = wi.range[name]; });
-      range.setAttribute('aria-label', wi.range.getAttribute('aria-label') || '');
-      const show = () => { const text = wi.range.getAttribute('aria-valuetext') || ''; range.setAttribute('aria-valuetext', text); value.textContent = (range.getAttribute('aria-label') + ': ' + text).replace(/^: /, ''); };
+      ['min', 'max', 'step', 'value'].forEach(name => { range[name] = first[name]; });
+      range.setAttribute('aria-label', first.label);
+      const show = () => { const now = wi.describe(); range.setAttribute('aria-valuetext', now.text); value.textContent = (now.label + ': ' + now.text).replace(/^: /, ''); };
       show();
       range.addEventListener('pointerdown', () => { this.wiHeld = true; });
-      const release = () => { if (!this.wiHeld) return; this.wiHeld = false; this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger)
+      const release = () => { this.wiHeld = false; this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger; a key change redraws at once)
       range.addEventListener('pointerup', release);
       range.addEventListener('pointercancel', release);
-      range.addEventListener('input', () => { wi.range.value = range.value; wi.range.dispatchEvent(new Event('input', { bubbles: true })); show(); });
-      range.addEventListener('change', () => { wi.range.dispatchEvent(new Event('change', { bubbles: true })); release(); });
+      range.addEventListener('input', () => { wi.set(range.value); show(); });
+      range.addEventListener('change', () => { if (this.wiHeld) return; release(); });
+      range.addEventListener('keydown', event => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) event.stopPropagation(); });   // (these keys are the slider's, as on the slide: they never move the talk)
       part.append(value, range);
-      const chips = wi.chips.filter(chip => chip.button);
+      this.box.querySelectorAll('.rv-table tbody tr').forEach(row => { if (row.firstElementChild && row.firstElementChild.textContent.trim() === first.label) row.remove(); });   // (the slider's own row of the table: its name and value are the line above the slider, said once)
+      const chips = wi.presets();
       if (chips.length) {
         const row = document.createElement('div');
         row.className = 'phone-whatif-chips';
         chips.forEach(chip => {
           const button = document.createElement('button');
           button.type = 'button';
-          button.textContent = Array.from(chip.button.children, child => child.textContent).join(' ');
-          button.setAttribute('aria-pressed', chip.button.getAttribute('aria-pressed') || 'false');
-          button.addEventListener('click', () => chip.button.click());   // (the slide's preset: its numbers, then the words follow)
+          button.textContent = chip.text;
+          button.setAttribute('aria-pressed', chip.on ? 'true' : 'false');
+          button.addEventListener('click', () => chip.press());   // (the slide's preset: its numbers, then the words follow)
+          button.addEventListener('keydown', event => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); });
           row.appendChild(button);
         });
         part.appendChild(row);

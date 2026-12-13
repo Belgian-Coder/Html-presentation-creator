@@ -3426,6 +3426,51 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     });
 
+    await part('phone242', 1, async () => {
+    // ---- Round 242 Settings on a phone: the tab list says its direction and drops the panel roles while searching, the compact header keeps a small title, a tab's focus ring is not cut off, Esc from the phone menu's Settings goes back to the ⋯ button
+    const openAt = async (width, height, touch) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    // a phone upright: Settings from the ⋯ menu; Esc returns to ⋯
+    if (await openAt(390, 844, true)) {
+      await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
+      await evaluate(`(item => item && item.click())(document.querySelector('.phone-menu [data-opens="btnSettings"], .phone-menu [data-do="settings"]')); 1`); await sleep(900);
+      const nav = await evaluate(`(n => ({ orientation: n.getAttribute('aria-orientation'), role: n.getAttribute('role'), open: !document.querySelector('.settings-panel').hidden, panels: [...document.querySelectorAll('.settings-page')].filter(p => p.getAttribute('role') === 'tabpanel').length }))(document.getElementById('settingsNav'))`);
+      check(nav.open && nav.role === 'tablist' && nav.orientation === 'horizontal' && nav.panels >= 1, 'phone 242 P10: the phone\'s tab strip is not marked horizontal ' + JSON.stringify(nav));
+      // a search shows all pages: no tab panels then
+      await evaluate(`(i => { i.value = 'colour'; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(600);
+      const searching = await evaluate(`[...document.querySelectorAll('.settings-page')].filter(p => p.getAttribute('role') === 'tabpanel').length`);
+      check(searching === 0, 'phone 242 P10: while searching, ' + searching + ' pages still say tabpanel');
+      await evaluate(`(i => { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(500);
+      check(await evaluate(`[...document.querySelectorAll('.settings-page')].filter(p => p.getAttribute('role') === 'tabpanel').length`) >= 1, 'phone 242 P10: the tab panels do not come back after the search');
+      // the compact header keeps a title
+      await evaluate(`(s => { s.scrollTop = 400; s.dispatchEvent(new Event('scroll')); })(document.getElementById('settingsSections')); 1`); await sleep(500);
+      const compact = await evaluate(`(c => ({ on: c.classList.contains('is-compact'), title: (h => h && h.getClientRects().length > 0 && h.getBoundingClientRect().width > 20)(c.querySelector('.settings-header > h2')) }))(document.querySelector('.settings-card'))`);
+      check(!compact.on || compact.title, 'phone 242 P8: the compact Settings header lost its title ' + JSON.stringify(compact));
+      await press('Escape'); await sleep(700);
+      check(await evaluate(`document.activeElement === document.getElementById('btnPhoneMore')`), 'phone 242 P14: Esc from Settings (opened from the ⋯ menu) does not return to the ⋯ button: ' + await evaluate(`document.activeElement.id || document.activeElement.tagName`));
+    } else problems.push('phone 242: the phone page did not open');
+    // a wide window: the list is vertical; a landscape phone: the tab's focus ring lies inside the strip
+    if (await openAt(1366, 768, false)) {
+      await press('s'); await sleep(900);
+      check(await evaluate(`document.getElementById('settingsNav').getAttribute('aria-orientation')`) === 'vertical', 'phone 242 P10: the side list of Settings is not marked vertical');
+      await press('Escape'); await sleep(400);
+    }
+    if (await openAt(683, 384, true)) {
+      await press('s'); await sleep(900);
+      const ring = await evaluate(`(b => { b.focus(); return getComputedStyle(b).outlineOffset; })(document.querySelector('#settingsNav button.is-current'))`);
+      check(parseFloat(ring) < 0, 'phone 242 P9: the focused Settings tab\'s ring is outside the scrolling strip (offset ' + ring + ')');
+      await press('Escape'); await sleep(400);
+    }
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

@@ -1615,10 +1615,10 @@ try {
       check(await stepNow() === before, label + ': a tap in the middle of the slide moved the talk'); }
     // a swipe sideways on the screen: to the left goes on, to the right goes back (whichever way the slide is turned)
     { const before = await stepNow();
-      await swipe(w * 0.75, h / 2, w * 0.25, h / 2); await sleep(400);
+      await (e.turned ? swipe(w / 2, h * 0.75, w / 2, h * 0.25) : swipe(w * 0.75, h / 2, w * 0.25, h / 2)); await sleep(400);   // (r242: a turned slide reads the swipe along its own line, which runs down the screen)
       const on = await stepNow();
       check(on !== before && await viewOpen() && await shownIn() === await live(), label + ': a swipe to the left did not go on ' + JSON.stringify([before, on]));
-      await swipe(w * 0.25, h / 2, w * 0.75, h / 2); await sleep(400);
+      await (e.turned ? swipe(w / 2, h * 0.25, w / 2, h * 0.75) : swipe(w * 0.25, h / 2, w * 0.75, h / 2)); await sleep(400);
       check(await stepNow() === before && await viewOpen(), label + ': a swipe to the right did not go back ' + JSON.stringify([before, await stepNow()])); }
     // a chevron press goes on
     { const before = await stepNow();
@@ -1651,6 +1651,73 @@ try {
     const after = await evaluate(`({ pressed: document.querySelectorAll('.phone-whatif-chips button')[${chipAt}]?.getAttribute('aria-pressed'), slide: [...document.querySelectorAll('#stage .scene.is-active .fx-what-if .wi-chips button')].filter(b => b.getAttribute('aria-pressed') === 'true').length, live: (document.querySelector('#stage .scene.is-active') || {}).dataset?.name })`);
     check(after.pressed === 'true' && after.slide === 1 && after.live === 'what-if', 'what-if 241: a tap on a preset in the words did not set the slide\'s preset (or moved on) ' + JSON.stringify(after));
   } else problems.push('what-if 241: no preset to tap');
+  });
+
+  await part('phone242', 1, async () => {
+  // ---- Round 242 (phone): the what-if in the words keeps its arrow keys and says things once; the full-screen slide reads swipes along its own line, keeps its chevrons off the words, gives the focus back,
+  //      keeps its arrow keys; the miniature's what-if controls are out of reach; a tap on the rest of a touch-played slide opens it
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const stepNow = () => evaluate(`(document.getElementById('slideCounter')?.textContent || '').trim()`);
+  const viewOpen = () => evaluate(`!!document.querySelector('.phone-slide-view')`);
+  for (const [w, h] of [[390, 844], [320, 640], [768, 1024]]) {
+    const label = 'phone 242 ' + w + 'x' + h;
+    if (!await device(w, h, '#what-if')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(800);
+    const words = await evaluate(`(b => b && { range: !!b.querySelector('.phone-whatif input[type=range]'), rotate: !!b.querySelector('.phone-rotate'), more: !!b.querySelector('.phone-more'), valueLines: [...b.querySelectorAll('.rv-table tbody tr')].filter(r => r.firstElementChild && r.firstElementChild.textContent.trim() === b.querySelector('.phone-whatif input')?.getAttribute('aria-label')).length + 1, label: b.querySelector('.phone-whatif input')?.getAttribute('aria-label') })(document.querySelector('.phone-text'))`);
+    if (!words || !words.range) { problems.push(label + ': the what-if has no slider in the words ' + JSON.stringify(words)); continue; }
+    // P7: no "turn your screen" and no "Tap or swipe for more" beside a working slider; the slider's value once
+    check(!words.rotate && !words.more, label + ': the words still say turn the screen or tap for more beside the working slider ' + JSON.stringify(words));
+    check(words.valueLines === 1, label + ': the slider\'s name and value stand in the words more than once ' + JSON.stringify(words));
+    // P11: the miniature's controls are out of reach of Tab
+    const stops = await evaluate(`[...document.querySelectorAll('#stage .scene.is-active .fx-what-if :is(button, input)')].filter(e => !e.closest('[inert]')).length`);
+    check(stops === 0, label + ': the miniature\'s what-if controls are still Tab stops (' + stops + ')');
+    // P1: arrow keys on the slider in the words move the slider, never the talk; the focus stays on it
+    const slideBefore = await stepNow();
+    const valueBefore = await evaluate(`(i => { i.focus(); return i.getAttribute('aria-valuetext') + '|' + i.value; })(document.querySelector('.phone-whatif input'))`);
+    await key('ArrowLeft', 'ArrowLeft', 37); await sleep(500);
+    await key('ArrowLeft', 'ArrowLeft', 37); await sleep(500);
+    const afterKeys = await evaluate(`(i => ({ value: i && i.getAttribute('aria-valuetext') + '|' + i.value, focused: !!i && document.activeElement === i, slide: document.querySelector('#stage > section.scene.is-active').dataset.name }))(document.querySelector('.phone-whatif input'))`);
+    check(afterKeys.slide === 'what-if' && await stepNow() === slideBefore, label + ': an arrow key on the words\' slider moved the talk ' + JSON.stringify([slideBefore, await stepNow()]));
+    check(afterKeys.value && afterKeys.value !== valueBefore && afterKeys.focused, label + ': an arrow key on the words\' slider did not move it, or took its focus ' + JSON.stringify([valueBefore, afterKeys]));
+    check(await evaluate(`document.querySelector('.phone-whatif-value')?.textContent.includes(document.querySelector('.phone-whatif input').getAttribute('aria-valuetext'))`), label + ': the words do not show the slider\'s new value');
+    // P12: a tap on an empty part of the what-if (outside its controls) opens the slide full screen
+    const empty = await evaluate(`(() => { const fx = document.querySelector('#stage > section.scene.is-active .fx-what-if'); if (!fx) return null; const r = fx.getBoundingClientRect(); for (let y = r.top + 4; y < r.bottom; y += 6) for (let x = r.left + 4; x < r.right; x += 6) { const t = document.elementFromPoint(x, y); if (t && fx.contains(t) && !t.closest('button, input, li, [role=button], label, select')) return [x, y]; } const stage = document.querySelector('#stage').getBoundingClientRect(); return [stage.left + stage.width / 2, stage.top + 20]; })()`);
+    if (empty) await tap(empty[0], empty[1]);
+    if (!await waitFor(`!!document.querySelector('.phone-slide-view .psv-stage')`, 3000)) { problems.push(label + ': a tap on the rest of the what-if slide did not open it full screen'); continue; }
+    const e = await evaluate(`(v => { const t = v.classList.contains('is-turned'); return { turned: t }; })(document.querySelector('.phone-slide-view'))`);
+    // P6/P2: the chevrons are solid on a dark disc, then fade after 2 s, and a touch brings them back; P13: Close has its own name
+    const look = await evaluate(`(() => { const c = getComputedStyle(document.querySelector('.psv-chevron')); return { opacity: c.opacity, bg: c.backgroundColor, close: document.querySelector('.psv-close').getAttribute('aria-label') }; })()`);
+    check(look.opacity === '1' && /0\.6\)?$|\/ 0\.6/.test(look.bg), label + ': the chevron is not solid on a 60% black disc ' + JSON.stringify(look));
+    check(/full-screen slide/i.test(look.close), label + ': the full-screen Close button is named "' + look.close + '"');
+    await sleep(2800);
+    check(await evaluate(`Number(getComputedStyle(document.querySelector('.psv-chevron')).opacity) < 0.1`), label + ': the chevrons stay over the slide\'s words after 2 s');
+    // P5: arrow keys 2.5 s after opening move the talk and keep the view open
+    const before = await stepNow();
+    await key('ArrowRight', 'ArrowRight', 39); await sleep(600);
+    check(await viewOpen() && await stepNow() !== before, label + ': ArrowRight in the full-screen slide closed it or did not go on ' + JSON.stringify([before, await stepNow(), await viewOpen()]));
+    await key('ArrowLeft', 'ArrowLeft', 37); await sleep(600);
+    check(await viewOpen() && await stepNow() === before, label + ': ArrowLeft in the full-screen slide closed it or did not go back');
+    // a touch brings the chevrons back
+    await tap(w / 2, h / 2); await sleep(300);
+    check(await evaluate(`Number(getComputedStyle(document.querySelector('.psv-chevron')).opacity) > 0.9`), label + ': a touch did not bring the chevrons back');
+    // P3: a swipe is read along the slide's own line when it is turned: along it goes on and back, down the slide closes
+    if (e.turned) {
+      const start = await stepNow();
+      await swipe(w / 2, h * 0.75, w / 2, h * 0.25); await sleep(300);
+      const on = await stepNow();
+      check(on !== start && await viewOpen(), label + ': a swipe up the screen (left on the turned slide) did not go on ' + JSON.stringify([start, on]));
+      await swipe(w / 2, h * 0.25, w / 2, h * 0.75); await sleep(300);
+      check(await stepNow() === start && await viewOpen(), label + ': a swipe down the screen (right on the turned slide) did not go back or closed it');
+      await swipe(w * 0.75, h / 2, w * 0.25, h / 2); await sleep(400);
+      check(!await viewOpen(), label + ': a swipe down on the turned slide (left on the screen) did not close it');
+    } else {
+      await tapOn('.psv-close'); await sleep(400);
+    }
+    // P4: the focus goes to the words (never the page behind it)
+    check(await evaluate(`!document.querySelector('.phone-slide-view')`), label + ': the full-screen slide did not close');
+    const focus = await evaluate(`(a => ({ tag: a.tagName, cls: String(a.className).slice(0, 40), body: a === document.body }))(document.activeElement)`);
+    check(!focus.body, label + ': the focus is lost after closing the full-screen slide ' + JSON.stringify(focus));
+  }
   });
 
   await part('editor234', 3, async () => {

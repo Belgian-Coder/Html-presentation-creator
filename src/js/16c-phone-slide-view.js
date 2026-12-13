@@ -45,6 +45,7 @@
     turned: false,     // the slide is turned a quarter to fill an upright screen
     movedAt: -1e4,     // when an edge tap last moved the talk (the view follows it for a moment instead of closing)
     keys: null,        // the keyboard listener of the document while it is open
+    quietTimer: 0,     // the timer that fades the chevrons
     touchedAt: -1e4,   // when a finger last lifted from it (the click the browser makes after a tap is not a second press)
 
     /** True while the slide is open. */
@@ -73,7 +74,7 @@
       const close = document.createElement('button');
       close.type = 'button';
       close.className = 'psv-close';
-      close.setAttribute('aria-label', ui('popout.close'));
+      close.setAttribute('aria-label', ui('phone.slideViewClose'));
       close.innerHTML = uiIcon('close');
       close.addEventListener('click', () => this.close());
       layer.appendChild(close);
@@ -98,13 +99,15 @@
       hint.className = 'psv-hint';
       hint.textContent = ui('phone.slideViewHint');
       layer.appendChild(hint);
-      layer.addEventListener('touchstart', event => this.start(event), { passive: true });
+      layer.addEventListener('touchstart', event => { this.wake(); this.start(event); }, { passive: true });
       layer.addEventListener('touchmove', event => this.move(event), { passive: false });
       layer.addEventListener('touchend', event => this.end(event), { passive: true });
       layer.addEventListener('touchcancel', () => { this.gesture = null; }, { passive: true });
       this.keys = event => {   // (on the document, so Esc and Tab work after a tap on the slide moved the focus away from the buttons)
         layer.classList.remove('is-touch-opened');
-        if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); this.close(); }
+        const arrow = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[event.key];
+        if (arrow && !event.altKey && !event.ctrlKey && !event.metaKey) { event.stopPropagation(); event.preventDefault(); this.wake(); this.step(arrow); }   // (the keys of the view: they move the talk and the view follows, never close it)
+        else if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); this.close(); }
         else if (event.key === 'Tab') trapTab(layer, event);   // (Tab stays on the Close, Turn and chevron buttons)
       };
       document.addEventListener('keydown', this.keys, true);
@@ -116,7 +119,15 @@
       this.inerted.forEach(part => { part.inert = true; });
       this.paint();
       close.focus({ preventScroll: true });
+      this.wake();
       announce(ui('phone.slideViewOpened'), true);
+    },
+    /** Shows the chevrons and lets them fade again after 2 s (a finger or a move brings them back). */
+    wake() {
+      if (!this.layer) return;
+      this.layer.classList.remove('is-quiet');
+      clearTimeout(this.quietTimer);
+      this.quietTimer = setTimeout(() => { if (this.layer) this.layer.classList.add('is-quiet'); }, 2000);
     },
     /** Puts the live slide's still copy (at the click the talk is on) and its words for a screen reader into the open view. */
     fill() {
@@ -146,6 +157,7 @@
     /** An edge tap: goes back (-1) or on (1) in the talk, and the view shows where it landed. */
     step(side) {
       this.movedAt = performance.now();
+      this.wake();
       if (this.layer) this.layer.classList.add('is-moved');   // (the hint has done its work: it goes, and its place is an end zone again)
       if (side < 0) goBack(); else goNext();
       if (this.layer) this.refresh();
@@ -159,7 +171,9 @@
       this.inerted.forEach(part => { part.inert = false; });
       this.inerted = [];
       this.layer = this.stageBox = this.gesture = null;
-      if (this.returnTo && this.returnTo.isConnected) this.returnTo.focus({ preventScroll: true });
+      clearTimeout(this.quietTimer);
+      const back = this.returnTo && this.returnTo.isConnected && this.returnTo !== document.body ? this.returnTo : document.querySelector('.phone-text') || document.getElementById('stage');   // (opened by a tap, the focus was on the page: it goes to the words)
+      if (back) { if (back.tabIndex < 0 && !back.hasAttribute('tabindex')) back.tabIndex = -1; back.focus({ preventScroll: true }); }
       this.returnTo = null;
       return true;
     },
@@ -247,8 +261,9 @@
       this.gesture = null;
       const point = event.changedTouches[0];
       if (!point || g.kind === 'pinch') return;
-      if (slideViewSwipeDown(point.clientX - g.x, point.clientY - g.y, this.zoom)) { this.close(); return; }
-      const swiped = g.kind === 'pan' ? slideViewSwipeSide(point.clientX - g.x, point.clientY - g.y, this.zoom) : 0;   // (sideways on the screen, whichever way the slide is turned)
+      const [rx, ry] = this.turned ? [point.clientY - g.y, g.x - point.clientX] : [point.clientX - g.x, point.clientY - g.y];   // (a swipe as the slide's reader makes it: a turned slide has its own left, right and down)
+      if (slideViewSwipeDown(rx, ry, this.zoom)) { this.close(); return; }
+      const swiped = g.kind === 'pan' ? slideViewSwipeSide(rx, ry, this.zoom) : 0;
       if (swiped) { this.lastTap = 0; this.step(swiped); return; }
       if (g.kind === 'tap') {
         const side = this.sideAt(point.clientX, point.clientY);   // (fitted: a tap at the slide's own left or right quarter goes back or on)

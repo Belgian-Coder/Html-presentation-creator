@@ -14,7 +14,7 @@ test('keepActiveThemeOnly: High contrast (Easy reading) stays beside the active 
 test('usedFontFaces: Easy reading\'s Red Hat fonts always stay; other unused families go', () => {
   const css = ['Red Hat Text', 'Red Hat Display', 'Red Hat Mono', 'Fraunces', 'Archivo'].map(name => "@font-face { font-family: '" + name + "'; src: url(x); }\n").join('');
   const root = {}, getComputedStyle = () => ({ getPropertyValue: token => (token === '--font-body' ? '"Archivo", sans-serif' : '') });
-  const { usedFontFaces } = load(['usedFontFaces'], { root, getComputedStyle });
+  const { usedFontFaces } = load(['usedFontFaces', 'fontNamesIn'], { root, getComputedStyle });
   const kept = usedFontFaces(css, { getElementById: () => null });
   assert.deepEqual(kept.match(/'[^']+'/g), ["'Red Hat Text'", "'Red Hat Display'", "'Red Hat Mono'", "'Archivo'"]);
 });

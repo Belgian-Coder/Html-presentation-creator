@@ -38,7 +38,7 @@
         next.focus();
       });
       nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
-      addEventListener('resize', () => { if (!this.element.hidden) this.fitNavStrip(); });
+      addEventListener('resize', () => { if (!this.element.hidden) { this.fitNavStrip(); this.tabSemantics(byId('settingsSections').classList.contains('is-searching')); } });
       ['keydown', 'blur'].forEach(type => byId('settingsSearch').addEventListener(type, event => event.target.classList.remove('is-fresh')));   // (the thin ring of the first moment goes with the first key)
       byId('settingsSearch').addEventListener('keydown', event => {   // (a search is a command list: the arrows move through the results, Enter uses the one marked; the results stay)
         if (!event.target.value.trim() || !this.results.length) return;
@@ -118,7 +118,8 @@
       byId('modelsSection').hidden = !byId('settingsModels').childElementCount;   // (On-device models: shown once the list is drawn into it)
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
       list.querySelectorAll('.settings-more').forEach(more => { const alone = !more.hidden && !Array.from(more.parentElement.children).some(card => card.matches('section:not([hidden], .is-filtered-out)')); more.classList.toggle('is-alone', alone); if (alone) more.open = true; });   // (a page whose cards all sit in its fold (a copy without the presenter view): the fold is open, with no More line)
-      byId('settingsNav').classList.toggle('is-searching', searching);   // (one dot per page: the search's, not also the attention one)
+      byId('settingsNav').classList.toggle('is-searching', searching);
+      this.tabSemantics(searching);   // (one dot per page: the search's, not also the attention one)
       Array.from(byId('settingsNav').children).forEach(button => {
         // (a card inside an empty, hidden More fold does not count)
         const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = Array.from(page.querySelectorAll('section:not([hidden])')).filter(card => !card.closest('.settings-more[hidden]')), current = !searching && button.dataset.page === this.page;
@@ -130,6 +131,15 @@
       const buttons = Array.from(byId('settingsNav').children).filter(button => !button.hidden), stop = buttons.find(button => button.classList.contains('is-current')) || buttons[0];
       buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });   // (one Tab stop: the page shown)
       if (!this.element.hidden) this.fitNavStrip();   // (an opening panel measures it after its first layout: show)
+    },
+    /** The tab list says its direction (a strip along the top on a phone, a list down the side otherwise); while a search shows all pages at once, the pages are plain regions, not tab panels of one selected tab. */
+    tabSemantics(searching) {
+      const nav = byId('settingsNav');
+      nav.setAttribute('aria-orientation', getComputedStyle(nav).flexDirection === 'row' ? 'horizontal' : 'vertical');
+      this.element.querySelectorAll('.settings-page').forEach(part => {
+        if (searching) { part.removeAttribute('role'); part.removeAttribute('aria-labelledby'); }
+        else { part.setAttribute('role', 'tabpanel'); part.setAttribute('aria-labelledby', 'settingsTab-' + part.dataset.page); }
+      });
     },
     /** A low window whose card scrolls as a whole (a page zoomed to 200% or more): a small Close stays pinned in the corner once the header has scrolled away. */
     pinClose() {
