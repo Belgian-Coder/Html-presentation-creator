@@ -1,5 +1,5 @@
 //@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js.
-//@ uses: CONFIG, IS_MAC, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, refreshPresenterKeys, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init, liveCaptions (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core-editor, 21b-viewer-keys, 23-startup)
+//@ uses: CONFIG, IS_MAC, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, refreshPresenterKeys, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init, liveCaptions, rehearsals, markInterface (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core-editor, 21b-viewer-keys, 23-startup)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */
@@ -340,15 +340,60 @@
     return false;
   }
 
-  /** Esc in the presenter view: it closes at once; while the timer runs, a message offers Undo (the view opens again, the clock never stopped). */
+  /** True when this Esc closes the presenter view: at once while nothing runs; while the clock or a rehearsal runs, only a second Esc within `windowMs` of the first (at `armedAt`, 0: none). */
+  function escapeCloses(running, armedAt, now, windowMs) { return !running || (armedAt > 0 && now - armedAt >= 0 && now - armedAt <= windowMs); }
+
+  /** Talk-safe Esc (round 242): while the clock or a rehearsal runs, the first Esc shows a chip "Press Esc again to leave" over the slide; a second Esc within 2 s closes. */
+  const escapeGuard = {
+    armedAt: 0,
+    timer: 0,
+    /** True while the talk's clock runs or a rehearsal is recorded. */
+    running() { return (presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance) || rehearsals.rehearsing; },
+    /** True when this Esc may close the view; otherwise arms the guard and shows the chip. */
+    passes() {
+      const now = performance.now();
+      if (escapeCloses(this.running(), this.armedAt, now, CONFIG.presenter.escAgainMs)) { this.disarm(); return true; }
+      this.armedAt = now;
+      this.showChip();
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.disarm(), CONFIG.presenter.escAgainMs);
+      return false;
+    },
+    /** Forgets the first Esc and takes the chip away. */
+    disarm() {
+      this.armedAt = 0;
+      clearTimeout(this.timer);
+      const chip = presenter.panel && presenter.panel.querySelector('.presenter-esc-chip');
+      if (chip) chip.hidden = true;
+    },
+    /** The chip over the slide area of the presenter view (made the first time). */
+    showChip() {
+      const main = presenter.panel && presenter.panel.querySelector('.presenter-main');
+      if (!main) return;
+      let chip = main.querySelector('.presenter-esc-chip');
+      if (!chip) {
+        chip = document.createElement('div');
+        chip.className = 'presenter-esc-chip';
+        chip.setAttribute('role', 'status');
+        markInterface(chip);   // (English over slides in their own language)
+        main.appendChild(chip);
+      }
+      chip.textContent = ui('presenter.escAgain');
+      chip.hidden = false;
+    },
+  };
+  document.addEventListener('keydown', event => { if (escapeGuard.armedAt && event.key !== 'Escape') escapeGuard.disarm(); }, true);   // (another key between the two: the next Esc asks again)
+
+  /** Esc in the presenter view: it closes at once, or (the clock or a rehearsal runs) at a second Esc; after a running timer, a message offers Undo (the view opens again, the clock never stopped). */
   function closePresenterAfterEsc() {
+    if (!escapeGuard.passes()) return;
     const timed = presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance;
     closePresenterView();
     if (timed) showToast(ui('presenter.closedUndo'), null, { label: ui('editor.undo'), run: () => openPresenterView() });
   }
 
   /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
-      keeps a black screen and a held audience as they are (a hint says how to end them), closes the presenter view, or closes a Present from here tab; the first that applies. */
+      keeps a black screen and a held audience as they are (a hint says how to end them), closes the presenter view (while the talk runs: at a second Esc), or closes a Present from here tab; the first that applies. */
   function escapeKey() {
     if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
     else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
@@ -358,8 +403,9 @@
     else if (presenter.panel && isBlank()) { if (!blankHinted) showToast(ui('blank.escHint')); blankHinted = true; }   // (once for each black screen, not at every Esc; like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
     else if (!presenter.panel && !sync.isAudience && isBlank()) setBlank(false);   // (a viewer's window: the first Esc shows the slide again; the audience's window keeps the black screen the presenter chose, B ends it)
     else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
-    else if (presenter.panel) closePresenterAfterEsc();
+    else if (presenter.panel) { closePresenterAfterEsc(); return; }
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
+    if (escapeGuard.armedAt) escapeGuard.disarm();   // (this Esc did something else: the next one asks again)
   }
 
   /** The keys of the tools while presenting: spotlight, pen, zoom, drawers, captions, video, motion, first, last, full screen. */

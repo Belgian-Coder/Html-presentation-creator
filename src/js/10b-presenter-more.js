@@ -58,15 +58,17 @@
       link.lastChild.textContent = output ? output.text : '';
       this.renderHold(panel);
     },
-    /** The Hold / Release button of the thumb bar (hidden without an output; its words follow the hold screen). */
+    /** The Hold / Release button of the thumb bar (hidden without an output; its words follow the hold screen); the tools' Hold knows when it shows. */
     renderHold(panel) {
       const button = panel && panel.querySelector('.presenter-phone-hold');
       if (!button) return;
       button.hidden = !panel.querySelector('.presenter-phone-nav').classList.contains('has-output');
+      const twin = panel.querySelector('.presenter-tools > .presenter-hold');
+      if (twin) twin.classList.toggle('has-twin', !button.hidden);   // (round 242: the compact layout shows Hold once, here by the thumb: css presenter-phone-qa)
       button.classList.toggle('is-on', audienceHold.on);
       button.setAttribute('aria-pressed', String(audienceHold.on));
-      const text = ui(audienceHold.on ? 'presenter.releaseShort' : 'presenter.holdShort');
-      if (button.textContent !== text) button.textContent = text;
+      const text = ui(audienceHold.on ? 'presenter.releaseShort' : 'presenter.holdShort'), other = ui(audienceHold.on ? 'presenter.holdShort' : 'presenter.releaseShort');
+      if (button.textContent !== text) button.innerHTML = '<span class="presenter-phone-hold-word" data-other="' + escapeHtml(other) + '">' + escapeHtml(text) + '</span>';   // (the word not shown stands unseen under it: Hold and Release are one width, pressing it moves nothing)
     },
   };
 
@@ -368,7 +370,7 @@
     restore: () => { if (!sync.isAudience && !presenter.panel) buildPresenterPanel(); },   // after a reload of the presenting window: the view again, without opening a window
     refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up
     printCuesFromAddress: address => cueSheet.fromAddress(address),
-    toggleDrawer: name => ({ chapters: chapterDrawer, keys: keysDrawer, slides: slidesDrawer, texts: textsDrawer })[name].toggle(),   // the keys C, K, G and T (09-controls-input, through togglePresenterDrawer)
+    toggleDrawer: name => drawerAccess.toggle(presenter.panel.querySelector('.' + name + '-drawer'), true, true),   // the keys C, K (?), G and T (09-controls-input, through togglePresenterDrawer): the keyboard goes into the drawer (the current slide's card), and back when it closes
     printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),

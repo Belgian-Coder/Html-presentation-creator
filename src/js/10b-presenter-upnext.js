@@ -64,7 +64,7 @@
           const index = Number(tile.dataset.index), picture = document.createElement('div');
           picture.className = 'presenter-upnext-stage';
           picture.dataset.slide = scenes[index].dataset.name;
-          picture.appendChild(makeStillCopy(index));
+          picture.appendChild(makeStillCopy(index, 0));   // (as the slide opens, like the Next picture: what the audience will see)
           this.cache.set(index, picture);
           tile.firstElementChild.appendChild(picture);
           if (deadline.timeRemaining() < 6) break;

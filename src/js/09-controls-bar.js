@@ -40,7 +40,7 @@
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
       if (phoneScrub.active) { phoneScrub.move(event); return; }
       const segment = segmentAt(event.clientX);
-      if (chapterBar.classList.contains('is-dense')) pointSegment(segment);
+      if (chapterBar.classList.contains('is-dense') || event.pointerType === 'mouse') pointSegment(segment);   // (a mouse points at the nearest segment, also between two: css/controls)
       if (event.pointerType === 'touch' && segment && !segment.classList.contains('is-current')) segment.click();
     });
     chapterBar.addEventListener('pointerup', event => { if (phoneScrub.active) phoneScrub.end(event, false); });

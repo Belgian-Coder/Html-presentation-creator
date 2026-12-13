@@ -1,5 +1,5 @@
 //@ Section 11b: private Q&A preview (find a slide and show it to the presenter only).
-//@ uses: presenter, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, addNode, slideHeadingOf, stage, slideNumberText, state (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print)
+//@ uses: presenter, focusReturn, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, addNode, slideHeadingOf, stage, slideNumberText, state (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print)
 //@ where: presenter-only
   /* ===========================================================================
      11b. PRIVATE Q&A PREVIEW (Ctrl+F or / in the presenter view, or its Find button)
@@ -23,6 +23,7 @@
     active: 0,            // the highlighted match (arrow keys)
     previewIndex: -1,     // the slide shown privately, or -1
     returnTo: null,       // { index, step }: where the talk was before Show to audience
+    opener: null,         // the control the keyboard goes back to when the search closes (null: the slides)
     timer: null,
 
     /** The first part of the private preview matching the selector. */
@@ -61,8 +62,8 @@
         clearTimeout(this.timer);
         this.timer = setTimeout(() => this.runSearch(input.value), 120);
       });
-      layer.querySelector('.qa-search-close').addEventListener('click', () => this.closeAll());
-      layer.querySelector('.qa-preview-close').addEventListener('click', () => this.closeAll());
+      layer.querySelector('.qa-search-close').addEventListener('click', () => this.closeAll(true));
+      layer.querySelector('.qa-preview-close').addEventListener('click', () => this.closeAll(true));
       layer.querySelector('.qa-results-again').addEventListener('click', () => this.backToResults());
       layer.querySelector('.qa-show').addEventListener('click', () => this.showToAudience(false));
       layer.querySelector('.qa-show-end').addEventListener('click', () => this.showToAudience(true));
@@ -70,10 +71,14 @@
       layer.querySelector('.qa-return-forget').addEventListener('click', () => { this.returnTo = null; this.render(); });
     },
 
-    /** Opens the search box (again with the last words, selected, so typing replaces them). */
+    /** Opens the search box (again with the last words, selected, so typing replaces them); remembers the control that opened it (an item of More: the More button). */
     openSearch() {
       const layer = this.element('.qa-layer');
       if (!layer) return;
+      if (!this.isOpen()) {
+        const from = focusReturn.take(layer);
+        this.opener = from && from.closest('.presenter-more-panel') ? this.element('.presenter-more') : from;
+      }
       this.buildEntries();
       layer.querySelector('.qa-preview').hidden = true;
       layer.querySelector('.qa-search').hidden = false;
@@ -83,8 +88,8 @@
       input.focus();
       input.select();
     },
-    /** Closes the search and the preview; the live slide shows again (the way back stays). */
-    closeAll() {
+    /** Closes the search and the preview; the live slide shows again (the way back stays). `back`: Esc or Close, the keyboard goes back to the opener. */
+    closeAll(back) {
       const layer = this.element('.qa-layer');
       if (!layer) return;
       const hadFocus = layer.contains(document.activeElement);
@@ -93,7 +98,10 @@
       layer.querySelector('.qa-preview-picture').replaceChildren();
       this.previewIndex = -1;
       if (this.pictureWatch) { this.pictureWatch.disconnect(); this.pictureWatch = null; }
-      if (hadFocus) document.activeElement.blur();   // (the keys go to the slides again)
+      const opener = this.opener;
+      this.opener = null;
+      if (hadFocus && back) focusReturn.restore(opener);   // (the control that opened it, else the slides: never the page's body)
+      else if (hadFocus) document.activeElement.blur();   // (a Next or Back closed it: the keys go to the slides again)
     },
     /** Each slide's title, texts and notes, with their folded forms for matching (texts can change during the talk). */
     buildEntries() {
@@ -323,11 +331,13 @@
       const active = document.activeElement;
       const typing = !!active && active.matches('.qa-input');
       const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
-      const opens = ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') || (plain && isKey(event, 'search') && !typing);
+      const ctrlK = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k';   // (Ctrl+K, a viewer's Go to…, is this Find in the presenter view; again: it closes)
+      if (ctrlK && !search.hidden) { event.preventDefault(); this.closeAll(true); return true; }
+      const opens = ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') || ctrlK || (plain && isKey(event, 'search') && !typing);
       if (opens) { event.preventDefault(); this.openSearch(); return true; }
       const pressesButton = (event.key === ' ' || event.key === 'Enter') && !!active && active.matches('.qa-layer button');
       if (!search.hidden) {
-        if (event.key === 'Escape') { event.preventDefault(); this.closeAll(); return true; }
+        if (event.key === 'Escape') { event.preventDefault(); this.closeAll(true); return true; }
         if (typing) {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); this.highlight(this.active + (event.key === 'ArrowDown' ? 1 : -1)); return true; }
           if (event.key === 'Enter') { event.preventDefault(); if (this.results[this.active]) this.openPreview(this.results[this.active].index); return true; }

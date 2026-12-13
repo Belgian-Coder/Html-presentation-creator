@@ -15,10 +15,10 @@
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
   const nextPreviewCache = new Map();
 
-  /** The small preview of slide `index` at click `step` (0: the slide as it opens); -1 shows "End of the presentation" (or "Last backup slide"). */
+  /** The small preview of slide `index` at click `step` (0: the slide as it opens, as the audience will see it, with a chip "3 clicks" when it holds clicks); -1 shows "End of the presentation" (or "Last backup slide"). */
   function renderNextSlidePreview(index, step) {
     const box = presenter.panel.querySelector('.presenter-preview');
-    const old = Array.from(box.children);   // (the picture before: the new one fades in over it, then it goes)
+    const old = Array.from(box.children).filter(child => !child.matches('.presenter-preview-clicks'));   // (the picture before: the new one fades in over it, then it goes)
     if (index < 0) box.innerHTML = '';
     if (!(index < 0 && talkEnd.element && talkSummary.show(presenter.panel))) talkSummary.hide(presenter.panel);   // (the talk ended: planned against real time per chapter in this box)
     const label = presenter.panel.querySelector('.presenter-next-row .presenter-label > span[data-ui]');
@@ -34,17 +34,29 @@
     if (!previewStage) {
       previewStage = document.createElement('div');
       previewStage.className = 'presenter-preview-stage';
-      previewStage.appendChild(step > 0 ? makeStillCopy(index, step) : makeStillCopy(index));
+      previewStage.appendChild(makeStillCopy(index, step || 0));   // (round 242: the next slide as it opens, not its end state: the audience's truth)
       nextPreviewCache.set(key, previewStage);
     }
     box.appendChild(previewStage);
     scalePreview();
     crossFadePreview(previewStage, old.filter(child => child !== previewStage));
+    markNextClicks(box, step > 0 ? 0 : stepsOf(scenes[index]));
+  }
+
+  /** The chip over the Next picture of a slide with clicks: "3 clicks" (none for a slide without clicks or for the next click's picture). */
+  function markNextClicks(box, clicks) {
+    let chip = box.querySelector(':scope > .presenter-preview-clicks');
+    if (!clicks) { if (chip) chip.remove(); return; }
+    if (!chip) { chip = document.createElement('span'); chip.className = 'presenter-preview-clicks'; }
+    const text = ui(clicks === 1 ? 'presenter.nextClicksOne' : 'presenter.nextClicksMany', { clicks });
+    if (chip.textContent !== text) chip.textContent = text;
+    chip.title = ui('presenter.nextClicksTip');
+    box.appendChild(chip);   // (on top of the picture that fades in)
   }
 
   /** The next-slide picture changes softly: the new one fades in over the old one, which then goes (at once with less motion). */
   function crossFadePreview(picture, old) {
-    const drop = () => old.forEach(child => { if (child !== child.parentNode?.lastElementChild) child.remove(); });   // (Next then Back within the fade: the cached picture came back on top and stays)
+    const drop = () => old.forEach(child => { if (child.parentNode && child !== child.parentNode.querySelector(':scope > div:last-of-type')) child.remove(); });   // (Next then Back within the fade: the cached picture came back on top and stays; the clicks chip, a span, is no picture)
     if (motion.reduced || !old.length || !picture.animate) { drop(); return; }
     picture.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }).finished.then(drop, drop);
   }
