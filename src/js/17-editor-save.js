@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: dataBlocks, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface (from 01b-data-blocks, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
+//@ uses: dataBlocks, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -61,6 +61,7 @@
       if (view) copyDeck.setAttribute('data-no-editor', '');
       if (view && showPack) copyDeck.setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
       if (noPresenter) copyDeck.setAttribute('data-no-presenter', '');
+      if (view && copyThemeOnly.on()) keepActiveThemeOnly(copy);   // (a copy for others: Look offers the theme it was made with, and only that theme's fonts go with it)
       let html = serializeDocument(copy);
       if (view) parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) part[1] = usedFontFaces(part[1], copy); });   // (only the fonts it uses; the icons go with the editor)
       if (parts.length) {   // the big texts go back in (one pass, joined as they are used)
@@ -78,7 +79,6 @@
     async pickFile(suggestedName) {
       try {
         const handle = await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
-        document.dispatchEvent(new Event('deck-file-made'));   // (a file was chosen: Share and export notes what was made)
         return handle;
       } catch (error) {
         return error && error.name === 'AbortError' ? null : PICKER_FAILED;   // AbortError: the window was closed
@@ -442,12 +442,13 @@
     async writeNewFile(suggestedName, html, noEditor) {
       const preview = noEditor ? { label: ui('editor.previewSaved'), run: () => this.previewSaved(html) } : undefined;   // (a copy for viewing: see it as they will)
       if (!this.canWriteFiles()) {
-        downloadFile(suggestedName, html, 'text/html');
+        downloadFile(suggestedName, await packedTextsOf(html), 'text/html');
         showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }), null, preview);
         return true;
       }
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
+      html = await packedTextsOf(html);   // (after the save window: it needs the click behind it)
       if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)
         downloadFile(suggestedName, html, 'text/html');
         showToast(ui('editor.savedToDownloads', { file: suggestedName }), null, preview);

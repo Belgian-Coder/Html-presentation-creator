@@ -6,7 +6,7 @@
    EDITOR-ONLY and PRESENTER-ONLY marks; the INTERFACE TEXTS are packed too (gzip, then base64). The project's src/ holds them as plain text.
    This script puts the style sheet back where it was at once, and runs the main script once the page is read. Nothing it adds is saved.
    The page stays hidden (and <html> aria-busy) until the main script has started: the hold goes in the same task that runs it, so no
-   frame shows the bar or the stage before the script set them up. A damaged file, a browser that cannot unpack or run it, or no answer
+   frame shows the bar or the stage before the script set them up. While it holds, a slow device sees a calm line glide in the middle. A damaged file, a browser that cannot unpack or run it, or no answer
    15 s after the page was read, shows ONE plain message (in English) instead of a blank page; a slow file that starts after all takes it away. */
 (function () {
   var root = document.documentElement, failed = false, ran = false;
@@ -49,7 +49,14 @@
   var hold = document.createElement('style');   // (the page stays hidden until its style sheet is in: no unstyled moment)
   hold.setAttribute('data-deck-unpacked', '');
   hold.setAttribute('data-deck-hold', '');
-  hold.textContent = 'html { background: var(--color-background, #0b1a20); } body { display: none !important; }';   // (display: none, so the page is not laid out either; the background is the deck's own once the first-paint script at the top of the stage has run, before the first frame)
+  hold.textContent = 'html { background: var(--color-background, #0b1a20); } body { display: none !important; }' +   // (display: none, so the page is not laid out either; the background is the deck's own once the first-paint script at the top of the stage has run, before the first frame)
+    // a calm line while a slow device unpacks: it fades in only after .7 s (a quick start never shows it) and glides on the compositor (it keeps moving while the
+    // script is read); it is fixed and outside the page, so it moves nothing, and it goes with this style when the first slide is up (the start-up ring of css/base.css waits)
+    ' html::before { content: ""; position: fixed; z-index: 2147483646; left: 50%; top: 50%; width: 56px; height: 3px; margin-top: -1px; margin-left: -28px; border-radius: 3px; background-color: rgb(128 128 128 / .6); pointer-events: none;' +
+    ' opacity: 0; will-change: transform, opacity; animation: deck-wait-in .5s ease-out .7s forwards, deck-wait-glide 1.6s ease-in-out .7s infinite alternate; }' +
+    ' html::after { content: none !important; }' +
+    ' @keyframes deck-wait-in { to { opacity: 1; } } @keyframes deck-wait-glide { from { transform: translateX(-52px); } to { transform: translateX(52px); } }' +
+    ' @media (prefers-reduced-motion: reduce) { html::before { animation: deck-wait-in .5s ease-out .7s forwards; } }';
   document.currentScript.after(hold);
   root.setAttribute('aria-busy', 'true');   // (a screen reader waits until the main script has shown the first slide; the main script's copy of the page drops it)
 

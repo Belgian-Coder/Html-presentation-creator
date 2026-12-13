@@ -1537,9 +1537,9 @@ try {
   await tap(195, 120); await sleep(500);
   if (await waitFor(`!!document.querySelector('.phone-slide-view .psv-stage')`, 3000)) {
     const before = await index(), nameIn = () => evaluate(`document.querySelector('.psv-stage .scene') ? document.querySelector('.psv-stage .scene').dataset.name : ''`), live = () => evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
-    await tap(195, 832); await sleep(500);   // (the turned slide's right edge is the screen's foot: on)
+    await tap(195, 740); await sleep(500);   // (the turned slide's right end is the screen's foot: on; round 241: the outer 24 px are the system's, the zone is a quarter of the slide)
     check(await index() === before + 1 && await evaluate(`!!document.querySelector('.phone-slide-view')`) && await nameIn() === await live(), 'phone 237: an edge tap in the full-screen slide does not go on and show the new slide');
-    await tap(195, 10); await sleep(500);   // (the left edge, the screen's head: back)
+    await tap(195, 50); await sleep(500);   // (the left end, the screen's head, in the margin above the slide: back)
     check(await index() === before && await evaluate(`!!document.querySelector('.phone-slide-view')`) && await nameIn() === await live(), 'phone 237: an edge tap in the full-screen slide does not go back and show the slide');
     await swipe(195, 300, 195, 520); await sleep(300);
     check(await evaluate(`!document.querySelector('.phone-slide-view')`), 'phone 237: a swipe down does not close the full-screen slide');
@@ -1556,6 +1556,79 @@ try {
     for (let i = 0; i < 3; i++) { await evaluate(`document.querySelector('.rv-previous').click()`); await sleep(500); back.push(await shown()); }
     check(JSON.stringify(back) === JSON.stringify(['cockpit', 'what-if', 'title']), 'phone 237: the reading view\'s Previous left the talk version ' + JSON.stringify(back));
   } else problems.push('phone 237: the reading view did not start');
+  });
+
+  await part('phone241', 1, async () => {
+  // ---- Round 241 (SH1): the full-screen slide of a phone and a tablet: end zones of a quarter of the visible slide (at least 64 px) through the margins, never the outer 24 px,
+  //      a chevron in each zone clear of the hint, a swipe sideways on the screen goes on or back, a click step says its new words in the slides' language, Esc closes
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const viewOpen = () => evaluate(`!!document.querySelector('.phone-slide-view')`);
+  const shownIn = () => evaluate(`(s => s ? s.dataset.name : '')(document.querySelector('.psv-stage .scene'))`);
+  const live = () => evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
+  const stepNow = () => evaluate(`(document.getElementById('slideCounter')?.textContent || '').trim()`);
+  const ends = () => evaluate(`(v => { if (!v) return null; const t = v.classList.contains('is-turned'), L = t ? v.clientHeight : v.clientWidth, A = t ? v.clientWidth : v.clientHeight, size = 1600 * Math.min(L / 1600, A / 900), from = (L - size) / 2; return { turned: t, L, A, from, to: from + size, zone: Math.max(64, size / 4) }; })(document.querySelector('.phone-slide-view'))`);   // (the slide's own left-to-right line on the screen)
+  /** A screen point at `along` px on the slide's own left-to-right line, in the middle across it. */
+  const pointAt = (e, along) => e.turned ? [e.A / 2, along] : [along, e.A / 2];
+  const openView = async () => { const at = await middle(`document.querySelector('#stage .scene.is-active')`); if (at) await tap(at[0], Math.min(at[1], 140)); return waitFor(`!!document.querySelector('.phone-slide-view .psv-stage')`, 3000); };
+  for (const [w, h] of [[390, 844], [768, 1024]]) {
+    const label = 'phone 241 ' + w + 'x' + h;
+    if (!await device(w, h, '?lang=nl#process')) { problems.push(label + ': the page did not start'); continue; }
+    if (!await openView()) { problems.push(label + ': the full-screen slide did not open'); continue; }
+    const e = await ends();
+    check(e && e.turned, label + ': the slide did not open turned ' + JSON.stringify(e));
+    // the chevrons: two, each in its zone, never in the outer 24 px, never on the hint
+    const marks = await evaluate(`(() => { const v = document.querySelector('.phone-slide-view'), hint = v.querySelector('.psv-hint').getBoundingClientRect(); return [...v.querySelectorAll('.psv-chevron')].map(c => { const r = c.getBoundingClientRect(); return { back: c.classList.contains('is-back'), label: c.getAttribute('aria-label'), x: r.x + r.width / 2, y: r.y + r.height / 2, r: [r.left, r.top, r.right, r.bottom], onHint: !(r.right < hint.left || r.left > hint.right || r.bottom < hint.top || r.top > hint.bottom), shown: getComputedStyle(c).display !== 'none' && r.width > 0 }; }); })()`);
+    check(marks.length === 2 && marks.every(m => m.shown && m.label && !m.onHint), label + ': the chevrons are missing or lie on the hint ' + JSON.stringify(marks));
+    for (const m of marks) {
+      const along = e.turned ? m.y : m.x;
+      const inZone = m.back ? along >= 24 && along <= e.from + e.zone : along >= e.to - e.zone && along <= e.L - 24;
+      check(inZone && m.r.every((v, i) => (i % 2 ? v >= 0 && v <= h : v >= 0 && v <= w)), label + ': a chevron is outside its end zone or the screen ' + JSON.stringify({ m, e }));
+    }
+    const hintPad = await evaluate(`parseFloat(getComputedStyle(document.querySelector('.psv-hint')).paddingLeft)`);
+    check(hintPad >= 16, label + ': the hint has no side padding (' + hintPad + ')');
+    // a tap on the visible slide inside the on zone: on, and the view shows the new place; its words are said in Dutch
+    const start = await stepNow();
+    await tap(...pointAt(e, e.to - e.zone * 0.5)); await sleep(500);
+    check(await stepNow() !== start && await viewOpen() && await shownIn() === await live(), label + ': a tap in the on zone of the slide did not go on ' + JSON.stringify([start, await stepNow()]));
+    await sleep(300);
+    const said = await evaluate(`(r => r ? { text: r.textContent, lang: (r.closest('[lang]') || document.documentElement).lang, english: [...r.querySelectorAll('[lang="en"]')].map(s => s.textContent) } : null)(document.getElementById('srAnnouncer'))`);
+    check(said && /Druk|Tik|Kies|Typ/.test(said.text) && said.lang === 'nl', label + ': a click step in the full-screen slide did not say its new words in Dutch ' + JSON.stringify(said));
+    // a tap in the back zone: back
+    const atStep = await stepNow();
+    await tap(...pointAt(e, Math.max(30, e.from + e.zone * 0.5))); await sleep(500);
+    check(await stepNow() !== atStep && await viewOpen(), label + ': a tap in the back zone of the slide did not go back');
+    // the margin beyond the slide's end counts (a phone: the turned slide leaves a margin at the head and foot), the outer 24 px never do
+    if (e.from > 40) {
+      const before = await stepNow();
+      await tap(...pointAt(e, e.L - (24 + e.from) / 2)); await sleep(500);
+      check(await stepNow() !== before, label + ': a tap in the margin beyond the slide\'s right end did not go on');
+      const after = await stepNow();
+      await tap(...pointAt(e, (24 + e.from) / 2)); await sleep(500);
+      check(await stepNow() !== after, label + ': a tap in the margin beyond the slide\'s left end did not go back');
+    }
+    { const before = await stepNow();
+      await tap(...pointAt(e, 10)); await sleep(500);
+      await tap(...pointAt(e, e.L - 10)); await sleep(500);
+      check(await stepNow() === before && await viewOpen(), label + ': a tap in the outer 24 px (the system\'s gesture strip) moved the talk'); }
+    { const before = await stepNow();
+      await tap(...pointAt(e, e.L / 2)); await sleep(500);
+      check(await stepNow() === before, label + ': a tap in the middle of the slide moved the talk'); }
+    // a swipe sideways on the screen: to the left goes on, to the right goes back (whichever way the slide is turned)
+    { const before = await stepNow();
+      await swipe(w * 0.75, h / 2, w * 0.25, h / 2); await sleep(400);
+      const on = await stepNow();
+      check(on !== before && await viewOpen() && await shownIn() === await live(), label + ': a swipe to the left did not go on ' + JSON.stringify([before, on]));
+      await swipe(w * 0.25, h / 2, w * 0.75, h / 2); await sleep(400);
+      check(await stepNow() === before && await viewOpen(), label + ': a swipe to the right did not go back ' + JSON.stringify([before, await stepNow()])); }
+    // a chevron press goes on
+    { const before = await stepNow();
+      await tapOn('.phone-slide-view .psv-chevron.is-on'); await sleep(400);
+      check(await stepNow() !== before && await viewOpen(), label + ': the on chevron did not go on'); }
+    // Esc closes
+    await tap(...pointAt(e, e.L / 2)); await sleep(300);
+    await key('Escape', 'Escape', 27); await sleep(400);
+    check(!await viewOpen(), label + ': Esc does not close the full-screen slide');
+  }
   });
 
   await part('editor234', 3, async () => {

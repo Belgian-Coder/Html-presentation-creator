@@ -1,5 +1,5 @@
-//@ Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, and the video and sound that stay, sizes before and after, one undo step.
-//@ uses: dataBlocks, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely (from 01b-data-blocks, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core-editor, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config)
+//@ Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, the video and sound that stay and the fonts, sizes before and after, one undo step; copyThemeOnly and packedTextsOf (lean copies for others).
+//@ uses: dataBlocks, root, DECK_ID, storage, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely (from 01b-data-blocks, 02-state, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core-editor, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config)
 //@ where: editor-only
   /* ---- File › Make this file smaller… ----
      The pictures already in the deck are saved the way a new picture is (pictureOptimiser: at most 2560 px, 3840 for a background or a
@@ -7,6 +7,61 @@
      what it is made of, lists each picture with its size before and after, then the files nothing uses (Save drops them anyway; here they
      go at once), then video and sound with their sizes (they are never changed). Make smaller writes everything as ONE undo step; with
      nothing to make smaller it is not shown and Done is the one way out. */
+  const EDITOR_BLOCKS = /^(deckIconLibrary|deckStarters|deckSampleWords|deckAiSkill|slideTemplates)$/;   // the data blocks and layouts only the editor reads (a copy without it leaves them out)
+
+  /** The elements of `model` between EDITOR-ONLY-START and EDITOR-ONLY-END comments (a Set; walks the nodes in order). */
+  function editorOnlyParts(model) {
+    const found = new Set();
+    let depth = 0;
+    const walk = node => {
+      for (const child of Array.from(node.childNodes || [])) {
+        if (child.nodeType === 8) { if (/EDITOR-ONLY-START/.test(child.data)) depth++; else if (/EDITOR-ONLY-END/.test(child.data)) depth = Math.max(0, depth - 1); }
+        else if (child.nodeType === 1) { if (depth) found.add(child); if (child.localName !== 'section') walk(child); }   // (a slide holds no packed code: its insides are skipped)
+      }
+    };
+    walk(model);
+    return found;
+  }
+
+  /** The characters each font family takes in a fonts style sheet: { family: size } (pure). */
+  function fontSizesOf(cssText) {
+    const sizes = {};
+    (String(cssText).match(/@font-face\s*\{[^}]*\}/g) || []).forEach(rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; if (family) sizes[family] = (sizes[family] || 0) + rule.length; });
+    return sizes;
+  }
+  /** The font families the theme on screen names (its display, numbers, body and code fonts). */
+  function themeFontNames() {
+    const theme = getComputedStyle(root);
+    return ['--font-display', '--font-numbers', '--font-body', '--font-mono'].flatMap(token => theme.getPropertyValue(token).split(',')).map(name => name.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  }
+
+  /** Whether a copy for others (no editor: audience, view-only, narrated, review) keeps only the theme on screen and its fonts: on unless switched off in this browser (File › Make this file smaller…, Share and export). */
+  const copyThemeOnly = {
+    key() { return DECK_ID + '-deck.copyThemeOnly'; },
+    on() { return storage.read(this.key()) !== false; },
+    set(on) { storage.write(this.key(), !!on); },
+  };
+
+  /** Leaves only the active theme in the THEMES block of `copy` (a copy for others: Settings › Look offers that theme, and usedFontFaces then keeps only its fonts); a block that cannot be read stays as it is. */
+  function keepActiveThemeOnly(copy) {
+    const block = copy.getElementById('deckThemes'), data = block && dataBlocks.readable('deckThemes', copy) ? dataBlocks.read('deckThemes', null, copy) : null;
+    if (!data || !data.themes || typeof data.active !== 'string' || !hasOwn(data.themes, data.active)) return;
+    block.textContent = '\n' + JSON.stringify({ active: data.active, themes: { [data.active]: data.themes[data.active] } }, null, 2).replace(/</g, '\\u003c') + '\n';
+  }
+
+  /** `html` with its interface texts packed (gzip, then base64) when they are plain, as build.py packs them: a copy for others then weighs about 125 kB less (a promise; the html as it was when the browser cannot pack). */
+  async function packedTextsOf(html) {
+    const block = /<script\b([^>]*\bid="deckUiTexts"[^>]*)>([\s\S]*?)<\/script>/.exec(html);
+    if (!block || !/type="application\/json"/.test(block[1]) || typeof CompressionStream !== 'function') return html;
+    try {
+      const bytes = new Uint8Array(await new Response(new Blob([block[2]]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      let binary = '';
+      for (let at = 0; at < bytes.length; at += 32768) binary += String.fromCharCode.apply(null, bytes.subarray(at, at + 32768));
+      const tag = '<script' + block[1].replace('type="application/json"', 'type="application/x-gzip-base64"') + '>' + btoa(binary) + '<\/script>';
+      return html.slice(0, block.index) + tag + html.slice(block.index + block[0].length);
+    } catch (error) { return html; }   // (plain texts work as well: only bigger)
+  }
+
   const fileShrink = {
     MIN_PICTURE: 20000,   // a picture of fewer characters in the file is not listed (a small icon)
     MIN_SVG: 3000,        // an SVG of fewer characters is not listed
@@ -45,12 +100,16 @@
       return { before, after, count, waiting };
     },
 
-    /** What the file is made of, in characters as Save writes them: { fonts, code (style sheet and program), texts (interface texts), pictures, media (video and sound) } (pure on `model` and its `assets`;
-        `unused`: the names of the files Save leaves out, which are not counted). */
+    /** What the file is made of, in characters as Save writes them: { fonts, code (the style sheet and program that every copy keeps), editor (the editor's program, layouts, icons, starters, sample words and AI guide:
+        a copy for the audience leaves them out), texts (interface texts), pictures, media (video and sound) } (pure on `model` and its `assets`; `unused`: the names of the files Save leaves out, which are not counted). */
     partsOf(model, assets, unused = new Set()) {
-      const textOf = element => (element ? element.textContent.length : 0);
-      const parts = { fonts: textOf(model.getElementById('deckFonts')), code: 0, texts: textOf(model.getElementById('deckUiTexts')), pictures: 0, media: 0 };
-      model.querySelectorAll('script, style').forEach(element => { if (!element.id || /^deck(Custom|Css)/i.test(element.id)) parts.code += textOf(element); });   // (the packed pieces, the start-up scripts and the user's own code; data blocks have an id)
+      const textOf = element => (!element ? 0 : element.localName === 'template' ? (element.innerHTML || '').length : element.textContent.length);
+      const parts = { fonts: textOf(model.getElementById('deckFonts')), code: 0, editor: 0, texts: textOf(model.getElementById('deckUiTexts')), pictures: 0, media: 0 };
+      const editorOnly = editorOnlyParts(model);
+      model.querySelectorAll('script, style, template').forEach(element => {
+        if (editorOnly.has(element) || EDITOR_BLOCKS.test(element.id)) parts.editor += textOf(element);   // (between the EDITOR-ONLY marks, or a block only the editor reads)
+        else if (element.localName !== 'template' && (!element.id || /^deck(Custom|Css)/i.test(element.id))) parts.code += textOf(element);   // (the packed pieces, the start-up scripts and the user's own code; data blocks have an id)
+      });
       Object.keys(assets).filter(name => !unused.has(name)).forEach(name => { const data = String(assets[name]); parts[/^data:image\//i.test(data) ? 'pictures' : 'media'] += data.length; });
       return parts;
     },
@@ -62,8 +121,8 @@
     /** The line under the note: the file's size when saved (`total`, null while it is worked out) and its parts (partsOf), each in MB. */
     partsText(parts, total) {
       const size = value => mediaInventory.megabytes(Math.max(0, value));
-      const known = parts.fonts + parts.code + parts.texts + parts.pictures + parts.media;
-      return ui('shrinkFile.parts', { total: total ? size(total) : '…', fonts: size(parts.fonts), code: size(parts.code), texts: size(parts.texts), pictures: size(parts.pictures), media: size(parts.media), rest: total ? size(total - known) : '…' });
+      const known = parts.fonts + parts.code + (parts.editor || 0) + parts.texts + parts.pictures + parts.media;
+      return ui('shrinkFile.parts', { total: total ? size(total) : '…', fonts: size(parts.fonts), code: size(parts.code), editor: size(parts.editor || 0), texts: size(parts.texts), pictures: size(parts.pictures), media: size(parts.media), rest: total ? size(total - known) : '…' });
     },
     /** True when the model's picture element `img` fills its slide (a bleed or full frame, or 90% of the slide wide or more): kept up to 3840 px, as editorCanvas.fillsSlide keeps a new one. */
     fillsSlideIn(img) {
@@ -114,10 +173,11 @@
       this.grid.innerHTML = '<div class="media-shrink-box shrink-file-box"><p class="editor-note is-tip">' + escapeHtml(ui('shrinkFile.note')) + '</p>' +
         '<p class="editor-note shrink-file-parts">' + escapeHtml(this.partsText(this.parts, null)) + '</p>' +
         (any ? '<p class="media-shrink-total" role="status" aria-live="polite"></p>' : '<p class="editor-note">' + escapeHtml(ui('shrinkFile.none')) + '</p>') +
-        this.sectionHtml('picture', 'shrinkFile.secPictures') + this.sectionHtml('unused', 'shrinkFile.secUnused') + this.sectionHtml('media', 'shrinkFile.secMedia') +
+        this.sectionHtml('picture', 'shrinkFile.secPictures') + this.sectionHtml('unused', 'shrinkFile.secUnused') + this.sectionHtml('media', 'shrinkFile.secMedia') + this.fontsHtml() +
         '<div class="editor-buttons"><button type="button" class="shrink-file-apply is-primary" disabled>' + escapeHtml(ui('shrinkFile.apply')) + '</button></div></div>';
       const box = this.grid.querySelector('.shrink-file-box');
       box.addEventListener('click', event => { if (event.target.closest('.shrink-file-apply')) this.apply(); });
+      box.addEventListener('change', event => { if (event.target.matches('.shrink-theme-only')) copyThemeOnly.set(event.target.checked); });   // (a setting of this browser, not an edit: no undo step)
       this.paint();
       setTimeout(() => {   // the file's size as Save writes it, worked out just after the window shows (as the media window does)
         const line = box.isConnected && box.querySelector('.shrink-file-parts');
@@ -125,6 +185,17 @@
         const total = runSafely('file size', () => new Blob([editor.serialize()]).size, 0);
         if (total) line.textContent = this.partsText(this.parts, total);
       }, 30);
+    },
+    /** The fonts section: each font of the file with its size, the ones the theme on screen uses marked, and the switch that keeps only those in copies for others. */
+    fontsHtml() {
+      const css = (editor.model.getElementById('deckFonts') || {}).textContent || '';
+      const sizes = fontSizesOf(css), used = new Set(themeFontNames());
+      const names = Object.keys(sizes).sort((a, b) => sizes[b] - sizes[a]);
+      if (!names.length) return '';
+      const kb = size => mediaInventory.megabytes(size), kept = names.filter(name => used.has(name)).reduce((sum, name) => sum + sizes[name], 0);
+      return '<section class="shrink-file-section shrink-fonts"><h3>' + escapeHtml(ui('shrinkFile.secFonts', { count: names.length })) + '</h3><ul class="media-shrink-list">' +
+        names.map(name => '<li data-font="' + escapeHtml(name) + '"><b class="media-name">' + escapeHtml(name) + '</b><span class="shrink-size">' + escapeHtml(kb(sizes[name])) + '</span><small class="shrink-detail">' + (used.has(name) ? escapeHtml(ui('shrinkFile.fontInTheme')) : '') + '</small></li>').join('') + '</ul>' +
+        '<label class="editor-check"><input type="checkbox" class="shrink-theme-only"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('shrinkFile.themeOnly', { size: kb(kept) })) + '</label></section>';
     },
     /** Works out every picture, one after the other, drawing each result as it arrives. */
     async calculate() {

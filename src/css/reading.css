@@ -127,7 +127,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 @media (max-width: 599px) { .reading-view { overflow-y: auto; } .rv-page { flex: 1 0 auto; overflow: visible; } .rv-captions { position: sticky; bottom: 0; } }   /* (the captions stay at the screen's bottom) */
 /* Ctrl+P in the reading view: only the text and its slide pictures, dark ink on white, the whole text (no buttons, no window-high cut) */
 @media print {
-  html:has(.deck.is-reading-view):not(.is-printing), html:has(.deck.is-reading-view):not(.is-printing) body { height: auto !important; overflow: visible !important; background: #fff !important; color-scheme: light; }
+  html.is-view-reading:not(.is-printing), html.is-view-reading:not(.is-printing) body { height: auto !important; overflow: visible !important; background: #fff !important; color-scheme: light; }
   @page { background: #fff; }
   html:not(.is-printing) .deck.is-reading-view { position: static !important; height: auto !important; overflow: visible !important; background: #fff !important; }
   html:not(.is-printing) .deck.is-reading-view::before, html:not(.is-printing) .deck.is-reading-view::after { display: none !important; }

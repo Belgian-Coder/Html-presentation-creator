@@ -51,8 +51,10 @@
       const written = (async () => {
         writable = await handle.createWritable();
         if (cancelled) { await drop(); return; }   // (the file opened only after Cancel: nothing is written)
-        await writable.write(new Blob([html], { type: 'text/html' }));
+        const blob = new Blob([html], { type: 'text/html' });
+        await writable.write(blob);
         await writable.close();
+        document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: blob.size } }));   // (written and closed: Share and export notes what was made, and how big)
       })();
       const settled = written.then(() => {}, () => {});
       await waitOrCancel(written, ui('editor.saveCancelled'), () => {

@@ -10,7 +10,7 @@ const later = () => new Promise(resolve => setTimeout(resolve, 15));
 
 /** A fresh page: the part's code with stubs; `locks` null means no Web Locks. */
 function page({ locks = true } = {}) {
-  const log = { toasts: [], conflicts: 0, stalled: null, requests: 0 };
+  const log = { toasts: [], conflicts: 0, stalled: null, requests: 0, made: [] };
   let held = false;
   const lockApi = { request: async (name, options, callback) => {
     log.requests++;
@@ -23,6 +23,7 @@ function page({ locks = true } = {}) {
     ui: key => key, showToast: message => log.toasts.push(message), textFingerprint: text => 'fp:' + text,
     editor: { revision: 7, showSaveStalled: cancel => { log.stalled = cancel; }, hideSaveStalled: () => { log.stalled = null; }, askSaveConflict: () => { log.conflicts++; } },
     navigator: locks ? { locks: lockApi } : {}, setTimeout, clearTimeout,
+    document: { dispatchEvent: event => log.made.push(event) }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
   });
   vm.runInContext(SOURCE + '\nglobalThis.saveTransaction = saveTransaction; globalThis.saves = saves;', context);
   return { ...context, log, isHeld: () => held };
@@ -158,4 +159,17 @@ test('two saves asked behind a slow write run one after the other, in the order 
   await Promise.all([first, second, third]);
   assert.deepEqual(order, ['start two', 'end two', 'start three', 'end three']);
   assert.equal(shared.text, 'three');
+});
+
+test('round 241 (SH4): "a file was made" is said only after close() has finished, with the size written; a close that fails says nothing', async () => {
+  const p = page(), slow = handle({ close: 'hang' });
+  const saving = p.saveTransaction(save => save.write(slow, 'hello'), true);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(p.log.made.length, 0);   // (the picker has returned and the text is written, but close() is still running)
+  slow.release();
+  await saving;
+  assert.deepEqual(p.log.made.map(event => [event.type, event.detail.size]), [['deck-file-made', 5]]);
+  const q = page(), failing = handle({ close: 'fail' });
+  await assert.rejects(q.saveTransaction(save => save.write(failing, 'hello'), true));
+  assert.equal(q.log.made.length, 0);
 });
