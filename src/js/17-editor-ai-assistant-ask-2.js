@@ -7,12 +7,13 @@
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
       if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
-      const code = this.shownCode(), allKinds = aiActionsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
+      const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiActionsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
       const language = await this.languageOf();
       const base = await this.readySession(language, run);
       if (!base) return;
-      const ctx = Object.assign(this.context(scope, request), { request, scope, shorter: aiWantsShorter(request), keepLength: aiKeepsLength(request) });   // (read after the download question: the slide may have changed while it waited)
+      if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask works on the text selected then: another slide now is never asked about instead)
+      const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: aiWantsShorter(request) || run.point === 'shorter', keepLength: aiKeepsLength(request) });   // (read after the download question: the slide may have changed while it waited)
       ctx.known.layouts = base.layouts;
       const asker = this.modelAsker(run.session, this.schemaFor(base, kinds, ctx), ctx, base.provider, signal);
       const askAgain = (text, redo) => asker.ask(text, redo.length && base.provider === 'local' ? aiRewriteTuple(this.schemaFor(base, ['rewrite'], ctx), redo) : null);   // (a fix of a few texts: the local model writes only their rewrites)
@@ -34,12 +35,13 @@
       answer.ok = this.fitLayouts(answer.ok, ctx);   // (a layout with more or fewer places than the texts: one of the offered layouts that fits them, before any fix round)
       const checked = await this.checkAndFix(answer, askAgain, { ctx, language, signal, say, note, provider: base.provider });
       answer = this.finishAnswer(checked.answer, kinds, ctx, typed);
-      if (checked.fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(checked.fixed)).join('; ') }));
+      if (checked.fixed.length) note(countText(new Set(checked.fixed).size, 'ai.assistantFixedOne', 'ai.assistantFixed'));   // (how many, never the check's own words to the model)
+      if (run.point === 'notes') this.keepOldNotes(answer.ok, ctx);
       if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed);
       else answer.answer = '';
-      this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx, failing: checked.failing };
-      say(answer.ok.length ? answer.message || ui('ai.assistantDone') : answer.answer ? answer.message || ui('ai.answerShown') : asker.timedOut() ? ui('ai.assistantTimedOut') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
+      this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx, failing: checked.failing, asked: aiAskedOf(request, run.point) };
       this.drawActions();
+      say(answer.ok.length ? this.doneLine(answer.message, request) : answer.answer ? answer.message || ui('ai.answerShown') : asker.timedOut() ? ui('ai.assistantTimedOut') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
     },
     /** The guide session (a download only when the person says yes) and this question's copy of it in `run.session`; null when the person said no. */
     async readySession(language, run) {
@@ -86,7 +88,7 @@
     /** The first prompt: the context, the request, its language and the slide's, and what kind of answer it wants. */
     firstPrompt(ctx, request, language, typed) {
       const typedName = typed ? AI_LANGUAGE_ENGLISH[typed] : '', slideName = AI_LANGUAGE_ENGLISH[language.code] || language.name;
-      const told = typedName && typed !== language.code ? '\n(The request is in ' + typedName + ', the slide in ' + slideName + ': write every text for the slide' + (aiActionsFor(request, ctx.scope).includes('setNotes') ? ', and the speaker notes,' : '') + ' in ' + slideName + ', not in ' + typedName + '.)' : language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : '';
+      const told = typedName && typed !== language.code ? '\n(The request is in ' + typedName + ', the slide in ' + slideName + ': write every text for the slide' + (aiActionsFor(request, ctx.scope).includes('setNotes') ? ', and the speaker notes,' : '') + ' in ' + slideName + ', not in ' + typedName + '.)' : language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : typed !== language.code && !aiIsQuestion(request) ? '\n(Write every text for the slide in ' + slideName + ', whatever language the request is in.)' : '';   // (a request whose language the little words do not tell: still the slide's language)
       return ctx.text + '\n\nRequest' + (typedName ? ' (in ' + typedName + '; write "message" and "answer" in ' + typedName + ')' : '') + ': ' + request + told + (aiIsQuestion(request) ? '\n(This is a question: answer it in "answer", with the menu path; no actions.)' : aiWantsIdeas(request) ? '\n(Write all the ideas asked for in "answer", each idea on its own line; no actions.)' : '');
     },
     /** The checked answer made whole: no click on the title unless asked, blocks, times that add up, a planned time from the notes when one was asked for and none came, no reply in another language. */
@@ -105,7 +107,8 @@
       if (target === source) { say(ui('ai.translateSame', { language: name })); return; }
       const model = await this.readModel();
       if (!onDeviceAI.has('translator') && (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local'))) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (no translator and no model to ask: said, not "nothing came back")
-      const ctx = this.context(scope);
+      if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }
+      const ctx = this.context(scope, '', run.pick);
       let rows = aiPickRows(editorLanguages.rows().filter(row => !row.wordless), scope, ctx.scene, ctx.picked);
       if (scope !== 'selection') rows = rows.filter(row => /^(missing|outdated)$/.test(translationMarks.status(row.element, target)));   // (what is translated, and unchanged since, stays)
       if (!rows.length) { say(ui('ai.translateNothing', { language: name })); return; }

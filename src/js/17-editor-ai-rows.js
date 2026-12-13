@@ -1,5 +1,5 @@
-//@ Section 17: the AI assistant's proposal rows, their pure parts (round 241): a word diff of the old and new words (del and ins, with words a screen reader says), the name of the text a change goes to (Title, Point 2, Card 3 text), the texts a request names, and the reason a row still fails the check.
-//@ uses: ui, escapeHtml (from 04-texts, 03-helpers)
+//@ Section 17: the AI assistant's proposal rows, their pure parts (round 241): a word diff of the old and new words (del and ins, with words a screen reader says), the name of the text a change goes to (Title, Point 2, Card 3 text), the texts a request names, and the reason a row still fails the check; round 242: what was asked against what came back, a message that only repeats the request, the named texts no row changes.
+//@ uses: ui, escapeHtml, aiWordCount, aiWantsShorter (from 04-texts, 03-helpers, 17-editor-ai-text, 17-editor-ai-requests)
 //@ where: editor-only
   /* ---- The proposal as rows (unit-tested in tests/ai-rows-241.test.mjs) ---- */
   /** The words of `before` and `after` compared word by word: { inline (false: too little stays, shown as old line and new line), parts: [{ kind: 'same' | 'del' | 'ins', text, space (a space follows) }] }. */
@@ -59,6 +59,8 @@
         return ' '.repeat(whole.length);   // (a word counted once: "sous-titre" is not also a title)
       });
     });
+    const kinds = Array.from(new Set(found.map(item => item.kind)));
+    if (kinds.length === 1) text.replace(new RegExp('(?<![\\p{L}])(' + ordinals + ')(?![\\p{L}])', 'gu'), (whole, ordinal) => { found.push({ kind: kinds[0], number: AI_ORDINALS[ordinal] }); return whole; });   // ("the first point … and the second": the second point too)
     return found;
   }
   /** True when a row's target (its facts) is one the request named, or when the request named none (or the row has no text of its own). */
@@ -103,4 +105,48 @@
     if (element.matches('h3, h4, h5, h6')) return Object.assign(facts, { kind: 'heading' }, ofKind(node => node.matches('h3, h4, h5, h6')));
     if (/label/.test(element.className || '')) return Object.assign(facts, { kind: 'label' }, ofKind(node => /label/.test(node.className || '')));
     return Object.assign(facts, ofKind(() => true));
+  }
+
+  /* ---- Round 242: what was asked against what came back (unit-tested in tests/ai-242.test.mjs) ---- */
+  /** The kinds of change whose words the model wrote: their rows sum up what came back and offer Try again. */
+  const AI_RETRY_KINDS = ['rewrite', 'addPoint', 'setNotes'];
+  /** What a request asks of a text, in one word: 'shorter', 'longer', 'punchier', 'notes' or 'rewrite'; `point`: the point-and-ask button pressed, which says it. */
+  function aiAskedOf(request, point) {
+    if (point && point !== 'translate') return point;
+    const text = String(request || '');
+    if (aiWantsShorter(text)) return 'shorter';
+    if (/(?<![\p{L}])(?:punch\p{L}*|catch(?:y|ier)|snapp(?:y|ier)|pakkend\p{L}*|krachtig\p{L}*|percutant\p{L}*|accrocheu\p{L}*)/iu.test(text)) return 'punchier';
+    if (/(?<![\p{L}])(?:longer|lengthen|expand|langer|uitgebreider|plus longu?e?s?|développe\p{L}*)(?![\p{L}])/iu.test(text)) return 'longer';
+    if (/(?<![\p{L}])(?:speaker notes|notes?|notities|notitie|sprekersnotities)(?![\p{L}])/iu.test(text)) return 'notes';
+    return 'rewrite';
+  }
+  /** One proposed text summed up for a person: { asked (interface key of what was asked), got: [key, values] (what came back), ok (false: it is not what was asked) }.
+      `asked`: aiAskedOf; `before`, `after`: the old and new words; `languages`: { found, want } names of the language the new words read as and of the slide ('' when unknown). */
+  function aiRowSummary(asked, before, after, languages) {
+    const plainText = text => String(text || '').replace(/\s+/g, ' ').trim(), from = aiWordCount(before), to = aiWordCount(after);
+    const askedKey = 'ai.ask' + asked[0].toUpperCase() + asked.slice(1), found = languages && languages.found, want = languages && languages.want;
+    const out = (key, values, ok) => ({ asked: askedKey, got: [key, values || {}], ok });
+    if (!to) return out('ai.gotNothing', {}, false);
+    if (plainText(before) === plainText(after)) return out('ai.gotSame', {}, false);
+    if (found && want && found !== want) return out('ai.gotLanguage', { found, want }, false);
+    if (asked === 'notes') return out(from ? 'ai.gotNotesMore' : 'ai.gotNotes', { count: to, added: Math.max(0, to - from), seconds: Math.max(5, Math.round(to * 60 / 130 / 5) * 5) }, !from || to > from);   // (notes that only say the old ones again add nothing)
+    if (!from) return out('ai.gotNew', { count: to }, true);
+    if (asked === 'shorter') return to < from ? out('ai.gotWords', { from, to }, true) : out('ai.gotNotShorter', { from, to }, false);
+    if (asked === 'longer') return to > from ? out('ai.gotWords', { from, to }, true) : out('ai.gotNotLonger', { from, to }, false);
+    if (asked === 'punchier' && to > Math.ceil(from * 1.2)) return out('ai.gotLonger', { from, to }, false);   // (punchier is seldom longer: said, so the person can choose Try again)
+    const diff = aiDiffParts(before, after), changed = diff.inline ? diff.parts.filter(part => part.kind === 'del').reduce((sum, part) => sum + aiWordCount(part.text), 0) : from;
+    return out(asked === 'punchier' && to < from ? 'ai.gotWords' : 'ai.gotChanged', { changed: Math.max(1, changed), from, to }, true);
+  }
+  /** True when the model's message only says the request again (most of its words are the request's): it is left out of the status line. */
+  function aiEchoes(message, request) {
+    const words = text => String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    const said = words(message), asked = new Set(words(request).map(word => word.slice(0, 5)));
+    return said.length > 0 && said.length <= 14 && said.filter(word => asked.has(word.slice(0, 5))).length >= Math.ceil(said.length * 0.75);
+  }
+  /** The texts a request named (aiNamedTargets) that no row changes; `rows`: [{ facts }] (a row without facts, such as a new slide, names no text). */
+  function aiMissedTargets(named, rows) { return named.filter(item => !rows.some(row => row.facts && row.facts.kind === item.kind && aiRowAsked([item], row.facts))); }
+  /** The name of a text a request named, for a person: "Title", "Point 2", or "a point" when it named no number. */
+  function aiNamedName(item) {
+    if (!(item.number > 0) && (item.kind === 'point' || item.kind === 'card')) return ui(item.kind === 'point' ? 'ai.tPointAny' : 'ai.tCardAny');
+    return aiTargetName({ kind: item.kind, number: item.number > 0 ? item.number : 0 });
   }

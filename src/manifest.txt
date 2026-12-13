@@ -269,6 +269,7 @@ js/17-editor-file-shrink.js
 js/17-editor-ai.js
 js/17-editor-ai-preview.js
 js/17-editor-ai-local.js
+js/17-editor-ai-local-panel.js
 js/17-editor-ai-text.js
 js/17-editor-typography.js
 js/17-editor-ai-writing.js
@@ -279,6 +280,7 @@ js/17-editor-ai-assistant-panel.js
 js/17-editor-ai-assistant-ask.js
 js/17-editor-ai-assistant-ask-2.js
 js/17-editor-ai-assistant-rows.js
+js/17-editor-ai-assistant-point.js
 js/17-editor-ai-assistant-apply.js
 js/17-editor-ai-requests.js
 js/17-editor-translate-text.js

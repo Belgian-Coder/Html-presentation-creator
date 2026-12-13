@@ -59,10 +59,10 @@
       box.innerHTML = shown;
       return box.content.textContent;
     },
-    /** What the model is told about the deck now, and what the answer may point to. `request`: the words typed (their language, a question's menu items). */
-    context(scope, request) {
-      const scene = editor.selected, scenes = editor.modelScenes(), code = this.shownCode();
-      const pick = scope === 'selection' && this.pick && this.pick.scene === scene ? this.pick : null;   // (selection: only the texts inside what is picked)
+    /** What the model is told about the deck now, and what the answer may point to. `request`: the words typed (their language, a question's menu items); `chosen`: the selection the question began with (else the one now). */
+    context(scope, request, chosen) {
+      const scene = editor.selected, scenes = editor.modelScenes(), code = this.shownCode(), own = chosen || this.pick;
+      const pick = scope === 'selection' && own && own.scene === scene ? own : null;   // (selection: only the texts inside what is picked)
       const all = scene ? this.textsOf(scene) : [];
       const elements = all.filter(element => !pick || pick.elements.some(item => item === element || item.contains(element) || element.contains(item)));
       const targets = elements.map((element, at) => 't' + at);
@@ -166,24 +166,28 @@
           if (count > editorTools.CHECK_MAX_WORDS && !(scene === changed && count <= wordsOn(shownCopy()))) problems.push({ action: at + 1, subject: scene !== changed ? actions[at] : undefined, text: 'the slide has ' + count + ' words: at most ' + editorTools.CHECK_MAX_WORDS });
         });
       }
-      const all = actions.map(action => [action.title, action.text].concat(action.texts || []).filter(Boolean).join(' ')).join(' ');
-      if (all.length > 40 && !signal.aborted) {
-        let found = null;
-        if ((await onDeviceAI.check('detector')) === 'available') {   // (never a download in the middle of a check)
-          try { const seen = await onDeviceAI.detect(all, { signal }); if (seen && seen.confidence > 0.7) found = aiBaseLanguage(seen.code); } catch (error) { /* no answer: the little words tell */ }
+      if (!signal.aborted) {   // (each new text on its own: one Dutch rewrite among English ones is found, and only that text is asked again)
+        const want = language.code, detector = (await onDeviceAI.check('detector')) === 'available';   // (never a download in the middle of a check)
+        for (const [at, action] of actions.entries()) {
+          const words = [action.title, action.text].concat(action.texts || []).filter(Boolean).join(' ');
+          if (aiWordCount(words) < 4 || signal.aborted) continue;   // (a few words say too little about their language)
+          let found = '';
+          if (detector) { try { const seen = await onDeviceAI.detect(words, { signal }); if (seen && seen.confidence > 0.7) found = aiBaseLanguage(seen.code); } catch (error) { /* no answer: the little words tell */ } }
+          if (!found && ['nl', 'fr', 'en'].includes(want)) found = aiTextLanguage(words, 4);   // (no detector, as in Firefox or with the local model alone: the little words of English, Dutch and French)
+          if (!found || found === want) continue;
+          const what = action.type === 'rewrite' ? action.target : 'the new text', name = AI_LANGUAGE_ENGLISH[want] || language.name;
+          problems.push(Object.assign({ action: at + 1, subject: action, text: what + ' is in ' + (AI_LANGUAGE_ENGLISH[found] || found) + ', not in ' + name + ': write it in ' + name }, action.type === 'rewrite' ? { target: action.target } : {}));
         }
-        if (!found && ['nl', 'fr', 'en'].includes(language.code)) found = aiTextLanguage(all);   // (no detector, as in Firefox or with the local model alone: the little words of English, Dutch and French)
-        if (found && found !== language.code) problems.push({ action: 1, text: 'the slide texts are in ' + (AI_LANGUAGE_ENGLISH[found] || found) + ', not in ' + (AI_LANGUAGE_ENGLISH[language.code] || language.name) + ': write them in ' + (AI_LANGUAGE_ENGLISH[language.code] || language.name) });
       }
       return problems;
     },
 
     /* ---- Asking ---- */
     /** Asks the model (or, for a translation, the translator one text at a time), checks the answer, then lists the changes. */
-    async ask(request) {
+    async ask(request, point) {
       if (!this.panel) return;
       if (!request) { showToast(ui('ai.needInstruction')); return; }
-      const run = this.beginAsk(request), { signal, say } = run;
+      const run = this.beginAsk(request, point), { signal, say } = run;
       try {
         say(ui('ai.working'));
         const translateTo = aiTranslateTarget(request);
@@ -196,12 +200,12 @@
         this.endAsk(run);
       }
     },
-    /** The start of a question: the old one stops, the panel is cleared, Ask waits and Stop shows; gives the run: { request, scope, controller, signal, mine, say, note, session }. */
-    beginAsk(request) {
+    /** The start of a question: the old one stops, the panel is cleared, Ask waits and Stop shows; gives the run: { request, scope, controller, signal, mine, say, note, session, pick, point }. `point`: { point (the button's kind), pick } for point and ask. */
+    beginAsk(request, point) {
       this.request = request;
       this.stop();
       if (onDeviceAI.usingLocal()) runSafely('ai retry', () => localAI.retry());   // (a load that failed before is tried again: one failure never blocks every later question)
-      this.pick = this.panel.contains(document.activeElement) && this.pick ? this.pick : this.readPick();
+      this.pick = point ? point.pick : this.panel.contains(document.activeElement) && this.pick ? this.pick : this.readPick();   // (point and ask: the text selected when the button was pressed, always)
       const box = this.panel, controller = this.controller = new AbortController(), mine = ++this.askId;
       const progress = box.querySelector('.ai-progress'), log = box.querySelector('.ai-log'), go = box.querySelector('[data-ai="ask"]');
       const say = text => { if (this.askId === mine) progress.textContent = text; };   // (Stop clears the controller first: "Stopped." is still said; a newer question owns the line)
@@ -210,8 +214,8 @@
       box.querySelector('.ai-empty').hidden = true;
       if (document.activeElement === go) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard)
       go.disabled = true; box.querySelector('[data-ai="stop"]').hidden = false;
-      this.drawModel();
-      const run = { request, scope: aiChooseScope(this.chosenScope, !!this.pick, request), controller, signal: controller.signal, mine, say, note, session: null, began: Date.now() };
+      this.drawModel(); this.drawPoint();
+      const run = { request, scope: point ? 'selection' : aiChooseScope(this.chosenScope, !!this.pick, request), controller, signal: controller.signal, mine, say, note, session: null, began: Date.now(), pick: this.pick, point: point ? point.point : '' };
       clearInterval(this.ticker);
       this.ticker = setInterval(() => this.tick(run), 1000);   // (the seconds and what the model does, for a long question)
       return run;
@@ -230,8 +234,8 @@
         if (run.signal.aborted && onDeviceAI.usingLocal() && localAI.active > 0) {   // (the local model still finishes its step in the worker: Ask waits for it, and the line says so)
           this.stopping = true;
           run.say(ui('ai.stopping'));
-          localAI.idle().then(() => { this.stopping = false; if (this.askId !== run.mine) return; go.disabled = false; run.say(ui('ai.stopped')); this.drawModel(); });
+          localAI.idle().then(() => { this.stopping = false; this.drawPoint(); if (this.askId !== run.mine) return; go.disabled = false; run.say(ui('ai.stopped')); this.drawModel(); });
         } else go.disabled = false;
       }
-      this.drawModel();
+      this.drawModel(); this.drawPoint();
     },

@@ -2,8 +2,9 @@
 /*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== On-device AI: the model ==== */
-.ai-provider { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); border-bottom-right-radius: var(--r-md); min-width: 0; }
+.ai-provider { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 12px 28px; margin: 0; padding: 10px 12px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); border-bottom-right-radius: var(--r-md); min-width: 0; }
 .ai-provider legend { padding: 0 6px; font-weight: 600; }
+.ai-provider-main { display: grid; gap: 8px; min-width: 0; }   /* (a wide window: the choice and the facts on the left, the local model's files on the right, no empty third) */
 .ai-choice { display: flex; align-items: center; gap: 8px; }
 .ai-choice input { width: auto; flex: none; margin: 0; }
 .ai-model-facts { display: grid; gap: 4px; margin: 0; font-size: var(--fs-md); }
@@ -16,5 +17,11 @@
 .ai-reason { font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-local-set { display: grid; gap: 8px; }
 .ai-local-set[hidden] { display: none; }
-.ai-local-pick { display: grid; gap: 4px; }
-.ai-local-pick input { max-width: 100%; }
+.ai-local-pick { display: grid; gap: 4px; justify-items: start; }
+.ai-local-pick-title { font-weight: 600; }
+.ai-local-kept { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+/* the file picker as a button that says what it does (round 242): the input sits over it, so a click, a tap and the keyboard reach the browser's own picker */
+.ai-local-choose { position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 14px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); background-color: var(--color-surface); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.ai-local-choose:hover { border-color: var(--color-accent); }
+.ai-local-choose:focus-within { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent); outline-offset: 2px; }
+.editor .ai-local-choose input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }

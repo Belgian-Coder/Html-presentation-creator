@@ -175,10 +175,10 @@
       prefixItems: targets.map(target => ({ type: 'object', required: ['type', 'target', 'text'], properties: { type: { type: 'string', const: 'rewrite' }, target: { type: 'string', const: target }, text: Object.assign({}, item.text) } })) };
     return schema;
   }
-  /** What a text of an answer is written in, when its little words tell ('nl', 'fr', 'en'), else ''; for the language check when the browser has no language detector. Needs 6 words or more, 2 of them little words of that language. */
-  function aiTextLanguage(text) {
+  /** What a text of an answer is written in, when its little words tell ('nl', 'fr', 'en'), else ''; for the language check when the browser has no language detector. Needs `least` words or more (6 when not given), 2 of them little words of that language. */
+  function aiTextLanguage(text, least) {
     const words = String(text || '').match(/[\p{L}’']+/gu) || [];
-    return words.length >= 6 ? aiRequestLanguage(text, 2) : '';
+    return words.length >= (least || 6) ? aiRequestLanguage(text, 2) : '';
   }
   /** The language of an answer to a question by its little words, leaving out the words of the menu items it may quote (`menus`: their text), which stay English: 'nl', 'fr', 'en' or ''. */
   function aiAnswerLanguage(answer, menus) {

@@ -1,0 +1,147 @@
+//@ Section 17: aiAssistant continued (round 242): point and ask (with a text selected: Shorter, Punchier, Translate and Notes for exactly that text), the summary of each proposal row (what was asked against what came back), Try again on one row, and the status line after a proposal (a text the request named that no row changes, a message that only repeats the request).
+//@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-rows)
+//@ uses: aiRowSummary, aiEchoes, aiMissedTargets, aiNamedName, aiNamedTargets, aiTextLanguage, aiBaseLanguage, aiRewriteTuple, aiFailedText, AI_LANGUAGE_ENGLISH, AI_RETRY_KINDS, editor, editorLanguages, machineTranslation, uiIcon, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-assistant, 17-editor-core, 17-editor-languages, 04-texts, 03b-icons, 03-helpers)
+//@ where: editor-only
+    /* ---- Point and ask ---- */
+    /** The language the Translate button puts a selected text into: the first other language of the talk, else Dutch, French or English (not the slides' own). */
+    pointLanguage() {
+      const original = aiBaseLanguage(editorLanguages.originalCode());
+      const listed = editorLanguages.list().map(entry => aiBaseLanguage(entry.code)).find(code => code !== original && AI_LANGUAGE_ENGLISH[code]);
+      return listed || ['nl', 'fr', 'en'].find(code => code !== original) || 'en';
+    },
+    /** The point-and-ask buttons: { kind: [label, request, icon] }; the request is what the ask field shows. */
+    pointAsks() {
+      const language = AI_LANGUAGE_ENGLISH[this.pointLanguage()];
+      return { shorter: [ui('ai.pointShorter'), ui('ai.pointShorterAsk'), 'cut'], punchier: [ui('ai.pointPunchier'), ui('ai.pointPunchierAsk'), 'lightbulb'],
+        translate: [ui('ai.pointTranslate', { language }), ui('ai.pointTranslateAsk', { language }), 'globe'], notes: [ui('ai.pointNotes'), ui('ai.pointNotesAsk'), 'comment'] };
+    },
+    /** The point-and-ask bar's markup (made once with the panel; drawPoint shows it while a text is selected). */
+    pointHtml() {
+      const asks = this.pointAsks();
+      return '<div class="ai-point" role="group" aria-labelledby="aiPointLabel" hidden><p class="ai-point-label" id="aiPointLabel"><span class="ai-point-lead">' + escapeHtml(ui('ai.pointLead')) + '</span> <span class="ai-point-what"></span></p><div class="ai-point-buttons">' +
+        Object.keys(asks).map(kind => '<button type="button" class="ai-point-button" data-ai-point="' + kind + '" title="' + escapeHtml(asks[kind][1]) + '">' + uiIcon(asks[kind][2]) + '<span>' + escapeHtml(asks[kind][0]) + '</span></button>').join('') + '</div></div>';
+    },
+    /** Shows the point-and-ask bar while a text is selected on the slide: the text it works on, the four buttons (waiting while a question runs). */
+    drawPoint() {
+      const bar = this.panel && this.panel.querySelector('.ai-point');
+      if (!bar) return;
+      const pick = this.pick && this.pick.scene === editor.selected ? this.pick : null;
+      if (bar.hidden !== !pick) bar.hidden = !pick;
+      if (!pick) return;
+      const what = bar.querySelector('.ai-point-what');
+      if (what.textContent !== pick.label) what.textContent = pick.label;
+      const busy = !!this.controller || !!this.stopping, translate = bar.querySelector('[data-ai-point="translate"] span'), asks = this.pointAsks();
+      if (translate.textContent !== asks.translate[0]) { translate.textContent = asks.translate[0]; translate.parentElement.title = asks.translate[1]; }   // (a language added to the talk: the button follows)
+      bar.querySelectorAll('[data-ai-point]').forEach(button => { if (button.disabled !== busy) button.disabled = busy; });
+    },
+    /** Asks for one point-and-ask button: the request goes in the ask field and is asked about exactly the selected text, whatever the scope chip says. */
+    askPoint(kind) {
+      const asks = this.pointAsks(), pick = this.pick && this.pick.scene === editor.selected ? this.pick : null;
+      if (!asks[kind] || !pick || this.controller || this.stopping) return;
+      const textarea = this.panel.querySelector('textarea');
+      textarea.value = this.request = asks[kind][1];
+      this.ask(textarea.value, { point: kind, pick });
+    },
+    /** Speaker notes asked for one selected text are added after the notes the slide has (the model wrote only the new ones). */
+    keepOldNotes(actions, ctx) {
+      const aside = !ctx.code && ctx.scene ? ctx.scene.querySelector(':scope > aside.speaker-notes') : null;
+      const old = (aside ? Array.from(aside.children, part => part.textContent.trim()).filter(Boolean).join('\n') : String(ctx.notes || '')).trim();
+      if (!old) return;
+      actions.forEach(action => { if (action && action.type === 'setNotes' && !action.text.includes(old.slice(0, 40))) action.text = old + '\n' + action.text.trim(); });
+    },
+
+    /* ---- What was asked against what came back ---- */
+    /** A row summed up: { asked: [key, values], got: [key, values], ok }, or null for a row that is not new words (a click step, a time, a new slide). */
+    summaryOf(row) {
+      const result = this.result;
+      if (!result || !row) return null;
+      if (row.type === 'translateSlide') {
+        const action = row.action, name = AI_LANGUAGE_ENGLISH[aiBaseLanguage(action.language)] || action.name, found = aiTextLanguage(action.items.map(item => machineTranslation.plainOf(item.value)).join(' '), 4);
+        const off = !!found && found !== aiBaseLanguage(action.language);
+        return { asked: ['ai.askTranslate', { language: name }], got: off ? ['ai.gotLanguage', { found: AI_LANGUAGE_ENGLISH[found] || found, want: name }] : [action.items.length === 1 ? 'ai.gotTranslatedOne' : 'ai.gotTranslated', { count: action.items.length, language: name }], ok: !off };
+      }
+      if (!AI_RETRY_KINDS.includes(row.type)) return null;
+      const want = aiBaseLanguage(result.ctx.code || editorLanguages.originalCode()), found = aiTextLanguage(row.after, 4);
+      const asked = row.type === 'addPoint' ? 'point' : row.type === 'setNotes' ? (['shorter', 'longer'].includes(result.asked) ? result.asked : 'notes') : result.asked === 'notes' || !result.asked ? 'rewrite' : result.asked;
+      const sum = aiRowSummary(asked, row.before, row.after, { found: found ? AI_LANGUAGE_ENGLISH[found] || found : '', want: AI_LANGUAGE_ENGLISH[want] || '' });
+      return { asked: [sum.asked, {}], got: sum.got, ok: sum.ok };
+    },
+    /** A row's summary as a line under its words ('' when it has none): "Asked: shorter · Came back: 12 → 7 words", marked when it is not what was asked. */
+    summaryHtml(row, id) {
+      const sum = this.summaryOf(row);
+      if (!sum) return '';
+      return '<p class="ai-row-sum ' + (sum.ok ? 'is-ok' : 'is-off') + '" id="' + id + '">' + uiIcon(sum.ok ? 'check' : 'alert') +
+        '<span class="ai-sum-asked"><span class="ai-sum-label">' + escapeHtml(ui('ai.sumAsked')) + '</span> ' + escapeHtml(ui(sum.asked[0], sum.asked[1])) + '</span> ' +
+        '<span class="ai-sum-got"><span class="ai-sum-label">' + escapeHtml(ui('ai.sumGot')) + '</span> ' + escapeHtml(ui(sum.got[0], sum.got[1])) + '</span></p>';
+    },
+    /** The Try again button of a row the model wrote ('' for the others). */
+    retryHtml(row, at) {
+      if (!row.retry) return '';
+      return '<button type="button" class="ai-row-retry" data-ai-retry="' + at + '" aria-label="' + escapeHtml(ui('ai.retryRow', { name: row.name })) + '" title="' + escapeHtml(ui('ai.retryRow', { name: row.name })) + '">' + uiIcon('rotateCcw') + '<span>' + escapeHtml(ui('ai.retry')) + '</span></button>';
+    },
+    /** The status line once a proposal is listed: the model's message, unless it only repeats the request or a text the request named got no change (then that is said). */
+    doneLine(message, request) {
+      const rows = this.rows || [], missed = aiMissedTargets(aiNamedTargets(request), rows);
+      if (!missed.length) return message && !aiEchoes(message, request) ? message : ui('ai.assistantDone');
+      const others = rows.filter(row => !row.asked).length;
+      return ui('ai.noChangeTo', { name: missed.map(aiNamedName).join(', ') }) + ' ' + (others === rows.length ? countText(others, 'ai.otherChangeOne', 'ai.otherChanges') : ui('ai.assistantDone'));
+    },
+
+    /* ---- Try again on one row ---- */
+    /** The model asked again for the change of one row only (its text, its point or its notes); the other rows and their ticks stay as they are. */
+    async retryRow(at) {
+      const result = this.result, row = this.rows && this.rows[at], panel = this.panel;
+      if (!result || !row || !row.retry || this.controller || this.stopping) return;
+      const ctx = result.ctx, olds = row.picks.map(pick => result.actions[pick]), progress = panel.querySelector('.ai-progress');
+      const same = (element, index) => this.wordsOf(element, ctx.code).replace(/\s+/g, ' ').trim() === String(ctx.texts[index] || '').replace(/\s+/g, ' ').trim();
+      if (!ctx.scene || !editor.modelScenes().includes(ctx.scene) || !ctx.elements.every(same)) { progress.textContent = ui('ai.retryStale'); return; }   // (the slide changed since: the old context would undo that)
+      const ticks = new Map(Array.from(panel.querySelectorAll('.ai-actions [data-ai-pick]'), input => [input.dataset.aiPick, input.checked]));
+      const controller = this.controller = new AbortController(), signal = controller.signal, mine = ++this.askId;
+      const say = text => { if (this.askId === mine) progress.textContent = text; };
+      const run = { request: ctx.request, scope: ctx.scope, controller, signal, mine, say, note: () => {}, session: null, began: Date.now() };
+      const holder = panel.querySelector('[data-ai-row="' + at + '"]');
+      if (holder) { holder.classList.add('is-busy'); holder.setAttribute('aria-busy', 'true'); }
+      panel.querySelectorAll('.ai-actions button, .ai-actions input').forEach(control => { control.disabled = true; });
+      panel.querySelector('[data-ai="ask"]').disabled = true; panel.querySelector('[data-ai="stop"]').hidden = false;
+      this.drawPoint();
+      clearInterval(this.ticker);
+      this.ticker = setInterval(() => this.tick(run), 1000);
+      let changed = false;
+      try {
+        say(ui('ai.retrying', { name: row.name }));
+        const language = await this.languageOf(), base = await this.readySession(language, run);
+        if (!base) return;
+        const targets = olds.map(action => action.target).filter(Boolean);
+        const schema = row.type === 'rewrite' && base.provider === 'local' ? aiRewriteTuple(this.schemaFor(base, ['rewrite'], ctx), targets) : this.schemaFor(base, [row.type], ctx);
+        if (!schema.properties.actions.prefixItems) schema.properties.actions.maxItems = Math.max(1, targets.length);
+        const answer = await this.modelAsker(run.session, schema, ctx, base.provider, signal).ask(this.retryPrompt(row, olds, ctx, language));
+        const fresh = olds.map(old => answer.ok.find(action => action.type === old.type && (old.type !== 'rewrite' || action.target === old.target)) || null);
+        if (ctx.point === 'notes') this.keepOldNotes(fresh, ctx);
+        if (!fresh.some((action, index) => action && JSON.stringify(action) !== JSON.stringify(olds[index]))) { say(ui('ai.retryNothing', { name: row.name })); return; }
+        fresh.forEach((action, index) => { if (action) result.actions[row.picks[index]] = action; });
+        const failing = result.failing = result.failing || new Map();
+        olds.forEach(old => failing.delete(old));
+        (await this.selfCheck(result.actions, ctx, language, signal)).forEach(problem => { if (problem.subject && fresh.includes(problem.subject) && !failing.has(problem.subject)) failing.set(problem.subject, problem.text); });
+        changed = true;
+        say(ui('ai.retryDone', { name: row.name }));
+      } catch (error) {
+        say(signal.aborted ? ui('ai.stopped') : aiFailedText(error));
+      } finally {
+        this.endAsk(run);
+        if (this.result === result) {
+          const keyOf = this.rows[at] && this.rows[at].picks.join(' ');
+          this.drawActions();
+          panel.querySelectorAll('.ai-actions [data-ai-pick]').forEach(input => { if (ticks.has(input.dataset.aiPick) && !(changed && input.dataset.aiPick === keyOf)) input.checked = ticks.get(input.dataset.aiPick); });   // (the other rows keep the ticks the person set; the new words start ticked when they pass)
+          const again = panel.querySelector('[data-ai-retry="' + at + '"]');
+          if (again && (panel.contains(document.activeElement) || document.activeElement === document.body)) again.focus({ preventScroll: true });   // (the keyboard stays on the row it tried again)
+        }
+        this.drawPoint();
+      }
+    },
+    /** What the model is told for Try again: the slide, the request, its last try and how it fell short, and which text to write again. */
+    retryPrompt(row, olds, ctx, language) {
+      const slideName = AI_LANGUAGE_ENGLISH[language.code] || language.name, sum = this.summaryOf(row);
+      const last = olds.map(action => (action.target ? action.target + ': ' : '') + '"' + String(action.text || '').slice(0, 600) + '"').join('; ');
+      const what = row.type === 'setNotes' ? 'the speaker notes' : row.type === 'addPoint' ? 'the new point' : olds.map(action => action.target).join(', ');
+      return ctx.text + '\n\nRequest: ' + ctx.request + '\nYour last try for ' + what + ' was ' + last + (sum && !sum.ok ? ' (' + ui(sum.got[0], sum.got[1]) + ')' : '') + '.\nTry again for ' + what + ' only: other words, as the request asks, in ' + slideName + '.';
+    },

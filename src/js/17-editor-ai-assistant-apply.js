@@ -1,5 +1,5 @@
 //@ Section 17: aiAssistant continued: the answer shown, the self-check rounds, the proposal and the change list (Show, Undo per change, following Ctrl+Z and Redo by the undo steps), Apply as one undo step; then AI_CHANGE_KINDS, the table of change kinds (apply and undo of each).
-//@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-rows; the object ends here)
+//@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-point; the object ends here)
 //@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiProblemsPrompt, aiRedoTargets, aiMergeRewrites, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /** The model's answer to a question (or its ideas) in the panel, a paragraph a line; its words in the request's language. */
@@ -121,7 +121,7 @@
       const result = this.result;
       if (!result) return;
       const picked = [].concat(...Array.from(this.panel.querySelectorAll('[data-ai-pick]')).filter(input => input.checked).map(input => input.dataset.aiPick.split(' ').map(at => result.actions[Number(at)]))).filter(Boolean);   // (a keys-and-touch pair: one tick box, two actions)
-      if (!picked.length) return;
+      if (!picked.length) { this.panel.querySelector('.ai-progress').textContent = ui('ai.noneTicked'); return; }   // (rows not asked for start unticked: Apply says why nothing happened)
       const ctx = result.ctx, scene = ctx.scene;
       if (scene && !scene.isConnected && picked.some(action => action.type !== 'translateSlide')) { showToast(ui('ai.textGone')); return; }
       const fromApply = this.panel.querySelector('.ai-actions').contains(document.activeElement), lastStep = editor.history[editor.history.length - 1];
@@ -155,10 +155,13 @@
     },
   };
 
-  /** Speaker notes made of lines of text, as paragraphs of `aside` (its words before go). */
+  /** Speaker notes made of lines of text, as paragraphs of `aside` (its words before go); notes that start with every paragraph the aside has keep those paragraphs as they are (a keys-only line stays one) and get the new lines after them. */
   function aiFillNotes(aside, text) {
+    const lines = String(text).split(/\n+/).map(line => line.trim()).filter(Boolean), kept = Array.from(aside.children).filter(part => part.textContent.trim());
+    const add = line => { const paragraph = aside.ownerDocument.createElement('p'); paragraph.textContent = line; aside.appendChild(paragraph); };
+    if (kept.length && kept.length < lines.length && kept.every((part, at) => part.textContent.replace(/\s+/g, ' ').trim() === lines[at].replace(/\s+/g, ' '))) { lines.slice(kept.length).forEach(add); return; }   // (notes added for a selected text: point and ask)
     aside.textContent = '';
-    String(text).split(/\n+/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = aside.ownerDocument.createElement('p'); paragraph.textContent = line; aside.appendChild(paragraph); });
+    lines.forEach(add);
   }
   /** Puts back the attribute `name` as it was (null: none). */
   function aiPutAttribute(element, name, value) { if (value === null || value === undefined) element.removeAttribute(name); else element.setAttribute(name, value); }

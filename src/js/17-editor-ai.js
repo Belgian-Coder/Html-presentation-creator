@@ -346,6 +346,7 @@
       const box = grid.querySelector('.ai-box');
       box.querySelector('.ai-provider-box').innerHTML = localAI.panelHtml();
       localAI.bindPanel(box);
+      grid.whenClosed = () => { localAI.unbindPanel(); return null; };   // (the window's listener goes with it)
       const draw = () => {
         const language = this.language();
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {

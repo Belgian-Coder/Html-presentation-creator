@@ -2030,6 +2030,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       }
       if (!found) problems.push('assistant233: no slide with a list of three points took the two changes');
       else {
+        await evaluate(`document.querySelectorAll('.ai-row.is-extra input:not(:checked)').forEach(box => box.click()); 1`);   // (round 242: a row the request did not name starts unticked; ticked by hand, as a person applies it anyway)
         await evaluate(`document.querySelector('[data-ai="apply"]')?.click(); 1`); await sleep(800);
         check(await evaluate(`/Inserted point/.test(document.querySelector('.editor-stage').textContent) && /Changed second/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: Apply did not make both changes');
         await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Inserted point/.test(li.textContent))?.querySelector('[data-ai-undo]')?.click(); 1`); await sleep(700);   // (the point first, then the rewrite: out of order)
@@ -2163,7 +2164,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(first.files && !first.filesShown, 'local 232: the file picker should stay hidden while Chrome built-in is chosen');
     await evaluate(`(r => r.click())(document.querySelector('input[name="ai-provider"][value="local"]'))`); await sleep(600);
     const second = JSON.parse(await facts() || '{}');
-    check(second.rows && second.rows[0] === 'Local model (a file on this computer)' && second.rows[3] === 'Not set up', 'local 232: with no files the local model should say "Not set up": ' + JSON.stringify(second.rows));
+    check(second.radios && second.radios[1][1] && second.rows && second.rows.length === 3 && second.rows[2] === 'Not set up', 'local 232: with no files the local model should be chosen and say "Not set up" (no "Model from" row since round 242): ' + JSON.stringify(second));
     check(second.filesShown && /runtime pack/i.test(second.text) && /\.gguf/.test(second.text), 'local 232: the window should say to pick the runtime pack and a .gguf file');
     check(await evaluate(`(box => !!box.querySelector('dl.ai-model-facts') && !box.querySelector('dl [aria-live], dl progress, dl p') && !box.querySelector('dl').hasAttribute('aria-live') && box.querySelector('.ai-model-live').getAttribute('role') === 'status' && box.querySelector('.ai-model-live').textContent === 'Not set up')(document.querySelector('.ai-provider'))`), 'local 232: the facts list must not be live (one status line says the state) and hold no progress or paragraph');
     check(await evaluate(`[...document.querySelectorAll('.ai-provider .ai-choice input')].every(i => i.getBoundingClientRect().width < 40)`), 'local 232: the radios and the CPU-only checkbox must not stretch');
@@ -2175,7 +2176,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`(b => b && b.click())(document.querySelector('.editor-menubar-menu [data-command="ai-status"]'))`); await sleep(600);
     await evaluate(`(r => r.click())(document.querySelector('input[name="ai-provider"][value="builtin"]'))`); await sleep(400);
     const third = JSON.parse(await facts() || '{}');
-    check(third.rows && third.rows[1] === 'Gemini Nano (Chrome)', 'local 232: Chrome built-in should name Gemini Nano (Chrome): ' + JSON.stringify(third.rows));
+    check(third.rows && third.rows[0] === 'Gemini Nano (Chrome)', 'local 232: Chrome built-in should name Gemini Nano (Chrome): ' + JSON.stringify(third.rows));
     await press('Escape'); await sleep(300);
     });
 
@@ -3363,13 +3364,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(rows.length === 4, 'ai241: 5 rewrites with a keys-and-touch pair should be 4 rows: ' + JSON.stringify(rows.map(row => row.name)));
       check(named('Title') && named('Title').checked && !named('Title').extra && named('Title').del && named('Title').ins && /single/.test(named('Title').body), 'ai241: the Title row is missing, unticked, marked, or has no del/ins with "removed:"/"added:": ' + JSON.stringify(named('Title')));
       check(named('Eyebrow') && named('Eyebrow').failed && !named('Eyebrow').checked, 'ai241: the row that still fails the check (same words) is not unticked: ' + JSON.stringify(named('Eyebrow')));
-      check(named('Text 3') && named('Text 3').extra && named('Text 3').checked, 'ai241: a text the request did not name is not marked "Not asked for": ' + JSON.stringify(named('Text 3')));
+      check(named('Text 3') && named('Text 3').extra && !named('Text 3').checked, 'ai241: a text the request did not name is not marked "Not asked for", or starts ticked (round 242: unticked): ' + JSON.stringify(named('Text 3')));
       check(named('Subtitle (keyboard and touch)') && named('Subtitle (keyboard and touch)').picks.split(' ').length === 2 && /Keyboard:.*Touch:/.test(named('Subtitle (keyboard and touch)').body), 'ai241: the keys-and-touch pair is not one row with two changes: ' + JSON.stringify(rows.map(row => [row.name, row.picks])));
       check(rows.every(row => row.described), 'ai241: a tick box points to a description that is not there');
       // hover outlines the row's text on the slide; focus does too; away: gone
       const boxOf = () => evaluate(`(b => b && !b.hidden ? JSON.parse(JSON.stringify(b.getBoundingClientRect())) : null)(document.querySelector('.ai-target-box'))`);
       const near = (box, selector) => evaluate(`(e => { if (!e || !${JSON.stringify(box)}) return false; const r = e.getBoundingClientRect(), b = ${JSON.stringify(box)}; return b.left <= r.left + 1 && b.top <= r.top + 1 && b.right >= r.right - 1 && b.bottom >= r.bottom - 1 && b.width < r.width + 40; })(document.querySelector(${JSON.stringify(selector)}))`);
-      const title = await evaluate(`(r => { const b = r.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })([...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Title'))`);   // (no scrollIntoView: it would scroll the slide area too)
+      const title = await evaluate(`(r => { const body = document.querySelector('.editor-assistant .ai-body'); body.scrollTop += r.getBoundingClientRect().top - body.getBoundingClientRect().top - 8; const b = r.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })([...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Title'))`);   // (no scrollIntoView: it would scroll the slide area too; the panel's own list scrolls, as a person would, since round 242's rows are taller)
       await mouse('mouseMoved', title[0], title[1], { button: 'none' }); await sleep(400);
       const hovered = await boxOf();
       check(hovered && await near(hovered, '.editor-stage h1'), 'ai241: hovering the Title row did not outline the title on the slide: ' + JSON.stringify(hovered));
@@ -3382,7 +3383,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(!await boxOf(), 'ai241: the outline stayed after the keyboard left the rows');
       const shot = await call('Page.captureScreenshot', { format: 'png' });
       if (process.env.ASSISTANT_SHOTS) writeFileSync(join(process.env.ASSISTANT_SHOTS, 'ai241-rows.png'), Buffer.from(shot.result.data, 'base64'));
-      // Apply: the ticked rows only, the accent kept around the new word, both versions of the pair changed
+      // Apply: the ticked rows only, the accent kept around the new word, both versions of the pair changed (the "Not asked for" rows ticked by hand first)
+      await evaluate(`[...document.querySelectorAll('.ai-row.is-extra')].forEach(r => { const box = r.querySelector('input'); if (!box.checked) box.click(); }); 1`);
       await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(900);
       const after = JSON.parse(await evaluate(`JSON.stringify({ eyebrow: document.querySelector('.editor-stage .eyebrow').textContent.trim(), h1: document.querySelector('.editor-stage h1').textContent.trim(), accent: (s => s && s.textContent)(document.querySelector('.editor-stage .tagline .highlight')), tagline: document.querySelector('.editor-stage .tagline').textContent.replace(/\\s+/g, ' ').trim(), touch: document.querySelector('.editor-stage .subtitle.on-touch').textContent.trim(), keys: document.querySelector('.editor-stage .subtitle.on-keys').textContent.replace(/\\s+/g, ' ').trim(), caps: document.querySelectorAll('.editor-stage .subtitle.on-keys .key-cap').length })`));
       check(after.h1 === 'Your whole talk in a single file' && after.touch === 'Swipe left to begin' && /to begin/.test(after.keys) && after.caps === 2, 'ai241: Apply did not change the ticked texts (both versions of the pair, key caps kept): ' + JSON.stringify(after));
@@ -3422,6 +3424,135 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(stopping.line === 'Stopping…' && stopping.ask && stopping.stop, 'ai241: right after Stop the panel should say "Stopping…" with Ask waiting: ' + JSON.stringify(stopping));
     const settled = await waitFor(`document.querySelector('.ai-progress').textContent === 'Stopped.' && !document.querySelector('[data-ai="ask"]').disabled`, 12000);
     check(settled, 'ai241: once the worker ended the panel did not say "Stopped." with Ask ready');
+    await press('Escape'); await sleep(300);
+    await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
+    });
+
+    await part('ai242', 1, async () => {
+    // ---- Round 242 AI assistant: the fix rounds said as a count (never the check's words to the model), "Not asked for" rows unticked, the status line names a text the request
+    //      named that got no change and drops a message that only repeats the request, a rewrite in another language than the slide's caught on its own, point and ask on exactly
+    //      the selected text (whatever the scope chip says), what was asked against what came back, Try again on one row (the other ticks stay), notes added after the old ones;
+    //      the On-device AI window: one listener however often it opens, the kept files named, "Choose other files…", the model's own name, no "Model from" row, focus on the chosen radio
+    const FAKE_AI242 = `(() => {
+      const ask = text => (/Request[^:\\n]*: (.*)/s.exec(text) || [0, ''])[1], prompts = window.__p242 = [];
+      let last = '';
+      const answer = text => {
+        prompts.push(text);
+        const request = ask(text) || last, round = /The editor checked your actions/.test(text);
+        if (!round && ask(text)) last = ask(text).split('\\n')[0];
+        if (/Try again for t1 only/.test(text)) return { message: '', actions: [{ type: 'rewrite', target: 't1', text: 'Retry title words' }] };
+        if (/^fix242/.test(request)) return { message: 'Shorter title.', actions: [{ type: 'rewrite', target: 't1', text: round ? 'One file talk' : 'Your whole talk in one file' }] };
+        if (/^extra242/.test(request)) return { message: 'Title shortened.', actions: [{ type: 'rewrite', target: 't0', text: 'Studio demo' }] };
+        if (/^lang242/.test(request)) return { message: '', actions: [{ type: 'rewrite', target: 't1', text: 'Je hele talk in een bestand van de dag' }] };
+        if (/^two242/.test(request)) return { message: 'Two changes.', actions: [{ type: 'rewrite', target: 't0', text: 'Studio demo' }, { type: 'rewrite', target: 't1', text: 'One file talk' }] };
+        const picked = (/Selected: (t\\d+)/.exec(text) || [])[1];
+        if (/selected text shorter/.test(request) && picked) return { message: 'Make the selected text shorter', actions: [{ type: 'rewrite', target: picked, text: 'One file talk' }, { type: 'rewrite', target: 't5', text: 'Not this one' }] };
+        if (/speaker notes about the selected text/.test(request)) return { message: '', actions: [{ type: 'setNotes', text: 'Point at the title and pause for a moment.' }] };
+        return { message: '', actions: [] };
+      };
+      const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: text => Promise.resolve(JSON.stringify(answer(text))) };
+      window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
+    })(); 1`;
+    const { result: { identifier: stub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_AI242 });
+    const rowsNow = async () => JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('.ai-row')].map(row => ({ name: row.querySelector('.ai-row-name').textContent, checked: row.querySelector('input').checked, extra: row.classList.contains('is-extra'), failed: row.classList.contains('is-failed'),
+      body: row.querySelector('.ai-row-body').textContent, sum: (s => s ? s.textContent : '')(row.querySelector('.ai-row-sum')), off: !!row.querySelector('.ai-row-sum.is-off'), note: (n => n ? n.textContent : '')(row.querySelector('.ai-row-note')), retry: !!row.querySelector('[data-ai-retry]') })))`));
+    const status = () => evaluate(`document.querySelector('.ai-progress').textContent`);
+    const askAndWait = async text => { await askNow(text); return waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && !document.querySelector('[data-ai="ask"]').disabled`, 12000); };
+    try {
+      if (!await startEditor(1366, 768, false, page, 'title') || !await openPanel()) { problems.push('ai242: the editor or the AI assistant did not open'); return; }
+      // A1: a fix round is said as a count, never as the words the check gave the model; A3: a message that only repeats the request is left out
+      if (!await askAndWait('fix242 make the title shorter')) { problems.push('ai242: the fix round asked nothing back: ' + await status()); return; }
+      const log = await evaluate(`[...document.querySelectorAll('.ai-log li')].map(li => li.textContent)`);
+      check(log.some(line => /^Fixed \d problems?\.$/.test(line)) && !log.some(line => /(?<![\p{L}\d])t\d|same words|change them as asked/iu.test(line)), 'ai242: the log should say "Fixed 2 problems." and never the check\'s words to the model: ' + JSON.stringify(log));
+      check(/^Done\./.test(await status()), 'ai242: a message that only repeats the request ("Shorter title.") should be left out of the status line: ' + await status());
+      let rows = await rowsNow();
+      check(rows.length === 1 && rows[0].name === 'Title' && rows[0].checked && /Asked: shorter/.test(rows[0].sum) && /Came back: 6 → 3 words/.test(rows[0].sum) && !rows[0].off && rows[0].retry, 'ai242: the Title row should be ticked, say "Asked: shorter · Came back: 6 → 3 words" and offer Try again: ' + JSON.stringify(rows));
+      // A2 + A3: the request named the Title, only the Eyebrow came back: the row starts unticked and the status line says so (not "Title shortened.")
+      await askAndWait('extra242 make the title shorter');
+      rows = await rowsNow();
+      check(rows.length === 1 && rows[0].name === 'Eyebrow' && rows[0].extra && !rows[0].checked && /did not name/.test(rows[0].note), 'ai242: a "Not asked for" row should start unticked and say why: ' + JSON.stringify(rows));
+      check(await status() === 'Title: no change. 1 change to another text, left unticked.', 'ai242: the status line should say the Title got no change: ' + await status());
+      await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(300);
+      check(/^Nothing is ticked/.test(await status()) && await evaluate(`document.querySelector('.editor-stage .eyebrow').textContent.trim() !== 'Studio demo'`), 'ai242: Apply with nothing ticked should change nothing and say why: ' + await status());
+      // A4: a rewrite in Dutch on an English slide is caught on its own (unticked, said), and a request whose language the little words do not tell still asks for the slide's language
+      await askAndWait('lang242 titel herschrijven');
+      rows = await rowsNow();
+      check(rows.length === 1 && rows[0].failed && !rows[0].checked && /in Dutch, not in English/.test(rows[0].note) && rows[0].off && /words in Dutch, not English/.test(rows[0].sum), 'ai242: a Dutch rewrite on an English slide should fail the check on its own row: ' + JSON.stringify(rows));
+      check(await evaluate(`window.__p242.some(p => /lang242/.test(p) && /whatever language the request is in/.test(p))`), 'ai242: the first prompt should ask for the slide\'s language whatever the request\'s language');
+      // Try again on one row: the other row keeps the tick the person set
+      await askAndWait('two242 rewrite the title and the eyebrow');
+      await evaluate(`[...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Eyebrow').querySelector('input').click(); 1`);
+      const asked = await evaluate(`window.__p242.length`);
+      if (!await click(`[...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Title').querySelector('[data-ai-retry]')`)) { problems.push('ai242: no Try again on the Title row'); return; }
+      await waitFor(`/^Tried again/.test(document.querySelector('.ai-progress').textContent) && !document.querySelector('[data-ai="ask"]').disabled`, 8000);
+      rows = await rowsNow();
+      const title = rows.find(row => row.name === 'Title'), eyebrow = rows.find(row => row.name === 'Eyebrow');
+      check(title && /Retry title words/.test(title.body) && title.checked && eyebrow && !eyebrow.checked && /Studio demo/.test(eyebrow.body), 'ai242: Try again should change only the Title row and keep the Eyebrow unticked: ' + JSON.stringify(rows));
+      check(await evaluate(`window.__p242.length === ${asked} + 1 && /Try again for t1 only/.test(window.__p242[window.__p242.length - 1])`), 'ai242: Try again should ask once, for t1 only');
+      check(await evaluate(`(b => !!b && document.activeElement === b)([...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Title').querySelector('[data-ai-retry]'))`), 'ai242: after Try again the keyboard should stay on that row\'s button');
+      await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(900);
+      const after = JSON.parse(await evaluate(`JSON.stringify({ h1: document.querySelector('.editor-stage h1').textContent.trim(), eyebrow: document.querySelector('.editor-stage .eyebrow').textContent.trim() })`));
+      check(after.h1 === 'Retry title words' && after.eyebrow !== 'Studio demo', 'ai242: Apply after Try again should write the new title and leave the unticked eyebrow: ' + JSON.stringify(after));
+      await press('Escape'); await sleep(300);
+      // point and ask: the selected text, whatever the scope chip says
+      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      if (!await startEditor(1366, 768, false, page, 'title') || !await openPanel()) { problems.push('ai242: the editor did not open again'); return; }
+      check(await evaluate(`document.querySelector('.ai-point').hidden`), 'ai242: the point-and-ask bar shows with nothing selected');
+      await evaluate(`(s => { s.value = 'slide'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.ai-scope-select')); 1`);
+      await click(`document.querySelector('.editor-stage h1')`); await sleep(500);
+      const bar = JSON.parse(await evaluate(`JSON.stringify((b => ({ shown: !b.hidden && b.getClientRects().length > 0, label: b.querySelector('.ai-point-label').textContent, buttons: [...b.querySelectorAll('[data-ai-point]')].map(x => x.textContent), small: [...b.querySelectorAll('button')].filter(x => x.getBoundingClientRect().height < 24).length }))(document.querySelector('.ai-point')))`));
+      check(bar.shown && /Your whole talk/.test(bar.label) && bar.buttons.join('|') === 'Shorter|Punchier|Translate to Dutch|Notes' && !bar.small, 'ai242: with the title selected the bar should name it and offer Shorter, Punchier, Translate to Dutch and Notes (24 px): ' + JSON.stringify(bar));
+      await click(`document.querySelector('[data-ai-point="shorter"]')`);
+      await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && !document.querySelector('[data-ai="ask"]').disabled`, 12000);
+      rows = await rowsNow();
+      const prompt = await evaluate(`window.__p242[window.__p242.length - 1]`);
+      check(rows.length === 1 && rows[0].name === 'Title' && rows[0].checked && /Asked: shorter/.test(rows[0].sum), 'ai242: Shorter should give one row, for the selected Title: ' + JSON.stringify(rows));
+      check(/Selected: t0/.test(prompt) && !/Your whole talk in one file[\s\S]*Studio/.test(prompt) && /Request[^:]*: Make the selected text shorter/.test(prompt), 'ai242: point and ask should send only the selected text, whatever the scope chip says: ' + prompt.slice(0, 400));
+      check(await evaluate(`document.querySelector('.editor-assistant textarea').value === 'Make the selected text shorter'`), 'ai242: the ask field should show what was asked');
+      if (process.env.ASSISTANT_SHOTS) { await click(`document.querySelector('.editor-stage h1')`); await sleep(400); writeFileSync(join(process.env.ASSISTANT_SHOTS, 'ai242-point.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); }
+      check(/^Done\./.test(await status()), 'ai242: the model echoing the request should not be the status line: ' + await status());
+      // Notes for the selected text: added after the notes the slide has, which keep their keys-only and touch-only lines
+      await click(`document.querySelector('.editor-stage h1')`); await sleep(400);
+      await click(`document.querySelector('[data-ai-point="notes"]')`);
+      await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && !document.querySelector('[data-ai="ask"]').disabled`, 12000);
+      rows = await rowsNow();
+      check(rows.length === 1 && rows[0].name === 'Speaker notes' && /This is a real presentation/.test(rows[0].body) && /Point at the title/.test(rows[0].body) && /Asked: speaker notes/.test(rows[0].sum) && /more words of notes/.test(rows[0].sum), 'ai242: Notes should add to the old notes, with a summary: ' + JSON.stringify(rows));
+      await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(900);
+      const notes = JSON.parse(await evaluate(`JSON.stringify((a => [...a.children].map(p => [p.className, p.textContent.slice(0, 20)]))(document.querySelector('.editor-stage section.scene aside.speaker-notes')))`));
+      check(notes.length === 4 && notes[1][0] === 'on-keys' && notes[2][0] === 'on-touch' && /Point at the title/.test(notes[3][1]), 'ai242: the notes added for a selected text should keep the old paragraphs and their marks: ' + JSON.stringify(notes));
+      await press('Escape'); await sleep(300);
+    } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
+    // the On-device AI window: one listener however often it opens; the kept files named; the model's own name before it loads; focus goes with the choice
+    const runtime = join(folder, 'local-ai-runtime.js'), model = join(folder, 'stand-in-242.gguf');
+    const pair = (key, value) => { const k = Buffer.from(key), v = Buffer.from(value), n = b => { const x = Buffer.alloc(8); x.writeBigUInt64LE(BigInt(b)); return x; }, t = Buffer.alloc(4); t.writeUInt32LE(8); return Buffer.concat([n(k.length), k, t, n(v.length), v]); };
+    const head = Buffer.alloc(24); head.write('GGUF'); head.writeUInt32LE(3, 4); head.writeBigUInt64LE(0n, 8); head.writeBigUInt64LE(2n, 16);
+    writeFileSync(model, Buffer.concat([head, pair('general.architecture', 'granite'), pair('general.name', 'Stand-in 242')]));
+    writeFileSync(runtime, `self.LocalAiRuntime = { wasm: async () => new Uint8Array([0, 97, 115, 109]), Wllama: class { async loadModel() {} exit() { return Promise.resolve(); } getLoadedContextInfo() { return { metadata: { 'general.name': 'Stand-in 242' } }; } async saveSlotState() { return new Uint8Array([1]); } async restoreSlotState() { return 1; } async *createChatCompletion() { yield { choices: [{ delta: { content: '{"message":"","answer":"","actions":[]}' } }] }; } } };`);
+    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai242: the editor did not open for the window'); return; }
+    await evaluate(`indexedDB.deleteDatabase('deck-local-ai'); 1`); await sleep(300);
+    const openWindow = async () => { await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(300); await evaluate(`(b => b && b.click())(document.querySelector('.editor-menubar-menu [data-command="ai-status"]')); 1`); await sleep(500); };
+    const listeners = async () => (await call('Runtime.evaluate', { expression: `(getEventListeners(document)['ai-model-state'] || []).length`, includeCommandLineAPI: true, returnByValue: true })).result.result.value;
+    await openWindow(); await press('Escape'); await sleep(300);
+    const once = await listeners();
+    for (let time = 0; time < 7; time++) { await openWindow(); await press('Escape'); await sleep(250); }
+    const later = await listeners();
+    check(later <= once && once <= 2, 'ai242: opening the On-device AI window 8 times should not add listeners: ' + once + ' then ' + later);
+    await openWindow();
+    await evaluate(`document.querySelector('input[name="ai-provider"][value="builtin"]').focus(); document.querySelector('input[name="ai-provider"][value="local"]').closest('label').click(); 1`); await sleep(500);
+    check(await evaluate(`document.activeElement === document.querySelector('input[name="ai-provider"][value="local"]') && document.activeElement.checked`), 'ai242: after the choice changed the keyboard should be on the chosen radio, not the one left');
+    const before = JSON.parse(await evaluate(`JSON.stringify({ kept: document.querySelector('.ai-local-kept').textContent, choose: document.querySelector('.ai-local-choose-text').textContent, help: document.querySelector('.ai-local-set .editor-note').textContent, rows: [...document.querySelectorAll('.ai-model-facts dt')].map(d => d.textContent) })`));
+    check(before.kept === 'No files kept yet.' && before.choose === 'Choose files…' && !/build_ai_runtime|section 17/.test(before.help) && /AI on this computer/.test(before.help) && !before.rows.includes('Model from'), 'ai242: the window before any file: ' + JSON.stringify(before));
+    const root = (await call('DOM.getDocument', { depth: 0 })).result.root.nodeId, input = (await call('DOM.querySelector', { nodeId: root, selector: '[data-ai-local-files]' })).result.nodeId;
+    await call('DOM.setFileInputFiles', { nodeId: input, files: [runtime, model] });
+    await waitFor(`/Kept in this browser\\./.test((document.querySelector('.ai-local-note') || {}).textContent || '')`, 15000); await sleep(500);
+    const kept = JSON.parse(await evaluate(`JSON.stringify({ kept: document.querySelector('.ai-local-kept').textContent, choose: document.querySelector('.ai-local-choose-text').textContent, name: document.querySelector('.ai-model-facts dd').textContent, label: (i => [...(i.getAttribute('aria-labelledby') || '').split(' ')].map(id => (document.getElementById(id) || {}).textContent).join(' '))(document.querySelector('[data-ai-local-files]')) })`));
+    check(/local-ai-runtime\.js/.test(kept.kept) && /stand-in-242\.gguf/.test(kept.kept) && kept.choose === 'Choose other files…' && /^Choose other files…/.test(kept.label), 'ai242: once kept, the window should name the files and offer "Choose other files…": ' + JSON.stringify(kept));
+    check(kept.name === 'Stand-in 242', 'ai242: the window should use the model\'s own name before it loads, as the panel does: ' + JSON.stringify(kept));
+    const shot = await call('Page.captureScreenshot', { format: 'png' });
+    if (process.env.ASSISTANT_SHOTS) writeFileSync(join(process.env.ASSISTANT_SHOTS, 'ai242-window.png'), Buffer.from(shot.result.data, 'base64'));
+    const room = JSON.parse(await evaluate(`JSON.stringify((d => { const g = d.querySelector('.editor-template-grid').getBoundingClientRect(), b = d.querySelector('.ai-provider').getBoundingClientRect(); return { grid: Math.round(g.width), box: Math.round(b.right - g.left) }; })(document.querySelector('.editor-dialog')))`));
+    check(room.box >= room.grid * 0.85, 'ai242: the local model part should use the window\'s width, not leave a third empty: ' + JSON.stringify(room));
     await press('Escape'); await sleep(300);
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     });

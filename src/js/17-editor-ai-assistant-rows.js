@@ -1,8 +1,8 @@
-//@ Section 17: aiAssistant continued (round 241): the proposal as rows: each row names its text (Title, Point 2, Card 3 text), shows old and new words as a diff, outlines its text on the slide on hover and focus, marks a change the request did not name, starts unticked when it still fails the check, and keeps a keys-and-touch pair as one row.
+//@ Section 17: aiAssistant continued (round 241): the proposal as rows: each row names its text (Title, Point 2, Card 3 text), shows old and new words as a diff, outlines its text on the slide on hover and focus, marks a change the request did not name, starts unticked when it still fails the check or was not asked for (round 242), and keeps a keys-and-touch pair as one row; each row sums up what was asked against what came back and may offer Try again (17-editor-ai-assistant-point).
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask-2)
-//@ uses: aiDiffParts, aiDiffHtml, aiTargetName, aiTargetFacts, aiNamedTargets, aiRowAsked, aiFailReason, aiPathIn, aiAtPath, editor, editorCanvas, editorLanguages, machineTranslation, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-assistant, 17-editor-core, 18-editor-canvas, 17-editor-languages, 04-texts, 03-helpers)
+//@ uses: aiDiffParts, aiDiffHtml, aiTargetName, aiTargetFacts, aiNamedTargets, aiRowAsked, aiFailReason, aiRowSummary, aiTextLanguage, aiBaseLanguage, AI_LANGUAGE_ENGLISH, aiPathIn, aiAtPath, editor, editorCanvas, editorLanguages, machineTranslation, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-assistant, 17-editor-core, 18-editor-canvas, 17-editor-languages, 04-texts, 03-helpers)
 //@ where: editor-only
-    /** The rows of the proposal `result`: [{ picks (action numbers), name, body (HTML), asked, reason (why it still fails the check, '' when it passes), targets (model elements to outline) }]. */
+    /** The rows of the proposal `result`: [{ picks (action numbers), name, body (HTML), asked, reason (why it still fails the check, '' when it passes), targets (model elements to outline), facts, type, before, after (the first change's old and new words), retry (Try again can ask for it) }]. */
     rowsOf(result) {
       const ctx = result.ctx, scene = ctx.scene, all = scene ? this.textsOf(scene) : [], named = aiNamedTargets(ctx.request || '');
       const lang = ctx.code || editorLanguages.originalCode(), english = 'en';
@@ -15,15 +15,17 @@
         if (action.type === 'rewrite') {
           const element = elementOf(action.target);
           item.facts = factsOf(element); item.targets = [element];
-          item.body = diff(ctx.texts[Number(action.target.slice(1))] || '', action.text, lang);
+          item.before = ctx.texts[Number(action.target.slice(1))] || ''; item.after = action.text;
+          item.body = diff(item.before, action.text, lang);
         } else if (action.type === 'addPoint') {
           const element = elementOf(action.after), after = factsOf(element);
           item.name = ui('ai.tNewPoint', { name: aiTargetName(after && Object.assign({}, after, { twin: null })) || ui('ai.thisText') });
           item.facts = after && after.kind === 'point' ? { kind: 'point', number: after.number + 1, last: true } : { kind: 'point', number: 0 };
-          item.targets = [element]; item.body = diff('', action.text, lang);
+          item.targets = [element]; item.before = ''; item.after = action.text; item.body = diff('', action.text, lang);
         } else if (action.type === 'setNotes') {
           const aside = !ctx.code && scene ? scene.querySelector(':scope > aside.speaker-notes') : null, paragraphs = aside ? Array.from(aside.children, part => part.textContent.trim()).filter(Boolean) : [];
-          item.facts = { kind: 'notes' }; item.body = diff(paragraphs.length ? paragraphs.join('\n') : ctx.notes || '', action.text, lang);   // (paragraph by paragraph: their words never run together)
+          item.before = paragraphs.length ? paragraphs.join('\n') : ctx.notes || ''; item.after = action.text;
+          item.facts = { kind: 'notes' }; item.body = diff(item.before, action.text, lang);   // (paragraph by paragraph: their words never run together)
         } else if (action.type === 'setClick') {
           const element = elementOf(action.target), holder = element && (action.target[0] === 'b' ? element : element.closest('[data-reveal-step]'));
           const before = holder && scene && scene.contains(holder) ? clickWords(holder.getAttribute('data-reveal-step'), holder.getAttribute('data-reveal-effect')) : clickWords(0);
@@ -59,31 +61,34 @@
         const name = first.name || (paired ? aiTargetName(first.facts) : side && first.facts.twin ? ui(side === 'keys' ? 'ai.tKeysOnly' : 'ai.tTouchOnly', { name: own }) : own);
         const body = paired ? row.parts.map(part => '<div class="ai-twin-part"><span class="ai-twin-side">' + escapeHtml(ui(part.facts.side === 'keys' ? 'ai.sideKeys' : 'ai.sideTouch')) + '</span> ' + part.body + '</div>').join('') : first.body;
         const failed = row.parts.map(part => failing.get(part.action)).find(Boolean) || '';
-        return { picks: [].concat(...row.parts.map(part => part.picks)), name, body, asked: row.parts.every(part => part.asked), reason: failed ? aiFailReason(failed) || ui('ai.rowFailedPlain') : '', targets: [].concat(...row.parts.map(part => part.targets)).filter(Boolean) };
+        return { picks: [].concat(...row.parts.map(part => part.picks)), name, body, asked: row.parts.every(part => part.asked), reason: failed ? aiFailReason(failed) || ui('ai.rowFailedPlain') : '', targets: [].concat(...row.parts.map(part => part.targets)).filter(Boolean),
+          facts: first.facts, type: row.type, before: first.before, after: first.after, action: first.action, retry: AI_RETRY_KINDS.includes(row.type) };
       });
     },
     /** A translation of a slide: its texts old and new, folded (the row's body says what it does). */
     translateDetail(action, result) {
       if (action.type !== 'translateSlide') return '';
       const from = result.source || editorLanguages.originalCode().split('-')[0], said = key => '<span class="sr-only" lang="en">' + escapeHtml(ui(key)) + ' </span>';
-      return '<details><summary>' + escapeHtml(ui('ai.showTexts')) + '</summary><ul class="ai-diff">' + action.items.map(item => '<li><del lang="' + escapeHtml(from) + '">' + said('ai.removed') + escapeHtml(machineTranslation.plainOf(item.words)) + '</del> <ins lang="' + escapeHtml(action.language) + '">' + said('ai.added') + escapeHtml(machineTranslation.plainOf(item.value)) + '</ins></li>').join('') + '</ul></details>';
+      const list = '<ul class="ai-diff">' + action.items.map(item => '<li><del lang="' + escapeHtml(from) + '">' + said('ai.removed') + escapeHtml(machineTranslation.plainOf(item.words)) + '</del> <ins lang="' + escapeHtml(action.language) + '">' + said('ai.added') + escapeHtml(machineTranslation.plainOf(item.value)) + '</ins></li>').join('') + '</ul>';
+      return action.items.length <= 3 ? list : '<details><summary>' + escapeHtml(ui('ai.showTexts')) + '</summary>' + list + '</details>';   // (a selected text or two: their old and new words in view, as for a rewrite)
     },
-    /** Lists the proposed changes as rows, each with a tick box (a row that still fails the check starts unticked), and the button that applies the ticked ones. */
+    /** Lists the proposed changes as rows, each with a tick box (a row that still fails the check, or that the request did not ask for, starts unticked), what was asked against what came back, Try again, and the button that applies the ticked ones. */
     drawActions() {
       const result = this.result, list = this.panel.querySelector('.ai-actions');
       this.panel.querySelector('.ai-changes').innerHTML = '';
       this.outlineRow(null);
       if (!result) { list.innerHTML = ''; this.rows = []; return; }
       const rows = this.rows = this.rowsOf(result), id = 'aiRow' + this.askId + '-';
-      const failed = rows.filter(row => row.reason).length;
+      const failed = rows.filter(row => row.reason).length, extra = rows.filter(row => !row.reason && !row.asked).length;
       list.innerHTML = '<h3 class="ai-heading">' + escapeHtml(ui('ai.proposal')) + '</h3>' + (rows.length ? '<ul class="ai-action-list ai-rows">' + rows.map((row, at) =>
-        '<li class="ai-row' + (row.asked ? '' : ' is-extra') + (row.reason ? ' is-failed' : '') + '" data-ai-row="' + at + '"><div class="ai-row-head"><input type="checkbox" id="' + id + at + '" data-ai-pick="' + row.picks.join(' ') + '"' + (row.reason ? '' : ' checked') +
-        ' aria-describedby="' + id + at + 'b' + (row.reason || !row.asked ? ' ' + id + at + 'n' : '') + '"><label for="' + id + at + '" class="ai-row-name">' + escapeHtml(row.name) + '</label>' +
-        (row.asked ? '' : '<span class="ai-row-tag is-extra">' + escapeHtml(ui('ai.notAsked')) + '</span>') + (row.reason ? '<span class="ai-row-tag is-failed">' + escapeHtml(ui('ai.checkFailed')) + '</span>' : '') + '</div>' +
-        '<div class="ai-row-body" id="' + id + at + 'b">' + row.body + '</div>' +
-        (row.reason || !row.asked ? '<p class="ai-row-note" id="' + id + at + 'n">' + escapeHtml([row.reason ? ui('ai.rowFailed', { reason: row.reason }) : '', row.asked ? '' : ui('ai.notAskedNote')].filter(Boolean).join(' ')) + '</p>' : '') + '</li>').join('') + '</ul>' : '') +
+        '<li class="ai-row' + (row.asked ? '' : ' is-extra') + (row.reason ? ' is-failed' : '') + '" data-ai-row="' + at + '"><div class="ai-row-head"><input type="checkbox" id="' + id + at + '" data-ai-pick="' + row.picks.join(' ') + '"' + (row.reason || !row.asked ? '' : ' checked') +
+        ' aria-describedby="' + id + at + 'b' + (row.reason || !row.asked ? ' ' + id + at + 'n' : '') + (this.summaryOf(row) ? ' ' + id + at + 's' : '') + '"><label for="' + id + at + '" class="ai-row-name">' + escapeHtml(row.name) + '</label>' +
+        (row.asked ? '' : '<span class="ai-row-tag is-extra">' + escapeHtml(ui('ai.notAsked')) + '</span>') + (row.reason ? '<span class="ai-row-tag is-failed">' + escapeHtml(ui('ai.checkFailed')) + '</span>' : '') + this.retryHtml(row, at) + '</div>' +
+        '<div class="ai-row-body" id="' + id + at + 'b">' + row.body + '</div>' + this.summaryHtml(row, id + at + 's') +
+        (row.reason || !row.asked ? '<p class="ai-row-note" id="' + id + at + 'n">' + escapeHtml(row.reason ? ui('ai.rowFailed', { reason: row.reason }) + (row.asked ? '' : ' ' + ui('ai.notAskedNote')) : ui('ai.notAskedUnticked')) + '</p>' : '') + '</li>').join('') + '</ul>' : '') +
         (result.rejected.length ? '<p class="editor-note">' + escapeHtml(countText(result.rejected.length, 'ai.assistantRejectedOne', 'ai.assistantRejected')) + ' ' + escapeHtml(Array.from(new Set(result.rejected.map(item => ui(item.reason)))).join(' ')) + '</p>' : '') +
         (failed ? '<p class="editor-note">' + escapeHtml(countText(failed, 'ai.failedUntickedOne', 'ai.failedUnticked')) + '</p>' : '') +
+        (extra ? '<p class="editor-note">' + escapeHtml(countText(extra, 'ai.extraUntickedOne', 'ai.extraUnticked')) + '</p>' : '') +
         (rows.length ? '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button></div>' : '');
     },
     /** The rows follow the pointer and the keyboard: the row under the pointer, else the one with the keyboard, has its text outlined on the slide. */
