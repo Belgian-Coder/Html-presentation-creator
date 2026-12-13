@@ -64,7 +64,8 @@
       if (!result || !row) return null;
       if (row.type === 'translateSlide') {
         const action = row.action, name = AI_LANGUAGE_ENGLISH[aiBaseLanguage(action.language)] || action.name, found = aiTextLanguage(action.items.map(item => machineTranslation.plainOf(item.value)).join(' '), 4);
-        const off = !!found && found !== aiBaseLanguage(action.language);
+        const off = !!found && found !== aiBaseLanguage(action.language), plainOf = value => machineTranslation.plainOf(value).toLowerCase();
+        if (action.items.every(item => plainOf(item.value) === plainOf(item.words))) return { asked: ['ai.askTranslate', { language: name }], got: ['ai.gotSame', {}], ok: false };   // (round 243: a small model may give the words back untranslated)
         return { asked: ['ai.askTranslate', { language: name }], got: off ? ['ai.gotLanguage', { found: AI_LANGUAGE_ENGLISH[found] || found, want: name }] : [action.items.length === 1 ? 'ai.gotTranslatedOne' : 'ai.gotTranslated', { count: action.items.length, language: name }], ok: !off };
       }
       if (!AI_RETRY_KINDS.includes(row.type)) return null;

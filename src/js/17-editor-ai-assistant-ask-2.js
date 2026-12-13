@@ -118,7 +118,8 @@
         if (!known.has(text)) {
           const masked = aiMaskPlaceholders(text);
           let back = null;
-          for (let attempt = 0; attempt < 2 && !(back && back.ok && back.text); attempt++) {   // (a model may lose a mark once: one more try, then the text is left)
+          const same = answer => !!answer && answer.text.trim().toLowerCase() === String(text).trim().toLowerCase() && /\p{L}{3}/u.test(text);   // (round 243: the words given back untranslated)
+          for (let attempt = 0; attempt < 2 && !(back && back.ok && back.text && !same(back)); attempt++) {   // (a model may lose a mark or answer with the words it was given once: one more try, then the text is left)
             const raw = String(await onDeviceAI.translate(masked.text, source, target, { signal, chosen: true, onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) })).trim();
             back = aiRestorePlaceholders(raw, masked.tokens);
           }
