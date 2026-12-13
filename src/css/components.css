@@ -51,7 +51,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .big-list[data-bullets="box"] li::before, .big-list > li[data-reveal-effect="tick"]::before { content: ""; box-sizing: border-box; width: 1.24em; min-width: 0; height: 1.24em; flex: none; font-size: .5em;
   border: .18em solid var(--color-accent); border-radius: .28em; background: none; color: var(--color-background); display: grid; place-items: center; line-height: 1; transform: translateY(-.1em); }
 @keyframes tick-pop { 0% { scale: .6; } 60% { scale: 1.2; } 100% { scale: 1; } }
-.scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background: var(--color-accent); animation: tick-pop .4s var(--ease-out); }
+.scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background-color: var(--color-accent); animation-name: tick-pop; animation-duration: .4s; animation-timing-function: var(--ease-out); }
 .big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 1px; }
 /* a sub-point (editor: Tab in a point; data-level="2"): smaller, indented, its own round marker */
 .big-list li[data-level="2"]:not([style*="font-size"]) { font-size: var(--pic-list-sub, 2.2rem) !important; }
