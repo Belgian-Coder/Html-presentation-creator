@@ -42,11 +42,13 @@
     set(on) { storage.write(this.key(), !!on); },
   };
 
-  /** Leaves only the active theme in the THEMES block of `copy` (a copy for others: Settings › Look offers that theme, and usedFontFaces then keeps only its fonts); a block that cannot be read stays as it is. */
+  /** Leaves only the active theme (and High contrast, for Settings › Easy reading) in the THEMES block of `copy` (a copy for others: Settings › Look offers those, and usedFontFaces then keeps only their fonts); a block that cannot be read stays as it is. */
   function keepActiveThemeOnly(copy) {
     const block = copy.getElementById('deckThemes'), data = block && dataBlocks.readable('deckThemes', copy) ? dataBlocks.read('deckThemes', null, copy) : null;
     if (!data || !data.themes || typeof data.active !== 'string' || !hasOwn(data.themes, data.active)) return;
-    block.textContent = '\n' + JSON.stringify({ active: data.active, themes: { [data.active]: data.themes[data.active] } }, null, 2).replace(/</g, '\\u003c') + '\n';
+    const themes = {};
+    [data.active, 'High contrast'].forEach(name => { if (hasOwn(data.themes, name)) themes[name] = data.themes[name]; });   // (Easy reading switches to High contrast: it stays in every copy)
+    block.textContent = '\n' + JSON.stringify({ active: data.active, themes }, null, 2).replace(/</g, '\\u003c') + '\n';
   }
 
   /** `html` with its interface texts packed (gzip, then base64) when they are plain, as build.py packs them: a copy for others then weighs about 125 kB less (a promise; the html as it was when the browser cannot pack). */

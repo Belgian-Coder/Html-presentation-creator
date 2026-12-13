@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: notesWithoutSamples, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml (from 03d-zip, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
+//@ uses: notesWithoutSamples, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -101,6 +101,7 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box scope-slides-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="scope-shrink" hidden></button><button type="button" class="is-primary scope-save"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save'), shrink = box.querySelector('.scope-shrink');
+      let textsSaving = null;   // (what packing the interface texts saves: worked out once, then the size shown is the size written)
       box.querySelector('.editor-note').textContent = ui('scope.introSlides');
       go.textContent = ui('scope.saveSlides');
       shrink.textContent = ui('editor.pictureBigShrink');
@@ -110,7 +111,9 @@
         const cut = this.linksCut(picked.scenes);
         shrink.hidden = !media.big;
         const names = picked.scenes.map(scene => scene.getAttribute('data-name'));   // (the copy's size: the file as Save the copy writes it)
-        const bytes = picked.scenes.length ? editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, scope: { names } }).length : 0;
+        const html = picked.scenes.length ? editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, scope: { names } }) : '';
+        if (html && textsSaving === null) { textsSaving = 0; packedTextsOf(html).then(packed => { textsSaving = Math.max(0, html.length - packed.length); if (box.isConnected) scope.draw(); }); }   // (the copy's interface texts are packed as it is written: about 125 kB less, the same for any slides)
+        const bytes = html ? html.length - textsSaving : 0;
         return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (bytes ? ' ' + ui('scope.fileSize', { size: mediaInventory.megabytes(bytes) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
       }, onChange: picked => { go.disabled = !picked.scenes.length; }, pictures: true });
       go.addEventListener('click', () => {
@@ -180,7 +183,7 @@
       try {
         const audience = base + '-talk-with-notes.html';   // (it keeps the presenter view and the notes: a name that never says it is for the audience)
         const files = [
-          { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true, openLanguage: editorLanguages.code() })   /* (every translation stays; the talk opens in the language the README and cue sheet are written in) */, type: 'text/html;charset=utf-8' },
+          { name: audience, text: await packedTextsOf(editor.serialize({ withoutEditor: true, scope, showPack: true, openLanguage: editorLanguages.code() }))   /* (every translation stays; the talk opens in the language the README and cue sheet are written in; its interface texts packed, as every copy for others) */, type: 'text/html;charset=utf-8' },
           { name: base + '-print.html', text: this.printLauncher(audience), type: 'text/html;charset=utf-8' },
           { name: base + '-cue-sheet.html', text: this.cueSheet(picked, now), type: 'text/html;charset=utf-8' },
           { name: base + '-media-checklist.txt', text: this.mediaChecklist(picked, now), type: 'text/plain;charset=utf-8' },

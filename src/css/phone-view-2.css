@@ -30,6 +30,13 @@
   .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-chips button::after { content: ''; position: absolute; inset: -60px -6px; }
   .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-step::after { width: 64px; height: 180px; }   /* (tall, not wide: the slider next to it keeps its ends) */
   .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-reset::after { width: calc(100% + 24px); height: 180px; }
+  /* a what-if upright (js phoneView.whatIfControls): its slider and presets in the words, finger-sized */
+  .phone-text .phone-whatif { margin: .8em 0 1em; }
+  .phone-text .phone-whatif-value { margin: 0 0 .2em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .phone-text .phone-whatif input[type="range"] { display: block; width: 100%; min-height: 44px; margin: 0; accent-color: var(--color-accent); }
+  .phone-text .phone-whatif-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .4em; }
+  .phone-text .phone-whatif-chips button { min-height: 44px; padding: .3em .9em; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: 999px; background-color: var(--color-surface); color: var(--color-text); font-size: max(14px, var(--fs-sm)); }
+  .phone-text .phone-whatif-chips button[aria-pressed="true"] { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); }
   /* the end of the talk (js 08-talk-end phoneList): the grid's tiles are too small here, so the slide stays on top, the slim bar stays, and a two-column list of the slides sits under a Back button */
   .deck.is-phone-view.is-talk-end:not(.is-editing) > .stage .talk-end { display: none; }
   .deck.is-phone-view.is-talk-end:not(.is-editing) .controls { display: flex; }

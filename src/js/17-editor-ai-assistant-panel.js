@@ -213,6 +213,7 @@
       if (!was) this.opener = document.activeElement && document.activeElement !== document.body && !panel.contains(document.activeElement) ? document.activeElement : null;
       panel.hidden = false;
       editor.element.classList.add('has-assistant');
+      editorCommands.closeDock('left');   // (a slide list that flew out over the slide folds away: the slide the assistant changes stays in full view)
       if (!was && !motion.reduced) playAgain(panel, 'is-entering');
       this.signature = ''; this.pick = null;
       this.drawChips();
@@ -257,6 +258,7 @@
       if (!panel || panel.hidden) return;
       this.stop();
       this.listen(false);
+      this.outlineRow(null);   // (a proposal row's outline on the slide goes with the panel)
       panel.hidden = true;
       this.coverBehind(true);
       if (editor.element) editor.element.classList.remove('has-assistant');

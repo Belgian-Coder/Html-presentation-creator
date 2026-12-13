@@ -270,6 +270,9 @@
       if (root.hasAttribute('data-fonts')) { this.fontsWaited = true; clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
       if (this.fontsWaited) { this.fontsWaited = false; requestAnimationFrame(() => requestAnimationFrame(() => this.draw())); return; }   // (the slide just came into view: read it once its styles are in place)
       if (!this.box) this.makeBox();
+      if (this.wiHeld) return;   // (a finger on the what-if's slider in the words: they are drawn again when it lets go)
+      const focused = document.activeElement && this.box.contains(document.activeElement) ? document.activeElement.closest('.phone-whatif input, .phone-whatif button') : null;
+      const refocus = focused ? Array.from(this.box.querySelectorAll('.phone-whatif input, .phone-whatif button')).indexOf(focused) : -1;   // (the keyboard on a what-if control: it stays on it after the redraw)
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
       const chapter = reading.onSlide && !!scene.querySelector(':scope > .content > .section-number + h2');   // (a chapter slide: its number and title are all it says, so the words show them large)
@@ -292,6 +295,7 @@
       this.pollButtons(scene);
       this.quizButtons(scene);
       if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
+      this.whatIfControls(scene);   // (a what-if plays in the words too; turning the phone still shows the whole slide large)
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"' + (slidesNotEnglish() ? ' lang="en"' : '') + '><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + uiHtml(more || !stepsOf(scene) ? 'phone.upNext' : 'phone.nextSlideTap', { title: slideHeadingOf(scenes[next]) }) + '</p>');   // (on the last click the line says what a tap does)
@@ -307,6 +311,7 @@
       }
       this.shownIndex = state.currentIndex;
       this.paintMarks();
+      if (refocus >= 0 && this.box.dataset.slide === scene.dataset.name) { const again = this.box.querySelectorAll('.phone-whatif input, .phone-whatif button')[refocus]; if (again) again.focus({ preventScroll: true }); }
       this.box.dataset.slide = scene.dataset.name;
     },
     /** A bar chart's table (one chart on the slide, bars side by side or in rows) gets one more column of thin bars for its newest year, so the words show the race: the bars follow every click as the table does. */

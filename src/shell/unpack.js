@@ -113,6 +113,12 @@
   function run(script, last) {
     var thrown = null, listen = function (event) { thrown = thrown || event.error || new Error(event.message); };   // (nothing else runs meanwhile: an error now is the script's)
     window.addEventListener('error', listen);
+    if (window.performance && performance.now() > 700) {   // (the waiting line has shown: the start-up ring of css/base.css takes over at once, without its own .45 s wait, so there is no gap between them)
+      var handOver = document.createElement('style');
+      handOver.setAttribute('data-deck-unpacked', '');
+      handOver.textContent = ':root::after { animation-delay: 0s, 0s, 10s; }';
+      hold.after(handOver);
+    }
     hold.remove();   // (in the same task as the script: no frame between them, so nothing shows before the script set it up)
     try { last.after(script); } finally { window.removeEventListener('error', listen); }   // (runs at once; an error in it is reported to the window, not thrown here)
     if (script.deckStarted) return true;

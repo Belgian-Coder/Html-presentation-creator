@@ -118,6 +118,10 @@
       '--title-tracking': tracking, '--display-stretch': stretch, '--title-scale': scale };
   }
   const fontPairingName = ([display, body]) => display.replace('*', '') + (display === body ? '' : ' + ' + body.replace('*', ''));
+  /** Whether all three fonts of a pairing are among `families` (the families the page declares; a copy for others keeps only the fonts it uses). */
+  function fontPairingAvailable(pairing, families) { return pairing.slice(0, 3).every(name => families.has(name.replace('*', ''))); }
+  /** The font families the page's @font-face rules declare, without quotes. */
+  function declaredFontFamilies() { return new Set(Array.from(document.fonts || [], face => face.family.replace(/^['"]|['"]$/g, ''))); }
 
   const themeLibrary = {
     builtIn: { active: null, themes: {} },

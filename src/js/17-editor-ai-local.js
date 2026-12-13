@@ -285,14 +285,15 @@
         chat_template_kwargs: { enable_thinking: false }, abortSignal: quiet.signal, return_progress: !!onProgress };
       if (schema) options.response_format = { type: 'json_schema', json_schema: { name: 'answer', schema, strict: true } };
       let text = '';
-      if (signal) { if (signal.aborted) quiet.abort(); else signal.addEventListener('abort', () => quiet.abort(), { once: true }); }   // (Stop reaches the worker through the same signal)
+      const stop = () => quiet.abort();
+      if (signal) { if (signal.aborted) quiet.abort(); else signal.addEventListener('abort', stop, { once: true }); }   // (Stop reaches the worker through the same signal)
       wait(AI_LOCAL.firstTokenMs);
       try {
         for await (const chunk of await wllama.createChatCompletion(options)) {
           const piece = chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
           if (piece) { text += piece; activity.phase = 'writing'; activity.chars = text.length; wait(AI_LOCAL.quietMs); if (onText) onText(text); }
           const progress = chunk.prompt_progress;
-          if (progress && progress.total > 0) { activity.share = Math.min(1, progress.processed / progress.total); if (!piece) wait(AI_LOCAL.firstTokenMs); if (onProgress) onProgress(activity.share); }
+          if (progress && progress.total > 0) { activity.share = Math.min(1, progress.processed / progress.total); if (!piece && activity.phase === 'reading') wait(AI_LOCAL.firstTokenMs); if (onProgress) onProgress(activity.share); }
         }
       } catch (error) {
         if (signal && signal.aborted) throw aiStopped();
@@ -300,6 +301,7 @@
         throw error;
       } finally {
         clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', stop);   // (a signal that lives on, the panel's, keeps no listener per answer)
         if (this.activity === activity) this.activity = null;
       }
       if (signal && signal.aborted) throw aiStopped();

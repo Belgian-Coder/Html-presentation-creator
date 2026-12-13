@@ -181,3 +181,40 @@
       if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
       if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
     },
+    /** A what-if upright (round 241): its slider and preset buttons in the words, finger-sized, moving the slide's own (the miniature's are too small); true when it has them. */
+    whatIfControls(scene) {
+      const el = scene.querySelector('.fx-what-if'), wi = el && el._wi;
+      if (!wi || !wi.range) return false;
+      const part = document.createElement('div'), range = document.createElement('input'), value = document.createElement('p');
+      part.className = 'phone-whatif';
+      value.className = 'phone-whatif-value';
+      value.setAttribute('aria-hidden', 'true');   // (the slider says its value itself)
+      range.type = 'range';
+      ['min', 'max', 'step', 'value'].forEach(name => { range[name] = wi.range[name]; });
+      range.setAttribute('aria-label', wi.range.getAttribute('aria-label') || '');
+      const show = () => { const text = wi.range.getAttribute('aria-valuetext') || ''; range.setAttribute('aria-valuetext', text); value.textContent = (range.getAttribute('aria-label') + ': ' + text).replace(/^: /, ''); };
+      show();
+      range.addEventListener('pointerdown', () => { this.wiHeld = true; });
+      const release = () => { if (!this.wiHeld) return; this.wiHeld = false; this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger)
+      range.addEventListener('pointerup', release);
+      range.addEventListener('pointercancel', release);
+      range.addEventListener('input', () => { wi.range.value = range.value; wi.range.dispatchEvent(new Event('input', { bubbles: true })); show(); });
+      range.addEventListener('change', () => { wi.range.dispatchEvent(new Event('change', { bubbles: true })); release(); });
+      part.append(value, range);
+      const chips = wi.chips.filter(chip => chip.button);
+      if (chips.length) {
+        const row = document.createElement('div');
+        row.className = 'phone-whatif-chips';
+        chips.forEach(chip => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = Array.from(chip.button.children, child => child.textContent).join(' ');
+          button.setAttribute('aria-pressed', chip.button.getAttribute('aria-pressed') || 'false');
+          button.addEventListener('click', () => chip.button.click());   // (the slide's preset: its numbers, then the words follow)
+          row.appendChild(button);
+        });
+        part.appendChild(row);
+      }
+      this.box.appendChild(part);
+      return true;
+    },

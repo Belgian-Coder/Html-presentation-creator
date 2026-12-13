@@ -134,7 +134,8 @@
   }
   /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
   function askAboutDraft(time, older, what) {
-    dropToasts();   // ("Press E to continue with them" is answered by this question: it never stays over it)
+    const waiting = [ui('editor.draftWaiting'), ui('editor.draftWaitingTouch')];
+    deck.querySelectorAll('.toast').forEach(toast => { if (waiting.some(line => toast.textContent.includes(line))) dropToast(toast); });   // ("Press E to continue with them" is answered by this question: it never stays over it; other messages, a broken block's, stay)
     const text = ui('editor.draftAsk', { time }) + (what ? ' ' + what : '') + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
     return askChoice(text, [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']], 'later');
   }

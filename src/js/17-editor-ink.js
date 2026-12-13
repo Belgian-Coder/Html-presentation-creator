@@ -39,13 +39,13 @@
       } finally { editor.nextLabel = null; }
       const step = editor.history[editor.history.length - 1];
       if (step) step.inkTaken = ink.taken();   // (Undo gives the talk its lines back)
-      ink.forget();
+      ink.forgetSlideLines();   // (the boards' lines were not kept: they stay with the talk)
       showToast(ui('editor.inkKept', { count: slides.length }));
     },
     /** Undo or Redo of Keep drawings: `snapshot.inkTaken` (Undo) gives the talk its lines back, `snapshot.inkAgain` (Redo) clears them again. */
     afterRestore(snapshot) {
       if (snapshot.inkTaken) ink.bringBack(snapshot.inkTaken);
-      if (snapshot.inkAgain) ink.forget();
+      if (snapshot.inkAgain) ink.forgetSlideLines();
     },
     /** Slide › Drawings from the talk › Remove kept drawings: the layers leave every slide, or only the selected slide (`thisSlide`); ONE undo step. */
     remove(thisSlide) {

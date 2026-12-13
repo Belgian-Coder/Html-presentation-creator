@@ -1631,6 +1631,28 @@ try {
   }
   });
 
+  await part('whatif241', 1, async () => {
+  // ---- Round 241 final (PR11): a what-if on a phone held upright plays in the words: its slider and presets there move the slide's own, and no "turn your screen" for it
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  if (!await device(390, 844, '#what-if')) { problems.push('what-if 241: the page did not start'); return; }
+  await settle(800);
+  const parts = await evaluate(`(b => b && { range: !!b.querySelector('.phone-whatif input[type=range]'), chips: b.querySelectorAll('.phone-whatif-chips button').length, rotate: !!b.querySelector('.phone-rotate'), high: Math.round((b.querySelector('.phone-whatif input') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height) })(document.querySelector('.phone-text'))`);
+  check(parts && parts.range && parts.chips > 0 && parts.high >= 44, 'what-if 241: the words of an upright phone have no finger-sized slider and presets ' + JSON.stringify(parts));
+  const slideValue = () => evaluate(`document.querySelector('#stage .scene.is-active .fx-what-if .wi-controls input[type=range]').value`);
+  const before = await slideValue();
+  await evaluate(`(i => { i.value = String(Number(i.max)); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.phone-whatif input')); 1`); await sleep(600);
+  const moved = await slideValue();
+  check(moved !== before && moved === await evaluate(`document.querySelector('#stage .scene.is-active .fx-what-if .wi-controls input[type=range]').max`), 'what-if 241: the slider in the words did not move the slide\'s (' + before + ' -> ' + moved + ')');
+  check(await evaluate(`(i => !!i && i.value === document.querySelector('#stage .scene.is-active .fx-what-if .wi-controls input[type=range]').value)(document.querySelector('.phone-whatif input'))`), 'what-if 241: the words\' slider does not show the slide\'s place after the redraw');
+  const chipAt = await evaluate(`[...document.querySelectorAll('.phone-whatif-chips button')].findIndex(b => b.getAttribute('aria-pressed') !== 'true')`);
+  if (chipAt >= 0) {
+    const at = await middle(`document.querySelectorAll('.phone-whatif-chips button')[${chipAt}]`);
+    await tap(at[0], at[1]); await sleep(600);
+    const after = await evaluate(`({ pressed: document.querySelectorAll('.phone-whatif-chips button')[${chipAt}]?.getAttribute('aria-pressed'), slide: [...document.querySelectorAll('#stage .scene.is-active .fx-what-if .wi-chips button')].filter(b => b.getAttribute('aria-pressed') === 'true').length, live: (document.querySelector('#stage .scene.is-active') || {}).dataset?.name })`);
+    check(after.pressed === 'true' && after.slide === 1 && after.live === 'what-if', 'what-if 241: a tap on a preset in the words did not set the slide\'s preset (or moved on) ' + JSON.stringify(after));
+  } else problems.push('what-if 241: no preset to tap');
+  });
+
   await part('editor234', 3, async () => {
     // ---- round 234 editor on a phone and an upright tablet: ✓ Done clears the Form button, the More sheet's menu holds only items, picture buttons hide their mini slide's words, a long-press menu shows no focus ring, the Slide strip button keeps a gap
     const open = async (w, h, label) => {

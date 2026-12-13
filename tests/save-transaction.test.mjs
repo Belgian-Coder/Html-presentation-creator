@@ -161,14 +161,15 @@ test('two saves asked behind a slow write run one after the other, in the order 
   assert.equal(shared.text, 'three');
 });
 
-test('round 241 (SH4): "a file was made" is said only after close() has finished, with the size written; a close that fails says nothing', async () => {
+test('round 241 (SH4, final): a write itself never says "a file was made" (a plain Save makes nothing new; writeNewFile says it after the write); a close that fails says nothing', async () => {
   const p = page(), slow = handle({ close: 'hang' });
   const saving = p.saveTransaction(save => save.write(slow, 'hello'), true);
   await new Promise(resolve => setTimeout(resolve, 20));
   assert.equal(p.log.made.length, 0);   // (the picker has returned and the text is written, but close() is still running)
   slow.release();
   await saving;
-  assert.deepEqual(p.log.made.map(event => [event.type, event.detail.size]), [['deck-file-made', 5]]);
+  assert.equal(slow.closed, true);
+  assert.equal(p.log.made.length, 0);
   const q = page(), failing = handle({ close: 'fail' });
   await assert.rejects(q.saveTransaction(save => save.write(failing, 'hello'), true));
   assert.equal(q.log.made.length, 0);

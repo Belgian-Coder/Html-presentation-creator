@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: dataBlocks, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
+//@ uses: dataBlocks, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -81,7 +81,8 @@
         const handle = await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
         return handle;
       } catch (error) {
-        return error && error.name === 'AbortError' ? null : PICKER_FAILED;   // AbortError: the window was closed
+        if (error && error.name === 'AbortError') { editorShare.pending = null; return null; }   // AbortError: the window was closed (Share and export made nothing)
+        return PICKER_FAILED;
       }
     },
     /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),
@@ -456,6 +457,7 @@
       }
       try {
         await saveTransaction(save => save.write(handle, html), false);
+        document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: new Blob([html]).size } }));   // (a new file, written and closed: Share and export notes what was made, and how big; a plain Save makes nothing new)
         showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }), null, preview);   // (a copy without the editor is for viewing: the work goes on here)
         return true;
       } catch (error) {

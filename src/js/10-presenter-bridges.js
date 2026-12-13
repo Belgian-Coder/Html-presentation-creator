@@ -13,6 +13,8 @@
   function startPresenterDevices() { if (hasPresenterView()) hidDevices.start(); }
   /** Opens or closes a drawer of the open presenter view: 'chapters', 'keys', 'slides' or 'texts'. True when there is a presenter view to do it. */
   function togglePresenterDrawer(name) { if (!hasPresenterView() || !presenter.panel) return false; presenterView.toggleDrawer(name); return true; }
+  /** Draws the open presenter view's key list again (after a clicker set-up changed the keys). */
+  function refreshPresenterKeys() { if (hasPresenterView()) presenterView.refreshKeys(); }
   /** An editor preview opened at #print-cues prints the cue sheet (the presenter view has it). */
   function printCueSheetFromAddress(address) { if (hasPresenterView()) presenterView.printCuesFromAddress(address); }
   /** Closes the presenter view when the copy has one. */

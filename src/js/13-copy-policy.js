@@ -105,11 +105,11 @@
     return own;
   }
 
-  /** The fonts block of a copy to share (no editor) with only the fonts it uses: the theme's (as shown now) and any
+  /** The fonts block of a copy to share (no editor) with only the fonts it uses: the theme's (as shown now), Easy reading's and any
       font named in its slides, text styles or kept themes. The full file keeps them all, so opening it brings every font back. */
   function usedFontFaces(cssText, copy) {
     const theme = getComputedStyle(root), block = id => (copy.getElementById(id) || {}).outerHTML || '';
-    const named = ['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(' ') + block('deck') + block('deckTextStyles') + block('deckThemes');   // (Settings › Look can still switch to any theme the copy keeps)
+    const named = ['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(' ') + block('deck') + block('deckTextStyles') + block('deckThemes') + ' Red Hat Display Red Hat Text Red Hat Mono';   // (Settings › Look can still switch to any theme the copy keeps; Easy reading's fonts always stay)
     return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.includes(family) ? rule : ''; });
   }
 

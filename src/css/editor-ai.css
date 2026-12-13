@@ -97,7 +97,7 @@
 .editor .ai-row-head input { width: 18px; height: 18px; flex: none; min-width: 0; margin: 0; accent-color: var(--color-accent); }
 .ai-row-name { flex: 1 1 auto; min-width: 0; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
 .ai-row-tag { flex: none; padding: 1px 8px; border-width: 1px; border-style: solid; border-color: currentColor; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
-.ai-row-tag.is-failed { color: var(--color-rose); }
+.ai-row-tag.is-failed { color: var(--color-text); border-color: var(--color-rose); }   /* (the deck's rose on the editor's light surface is too faint for words: only the border has it) */
 .ai-row-tag.is-extra { color: var(--color-text-muted); }
 .ai-row-body { padding-inline-start: 26px; font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
 .ai-row-note { margin: 0; padding-inline-start: 26px; font-size: var(--fs-xs); color: var(--color-text-muted); }

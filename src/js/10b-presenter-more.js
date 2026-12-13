@@ -84,7 +84,7 @@
       if (!list) return;
       const button = presenter.panel.querySelector('.presenter-more');
       if (!open && list.contains(document.activeElement)) button.focus({ preventScroll: true });   // (the keyboard was in the list: it goes back to the button, not to the page)
-      if (open) list.querySelectorAll('.presenter-ink-pdf, .presenter-ink-clear').forEach(item => { item.hidden = !ink.any(); });   // (the drawings' items only after something was drawn)
+      if (open) list.querySelectorAll('.presenter-ink-pdf, .presenter-ink-clear').forEach(item => { item.hidden = !(item.classList.contains('presenter-ink-pdf') ? ink.anyOnSlides() : ink.any()); });   // (the drawings' items only after something was drawn; the PDF only for lines on slides, not a board's)
       if (open) this.renderStatus(list);
       list.hidden = !open;
       button.setAttribute('aria-expanded', open ? 'true' : 'false');

@@ -40,7 +40,7 @@
   .settings-card .settings-nav { position: sticky; top: -8px; z-index: 2; margin-top: -8px; padding-top: 8px; background: color-mix(in srgb, var(--color-surface) 97%, var(--color-background)); backdrop-filter: blur(12px); }   /* (up to the card's top edge: nothing scrolls by above it) */
 }
 @media (max-height: 450px) and (max-width: 760px) {   /* a very low, narrow window (a page zoomed to 200%): one row holds the title, the page tabs, the magnifier (the search is behind it) and Close; the pages scroll under it */
-  .settings-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: center; gap: 4px 6px; overflow: clip; }   /* (round 241: clip, not hidden: a focused card never scrolls the row with Close out of view) */
+  .settings-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: center; gap: 4px 6px; overflow: clip; min-height: 0; }   /* (round 241: clip, not hidden: a focused card never scrolls the row with Close out of view; min-height 0: a clipped card is no scroll box, so it would grow to its content) */
   .settings-header, .settings-body, .settings-side { display: contents; }
   .settings-header > h2 { grid-area: 1 / 1; margin: 0; }
   .settings-card .settings-nav { grid-area: 1 / 2; position: static; margin: 0; padding: 0; background: none; backdrop-filter: none; min-width: 0; }

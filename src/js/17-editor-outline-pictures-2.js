@@ -1,5 +1,5 @@
 //@ Section 17: slidePictures (File › Share and export… › Pictures: PNG files, zip).
-//@ uses: canvasToBlob, offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl (from 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
+//@ uses: canvasToBlob, offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl, editorShare (from 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons, 20e-editor-share)
 //@ where: editor-only
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
@@ -90,7 +90,7 @@
         }
         if (job.stopped) return zip ? 0 : count;
         onProgress(count, options.scenes.length);
-        if (zip && zip.sink) { if (!(await zipWriter.finishInto(zip, () => job.stopped))) return 0; job.finished = true; }   // (closed during the last writes: the file is dropped, not finished)
+        if (zip && zip.sink) { if (!(await zipWriter.finishInto(zip, () => job.stopped))) return 0; job.finished = true; document.dispatchEvent(new Event('deck-file-made')); }   // (closed during the last writes: the file is dropped, not finished; written and closed: Share and export notes it as made)
         else if (zip) downloadFile(base + '-slides.zip', zipWriter.finish(zip), 'application/zip');
         return count;
       } finally {
@@ -120,9 +120,11 @@
       if (window.top !== window || typeof window.showSaveFilePicker !== 'function') return null;
       try {
         const handle = await window.showSaveFilePicker({ suggestedName: base + '-slides.zip', types: [{ description: ui('pictures.zipType'), accept: { 'application/zip': ['.zip'] } }] });
-        document.dispatchEvent(new Event('deck-file-made'));
         return await handle.createWritable();
-      } catch (error) { return error && error.name === 'AbortError' ? false : null; }
+      } catch (error) {
+        if (error && error.name === 'AbortError') { editorShare.pending = null; return false; }   // (cancelled: Share and export made nothing)
+        return null;
+      }
     },
 
     /** Where the words and pictures of a slide's picture are (options as draw): { x, y, width, height } as parts of the slide (0 to 1); the footer and the slide's background left out. */

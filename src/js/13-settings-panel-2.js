@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render.
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel-reset; the object ends here)
-//@ uses: printOnWhite, byId, CONFIG, storage, ui, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, colorPicker, buildRunReport, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds (from 02-state, 01-config, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-colour-picker, 16-booth-captions, 16-live-captions, 16-caption-translation)
+//@ uses: printOnWhite, byId, CONFIG, storage, ui, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, fontPairingAvailable, declaredFontFamilies, colorPicker, buildRunReport, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds (from 02-state, 01-config, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-colour-picker, 16-booth-captions, 16-live-captions, 16-caption-translation)
 //@ where: shared
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
@@ -199,13 +199,15 @@
       byId('paletteLight').setAttribute('aria-pressed', !dark);
       byId('palettePane').innerHTML = this.palettes().map(({ name, colors }, index) =>
         galleryTileHtml({ attrs: 'data-index="' + index + '"', name, preview: 'palette ' + index, demo: themeLibrary.demoHtml(Object.assign({}, look, colors)) })).join('');
+      const families = declaredFontFamilies();
       byId('fontPane').innerHTML = FONT_PAIRINGS.map((pairing, index) => {
+        if (!fontPairingAvailable(pairing, families)) return '';   // (a copy that left this pairing's fonts out: it would show in system fonts)
         const tokens = fontPairingTokens(pairing), font = token => ' style="font-family: ' + escapeHtml(tokens[token]) + '"';
         return galleryTileHtml({ attrs: 'data-index="' + index + '"', name: fontPairingName(pairing), preview: 'font ' + index,
           current: look['--font-display'] === tokens['--font-display'] && look['--font-body'] === tokens['--font-body'],
           demo: '<span class="gallery-demo gallery-fonts" aria-hidden="true"><b' + font('--font-display') + '>Aa</b><small' + font('--font-body') + '>' + escapeHtml(ui('theme.fontSample')) + '</small></span>' });
       }).join('');
-      byId('fontPane').hidden = byId('fontPane').previousElementSibling.hidden = editorIsOpen();   // (in the editor: one place for fonts, its All slides tab)
+      byId('fontPane').hidden = byId('fontPane').previousElementSibling.hidden = editorIsOpen() || !byId('fontPane').children.length;   // (in the editor: one place for fonts, its All slides tab)
       byId('fontsInEditor').hidden = !editorIsOpen();
       this.renderSource();   // (a colour changed: the note at the top follows, Custom and its Reset)
     },
@@ -280,7 +282,7 @@
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       if (this.page === 'look' || byId('settingsSections').classList.contains('is-searching')) this.renderLook();
       else this.lookStale = true;   // (the tiles are drawn when the Look page shows: showPage)
-      ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
+      byId('btnPrintInk').hidden = !ink.anyOnSlides(); byId('btnClearInk').hidden = !ink.any();   // (only after something was drawn in the talk; the PDF prints the slides' lines, not a board's)
       if (byId('printKindNotes')) {   // (a handout with notes needs a note of the speaker's own somewhere)
         byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene));
         if (byId('printKind').value === 'notes' && byId('printKindNotes').disabled) byId('printKind').value = 'slides';

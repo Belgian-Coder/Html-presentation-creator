@@ -101,6 +101,8 @@
     },
     /** True when some slide has lines. */
     any() { return this.strokes.size > 0; },
+    /** True when some slide has lines of its own (not only its board's): Save drawings as a PDF prints those. */
+    anyOnSlides() { return Array.from(this.strokes.keys()).some(index => this.slideLines(index).length > 0); },
     /** The lines of the slide on screen that its click shows (a line drawn on a later click waits for it). */
     shown() { return inkShown(this.strokes.get(state.currentIndex), isBlank(), state.step); },
     /** The slide's own lines of slide `index`, without its board's (Keep drawings in the file, the print). */
@@ -226,6 +228,16 @@
       this.store().then(db => db && idbRun(db, 'slides', 'readwrite', store => store.clear())).catch(() => {});
       this.render();
     },
+    /** The slides' own lines go (Keep drawings in the file took them), in both windows and in this browser; the boards' lines stay. */
+    forgetSlideLines() {
+      Array.from(this.strokes.keys()).forEach(index => {
+        const board = (this.strokes.get(index) || []).filter(line => line.board === true);
+        if (board.length) this.strokes.set(index, board); else this.strokes.delete(index);
+        sendToPeer('ink', { slideIndex: index, strokes: board });
+        this.keep(index);
+      });
+      this.render();
+    },
     /** More › Clear all drawings (asked first). */
     clearAll() {
       if (!this.any()) { presenterHint(ui('toast.inkNone')); return; }
@@ -235,7 +247,7 @@
     },
     /** More › Save drawings as a PDF: every slide in its end state with its lines, through the print window. */
     printPdf() {
-      if (!this.any()) { presenterHint(ui('toast.inkNone')); return; }
+      if (!this.anyOnSlides()) { presenterHint(ui('toast.inkNone')); return; }
       printSlides(false, undefined, true);
     },
   };
