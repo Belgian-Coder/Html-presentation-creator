@@ -27,7 +27,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/review-narrated-play.css: Narrated play, Lesson checkpoints and transcript of
 - css/presenter.css: 9. PRESENTER VIEW
 - css/presenter-routes.css: Talk versions
-- css/presenter-phone-qa.css: Presenter view on a phone or a portr, Private Q&A preview
+- css/presenter-phone-qa.css: Presenter view on a phone or a portr
+- css/presenter-qa.css: Private Q&A preview
 - css/presenter-glance.css: Chapter time bar, Coming up, The talk ended
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter
 - css/presenter-cues.css: Speakers, live time recovery and the, Production cues and the broadcast ov
@@ -123,7 +124,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/09-controls-pointer.js: spotlightRadiusMinPx, spotlightRadiusMaxPx, spotlightSettings, pointerTools, laserDot
 - js/09-controls-ink.js: INK_KINDS, INK_MAX_POINTS, INK_PEN_REST_MS, inkLines, inkShown, inkTakes, inkPathData, inkPathsHtml, inkSvgHtml, ink, isOverSlide, setUpPointerTools, toggleFullscreen, toggleForcedMotion
 - js/09-controls-modal.js: focusReturn, modalWindow, openWithTexts, setUpButtons, phoneWidth, pullSheet, sheetHead, foldSlideText, slideListMatches, typeAheadIndex, slideGridNeighbour, slideJump
-- js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, escapeCloses, escapeGuard, +6 more
+- js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker
+- js/09-controls-keys.js: typedDigit, slideNumberEntry, settingsPanelKey, escapeCloses, escapeGuard, closePresenterAfterEsc, escapeKey, toolKey, keyTakenFirst, commandKey, handleKeyDown
 - js/09-controls-touch.js: touchView, setUpTouch
 - js/09-controls-tips.js: controlTips
 - js/10-timer.js: presenter, presenterTimer, fitEstimates, fitMinimum, timePlan, planTotalText, paceTracker, clicksLeft, stepsLeft, clicksBadgeOf
