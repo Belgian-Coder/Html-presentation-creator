@@ -10,7 +10,7 @@
        step(element, step, scene, info)  a click of the slide (also right after enter: step 0, or its last after Back)
        leave(element, scene)             the slide goes: stop timers, back to the start
        still(element)                    a still copy (preview, Slides drawer, print, editor thumbnails): the end state
-       first(element)                    optional: the same copy at its start, before the first click (Save slides as pictures › At the start).
+       first(element)                    optional: the same copy at its start, before the first click (Save slides as pictures › At the start); only for an element that waits for a click (effectFirstClick).
                                          Without it, an effect that has step shows what the live slide shows after enter and click 0.
                                          A still copy at a click in between (applyCueState) runs enter and step as Back does, no leave.
                                          still, first and step must show what the live effect shows once settled (cue_parity.mjs)
@@ -141,8 +141,8 @@
     });
   }
   /** A still copy's effects (built by rebuildEffects), in their state at click `step`
-      (applyCueState calls this). No step: the end state (effect.still). Step 0 or less: the start (effect.first, else the live start: enter and click 0,
-      without motion; leave() then stops what it started). A click in between, or the last click asked for by number (the presenter's Next picture):
+      (applyCueState calls this). No step: the end state (effect.still). Step 0 or less: the start (effect.first for an effect that waits for a click; one that
+      plays by itself shows its settled start as Back does; else the live start: enter and click 0, without motion, then leave()). A click in between, or the last click asked for by number (the presenter's Next picture):
       the state Back shows at that click (enter, step), as the live slide shows it; an effect with only a still() keeps its end state there. */
   function stillEffects(copy, step) {
     const total = stepsOf(copy), start = step !== undefined && step <= 0, atEnd = step === undefined || step >= total;
@@ -150,10 +150,11 @@
     effectsIn(copy).forEach(([effect, element]) => {
       const asLive = !atEnd || (lastClick && (!!effect.step || !effect.still));
       if (asLive) element.classList.add('fx-live');   // (a click still to come: the CSS that keeps its items back plays only under it)
-      if (start && effect.first) runSafely('effect ' + effect.name + ' (first)', () => effect.first(element));
+      const waits = start && effect.step && effectFirstClick(effect, element) > 0;   // (round 242: an effect that plays by itself shows at click 0 what the audience sees once it has settled, never its empty start)
+      if (start && effect.first && (waits || !effect.step)) runSafely('effect ' + effect.name + ' (first)', () => effect.first(element));
       else if ((start || asLive) && effect.step) {
         element.classList.add('fx-live');
-        const mid = !start;   // (a click in between: arrives at once, as with Back, and stays; the start is played without motion, then left)
+        const mid = !start || !!effect.first;   // (a click in between, or the settled start of an effect that plays by itself: arrives at once, as with Back, and stays; else the start is played without motion, then left)
         runSafely('effect ' + effect.name + ' (step)', () => { if (effect.enter) effect.enter(element, copy, effectInfo(mid)); effect.step(element, Math.max(0, step), copy, { showEndState: mid, reduced: mid }); });
         if (effect.leave && !mid) runSafely('effect ' + effect.name + ' (start, leave)', () => effect.leave(element, copy));
       }

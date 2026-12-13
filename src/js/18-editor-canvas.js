@@ -170,6 +170,7 @@
     stageElement: null,
     scene: null,             // the copy of the slide on the canvas
     selected: null,          // the selected element in that copy
+    nudgeStopped: null,      // the element an arrow key last found at the slide's edge (said once)
     typingRecorded: false,
     writeTimer: null,
     drag: null,

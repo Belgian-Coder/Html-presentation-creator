@@ -1,5 +1,5 @@
 //@ Section 17: the AI assistant's request helpers (round 233): what a request asks for (the kinds of change, its language, a question, ideas, shorter, every text, the length kept, a timing plan's total), the planned times made to add up, an answer as lines, and the menu items that may answer a question.
-//@ uses: nothing
+//@ uses: aiWordCount (from 17-editor-ai-text)
 //@ where: editor-only
   /* ---- Reading a request (pure helpers, unit-tested in tests/ai-assistant-tune.test.mjs) ---- */
   /** The total time a request asks for, in seconds ("a 10-minute talk", "1 hour", "1 minute 30 seconds", "10 mins", "a 45-second presentation"), or 0; a time per slide ("30 seconds per slide") is no total. */
@@ -60,6 +60,21 @@
     const numbered = String(text || '').split(/(?=(?<![\p{N}])\d{1,2}[.)]\s*\p{Lu})/u).map(line => line.trim()).filter(Boolean);
     if (numbered.length > 1) return numbered;
     return String(text || '').split(/[,;•]\s+(?=\p{Lu}[^,;:]{1,50}:)/u).map(line => line.trim()).filter(Boolean);   // ("Title: point, Title: point")
+  }
+  /** The answer's actions cut to what the request asks (round 242): one new slide when it asks for one ("add a slide", "maak een dia", "ajoute une diapositive", not "two slides" or "slides"),
+      and no new point that only repeats part of another new point ("Il faut un compte en ligne." then "Un compte en ligne."). */
+  function aiTrimToAsked(actions, request) {
+    const text = String(request || ''), plain = words => String(words || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const several = /(?<![\p{L}])(?:slides|dia['’]s|diapos|diapositives|two|three|four|five|twee|drie|vier|vijf|deux|trois|quatre|cinq|\d+)(?![\p{L}])/iu.test(text);
+    const oneSlide = aiAsksNewSlide(text) && !several;
+    let slides = 0;
+    const kept = [];
+    actions.forEach(action => {
+      if (action.type === 'addSlide' && oneSlide && slides++) return;
+      if (action.type === 'addPoint') { const words = plain(action.text); if (!words || kept.some(other => other.type === 'addPoint' && (plain(other.text).includes(words) || words.includes(plain(other.text))))) return; }
+      kept.push(action);
+    });
+    return kept;
   }
   /** True when a request asks for a NEW slide ("add a slide", "add two slides about", "nieuwe dia", "ajoute une diapo", "kun je een dia toevoegen"), not for a change of this one ("make this slide clearer"). */
   function aiAsksNewSlide(request) {
@@ -133,16 +148,26 @@
     kleur: 'colour', kleuren: 'colours', couleur: 'colour', couleurs: 'colours', afdrukken: 'print', printen: 'print', imprimer: 'print', opslaan: 'save', bewaren: 'save', enregistrer: 'save', notities: 'notes', dia: 'slide', "dia's": 'slides', diapositive: 'slide', diapositives: 'slides',
     animatie: 'animation', klik: 'click', clic: 'click', tijd: 'time', durée: 'time', taal: 'language', langue: 'language', foto: 'picture', afbeelding: 'picture', photo: 'picture', geluid: 'sound', son: 'sound', delen: 'share', partager: 'share', deel: 'share',
     presentator: 'presenter', présentateur: 'presenter', ondertitels: 'captions', 'sous-titres': 'captions', lettertype: 'font', police: 'font', terugzetten: 'restore', herstellen: 'restore', retrouver: 'restore', hele: 'whole', toute: 'whole', présentation: 'deck', presentatie: 'deck' };
+  /** Words of a question that say nothing about which menu item answers it (question words, "make", "my", "slides"): left out when the items are scored. */
+  const AI_HELP_SKIP = new Set(['how', 'what', 'where', 'which', 'can', 'could', 'make', 'get', 'the', 'and', 'with', 'from', 'this', 'that', 'my', 'slides', 'slide', 'file', 'hoe', 'wat', 'waar', 'welke', 'kan', 'kun', 'maak', 'mijn', 'van', 'het', 'een', 'naar', 'dia', "dia's", 'dia’s', 'bestand', 'comment', 'faire', 'est-ce', 'que', 'mes', 'mon', 'des', 'les', 'une', 'diapositives', 'diapositive', 'fichier', 'change', 'verander']);
   /** The menu items most likely to answer a question: `items` [{ path, words }], best first, at most `count`. */
   function aiHelpItems(items, request, count) {
-    const asked = (String(request || '').toLowerCase().match(/[\p{L}\p{N}’'-]+/gu) || []).map(word => AI_HELP_WORDS[word] || word).filter(word => word.length > 2);
+    const asked = (String(request || '').toLowerCase().match(/[\p{L}\p{N}’'-]+/gu) || []).filter(word => !AI_HELP_SKIP.has(word)).map(word => AI_HELP_WORDS[word] || word).filter(word => word.length > 2);   // (round 242: the question's own little words, "how", "make", "comment", never pick a menu item)
     const stem = word => word.slice(0, 5);
     const stems = new Set(asked.map(stem));
     const wordsOf = item => new Set((String(item.path + ' ' + item.words).toLowerCase().match(/[\p{L}\p{N}-]+/gu) || []).filter(word => word.length > 2).map(stem));
     const sets = items.map(wordsOf), often = {};
     sets.forEach(set => set.forEach(word => { often[word] = (often[word] || 0) + 1; }));
-    return items.map((item, at) => ({ item, at, score: Array.from(sets[at]).filter(word => stems.has(word)).reduce((sum, word) => sum + Math.log(1 + items.length / often[word]), 0) }))   // (a rare word, such as "pdf", counts more than "slide")
+    const named = items.map(item => new Set((String(item.path.split(' › ').pop()).toLowerCase().match(/[\p{L}\p{N}-]+/gu) || []).filter(word => word.length > 2).map(stem)));   // (the item's own name: a word there counts twice, so "Print or save as PDF…" comes before the menu that holds it)
+    return items.map((item, at) => ({ item, at, score: Array.from(sets[at]).filter(word => stems.has(word)).reduce((sum, word) => sum + Math.log(1 + items.length / often[word]) * (named[at].has(word) ? 2 : 1), 0) }))   // (a rare word, such as "pdf", counts more than "slide")
       .filter(entry => entry.score > 0).sort((x, y) => y.score - x.score || x.at - y.at).slice(0, count).map(entry => entry.item);
+  }
+  /** An answer to a question about the editor with the menu path it needs (round 242): when it names none of `best` (the menu items that fit the question best, aiHelpItems), the first of them goes on its own line after it (a small model often names a menu item that does not exist, or the wrong one). */
+  function aiWithMenuPath(answer, best) {
+    const plain = text => String(text || '').toLowerCase().replace(/\s*(?:›|>|»)\s*/g, ' › ').replace(/\.\.\./g, '…').replace(/\s+/g, ' ').trim();
+    const said = plain(answer);
+    if (!best || !best.length || best.some(item => said.includes(plain(item.path)))) return answer;
+    return String(answer || '').replace(/\s+$/, '') + '\n' + best[0].path;
   }
   /** Caps the length of every text of an answer schema (message 200 letters, answer 1500, an action's text 900 (it holds a rewrite or the notes of setNotes), a new slide's notes 900, title 120 and each of its texts 300) and the actions at 12, in place: a model without a token limit cannot loop on. */
   function aiCapLengths(schema) {
@@ -180,6 +205,8 @@
     const words = String(text || '').match(/[\p{L}’']+/gu) || [];
     return words.length >= (least || 6) ? aiRequestLanguage(text, 2) : '';
   }
+  /** True when a new text is long enough to tell its language (round 242): 6 words or more, or 40 letters or more; a short title is never checked. */
+  function aiLanguageCheckable(text) { return aiWordCount(text) >= 6 || String(text || '').replace(/\s+/g, ' ').trim().length >= 40; }
   /** The language of an answer to a question by its little words, leaving out the words of the menu items it may quote (`menus`: their text), which stay English: 'nl', 'fr', 'en' or ''. */
   function aiAnswerLanguage(answer, menus) {
     const quoted = new Set(String(menus || '').toLowerCase().match(/[\p{L}’']+/gu) || []);

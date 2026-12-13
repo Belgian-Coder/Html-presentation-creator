@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued: asking: layouts that fit, the guide session, the context, the self-check, ask in named steps.
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-panel)
-//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiLanguageCheckable, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /** The layouts of + New slide: [{ name, category, keywords (the first six), words (all its search words) }] (their data-category and data-keywords). */
     layoutInfo() {
@@ -124,7 +124,8 @@
       places.filter(element => element !== heading || !action.title).forEach((element, at) => { if (at < words.length) { element.textContent = words[at]; element.removeAttribute('data-sample'); } });
       if (heading && action.title) heading.removeAttribute('data-sample');
       if (action.title) scene.setAttribute('data-title', action.title);
-      return { scene, left: Math.max(0, places.length - (heading && action.title ? 1 : 0) - words.length), extra: Math.max(0, words.length - (places.length - (heading && action.title ? 1 : 0))) };
+      const examples = Array.from(scene.querySelectorAll('*')).filter(element => !element.children.length && !element.closest('.speaker-notes, svg, math, script, style, .quiz-correct') && element.textContent.trim() && (element.hasAttribute('data-sample') || editorTools.isSampleText(element.textContent.trim()))).length;   // (round 242: the layout's example words the places above do not reach, such as a table's cells, are still to fill: Apply would mark them as examples)
+      return { scene, left: Math.max(0, places.length - (heading && action.title ? 1 : 0) - words.length, examples), extra: Math.max(0, words.length - (places.length - (heading && action.title ? 1 : 0))) };
     },
     /** The problems Check my slides would find in what the actions make: [{ action (number from 1), text }]. */
     async selfCheck(actions, ctx, language, signal) {
@@ -170,13 +171,13 @@
         const want = language.code, detector = (await onDeviceAI.check('detector')) === 'available';   // (never a download in the middle of a check)
         for (const [at, action] of actions.entries()) {
           const words = [action.title, action.text].concat(action.texts || []).filter(Boolean).join(' ');
-          if (aiWordCount(words) < 4 || signal.aborted) continue;   // (a few words say too little about their language)
-          let found = '';
-          if (detector) { try { const seen = await onDeviceAI.detect(words, { signal }); if (seen && seen.confidence > 0.7) found = aiBaseLanguage(seen.code); } catch (error) { /* no answer: the little words tell */ } }
-          if (!found && ['nl', 'fr', 'en'].includes(want)) found = aiTextLanguage(words, 4);   // (no detector, as in Firefox or with the local model alone: the little words of English, Dutch and French)
+          if (!aiLanguageCheckable(words) || signal.aborted) continue;   // (round 242: a short title says too little about its language: "Presentaties die je leest" was taken for Afrikaans)
+          const little = ['nl', 'fr', 'en'].includes(want) ? aiTextLanguage(words, 6) : '';   // (the little words of English, Dutch and French)
+          let found = little;
+          if (!found && detector) { try { const seen = await onDeviceAI.detect(words, { signal }); if (seen && seen.confidence > 0.7) found = aiBaseLanguage(seen.code); } catch (error) { /* no answer: nothing found */ } }   // (the little words first: they agree with the slide's language more often than the detector on short texts)
           if (!found || found === want) continue;
           const what = action.type === 'rewrite' ? action.target : 'the new text', name = AI_LANGUAGE_ENGLISH[want] || language.name;
-          problems.push(Object.assign({ action: at + 1, subject: action, text: what + ' is in ' + (AI_LANGUAGE_ENGLISH[found] || found) + ', not in ' + name + ': write it in ' + name }, action.type === 'rewrite' ? { target: action.target } : {}));
+          problems.push(Object.assign({ action: at + 1, subject: action, language: true, text: what + ' is in ' + (AI_LANGUAGE_ENGLISH[found] || found) + ', not in ' + name + ': write it in ' + name }, action.type === 'rewrite' ? { target: action.target } : {}));
         }
       }
       return problems;

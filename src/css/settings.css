@@ -25,8 +25,8 @@
 .still-slide [data-reveal-effect="strike"]:not(.is-previewing) { text-decoration-color: var(--color-rose) !important; color: var(--color-text-muted); }
 .still-slide li[data-reveal-effect="strike"]:not(.is-previewing) > span { text-decoration-color: var(--color-rose) !important; }
 .still-slide [data-reveal-effect="underline"]:not(.is-previewing) { background-size: 100% .12em !important; }
-.still-slide [data-reveal-step][data-reveal-effect="circled"]::after { --circle-drawn: 100%; }
-.still-slide .big-list > li[data-reveal-step][data-reveal-effect="tick"]::before { content: "✓"; background: var(--color-accent); }   /* (ticked in a still copy) */   /* (its ring whole in a still copy; ▶ Preview draws it with an animation) */
+.still-slide [data-reveal-step][data-reveal-effect="circled"]:not(.is-previewing)::after { --circle-drawn: 100%; }
+.still-slide .big-list > li[data-reveal-step][data-reveal-effect="tick"]:not(.is-previewing)::before { content: "✓"; background-color: var(--color-accent); }   /* (ticked in a still copy; one still to come, .is-previewing, stays an empty box) */   /* (its ring whole in a still copy; ▶ Preview draws it with an animation) */
 .still-slide .fx-photo-pile .fx-photo[data-reveal-step]:not(.is-previewing) { transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg)) !important; }   /* (the photos lie where the pile's CSS puts them) */
 /* ===========================================================================
    10. SETTINGS PANEL (gear button or S): theme, times, spotlight, export, print

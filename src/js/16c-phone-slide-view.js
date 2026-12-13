@@ -1,12 +1,13 @@
-//@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, a swipe down or the Close button closes it).
-//@ uses: deck, state, CONFIG, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce (from 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
+//@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, upright, a swipe down closes it; turned, swipes along the slide move and the Close button, Esc or turning the phone close it).
+//@ uses: deck, state, CONFIG, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
 //@ where: shared
   /* ---- Phone slide view ----
      In the phone view a tap on the slide's picture never moves the talk: it opens the slide full screen over everything (a still copy
      at the click the talk is on). On a screen taller than wide it opens turned a quarter (the 16:9 slide then fills the screen's whole height and
      width: 1.78 times bigger than upright, nothing cropped; the Turn button puts it upright). Two fingers zoom it (1 to 4 times), one finger moves it when it is zoomed,
      a double tap fits it again, a tap at the slide's left or right quarter (or in the margin beyond it, a chevron shows each) or a swipe sideways goes back or on (the view follows),
-     a swipe down (fitted) or the Close button or Esc closes it.
+     the Close button or Esc closes it, and so does a swipe down (fitted) on an upright slide; on a turned slide every swipe goes along the slide (the screen's up and down are on and back),
+     so there it never closes (round 242: turning the phone closes it too, as the phone view ends).
      A slide or click the talk moves to by other means closes it. Run-time only, never saved. */
 
   /** Which edge a tap at `x` (px) on a `width` px wide screen is on: -1 the left (back), 1 the right (on), 0 neither; the one rule of the phone view's picture, words and full-screen slide. */
@@ -97,8 +98,7 @@
       });
       const hint = document.createElement('p');
       hint.className = 'psv-hint';
-      hint.textContent = ui('phone.slideViewHint');
-      layer.appendChild(hint);
+      layer.appendChild(hint);   // (its words follow the turn: paint())
       layer.addEventListener('touchstart', event => { this.wake(); this.start(event); }, { passive: true });
       layer.addEventListener('touchmove', event => this.move(event), { passive: false });
       layer.addEventListener('touchend', event => this.end(event), { passive: true });
@@ -120,7 +120,7 @@
       this.paint();
       close.focus({ preventScroll: true });
       this.wake();
-      announce(ui('phone.slideViewOpened'), true);
+      announce(ui(this.turned ? 'phone.slideViewOpenedTurned' : 'phone.slideViewOpened'), true);
     },
     /** Shows the chevrons and lets them fade again after 2 s (a finger or a move brings them back). */
     wake() {
@@ -140,7 +140,8 @@
         const words = this.layer.querySelector('#psvWords'), place = document.createElement('span');
         words.textContent = text;
         place.lang = 'en';   // (the click's place is an interface text, in English; the words before it are the slide's)
-        place.textContent = ' (' + ui('phone.clickOf', { n: state.step + 1, total: Math.max(state.step + 1, stepsOf(currentScene()) + 1) }) + ')';
+        const total = stepsOf(currentScene());
+        place.textContent = total ? ' (' + phoneClickText(state.step, total) + ')' : '';   // (the same words as the bar's counter; a slide without clicks says none)
         words.appendChild(place);
       });
       this.shownKey = state.currentIndex + ':' + state.step;   // (what the view shows now: a second refresh for the same place does nothing)
@@ -189,8 +190,9 @@
         : 'translate(' + (screen.w / 2 + place.x - slide.w * scale / 2) + 'px, ' + (screen.h / 2 + place.y - slide.h * scale / 2) + 'px) scale(' + scale + ')';
       this.layer.classList.toggle('is-zoomed', place.zoom > 1);
       this.layer.classList.toggle('is-turned', this.turned);
-      const turn = this.layer.querySelector('.psv-turn');
+      const turn = this.layer.querySelector('.psv-turn'), hint = this.layer.querySelector('.psv-hint'), hintKey = this.turned ? 'phone.slideViewHintTurned' : 'phone.slideViewHint';
       if (turn) turn.setAttribute('aria-pressed', String(this.turned));
+      if (hint && hint.dataset.ui !== hintKey) { hint.dataset.ui = hintKey; hint.textContent = ui(hintKey); }   // (turned, a swipe down goes along the slide: the hint says how to close instead)
       const ends = this.ends(), across = this.turned ? real.w : real.h;
       this.layer.querySelectorAll('.psv-chevron').forEach(chevron => {   // (in the middle of its zone, pointing the slide's own way)
         const back = chevron.classList.contains('is-back'), inner = back ? ends.from + ends.zone : ends.to - ends.zone, outer = back ? Math.max(ends.guard, ends.from) : Math.min(ends.length - ends.guard, ends.to);
@@ -252,7 +254,7 @@
       if (g.kind === 'pan' && this.zoom > 1) { const [fromX, fromY] = this.rel(g.lastX, g.lastY), [toX, toY] = this.rel(t.clientX, t.clientY); this.x += toX - fromX; this.y += toY - fromY; this.paint(); }
       g.lastX = t.clientX; g.lastY = t.clientY;
     },
-    /** A finger lifts: a swipe down closes the fitted slide, a double tap zooms in or fits it again. */
+    /** A finger lifts: a swipe down closes the fitted upright slide (turned, it goes along the slide like any swipe), a double tap zooms in or fits it again. */
     end(event) {
       this.touchedAt = performance.now();
       const g = this.gesture;
@@ -262,7 +264,7 @@
       const point = event.changedTouches[0];
       if (!point || g.kind === 'pinch') return;
       const [rx, ry] = this.turned ? [point.clientY - g.y, g.x - point.clientX] : [point.clientX - g.x, point.clientY - g.y];   // (a swipe as the slide's reader makes it: a turned slide has its own left, right and down)
-      if (slideViewSwipeDown(rx, ry, this.zoom)) { this.close(); return; }
+      if (!this.turned && slideViewSwipeDown(rx, ry, this.zoom)) { this.close(); return; }
       const swiped = g.kind === 'pan' ? slideViewSwipeSide(rx, ry, this.zoom) : 0;
       if (swiped) { this.lastTap = 0; this.step(swiped); return; }
       if (g.kind === 'tap') {

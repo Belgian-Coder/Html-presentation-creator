@@ -39,6 +39,12 @@ test('galleryPlan: the gallery keeps off the title and the words (the empty part
   });
 });
 
+test('galleryPlan: crowded only when no grid finds room off the words (then the pasting says so)', () => {
+  assert.equal(plain(galleryPlan(4, SLIDE, [], null, null, freeSpotFor)).crowded, false);
+  const full = { left: 40, top: 40, width: SLIDE.width - 80, height: SLIDE.height - 80 };
+  assert.equal(plain(galleryPlan(4, SLIDE, [full], null, null, freeSpotFor)).crowded, true);
+});
+
 test('nudgeWithin: a step stops at the slide edge, and a box already beyond it does not go further out (it can come back)', () => {
   assert.equal(nudgeWithin(100, 300, 16, 1600), 16);
   assert.equal(nudgeWithin(1500, 1590, 80, 1600), 10);
@@ -48,4 +54,11 @@ test('nudgeWithin: a step stops at the slide edge, and a box already beyond it d
   assert.equal(nudgeWithin(1550, 1700, 16, 1600), 0, 'already off: no further');
   assert.equal(nudgeWithin(1550, 1700, -16, 1600), -16, 'back onto the slide');
   assert.equal(nudgeWithin(-50, 100, 16, 1600), 16);
+});
+
+test('nudgeWithin: a box as wide as the slide or wider (a full-bleed picture) moves either way', () => {
+  assert.equal(nudgeWithin(0, 1600, 16, 1600), 16);
+  assert.equal(nudgeWithin(0, 1600, -16, 1600), -16);
+  assert.equal(nudgeWithin(-100, 1700, 16, 1600), 16);
+  assert.equal(nudgeWithin(-100, 1700, -80, 1600), -80);
 });

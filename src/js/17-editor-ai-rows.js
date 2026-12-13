@@ -42,9 +42,9 @@
   }
   /** The words for each kind of text a request can name, in English, Dutch and French (subtitle before title: "sous-titre" holds "titre"). */
   const AI_TARGET_WORDS = [
-    ['subtitle', 'sub-?titles?|ondertitels?|sous-titres?'], ['eyebrow', 'eyebrows?|bovenkop|surtitres?'], ['notes', 'speaker notes|notes?|sprekersnotities|notities|notitie'],
-    ['title', 'titles?|headings?|headlines?|titels?|titres?|kop'], ['point', 'bullet points?|bullets?|points?|punten|punt|puces?'], ['card', 'cards?|kaarten|kaartjes?|kaart|cartes?'],
-    ['quote', 'quotes?|citaat|citations?'], ['caption', 'captions?|bijschrift|légendes?']
+    ['subtitle', 'sub-?titles?|ondertitels?|sous-titres?'], ['eyebrow', 'eyebrows?|kickers?|bovenkop|bovenregels?|surtitres?'], ['notes', 'speaker notes|notes?|sprekersnotities|notities|notitie'],
+    ['title', 'titles?|headings?|headlines?|titels?|koptekst|kopje|kop|titres?|intitulés?'], ['point', 'bullet points?|bullets?|points?|opsommingstekens?|bolletjes?|punten|punt|puces?|éléments? de (?:la )?liste'], ['card', 'cards?|kaarten|kaartjes?|kaart|cartes?'],
+    ['quote', 'quotes?|citaten|citaat|citations?'], ['caption', 'captions?|bijschriften|bijschrift|onderschrift|légendes?']
   ];
   /** Ordinal words before a text's kind ("the second point", "het tweede punt", "le deuxième point"): their number (-1: the last). */
   const AI_ORDINALS = { first: 1, eerste: 1, premier: 1, première: 1, second: 2, tweede: 2, deuxième: 2, seconde: 2, third: 3, derde: 3, troisième: 3, fourth: 4, vierde: 4, quatrième: 4, fifth: 5, vijfde: 5, cinquième: 5, last: -1, laatste: -1, dernier: -1, dernière: -1 };
@@ -59,8 +59,9 @@
         return ' '.repeat(whole.length);   // (a word counted once: "sous-titre" is not also a title)
       });
     });
+    if (/(?<![\p{L}])(?:columns?|kolom(?:men)?|colonnes?|blocks?|blok(?:ken)?|blocs?|sides?|kanten|kant|côtés?|groups?|groep(?:en)?|groupes?)(?![\p{L}])/iu.test(text)) return [];   // (round 242: a column or block holds texts of several kinds: rows cannot be matched to it, so every row counts as asked)
     const kinds = Array.from(new Set(found.map(item => item.kind)));
-    if (kinds.length === 1) text.replace(new RegExp('(?<![\\p{L}])(' + ordinals + ')(?![\\p{L}])', 'gu'), (whole, ordinal) => { found.push({ kind: kinds[0], number: AI_ORDINALS[ordinal] }); return whole; });   // ("the first point … and the second": the second point too)
+    if (kinds.length === 1) text.replace(new RegExp('(?<![\\p{L}])(?:and|or|en|of|et|ou|the|de|het|le|la|l[\'’])\\s*(' + ordinals + ')(?![\\p{L}])', 'gu'), (whole, ordinal) => { found.push({ kind: kinds[0], number: AI_ORDINALS[ordinal] }); return whole; });   // ("the first point … and the second": the second point too; round 242: only after and / the, so "…and put it first" names no text)
     return found;
   }
   /** True when a row's target (its facts) is one the request named, or when the request named none (or the row has no text of its own). */
@@ -116,7 +117,7 @@
     const text = String(request || '');
     if (aiWantsShorter(text)) return 'shorter';
     if (/(?<![\p{L}])(?:punch\p{L}*|catch(?:y|ier)|snapp(?:y|ier)|pakkend\p{L}*|krachtig\p{L}*|percutant\p{L}*|accrocheu\p{L}*)/iu.test(text)) return 'punchier';
-    if (/(?<![\p{L}])(?:longer|lengthen|expand|langer|uitgebreider|plus longu?e?s?|développe\p{L}*)(?![\p{L}])/iu.test(text)) return 'longer';
+    if (/(?<![\p{L}])(?<!(?:not|no|niet|pas|never|nooit|jamais)\s+)(?:longer|lengthen|expand|langer|uitgebreider|plus longu?e?s?|développe\p{L}*)(?![\p{L}])/iu.test(text)) return 'longer';   // (round 242: "niet langer dan nu", "no longer than now" keep the length: not a longer text)
     if (/(?<![\p{L}])(?:speaker notes|notes?|notities|notitie|sprekersnotities)(?![\p{L}])/iu.test(text)) return 'notes';
     return 'rewrite';
   }

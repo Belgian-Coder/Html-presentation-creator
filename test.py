@@ -4,7 +4,7 @@
   python test.py            unit tests (node and python), build --check, src/INDEX.md and part headers current, unused check, deck.py validate,
                             render_check --fast (every slide, split over SHARDS browsers), calm_loops (Calm motion stops the endless loops)
   python test.py --quick    all but the browser steps
-  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies), ui_flows and touch_flows (each split over FLOW_SHARDS browsers)
+  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies), ui_flows and touch_flows (split over UI_FLOW_SHARDS and TOUCH_FLOW_SHARDS browsers)
                             (subtitles zip download, grid window Esc, animation row reorder)
 
 The quick steps run at the same time; then the browser steps run at the same time, each split into SHARDS parts
@@ -20,7 +20,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts')
 PAGE = os.path.join(ROOT, 'Presentation.html')
 SHARDS = int(os.environ.get('TEST_SHARDS', '4'))
-FLOW_SHARDS = 4   # ui_flows and touch_flows have four groups of parts (see `part` in each)
+UI_FLOW_SHARDS = 6   # ui_flows has six groups of parts (see `part`), each well under its 10-minute limit (round 242: four ran into it)
+TOUCH_FLOW_SHARDS = 4   # touch_flows has four groups of parts
 STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers
 
 
@@ -76,8 +77,8 @@ def main():
         slow.append(('calm_loops (tests/calm_loops.mjs)', ['node', os.path.join(ROOT, 'tests', 'calm_loops.mjs'), PAGE]))
     if '--full' in sys.argv:
         slow += browser('cue_parity.mjs', 'cue_parity')
-        slow += browser('ui_flows.mjs', 'ui_flows', fast=False, shards=FLOW_SHARDS)
-        slow += browser('touch_flows.mjs', 'touch_flows', fast=False, shards=FLOW_SHARDS)
+        slow += browser('ui_flows.mjs', 'ui_flows', fast=False, shards=UI_FLOW_SHARDS)
+        slow += browser('touch_flows.mjs', 'touch_flows', fast=False, shards=TOUCH_FLOW_SHARDS)
     if slow:
         steps += len(slow)
         if not run_all(slow):

@@ -21,6 +21,8 @@
   }
 
   const PHONE_NARROW = 260;   // (below this width, in CSS px, the bar is Back, Next and ⋯ only: css/phone-view.css)
+  /** The place among a slide's `total` clicks after `step` of them, as every phone counter says it (round 242): "click 2 of 4", and before the first "before click 1 of 4". */
+  function phoneClickText(step, total) { return step > 0 ? ui('cue.clickOf', { n: Math.min(step, total), total }) : ui('cue.beforeFirstClick', { total }); }
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
   const PHONE_PLAY_BESIDES_POLL = '.fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (those the words cannot play: a poll's answers are buttons there)
   const LEAF_NAMED = '.fx-map-pins, .fx-cycle, .fx-mind-map, .fx-venn, .fx-org-tree, .fx-constellation, .fx-decision-tree';   // (diagrams whose steps are named nodes: the phone's Coming up lists those names)
@@ -154,7 +156,7 @@
     /** The bar's counter names the click too ("2 / 26 · 3/4") on a slide with clicks, so a swipe that only moves the slide's own parts shows where it is. */
     paintStep() {
       const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
-      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps && innerWidth >= PHONE_NARROW ? ' \u00b7 ' + ui('cue.clickOf', { n: state.step, total: steps }) : '');   // (a screen under 260 px, a phone at 200% zoom, has room for the slide number only)
+      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps && innerWidth >= PHONE_NARROW ? ' \u00b7 ' + phoneClickText(state.step, steps) : '');   // (a screen under 260 px, a phone at 200% zoom, has room for the slide number only)
     },
     /** The answer strip of a screen lying down: a moment after a slide, click or turn (so the slide's own marks are in place) it is made again; the same key keeps it as it is. */
     paintStrip() {

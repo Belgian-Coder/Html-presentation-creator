@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for your own guides, moves by keys, and the top of the Element tab (kind, path, panel builders).
 //@ inside: const editorCanvas = { ... } (from 18-canvas-drag)
-//@ uses: editor, deck, CONFIG, ui, showToast, editorLayers, agenda, emptyState, editorTools, editorEffects, editorBlocks, editorTables, aiWriting, escapeHtml, uiIcon (from 17-editor-core-editor, 02-state, 01-config, 04-texts, 03c-interface, 20-editor-extras, 07-components-media, 20-editor-gallery, 19-tools-animations-2, 18-canvas-effects, 19c-blocks, 19c-tables, 17-editor-ai-writing, 03-helpers, 03b-icons)
+//@ uses: editor, deck, CONFIG, ui, showToast, announce, editorLayers, agenda, emptyState, editorTools, editorEffects, editorBlocks, editorTables, aiWriting, escapeHtml, uiIcon (from 17-editor-core-editor, 02-state, 01-config, 04-texts, 03c-interface, 20-editor-extras, 07-components-media, 20-editor-gallery, 19-tools-animations-2, 18-canvas-effects, 19c-blocks, 19c-tables, 17-editor-ai-writing, 03-helpers, 03b-icons)
 //@ where: editor-only
     /* ---- Your own guides (data-editor-guides="x640 y360" on the deck, in slide px; on every slide; the editor's only) ---- */
     userGuides() {
@@ -97,7 +97,8 @@
       const element = this.selected;
       if (editorLayers.refuses([element])) return;
       const [dx, dy] = this.nudgeOnSlide([this.boxInStage(element)], delta);
-      if (!dx && !dy) return;   // (at the slide's edge already)
+      if (!dx && !dy) { if (this.nudgeStopped !== element) announce(ui('editor.nudgeAtEdge'), true); this.nudgeStopped = element; return; }   // (at the slide's edge already: said once, not at every press)
+      this.nudgeStopped = null;
       this.changeByKeys('editor.historyNudge', () => {
         this.unlinkConnector(element);
         element.style.setProperty('--x', this.freeValue(element, '--x') + dx + 'px');
@@ -111,8 +112,9 @@
       const right = Math.max(...boxes.map(box => box.left + box.width)), bottom = Math.max(...boxes.map(box => box.top + box.height));
       return [this.nudgeWithin(left - slide.left, right - slide.left, dx, slide.width), this.nudgeWithin(top - slide.top, bottom - slide.top, dy, slide.height)];
     },
-    /** One axis of nudgeOnSlide: the step from a box at start..end on a slide of `size`, no further out than the edge (a box already beyond it does not move further out). */
+    /** One axis of nudgeOnSlide: the step from a box at start..end on a slide of `size`, no further out than the edge (a box already beyond it does not move further out; a box as wide as the slide or wider moves freely). */
     nudgeWithin(start, end, step, size) {
+      if (end - start >= size - 1) return step;   // (round 242: a full-bleed picture always reaches past an edge; it must still move)
       return step > 0 ? Math.min(step, Math.max(0, Math.round(size - end))) : step < 0 ? Math.max(step, Math.min(0, 0 - Math.round(start))) : 0;   // (whole pixels)
     },
     /** Alt+← / → turns a freely placed element (15°; with Shift 1°). */

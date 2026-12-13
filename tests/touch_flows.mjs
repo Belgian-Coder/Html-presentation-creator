@@ -590,7 +590,7 @@ try {
       const m = list.filter(li => li.classList.contains('phone-myth')), f = list.filter(li => li.classList.contains('phone-fact'));
       return { m: m.length, f: f.length, tags: [...m, ...f].every(li => tag(li) && tag(li).getClientRects().length > 0), struck: m.every(struck), factsPlain: f.every(li => !struck(li)), counter: document.querySelector('#slideCounter').textContent }; })()`);
     check(myth.m === 2 && myth.f === 2 && myth.tags && myth.struck && myth.factsPlain, 'phone myth-fact: the words do not show the myths struck through with a Myth tag and the facts with a Fact tag (' + JSON.stringify(myth) + ')');
-    check(/step\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the step (' + myth.counter + ')');
+    check(/click\s+4\s+of\s+4/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');   // (round 242: "click N of M", the clicks done, as the full-screen slide says it)
   }
   });
 
@@ -624,9 +624,14 @@ try {
   if (tipOnPlain === null) problems.push('phone turn tip: the presentation did not start');
   else {
     check(tipOnPlain, 'phone turn tip: the tip to turn the phone did not show after three swipes (the check cannot tell a hidden tip from none)');
-    const tipOnPlay = await turnTip('every-word', [-1, -1, 1]);
-    check(await evaluate(`!!document.querySelector('.phone-text .phone-rotate')`), 'phone play slide: the Turn your screen sideways chip is missing');
-    check(!tipOnPlay, 'phone play slide: the turn tip shows over a slide that has the Turn your screen chip');
+    const tipOnPlay = await turnTip('every-word', [-1, -1, 1]);   // (lands on the what-if: round 242 plays it in the words, so it has no chip: its controls are the hint)
+    const whatIf = await evaluate(`({ controls: !!document.querySelector('.phone-text .phone-whatif'), chip: !!document.querySelector('.phone-text .phone-rotate') })`);
+    check(whatIf.controls ? !whatIf.chip : whatIf.chip, 'phone play slide: the what-if has ' + (whatIf.controls ? 'its controls in the words and still' : 'no controls in the words and no') + ' Turn your screen sideways chip');
+    if (whatIf.chip) check(!tipOnPlay, 'phone play slide: the turn tip shows over a slide that has the Turn your screen chip');
+    if (await device(390, 844, '?templates=1')) {   // (a slide still played sideways, a wheel: the chip stays)
+      await evaluate(`location.hash = '#template-wheel'; 1`); await sleep(1200);
+      check(await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'template-wheel' && !!document.querySelector('.phone-text .phone-rotate')`), 'phone play slide: the wheel (played sideways) has no Turn your screen sideways chip');
+    } else problems.push('phone play slide: the templates did not start');
   }
   });
 
@@ -1470,8 +1475,15 @@ try {
       await touch('touchStart', [[195, 700]]); await touch('touchEnd', []); await sleep(80); await touch('touchStart', [[195, 700]]); await touch('touchEnd', []); await sleep(500);   // (a double tap fits it again)
       check(await evaluate(`!document.querySelector('.phone-slide-view').classList.contains('is-zoomed')`), 'phone 234: a double tap does not fit the full-screen slide');
     }
-    await swipe(195, 300, 195, 520); await sleep(300);
-    check(await evaluate(`!document.querySelector('.phone-slide-view')`), 'phone 234: a swipe down does not close the full-screen slide');
+    if (where.includes('quiz')) {   // (round 242: upright, a swipe down closes; turned, swipes go along the slide and the Close button closes)
+      if (await evaluate(`document.querySelector('.phone-slide-view').classList.contains('is-turned')`)) { const turn = await middle(`document.querySelector('.psv-turn')`); await tap(turn[0], turn[1]); await sleep(300); }
+      check(await evaluate(`!document.querySelector('.phone-slide-view').classList.contains('is-turned')`), 'phone 234: the Turn button does not put the full-screen slide upright');
+      await swipe(195, 300, 195, 520); await sleep(300);
+      check(await evaluate(`!document.querySelector('.phone-slide-view')`), 'phone 234: a swipe down does not close the upright full-screen slide');
+    } else {
+      const close = await middle(`document.querySelector('.psv-close')`); await tap(close[0], close[1]); await sleep(300);
+      check(await evaluate(`!document.querySelector('.phone-slide-view')`), 'phone 234: the Close button does not close the full-screen slide');
+    }
     check(await slideAt() === wasAt, 'phone 234: closing the full-screen slide moved the talk');
   }
   { const box = await evaluate(`(b => ({ tab: b.tabIndex, label: b.getAttribute('aria-label') }))(document.querySelector('.phone-text'))`);
@@ -1541,8 +1553,11 @@ try {
     check(await index() === before + 1 && await evaluate(`!!document.querySelector('.phone-slide-view')`) && await nameIn() === await live(), 'phone 237: an edge tap in the full-screen slide does not go on and show the new slide');
     await tap(195, 50); await sleep(500);   // (the left end, the screen's head, in the margin above the slide: back)
     check(await index() === before && await evaluate(`!!document.querySelector('.phone-slide-view')`) && await nameIn() === await live(), 'phone 237: an edge tap in the full-screen slide does not go back and show the slide');
-    await swipe(195, 300, 195, 520); await sleep(300);
-    check(await evaluate(`!document.querySelector('.phone-slide-view')`), 'phone 237: a swipe down does not close the full-screen slide');
+    await swipe(195, 520, 195, 300); await sleep(500);   // (round 242: on the turned slide the screen's up is the slide's left-to-right: on, and the view stays)
+    check(await index() === before + 1 && await evaluate(`!!document.querySelector('.phone-slide-view')`) && await nameIn() === await live(), 'phone 237: a swipe up on the turned slide does not go on and show the new slide');
+    check(await evaluate(`/Close/.test(document.querySelector('.psv-hint').textContent)`), 'phone 237: the turned slide\'s hint does not say how to close it');
+    const close = await middle(`document.querySelector('.psv-close')`); await tap(close[0], close[1]); await sleep(300);
+    check(await evaluate(`!document.querySelector('.phone-slide-view')`) && await index() === before + 1, 'phone 237: the Close button does not close the turned slide, or closing moved the talk');
   } else problems.push('phone 237: the full-screen slide did not open on the numbers slide');
   // D4: the reading view, paused, steps through the talk version (title, what-if, cockpit, ...), not the file order
   if (await device(390, 844, '?view=reading&route=v-5min#title')) {
@@ -1700,7 +1715,7 @@ try {
     // a touch brings the chevrons back
     await tap(w / 2, h / 2); await sleep(300);
     check(await evaluate(`Number(getComputedStyle(document.querySelector('.psv-chevron')).opacity) > 0.9`), label + ': a touch did not bring the chevrons back');
-    // P3: a swipe is read along the slide's own line when it is turned: along it goes on and back, down the slide closes
+    // P3: a swipe is read along the slide's own line when it is turned: along it goes on and back; round 242 final: a swipe across the turned slide never closes it (Close, Esc or turning the phone do)
     if (e.turned) {
       const start = await stepNow();
       await swipe(w / 2, h * 0.75, w / 2, h * 0.25); await sleep(300);
@@ -1709,7 +1724,8 @@ try {
       await swipe(w / 2, h * 0.25, w / 2, h * 0.75); await sleep(300);
       check(await stepNow() === start && await viewOpen(), label + ': a swipe down the screen (right on the turned slide) did not go back or closed it');
       await swipe(w * 0.75, h / 2, w * 0.25, h / 2); await sleep(400);
-      check(!await viewOpen(), label + ': a swipe down on the turned slide (left on the screen) did not close it');
+      check(await stepNow() === start && await viewOpen(), label + ': a swipe across the turned slide (left on the screen) closed it or moved the talk');
+      await tapOn('.psv-close'); await sleep(400);
     } else {
       await tapOn('.psv-close'); await sleep(400);
     }

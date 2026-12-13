@@ -35,7 +35,7 @@
         if (!left.length) break;
       }
       const failing = new Map();
-      left.forEach(problem => { if (problem.subject && answer.ok.includes(problem.subject) && !failing.has(problem.subject)) failing.set(problem.subject, problem.text); });
+      left.forEach(problem => { if (problem.subject && !problem.language && answer.ok.includes(problem.subject) && !failing.has(problem.subject)) failing.set(problem.subject, problem.text); });
       return { answer, fixed, failing };
     },
 
@@ -155,11 +155,12 @@
     },
   };
 
-  /** Speaker notes made of lines of text, as paragraphs of `aside` (its words before go); notes that start with every paragraph the aside has keep those paragraphs as they are (a keys-only line stays one) and get the new lines after them. */
+  /** Speaker notes made of lines of text, as paragraphs of `aside` (its words before go); notes that start with all the words the aside has keep its parts as they are (a list, a line with its click step, a keys-only line) and get the new lines after them. */
   function aiFillNotes(aside, text) {
-    const lines = String(text).split(/\n+/).map(line => line.trim()).filter(Boolean), kept = Array.from(aside.children).filter(part => part.textContent.trim());
+    const flat = words => String(words).replace(/\s+/g, ' ').trim(), lines = String(text).split(/\n+/).map(line => line.trim()).filter(Boolean), kept = Array.from(aside.children).filter(part => part.textContent.trim());
     const add = line => { const paragraph = aside.ownerDocument.createElement('p'); paragraph.textContent = line; aside.appendChild(paragraph); };
-    if (kept.length && kept.length < lines.length && kept.every((part, at) => part.textContent.replace(/\s+/g, ' ').trim() === lines[at].replace(/\s+/g, ' '))) { lines.slice(kept.length).forEach(add); return; }   // (notes added for a selected text: point and ask)
+    const old = flat(kept.map(part => part.textContent).join(' ')), upTo = kept.length ? lines.findIndex((line, at) => flat(lines.slice(0, at + 1).join(' ')) === old) : -1;   // (round 242: the old notes as the first lines, however they were split into lines: a list's items, a line break)
+    if (upTo >= 0) { lines.slice(upTo + 1).forEach(add); return; }   // (notes added for a selected text: point and ask; the same notes again change nothing)
     aside.textContent = '';
     lines.forEach(add);
   }

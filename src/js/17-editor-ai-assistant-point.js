@@ -3,9 +3,10 @@
 //@ uses: aiRowSummary, aiEchoes, aiMissedTargets, aiNamedName, aiNamedTargets, aiTextLanguage, aiBaseLanguage, aiRewriteTuple, aiFailedText, AI_LANGUAGE_ENGLISH, AI_RETRY_KINDS, editor, editorLanguages, machineTranslation, uiIcon, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-assistant, 17-editor-core, 17-editor-languages, 04-texts, 03b-icons, 03-helpers)
 //@ where: editor-only
     /* ---- Point and ask ---- */
-    /** The language the Translate button puts a selected text into: the first other language of the talk, else Dutch, French or English (not the slides' own). */
+    /** The language the Translate button puts a selected text into: the translation the canvas shows, else the first other language of the talk, else Dutch, French or English (not the slides' own). */
     pointLanguage() {
-      const original = aiBaseLanguage(editorLanguages.originalCode());
+      const original = aiBaseLanguage(editorLanguages.originalCode()), shown = editorLanguages.code() ? aiBaseLanguage(editorLanguages.code()) : '';
+      if (shown && shown !== original && AI_LANGUAGE_ENGLISH[shown]) return shown;   // (round 242: the language on screen is the one being translated into)
       const listed = editorLanguages.list().map(entry => aiBaseLanguage(entry.code)).find(code => code !== original && AI_LANGUAGE_ENGLISH[code]);
       return listed || ['nl', 'fr', 'en'].find(code => code !== original) || 'en';
     },
@@ -45,7 +46,7 @@
     /** Speaker notes asked for one selected text are added after the notes the slide has (the model wrote only the new ones). */
     keepOldNotes(actions, ctx) {
       const aside = !ctx.code && ctx.scene ? ctx.scene.querySelector(':scope > aside.speaker-notes') : null;
-      const old = (aside ? Array.from(aside.children, part => part.textContent.trim()).filter(Boolean).join('\n') : String(ctx.notes || '')).trim();
+      const old = (aside ? Array.from(aside.children, part => part.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n') : String(ctx.notes || '')).trim();   // (one line a part: a list or a line break in a part never splits it)
       if (!old) return;
       actions.forEach(action => { if (action && action.type === 'setNotes' && !action.text.includes(old.slice(0, 40))) action.text = old + '\n' + action.text.trim(); });
     },
@@ -121,7 +122,7 @@
         fresh.forEach((action, index) => { if (action) result.actions[row.picks[index]] = action; });
         const failing = result.failing = result.failing || new Map();
         olds.forEach(old => failing.delete(old));
-        (await this.selfCheck(result.actions, ctx, language, signal)).forEach(problem => { if (problem.subject && fresh.includes(problem.subject) && !failing.has(problem.subject)) failing.set(problem.subject, problem.text); });
+        (await this.selfCheck(result.actions, ctx, language, signal)).forEach(problem => { if (problem.subject && !problem.language && fresh.includes(problem.subject) && !failing.has(problem.subject)) failing.set(problem.subject, problem.text); });
         changed = true;
         say(ui('ai.retryDone', { name: row.name }));
       } catch (error) {

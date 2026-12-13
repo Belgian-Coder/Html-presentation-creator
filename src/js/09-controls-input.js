@@ -349,9 +349,10 @@
     timer: 0,
     /** True while the talk's clock runs or a rehearsal is recorded. */
     running() { return (presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance) || rehearsals.rehearsing; },
-    /** True when this Esc may close the view; otherwise arms the guard and shows the chip. */
-    passes() {
+    /** True when this Esc may close the view; otherwise arms the guard and shows the chip (a held key's repeats neither close nor arm again). */
+    passes(repeat) {
       const now = performance.now();
+      if (repeat) return false;   // (round 242: holding Esc never closes the view)
       if (escapeCloses(this.running(), this.armedAt, now, CONFIG.presenter.escAgainMs)) { this.disarm(); return true; }
       this.armedAt = now;
       this.showChip();
@@ -374,19 +375,20 @@
       if (!chip) {
         chip = document.createElement('div');
         chip.className = 'presenter-esc-chip';
-        chip.setAttribute('role', 'status');
+        chip.setAttribute('aria-hidden', 'true');   // (the words are said once through the live region: a status made with its words in it is not read)
         markInterface(chip);   // (English over slides in their own language)
         main.appendChild(chip);
       }
       chip.textContent = ui('presenter.escAgain');
       chip.hidden = false;
+      announce(ui('presenter.escAgain'), true);
     },
   };
   document.addEventListener('keydown', event => { if (escapeGuard.armedAt && event.key !== 'Escape') escapeGuard.disarm(); }, true);   // (another key between the two: the next Esc asks again)
 
   /** Esc in the presenter view: it closes at once, or (the clock or a rehearsal runs) at a second Esc; after a running timer, a message offers Undo (the view opens again, the clock never stopped). */
-  function closePresenterAfterEsc() {
-    if (!escapeGuard.passes()) return;
+  function closePresenterAfterEsc(repeat) {
+    if (!escapeGuard.passes(repeat)) return;
     const timed = presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance;
     closePresenterView();
     if (timed) showToast(ui('presenter.closedUndo'), null, { label: ui('editor.undo'), run: () => openPresenterView() });
@@ -394,7 +396,7 @@
 
   /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
       keeps a black screen and a held audience as they are (a hint says how to end them), closes the presenter view (while the talk runs: at a second Esc), or closes a Present from here tab; the first that applies. */
-  function escapeKey() {
+  function escapeKey(repeat) {
     if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
     else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
@@ -403,7 +405,7 @@
     else if (presenter.panel && isBlank()) { if (!blankHinted) showToast(ui('blank.escHint')); blankHinted = true; }   // (once for each black screen, not at every Esc; like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
     else if (!presenter.panel && !sync.isAudience && isBlank()) setBlank(false);   // (a viewer's window: the first Esc shows the slide again; the audience's window keeps the black screen the presenter chose, B ends it)
     else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
-    else if (presenter.panel) { closePresenterAfterEsc(); return; }
+    else if (presenter.panel) { closePresenterAfterEsc(repeat); return; }
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
     if (escapeGuard.armedAt) escapeGuard.disarm();   // (this Esc did something else: the next one asks again)
   }
@@ -527,7 +529,7 @@
     }
     if (isNext) { event.preventDefault(); goNext(); }
     else if (isBack) { event.preventDefault(); goBack(); }
-    else if (isKey(event, 'exitPresenter')) escapeKey();
+    else if (isKey(event, 'exitPresenter')) escapeKey(event.repeat);
     else toolKey(event);
   }
 

@@ -167,7 +167,7 @@
     },
     /** A tidy gallery of `count` pictures (2 to 6) dropped together: 2 or 3 in a row, 4 as two by two, 5 and 6 in rows of three (a short last
         row centred), cells of 4:3 with a gap, as big as the empty part of the slide allows (`spotFor`: freeSpotFor; `at`: the drop point, slide
-        pixels, or null). Returns { cellWidth, cellHeight, cells: [{ x, y }] } in slide pixels. */
+        pixels, or null). Returns { cellWidth, cellHeight, cells: [{ x, y }] } in slide pixels, and crowded (true: no grid found room off the words, so it lies over them). */
     galleryPlan(count, slide, blocks, headingEnd, at, spotFor) {
       const columns = count <= 3 ? count : count === 4 ? 2 : 3, rows = Math.ceil(count / columns), gap = 24;
       const sizeOf = width => { const cellWidth = Math.floor((width - gap * (columns - 1)) / columns), cellHeight = Math.round(cellWidth * 3 / 4); return { cellWidth, cellHeight, width: cellWidth * columns + gap * (columns - 1), height: cellHeight * rows + gap * (rows - 1) }; };
@@ -180,6 +180,7 @@
         const spot = placeOf(size);
         if (!hits(spot, size)) chosen = { size, spot };
       }
+      const crowded = !chosen;
       if (!chosen) { const size = sizeOf(slide.width * 0.3); chosen = { size, spot: placeOf(size) }; }
       const { size, spot } = chosen;
       const cells = Array.from({ length: count }, (_, index) => {
@@ -187,7 +188,7 @@
         const shift = (columns - inRow) * (size.cellWidth + gap) / 2;   // (a short last row in the middle)
         return { x: Math.round(spot.x + shift + column * (size.cellWidth + gap)), y: Math.round(spot.y + row * (size.cellHeight + gap)) };
       });
-      return { cellWidth: size.cellWidth, cellHeight: size.cellHeight, cells };
+      return { cellWidth: size.cellWidth, cellHeight: size.cellHeight, cells, crowded };
     },
     /** The boxes (stage pixels) a block really covers: a text line by line (a short title leaves room beside it); a picture, a placeholder, a card, a table, a drawing or a free block whole. */
     inkBoxesOf(block) {

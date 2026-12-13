@@ -233,6 +233,7 @@
             if (editor.panelTab !== 'code') editor.panelTab = 'element';
           }, { rerender: true, appear: true });
         } finally { editor.nextLabel = null; }
+        if (plan.crowded) showToast(ui('editor.galleryCrowded'));   // (round 242: no free room for the gallery; it never lands on the words without a word)
         mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);   // (one message, for the biggest)
       });
     },

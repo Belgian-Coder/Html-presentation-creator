@@ -105,10 +105,16 @@
     return own;
   }
 
-  /** The words a text holds between its quotes, commas, colons and brackets, as a Set: a font family named anywhere in it is one of them whole ("Inter" is not in "Interactive"). */
+  /** The words a text holds between its quotes, commas, colons and brackets, as a Set: a font family named anywhere in it is one of them whole ("Inter" is not in "Interactive"); in a `font:` shorthand the family after the size ("bold 2rem/1.2 Inter Tight") too. */
   function fontNamesIn(text) {
     const names = new Set();
-    String(text).split(/&quot;|&#39;|&apos;|&amp;|[,;:='"\\<>{}()\[\]\n]+/).forEach(part => { const name = part.replace(/\s+/g, ' ').trim(); if (name) names.add(name); });
+    String(text).split(/&quot;|&#39;|&apos;|&amp;|[,;:='"\\<>{}()\[\]\n]+/).forEach(part => {
+      const name = part.replace(/\s+/g, ' ').trim();
+      if (!name) return;
+      names.add(name);
+      const family = /(?:^| )[\d.]+(?:px|r?em|pt|%|vw|vh|vmin|vmax|ch|ex|cqw|cqh)(?:\/\S+)? (.+)$/.exec(name);   // (round 242: a font shorthand names its family after the size)
+      if (family) names.add(family[1]);
+    });
     return names;
   }
 

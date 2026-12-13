@@ -22,7 +22,7 @@
 //      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
-//   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
+//   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs six side by side)   exit 1 when a flow fails, 2 when the check could not run
 import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
@@ -704,7 +704,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor: the page did not start for the repeated rows flow');
     });
 
-    await part('settings222', 3, async () => {
+    await part('settings222', 5, async () => {
     // ---- 11. Round 222 Settings: contrast of the panel in the warm themes, the search order, the nav dots, the toast that goes with Settings, five theme tiles a row, Match the system
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
@@ -1556,7 +1556,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('presenter230', 1, async () => {
+    await part('presenter230', 0, async () => {
     // ---- Round 230 deferred: a slide change, Start and opening an extra window (the teleprompter, the reading window) move and resize nothing in the presenter view, at eight window sizes (Hold: the part above; phones: touch_flows).
     // The Extra windows chip appears with its Controls button, the panel stays shut until it is pressed, and then it floats over the column inside the screen.
     const frameNames = ['.presenter-view', '.presenter-main', '.presenter-notes-pane', '.presenter-notes', '.presenter-side', '.presenter-head', '.presenter-next-row', '.presenter-next-head', '.presenter-preview-box', '.presenter-top', '.presenter-setup-slot', '.presenter-rows', '.presenter-speaker', '.presenter-controls', '.presenter-nav', '.presenter-tools'];
@@ -1772,6 +1772,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const bar = await evaluate(`(() => { const n = document.querySelector('.presenter-phone-nav'), m = n && n.querySelector('.presenter-phone-mid'); if (!m) return null; const a = n.getBoundingClientRect(), b = m.getBoundingClientRect(); return { inside: b.top >= a.top - 1 && b.bottom <= a.bottom + 1 && b.bottom <= innerHeight, bar: [Math.round(a.top), Math.round(a.bottom)], mid: [Math.round(b.top), Math.round(b.bottom)] }; })()`);
       check(!!bar && bar.inside, 'final 230 N5: the middle of the Back / Next bar runs outside the bar or the window at 683x384 ' + JSON.stringify(bar));
     } else problems.push('final 230 N5: the page did not load');
+    // (round 242: the part leaves no presenter view behind: the presenting page writes its place again as it leaves, so its storage is cleared after that, and the windows it opened are closed)
+    await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);
+    { const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
+      for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); }
+    await call('Page.navigate', { url: 'about:blank' }); await sleep(300);
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
@@ -1927,7 +1932,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('assistant232', 2, async () => {
+    await part('assistant232', 4, async () => {
     // ---- Round 232: the AI assistant is a docked panel beside the slide (not over the slide list, the slide or the status bar), Esc closes it and gives the keyboard back,
     //      a selection is its scope, Translate writes data-tr-<code> only (one undo step), the change list has Show and Undo per change; a bottom sheet on a phone
     const { result: { identifier: assistantStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_ASSISTANT });
@@ -2504,7 +2509,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('pack236', 3, async () => {
+    await part('pack236', 5, async () => {
     // ---- Round 236 final review: the packed file's start-up (a message, never a blank page; one message; aria-busy; noscript), a Retina
     //      screenshot keeps its size, a second paste waits, and an own Save keeps the interface texts packed (reopened, extracted, deck.py)
     const html = readFileSync(page, 'utf8');
@@ -2666,7 +2671,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor237: the editor did not open for the targets');
     });
 
-    await part('presenter237', 3, async () => {
+    await part('presenter237', 5, async () => {
     // ---- Round 237 presenter fixes: C1 Coming up fits, C2 lang of the cue, C4 announcements, C5 target sizes, C6 what-if clear of the bar, C7 chapter marker contrast, C11
     const openAt = async (width, height, query, hash) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -2844,7 +2849,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('editor239', 2, async () => {
+    await part('editor239', 4, async () => {
     // ---- Round 239 editor: a pasted or dropped photo is half the slide wide, in the free area, never over the title, keeping its shape; Hide logo redraws the canvas and undo brings the logo back
     const photo = await evaluate(`(async () => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; const x = c.getContext('2d'); x.fillStyle = '#2a6'; x.fillRect(0, 0, 4000, 3000); x.fillStyle = '#a42'; x.fillRect(500, 500, 2000, 1500); return await new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png')); })()`);
     const deckFile = join(folder, 'editor239.html');
@@ -2886,7 +2891,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor239: the editor did not open for Hide logo');
     });
 
-    await part('final239', 3, async () => {
+    await part('final239', 5, async () => {
     // ---- Round 239, final review: a picture put into a layout's place stays there (drop on the placeholder, Replace), never lifted out; a full-bleed photo stays
     // full; a pasted photo keeps away from an empty "Your image here"; a tiny picture is not blown up; a dropped picture goes where it was dropped
     const template = (file, name, as) => { const text = readFileSync(join(here, '..', 'src', 'templates', file), 'utf8'), at = text.indexOf('data-name="' + name + '"'); return text.slice(text.lastIndexOf('<section', at), text.indexOf('</section>', at) + 10).replace(name, as).replace(/ data-category="[^"]*"/, ''); };
@@ -2968,7 +2973,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('cards239', 3, async () => {
+    await part('cards239', 5, async () => {
     // ---- Round 239, final review: cards (3, 4, 5, cols-4, cols-5) and a 5-item agenda in en, nl and fr: no word of up to 16 letters broken in the middle, nothing out of its card or below the slide
     const words = {
       en: [['Responsibilities', 'Our customer service answers insurance questions within twenty-four hours'], ['Accessibility', 'Recommendations for professional organisations'], ['Sustainability', 'Energy savings in office buildings and warehouses'], ['Collaboration', 'Quarterly reports and multiannual budgets'], ['Transparency', 'Understandable information for everyone']],
@@ -3018,7 +3023,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('editor241', 2, async () => {
+    await part('editor241', 4, async () => {
     // ---- Round 241 editor: direct manipulation (a drag inside the selected card moves the card, a click takes the part; Alt+drag leaves a copy; the arrows nudge 1 % and 5 %;
     // Esc steps out one level), a screenshot pasted into a text becomes a free picture, a PDF-only paste adds nothing, a menu of the menu bar closes for Ctrl+K, typing on + Add reaches its search
     const deckFile = join(folder, 'editor241.html');
@@ -3137,7 +3142,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor241: the editor did not open in French on a phone');
     });
 
-    await part('editor242', 2, async () => {
+    await part('editor242', 4, async () => {
     // ---- Round 242 editor: Alt or Ctrl+drag copies a block of the layout too (and Ctrl+D repeats the distance), Alt during a drag no longer places freely, a drop of several pictures
     // becomes a tidy gallery (one undo step), the arrows stop at the slide's edge, the Form view keeps the keyboard, Make this file smaller starts on Done, an upright window with a mouse
     // gets the slide strip, its own icon for Make smaller, typing on + Add goes in at the caret, and a finger's drag of a card still only reorders
@@ -3268,7 +3273,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('present241', 2, async () => {
+    await part('present241', 4, async () => {
     // ---- Round 241 presenting: the board on B / W, the tablet confidence monitor, reconnect on a short screen, 24 px targets, the venn glow, the reading view, Settings at 200%
     const openAt = async (width, height, query = '', hash = '', touch = false, screen = null) => {
       await call('Emulation.setDeviceMetricsOverride', Object.assign({ width, height, deviceScaleFactor: 1, mobile: touch }, screen ? { screenWidth: screen[0], screenHeight: screen[1] } : {}));
@@ -3426,6 +3431,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const between = await open();
       await press('Escape'); await sleep(400);
       check(first.open && first.chip && later.open && !later.chip && between && !await open(), 'present 242 S1: talk-safe Esc (chip, kept, chip gone after 2 s, another key between asks again, Esc Esc closes) ' + JSON.stringify({ first, later, between }));
+    }
+    // round 242 final: holding Esc (the key's repeats) never closes the view; the chip is said once through the live region, not as a status made with its words in it
+    if (await openPresenter(1366, 768)) {
+      await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(600);
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      for (let i = 0; i < 6; i++) { await sleep(60); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, autoRepeat: true }); }
+      await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300);
+      const held = await evaluate(`({ open: !!document.querySelector('.presenter-tools'), role: (c => c && c.getAttribute('role'))(document.querySelector('.presenter-esc-chip')), hidden: (c => c && c.getAttribute('aria-hidden'))(document.querySelector('.presenter-esc-chip')), said: (r => r ? r.textContent : '')(document.getElementById('srAnnouncer')) })`);
+      check(held.open && !held.role && held.hidden === 'true' && /Esc again/i.test(held.said), 'present 242 final: holding Esc closed the presenter view, or the chip is a status made with its words (not said once) ' + JSON.stringify(held));
+      await press('Escape'); await sleep(400);
     }
     // S2 + S4: Find from More by the keyboard: Esc gives the keyboard back to More; Ctrl+K opens Find, Ctrl+K again closes it; "/" and Esc: never the body
     if (await openPresenter(1366, 768)) {
@@ -3759,10 +3774,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(await status() === 'Title: no change. 1 change to another text, left unticked.', 'ai242: the status line should say the Title got no change: ' + await status());
       await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(300);
       check(/^Nothing is ticked/.test(await status()) && await evaluate(`document.querySelector('.editor-stage .eyebrow').textContent.trim() !== 'Studio demo'`), 'ai242: Apply with nothing ticked should change nothing and say why: ' + await status());
-      // A4: a rewrite in Dutch on an English slide is caught on its own (unticked, said), and a request whose language the little words do not tell still asks for the slide's language
+      // A4: a rewrite in Dutch on an English slide is caught on its own (said in its row's summary), and a request whose language the little words do not tell still asks for the slide's language
+      //     (round 242 final: a language problem alone never unticks a row: the detector misreads short texts, so the row stays ticked and its summary says the language)
       await askAndWait('lang242 titel herschrijven');
       rows = await rowsNow();
-      check(rows.length === 1 && rows[0].failed && !rows[0].checked && /in Dutch, not in English/.test(rows[0].note) && rows[0].off && /words in Dutch, not English/.test(rows[0].sum), 'ai242: a Dutch rewrite on an English slide should fail the check on its own row: ' + JSON.stringify(rows));
+      check(rows.length === 1 && !rows[0].failed && rows[0].checked && rows[0].off && /words in Dutch, not English/.test(rows[0].sum), 'ai242: a Dutch rewrite on an English slide should be said in its own row (ticked: a language problem alone never unticks it): ' + JSON.stringify(rows));
       check(await evaluate(`window.__p242.some(p => /lang242/.test(p) && /whatever language the request is in/.test(p))`), 'ai242: the first prompt should ask for the slide\'s language whatever the request\'s language');
       // Try again on one row: the other row keeps the tick the person set
       await askAndWait('two242 rewrite the title and the eyebrow');
@@ -3840,6 +3856,44 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(room.box >= room.grid * 0.85, 'ai242: the local model part should use the window\'s width, not leave a third empty: ' + JSON.stringify(room));
     await press('Escape'); await sleep(300);
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
+    });
+
+    await part('final242', 3, async () => {
+    // ---- Round 242 final: a box as wide as the slide still moves by the arrow keys (the stop at the edge is said once); a gallery with no free room says so; the menu path of a Dutch eyebrow is English to a screen reader
+    const deckFile = join(folder, 'final242.html');
+    const slidesHtml = '<section class="scene" data-name="f242-wide" data-title="Wide"><div class="content"><h2>A wide box</h2></div><p class="text-box is-free" style="--x: 0px; --y: 500px; --w: 1600px">Words as wide as the slide</p><p class="text-box is-free" style="--x: 1300px; --y: 700px; --w: 300px">At the right edge</p></section>' +
+      '<section class="scene" data-name="f242-full" data-title="Full"><div class="content"><h2>No room left</h2><ul class="big-list"><li>A first long point that fills its whole line of the slide</li><li>A second long point that fills its whole line of the slide</li><li>A third long point that fills its whole line of the slide</li><li>A fourth long point that fills its whole line of the slide</li><li>A fifth long point that fills its whole line of the slide</li></ul></div><div class="image-placeholder is-free" style="--x: 40px; --y: 40px; --w: 1520px; --h: 820px"></div></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(200); };
+    const blurText = () => evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+    if (await startEditor(1366, 768, false, deckFile, 'f242-wide')) {
+      const xOf = n => evaluate(`Math.round(parseFloat(document.querySelectorAll('.editor-canvas .text-box.is-free')[${n}].style.getPropertyValue('--x')))`);
+      await click(`document.querySelectorAll('.editor-canvas .text-box.is-free')[0]`); await sleep(300); await blurText();
+      await keyDown('ArrowRight', 'ArrowRight', 39); await keyDown('ArrowRight', 'ArrowRight', 39); const right = await xOf(0);
+      await keyDown('ArrowLeft', 'ArrowLeft', 37); await keyDown('ArrowLeft', 'ArrowLeft', 37); await keyDown('ArrowLeft', 'ArrowLeft', 37); const left = await xOf(0);
+      check(right > 0 && left < 0, 'final 242: a box as wide as the slide did not move by the arrow keys ' + JSON.stringify({ right, left }));
+      await click(`document.querySelectorAll('.editor-canvas .text-box.is-free')[1]`); await sleep(300); await blurText();
+      await evaluate(`(r => r && (r.textContent = ''))(document.getElementById('srAnnouncer')); 1`);
+      await keyDown('ArrowRight', 'ArrowRight', 39); await sleep(200);
+      const said = await evaluate(`(r => r ? r.textContent : '')(document.getElementById('srAnnouncer'))`);
+      check(/edge of the slide/i.test(said) && await xOf(1) === 1300, 'final 242: a box at the edge moved, or its stop was not said (' + said + ')');
+    } else problems.push('final 242: the editor did not open on the wide slide');
+    if (await startEditor(1366, 768, false, deckFile, 'f242-full')) {
+      const made = await evaluate(`(async () => { const out = []; for (const colour of ['#36c', '#c63']) { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const x = c.getContext('2d'); x.fillStyle = colour; x.fillRect(0, 0, 900, 600); out.push(await new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png'))); } return out; })()`);
+      await evaluate(`document.querySelectorAll('.toast').forEach(t => t.remove()); 1`);
+      await evaluate(`(async () => { const dt = new DataTransfer(); const urls = ${JSON.stringify(made)}; for (let i = 0; i < urls.length; i++) dt.items.add(new File([await (await fetch(urls[i])).blob()], 'photo-' + (i + 1) + '.png', { type: 'image/png' }));
+        const s = document.querySelector('.editor-canvas section.scene'), r = s.getBoundingClientRect(); s.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); return 1; })()`);
+      await waitFor(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length >= 2`, 8000); await sleep(800);
+      check(await evaluate(`[...document.querySelectorAll('.toast')].some(t => /no free room/i.test(t.textContent))`), 'final 242: a gallery dropped on a slide with no free room lands on the words without a word');
+    } else problems.push('final 242: the editor did not open on the full slide');
+    // the eyebrow's menu path stays English (lang="en") in the Dutch slides
+    await call('Emulation.clearDeviceMetricsOverride');
+    await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=nl' });
+    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+      const eyebrows = await evaluate(`['languages', 'versions'].map(name => (e => e ? e.closest('[lang]').getAttribute('lang') + ':' + e.textContent.trim() : 'none')(document.querySelector('section.scene[data-name="' + name + '"] .eyebrow.is-path')))`);
+      check(eyebrows.every(line => /^en:Settings/.test(line)), 'final 242: the English menu path of a Dutch eyebrow is not marked lang="en" ' + JSON.stringify(eyebrows));
+    } else problems.push('final 242: the Dutch slides did not start');
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
