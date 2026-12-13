@@ -184,6 +184,7 @@
     },
     /** Puts the keyboard in a part of the editor (F6): 0 the slide, 1 the slide list, 2 the panel, 3 the menu bar, 4 the What's new card; false when that part is not on screen. */
     focusRegion(region, quiet) {
+      if (region === 0 && editorForm.on && editorForm.focusCurrent(false)) return true;   // (the form view in the slide's place: its current card)
       const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
         : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')
         : region === 3 ? this.element.querySelector('.editor-menubar button')

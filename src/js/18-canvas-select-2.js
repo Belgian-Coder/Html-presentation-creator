@@ -5,14 +5,21 @@
     /** Places several layout items freely at once, each exactly where it is now: all measured first (one leaving the
         layout moves the others up), then placed, then put right once more. */
     freeTogether(items) {
-      const measure = item => { const rotation = item.style.rotate; item.style.rotate = ''; const box = this.boxInStage(item); const contentWidth = parseFloat(getComputedStyle(item).width) || box.width; item.style.rotate = rotation; return { item, box, contentWidth }; };
-      const measured = items.map(measure);
+      const measured = items.map(item => this.measureForFree(item));
       measured.forEach(entry => this.setFree(entry.item, true, entry));
       measured.forEach(({ item, box }) => {
-        const now = measure(item).box;
+        const now = this.measureForFree(item).box;
         if (Math.abs(now.left - box.left) >= .5) item.style.setProperty('--x', Math.round(this.freeValue(item, '--x') + box.left - now.left) + 'px');
         if (Math.abs(now.top - box.top) >= .5) item.style.setProperty('--y', Math.round(this.freeValue(item, '--y') + box.top - now.top) + 'px');
       });
+    },
+    /** An item's box and CSS width as setFree needs them, measured without its turn. */
+    measureForFree(item) {
+      const rotation = item.style.rotate;
+      item.style.rotate = '';
+      const box = this.boxInStage(item), contentWidth = parseFloat(getComputedStyle(item).width) || box.width;
+      item.style.rotate = rotation;
+      return { item, box, contentWidth };
     },
     /** A picture or video in the layout: its four corners show, and a corner drag places it freely first (startDrag), so a
         basic user can size it as in any slide program without knowing Place freely. */
@@ -25,12 +32,13 @@
       return !!element && !!element.parentElement && element.parentElement !== this.scene && this.scene.contains(element.parentElement) && !element.matches('.speaker-notes, td, th');
     },
     /** Drags a block in the layout: a line shows where it goes among the blocks next to it; pulled out of the box that holds
-        it (or with Alt) a dashed box shows where it lands, placed freely. Esc cancels; a click (no move) does nothing. */
+        it a dashed box shows where it lands, placed freely. Alt or Ctrl at the start leaves a copy (the original stays). Esc cancels; a click (no move) does nothing. */
     startReorder(downEvent) {
       downEvent.preventDefault();
       const element = this.selected;
       if (!element || this.isFree(element) || !this.canReorder(element) || editorLayers.refuses([element])) return false;
       this.finishTyping();
+      const copying = (downEvent.altKey || downEvent.ctrlKey || downEvent.metaKey) && !editorLayers.refusesInto(element);   // (Alt during the drag no longer places freely: pull it out of its box for that)
       const parent = element.parentElement;
       const overlay = this.stageElement.querySelector('.editor-overlay');
       const line = overlay.querySelector('.editor-insert-line'), dropBox = overlay.querySelector('.editor-drop-box');
@@ -48,11 +56,11 @@
         const point = this.stagePoint(moveEvent);
         const [dx, dy] = keepOnSlide((moveEvent.clientX - downEvent.clientX) / this.scale, (moveEvent.clientY - downEvent.clientY) / this.scale);
         const outside = point.x < parentBox.left - reach || point.x > parentBox.left + parentBox.width + reach || point.y < parentBox.top - reach || point.y > parentBox.top + parentBox.height + reach;
-        if (outside || moveEvent.altKey || !others.length) {
+        if (outside || !others.length) {
           drop = { free: true };
           line.hidden = true;
           show(dropBox, { left: startBox.left + dx + 'px', top: startBox.top + dy + 'px', width: startBox.width + 'px', height: startBox.height + 'px' });
-          dropBox.dataset.label = ui('editor.dropPlaceFreely');
+          dropBox.dataset.label = ui(copying ? 'editor.dropCopyFreely' : 'editor.dropPlaceFreely');
           return;
         }
         dropBox.hidden = true;
@@ -77,8 +85,8 @@
         const target = drop;
         finish();
         if (!moved || !target) return;
-        if (target.free) this.dropFreely(element, ...keepOnSlide((upEvent.clientX - downEvent.clientX) / this.scale, (upEvent.clientY - downEvent.clientY) / this.scale));
-        else this.dropInLayout(element, target);
+        if (target.free) this.dropFreely(element, ...keepOnSlide((upEvent.clientX - downEvent.clientX) / this.scale, (upEvent.clientY - downEvent.clientY) / this.scale), copying);
+        else this.dropInLayout(element, target, copying);
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
@@ -102,20 +110,39 @@
       if (across) return { left: (before ? box.left - thickness * 2 : box.left + box.width + thickness) + 'px', top: box.top + 'px', width: thickness + 'px', height: box.height + 'px' };
       return { left: box.left + 'px', top: (before ? box.top - thickness * 2 : box.top + box.height + thickness) + 'px', width: box.width + 'px', height: thickness + 'px' };
     },
-    /** A block dragged out of the layout: placed freely where it was, moved by the drag (dx, dy in slide pixels), one undo step. */
-    dropFreely(element, dx, dy) {
-      editor.nextLabel = ui('editor.historyPlaceFreely');
+    /** A block dragged out of the layout: placed freely where it was, moved by the drag (dx, dy in slide pixels), one undo step.
+        copying: a copy stays in the layout, and Ctrl+D then repeats the same move (smart duplicate). */
+    dropFreely(element, dx, dy, copying) {
+      editor.nextLabel = ui(copying ? 'editor.historyDragCopy' : 'editor.historyPlaceFreely');
       const unit = element.matches('.image-frame > img, .video-frame > video') ? element.parentElement : element;   // (a framed picture: its frame goes, or the frame would cut it away)
       this.change(() => {
-        this.setFree(unit, true);   // where it was, then moved by the drag
-        unit.style.setProperty('--x', Math.round(this.freeValue(unit, '--x') + dx) + 'px');
-        unit.style.setProperty('--y', Math.round(this.freeValue(unit, '--y') + dy) + 'px');
+        const measured = this.measureForFree(unit);   // (before the copy goes in front of it)
+        if (copying) editorLayers.leaveCopies([unit]).forEach(node => node.nodeType === Node.ELEMENT_NODE && node.removeAttribute('data-editor-home'));
+        this.setFree(unit, true, measured);   // where it was, then moved by the drag
+        const from = { x: this.freeValue(unit, '--x'), y: this.freeValue(unit, '--y') };
+        unit.style.setProperty('--x', Math.round(from.x + dx) + 'px');
+        unit.style.setProperty('--y', Math.round(from.y + dy) + 'px');
+        this.selected = unit;
+        if (copying) this.duplicateFrom = from;   // (the next Ctrl+D goes as far again)
       }, { rerender: true });
       editor.nextLabel = null;
-      showToast(ui('editor.placedFreelyToast'));
+      showToast(ui(copying ? 'editor.dragCopiedToast' : 'editor.placedFreelyToast'));
     },
-    /** A block dropped before or after another of the layout (`target`: { node, before }), one undo step; nothing when that is where it was. */
-    dropInLayout(element, target) {
+    /** A block dropped before or after another of the layout (`target`: { node, before }), one undo step; nothing when that is where it was.
+        copying: a copy goes there (selected) and the block stays where it was. */
+    dropInLayout(element, target, copying) {
+      if (copying) {
+        editor.nextLabel = ui('editor.historyDragCopy');
+        this.change(() => {
+          const copy = editorCanvas.freshCopy(element);
+          copy.removeAttribute('data-editor-home');
+          const space = document.createTextNode((element.previousSibling && element.previousSibling.nodeType === Node.TEXT_NODE && !element.previousSibling.textContent.trim()) ? element.previousSibling.textContent : '\n');
+          if (target.before) target.node.before(copy, space); else target.node.after(space, copy);   // on a line of its own in the file
+          this.selected = copy;
+        }, { rerender: true, appear: true });
+        editor.nextLabel = null;
+        return;
+      }
       if ((target.before ? target.node.previousElementSibling : target.node.nextElementSibling) === element) return;   // where it already was
       editor.nextLabel = ui('editor.historyReorder');
       this.change(() => {

@@ -3136,6 +3136,137 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor241: the editor did not open in French on a phone');
     });
 
+    await part('editor242', 2, async () => {
+    // ---- Round 242 editor: Alt or Ctrl+drag copies a block of the layout too (and Ctrl+D repeats the distance), Alt during a drag no longer places freely, a drop of several pictures
+    // becomes a tidy gallery (one undo step), the arrows stop at the slide's edge, the Form view keeps the keyboard, Make this file smaller starts on Done, an upright window with a mouse
+    // gets the slide strip, its own icon for Make smaller, typing on + Add goes in at the caret, and a finger's drag of a card still only reorders
+    const deckFile = join(folder, 'editor242.html');
+    const slidesHtml = '<section class="scene" data-name="e242-free" data-title="Free"><div class="content"><h2>A slide with a free box</h2></div><p class="text-box is-free" style="--x: 300px; --y: 600px; --w: 300px">Free words here</p></section>' +
+      '<section class="scene" data-name="e242-list" data-title="List"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li><li>Third point</li></ul></div></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(200); };
+    const ctrlZ = () => keyDown('z', 'KeyZ', 90, 2);
+    const blurText = () => evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+    const stats = () => evaluate(`[...document.querySelectorAll('.editor-canvas .stats .stat')].map(s => (s.classList.contains('is-free') ? 'free:' : '') + s.querySelector('.stat-label').textContent.trim())`);
+    /** A mouse drag that holds `downMods` at the press and `moveMods` on the way (1 = Alt, 2 = Ctrl). */
+    const dragWith = async (x1, y1, x2, y2, downMods, moveMods = downMods) => {
+      await mouse('mouseMoved', x1, y1, { button: 'none', modifiers: downMods }); await mouse('mousePressed', x1, y1, { modifiers: downMods });
+      for (let i = 1; i <= 20; i++) { await mouse('mouseMoved', x1 + (x2 - x1) * i / 20, y1 + (y2 - y1) * i / 20, { buttons: 1, modifiers: moveMods }); await sleep(16); }
+      await mouse('mouseReleased', x2, y2, { modifiers: moveMods }); await sleep(700);
+    };
+    // 1. E1: the numbers slide: Alt+drag of a card in the row leaves the card and puts a copy where it is dropped; one Undo; Ctrl+drag out of the row: a free copy, the card stays
+    if (!await startEditor(1366, 768, false, deckFile, 'numbers')) { problems.push('editor242: the editor did not open'); return; }
+    const before = await stats();
+    await click(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .stat-label')`); await sleep(300); await blurText();
+    const first = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .count-up')`), third = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(3)')`);
+    await dragWith(first[0], first[1], third[0] + 60, third[1], 1);
+    const copied = await stats();
+    check(copied.length === before.length + 1 && copied[0] === before[0] && copied.filter(l => l === before[0]).length === 2 && !copied.some(l => l.startsWith('free:')), 'editor242: Alt+drag of a card in the row did not leave a copy in the row ' + JSON.stringify({ before, copied }));
+    await ctrlZ(); await sleep(500);
+    check(JSON.stringify(await stats()) === JSON.stringify(before), 'editor242: one Undo did not take the Alt+drag copy of the card away ' + JSON.stringify(await stats()));
+    // Alt held only during the drag (not at the press): the card moves in the row, it is not placed freely and not copied
+    await click(`document.querySelector('.editor-canvas h2')`); await sleep(300); await blurText();
+    await click(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .stat-label')`); await sleep(300); await blurText();
+    const again = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .count-up')`);
+    await dragWith(again[0], again[1], third[0] + 60, third[1], 0, 1);
+    const moved = await stats();
+    check(moved.length === before.length && moved[0] !== before[0] && !moved.some(l => l.startsWith('free:')), 'editor242: Alt during a drag still placed the card freely (or copied it) ' + JSON.stringify(moved));
+    await ctrlZ(); await sleep(500);
+    // Ctrl at the press and pulled far out of the row: a free copy where it lands, the card stays in the row; one Undo
+    await click(`document.querySelector('.editor-canvas h2')`); await sleep(300); await blurText();
+    await click(`document.querySelector('.editor-canvas .stats > .stat:nth-child(2) .stat-label')`); await sleep(300); await blurText();
+    const second = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(2) .count-up')`);
+    const slideBox = await evaluate(`(r => [r.left, r.top, r.width, r.height])(document.querySelector('.editor-canvas section.scene').getBoundingClientRect())`);
+    await dragWith(second[0], second[1], second[0], slideBox[1] + slideBox[3] * 0.12, 2);
+    const out = await stats();
+    check(out.length === before.length + 1 && out.filter(l => l.startsWith('free:')).length === 1 && out.filter(l => !l.startsWith('free:')).length === before.length, 'editor242: Ctrl+drag out of the row did not leave the card and place a free copy ' + JSON.stringify(out));
+    await ctrlZ(); await sleep(500);
+    check(JSON.stringify(await stats()) === JSON.stringify(before), 'editor242: one Undo did not take the Ctrl+drag copy back ' + JSON.stringify(await stats()));
+    // 2. E1: the free box: Alt+drag leaves a copy, and Ctrl+D then puts the next copy the same distance further (smart repeat)
+    if (await startEditor(1366, 768, false, deckFile, 'e242-free')) {
+      const places = () => evaluate(`[...document.querySelectorAll('.editor-canvas .text-box.is-free')].map(e => Math.round(parseFloat(e.style.getPropertyValue('--x'))))`);
+      await click(`document.querySelector('.editor-canvas .text-box.is-free')`); await sleep(300); await blurText();
+      const box = await middle(`document.querySelector('.editor-canvas .text-box.is-free')`);
+      await dragWith(box[0], box[1], box[0] + 150, box[1], 1);
+      await keyDown('d', 'KeyD', 68, 2); await sleep(500);
+      const xs = (await places()).sort((a, b) => a - b);
+      check(xs.length === 3 && xs[1] - xs[0] > 100 && Math.abs((xs[2] - xs[1]) - (xs[1] - xs[0])) <= 1, 'editor242: Ctrl+D after an Alt+drag copy did not repeat the same distance ' + JSON.stringify(xs));
+      await ctrlZ(); await sleep(400); await ctrlZ(); await sleep(400);
+      check((await places()).length === 1, 'editor242: two Undos did not take the drag copy and the Ctrl+D copy away ' + JSON.stringify(await places()));
+      // 3. E6: thirty Shift+→ stop at the slide's right edge
+      await click(`document.querySelector('.editor-canvas .text-box.is-free')`); await sleep(300); await blurText();
+      for (let i = 0; i < 30; i++) await keyDown('ArrowRight', 'ArrowRight', 39, 8);
+      const edge = await evaluate(`(s => { const e = s.querySelector('.text-box.is-free'), a = s.getBoundingClientRect(), b = e.getBoundingClientRect(); return Math.round((a.right - b.right) / (a.width / s.offsetWidth)); })(document.querySelector('.editor-canvas section.scene'))`);
+      check(edge >= 0 && edge <= 2, 'editor242: the arrows moved the free box past the slide edge (gap ' + edge + ')');
+      await ctrlZ(); await sleep(400);
+      check(JSON.stringify(await places()) === '[300]', 'editor242: one Undo did not take the run of nudges back ' + JSON.stringify(await places()));
+    } else problems.push('editor242: the editor did not open on the free slide');
+    // 4. E5: three pictures dropped together on the list slide: a tidy gallery of free pictures, same size, none overlapping each other or the words; one Undo takes all away
+    if (await startEditor(1366, 768, false, deckFile, 'e242-list')) {
+      const made = await evaluate(`(async () => { const out = []; for (const colour of ['#36c', '#c63', '#3a6']) { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const x = c.getContext('2d'); x.fillStyle = colour; x.fillRect(0, 0, 900, 600); out.push(await new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png'))); } return out; })()`);
+      const count = () => evaluate(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length`);
+      await evaluate(`(async () => { const dt = new DataTransfer(); const urls = ${JSON.stringify(made)}; for (let i = 0; i < urls.length; i++) dt.items.add(new File([await (await fetch(urls[i])).blob()], 'photo-' + (i + 1) + '.png', { type: 'image/png' }));
+        const s = document.querySelector('.editor-canvas section.scene'), r = s.getBoundingClientRect(); s.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); return 1; })()`);
+      await waitFor(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length >= 3`, 8000); await sleep(800);
+      const gallery = await evaluate(`(() => { const s = document.querySelector('.editor-canvas section.scene'), k = s.getBoundingClientRect().width / s.offsetWidth, a = s.getBoundingClientRect();
+        const box = e => { const b = e.getBoundingClientRect(); return { l: (b.left - a.left) / k, t: (b.top - a.top) / k, w: b.width / k, h: b.height / k }; };
+        const frames = [...s.querySelectorAll('.image-frame')].map(f => ({ free: f.classList.contains('is-free'), ...box(f) }));
+        const words = [...s.querySelectorAll('h2, li')].map(box), hit = (p, q) => p.l < q.l + q.w - 1 && p.l + p.w > q.l + 1 && p.t < q.t + q.h - 1 && p.t + p.h > q.t + 1;
+        return { frames: frames.length, free: frames.every(f => f.free), same: frames.every(f => Math.abs(f.w - frames[0].w) < 2 && Math.abs(f.h - frames[0].h) < 2), apart: frames.every((f, i) => frames.slice(i + 1).every(g => !hit(f, g))),
+          clear: frames.every(f => words.every(w => !hit(f, w))), onSlide: frames.every(f => f.l >= 0 && f.t >= 0 && f.l + f.w <= s.offsetWidth + 1 && f.t + f.h <= s.offsetHeight + 1), selected: document.querySelectorAll('.editor-overlay .editor-group-box').length }; })()`);
+      check(gallery.frames === 3 && gallery.selected === 3 && gallery.free && gallery.same && gallery.apart && gallery.clear && gallery.onSlide, 'editor242: three dropped pictures are no tidy gallery in the empty part of the slide ' + JSON.stringify(gallery));
+      await ctrlZ(); await sleep(600);
+      check(await count() === 0, 'editor242: one Undo did not take the whole gallery away (' + await count() + ' left)');
+      // 5. E11: + Add: a letter typed on a tile goes in at the caret of its search field
+      await evaluate(`document.querySelector('[data-action="insert-menu"], .editor-insert-button')?.click(); 1`); await sleep(700);
+      await evaluate(`(s => { s.value = 'ab'; s.setSelectionRange(1, 1); })(document.querySelector('.insert-search')); (t => t && t.focus())(document.querySelector('.editor-insert-menu .gallery-tile')); 1`);
+      const onTile = await evaluate(`!!document.activeElement && document.activeElement.matches('.gallery-tile')`);
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'x', code: 'KeyX', text: 'x', windowsVirtualKeyCode: 88 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'x', code: 'KeyX', windowsVirtualKeyCode: 88 }); await sleep(300);
+      const typed = await evaluate(`(document.querySelector('.insert-search') || {}).value`);
+      check(onTile && typed === 'axb', 'editor242: a letter typed on + Add did not go in at the caret of its search ' + JSON.stringify({ onTile, typed }));
+      await press('Escape'); await sleep(400);
+      // 6. E2, E3: Edit as form puts the keyboard in the current slide's first field; Esc there goes to the slide's card (not the page), and the editor stays open; back to the slide: the slide area
+      await evaluate(`document.querySelector('.editor-form-switch').click(); 1`); await sleep(900);
+      const inField = await evaluate(`!!document.activeElement && !!document.activeElement.closest('.editor-form-card.is-current') && document.activeElement.matches('.editor-form-input')`);
+      check(inField, 'editor242: Edit as form did not put the keyboard in the current slide\'s first field (' + await evaluate(`document.activeElement && (document.activeElement.className || document.activeElement.tagName)`) + ')');
+      await press('Escape'); await sleep(400);
+      const onCard = await evaluate(`({ card: !!document.activeElement && document.activeElement.matches('.editor-form-card.is-current'), open: !!document.querySelector('.editor.is-form-view') })`);
+      check(onCard.card && onCard.open, 'editor242: Esc in the Form view sent the keyboard to the page (or closed the editor) ' + JSON.stringify(onCard));
+      await evaluate(`document.querySelector('.editor-form-switch').click(); 1`); await sleep(900);
+      check(await evaluate(`!document.querySelector('.editor.is-form-view') && document.querySelector('.editor-canvas').contains(document.activeElement)`), 'editor242: back to the slide view, the keyboard is not on the slide area (' + await evaluate(`document.activeElement && (document.activeElement.className || document.activeElement.tagName)`) + ')');
+      // 7. E7, E9: File › Make this file smaller… starts on Done; its menu row has another icon than Pictures and media…
+      await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); await sleep(400);
+      const icons = await evaluate(`[...['media-inventory', 'shrink-file']].map(c => (r => r && r.querySelector('svg') ? r.querySelector('svg').innerHTML : null)(document.querySelector('[data-command="' + c + '"]')))`);
+      check(icons[0] && icons[1] && icons[0] !== icons[1], 'editor242: Pictures and media… and Make this file smaller… share one icon');
+      await evaluate(`document.querySelector('[data-command="shrink-file"]').click(); 1`);
+      await waitFor(`!!document.querySelector('.shrink-file-box')`, 5000); await sleep(400);
+      check(await evaluate(`!!document.activeElement && document.activeElement.matches('[data-action="close-dialog"]')`), 'editor242: Make this file smaller… did not start on Done (' + await evaluate(`document.activeElement && (document.activeElement.className || document.activeElement.tagName)`) + ')');
+      await press('Escape'); await sleep(400);
+    } else problems.push('editor242: the editor did not open on the list slide');
+    // 8. E8: an upright window with a mouse (768 x 1024): the slide strip under the slide, the slide uses the room
+    if (await startEditor(768, 1024, false, deckFile, 'e242-list')) {
+      await sleep(600);
+      const upright = await evaluate(`({ strip: document.querySelector('.editor').classList.contains('has-bottom') && !!document.querySelector('.editor-filmstrip .film-item') && document.querySelector('.editor-filmstrip').getClientRects().length > 0 })`);
+      check(upright.strip, 'editor242: an upright window with a mouse shows no slide strip ' + JSON.stringify(upright));
+    } else problems.push('editor242: the editor did not open upright');
+    // 9. a finger on a tablet: a drag of a card in the row only moves it (no copy, not free); one Undo
+    if (await startEditor(1024, 768, true, deckFile, 'numbers')) {
+      const tap = async (x, y) => { await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(500); };
+      const fingerDrag = async (x1, y1, x2, y2) => { await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] }); for (let i = 1; i <= 20; i++) { await call('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * i / 20, y: y1 + (y2 - y1) * i / 20 }] }); await sleep(20); } await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(800); };
+      const start = await stats();
+      const card = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .stat-label')`), last = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(3)')`);
+      await tap(card[0], card[1]); await blurText(); await sleep(900);   // (not a double tap)
+      const picked = await evaluate(`!!document.querySelector('.editor-canvas .stats > .stat.is-editor-selected')`);
+      const grip = await middle(`(h => h && h.getClientRects().length ? h : null)(document.querySelector('.editor-overlay .editor-move'))`);   // (a finger in the selected card takes its part: the card moves by its move handle)
+      if (grip) await fingerDrag(grip[0], grip[1], last[0] + 40, last[1] + grip[1] - card[1]);
+      const after = await stats();
+      check(picked && grip && after.length === start.length && after[0] !== start[0] && !after.some(l => l.startsWith('free:')), 'editor242: a finger\'s drag of a card did not just move it in the row ' + JSON.stringify({ picked, grip, start, after }));
+      await ctrlZ(); await sleep(500);
+      check(JSON.stringify(await stats()) === JSON.stringify(start), 'editor242: one Undo did not put the card moved by a finger back ' + JSON.stringify(await stats()));
+    } else problems.push('editor242: the editor did not open on the tablet');
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
+    });
+
     await part('present241', 2, async () => {
     // ---- Round 241 presenting: the board on B / W, the tablet confidence monitor, reconnect on a short screen, 24 px targets, the venn glow, the reading view, Settings at 200%
     const openAt = async (width, height, query = '', hash = '', touch = false, screen = null) => {

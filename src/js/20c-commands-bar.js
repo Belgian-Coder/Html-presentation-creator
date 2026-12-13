@@ -301,7 +301,7 @@
         if (holder) editorCanvas.fillPlaceholder(holder, images.shift());
         const box = editorCanvas.scene && editorCanvas.scene.getBoundingClientRect(), scale = editorCanvas.scale || 1;
         const at = box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom ? { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale } : null;   // (the drop point in slide pixels; off the slide: none)
-        images.forEach(file => editorTools.pasteImage(file, at));
+        if (images.length > 1) editorTools.pasteGallery(images, at); else images.forEach(file => editorTools.pasteImage(file, at));   // (2 to 6 together: a tidy gallery, one undo step)
       });
     },
     /** Selects the first block of the slide's content that reaches below its bottom edge, and says what to do with it. */

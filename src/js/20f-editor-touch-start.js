@@ -72,7 +72,7 @@
       element.classList.toggle('is-phone', width < 600 || height < 500);
       element.classList.toggle('is-narrow', width < 600);
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
-      runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && width >= 600 && (height > width || height >= 700)));   // (a tablet upright, or lying down with room under the slide)
+      runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.compact && width >= 600 && (height > width || (this.on && height >= 700))));   // (any upright window, also with a mouse; a tablet lying down with room under the slide)
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
       interfaceTexts.adapt = this.on ? key => this.touchWording(key) : null;   // "Tap", "↶ Undo": no keyboard shortcuts or clicks in the texts
       if (this.titlesTouch !== this.on) this.wordTitles(element);   // (the tooltips built with the editor were worded before the pointer was known)

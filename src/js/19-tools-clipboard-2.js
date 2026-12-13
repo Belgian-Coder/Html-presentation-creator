@@ -367,6 +367,8 @@
       const layout = editorCanvas.groupLayoutMembers();   // items in the layout: placed freely where they are first, so all move
       const moving = () => this.group.filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item));   // a locked one stays
       if ((!moving().length && !layout.length)) return;
+      [dx, dy] = editorCanvas.nudgeOnSlide(moving().concat(layout).map(item => editorCanvas.boxInStage(item)), [dx, dy]);   // (the group stops at the slide's edge)
+      if (!dx && !dy) return;
       editorCanvas.changeByKeys('editor.historyNudge', () => {
         if (layout.length) editorCanvas.freeTogether(layout);
         moving().forEach(item => this.shift(item, dx, dy));

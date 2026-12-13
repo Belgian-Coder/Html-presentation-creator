@@ -90,6 +90,7 @@
     keysAwayFromSlide(active, withList) {
       if (!active || active === document.body || active === this.element || !this.element.contains(active)) return false;
       if (this.element.querySelector('.editor-canvas').contains(active)) return false;
+      if (editorForm.on && active.matches('.editor-form-card.is-current')) return false;   // (the form view's current card stands for the slide)
       return withList || !active.closest('.editor-slides');
     },
     /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */
