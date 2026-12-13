@@ -65,7 +65,10 @@ try {
     else {
       await evaluate(`document.querySelector('.editor-tabs [data-tab="deck"]').click(); true`);   // (the All slides tab: the theme gallery and Check my slides)
       await sleep(400);
+      // the slide list is drawn after the editor opens: wait for it (a 0 count is no check at all)
+      await waitFor(`document.querySelectorAll('.editor-slide-list > li').length > 0`, 10000);
       const slideCount = await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
+      if (!slideCount) { console.error('The editor shows no slides: nothing was checked.'); process.exitCode = 2; }
       const openThemes = `document.querySelector('[data-action="pick-theme"]') || document.querySelector('[data-action="bar-theme"]').click(); true`;   // (the theme pane opens from its button and closes after a pick)
       await evaluate(openThemes);
       const names = (await evaluate(`[...document.querySelectorAll('[data-action="pick-theme"]')].map(tile => tile.dataset.name)`)) || [];

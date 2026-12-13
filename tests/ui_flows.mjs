@@ -1095,7 +1095,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('wow 225: did not start'); return; }
     await sleep(1500);
     const rise = await evaluate(`(() => { const parts = [...document.querySelector('section.scene[data-name="title"] h1.template-title').querySelectorAll('.split-part')]; const look = parts.map(p => getComputedStyle(p)); return { count: parts.length, name: look[0] && look[0].animationName, gap: look[1] ? parseFloat(look[1].animationDelay) - parseFloat(look[0].animationDelay) : 0 }; })()`);
-    check(rise.count > 1 && rise.name === 'split-mask' && Math.abs(rise.gap - 0.08) < 0.005, 'wow 225: the cover title does not rise word by word 80 ms apart: ' + JSON.stringify(rise));
+    check(rise.count > 1 && rise.name === 'split-mask' && Math.abs(rise.gap - 0.06) < 0.005, 'wow 225: the cover title does not rise word by word 60 ms apart (round 243: the punchline): ' + JSON.stringify(rise));
     await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
     await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1000);
     await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(600);
@@ -3548,6 +3548,108 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     });
 
+    await part('present243', 3, async () => {
+    // ---- Round 243 presenting: the live frame (LIVE / HELD), a recorded run's state, the quiet Live line, Esc after a drawer, the backup layout, Tab order, the edge tab, Coming up on a tablet, the chapter bar's hit, the punchline
+    const openAt = async (width, height, query = '', hash = '') => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height, query = '', hash = '') => { if (!await openAt(width, height, query, hash)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const shown = selector => evaluate(`(e => !!e && !e.hidden && e.getClientRects().length > 0)(document.querySelector(${JSON.stringify(selector)}))`);
+    const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
+    const sidePlaces = `[...document.querySelectorAll('.presenter-main, .presenter-top, .presenter-next-row, .presenter-setup-slot, .presenter-speaker, .presenter-upnext, .presenter-controls, .presenter-notes-pane')].map(e => (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())).join(' ')`;
+    // S-feature: the presenter's slide is framed LIVE (red); Hold makes it HELD (amber) with the hold screen small in the corner; nothing moves
+    if (await openPresenter(1366, 768)) {
+      await press('ArrowRight'); await sleep(800);
+      const live = await evaluate(`(f => f && { hidden: f.hidden, room: f.dataset.room, tag: f.querySelector('.presenter-live-tag').textContent, ring: getComputedStyle(f).boxShadow })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      const before = await evaluate(sidePlaces);
+      await clickTool('Hold'); await sleep(900);
+      const held = await evaluate(`(f => f && { room: f.dataset.room, tag: f.querySelector('.presenter-live-tag').textContent, hold: !!f.querySelector('.presenter-live-held .hold-screen') && f.querySelector('.presenter-live-held').getClientRects().length > 0 })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      const after = await evaluate(sidePlaces);
+      await clickTool('Release'); await sleep(700);
+      const back = await evaluate(`(f => f && f.dataset.room)(document.querySelector('.presenter-live-frame'))`);
+      check(live && !live.hidden && live.room === 'live' && live.tag === 'Live' && /229, 72, 77/.test(live.ring) && held && held.room === 'held' && held.tag === 'Held' && held.hold && before === after && back === 'live',
+        'present 243 S-feature: the live frame (red LIVE, amber HELD with the hold screen) or Hold moved something ' + JSON.stringify({ live, held, back, moved: before !== after }));
+    }
+    // S2: Set up › Yes, record: a quiet "Recording run" state once the talk runs (not "Rehearsing")
+    if (await openPresenter(1366, 768)) {
+      await evaluate(`document.querySelector('.rehearse-ask-yes')?.click(); 1`); await sleep(300);
+      await press('ArrowRight'); await sleep(900);
+      const rec = await evaluate(`(s => s && { shown: !s.hidden && s.getClientRects().length > 0, word: s.textContent.trim(), rehearse: !document.querySelector('.presenter-state[data-state="rehearse"]').hidden })(document.querySelector('.presenter-state[data-state="recording"]'))`);
+      check(rec && rec.shown && rec.word === 'Recording run' && !rec.rehearse, 'present 243 S2: a recorded run shows no "Recording run" state ' + JSON.stringify(rec));
+    }
+    // S3: the clock runs and a drawer is open: the Esc that closes it shows the chip, the next Esc leaves (two presses, not three)
+    if (await openPresenter(1366, 768)) {
+      await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(600);
+      await evaluate(`document.querySelector('.presenter-open-drawer[data-drawer="keys-drawer"]').click(); 1`); await sleep(600);
+      const drawer = await evaluate(`!!document.querySelector('.keys-drawer.is-open')`);
+      await press('Escape'); await sleep(300);
+      const first = { open: !!await evaluate(`!!document.querySelector('.presenter-tools')`), drawer: await evaluate(`!!document.querySelector('.keys-drawer.is-open')`), chip: await shown('.presenter-esc-chip') };
+      await press('Escape'); await sleep(400);
+      const gone = !await evaluate(`!!document.querySelector('.presenter-tools')`);
+      check(drawer && first.open && !first.drawer && first.chip && gone, 'present 243 S3: the Esc that closes a drawer does not show the chip, or a second Esc does not leave ' + JSON.stringify({ drawer, first, gone }));
+    }
+    // S4: ?templates=1: Next goes on from the backup layout (it is one layout among the others there)
+    if (await openAt(1366, 768, '?templates=1', '#template-backup')) {
+      const at = await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
+      await press('ArrowRight'); await sleep(1200);
+      const next = await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
+      check(at === 'template-backup' && next !== at, 'present 243 S4: Next does nothing on the backup layout with ?templates=1 ' + JSON.stringify({ at, next }));
+    }
+    // S5 + S6: Tab meets the top bar before the notes' buttons; the Chapters edge tab ends at the window's edge (its focus ring whole)
+    if (await openPresenter(1366, 768)) {
+      const order = await evaluate(`(() => { const all = [...document.querySelectorAll('.presenter-view button, .presenter-view select, .presenter-view input')].filter(e => e.getClientRects().length && !e.disabled && e.tabIndex >= 0 && !e.closest('[inert], .presenter-drawer')); const at = s => all.findIndex(e => e.matches(s)); return { head: at('.presenter-head button'), notes: at('.notes-smaller') }; })()`);
+      const tab = await evaluate(`(b => { const r = b.getBoundingClientRect(); return { right: Math.round(r.right), width: innerWidth }; })(document.querySelector('.chapters-drawer .presenter-drawer-tab'))`);
+      check(order.head >= 0 && order.notes > order.head && tab.right <= tab.width, 'present 243 S5/S6: Tab order (top bar first) or the edge tab past the window ' + JSON.stringify({ order, tab }));
+    }
+    // S8: a tablet upright (768 x 1024, nl): Coming up shows a row of pictures, the notes give it the room
+    if (await openPresenter(768, 1024, '?lang=nl')) {
+      await press('ArrowRight'); await sleep(1200);
+      const strip = await evaluate(`(s => ({ room: s.classList.contains('has-room'), height: Math.round(s.getBoundingClientRect().height), tiles: s.querySelectorAll('.presenter-upnext-tile').length, over: document.querySelector('.presenter-view').scrollHeight - document.querySelector('.presenter-view').clientHeight }))(document.querySelector('.presenter-upnext'))`);
+      check(strip.room && strip.height >= 100 && strip.tiles >= 3 && strip.over <= 1, 'present 243 S8: Coming up is no row of pictures at 768 x 1024 ' + JSON.stringify(strip));
+    }
+    // S1: the chapter bar: a segment is no target of its own (pointer-events none); the bar's hit is at least 24 px high and its middle is the bar
+    if (await openAt(1366, 768)) {
+      await mouse('mouseMoved', 683, 700, { button: 'none' }); await sleep(500);
+      const hit = await evaluate(`(() => { const bar = document.getElementById('chapterBar'), b = [...bar.querySelectorAll('button')].filter(x => x.getClientRects().length)[5], r = b.getBoundingClientRect(), after = getComputedStyle(bar, '::after'), top = parseFloat(after.top), bottom = parseFloat(after.bottom);
+        const under = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), above = document.elementFromPoint(r.left + r.width / 2, bar.getBoundingClientRect().top - 4);
+        return { segment: getComputedStyle(b).pointerEvents, high: Math.round(bar.getBoundingClientRect().height - top - bottom), middle: !!under && bar.contains(under), above: !!above && bar.contains(above) }; })()`);
+      check(hit.segment === 'none' && hit.high >= 24 && hit.middle && hit.above, 'present 243 S1: the chapter bar is not one target of at least 24 px ' + JSON.stringify(hit));
+    }
+    // S7: the punchline: the accent word lands within about 1.3 s and glows once; a kinetic sentence's words are at most 240 ms apart
+    if (await openAt(1366, 768, '?lang=fr', '#chapter-1')) {
+      const land = await evaluate(`(() => { const parts = [...document.querySelectorAll('#stage > section.scene.is-active h2 .highlight .split-part')], last = parts[parts.length - 1], c = getComputedStyle(last), ms = v => v.split(',').map(x => parseFloat(x) * (x.trim().endsWith('ms') ? 1 : 1000)); return { names: c.animationName, ends: ms(c.animationDelay)[0] + ms(c.animationDuration)[0] }; })()`);
+      check(/split-mask, split-glow/.test(land.names) && land.ends <= 1300, 'present 243 S7: the chapter heading\'s accent word lands late or does not glow ' + JSON.stringify(land));
+    }
+    if (await openAt(1366, 768, '', '#every-word')) {
+      const kin = await evaluate(`(() => { const el = document.querySelector('#stage > section.scene.is-active .fx-kinetic'); return { step: getComputedStyle(el).getPropertyValue('--kin-step').trim() }; })()`);
+      await sleep(1500);
+      const landed = await evaluate(`document.querySelector('#stage > section.scene.is-active .fx-kinetic').classList.contains('fx-kinetic-landed')`);
+      check(kin.step === '240ms' && landed, 'present 243 S7: the kinetic words are not 240 ms apart or the key word gets no glow ' + JSON.stringify({ kin, landed }));
+    }
+    // S8 at 1366: with the audience window connected, the kept Set up row says Live (no empty band); Hold takes its place, nothing moves
+    if (await openPresenter(1366, 768)) {
+      await evaluate(`[...document.querySelectorAll('button')].find(b => /Open audience window/.test(b.textContent))?.click(); 1`);
+      await waitFor(`(s => !!s && !s.hidden)(document.querySelector('.presenter-state[data-state="live"]'))`, 6000);
+      await press('ArrowRight'); await sleep(900);
+      const line = await evaluate(`(s => s && { shown: !s.hidden && s.getClientRects().length > 0, inSlot: !!s.closest('.presenter-setup-slot') })(document.querySelector('.presenter-state[data-state="live"]'))`);
+      const before = await evaluate(sidePlaces);
+      await clickTool('Hold'); await sleep(900);
+      const swapped = await evaluate(`({ live: document.querySelector('.presenter-state[data-state="live"]').hidden, hold: !document.querySelector('.presenter-state[data-state="hold"]').hidden })`);
+      const after = await evaluate(sidePlaces);
+      await clickTool('Release'); await sleep(600);
+      check(line && line.shown && line.inSlot && swapped.live && swapped.hold && before === after, 'present 243 S8: no Live line in the kept row at 1366, or Hold moved something ' + JSON.stringify({ line, swapped, moved: before !== after }));
+    }
+    // (the part leaves no presenter view or audience window behind, as present242 does)
+    await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);
+    { const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
+      for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); }
+  });
     await part('present242', 2, async () => {
     // ---- Round 242 presenting: talk-safe Esc, focus after Find and the drawers' keys, Ctrl+K, the audience's full screen pill, the Next picture as the slide opens, the phone's click count, the chapter bar's mouse target, one Hold at 200%
     const openAt = async (width, height, query = '', hash = '', touch = false) => {

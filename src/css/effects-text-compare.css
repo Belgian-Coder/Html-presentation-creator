@@ -8,9 +8,15 @@
 .fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
 /* the rise plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end): a word moves up by its own height while
    its clip opens by as much, so its foot stays on one line, the mask */
-.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-rise 620ms cubic-bezier(.2, .8, .2, 1) var(--fx-at) backwards; }   /* (backwards: once risen no clip is left, so the key word's glow shows whole) */
+.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 350ms + var(--i, 0) * var(--kin-step, var(--split-stagger, 420ms))); animation-name: fx-kinetic-rise; animation-duration: 620ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); animation-delay: var(--fx-at); animation-fill-mode: backwards; }   /* (backwards: once risen no clip is left, so the key word's glow shows whole) */
 /* (layers of their own only while the words rise: the script's fx-kinetic-playing) */
 .fx-kinetic.fx-kinetic-playing .split-part { will-change: transform; }
+/* the punchline (round 243): when the key word is up, one soft glow swells and settles (js adds fx-kinetic-landed); not with less motion */
+.fx-kinetic.fx-kinetic-landed .key { animation: fx-kinetic-glow 1s ease-out 1; }
+@keyframes fx-kinetic-glow {
+  35% { text-shadow: 0 0 .5em color-mix(in srgb, var(--color-accent) 85%, transparent), 0 0 1.2em color-mix(in srgb, var(--color-accent) 45%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-kinetic.fx-kinetic-landed .key { animation: none; } }
 @keyframes fx-kinetic-rise {
   from { translate: 0 100%; clip-path: inset(-.3em -.2em calc(100% + .3em) -.2em); }   /* (nothing shows, not even the key word's glow) */
   to { translate: 0 0; clip-path: inset(-.3em -.2em -.3em -.2em); }

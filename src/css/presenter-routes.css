@@ -47,11 +47,12 @@
 .presenter-drawer-tab .ic { width: 16px; height: 16px; }
 .presenter-drawer-tab:hover, .presenter-drawer-tab[aria-expanded="true"] { color: var(--color-text); }
 .presenter-drawer-tab:focus-visible { outline: var(--focus-ring); outline-offset: -4px; }
+.presenter-drawer:not(.is-left) .presenter-drawer-tab { right: calc(100% + 1px); }   /* (round 243: the drawer's own 1 px edge lies outside the window: the tab ends at the window's edge, its focus ring whole) */
 :is(.slides-drawer, .keys-drawer) .presenter-drawer-tab { display: none; }   /* (they open from the top bar) */
 /* the left edge: the same drawers, mirrored */
 .presenter-drawer.is-left { right: auto; left: 0; border-right: 1px solid var(--color-line); border-left: 0; border-radius: 0 var(--r-lg) var(--r-lg) 0; transform: translateX(-100%); }
 .presenter-drawer.is-left:not(.is-hover-off):hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { transform: none; box-shadow: 14px 0 30px rgba(0, 0, 0, .35); }
-.presenter-drawer.is-left .presenter-drawer-tab { right: auto; left: 100%; border-right: 1px solid var(--color-line); border-left: 0; border-radius: 0 var(--r-md) var(--r-md) 0; }
+.presenter-drawer.is-left .presenter-drawer-tab { right: auto; left: calc(100% + 1px); border-right-width: 1px; border-right-style: solid; border-right-color: var(--color-line); border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); }
 /* a finger: 44 px targets, the tabs a little wider */
 @media (pointer: coarse) {
   .deck.is-presenter { --pv-pad-x: 48px; }

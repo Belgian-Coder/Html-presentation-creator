@@ -7,8 +7,10 @@
     if (!el._fx) return;
     el._fx.timers.forEach(timer => clearTimeout(timer));
     el._fx.timers = [];
-    el.classList.remove('fx-kinetic-playing');
+    el.classList.remove('fx-kinetic-playing', 'fx-kinetic-landed');
   }
+  /** The time between two words of a kinetic sentence (round 243, the punchline): its own stagger, at most 240 ms, and all words together within 900 ms. */
+  function kineticStep(stagger, last) { return Math.floor(Math.min(stagger, 240, last > 0 ? 900 / last : stagger)); }
   effects.push({
     name: 'kinetic',
     selector: '.fx-kinetic',
@@ -26,11 +28,15 @@
       if (info.showEndState || info.reduced) { el.classList.add('is-end'); return; }
       el.classList.remove('is-end');
       const style = getComputedStyle(el);
-      const base = (parseFloat(style.getPropertyValue('--scene-enter-delay')) || 300) + 700;
-      const stagger = parseFloat(style.getPropertyValue('--split-stagger')) || 420;
-      const last = Math.max(0, ...Array.from(el.querySelectorAll('.split-part')).map(part => Number(part.style.getPropertyValue('--i')) || 0));
+      const base = (parseFloat(style.getPropertyValue('--scene-enter-delay')) || 300) + 350;
+      const numberOf = part => Number(part.style.getPropertyValue('--i')) || 0;
+      const last = Math.max(0, ...Array.from(el.querySelectorAll('.split-part'), numberOf));
+      const step = kineticStep(parseFloat(style.getPropertyValue('--split-stagger')) || 420, last);
+      if (state.step !== step && el.parentElement) { state.step = step; fxRuntimeVars(el.parentElement, { '--kin-step': step + 'ms' }); }   // (css: the words rise this far apart; on the column, as build's sizes)
       el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they rise; css)
-      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + last * stagger + 800));
+      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + last * step + 800));
+      const key = el.querySelector('.key .split-part');
+      if (key) state.timers.push(setTimeout(() => el.classList.add('fx-kinetic-landed'), base + numberOf(key) * step + 380));   // (the key word is up: one soft glow, css)
     },
     /** The slide goes: stop everything and go back to the start state. */
     leave(el) {

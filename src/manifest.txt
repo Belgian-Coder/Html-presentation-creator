@@ -30,6 +30,7 @@ css/review-narrated-play.css
 css/presenter.css
 css/presenter-routes.css
 css/presenter-phone-qa.css
+css/presenter-qa.css
 css/presenter-glance.css
 css/presenter-2.css
 css/presenter-cues.css
@@ -147,6 +148,7 @@ js/09-controls-pointer.js
 js/09-controls-ink.js
 js/09-controls-modal.js
 js/09-controls-input.js
+js/09-controls-keys.js
 js/09-controls-touch.js
 js/09-controls-tips.js
 js/10-timer.js

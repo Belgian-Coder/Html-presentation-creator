@@ -23,7 +23,14 @@
 @keyframes split-drop { from { opacity: 0; transform: translateY(-.8em); } to { opacity: 1; transform: none; } }
 .scene.is-visible :is(.template-title, .section-number + h2)[data-split]:not([data-split-effect]) .split-part { animation-name: split-mask; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible :is(.template-title, .section-number + h2)[data-split] .split-part { animation: none; } }
-.scene :is(.template-title, .section-number + h2)[data-split="word"] { --split-stagger: 80ms; }   /* (calm: a word every 80 ms; a style attribute wins) */
+.scene :is(.template-title, .section-number + h2)[data-split="word"] { --split-stagger: 60ms; --split-rise-time: 650ms; }   /* (round 243, the punchline: a word every 60 ms, each up in 650 ms, so the accent word lands about 1 s after the slide arrives; a style attribute wins) */
+.scene.is-visible :is(.template-title, .section-number + h2).reveal[data-split="word"]:not([data-split-effect]) .split-part { animation-duration: var(--split-rise-time); }
+/* the accent word of such a heading: one soft glow as it lands (after its own rise); not with less motion */
+.scene.is-visible :is(.template-title, .section-number + h2).reveal[data-split="word"]:not([data-split-effect]) .highlight .split-part { --split-at: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + var(--i) * var(--split-stagger, 60ms));
+  animation-name: split-mask, split-glow; animation-duration: var(--split-rise-time), 1s; animation-timing-function: var(--ease-out), ease-out; animation-fill-mode: both, none; animation-delay: var(--split-at), calc(var(--split-at) + var(--split-rise-time) * .55); }
+@keyframes split-glow { 35% { text-shadow: 0 0 .45em color-mix(in srgb, var(--color-accent) 75%, transparent), 0 0 1.1em color-mix(in srgb, var(--color-accent) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible :is(.template-title, .section-number + h2).reveal[data-split="word"]:not([data-split-effect]) .highlight .split-part { animation: none; } }
+:root[data-theme="High contrast"] .scene.is-visible :is(.template-title, .section-number + h2).reveal[data-split="word"]:not([data-split-effect]) .highlight .split-part { animation-name: split-mask, none; }   /* (sharp letters only: no glow) */
 .scene.is-visible .reveal[data-split][data-split-effect="fade"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="fade"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-fade; }
 .scene.is-visible .reveal[data-split][data-split-effect="pop"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="pop"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-pop; }
 .scene.is-visible .reveal[data-split][data-split-effect="drop"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="drop"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-drop; }

@@ -106,8 +106,11 @@
   // ?templates=1 in the address (also accepted after the #slide part) adds the example slides
   // of <template id="slideTemplates"> after the last slide
   const SHOW_TEMPLATES = /[?&#]templates=(1|true|yes)\b/i.test(location.search + location.hash);
+  const layoutCopies = new Set();   // the slides of the layouts shown by ?templates=1 (never backups: they are looked through in order)
   if (SHOW_TEMPLATES && byId('slideTemplates')) {   // (a copy without the editor has no templates)
-    stage.appendChild(byId('slideTemplates').content.cloneNode(true));
+    const copies = byId('slideTemplates').content.cloneNode(true);
+    copies.querySelectorAll('.scene').forEach(scene => layoutCopies.add(scene));
+    stage.appendChild(copies);
     resolveAssets(stage);   // the images and videos of the templates
     if (!/[?&]templates=/i.test(location.search)) {   // "#start?templates=1": move the flag before the # so it stays
       try {
@@ -123,9 +126,9 @@
   // their #name. Inside the backups Next and Back move between them; Back on the first one returns
   // to the slide you came from. They are not part of the time plan.
   const allScenes = Array.from(stage.querySelectorAll('.scene'));
-  const scenes = allScenes.filter(scene => !scene.hasAttribute('data-backup'))
-    .concat(allScenes.filter(scene => scene.hasAttribute('data-backup')));
-  const mainSlideCount = scenes.filter(scene => !scene.hasAttribute('data-backup')).length;
+  const isBackupScene = scene => scene.hasAttribute('data-backup') && !layoutCopies.has(scene);   // (the layout of a backup slide is one more layout here)
+  const scenes = allScenes.filter(scene => !isBackupScene(scene)).concat(allScenes.filter(isBackupScene));
+  const mainSlideCount = scenes.filter(scene => !isBackupScene(scene)).length;
   let DEFAULT_TITLE = document.title;   // the page title; start-up makes it the shown title (settleTitle)
 
   // Settings in the browser are kept per deck (data-deck-id on the deck element), so two

@@ -1,20 +1,27 @@
 //@ Section 10b: the presenter view's live states (presenterStates: the strip in the time card), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides').
-//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, updatePresenterView (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges)
+//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, audienceConnection, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, updatePresenterView (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 12-checks, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges)
 //@ where: presenter-only
   /* ---- Live states (the strip in the time card) ----
      One line for whatever runs now and matters mid-talk: the audience held, a rehearsal (with REC and its time while the voice
-     is recorded), the coach listening (with its pace hint), the camera, live captions, no internet. Each has a dot and a word,
+     is recorded), a plain run being recorded (Set up › Yes, record: quiet, no Stop), the coach listening (with its pace hint), the camera, live captions, no internet. Each has a dot and a word,
      and Stop when it can be stopped here. A screen reader hears a state when it starts or ends, never the running time. */
   const presenterStates = {
     lastKey: null,
     lastSolo: false,
 
-    /** Which states are on now: { name: true }. */
-    current() {
-      return {
-        hold: audienceHold.on, rehearse: rehearsals.rehearsing || !!rehearsalAudio.current, coach: !!rehearsalCoach.listening,
+    /** Which states are on now: { name: true }; `panel` given, also the quiet Live line (round 243) when nothing else is on. */
+    current(panel) {
+      const on = {
+        hold: audienceHold.on, rehearse: rehearsals.rehearsing || !!rehearsalAudio.current, recording: !!rehearsals.run && !rehearsals.rehearsing && !rehearsalAudio.current, coach: !!rehearsalCoach.listening,
         camera: !!liveCamera.state().on, captions: !!liveCaptions.on, windows: this.windowsOpen(), offline: isOffline(),
       };
+      on.live = !!panel && !Object.values(on).some(Boolean) && audienceConnection.status() === 'connected' && this.slotIsFree(panel);   // (the kept Set up row would be an empty band: it says the room sees this slide; Hold takes its place, nothing moves)
+      return on;
+    },
+    /** True when the strip would sit in the kept Set up row (the talk runs, the box is away, a layout with that row). */
+    slotIsFree(panel) {
+      const slot = panel.querySelector('.presenter-setup-slot'), box = panel.querySelector('.presenter-setup');
+      return !!slot && !!box && box.hidden && !box.classList.contains('is-open') && !matchMedia('(max-height: 520px) and (orientation: landscape)').matches && getComputedStyle(slot).display !== 'contents';
     },
     /** True while an extra window has controls (the message to the speaker, the teleprompter, the overlay): the chip "Extra windows" opens them in a panel. */
     windowsOpen() { return !!presenter.panel && !!presenter.panel.querySelector('.presenter-window-pop > .presenter-stage-row:not([hidden])'); },
@@ -65,7 +72,7 @@
     place(panel) {
       const strip = panel.querySelector('.presenter-states'), slot = panel.querySelector('.presenter-setup-slot'), box = panel.querySelector('.presenter-setup'), home = panel.querySelector('.presenter-next-row');
       if (!strip || !slot || !home) return;
-      const free = !strip.hidden && !box.classList.contains('is-open') && box.hidden && !matchMedia('(max-height: 520px) and (orientation: landscape)').matches && getComputedStyle(slot).display !== 'contents';
+      const free = !strip.hidden && this.slotIsFree(panel);
       if (free && strip.parentElement !== slot) slot.appendChild(strip);
       else if (!free && strip.parentElement !== home) home.insertBefore(strip, home.querySelector('.presenter-audience-inset'));
       home.classList.toggle('has-states', !strip.hidden && strip.parentElement === home);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
@@ -83,7 +90,7 @@
     },
     /** Shows the states that are on (only touches the page when one starts or ends). */
     render(panel) {
-      const on = this.current(), key = Object.keys(on).filter(name => on[name]).join(' '), solo = soloMirror();
+      const on = this.current(panel), key = Object.keys(on).filter(name => on[name]).join(' '), solo = soloMirror();
       this.placeLight(panel);
       presenterBlankLabels(panel);
       if (key === this.lastKey && solo === this.lastSolo) return;   // (the audience window opening changes the words)
@@ -106,7 +113,7 @@
           stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : 'states.stop');
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
         }
-        if (on[name] && !first && !was.includes(name)) announce(ui('states.' + name), true);
+        if (on[name] && !first && !was.includes(name) && name !== 'live') announce(ui('states.' + name), true);   // (Live is the quiet rest state: not said each time a hold ends)
       });
     },
   };
