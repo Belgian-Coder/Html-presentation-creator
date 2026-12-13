@@ -1,6 +1,6 @@
 //@ Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-new)
-//@ uses: giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun (from 04-texts, 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts)
+//@ uses: giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun (from 04-texts, 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts)
 //@ where: editor-only
     /** The SAMPLE WORDS block: { languages: ['fr', 'nl'], words: { 'English text': ['texte', 'tekst'] } }, read once per block. */
     sampleWords() {

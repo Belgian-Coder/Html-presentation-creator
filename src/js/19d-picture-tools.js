@@ -1,5 +1,5 @@
 //@ Section 19d: pictureTools, the Image section's Shape (data-mask on the picture or its frame, css/05) and Make a colour transparent / Remove background (a new PNG made on a canvas), with their pure pixel helpers.
-//@ uses: hexToRgb, editor, editorCanvas, editorTools, escapeHtml, ui, showToast, addAsset, writeAssetsOf, clamp (from 13-themes, 17-editor-core, 18-editor-canvas, 19-tools-style, 03-helpers, 04-texts, 03c-interface, 15-images, 02-state)
+//@ uses: hexToRgb, editor, editorCanvas, editorTools, escapeHtml, ui, showToast, addAsset, writeAssetsOf, clamp (from 13-themes, 17-editor-core-editor, 18-editor-canvas, 19-tools-style, 03-helpers, 04-texts, 03c-interface, 15-images, 02-state)
 //@ where: editor-only
   /* ===========================================================================
      19d. PICTURE TOOLS (Image › Shape, Make a colour transparent, Remove background)

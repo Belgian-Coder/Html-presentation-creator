@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`.
 //@ inside: const editorCommands = { ... } (from 20c-commands-palette; the object ends here)
-//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, editorFocus, TIPS, CONFIG, clamp, runSafely, ui (from 17-editor-core, 17-editor-office-import, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 18-canvas-buttons-2, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 17-editor-languages, 17-editor-links-media, 20c-editor-commands-2, 01-config, 03-helpers, 04-texts, 20f-editor-focus)
+//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, editorFocus, TIPS, CONFIG, clamp, runSafely, ui (from 17-editor-core-editor, 17-editor-office-import, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 18-canvas-buttons-2, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 17-editor-languages, 17-editor-links-media, 20c-editor-commands-2, 01-config, 03-helpers, 04-texts, 20f-editor-focus)
 //@ where: editor-only
     /* ======== SELECTION BAR ======== */
 
@@ -299,7 +299,9 @@
         }
         const holder = event.target.closest && event.target.closest('.image-placeholder');   // ("Your image here": the first picture fills it)
         if (holder) editorCanvas.fillPlaceholder(holder, images.shift());
-        images.forEach(file => editorTools.pasteImage(file));
+        const box = editorCanvas.scene && editorCanvas.scene.getBoundingClientRect(), scale = editorCanvas.scale || 1;
+        const at = box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom ? { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale } : null;   // (the drop point in slide pixels; off the slide: none)
+        images.forEach(file => editorTools.pasteImage(file, at));
       });
     },
     /** Selects the first block of the slide's content that reaches below its bottom edge, and says what to do with it. */

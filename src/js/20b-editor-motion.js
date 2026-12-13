@@ -1,5 +1,5 @@
 //@ Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, Record state.
-//@ uses: editor, motion, escapeHtml, editorCanvas, hasOwn, showToast, editorLayers, editorTools (from 17-editor-core, 05-sync, 03-helpers, 18-editor-canvas, 03c-interface, 20-editor-extras, 19-tools-animations-2)
+//@ uses: editor, motion, escapeHtml, editorCanvas, hasOwn, showToast, editorLayers, editorTools (from 17-editor-core-editor, 05-sync, 03-helpers, 18-editor-canvas, 03c-interface, 20-editor-extras, 19-tools-animations-2)
 //@ where: editor-only
   /* ===========================================================================
      20b. EDITOR MOTION: the timeline, easing and recording (the object editorMotion)

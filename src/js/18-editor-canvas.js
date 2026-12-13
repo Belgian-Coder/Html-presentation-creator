@@ -1,5 +1,5 @@
 //@ Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back.
-//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers (from 17-editor-core, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras)
+//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers (from 17-editor-core-editor, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras)
 //@ where: editor-only
   /* ===========================================================================
      18. EDITOR CANVAS: the slide in the middle of the editor and the Element tab
@@ -20,6 +20,7 @@
      =========================================================================== */
 
   const INLINE_TAGS = new Set(['SPAN', 'B', 'I', 'EM', 'STRONG', 'SMALL', 'BR', 'SUP', 'SUB', 'MARK', 'CODE', 'A', 'S', 'U']);
+  const INK_WHOLE_BOXES = '.image-placeholder, .image-frame, .video-frame, .card, table, figure, img, svg, video, canvas, math, .chart, .fx-webcam';   // what a free picture keeps away from as a whole box, not by its words (inkBoxesOf)
 
   const ENTER_DELAY = Math.round(cssTimeMs(deck, '--scene-enter-delay')) || 0;   // (a preset with the slide starts with the slide's own items: the deck's --scene-enter-delay)
   /** Ready-made animations; choosing one copies it into the ANIMATIONS block, where it can be changed. Their easings are the deck's own (EASINGS). */
@@ -174,6 +175,7 @@
     drag: null,
     stopBodyDrag: null,      // ends a press on a free element that is waiting to become a drag (armBodyDrag)
     zoom: 1,                 // 1: the slide fits the canvas; up to 4 (section 19, Zoom)
+    placeNear: null,         // a drop point {x, y} (slide pixels) while a dropped picture is placed (placeFree)
 
     /** Wires the canvas once: presses, double-clicks, typing, drops and the panel's fields. */
     setUp(editorElement) {

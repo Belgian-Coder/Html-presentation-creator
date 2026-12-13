@@ -2883,6 +2883,138 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor239: the editor did not open for Hide logo');
     });
 
+    await part('final239', 3, async () => {
+    // ---- Round 239, final review: a picture put into a layout's place stays there (drop on the placeholder, Replace), never lifted out; a full-bleed photo stays
+    // full; a pasted photo keeps away from an empty "Your image here"; a tiny picture is not blown up; a dropped picture goes where it was dropped
+    const template = (file, name, as) => { const text = readFileSync(join(here, '..', 'src', 'templates', file), 'utf8'), at = text.indexOf('data-name="' + name + '"'); return text.slice(text.lastIndexOf('<section', at), text.indexOf('</section>', at) + 10).replace(name, as).replace(/ data-category="[^"]*"/, ''); };
+    const shortList = (name, extra = '') => `<section class="scene" data-name="${name}" data-title="List"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li><li>Third point</li></ul>${extra}</div></section>`;
+    const slidesHtml = template('layouts.html', 'template-image', 'f239-story') + template('layouts-4b.html', 'template-photo-full', 'f239-full') + template('layouts.html', 'template-image', 'f239-story2') +
+      shortList('f239-list') + shortList('f239-drop') + shortList('f239-tall', '<p>' + 'A closing line that says what happens next. '.repeat(3) + '</p><ul class="big-list"><li>Fourth point</li><li>Fifth point</li></ul>');
+    const deckFile = join(folder, 'final239.html');
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const pictures = { photo: [4000, 3000], tiny: [48, 36] };
+    const fileOf = kind => `await (async () => { const c = document.createElement('canvas'); [c.width, c.height] = ${JSON.stringify(pictures[kind])}; const x = c.getContext('2d'); x.fillStyle = '#2a6'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#a42'; x.fillRect(c.width / 8, c.height / 8, c.width / 2, c.height / 2); const blob = await new Promise(d => c.toBlob(d, 'image/png')); return new File([blob], 'holiday-${kind}.png', { type: 'image/png' }); })()`;
+    // a drop at a point of the slide or of an element (`on`; fractions of its width and height); a paste; a Replace through the Element tab's button (the file picker answered at once)
+    const drop = (kind, [fx, fy], on = '') => evaluate(`(async () => { const file = ${fileOf(kind)}; const dt = new DataTransfer(); dt.items.add(file);
+      const scene = document.querySelector('.editor-canvas section.scene'), s = (${JSON.stringify(on)} ? document.querySelector(${JSON.stringify(on)}) : scene).getBoundingClientRect();
+      const x = s.left + s.width * ${fx}, y = s.top + s.height * ${fy};
+      const under = document.elementFromPoint(x, y) || scene; under.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true, clientX: x, clientY: y })); under.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true, clientX: x, clientY: y })); return [x, y]; })()`);
+    const paste = kind => evaluate(`(async () => { const dt = new DataTransfer(); dt.items.add(${fileOf(kind)}); document.body.focus(); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return 1; })()`);
+    const replace = async (kind, selector, [fx, fy] = [0.5, 0.5]) => {   // (a press at that point of the picture selects it)
+      const at = await evaluate(`(e => e && (r => [r.left + r.width * ${fx}, r.top + r.height * ${fy}])(e.getBoundingClientRect()))(document.querySelector(${JSON.stringify(selector)}))`);
+      if (!at) return false;
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+      await sleep(600);
+      await evaluate(`window.__pick = ${fileOf(kind).replace(/^await /, '')}; HTMLInputElement.prototype.click = (click => function () { if (this.type !== 'file') return click.call(this); window.__pick.then(file => { const dt = new DataTransfer(); dt.items.add(file); this.files = dt.files; this.dispatchEvent(new Event('change')); }); })(HTMLInputElement.prototype.click); 1`);
+      return evaluate(`(b => { if (!b) return false; b.click(); return true; })([...document.querySelectorAll('[data-action="replace-image"]')].find(b => b.getClientRects().length))`);
+    };
+    const state = name => evaluate(`(() => { const scene = document.querySelector('.editor-canvas section.scene'), s = scene.getBoundingClientRect(), k = s.width / scene.offsetWidth;
+      const img = [...scene.querySelectorAll('img[data-asset]')].reverse().find(i => /holiday/.test(i.getAttribute('data-asset'))); if (!img) return null;
+      const frame = img.closest('.image-frame') || img, f = frame.getBoundingClientRect(), slot = scene.querySelector('.image-placeholder'), p = slot && slot.getBoundingClientRect();
+      const texts = [...scene.querySelectorAll('h1, h2, li, p, .eyebrow')].filter(e => !frame.contains(e)).flatMap(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; });
+      const meets = r => r.width > 1 && r.left < f.right - 1 && r.right > f.left + 1 && r.top < f.bottom - 1 && r.bottom > f.top + 1;
+      return { free: frame.classList.contains('is-free'), bleed: frame.matches('.is-bleed.is-full'), parent: frame.parentElement.className, index: [...frame.parentElement.children].indexOf(frame), w: f.width / k, h: f.height / k, cx: (f.left + f.width / 2 - s.left) / k, cy: (f.top + f.height / 2 - s.top) / k,
+        slideW: s.width / k, slideH: s.height / k, cover: f.width >= s.width - 2 && f.height >= s.height - 2, hitText: texts.some(meets), hitSlot: !!p && meets(p), natural: img.naturalWidth }; })()`);
+    const open = async slide => { if (!await startEditor(1366, 768, false, deckFile, slide)) { problems.push('final239: the editor did not open on ' + slide); return false; } return true; };
+    // 1. "Image with a story": a photo dropped on its placeholder fills the place in the two columns, and Replace keeps it there
+    if (await open('f239-story')) {
+      await drop('photo', [0.5, 0.5], '.editor-canvas .image-placeholder'); await sleep(3000);
+      let got = await state();
+      check(got && !got.free && /two-columns/.test(got.parent), 'final239: a photo dropped on the placeholder of "Image with a story" left its place in the layout ' + JSON.stringify(got));
+      check(await replace('photo', '.editor-canvas .two-columns .image-frame'), 'final239: no Replace button for the picture of "Image with a story"');
+      await sleep(3000); got = await state();
+      check(got && !got.free && /two-columns/.test(got.parent), 'final239: Replace on the picture of "Image with a story" took it out of the layout ' + JSON.stringify(got));
+    }
+    // 1b. the full photo layout: filled and replaced it stays full-bleed (the whole slide, not a free box)
+    if (await open('f239-full')) {
+      await drop('photo', [0.1, 0.1], '.editor-canvas .image-placeholder'); await sleep(3000);   // (a corner: the words lie over its middle)
+      let got = await state();
+      check(got && !got.free && got.bleed && got.cover, 'final239: a photo dropped on the full photo layout is not full-bleed ' + JSON.stringify(got));
+      check(await replace('photo', '.editor-canvas .image-frame.is-bleed', [0.1, 0.1]), 'final239: no Replace button for the full photo');
+      await sleep(3000); got = await state();
+      check(got && !got.free && got.bleed && got.cover, 'final239: Replace on the full photo made it a free box ' + JSON.stringify(got));
+    }
+    // 3. a photo pasted on a slide whose placeholder is still empty: never over "Your image here" or the words
+    if (await open('f239-story2')) {
+      await paste('photo'); await sleep(3500);
+      const got = await state();
+      check(got && !got.hitSlot && !got.hitText, 'final239: a pasted photo lies over the empty placeholder or the words ' + JSON.stringify(got));
+    }
+    // 4. a tiny picture (48 x 36) is at most 1.5 times its own size, in the flow and placed freely
+    for (const slide of ['f239-list', 'f239-tall']) {
+      if (!await open(slide)) continue;
+      await paste('tiny'); await sleep(3000);
+      const got = await state();
+      check(got && got.w <= 48 * 1.5 + 2, 'final239: a 48 px picture pasted on ' + slide + ' was blown up ' + JSON.stringify(got));
+    }
+    // 10. a dropped picture goes where it was dropped: placed freely, near the drop point (not over the words); in the flow, after the block above the point
+    const near = [];
+    for (const point of [[0.8, 0.3], [0.8, 0.85]]) {
+      if (!await open('f239-tall')) continue;
+      await drop('photo', point); await sleep(3500);
+      const got = await state();
+      near.push(got);
+      check(got && got.free && !got.hitText, 'final239: a photo dropped on a full slide is not placed freely clear of the words ' + JSON.stringify(got));
+    }
+    if (near.length === 2 && near[0] && near[1]) check(near[0].cy < near[1].cy - 40 && near[0].cx > near[0].slideW / 2 && near[1].cx > near[1].slideW / 2, 'final239: a photo dropped high or low on the right lands in the same place (the drop point is ignored) ' + JSON.stringify(near.map(n => [Math.round(n.cx), Math.round(n.cy)])));
+    if (await open('f239-drop')) {
+      const before = await evaluate(`[...document.querySelector('.editor-canvas section.scene > .content').children].map(e => e.tagName).join(' ')`);
+      await drop('tiny', [0.9, 0.5], '.editor-canvas section.scene h2'); await sleep(3000);   // (on the title's row, right of its words)
+      const got = await state();
+      check(got && !got.free && got.index === 1, 'final239: a small picture dropped between the title and the list did not go after the title (' + before + ') ' + JSON.stringify(got));
+    }
+    });
+
+    await part('cards239', 3, async () => {
+    // ---- Round 239, final review: cards (3, 4, 5, cols-4, cols-5) and a 5-item agenda in en, nl and fr: no word of up to 16 letters broken in the middle, nothing out of its card or below the slide
+    const words = {
+      en: [['Responsibilities', 'Our customer service answers insurance questions within twenty-four hours'], ['Accessibility', 'Recommendations for professional organisations'], ['Sustainability', 'Energy savings in office buildings and warehouses'], ['Collaboration', 'Quarterly reports and multiannual budgets'], ['Transparency', 'Understandable information for everyone']],
+      nl: [['Klanttevredenheid', 'Onze klantenservice beantwoordt verzekeringsvragen binnen vierentwintig uur'], ['Opmerkingen', 'Ondersteuning voor alle medewerkers en vrijwilligers'], ['Duurzaamheid', 'Energiebesparing in kantoorgebouwen'], ['Samenwerking', 'Kwartaalrapporten en meerjarenbegroting'], ['Toegankelijkheid', 'Begrijpelijke informatie voor iedereen']],
+      fr: [['Responsabilités', 'Nos conseillers répondent aux questions d’assurance en vingt-quatre heures'], ['Développement', 'Recommandations professionnelles pour les établissements'], ['Accessibilité', 'Informations compréhensibles pour tous les utilisateurs'], ['Collaboration', 'Rapports trimestriels et prévisions budgétaires pluriannuelles'], ['Durabilité', 'Mesures d’économie d’énergie']],
+    };
+    const longAgenda = {   // (the reviewer's long Dutch and French lines: the agenda still ends on the slide; words longer than 16 letters may break)
+      en: words.en,
+      nl: [['Klanttevredenheid', 'Onze klantenservicemedewerkers beantwoorden verzekeringsvragen binnen vierentwintig uur'], ['Verantwoordelijkheden', 'Arbeidsongeschiktheidsverzekering voor alle medewerkers'], ['Duurzaamheid', 'Energiebesparingsmaatregelen in kantoorgebouwen'], ['Samenwerking', 'Kwartaalrapportages en meerjarenbegrotingen'], ['Toegankelijkheid', 'Gebruiksvriendelijkheid voor iedereen']],
+      fr: [['Responsabilités', 'Nos conseillers répondent aux questions d’assurance en vingt-quatre heures'], ['Développement', 'Anticonstitutionnellement et internationalisation des compétences'], ['Accessibilité', 'Recommandations professionnelles pour les établissements'], ['Collaboration', 'Rapports trimestriels et prévisions budgétaires pluriannuelles'], ['Durabilité', 'Mesures d’économie d’énergie']],
+    };
+    const icon = '<div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v12H3z"/></svg></div>';
+    const cards = (list, n, cls, withIcon) => `<div class="cards${cls}">${list.slice(0, n).map(([b, s]) => `<div class="card">${withIcon ? icon : ''}<b>${b}</b><span>${s}</span></div>`).join('')}</div>`;
+    const agendaOf = list => `<div class="agenda">${list.map(([b, s]) => `<div class="agenda-item"><div class="agenda-number"></div><b>${b}</b><small>${s}</small></div>`).join('')}</div>`;
+    const measure = name => evaluate(`(() => { const s = document.querySelector('#stage > section.scene[data-name="${name}"]'); if (!s) return ['no slide']; const sr = s.getBoundingClientRect(), out = [];
+      s.querySelectorAll('.card, .agenda-item').forEach((c, i) => { const cr = c.getBoundingClientRect();
+        if (c.scrollHeight > c.clientHeight + 2 || c.scrollWidth > c.clientWidth + 2) out.push('item ' + i + ' overflows');
+        if (cr.bottom > sr.bottom + 1) out.push('item ' + i + ' ends ' + Math.round(cr.bottom - sr.bottom) + ' px below the slide');
+        c.querySelectorAll('b, span, small').forEach(e => [...e.childNodes].filter(n => n.nodeType === 3).forEach(n => { const re = /[^\\s-]+/g; let m; while ((m = re.exec(n.textContent))) { if (m[0].length > 16) continue; const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) out.push(e.tagName.toLowerCase() + ' ' + i + ' breaks "' + m[0] + '"'); } }));
+      }); return out; })()`);
+    const html = readFileSync(page, 'utf8');
+    for (const lang of ['en', 'nl', 'fr']) {
+      const list = words[lang];
+      const slides = [[3, ''], [4, ''], [5, ''], [4, ' cols-4'], [5, ' cols-5']].map(([n, cls], i) => `<section class="scene" data-name="c239-${i}" data-title="Cards"><div class="content"><h2>Cards</h2>${cards(list, n, cls + (i > 2 ? ' draw-icons' : ''), i > 2)}</div></section>`).join('') +
+        `<section class="scene" data-name="c239-ag" data-title="Agenda"><div class="content"><h2>Agenda</h2>${agendaOf(list)}</div></section><section class="scene" data-name="c239-agl" data-title="Agenda"><div class="content"><h2>Agenda</h2>${agendaOf(longAgenda[lang])}</div></section>`;
+      const file = join(folder, 'cards239-' + lang + '.html');
+      writeFileSync(file, html.replace('<html lang="en"', '<html lang="' + lang + '"').replace('<!-- ==================== END OF THE SLIDES', slides + '<!-- ==================== END OF THE SLIDES'));
+      for (const [width, height] of [[960, 540], [1366, 768], [1920, 1080]]) {
+        await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        await openDeck({ call, waitFor }, file); await sleep(600);
+        for (const name of ['c239-0', 'c239-1', 'c239-2', 'c239-3', 'c239-4', 'c239-ag', 'c239-agl']) {
+          await evaluate(`location.hash = '#${name}'; 1`); await sleep(1300);
+          const found = await measure(name);
+          check(!found.length, `cards239: ${lang} ${width}x${height} ${name}: ${found.join(' | ')}`);
+        }
+      }
+    }
+    // the shipped slides with cards and the agenda, in nl and fr, at the smallest size
+    await call('Emulation.setDeviceMetricsOverride', { width: 960, height: 540, deviceScaleFactor: 1, mobile: false });
+    for (const lang of ['nl', 'fr']) {
+      await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=' + lang }); await waitFor(`!!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(800);
+      for (const name of ['agenda', 'cockpit', 'in-the-room', 'share']) {
+        await evaluate(`location.hash = '#${name}'; 1`); await sleep(1500);
+        const found = await measure(name);
+        check(!found.length, `cards239: shipped ${lang} ${name}: ${found.join(' | ')}`);
+      }
+    }
+    });
+
     await part('final237', 0, async () => {
     // ---- Round 237, final review: the + Insert search takes typed keys; a "No logo" slide has no logo in the picture export and the transition preview; Try again stays on the captions control; the past chapter marks differ from the current one
     const key = async (text, code, vk) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: text, code, text, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: text, code, windowsVirtualKeyCode: vk }); await sleep(60); };

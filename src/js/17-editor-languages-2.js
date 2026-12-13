@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages)
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, machineTranslation, frenchTypographyHtml, frenchTypography, splitFormatting, formattingChipLabels, joinFormatting (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
+//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, machineTranslation, frenchTypographyHtml, frenchTypography, splitFormatting, formattingChipLabels, joinFormatting (from 17-editor-core-editor, 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
 //@ where: editor-only
     /** Shows a language ('' the original) on the canvas, the slide list and the Slide tab. Not an undo step, not a change. */
     use(code) {

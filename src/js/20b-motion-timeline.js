@@ -1,6 +1,6 @@
 //@ Section 20b: editorMotion methods for the timeline of the Animations tab (ruler, rows, playhead).
 //@ inside: const editorMotion = { ... } (from 20b-editor-motion)
-//@ uses: editor, motion, escapeHtml, editorCanvas, showToast, editorTools, QUICK_ANIMATIONS, EASE_CHOICES (from 17-editor-core, 05-sync, 03-helpers, 18-editor-canvas, 03c-interface, 20-editor-extras, 19-tools-animations-2, 20b-editor-motion)
+//@ uses: editor, motion, escapeHtml, editorCanvas, showToast, editorTools, QUICK_ANIMATIONS, EASE_CHOICES (from 17-editor-core-editor, 05-sync, 03-helpers, 18-editor-canvas, 03c-interface, 20-editor-extras, 19-tools-animations-2, 20b-editor-motion)
 //@ where: editor-only
     /* ======== TIMELINE ======== */
 

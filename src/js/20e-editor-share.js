@@ -1,5 +1,5 @@
 //@ Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command.
-//@ uses: editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, editorReview, editorInk, hasPresenterView, runSafely, COPY_POLICY, copyDestinations, videoCanRecord (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-reading-version, 03-helpers, 03b-icons, 17-editor-review, 17-editor-ink, 13-copy-policy, 20e-editor-video-export)
+//@ uses: editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, editorReview, editorInk, hasPresenterView, runSafely, COPY_POLICY, copyDestinations, videoCanRecord (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-reading-version, 03-helpers, 03b-icons, 17-editor-review, 17-editor-ink, 13-copy-policy, 20e-editor-video-export)
 //@ where: editor-only
   /* ---- File › Share and export… ----
      One card per outcome: an icon, one sentence, a small picture of the file, the choices of that outcome, what the copy holds and

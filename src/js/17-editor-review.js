@@ -1,5 +1,5 @@
 //@ Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments.
-//@ uses: editor, showToast, editorCanvas, deck, djb2, currentFileName, ui (from 17-editor-core, 03c-interface, 18-editor-canvas, 02-state, 03-helpers, 04-texts)
+//@ uses: editor, showToast, editorCanvas, deck, djb2, currentFileName, ui (from 17-editor-core-editor, 17-editor-core, 03c-interface, 18-editor-canvas, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /* ---- Review copies (the reviewer's side is reviewMode, section 22b) ----
      Save a copy for review: a copy without editor, presenter view and speaker notes, marked data-review. Import review

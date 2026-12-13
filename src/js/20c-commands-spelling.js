@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /* ======== SPELLING (F7, Edit › Check spelling) ========
        Offline there is no dictionary this page can read; the browser's own checker underlines the words of the text that

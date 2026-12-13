@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides.
 //@ inside: const editor = { ... } (from 17-editor-screen)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 20f-editor-touch)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 20f-editor-touch)
 //@ where: editor-only
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)

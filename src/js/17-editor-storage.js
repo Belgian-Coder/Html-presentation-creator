@@ -1,5 +1,5 @@
 //@ Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions.
-//@ uses: editor, CONFIG, fileFingerprint, fileFingerprintSoon, deck, openIdb, idbRun, DECK_ID, modalWindow, ui (from 17-editor-core, 01-config, 02-state, 03-helpers, 09-controls-modal, 04-texts)
+//@ uses: editor, CONFIG, fileFingerprint, fileFingerprintSoon, deck, openIdb, idbRun, DECK_ID, modalWindow, ui (from 17-editor-core-editor, 17-editor-core, 01-config, 02-state, 03-helpers, 09-controls-modal, 04-texts)
 //@ where: editor-only
 /* EDITOR-ONLY-START: "Export without editor" leaves the editor (sections 17-20c) out */
   /* ===========================================================================

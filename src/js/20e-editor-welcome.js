@@ -1,5 +1,5 @@
 //@ Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks.
-//@ uses: editor, brandKit, editorTour, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core, 20h-brand-kit-window, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
+//@ uses: editor, brandKit, editorTour, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core-editor, 20h-brand-kit-window, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. WELCOME (editorWelcome; css/13 "Welcome")

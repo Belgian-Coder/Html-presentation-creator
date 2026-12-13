@@ -1,5 +1,5 @@
 //@ Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there).
-//@ uses: editor, editorCanvas, ui, escapeHtml, uiIcon, INLINE_TAGS, isTouchScreen (from 17-editor-core, 18-editor-canvas, 03c-interface, 03-helpers, 03b-icons)
+//@ uses: editor, editorCanvas, ui, escapeHtml, uiIcon, INLINE_TAGS, isTouchScreen (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 03-helpers, 03b-icons)
 //@ where: editor-only
   /* ---- Layout tip ----
      After + New slide with a layout that has repeated items (points, cards, numbers, steps) a chip at the top of the canvas says what works there: Enter adds a point,

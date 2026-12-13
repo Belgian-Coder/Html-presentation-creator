@@ -1,6 +1,6 @@
 //@ Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`.
 //@ inside: const editorTouch = { ... } (from 20f-editor-touch-start; the object ends here)
-//@ uses: editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
+//@ uses: editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
     /** Fingers moving on the canvas: a pinch zooms, one finger moves a held element. */
     onTouchMove(event) {

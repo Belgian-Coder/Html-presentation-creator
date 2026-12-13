@@ -1,5 +1,5 @@
 //@ Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, and the video and sound that stay, sizes before and after, one undo step.
-//@ uses: dataBlocks, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely (from 01b-data-blocks, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config)
+//@ uses: dataBlocks, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely (from 01b-data-blocks, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core-editor, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config)
 //@ where: editor-only
   /* ---- File › Make this file smaller… ----
      The pictures already in the deck are saved the way a new picture is (pictureOptimiser: at most 2560 px, 3840 for a background or a

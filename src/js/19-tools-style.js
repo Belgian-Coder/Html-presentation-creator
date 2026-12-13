@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for the Style section of the Element tab, arranging, copy to slides and fitting text.
 //@ inside: const editorTools = { ... } (from 19-tools-animations-2)
-//@ uses: escapeHtml, ui, editor, textSizeOf, editorCanvas, hasOwn, STYLE_COLOURS, LINE_SHAPES, nowOf, STYLE_CHOICES, editorControls, designedFontPx, BOX_FILLS, editorLayers, SHADOWS, TEXT_GRADIENTS, SHAPE_FILLS, SHAPE_STROKES, SHAPES, ICONS, editorIcons, uiIcon, flipTargetOf, FILL_AREAS, showToast, scenes, editorReview, editorCode, rememberTextSize, effects (from 03-helpers, 04-texts, 17-editor-core, 19-tools-animations, 18-editor-canvas, 20-editor-gallery, 18-canvas-controls, 20-editor-extras, 19b-icon-library, 03b-icons, 03c-interface, 02-state, 17-editor-links-media, 20e-editor-code, 07-effects-registry)
+//@ uses: escapeHtml, ui, editor, textSizeOf, editorCanvas, hasOwn, STYLE_COLOURS, LINE_SHAPES, nowOf, STYLE_CHOICES, editorControls, designedFontPx, BOX_FILLS, editorLayers, SHADOWS, TEXT_GRADIENTS, SHAPE_FILLS, SHAPE_STROKES, SHAPES, ICONS, editorIcons, uiIcon, flipTargetOf, FILL_AREAS, showToast, scenes, editorReview, editorCode, rememberTextSize, effects (from 03-helpers, 04-texts, 17-editor-core-editor, 19-tools-animations, 18-editor-canvas, 20-editor-gallery, 18-canvas-controls, 20-editor-extras, 19b-icon-library, 03b-icons, 03c-interface, 02-state, 17-editor-links-media, 20e-editor-code, 07-effects-registry)
 //@ where: editor-only
     /* ---- Style section of the Element tab ---- */
     styleSectionHtml(element) {

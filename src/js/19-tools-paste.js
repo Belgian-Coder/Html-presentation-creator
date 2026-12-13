@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for the clipboard events, pasting text, tab rows and keys, second half of 19-tools-clipboard.
 //@ inside: const editorTools = { ... } (from 19-tools-clipboard)
-//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
+//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
 //@ where: editor-only
     /** Copy, cut and paste of elements go through the browser's own clipboard events, so an image or text
         copied elsewhere (a screenshot, a sentence) can be pasted too: an image block or a text box. */

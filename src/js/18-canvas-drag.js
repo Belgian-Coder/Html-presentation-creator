@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for dragging a free element (move, resize, rotate) and snapping it to guides and equal gaps.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-select-2)
-//@ uses: editor, editorTools, editorLayers, CONFIG, editorMotion, stage, showToast, editorCommands, clamp (from 17-editor-core, 19-tools-animations-2, 20-editor-extras, 01-config, 20b-editor-motion, 02-state, 03c-interface, 20c-commands-menus, 03-helpers)
+//@ uses: editor, editorTools, editorLayers, CONFIG, editorMotion, stage, showToast, editorCommands, clamp (from 17-editor-core-editor, 19-tools-animations-2, 20-editor-extras, 01-config, 20b-editor-motion, 02-state, 03c-interface, 20c-commands-menus, 03-helpers)
 //@ where: editor-only
     /** Drags a freely placed element: 'move', 'rotate', or 'resize' by a handle (dir: n, ne, e, se, s, sw, w, nw). */
     startDrag(event, mode, dir) {

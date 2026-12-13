@@ -1,5 +1,5 @@
 //@ Section 17: outlineLayouts (the extra layouts of Slides from an outline) and aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI).
-//@ uses: aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
+//@ uses: aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
 //@ where: editor-only
   /* ---- The layouts a "layout:" line of an outline asks for ----
      Slides from an outline makes chapters, points, cards, numbers and quotes by itself; a "layout: timeline" line under a slide's

@@ -1,5 +1,5 @@
 //@ Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures).
-//@ uses: editor, outlineLayouts, countText, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon (from 17-editor-core, 17-editor-ai-deck, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
+//@ uses: editor, outlineLayouts, countText, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon (from 17-editor-core-editor, 17-editor-core, 17-editor-ai-deck, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
 //@ where: editor-only
   /* ---- Slide › Slides from an outline… ----
      People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number

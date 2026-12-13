@@ -641,7 +641,7 @@ Tips for single layouts:
 ![The icon library](editor-icon-library.png)
 
 **Pictures.** Select an image and click **Replace the image…**, or drag a file from Windows Explorer onto it. A replaced picture fades in over the old one.
-- **Add.** Drag a picture file onto the slide to add it as an image block. A pasted screenshot works too and is selected after pasting. While a file is dragged over a picture, the picture is outlined and the file replaces it; anywhere else it adds a new picture.
+- **Add.** Drag a picture file onto the slide to add it as an image block. A pasted screenshot works too and is selected after pasting. While a file is dragged over a picture, the picture is outlined and the file replaces it; anywhere else it adds a new picture. A dropped picture goes where you drop it: after the block above that point, or, on a full slide, placed freely near it without covering the words. Dropped on "Your image here" or replaced, a picture keeps its place in the layout (a full-slide photo stays full); a small picture is never made more than 1.5 times its own size.
 - **Proportions.** A picture keeps its proportions; **Shift** at a corner frees them.
 - **Look** opens a gallery of your own picture under each filter. The pointer on one shows it on the slide.
 - **Focus.** Drag the dot on the **Focus** picture to choose the part that stays in view.

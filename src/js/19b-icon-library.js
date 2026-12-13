@@ -1,5 +1,5 @@
 //@ Section 19b: icon library window (Insert > Icon from the library).
-//@ uses: packedJsonNow, editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp, internetBadge, isOffline, fetchOnline (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras, 19-tools-animations, 18-canvas-controls)
+//@ uses: packedJsonNow, editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp, internetBadge, isOffline, fetchOnline (from 17-editor-core-editor, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras, 19-tools-animations, 18-canvas-controls)
 //@ where: editor-only
   /* ===========================================================================
      19b. ICON LIBRARY (Insert > Icon from the library…)

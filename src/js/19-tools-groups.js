@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for groups, stagger, zoom, the colour picker, timeline drag and dragging list rows.
 //@ inside: const editorTools = { ... } (from 19-tools-clipboard-2)
-//@ uses: showToast, ui, editor, editorCanvas, editorLayers, clamp, CONFIG, revealStepOf, playStepOf, ownStepsOf, stage, runSafely, root (from 03c-interface, 04-texts, 17-editor-core, 18-editor-canvas, 20-editor-extras, 03-helpers, 01-config, 07-components-media, 02-state)
+//@ uses: showToast, ui, editor, editorCanvas, editorLayers, clamp, CONFIG, revealStepOf, playStepOf, ownStepsOf, stage, runSafely, root (from 03c-interface, 04-texts, 17-editor-core-editor, 18-editor-canvas, 20-editor-extras, 03-helpers, 01-config, 07-components-media, 02-state)
 //@ where: editor-only
     /* ---- Groups (Ctrl+G): elements placed freely together in one box that moves, turns and animates as one ---- */
     groupSelection() {

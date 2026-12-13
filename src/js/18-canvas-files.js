@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for files (pictures, videos, the logo, replacing media) and the start of Insert a block.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-buttons)
-//@ uses: CONFIG, askToConfirm, ui, editor, editorHeldImports, showToast, hasOwn, mediaInventory, editorTools, addAsset, writeAssetsOf, mediaCaptions, mediaShrink, pictureOptimiser, editorCaptions, motion, agenda, escapeHtml (from 01-config, 03c-interface, 04-texts, 17-editor-core, 17-editor-shrink, 03-helpers, 17-editor-links-media, 19-tools-animations-2, 15-images, 07-components-media, 17-editor-captions, 05-sync, 07-components-agenda-morph, 17-editor-picture-optimise)
+//@ uses: CONFIG, askToConfirm, ui, editor, editorHeldImports, showToast, hasOwn, mediaInventory, editorTools, addAsset, writeAssetsOf, mediaCaptions, mediaShrink, pictureOptimiser, editorCaptions, motion, agenda, escapeHtml (from 01-config, 03c-interface, 04-texts, 17-editor-core-editor, 17-editor-shrink, 03-helpers, 17-editor-links-media, 19-tools-animations-2, 15-images, 07-components-media, 17-editor-captions, 05-sync, 07-components-agenda-morph, 17-editor-picture-optimise)
 //@ where: editor-only
     /* ---- Files: images, videos, the logo ---- */
     pickFile(accept, onFile) {
@@ -190,7 +190,7 @@
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
         const frame = isPicture && media.closest('.image-frame');
-        if (frame && ((fresh && this.isFree(frame)) || (fitted && frame.parentElement.matches('.content')))) this.fitNewPicture(frame);   // (a new free one: kept on the slide, at most half its height; one the person placed stays as it is)
+        if (frame && ((fresh && this.isFree(frame)) || (fitted && frame.parentElement.matches('.content')))) this.fitNewPicture(frame, !fresh);   // (a new free one: kept on the slide, at most half its height; one the person placed stays as it is; a chosen picture replaced stays in its place)
       }, { rerender: true, join: joins });
       crossfade();
     },

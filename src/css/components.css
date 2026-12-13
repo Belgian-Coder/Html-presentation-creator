@@ -91,9 +91,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* card sizes by how many are in a row (round 223: a row of three is a quarter bigger, so it fills the slide; round 239: four and five in a row
    bigger too, the text about half the heading's size, and the row's own cols-4 / cols-5 the same as four or five cards): --card-pad, --card-b, --card-text, --card-icon, --card-min */
 .cards.cols-4 > .card { --card-pad: 36px; --card-b: 2.6rem; --card-text: 2.15rem; --card-icon: 80px; --card-min: 0px; }
-.cards.cols-5 > .card { --card-pad: 28px; --card-b: 2.15rem; --card-text: 1.85rem; --card-icon: 68px; --card-min: 0px; }
+.cards.cols-5 > .card { --card-pad: 28px; --card-b: 2.15rem; --card-text: 1.7rem; --card-icon: 68px; --card-min: 0px; }   /* (five: the text a little smaller, so "Recommandations" or "Opmerkingen" stays whole; js fitWordHeads shrinks it further for a longer word) */
 :where(.cards > .card:nth-child(1 of .card):nth-last-child(4 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(4 of .card) ~ .card) { --card-pad: 36px; --card-b: 2.6rem; --card-text: 2.15rem; --card-icon: 80px; --card-min: 290px; }
-:where(.cards > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card) { --card-pad: 28px; --card-b: 2.15rem; --card-text: 1.85rem; --card-icon: 68px; --card-min: 240px; }
+:where(.cards > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card) { --card-pad: 28px; --card-b: 2.15rem; --card-text: 1.7rem; --card-icon: 68px; --card-min: 240px; }
 :where(.cards > .card:nth-child(1 of .card):nth-last-child(n+6 of .card), .cards > .card:nth-child(1 of .card):nth-last-child(n+6 of .card) ~ .card) { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }   /* (two rows or more: no minimum height, so they fit the slide) */
 /* long text (the script sets .is-wordy on a row whose longest item has many words, see markWordyRows): the sizes of the slides made before round 223, so long text keeps its room; short text keeps the bigger look */
 .cards.is-wordy:not(.cols-4, .cols-5) > .card { --card-pad: 40px; --card-b: 2.4rem; --card-text: 1.9rem; --card-icon: 72px; --card-min: 0px; }

@@ -1,5 +1,5 @@
 //@ Section 20f: editorTouch, tablets and phones, first half (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-2.
-//@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
+//@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
   const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-template-tabs > .editor-segments, .editor-textbar, .editor-quickbar';

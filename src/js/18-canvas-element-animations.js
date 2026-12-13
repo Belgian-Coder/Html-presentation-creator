@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for own animations (choose, change, set the trigger, preview).
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element-2)
-//@ uses: editor, hasOwn, editorLayers, CONFIG, animationName, ANIMATION_PRESETS, EMPHASIS_EFFECTS, sortedKeyframes, originShift, state, webAnimation (from 17-editor-core, 03-helpers, 20-editor-extras, 01-config, 07-components-motion, 18-editor-canvas, 02-state)
+//@ uses: editor, hasOwn, editorLayers, CONFIG, animationName, ANIMATION_PRESETS, EMPHASIS_EFFECTS, sortedKeyframes, originShift, state, webAnimation (from 17-editor-core-editor, 03-helpers, 20-editor-extras, 01-config, 07-components-motion, 18-editor-canvas, 02-state)
 //@ where: editor-only
     /** Gives the element animation `value` (none: taken away); one that others use with another trigger gets a copy of its own. */
     chooseAnimation(element, value) {

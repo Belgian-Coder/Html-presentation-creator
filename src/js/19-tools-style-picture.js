@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for a picture's fit, focus, adjustments, frame and zoom, and marking example texts.
 //@ inside: const editorTools = { ... } (from 19-tools-style)
-//@ uses: escapeHtml, ui, editor, IMAGE_FOCUS, IMAGE_ZOOMS, IMAGE_LOOKS, duotone, lookParts, editorCanvas, editorControls, pictureThumbnail, ADJUSTS, viewBoxSides, clamp, deck (from 03-helpers, 04-texts, 17-editor-core, 19-tools-animations, 13-themes, 18-editor-canvas, 18-canvas-controls, 20-editor-gallery, 02-state)
+//@ uses: escapeHtml, ui, editor, IMAGE_FOCUS, IMAGE_ZOOMS, IMAGE_LOOKS, duotone, lookParts, editorCanvas, editorControls, pictureThumbnail, ADJUSTS, viewBoxSides, clamp, deck (from 03-helpers, 04-texts, 17-editor-core-editor, 19-tools-animations, 13-themes, 18-editor-canvas, 18-canvas-controls, 20-editor-gallery, 02-state)
 //@ where: editor-only
     /** Image fit (Element tab, Image). */
     imageFitHtml(image) {

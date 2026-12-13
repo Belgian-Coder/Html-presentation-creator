@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for the right-click menu on the slide and the Find and replace button.
 //@ inside: const editorTools = { ... } (from 19-tools-groups; the object ends here)
-//@ uses: editor, ui, SHAPES, uiIcon, COMMAND_ICONS, escapeHtml, editorCanvas, editorLayers, editorCommands, editorTouch, aiWriting, placeMenuAt, CLIPBOARD_MARK, FREE_TEXTS, runSafely, showToast, editorFind (from 17-editor-core, 04-texts, 19-tools-animations, 03b-icons, 20c-editor-commands-2, 20f-editor-touch, 03-helpers, 18-editor-canvas, 20-editor-extras, 20c-commands-menus, 17-editor-ai-writing, 03c-interface, 20-editor-find)
+//@ uses: editor, ui, SHAPES, uiIcon, COMMAND_ICONS, escapeHtml, editorCanvas, editorLayers, editorCommands, editorTouch, aiWriting, placeMenuAt, CLIPBOARD_MARK, FREE_TEXTS, runSafely, showToast, editorFind (from 17-editor-core-editor, 17-editor-core, 04-texts, 19-tools-animations, 03b-icons, 20c-editor-commands-2, 20f-editor-touch, 03-helpers, 18-editor-canvas, 20-editor-extras, 20c-commands-menus, 17-editor-ai-writing, 03c-interface, 20-editor-find)
 //@ where: editor-only
     /* ---- Right-click menu on the slide ---- */
     /** The one box of the right-click menus, looking like the menus of the menu bar. */

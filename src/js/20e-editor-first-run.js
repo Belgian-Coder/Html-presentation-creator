@@ -1,5 +1,5 @@
 //@ Section 20e: editorFirstRun, the checklist pill beside the save state for a new talk: Title, 1 picture, 5 slides, Saved, then Share it.
-//@ uses: editor, editorShare, escapeHtml, runSafely, ui, uiIcon (from 17-editor-core, 20e-editor-share, 03-helpers, 03b-icons)
+//@ uses: editor, editorShare, escapeHtml, runSafely, ui, uiIcon (from 17-editor-core-editor, 20e-editor-share, 03-helpers, 03b-icons)
 //@ where: editor-only
   /* ---- First steps ----
      After "Start fresh" (editor.newHere) a small pill in the status bar, beside the save state, lists four steps and ticks each off by itself: a title of your own,

@@ -1,5 +1,5 @@
 //@ Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas).
-//@ uses: editor, editorCanvas, editorTools, motion, ui, uiIcon, escapeHtml, applyInterfaceTexts, runSafely, announce, playAgain, showToast, scaleThumbnails, gridNeighbour, isTabStop, fitHeroTitles, heroTitleTooBig (from 17-editor-core, 18-editor-canvas, 19-tools-check-fit, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 17-editor-layouts, 17-editor-layout-finder, 07-cover-title)
+//@ uses: editor, editorCanvas, editorTools, motion, ui, uiIcon, escapeHtml, applyInterfaceTexts, runSafely, announce, playAgain, showToast, scaleThumbnails, gridNeighbour, isTabStop, fitHeroTitles, heroTitleTooBig (from 17-editor-core-editor, 18-editor-canvas, 19-tools-check-fit, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 17-editor-layouts, 17-editor-layout-finder, 07-cover-title)
 //@ where: editor-only
   /* ===========================================================================
      DESIGN IDEAS (designIdeas; css "Design ideas panel")

@@ -1,5 +1,5 @@
 //@ Section 17: thumbnail scaling, slide banners, layoutPreview (the + New slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder).
-//@ uses: editor, stage, runSafely, scenes, runEffects, root, CONFIG, fitHeroTitles, countOnClick, escapeHtml (from 17-editor-core, 02-state, 03-helpers, 07-effects-registry, 01-config, 07-cover-title, 06-behaviours)
+//@ uses: editor, stage, runSafely, scenes, runEffects, root, CONFIG, fitHeroTitles, countOnClick, escapeHtml (from 17-editor-core-editor, 02-state, 03-helpers, 07-effects-registry, 01-config, 07-cover-title, 06-behaviours)
 //@ where: editor-only
   /** What can have the keyboard in the panel (to find it again after a redraw: renderPanel). */
   const PANEL_FOCUSABLE = 'button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])';

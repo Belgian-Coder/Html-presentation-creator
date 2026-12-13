@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds.
 //@ inside: const editorTools = { ... } (from 19-tools-panel)
-//@ uses: editorCanvas, editorLayers, editor, clamp, deck, splitOrder, SPLIT_STAGGER_MS, SPLIT_EFFECTS, SPLIT_ORDERS, runSafely, writeTextSize, TEXT_GRADIENTS, SHAPES, LINE_SHAPES, editorIcons, ADJUSTS, lookParts, setLook, IMAGE_LOOKS, showViewBox, effects, SHADOWS, BOX_FILLS, FROSTED, addAsset, writeAssetsOf, showToast, ui, CONFIG (from 18-editor-canvas, 20-editor-extras, 17-editor-core, 03-helpers, 02-state, 07-components-motion, 19-tools-animations, 19b-icon-library, 07-effects-registry, 15-images, 03c-interface, 04-texts, 01-config)
+//@ uses: editorCanvas, editorLayers, editor, clamp, deck, splitOrder, SPLIT_STAGGER_MS, SPLIT_EFFECTS, SPLIT_ORDERS, runSafely, writeTextSize, TEXT_GRADIENTS, SHAPES, LINE_SHAPES, editorIcons, ADJUSTS, lookParts, setLook, IMAGE_LOOKS, showViewBox, effects, SHADOWS, BOX_FILLS, FROSTED, addAsset, writeAssetsOf, showToast, ui, CONFIG (from 18-editor-canvas, 20-editor-extras, 17-editor-core-editor, 03-helpers, 02-state, 07-components-motion, 19-tools-animations, 19b-icon-library, 07-effects-registry, 15-images, 03c-interface, 04-texts, 01-config)
 //@ where: editor-only
     /* ---- Changes from the panel ---- */
     /** A change in a panel field with data-tool-field: handled by the group of fields it belongs to, else written as the style of the

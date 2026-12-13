@@ -70,6 +70,9 @@
     },
   };
 
+  /* ---- The More list of the presenter toolbar ----
+     Pause, Hold audience, Spotlight, Zoom and Find stay in view; Reset, Rehearse, Narrated, Log, Chapters, Projector, Settings and
+     Exit are in a list under one More button (a click on an item, a click elsewhere or Esc closes it). */
   const presenterMore = {
     /** The More list (null without the presenter view). */
     list() { return presenter.panel ? presenter.panel.querySelector('.presenter-more-panel') : null; },
@@ -348,6 +351,7 @@
     },
   };
 
+  /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */
   const presenterView = {
     update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click)
     openOperator: () => extraWindows.openSingle('operator'),

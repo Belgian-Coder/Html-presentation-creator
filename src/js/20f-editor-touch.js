@@ -1,5 +1,5 @@
 //@ Section 20f: editorFilmstrip, the slide strip for tablets and phones.
-//@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
+//@ uses: editor, editorCanvas, editorCommands, editorTouch, scenes, runSafely, stage, slideHeadingOf, titleOf, slideSpokenName, ui, uiIcon (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch-start, 02-state, 03-helpers, 04-texts, 03b-icons)
 //@ where: editor-only
   /* ===========================================================================
      20f. TABLETS AND PHONES (editorTouch; css/13 "Tablets and phones")

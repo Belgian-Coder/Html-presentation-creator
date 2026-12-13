@@ -1,5 +1,5 @@
 //@ Section 17: layoutFinder, the + New slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles).
-//@ uses: editor, scenes, ui, uiIcon, escapeHtml, scaleThumbnails, layoutPreview (from 17-editor-core, 02-state, 04-texts, 03b-icons, 03-helpers, 17-editor-layouts)
+//@ uses: editor, scenes, ui, uiIcon, escapeHtml, scaleThumbnails, layoutPreview (from 17-editor-core-editor, 02-state, 04-texts, 03b-icons, 03-helpers, 17-editor-layouts)
 //@ where: editor-only
   /* ---- + New slide: find a layout ----
      A search box over the category tabs filters the layouts at once by their name, their category and the short task

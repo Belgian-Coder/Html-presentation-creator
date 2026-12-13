@@ -1,5 +1,5 @@
 //@ Section 17: editorOutline, the Outline view (every slide's title and points as one editable text that writes back into the slides) and outlinePlan (the outline's rows as slides, pure).
-//@ uses: editor, editorCanvas, editorForm, editorLanguages, editorTools, outlineSlides, placeSlide, slideBannerOf, INLINE_TAGS, CONFIG, deck, escapeHtml, uiIcon, showToast, countText, playAgain, runSafely, revealStepOf (from 17-editor-core, 18-editor-canvas, 20g-editor-form, 17-editor-languages, 19-tools-animations-2, 17-editor-outline-pictures, 13-copy-policy, 01-config, 02-state, 03-helpers, 03b-icons)
+//@ uses: editor, editorCanvas, editorForm, editorLanguages, editorTools, outlineSlides, placeSlide, slideBannerOf, INLINE_TAGS, CONFIG, deck, escapeHtml, uiIcon, showToast, countText, playAgain, runSafely, revealStepOf (from 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 20g-editor-form, 17-editor-languages, 19-tools-animations-2, 17-editor-outline-pictures, 13-copy-policy, 01-config, 02-state, 03-helpers, 03b-icons)
 //@ where: editor-only
   /* ---- View › Outline view ----
      The whole deck as one outline: per slide a title row and its points one level deeper (sub-points deeper still). Typing,

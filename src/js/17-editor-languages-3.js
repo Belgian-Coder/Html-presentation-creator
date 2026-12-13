@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages-2; the object ends here)
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, currentFileName, scenes, translationMarks, translationReview, machineTranslation, splitFormatting, formattingChipLabels, joinFormatting (from 17-editor-core, 04b-languages, 03c-interface, 02-state, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text)
+//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, currentFileName, scenes, translationMarks, translationReview, machineTranslation, splitFormatting, formattingChipLabels, joinFormatting (from 17-editor-core-editor, 17-editor-core, 04b-languages, 03c-interface, 02-state, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text)
 //@ where: editor-only
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {

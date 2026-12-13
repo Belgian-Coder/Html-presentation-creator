@@ -1,6 +1,6 @@
 //@ Section 17: editor methods that draw the right panel's tabs, the tab line and the folding sections.
 //@ inside: const editor = { ... } (from 17-editor-templates-dialog)
-//@ uses: editor, designIdeas, editorTools, editorCanvas, editorLayers (from 17-editor-core, 17-editor-design-ideas, 19-tools-animations-2, 18-editor-canvas, 20-editor-extras)
+//@ uses: editor, designIdeas, editorTools, editorCanvas, editorLayers (from 17-editor-core-editor, 17-editor-design-ideas, 19-tools-animations-2, 18-editor-canvas, 20-editor-extras)
 //@ where: editor-only
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
     renderPanel() { this.redrawParts.delete('panel'); this.drawPanel(); designIdeas.followSoon(); },

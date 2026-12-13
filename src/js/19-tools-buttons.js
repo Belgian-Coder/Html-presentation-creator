@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks.
 //@ inside: const editorTools = { ... } (from 19-tools-panel-2)
-//@ uses: editorCanvas, editor, editorLayers, showToast, ui, setLook, lookParts, deck, editorIcons, ICONS, editorHelp, editorMotion, editorFind, runSafely, editorTools, clamp, CONFIG, escapeHtml, SHAPES, SHAPE_SIZES (from 18-editor-canvas, 17-editor-core, 20-editor-extras, 03c-interface, 04-texts, 19-tools-animations, 02-state, 19b-icon-library, 20e-editor-help, 20b-editor-motion, 20-editor-find, 03-helpers, 19-tools-animations-2, 01-config)
+//@ uses: editorCanvas, editor, editorLayers, showToast, ui, setLook, lookParts, deck, editorIcons, ICONS, editorHelp, editorMotion, editorFind, runSafely, editorTools, clamp, CONFIG, escapeHtml, SHAPES, SHAPE_SIZES (from 18-editor-canvas, 17-editor-core-editor, 20-editor-extras, 03c-interface, 04-texts, 19-tools-animations, 02-state, 19b-icon-library, 20e-editor-help, 20b-editor-motion, 20-editor-find, 03-helpers, 19-tools-animations-2, 01-config)
 //@ where: editor-only
     /* ---- Buttons ---- */
     /** A button of the panel was pressed: its action runs (true), or it is not one of these (false). */

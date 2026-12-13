@@ -1,5 +1,5 @@
 //@ Section 17: aiPreview, a result to accept, try again or cancel.
-//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline, downloadWatch, aiBrowserOf, aiBaseLanguage, aiOptionsFor, modelApiOf, modelAnswerState, modelStateView, modelSaysText, onDeviceModels (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages, 16-caption-translation, 16-model-helpers, 16-on-device-models)
+//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline, downloadWatch, aiBrowserOf, aiBaseLanguage, aiOptionsFor, modelApiOf, modelAnswerState, modelStateView, modelSaysText, onDeviceModels (from 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages, 16-caption-translation, 16-model-helpers, 16-on-device-models)
 //@ where: editor-only
   /* ---- A result to look at first: Accept (one undo step), Try again or Cancel ----
      aiPreview.open({ title, intro, original, instruction, make(hooks) → text or { text, detailsHtml }, accept(text), acceptLabel, editable, multiLine }):

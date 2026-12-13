@@ -1,5 +1,5 @@
 //@ Section 18: videoTrim, the Element tab's Trim of a video: Start at and End at fields and a strip of frames with two handles (mouse, touch and keys) and a live preview.
-//@ uses: editor, editorCanvas, ui, escapeHtml, clamp, mediaTrim, trimTimeText, trimTimeParse, showToast (from 17-editor-core, 18-editor-canvas, 04-texts, 03-helpers, 07-media-trim, 03c-interface)
+//@ uses: editor, editorCanvas, ui, escapeHtml, clamp, mediaTrim, trimTimeText, trimTimeParse, showToast (from 17-editor-core-editor, 18-editor-canvas, 04-texts, 03-helpers, 07-media-trim, 03c-interface)
 //@ where: editor-only
   /* ---- Trim a video (Element tab of a video) ----
      Start at and End at are data-trim-start and data-trim-end on the <video> (seconds, a tenth at most; mediaTrim, section 7,

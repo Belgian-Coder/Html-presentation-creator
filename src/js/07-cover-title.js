@@ -62,8 +62,9 @@
       title.style.setProperty('--title-fit', Math.floor(low) + 'px');
     };
     const twoLines = () => heroTitleFits(title, room, false, 2);
-    if (room && !(sofar && manyLines.has(title))) largest(HERO_TWO_LINES_GOOD, twoLines);   // (two lines first, while they stay big)
-    if (!(room && sofar && manyLines.has(title)) && !(room && twoLines())) largest(room ? HERO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, the last full fit already went to more lines: three lines will not do now either)
+    const tryTwo = room && !(sofar && (manyLines.has(title) || sofar < HERO_TWO_LINES_GOOD));   // (typing below 128 px: two lines that big are past already, no jump up and back per key)
+    if (tryTwo) largest(HERO_TWO_LINES_GOOD, twoLines);   // (two lines first, while they stay big)
+    if (!(room && sofar && manyLines.has(title)) && !(tryTwo && twoLines())) largest(room ? HERO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, the last full fit already went to more lines: three lines will not do now either)
     if (room && !fits()) { manyLines.add(title); largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true)); if (!heroTitleFits(title, room, true)) largest(HERO_LONG_FLOOR, () => heroTitleFits(title, room, true)); } else manyLines.delete(title);   // (too long for three lines even small: the usual floor, on more lines; then lower still)
     if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }
@@ -95,24 +96,29 @@
   /* ---- A box's heading (a card, an agenda chapter, a step, a roadmap point): its longest word fits ----
      A long word ("Samenvatting", "Vorstellungsgespräch") in a narrow box gets the heading smaller (a run-time --word-fit
      zoom, css 7z, never saved), down to WORD_FIT_FLOOR; only a word too long even then breaks (with a hyphen where the
-     browser knows the language). */
-  const WORD_HEADS = ':is(.card, .agenda-item, .process-steps > li, .roadmap > li, .fx-cube-face) > b';
+     browser knows the language). A card's text and an agenda chapter's line do the same, down to WORD_TEXT_FLOOR, and
+     the texts of one row take one size ("Recommandations", "Opmerkingen" whole in a row of five cards). */
+  const WORD_HEADS = ':is(.card, .agenda-item, .process-steps > li, .roadmap > li, .fx-cube-face) > b, .card > span, .agenda-item > small';
+  const WORD_TEXTS = '.card > span, .agenda-item > small';
   const WORD_FIT_FLOOR = .6;
-  /** Fits a box's heading now: the zoom at which its longest word is as wide as the box at most. */
+  const WORD_TEXT_FLOOR = .75;
+  /** Fits a box's heading (or text) now: the zoom at which its longest word is as wide as the box at most. */
   function fitWordHead(head) { fitWordHeads([head]); }
-  /** Fits many box headings at once: all writes, then all reads, then all writes (two layouts in all, not two per heading). */
+  /** Fits many box headings and texts at once: all writes, then all reads, then all writes (two layouts in all, not two per heading). */
   function fitWordHeads(heads) {
     heads.forEach(head => {
       head.style.removeProperty('--word-fit');
       if (head.getAttribute('style') === '') head.removeAttribute('style');
       head.classList.add('is-word-measure');   // (no break inside a word for a moment: a long word runs out and shows how long it is)
     });
-    const sizes = heads.map(head => [head.clientWidth, head.scrollWidth]);
+    const zooms = heads.map(head => { const room = head.clientWidth, wide = head.scrollWidth; return room && wide > room + 1 ? Math.floor(room / wide * 100) / 100 : 1; });
+    const rowOf = head => head.parentElement.parentElement, rows = new Map();   // (the texts of one row: the smallest zoom any of them needs)
+    heads.forEach((head, index) => { if (head.matches(WORD_TEXTS)) rows.set(rowOf(head), Math.min(rows.has(rowOf(head)) ? rows.get(rowOf(head)) : 1, zooms[index])); });
     heads.forEach((head, index) => {
       head.classList.remove('is-word-measure');
       if (!head.classList.length) head.removeAttribute('class');
-      const [room, wide] = sizes[index];
-      if (room && wide > room + 1) head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
+      const text = head.matches(WORD_TEXTS), zoom = text ? rows.get(rowOf(head)) : zooms[index];
+      if (zoom < 1) head.style.setProperty('--word-fit', Math.max(text ? WORD_TEXT_FLOOR : WORD_FIT_FLOOR, zoom));
     });
   }
   /** Rows of cards, figures, steps and compare columns whose longest item holds many words get `is-wordy` (the sizes before round 223, so long text keeps its room; short text keeps the bigger look). Counts words only: no layout is read. */

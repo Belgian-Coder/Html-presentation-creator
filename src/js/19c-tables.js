@@ -1,5 +1,5 @@
 //@ Section 19c: data table helpers, DATA_KINDS and editorTables (read, write, the Element tab, changes that follow every use).
-//@ uses: dataBlocks, deck, editor, state, parseWrittenNumber, fxWriteItems, fxSetText, chartText, fxFirstStep, writeTextItem, fxNumberSteps, ui, runSafely, escapeHtml, editorBlocks, editorCanvas, editorLayers, showToast, hasOwn, dataParse (from 01b-data-blocks, 02-state, 07-chart-helpers, 17-editor-core, 05b-numbers, 07-effect-settings, 14-texts, 03-helpers, 04-texts, 19c-blocks, 18-editor-canvas, 20-editor-extras, 03c-interface, 19c-grid-data)
+//@ uses: dataBlocks, deck, editor, state, parseWrittenNumber, fxWriteItems, fxSetText, chartText, fxFirstStep, writeTextItem, fxNumberSteps, ui, runSafely, escapeHtml, editorBlocks, editorCanvas, editorLayers, showToast, hasOwn, dataParse (from 01b-data-blocks, 02-state, 07-chart-helpers, 17-editor-core-editor, 05b-numbers, 07-effect-settings, 14-texts, 03-helpers, 04-texts, 19c-blocks, 18-editor-canvas, 20-editor-extras, 03c-interface, 19c-grid-data)
 //@ where: editor-only
   /* ===========================================================================
      19c. DATA TABLES AND REUSABLE BLOCKS

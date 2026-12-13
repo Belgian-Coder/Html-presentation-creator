@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window.
 //@ inside: const editor = { ... } (from 17-editor-panel)
-//@ uses: editor, editorWelcome, escapeHtml, deck, LEGACY_CATEGORY, SAMPLE_DATA_LAYOUTS (from 17-editor-core, 20e-editor-welcome, 03-helpers, 02-state, 17-editor-layouts)
+//@ uses: editor, editorWelcome, escapeHtml, deck, LEGACY_CATEGORY, SAMPLE_DATA_LAYOUTS (from 17-editor-core-editor, 20e-editor-welcome, 03-helpers, 02-state, 17-editor-layouts)
 //@ where: editor-only
     /** The + New slide window (or Change layout): the layouts by category, with search, favourites and a moving preview. */
     openTemplateDialog(changing) {

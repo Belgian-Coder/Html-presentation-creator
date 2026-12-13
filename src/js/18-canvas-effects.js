@@ -1,5 +1,5 @@
 //@ Section 18: editorEffects, the Effect fields of the Element tab (an effect's declared settings).
-//@ uses: ui, effects, runSafely, escapeHtml, clamp, editorGrid, editor, layoutPreview, stage, uiIcon, editorControls, editorCanvas, scaleThumbnailsNow, editorTools, deck, showToast (from 04-texts, 07-effects-registry, 03-helpers, 19c-grid, 17-editor-core, 17-editor-layouts, 02-state, 03b-icons, 18-canvas-controls, 18-editor-canvas, 19-tools-animations-2, 03c-interface)
+//@ uses: ui, effects, runSafely, escapeHtml, clamp, editorGrid, editor, layoutPreview, stage, uiIcon, editorControls, editorCanvas, scaleThumbnailsNow, editorTools, deck, showToast (from 04-texts, 07-effects-registry, 03-helpers, 19c-grid, 17-editor-core-editor, 17-editor-layouts, 02-state, 03b-icons, 18-canvas-controls, 18-editor-canvas, 19-tools-animations-2, 03c-interface)
 //@ where: editor-only
   /* ---- Effect settings (Element tab › Effect): the fields an effect declares in `settings` (section 7, EFFECT SETTINGS) ----
      Shown when the selected element is an effect, is inside one, or holds one as a direct child (a poll's list). A change

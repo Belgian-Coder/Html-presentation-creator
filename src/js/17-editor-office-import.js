@@ -1,5 +1,5 @@
 //@ Section 17: officeImport, File › Import › Slides from a PowerPoint or Word file… (also a .pptx or .docx dropped on the slide): the window that lists what comes in, then the slides as one undo step
-//@ uses: zipReader, officeOutline, outlineSlides, editor, editorCanvas, editorTables, mediaInventory, mediaShrink, addAsset, writeAssetsOf, blobToDataUrl, countText, escapeHtml, showToast, askToConfirm, slugOf, CONFIG (from 17-editor-office-read, 17-editor-outline-pictures, 17-editor-core, 18-editor-canvas, 19c-tables, 17-editor-links-media, 17-editor-shrink, 15-images, 03-helpers, 03c-interface, 01-config)
+//@ uses: zipReader, officeOutline, outlineSlides, editor, editorCanvas, editorTables, mediaInventory, mediaShrink, addAsset, writeAssetsOf, blobToDataUrl, countText, escapeHtml, showToast, askToConfirm, slugOf, CONFIG (from 17-editor-office-read, 17-editor-outline-pictures, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19c-tables, 17-editor-links-media, 17-editor-shrink, 15-images, 03-helpers, 03c-interface, 01-config)
 //@ where: editor-only
   /* ---- File › Import › Slides from a PowerPoint or Word file… ----
      The file is read here, in this browser (zipReader, officeOutline: nothing is sent anywhere). A window lists the slides it

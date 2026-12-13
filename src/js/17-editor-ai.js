@@ -1,5 +1,5 @@
 //@ Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming and the On-device AI window.
-//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline, downloadWatch, aiBrowserOf, aiBaseLanguage, aiOptionsFor, modelApiOf, modelAnswerState, modelStateView, modelSaysText, onDeviceModels (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages, 16-caption-translation, 16-model-helpers, 16-on-device-models)
+//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline, downloadWatch, aiBrowserOf, aiBaseLanguage, aiOptionsFor, modelApiOf, modelAnswerState, modelStateView, modelSaysText, onDeviceModels (from 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages, 16-caption-translation, 16-model-helpers, 16-on-device-models)
 //@ where: editor-only
   /* ---- On-device AI (Chrome and Edge built-in AI) ----
      The browser's own small language model, on this computer: Prompt API (LanguageModel), Summarizer, Writer, Rewriter,

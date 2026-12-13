@@ -51,3 +51,15 @@ test('a kicker above the heading: the heading given counts, not the first block'
   const spot = freeSpotFor({ width: 560, height: 160 }, SLIDE, [kicker, heading, steps], 40, heading.top + heading.height);
   assert.ok(spot.y >= heading.top + heading.height, 'below the heading, not beside it: ' + JSON.stringify(spot));
 });
+
+test('round 239: a dropped block goes nearest its drop point (`near`), still off the words and inside the slide', () => {
+  const size = { width: 480, height: 360 };
+  const words = [{ left: 160, top: 120, width: 700, height: 100 }, { left: 160, top: 260, width: 700, height: 600 }];
+  const high = freeSpotFor(size, SLIDE, words, 40, 220, { x: 1300, y: 160 }), low = freeSpotFor(size, SLIDE, words, 40, 220, { x: 1300, y: 700 });
+  for (const spot of [high, low]) { assert.ok(inside(spot, size)); assert.ok(words.every(box => !overlaps(boxAt(spot, size), box))); }
+  assert.ok(high.y < low.y, 'a drop lower on the slide lands lower ' + JSON.stringify([high, low]));
+  assert.ok(Math.abs(low.x - 1300) <= 20 && Math.abs(low.y - 700) <= 20, 'a free drop point is taken as it is ' + JSON.stringify(low));
+  const off = freeSpotFor(size, SLIDE, [], 40, null, { x: 5000, y: -300 });
+  assert.ok(inside(off, size) && off.x >= SLIDE.width - size.width - 40 && off.y <= 40, 'a point off the slide: the nearest corner inside the margin ' + JSON.stringify(off));
+  assert.deepEqual(plain(freeSpotFor(size, SLIDE, [])), plain(freeSpotFor(size, SLIDE, [], 40, null, null)), 'without a point: the middle, as before');
+});

@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste.
 //@ inside: const editorTools = { ... } (from 19-tools-buttons)
-//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
+//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
 //@ where: editor-only
     /* ---- Clipboard and keys (called by editor.onKeyDown when no text has the keyboard) ---- */
     copy(cut) {
@@ -166,13 +166,13 @@
         editorCanvas.change(() => { work(); if (editorCanvas.selected && editor.panelTab !== 'code') editor.panelTab = 'element'; }, { rerender: true });
       } finally { editor.nextLabel = null; }
     },
-    /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block. */
-    pasteImage(file) {
+    /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block; a dropped one goes near `at` (slide pixels, the drop point). */
+    pasteImage(file, at = null) {
       if (editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
-      editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
+      editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl, at), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
     },
-    /** The pasted picture becomes a new image block (one undo step "Paste"). */
-    pasteImageData(file, dataUrl) {
+    /** The pasted picture becomes a new image block (one undo step "Paste"); a dropped one (`at`, slide pixels) after the block above the drop point, or placed freely at it. */
+    pasteImageData(file, dataUrl, at = null) {
       editorCanvas.decodePicture(dataUrl).then(shown => shown && this.pasteChange(() => {   // (decoded first: its size is known when it is fitted on the slide; one it cannot show is not pasted)
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));   // (a dropped file keeps its name; a clipboard "image.png" stays "pasted")
@@ -183,13 +183,14 @@
         frame.firstChild.setAttribute('alt', editorCanvas.altOfFile(file));
         frame.firstChild.setAttribute('data-asset', name);
         frame.firstChild.setAttribute('src', dataUrl);
-        let anchor = editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null;
+        let anchor = at ? editorCanvas.blockAbove(at) : editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null;
         if (anchor && anchor.matches('li')) anchor = anchor.closest('ul, ol');   // a point of a list selected: the picture goes after the list, not into it
         if (anchor && anchor.parentElement === editorCanvas.scene) anchor = null;
         frame.style.width = '50%';
         editorCanvas.placeBlock(frame, anchor);
         editorCanvas.selected = frame;
-        runSafely('picture size', () => editorCanvas.fitNewPicture(frame));   // (a big screenshot would run off the slide)
+        editorCanvas.placeNear = at;   // (placed freely: at the drop point when that leaves the words free)
+        try { runSafely('picture size', () => editorCanvas.fitNewPicture(frame)); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
       })).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
     },
     /** All elements Tab walks through, in the order they are in the slide. */
