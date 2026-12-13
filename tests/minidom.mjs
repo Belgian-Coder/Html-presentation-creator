@@ -55,6 +55,7 @@ class El {
   }
   all() { return this.children.filter(child => child.tag).flatMap(child => [child, ...child.all()]); }
   matches(selector) {
+    if (selector.trim() === '*') return true;   // (every element)
     const parts = selector.trim().split(/\s+/);
     if (parts.length > 1) {   // a descendant selector ("a b"): the last part here, each earlier one on an ancestor, in order
       if (!this.matches(parts.pop())) return false;

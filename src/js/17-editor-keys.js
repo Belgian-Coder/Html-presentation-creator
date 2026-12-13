@@ -166,13 +166,13 @@
       }
       return false;
     },
-    /** How far an arrow key moves a free element, in slide pixels [dx, dy]: 1 % of the slide's width or height, with Shift 5 %. */
-    nudgeDelta(key, shift) {
+    /** How far an arrow key moves a free element, in slide pixels [dx, dy]: 1 % of the slide's width or height, with Shift 5 %, with Ctrl+Shift (fine) 1 px. */
+    nudgeDelta(key, shift, fine) {
       const share = shift ? .05 : .01;
-      const x = Math.round(CONFIG.stage.width * share), y = Math.round(CONFIG.stage.height * share);
+      const x = fine ? 1 : Math.round(CONFIG.stage.width * share), y = fine ? 1 : Math.round(CONFIG.stage.height * share);
       return { ArrowLeft: [-x, 0], ArrowRight: [x, 0], ArrowUp: [0, -y], ArrowDown: [0, y] }[key];
     },
-    /** The arrow keys on the selected element (onCanvasKey): Alt turns a freely placed one, the arrows nudge it (or the group); an element of the layout gets a hint once. True when the key was used. */
+    /** The arrow keys on the selected element (onCanvasKey): Alt turns a freely placed one, the arrows nudge it (or the group; Ctrl+Shift by 1 px); an element of the layout gets a hint once. True when the key was used. */
     arrowKey(event, onSlide, withModifier) {
       const selected = editorCanvas.selected, grouped = editorTools.group.length > 1;
       if (!selected || !event.key.startsWith('Arrow')) return false;
@@ -184,7 +184,7 @@
       }
       if (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(selected)) {
         event.preventDefault();
-        const delta = this.nudgeDelta(event.key, event.shiftKey);
+        const delta = this.nudgeDelta(event.key, event.shiftKey, withModifier && event.shiftKey);   // (Ctrl+Shift+arrows: 1 px)
         if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
         return true;
       }

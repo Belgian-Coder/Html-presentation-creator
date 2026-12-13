@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView).
-//@ uses: presenter, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime (from 10-timer, 07-components-media, 03-helpers, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
+//@ uses: presenter, audienceConnection, soloMirror, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime (from 12-checks, 10b-presenter-preview, 10-timer, 07-components-media, 03-helpers, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
 //@ where: presenter-only
   /* ---- Live break control ----
      On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every
@@ -57,7 +57,7 @@
     renderFrame(panel) {
       const frame = panel.querySelector('.presenter-live-frame');
       if (!frame) return;
-      const room = qaPreview.isOpen() ? '' : audienceHold.on ? 'held' : 'live';   // (the private Q&A preview covers the slide: it has its own dashed frame)
+      const room = qaPreview.isOpen() ? '' : audienceHold.on ? 'held' : audienceConnection.status() === 'connected' && !soloMirror() ? 'live' : '';   // (the private Q&A preview covers the slide: it has its own dashed frame; LIVE only while an audience window answers, never on a mirrored phone or tablet)
       const key = room + '|' + (room === 'held' ? audienceHold.message + formatClockTime(new Date()) : '');
       if (key === frame.dataset.key) return;
       frame.dataset.key = key;

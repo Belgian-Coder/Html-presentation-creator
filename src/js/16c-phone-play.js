@@ -1,6 +1,6 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
 //@ inside: const phoneView = { ... } (from 16c-phone-view)
-//@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen (from 16c-phone-view and earlier parts)
+//@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView (from 16c-phone-view, 16c-phone-slide-view and earlier parts)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
@@ -186,7 +186,7 @@
       const el = scene.querySelector('.fx-what-if'), wi = el && el._wi;
       if (!wi || !wi.describe) return false;
       const part = document.createElement('div'), range = document.createElement('input'), value = document.createElement('p'), first = wi.describe();
-      el.querySelectorAll('.wi-controls, .wi-chips').forEach(box => { box.inert = true; });   // (the miniature's controls are 9 to 21 px: out of reach of Tab and fingers while the words have the finger-sized ones; a tap on them opens the slide full screen)
+      if (phoneSlideView.lifted !== scene) el.querySelectorAll('.wi-controls, .wi-chips').forEach(box => { box.inert = true; });   // (round 243 final: not while the slide is lifted into the full-screen view, where its own controls are the finger's)   // (the miniature's controls are 9 to 21 px: out of reach of Tab and fingers while the words have the finger-sized ones; a tap on them opens the slide full screen)
       part.className = 'phone-whatif';
       value.className = 'phone-whatif-value';
       value.setAttribute('aria-hidden', 'true');   // (the slider says its value itself)

@@ -250,6 +250,12 @@
       if (plan.crowded) showToast(ui('editor.galleryCrowded'));   // (round 242: no free room for the gallery; it never lands on the words without a word)
       mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);   // (one message, for the biggest)
     },
+    /** A copied slide for a gallery (round 243 final): takes off what belonged to the slide it came from, on it and every part: narration, production cues, speaker, editor and review notes, review ids, auto-advance and lesson branches, and the notes' translations. */
+    cleanCopiedSlide(scene) {
+      const owned = /^data-(narration(-.*)?|cues|speaker|editor-note(-done)?|review-ids|rid|advance|branch|rejoin|trans-state)$/;
+      [scene, ...scene.querySelectorAll('*')].forEach(element => [...element.attributes].map(attribute => attribute.name).filter(name => owned.test(name)).forEach(name => element.removeAttribute(name)));
+      scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => [...notes.attributes].map(attribute => attribute.name).filter(name => name.startsWith('data-tr-')).forEach(name => notes.removeAttribute(name)));
+    },
     /** Many pictures and a full slide: a copy of the slide right after it keeps only its heading, opens, and takes the gallery; one undo step with the pictures. */
     gallerySlide(pictures, slide) {
       editorCanvas.finishTyping();
@@ -261,6 +267,7 @@
           second = editor.insertSlide(first, first);
           second.querySelectorAll(':scope > .content > *, :scope > .is-free').forEach(child => { if (!child.matches('h1, h2, style, script, template') && !child.querySelector('h1, h2')) child.remove(); });
           second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
+          this.cleanCopiedSlide(second);
           this.closeClickGaps(second);
           editor.changed(second);
         }, { render: false });
@@ -268,7 +275,7 @@
       editor.select(second);
       const name = second.getAttribute('data-name');
       requestAnimationFrame(() => requestAnimationFrame(() => runSafely('gallery slide', () => {
-        if (!editorCanvas.scene || editorCanvas.scene.dataset.name !== name) return;
+        if (!editorCanvas.scene || editorCanvas.scene.dataset.name !== name) { showToast(ui('editor.galleryNotPlaced', { count: pictures.length })); return; }   // (another slide opened meanwhile: said, never dropped silently; Undo takes the empty copy away)
         this.placeGallery(pictures, this.galleryHere(pictures.length, null), name, true);
         showToast(ui('editor.galleryOwnSlide', { count: pictures.length }));
       })));

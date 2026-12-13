@@ -194,7 +194,7 @@
       scene.before(this.liftMark);
       this.stageBox.replaceChildren(scene);
       this.lifted = scene;
-      this.liftFreed = [...scene.querySelectorAll('.fx-what-if [inert]')];
+      this.liftFreed = [...scene.querySelectorAll('.fx-what-if :is(.wi-controls, .wi-chips)[inert]')];   // (only the miniature's controls: a click part held back by its cue stays inert)
       this.liftFreed.forEach(part => { part.inert = false; });
     },
     /** Puts the lifted live slide back in its place in the stage (the phone view's miniature keeps its controls out of reach again). */
@@ -202,7 +202,7 @@
       const scene = this.lifted;
       if (!scene) return;
       if (this.liftMark && this.liftMark.parentNode) this.liftMark.replaceWith(scene); else stage.appendChild(scene);
-      this.liftFreed.forEach(part => { part.inert = true; });
+      if (deck.classList.contains('is-phone-view')) this.liftFreed.forEach(part => { part.inert = true; });   // (a phone turned to lie down has no miniature: the controls stay free)
       this.lifted = this.liftMark = null;
       this.liftFreed = [];
     },

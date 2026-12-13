@@ -69,7 +69,11 @@
         stage.addEventListener('input', redraw);
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
-      if (!on) { stage.querySelectorAll('.fx-what-if [inert]').forEach(part => { part.inert = false; }); this.closeMenu(); phoneSlideView.close(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
+      if (!on) {
+        phoneSlideView.close();   // (first: its putBack must not make the controls inert again)
+        stage.querySelectorAll('.fx-what-if :is(.wi-controls, .wi-chips)[inert]').forEach(part => { part.inert = false; });   // (a click part held back by its cue stays inert)
+        this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due');
+      }
       this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)

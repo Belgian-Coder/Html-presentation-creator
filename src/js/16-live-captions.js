@@ -95,6 +95,7 @@
     locale: '',           // the locale recognised on this computer (nl-NL may be there when nl-BE is not)
     answers: [],          // what the browser said for each locale of the language ([{ locale, raw, state }]: the detail line under the state)
     checkedFor: '',       // the language whose on-device availability is known
+    checking: null,       // the check of this computer still running (checkLocal), or null
     noticed: {},          // messages already shown (once per language)
     micBlocked: false,    // stopped because the microphone was refused (Settings says so until the next start)
     watching: false,
@@ -137,8 +138,15 @@
       if (was) this.start();
     },
 
-    /** Asks the browser whether the language can run on this computer: available (downloaded), downloadable, downloading or unavailable. */
-    async checkLocal() {
+    /** Asks the browser whether the language can run on this computer: available (downloaded), downloadable, downloading or unavailable (a start waits for a check still running: checking). */
+    checkLocal() {
+      const asked = this.askLocal();
+      this.checking = asked;
+      asked.finally(() => { if (this.checking === asked) this.checking = null; }).catch(() => {});
+      return asked;
+    },
+    /** checkLocal's question to the browser, and the answer fed to the captions' state. */
+    async askLocal() {
       const language = this.language();
       if (!this.canRunLocally()) { this.checkedFor = language; this.answers = []; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
       const { best, blocked, answers } = await onDeviceLocale(this.Recognition(), language);
@@ -213,6 +221,7 @@
       const token = ++this.startToken;
       this.micBlocked = false;
       if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
+      else if (this.checking) await this.checking;   // (a check still running, e.g. Settings just opened: its answer says whether this computer can listen)
       if (this.on || token !== this.startToken) return;   // (Off was pressed meanwhile, or another start runs)
       this.on = true;
       this.introTools = true;

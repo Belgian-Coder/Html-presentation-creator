@@ -803,14 +803,21 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     // round 224 final: pressing Hold moves nothing (no tool button slides by a pixel, whatever the window's height): the whole toolbar and the cards, at two heights
     // round 225: EVERY visible element of the presenter view (not only the toolbar) keeps its rect when Hold or Start is pressed, at four window sizes; the live-state chips themselves are the one thing that may appear
-    const everyRect = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !(e.closest('.scene') && !e.matches('.scene')) && !e.closest('.presenter-setup-slot, .presenter-states, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-pace, .presenter-time-bar, .presenter-elapsed')).map((e, i) => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`);
+    /** The differences between two lists of element rects (one line each, in page order): moved or resized lines, and lines that appeared (NEW) or went (GONE); never fails on lists of unequal length. */
+    const rectChanges = (a, b) => { const out = []; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) out.push(a[i] === undefined ? 'NEW ' + b[i] : b[i] === undefined ? 'GONE ' + a[i] : a[i] + ' -> ' + b[i].split(' ').slice(1).join(' ')); return out; };
+    /** The live frame's state: whether it and every part in it float over the slide (position absolute; the hold screen's own inside excepted), and the size of its LIVE / HELD tag (round 243 final: the frame is the one live-state part that may appear on Hold). */
+    const liveFrame = () => evaluate(`(f => { if (!f || f.hidden) return { floats: true, tag: '' }; const held = f.querySelector('.presenter-live-held'), tag = f.querySelector('.presenter-live-tag').getBoundingClientRect();
+      return { floats: [f, ...f.querySelectorAll('*')].filter(e => e.getClientRects().length && !(held.contains(e) && e !== held)).every(e => getComputedStyle(e).position === 'absolute'), tag: Math.round(tag.width) + 'x' + Math.round(tag.height) }; })(document.querySelector('.presenter-live-frame'))`);
+    const everyRect = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !(e.closest('.scene') && !e.matches('.scene')) && !e.closest('.presenter-setup-slot, .presenter-states, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-pace, .presenter-time-bar, .presenter-elapsed, .presenter-live-frame')).map((e, i) => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`);
     for (const [width, height] of [[1366, 520], [1366, 768], [1920, 1080], [768, 1024]]) {
       if (!await presenterAt(width, height, '')) { problems.push('presenter hold ' + width + 'x' + height + ': the presenter view did not open'); continue; }
-      const resting = JSON.parse(await everyRect());
+      const resting = JSON.parse(await everyRect()), frameResting = await liveFrame();
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1000);
-      const holding = JSON.parse(await everyRect());
-      const moved = resting.map((line, i) => line === holding[i] ? '' : line + ' -> ' + holding[i].split(' ').slice(1).join(' ')).filter(Boolean);
+      const holding = JSON.parse(await everyRect()), frameHolding = await liveFrame();
+      const moved = rectChanges(resting, holding);
       check(resting.length > 20 && resting.length === holding.length && !moved.length, 'presenter hold ' + width + 'x' + height + ': pressing Hold moved or resized ' + resting.length + '/' + holding.length + ' ' + moved.slice(0, 4).join(' | '));
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(500);   // (Release: the next size starts with the audience not held)
+      check(frameHolding.tag && frameResting.floats && frameHolding.floats && (!frameResting.tag || frameResting.tag === frameHolding.tag), 'presenter hold ' + width + 'x' + height + ': the live frame shows no HELD, a part of it is in the flow of the page, or its tag changed size: ' + JSON.stringify([frameResting, frameHolding]));
     }
     // round 225: starting the timer takes the Set up row away, and nothing else of the presenter view moves by a pixel
     for (const [width, height] of [[1366, 768], [1920, 1080], [768, 1024]]) {
@@ -1181,11 +1188,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await sleep(800);
       const up = await evaluate(`(() => { const u = document.querySelector('.presenter-upnext'), ub = u.getBoundingClientRect(), tiles = [...u.querySelectorAll('.presenter-upnext-tile')].filter(t => t.getClientRects().length); let bottom = 0, right = 0; tiles.forEach(t => { const r = t.getBoundingClientRect(); bottom = Math.max(bottom, r.bottom); right = Math.max(right, r.right); }); return { n: tiles.length, band: Math.round(ub.bottom - bottom), spare: Math.round(ub.right - right), over: u.scrollHeight - u.clientHeight }; })()`);
       check(up.n >= 3 && up.band >= 0 && up.band <= 40 && up.spare <= 12 && up.over <= 0, `final 227: Coming up at ${width}x${height} leaves a band of ${up.band} px, ${up.spare} px at the right, or runs ${up.over} px past its box: ` + JSON.stringify(up));
-      const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene')) && !e.closest('.presenter-setup-slot, .presenter-states, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-pace, .presenter-time-bar, .presenter-elapsed')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`);
+      const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene')) && !e.closest('.presenter-setup-slot, .presenter-states, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-pace, .presenter-time-bar, .presenter-elapsed, .presenter-live-frame')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`);   // (the live frame floats over the slide: the presenter part checks it)
       const before = JSON.parse(await rects());
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1000);
       const after = JSON.parse(await rects());
-      check(before.length === after.length && before.every((line, i) => line === after[i]), `final 227: Hold moved or resized something at ${width}x${height}`);
+      const changed = before.filter(line => !after.includes(line)).map(line => 'GONE ' + line).concat(after.filter(line => !before.includes(line)).map(line => 'NEW ' + line));
+      check(before.length === after.length && before.every((line, i) => line === after[i]), `final 227: Hold moved or resized something at ${width}x${height}: ` + changed.slice(0, 4).join(' | '));
     }
     });
 
@@ -3563,18 +3571,28 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const shown = selector => evaluate(`(e => !!e && !e.hidden && e.getClientRects().length > 0)(document.querySelector(${JSON.stringify(selector)}))`);
     const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
     const sidePlaces = `[...document.querySelectorAll('.presenter-main, .presenter-top, .presenter-next-row, .presenter-setup-slot, .presenter-speaker, .presenter-upnext, .presenter-controls, .presenter-notes-pane')].map(e => (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())).join(' ')`;
-    // S-feature: the presenter's slide is framed LIVE (red); Hold makes it HELD (amber) with the hold screen small in the corner; nothing moves
+    // S-feature: the presenter's slide is framed LIVE (red) while an audience window answers (round 243 final: never without one); Hold makes it HELD (amber) with the hold screen small in the corner; nothing moves
     if (await openPresenter(1366, 768)) {
       await press('ArrowRight'); await sleep(800);
-      const live = await evaluate(`(f => f && { hidden: f.hidden, room: f.dataset.room, tag: f.querySelector('.presenter-live-tag').textContent, ring: getComputedStyle(f).boxShadow })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      const alone = await evaluate(`(f => !!f && f.hidden && !f.dataset.room)(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      check(alone, 'present 243 S-feature: the slide is ringed LIVE although no audience window is open');
+      const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+      await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
+      await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);
+      await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="audience"]')); 1` });
+      await waitFor(`(f => !!f && f.dataset.room === 'live')(document.querySelector('.presenter-main > .presenter-live-frame'))`, 10000);
+      await press('Escape'); await sleep(300); await evaluate(`document.body.focus(); 1`);
+      await sleep(2500);   // (the audience window's first answers settle the connection row before the places are measured: what Hold may not move is measured with the audience connected)
+      const live = await evaluate(`(f => f && { hidden: f.hidden, room: f.dataset.room, tag: f.querySelector('.presenter-live-tag').textContent, ring: getComputedStyle(f).boxShadow, size: (r => Math.round(r.width) + 'x' + Math.round(r.height))(f.querySelector('.presenter-live-tag').getBoundingClientRect()) })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
       const before = await evaluate(sidePlaces);
       await clickTool('Hold'); await sleep(900);
-      const held = await evaluate(`(f => f && { room: f.dataset.room, tag: f.querySelector('.presenter-live-tag').textContent, hold: !!f.querySelector('.presenter-live-held .hold-screen') && f.querySelector('.presenter-live-held').getClientRects().length > 0 })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      const held = await evaluate(`(f => f && { room: f.dataset.room, tag: f.querySelector('.presenter-live-tag').textContent, size: (r => Math.round(r.width) + 'x' + Math.round(r.height))(f.querySelector('.presenter-live-tag').getBoundingClientRect()), hold: !!f.querySelector('.presenter-live-held .hold-screen') && f.querySelector('.presenter-live-held').getClientRects().length > 0 })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
       const after = await evaluate(sidePlaces);
       await clickTool('Release'); await sleep(700);
       const back = await evaluate(`(f => f && f.dataset.room)(document.querySelector('.presenter-live-frame'))`);
-      check(live && !live.hidden && live.room === 'live' && live.tag === 'Live' && /229, 72, 77/.test(live.ring) && held && held.room === 'held' && held.tag === 'Held' && held.hold && before === after && back === 'live',
-        'present 243 S-feature: the live frame (red LIVE, amber HELD with the hold screen) or Hold moved something ' + JSON.stringify({ live, held, back, moved: before !== after }));
+      check(live && !live.hidden && live.room === 'live' && live.tag === 'Live' && /198, 42, 47/.test(live.ring) && held && held.room === 'held' && held.tag === 'Held' && held.hold && live.size === held.size && before === after && back === 'live',
+        'present 243 S-feature: the live frame (red LIVE, amber HELD with the hold screen) or Hold moved something ' + JSON.stringify({ live, held, back, moved: before !== after && [before, after] }));
+      for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     }
     // S2: Set up › Yes, record: a quiet "Recording run" state once the talk runs (not "Rehearsing")
     if (await openPresenter(1366, 768)) {
@@ -4233,6 +4251,65 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const eyebrows = await evaluate(`['languages', 'versions'].map(name => (e => e ? e.closest('[lang]').getAttribute('lang') + ':' + e.textContent.trim() : 'none')(document.querySelector('section.scene[data-name="' + name + '"] .eyebrow.is-path')))`);
       check(eyebrows.every(line => /^en:Settings/.test(line)), 'final 242: the English menu path of a Dutch eyebrow is not marked lang="en" ' + JSON.stringify(eyebrows));
     } else problems.push('final 242: the Dutch slides did not start');
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    });
+
+    await part('final243', 1, async () => {
+    // ---- Round 243 final: Ctrl+Shift+arrows nudge a free element by 1 px (one Undo for a run; Ctrl+Shift+↑ is no layer order), in Help › Keyboard shortcuts; a paste in a heading ends with the slide name following it,
+    //      and the next typing on another slide of that chapter keeps its name; a gallery's own slide carries none of the full slide's narration, cues, speaker, notes for the author or review ids
+    const deckFile = join(folder, 'final243.html');
+    const slidesHtml = '<section class="scene" data-name="f243-free" data-title="Free"><div class="content"><h2>Free</h2></div><p class="text-box is-free" style="--x: 300px; --y: 400px; --w: 400px">One</p><p class="text-box is-free" style="--x: 900px; --y: 400px; --w: 400px">Two</p></section>' +
+      '<section class="scene" data-name="f243-sales" data-title="Sales"><div class="content"><h2>Sales</h2><p>The first slide of the chapter.</p></div></section>' +
+      '<section class="scene" data-name="f243-q3" data-title="Sales"><div class="content"><h2>Q3 numbers</h2><p>The second slide of the chapter.</p></div></section>' +
+      '<section class="scene" data-name="f243-full" data-title="Full" data-narration="Hello there" data-cues="Sound: intro music" data-speaker="Anna" data-editor-note="[Bo] fix this" data-rid="r9" data-advance="5"><div class="content"><h2 data-rid="r10">No room left</h2><ul class="big-list"><li>A first long point that fills its whole line of the slide</li><li>A second long point that fills its whole line of the slide</li><li>A third long point that fills its whole line of the slide</li><li>A fourth long point that fills its whole line of the slide</li><li>A fifth long point that fills its whole line of the slide</li></ul></div><div class="image-placeholder is-free" style="--x: 40px; --y: 40px; --w: 1520px; --h: 820px"></div><aside class="speaker-notes" data-tr-nl="&lt;p&gt;Geheim&lt;/p&gt;"><p>Secret</p></aside></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(200); };
+    const blurText = () => evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+    const ctrlZ = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await sleep(600); };
+    // 1. Ctrl+Shift+arrows: 1 px (modifiers 2 + 8 = Ctrl+Shift), never the layer order; one Undo takes the run back
+    if (await startEditor(1366, 768, false, deckFile, 'f243-free')) {
+      const place = () => evaluate(`(e => e ? [parseFloat(e.style.getPropertyValue('--x')), parseFloat(e.style.getPropertyValue('--y')), [...e.parentElement.children].indexOf(e)] : null)(document.querySelectorAll('.editor-canvas .text-box.is-free')[0])`);
+      await click(`document.querySelectorAll('.editor-canvas .text-box.is-free')[0]`); await sleep(300); await blurText();
+      const start = await place();
+      await keyDown('ArrowRight', 'ArrowRight', 39, 10); await keyDown('ArrowRight', 'ArrowRight', 39, 10); await keyDown('ArrowRight', 'ArrowRight', 39, 10);
+      await keyDown('ArrowUp', 'ArrowUp', 38, 10);
+      const moved = await place();
+      check(start && moved && moved[0] - start[0] === 3 && moved[1] - start[1] === -1 && moved[2] === start[2], 'final 243: Ctrl+Shift+arrows did not move the free box by 1 px (or Ctrl+Shift+↑ changed its order) ' + JSON.stringify({ start, moved }));
+      await ctrlZ();
+      const back = await place();
+      check(back && back[0] === start[0] && back[1] === start[1], 'final 243: one Undo did not take a run of 1 px nudges back ' + JSON.stringify({ start, back }));
+      await keyDown('ArrowDown', 'ArrowDown', 40, 2); await sleep(200);   // (Ctrl+↓ alone is still the layer order)
+      check((await place())[1] === start[1], 'final 243: Ctrl+↓ moved the box instead of changing its order');
+      await press('?'); await waitFor(`!!document.querySelector('.shortcuts-sheet')`, 5000);
+      check(await evaluate(`[...document.querySelectorAll('.shortcuts-sheet [data-find]')].some(row => row.dataset.find.includes("ctrl+shift+arrows") && row.dataset.find.includes("1 px"))`), 'final 243: Help › Keyboard shortcuts does not list Ctrl+Shift+arrows ' + await evaluate(`JSON.stringify([!!document.querySelector('.shortcuts-sheet'), [...document.querySelectorAll('.shortcuts-sheet [data-find]')].map(r => r.dataset.find).filter(f => /arrow/.test(f))])`));
+      await press('Escape'); await sleep(300);
+    } else problems.push('final 243: the editor did not open on the free slide');
+    // 2. a paste in the chapter's first heading: the slide name follows at once; typing next in the second slide's heading keeps it in the chapter
+    if (await startEditor(1366, 768, false, deckFile, 'f243-sales')) {
+      await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      await evaluate(`(h => { h.focus(); document.getSelection().selectAllChildren(h); const dt = new DataTransfer(); dt.setData('text/plain', 'Revenue'); h.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return 1; })(document.querySelector('.editor-canvas h2'))`); await sleep(500);
+      const named = await evaluate(`document.querySelector('.editor-canvas section.scene').getAttribute('data-title') + ' | ' + document.querySelector('.editor-canvas h2').textContent`);
+      check(/^Revenue \| Revenue$/.test(named), 'final 243: after a paste in the heading the slide name did not follow it (' + named + ')');
+      await blurText(); await press('Escape'); await sleep(300);
+      await evaluate(`(l => l && l.click())([...document.querySelectorAll('.editor-slide-list > li')].find(li => /Q3 numbers/.test(li.textContent))); 1`); await sleep(900);
+      await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      await evaluate(`(h => { h.focus(); const r = document.createRange(); r.selectNodeContents(h); r.collapse(false); document.getSelection().removeAllRanges(); document.getSelection().addRange(r); return 1; })(document.querySelector('.editor-canvas h2'))`);
+      await call('Input.insertText', { text: ' Europe' }); await sleep(300);
+      await blurText(); await press('Escape'); await sleep(600);
+      const kept = await evaluate(`document.querySelector('.editor-canvas section.scene').getAttribute('data-title') + ' | ' + document.querySelector('.editor-canvas h2').textContent`);
+      check(/^Sales \| Q3 numbers Europe$/.test(kept), 'final 243: typing in the second slide\'s heading after a paste elsewhere took it out of its chapter (' + kept + ')');
+    } else problems.push('final 243: the editor did not open on the chapter');
+    // 3. seven pictures on a full slide: their own slide, without the full slide's private marks
+    if (await startEditor(1366, 768, false, deckFile, 'f243-full')) {
+      const made = await evaluate(`(async () => { const out = []; for (let i = 0; i < 7; i++) { const c = document.createElement('canvas'); c.width = 300; c.height = 200; const x = c.getContext('2d'); x.fillStyle = 'hsl(' + i * 50 + ' 60% 50%)'; x.fillRect(0, 0, 300, 200); out.push(await new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png'))); } return out; })()`);
+      await evaluate(`(async () => { const dt = new DataTransfer(); const urls = ${JSON.stringify(made)}; for (let i = 0; i < urls.length; i++) dt.items.add(new File([await (await fetch(urls[i])).blob()], 'photo-' + (i + 1) + '.png', { type: 'image/png' }));
+        const s = document.querySelector('.editor-canvas section.scene'), r = s.getBoundingClientRect(); s.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); return 1; })()`);
+      await waitFor(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length >= 7`, 10000); await sleep(800);
+      const own = await evaluate(`(s => ({ name: s.dataset.name, pictures: s.querySelectorAll('.image-frame img[data-asset]').length, marks: [s, ...s.querySelectorAll('*')].flatMap(e => [...e.attributes].map(a => a.name)).filter(n => /^data-(narration|cues|speaker|editor-note|review-ids|rid|advance)/.test(n)) }))(document.querySelector('.editor-canvas section.scene'))`);
+      check(own.name !== 'f243-full' && own.pictures === 7 && !own.marks.length, 'final 243: the gallery\'s own slide kept marks of the full slide, or is not a new slide ' + JSON.stringify(own));
+    } else problems.push('final 243: the editor did not open on the full slide');
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     });
 

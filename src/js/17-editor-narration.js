@@ -306,7 +306,7 @@
         const lines = [];
         for (const line of source.split('\n')) {
           const found = /^(@\d+\s+)?([\s\S]*)$/.exec(line);
-          lines.push((found[1] || '') + (await onDeviceAI.translate(found[2], this.translateFrom(), lang.split('-')[0], { onProgress: share => { if (this.box) this.box.querySelector('.narr-tts-state').textContent = ui('editor.ttsTranslating') + ' ' + Math.round(share * 100) + '%'; } })).trim());
+          lines.push((found[1] || '') + (await onDeviceAI.translate(found[2], this.translateFrom(), lang.split('-')[0], { chosen: true, onProgress: share => { if (this.box) this.box.querySelector('.narr-tts-state').textContent = ui('editor.ttsTranslating') + ' ' + Math.round(share * 100) + '%'; } })).trim());
         }
         if (this.lang !== lang || this.sceneNow() !== scene || !this.box) return;
         this.box.querySelector('.narr-tts-text').value = lines.join('\n');

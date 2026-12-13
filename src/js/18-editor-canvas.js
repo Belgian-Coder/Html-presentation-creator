@@ -215,7 +215,8 @@
         this.breakTyping(true);   // (a paste is an undo step of its own: the words typed before it stay when it is taken back)
         this.typingLabel = ui('cmd.paste');
         try { document.execCommand('insertText', false, text.slice(0, 2000)); } finally { this.typingLabel = null; }
-        this.breakTyping(true);   // (and the words typed after it are a new step)
+        clearTimeout(this.writeTimer);
+        this.finishTyping();   // (and the words typed after it are a new step; round 243 final: with the end of typing's own work, Keep fitting, the slide name that follows its heading, the slide list)
       });
       canvas.addEventListener('keydown', event => this.onTypingKey(event));
       // the format buttons must not take the text selection away when they are pressed

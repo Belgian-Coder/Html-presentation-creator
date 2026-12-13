@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for select all, the group box and several elements (align, spread, move), second half of 19-tools-clipboard.
 //@ inside: const editorTools = { ... } (from 19-tools-paste)
-//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
+//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn, announce, ui (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images, 04-texts)
 //@ where: editor-only
     /** Select all: every element placed freely on the slide (a group counts as one; locked and hidden ones are left out).
         like: only those of its kind (the same shape, or the same sort of element). */
@@ -368,7 +368,8 @@
       const moving = () => this.group.filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item));   // a locked one stays
       if ((!moving().length && !layout.length)) return;
       [dx, dy] = editorCanvas.nudgeOnSlide(moving().concat(layout).map(item => editorCanvas.boxInStage(item)), [dx, dy]);   // (the group stops at the slide's edge)
-      if (!dx && !dy) return;
+      if (!dx && !dy) { if (editorCanvas.nudgeStopped !== this.group[0]) announce(ui('editor.nudgeAtEdge'), true); editorCanvas.nudgeStopped = this.group[0]; return; }   // (said once, as for one element)
+      editorCanvas.nudgeStopped = null;
       editorCanvas.changeByKeys('editor.historyNudge', () => {
         if (layout.length) editorCanvas.freeTogether(layout);
         moving().forEach(item => this.shift(item, dx, dy));

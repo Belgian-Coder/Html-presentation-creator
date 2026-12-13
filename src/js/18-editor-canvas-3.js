@@ -144,8 +144,8 @@
     /** Words typed into `target` of the canvas copy (on the canvas, or through a field of the form view, section 20g; null:
         the speaker notes went): one undo step until typing ends, written into the file after a short pause. */
     noteTyping(target) {
-      const now = Date.now(), watch = this.titleWatch;
-      if (this.typingRecorded && now - this.typedAt > this.typingPauseMs) this.breakTyping(false);   // (after a pause: a new undo step; the words before it were written into the file at writeBackAfterMs)
+      const now = Date.now(), watch = this.titleWatch, paused = this.typingRecorded && now - this.typedAt > this.typingPauseMs;
+      if (paused) this.breakTyping(false);   // (after a pause: a new undo step; the words before it were written into the file at writeBackAfterMs)
       this.typedAt = now;
       if (!this.typingRecorded) {
         const future = editor.future;   // (record() empties it: kept for the case that nothing was typed after all)
@@ -156,7 +156,7 @@
         const heading = this.scene && this.scene.querySelector('h1, h2'), modelHeading = editor.selected && editor.selected.querySelector('h1, h2');
         this.titleWatch = target && target !== this.scene && heading && modelHeading && (heading.contains(target) || target.contains(heading))
           ? { title: (editor.selected.getAttribute('data-title') || '').trim(), heading: modelHeading.textContent.replace(/\s+/g, ' ').trim() } : null;
-        if (watch) this.titleWatch = watch;   // (a second step of the same typing: the slide's name still follows the heading as it was)
+        if (watch && paused) this.titleWatch = watch;   // (a second step of the same typing, after a pause: the slide's name still follows the heading as it was; never a watch left from another text or slide)
       }
       editorTools.unmarkSample(target);   // (typed in: no longer the layout's example)
       this.typingHero = target && target.closest ? target.closest('.hero h1') : null;

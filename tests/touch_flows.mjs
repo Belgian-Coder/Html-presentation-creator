@@ -591,7 +591,7 @@ try {
       const m = list.filter(li => li.classList.contains('phone-myth')), f = list.filter(li => li.classList.contains('phone-fact'));
       return { m: m.length, f: f.length, tags: [...m, ...f].every(li => tag(li) && tag(li).getClientRects().length > 0), struck: m.every(struck), factsPlain: f.every(li => !struck(li)), counter: document.querySelector('#slideCounter').textContent }; })()`);
     check(myth.m === 2 && myth.f === 2 && myth.tags && myth.struck && myth.factsPlain, 'phone myth-fact: the words do not show the myths struck through with a Myth tag and the facts with a Fact tag (' + JSON.stringify(myth) + ')');
-    check(/click\s+4\s+of\s+4/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');   // (round 242: "click N of M", the clicks done, as the full-screen slide says it)
+    check(/part\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');   // (round 243: "part N of M", the start counted as part 1, as the full-screen slide says it; 4 clicks done = part 5 of 5)
   }
   });
 
@@ -1784,7 +1784,23 @@ try {
       const after = await evaluate(`JSON.stringify([${'location.hash'}, document.getElementById('slideCounter').textContent, document.querySelector('.psv-stage .fx-what-if input[type=range]')?.value])`);
       const [b, a] = [JSON.parse(before), JSON.parse(after)];
       check(a[2] !== b[2] && a[0] === b[0] && a[1] === b[1] && await viewOpen(), label + ': a finger on the live slider did not move it, or moved the talk or closed the view ' + JSON.stringify({ b, a }));
-      check(await evaluate(`(i => i && (document.querySelector('.phone-whatif input')?.value === i.value))(document.querySelector('.psv-stage .fx-what-if input[type=range]'))`) || !await evaluate(`!!document.querySelector('.phone-whatif input')`), label + ': the words\' slider does not follow the live one');
+      check(await evaluate(`(i => i && (document.querySelector('.phone-whatif input')?.value === i.value))(document.querySelector('.psv-stage .fx-what-if input[type=range]'))`) || !await evaluate(`!!document.querySelector('.phone-whatif input')`), label + ': the words\' slider does not follow the live one');      // round 243 final: the words' redraw after the first change never makes the lifted slide's controls inert: a second drag moves the slider again, not the talk
+      await sleep(500);
+      const inertAfter = await evaluate(`[...document.querySelectorAll('.psv-stage .fx-what-if .wi-controls, .psv-stage .fx-what-if .wi-chips')].filter(box => box.inert).length`);
+      check(!inertAfter, label + ': after the first change the live what-if\'s controls are inert (' + inertAfter + ')');
+      const [x3, y3] = at(0.85), [x4, y4] = at(0.15);
+      await swipe(x3, y3, x4, y4, 10); await sleep(400);
+      const second = JSON.parse(await evaluate(`JSON.stringify([${'location.hash'}, document.getElementById('slideCounter').textContent, document.querySelector('.psv-stage .fx-what-if input[type=range]')?.value])`));
+      check(second[2] !== a[2] && second[0] === a[0] && second[1] === a[1] && await viewOpen(), label + ': a second drag of the live slider did not move it, or moved the talk ' + JSON.stringify({ a, second }));
+      const stepped = await evaluate(`(b => { if (!b) return null; b.click(); return true; })(document.querySelector('.psv-stage .fx-what-if .wi-chips button, .psv-stage .fx-what-if .wi-controls button'))`); await sleep(500);
+      if (stepped) {
+        const range3 = await rectOf('.psv-stage .fx-what-if input[type=range]'), third0 = await evaluate(`document.querySelector('.psv-stage .fx-what-if input[type=range]')?.value`);
+        const at3 = f => vertical ? [range3.l + range3.w / 2, range3.t + range3.h * f] : [range3.l + range3.w * f, range3.t + range3.h / 2];
+        const [x5, y5] = at3(third0 > 50 ? 0.1 : 0.9), [x6, y6] = at3(0.5);
+        await swipe(x5, y5, x6, y6, 10); await sleep(400);
+        const third = JSON.parse(await evaluate(`JSON.stringify([${'location.hash'}, document.getElementById('slideCounter').textContent, document.querySelector('.psv-stage .fx-what-if input[type=range]')?.value])`));
+        check(third[0] === a[0] && third[1] === a[1] && await viewOpen() && !await evaluate(`[...document.querySelectorAll('.psv-stage .fx-what-if .wi-controls, .psv-stage .fx-what-if .wi-chips')].some(box => box.inert)`), label + ': after a preset the live slider moved the talk or its controls went inert ' + JSON.stringify({ a, third }));
+      }
     }
     // an end tap goes on with the click state in step; leaving the slide puts the what-if back in the stage, the next slide shows as a still copy
     for (let i = 0; i < 8 && await evaluate(`document.querySelector('.psv-stage > section.scene')?.dataset.name === 'what-if' && !!document.querySelector('.psv-stage > section.scene.is-active')`); i++) {
@@ -1809,6 +1825,8 @@ try {
     await call('Emulation.setDeviceMetricsOverride', { width: h, height: w, deviceScaleFactor: 2, mobile: true, screenWidth: h, screenHeight: w }); await sleep(700);
     const turnedAway = await evaluate(`(a => ({ open: !!document.querySelector('.phone-slide-view'), body: a === document.body, seen: a.getClientRects().length > 0, name: a.id || String(a.className).slice(0, 30), lifted: !document.querySelector('#stage > section.scene[data-name="what-if"]')}))(document.activeElement)`);
     check(!turnedAway.open && !turnedAway.body && turnedAway.seen && !turnedAway.lifted, label + ': turning the phone did not close the full-screen slide, put the slide back, or give the focus to a part that is seen ' + JSON.stringify(turnedAway));
+    const landscapeInert = await evaluate(`({ phone: document.getElementById('deck').classList.contains('is-phone-view'), inert: [...document.querySelectorAll('#stage .fx-what-if .wi-controls, #stage .fx-what-if .wi-chips')].filter(box => box.inert).length })`);
+    check(landscapeInert.phone || !landscapeInert.inert, label + ': turned to lie down with the live what-if open, its controls stay inert ' + JSON.stringify(landscapeInert));   // (round 243 final)
     // the poll: a tap on a row of the big slide is this device's one vote
     if (!await device(w, h, '#poll')) { problems.push(label + ': the poll did not open'); continue; }
     await settle(600);
