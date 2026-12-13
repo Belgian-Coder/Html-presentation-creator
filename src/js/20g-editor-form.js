@@ -129,9 +129,11 @@
         if (editorTouch.compact) editorTouch.closeDrawers();
         this.render();
         playAgain(this.doc, 'is-entering');   // (the cards come in softly)
+        if (chosen) this.focusCurrent(!isTouchScreen());   // (the keyboard goes along; a finger gets no screen keyboard by surprise)
       } else {
         requestAnimationFrame(() => { if (editor.isOpen()) editorCanvas.fit(); });
         playAgain(editor.element.querySelector('.editor-canvas'), 'is-entering');   // (the slide fades back in)
+        if (chosen) editor.focusRegion(0, true);
       }
       this.drawSwitch();
       runSafely('languages', () => editorLanguages.renderBar());   // (the language note moves to the view on top)
@@ -143,6 +145,17 @@
       const label = ui(this.on ? 'editor.formEditOnSlide' : 'editor.formEditAsForm');
       button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(this.on ? ui('editor.formSeeSlide') : label.split(' ').pop().replace(/^./, letter => letter.toUpperCase())) + '</span>';   // (a phone: "See slide" or "Form")
       button.setAttribute('aria-pressed', String(this.on));
+    },
+
+    /** The keyboard to the current slide's card: its first field (`field`), else the card itself. True when it went there. */
+    focusCurrent(field) {
+      const card = this.on && this.currentCard();
+      if (!card) return false;
+      const first = field && card.element.querySelector('.editor-form-input');
+      if (first) { first.focus({ preventScroll: true }); return document.activeElement === first; }
+      card.element.tabIndex = -1;
+      card.element.focus({ preventScroll: true });
+      return document.activeElement === card.element;
     },
 
     /* ---- The cards ---- */

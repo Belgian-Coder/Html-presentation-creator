@@ -11,7 +11,7 @@
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
   /* ---- Tablet: the room under the slide holds the row of slides and, above it, the selection's bar ----
-     can-bottom: the screen is a tablet (a finger, compact, 600 px or more wide, held upright or lying down with 700 px of height); has-bottom:
+     can-bottom: a compact window 600 px or more wide that stands upright (a tablet or a mouse), or a tablet lying down with 700 px of height; has-bottom:
      and the person has not switched it off (the Strip button in the status bar; remembered in this browser). The row shows a
      small picture of every slide, the open one marked; a tap opens it. The selection bar (the same one that floats over the slide
      elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */

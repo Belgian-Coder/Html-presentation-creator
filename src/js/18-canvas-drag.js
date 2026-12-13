@@ -265,6 +265,7 @@
       const copiesKept = copies.some(copy => copy.isConnected);
       if ((element.getAttribute('style') || '') === drag.styleBefore && othersUnchanged && (!moved || (!copiesKept && !together.length && !connected))) { editor.history.pop(); this.drawSelection(); return; }
       this.selectedPath = this.pathOf(element);   // a copy in front of it changes its place in the file
+      if (copiesKept && !drag.followers.length) this.lastDuplicate = { slide: editor.selected && editor.selected.getAttribute('data-name'), path: String(this.selectedPath), x: start.left, y: start.top };   // (smart duplicate: Ctrl+D goes as far again)
       if (mode === 'resize') editorTools.refit(element);   // Keep fitting: its text fills the new size
       if (mode === 'resize' && members) members.forEach(({ child }) => editorTools.refit(child));   // (and the texts of a group that was resized)
       this.writeBack();

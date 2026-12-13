@@ -93,14 +93,27 @@
       showToast(ui('editor.connectUnlinked'));
     },
     /** Moves the selected element by [dx, dy] slide pixels (the arrow keys), one undo step for a run of presses. */
-    nudge([dx, dy]) {
+    nudge(delta) {
       const element = this.selected;
       if (editorLayers.refuses([element])) return;
+      const [dx, dy] = this.nudgeOnSlide([this.boxInStage(element)], delta);
+      if (!dx && !dy) return;   // (at the slide's edge already)
       this.changeByKeys('editor.historyNudge', () => {
         this.unlinkConnector(element);
         element.style.setProperty('--x', this.freeValue(element, '--x') + dx + 'px');
         element.style.setProperty('--y', this.freeValue(element, '--y') + dy + 'px');
       });
+    },
+    /** A move by keys [dx, dy] made smaller so the boxes (stage pixels) do not go further off the slide than they are (they stop at its edge). */
+    nudgeOnSlide(boxes, [dx, dy]) {
+      const slide = this.boxInStage(this.scene);
+      const left = Math.min(...boxes.map(box => box.left)), top = Math.min(...boxes.map(box => box.top));
+      const right = Math.max(...boxes.map(box => box.left + box.width)), bottom = Math.max(...boxes.map(box => box.top + box.height));
+      return [this.nudgeWithin(left - slide.left, right - slide.left, dx, slide.width), this.nudgeWithin(top - slide.top, bottom - slide.top, dy, slide.height)];
+    },
+    /** One axis of nudgeOnSlide: the step from a box at start..end on a slide of `size`, no further out than the edge (a box already beyond it does not move further out). */
+    nudgeWithin(start, end, step, size) {
+      return step > 0 ? Math.min(step, Math.max(0, Math.round(size - end))) : step < 0 ? Math.max(step, Math.min(0, 0 - Math.round(start))) : 0;   // (whole pixels)
     },
     /** Alt+← / → turns a freely placed element (15°; with Shift 1°). */
     turnBy(degrees) {

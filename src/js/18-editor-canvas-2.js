@@ -1,5 +1,5 @@
 //@ Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas.
-//@ inside: const editorCanvas = { ... } (from 18-editor-canvas)
+//@ inside: const editorCanvas = { ... } (from 18-editor-canvas-show)
 //@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers, parseCountUpValue, setCountUpValue, WORD_HEADS, INK_WHOLE_BOXES (from 07-cover-title, 14-texts, 17-editor-core-editor, 19-tools-animations, 03-helpers, 02-state, 01-config, 17-editor-languages, 18-editor-canvas)
 //@ where: editor-only
     /** Scrolls the zoomed canvas (only the canvas, never the slide inside it) so the selection is in view. */
@@ -139,13 +139,7 @@
         (and nearest this.placeNear, a drop point in slide pixels, when one is set). */
     placeFree(element) {
       if (!this.scene || !element.isConnected || !this.isFree(element) || !this.scene.contains(element)) return;
-      const slide = this.boxInStage(this.scene), own = this.boxInStage(element);
-      const blocks = Array.from(this.scene.querySelectorAll(':scope > .content > *, :scope > .is-free, :scope > .content > .is-free'))
-        .filter(block => block !== element && !block.contains(element) && !element.contains(block) && !block.matches('.speaker-notes, style, script, template') && block.getClientRects().length && !block.closest('[data-editor-hidden]'))
-        .flatMap(block => (block.matches('h1, h2') ? [this.boxInStage(block)] : this.inkBoxesOf(block)))   // (the heading's whole row: a box beside a short title looks as if it lies on it)
-        .filter(box => box.width > 1 && box.height > 1).map(box => ({ left: box.left - slide.left, top: box.top - slide.top, width: box.width, height: box.height }));
-      const heading = this.scene.querySelector(':scope > .content h1, :scope > .content h2'), headingBox = heading && heading.getClientRects().length ? this.boxInStage(heading) : null;
-      const headingEnd = headingBox ? headingBox.top + headingBox.height - slide.top : null;   // (beside a short heading is no place for it: below the heading, as the kicker above it is no heading)
+      const own = this.boxInStage(element), { slide, blocks, headingEnd } = this.freeObstacles(element);
       const nearOf = box => this.placeNear ? { x: this.placeNear.x - box.width / 2, y: this.placeNear.y - box.height / 2 } : null;   // (dropped: its middle at the drop point, when that is free)
       const inMargin = !this.placeNear && element.matches('.image-frame, .video-frame');   // (a pasted or inserted picture: inside the slide's margin; a dropped one goes where it was dropped)
       let size = { width: own.width, height: own.height }, spot = this.freeSpotFor(size, { width: slide.width, height: slide.height }, blocks, 40, headingEnd, nearOf(size), inMargin);
@@ -158,6 +152,42 @@
       }
       element.style.setProperty('--x', Math.round(this.freeValue(element, '--x') + spot.x - (own.left - slide.left)) + 'px');   // (--x and --y count from its parent: move by the difference)
       element.style.setProperty('--y', Math.round(this.freeValue(element, '--y') + spot.y - (own.top - slide.top)) + 'px');
+    },
+    /** What a new free block must keep clear of: the slide's box, the boxes of its visible blocks (slide pixels, texts line by line;
+        not `element` or what holds it) and where its heading ends (null: none). */
+    freeObstacles(element) {
+      const slide = this.boxInStage(this.scene);
+      const blocks = Array.from(this.scene.querySelectorAll(':scope > .content > *, :scope > .is-free, :scope > .content > .is-free'))
+        .filter(block => !(element && (block === element || block.contains(element) || element.contains(block))) && !block.matches('.speaker-notes, style, script, template') && block.getClientRects().length && !block.closest('[data-editor-hidden]'))
+        .flatMap(block => (block.matches('h1, h2') ? [this.boxInStage(block)] : this.inkBoxesOf(block)))   // (the heading's whole row: a box beside a short title looks as if it lies on it)
+        .filter(box => box.width > 1 && box.height > 1).map(box => ({ left: box.left - slide.left, top: box.top - slide.top, width: box.width, height: box.height }));
+      const heading = this.scene.querySelector(':scope > .content h1, :scope > .content h2'), headingBox = heading && heading.getClientRects().length ? this.boxInStage(heading) : null;
+      const headingEnd = headingBox ? headingBox.top + headingBox.height - slide.top : null;   // (beside a short heading is no place for it: below the heading, as the kicker above it is no heading)
+      return { slide, blocks, headingEnd };
+    },
+    /** A tidy gallery of `count` pictures (2 to 6) dropped together: 2 or 3 in a row, 4 as two by two, 5 and 6 in rows of three (a short last
+        row centred), cells of 4:3 with a gap, as big as the empty part of the slide allows (`spotFor`: freeSpotFor; `at`: the drop point, slide
+        pixels, or null). Returns { cellWidth, cellHeight, cells: [{ x, y }] } in slide pixels. */
+    galleryPlan(count, slide, blocks, headingEnd, at, spotFor) {
+      const columns = count <= 3 ? count : count === 4 ? 2 : 3, rows = Math.ceil(count / columns), gap = 24;
+      const sizeOf = width => { const cellWidth = Math.floor((width - gap * (columns - 1)) / columns), cellHeight = Math.round(cellWidth * 3 / 4); return { cellWidth, cellHeight, width: cellWidth * columns + gap * (columns - 1), height: cellHeight * rows + gap * (rows - 1) }; };
+      const hits = (spot, size) => blocks.some(b => spot.x < b.left + b.width && spot.x + size.width > b.left && spot.y < b.top + b.height && spot.y + size.height > b.top);
+      const placeOf = size => spotFor(size, slide, blocks, 40, headingEnd, at ? { x: at.x - size.width / 2, y: at.y - size.height / 2 } : null, true);   // (inside the margin, never flush at the edge)
+      let chosen = null;
+      for (let width = slide.width - 160; width >= slide.width * 0.3 && !chosen; width *= 0.9) {   // (the biggest grid that lies on no words; else the smallest, in the emptiest part)
+        const size = sizeOf(width);
+        if (size.height > slide.height - 80) continue;
+        const spot = placeOf(size);
+        if (!hits(spot, size)) chosen = { size, spot };
+      }
+      if (!chosen) { const size = sizeOf(slide.width * 0.3); chosen = { size, spot: placeOf(size) }; }
+      const { size, spot } = chosen;
+      const cells = Array.from({ length: count }, (_, index) => {
+        const row = Math.floor(index / columns), column = index % columns, inRow = Math.min(columns, count - row * columns);
+        const shift = (columns - inRow) * (size.cellWidth + gap) / 2;   // (a short last row in the middle)
+        return { x: Math.round(spot.x + shift + column * (size.cellWidth + gap)), y: Math.round(spot.y + row * (size.cellHeight + gap)) };
+      });
+      return { cellWidth: size.cellWidth, cellHeight: size.cellHeight, cells };
     },
     /** The boxes (stage pixels) a block really covers: a text line by line (a short title leaves room beside it); a picture, a placeholder, a card, a table, a drawing or a free block whole. */
     inkBoxesOf(block) {

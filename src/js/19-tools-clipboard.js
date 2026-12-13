@@ -193,6 +193,49 @@
         try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.naturalWidthOf(frame) * 1.5))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
       })).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
     },
+    /** Several pictures dropped together (2 to 6): read first, then laid out as a tidy gallery in the empty part of the slide (near `at`,
+        the drop point), selected together, one undo step. One that is left over goes the usual way; more than six each the usual way. */
+    pasteGallery(files, at = null) {
+      if (files.length < 2 || files.length > 6) { files.forEach(file => this.pasteImage(file, at)); return; }
+      if (editorLayers.refusesInto(null, true)) return;
+      const slide = editor.selected.getAttribute('data-name');
+      Promise.all(files.map(file => new Promise(done => editorCanvas.readFile(file, dataUrl => done({ file, dataUrl }), { kind: 'paste', slide }, () => done(null))))).then(read => {
+        const pictures = read.filter(Boolean);
+        if (pictures.length === 1) { this.pasteImageData(pictures[0].file, pictures[0].dataUrl, at); return; }
+        if (!pictures.length || !editorCanvas.scene || editor.selected.getAttribute('data-name') !== slide) return;   // (another slide is open now: nothing lands on the wrong one)
+        const { slide: slideBox, blocks, headingEnd } = editorCanvas.freeObstacles(null);
+        const plan = editorCanvas.galleryPlan(pictures.length, { width: slideBox.width, height: slideBox.height }, blocks, headingEnd, at, editorCanvas.freeSpotFor.bind(editorCanvas));
+        editor.nextLabel = ui('editor.historyGallery', { count: pictures.length });
+        try {
+          editorCanvas.change(() => {
+            const assets = editor.modelAssets();
+            const frames = pictures.map(({ file, dataUrl }, index) => {
+              const name = addAsset(assets, dataUrl, slide + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));
+              const frame = document.createElement('div');
+              frame.className = 'image-frame is-free';
+              frame.innerHTML = '<img alt="">';
+              const image = frame.firstChild;
+              image.setAttribute('alt', editorCanvas.altOfFile(file));
+              image.setAttribute('data-asset', name);
+              image.setAttribute('src', dataUrl);
+              image.style.objectFit = 'cover';   // (same cells: each picture fills its own, cut to it; Fit in the Element tab shows it whole)
+              editorCanvas.placeBlock(frame, null);
+              const origin = editorCanvas.freeOrigin(frame), cell = plan.cells[index];
+              frame.style.setProperty('--x', Math.round(cell.x + slideBox.left - origin.left) + 'px');
+              frame.style.setProperty('--y', Math.round(cell.y + slideBox.top - origin.top) + 'px');
+              frame.style.setProperty('--w', plan.cellWidth + 'px');
+              frame.style.setProperty('--h', plan.cellHeight + 'px');
+              return frame;
+            });
+            writeAssetsOf(editor.model, assets);
+            editorCanvas.selected = frames[0];
+            this.group = frames;
+            if (editor.panelTab !== 'code') editor.panelTab = 'element';
+          }, { rerender: true, appear: true });
+        } finally { editor.nextLabel = null; }
+        mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);   // (one message, for the biggest)
+      });
+    },
     /** All elements Tab walks through, in the order they are in the slide. */
     selectableElements() {
       const scene = editorCanvas.scene;

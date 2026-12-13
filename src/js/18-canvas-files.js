@@ -11,13 +11,14 @@
       picker.click();
     },
     /** A chosen file becomes a data URL in the ASSETS block of the model; the element names it. `replay` ({ kind, slide, ... },
-        see replayImport) says where it goes: a file that finishes while a Save reloads the page is kept and put there after it. */
-    readFile(file, onDataUrl, replay) {
-      if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
+        see replayImport) says where it goes: a file that finishes while a Save reloads the page is kept and put there after it.
+        `onSkip` (optional): called instead when the file is not taken here (refused, unreadable, or kept for after a reload). */
+    readFile(file, onDataUrl, replay, onSkip = () => {}) {
+      if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) { onSkip(); return; }
       const reader = new FileReader();
       const take = dataUrl => editor.whenModelFree().then(free => {   // (not while a save writes)
         if (free) onDataUrl(dataUrl);
-        else editorHeldImports.hold(replay, file.name, dataUrl);   // the page reloads: kept for after it
+        else { editorHeldImports.hold(replay, file.name, dataUrl); onSkip(); }   // the page reloads: kept for after it
       });
       // a picture this browser cannot show (an iPhone HEIC, a damaged PNG) is refused with a message: the placeholder or old picture stays
       // a picture is saved small first (pictureOptimiser: at most 2560 px, 3840 when it fills the slide, WebP or PNG, the original when that is not smaller); a logo is shown small;
@@ -32,8 +33,8 @@
           if (note && note.isConnected) { if (note.stopToast) note.stopToast(); note.remove(); }
         });
       };
-      reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => shown && small(reader.result)).then(dataUrl => { if (dataUrl) take(dataUrl); }); else take(reader.result); };
-      reader.onerror = () => showToast(ui('editor.pictureCannotShow'));
+      reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => shown && small(reader.result)).then(dataUrl => { if (dataUrl) take(dataUrl); else onSkip(); }); else take(reader.result); };
+      reader.onerror = () => { showToast(ui('editor.pictureCannotShow')); onSkip(); };
       reader.readAsDataURL(file);
     },
     picturesBusy: 0,   // pictures being made smaller now (readFile): a paste of another picture waits until they are in

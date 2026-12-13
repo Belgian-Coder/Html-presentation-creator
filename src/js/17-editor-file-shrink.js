@@ -147,6 +147,7 @@
       const dialog = editor.openDialog(ui('shrinkFile.title'), { done: true, icon: 'image' });
       this.grid = dialog.querySelector('.editor-template-grid');
       this.start();
+      if (!editorTouch.on) dialog.querySelector('[data-action="close-dialog"]').focus({ preventScroll: true });   // (the keyboard starts on Done, not on the switch of copies that is a saved setting)
     },
     /** True while the window is open. */
     isShown() { return !!this.grid && this.grid.isConnected && !!this.grid.querySelector('.shrink-file-box') && !this.grid.closest('.editor-dialog').hidden; },
