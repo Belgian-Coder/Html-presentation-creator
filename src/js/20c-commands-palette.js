@@ -190,6 +190,7 @@
     /** Opens Find an action (Ctrl+K): a search field and the actions that match. */
     openPalette(textFirst) {   // (textFirst: the Find button: the words found in the slides come before the actions)
       if (this.palette) return;
+      this.closeMenu();   // (an open menu of the menu bar never stays drawn over Find an action)
       editorTools.closeMenu();
       editorLayers.closeHistory();
       if (editorWelcome.layer) editorWelcome.end();   // (the start screen and the palette never stack)

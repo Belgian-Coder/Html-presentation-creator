@@ -117,11 +117,11 @@
 
   /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
       and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
-      editor is already open, and never this page's own draft (typed in the first seconds). */
+      editor is already open or opening (its draft question asks it then), and never this page's own draft (typed in the first seconds). */
   function offerEarlierDrafts() {
     setTimeout(() => whenIdle(() => {
       editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
-        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(isTouchScreen() ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
+        if (!editor.modelLoading && !deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(isTouchScreen() ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
       })));
     }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
   }

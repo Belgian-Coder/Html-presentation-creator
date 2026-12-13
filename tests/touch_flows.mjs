@@ -1603,6 +1603,27 @@ try {
     check(!film.add || film.add[0] === null, 'editor 234 tablet: the Add slide button has a name apart from its visible words ' + JSON.stringify(film.add));
   });
 
+  await part('editor241-touch', 3, async () => {
+    // ---- round 241: a finger keeps its own rules: a drag that starts on the number of the selected card moves nothing (tap first, then drag), as before the mouse's drag-the-selection
+    if (!await device(1024, 768, '#numbers')) { problems.push('editor 241 touch: the presentation did not start'); return; }
+    await evaluate(`document.getElementById('btnEditor').click(); 1`);
+    await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-canvas')`, 10000);
+    await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(600);
+    if (!await waitFor(`!!document.querySelector('.editor-canvas .stats > .stat')`, 10000)) { problems.push('editor 241 touch: the editor did not open on the numbers slide'); return; }
+    await sleep(1500);
+    await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
+    const labels = () => evaluate(`[...document.querySelectorAll('.editor-canvas .stats > .stat .stat-label')].map(e => e.textContent.trim())`);
+    const before = await labels();
+    const label = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .stat-label')`);
+    if (!label) { problems.push('editor 241 touch: no card to tap'); return; }
+    await tap(label[0], label[1]); await sleep(400);
+    const card = await evaluate(`!!document.querySelector('.editor-canvas .stats > .stat.is-editor-selected')`);
+    const number = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(1) .count-up')`), third = await middle(`document.querySelector('.editor-canvas .stats > .stat:nth-child(3)')`);
+    await swipe(number[0], number[1], third[0] + 40, third[1], 12); await sleep(600);
+    const after = await labels(), home = await evaluate(`[...document.querySelectorAll('.editor-canvas .stats > .stat')].every(s => s.querySelectorAll('.stat-value .count-up').length === 1)`);
+    check(card && JSON.stringify(after) === JSON.stringify(before) && home, 'editor 241 touch: a finger drag from the number of the selected card moved something ' + JSON.stringify({ card, before, after, home }));
+  });
+
   await part('goto234-touch', 1, async () => {
   // ---- Round 234: a phone has no Ctrl+K: the All slides sheet has a 44 px magnifier before Close that opens the Go to… box; the box fits, a result taps, Close works
   for (const [w, h] of [[390, 844], [320, 568]]) {

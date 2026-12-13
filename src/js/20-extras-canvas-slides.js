@@ -495,12 +495,24 @@
         event.preventDefault();
         const target = index < 0 ? items[0] : gridNeighbour(items, index, event.key);   // (works in a gallery grid and in a plain list)
         if (target) target.focus();
+      } else if (this.typeIntoInsertSearch(event)) {
+        /* a letter typed on a tile of + Add: it goes into the search field */
       } else if (event.key !== 'Enter' && event.key !== ' ') {
         event.preventDefault();
         const button = this.historyButton;
         this.closeHistory();
         if (button && button.isConnected) button.focus();
       }
+      return true;
+    },
+    /** A character typed while a tile of + Add has the keyboard (a tablet or phone puts it on the first tile): it goes into the search field, which takes the keyboard. True when it did. */
+    typeIntoInsertSearch(event) {
+      const list = this.historyList, search = list.matches && list.matches('.editor-insert-menu') ? list.querySelector('.insert-search') : null;
+      if (!search || event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return false;
+      event.preventDefault();
+      search.focus({ preventScroll: true });
+      search.value += event.key;
+      search.dispatchEvent(new Event('input', { bubbles: true }));
       return true;
     },
     /** True when the list was open. */

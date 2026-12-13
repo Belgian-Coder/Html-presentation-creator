@@ -185,7 +185,7 @@
     },
     /** A card of the form follows its slide: its name, whether it is the current one, its fields. */
     syncCard(card, model, index, count) {
-      const title = model.getAttribute('data-title') || card.name, where = '<b>' + escapeHtml(ui('editor.formWhere', { number: index + 1, count })) + '</b> · ' + escapeHtml(title);
+      const title = editorLanguages.titleOf(model) || card.name, where = '<b>' + escapeHtml(ui('editor.formWhere', { number: index + 1, count })) + '</b> · ' + escapeHtml(title);
       card.index = index;
       if (card.where !== where) { card.where = where; card.element.querySelector('.editor-form-where > span').innerHTML = where; }
       const current = model === editor.selected;
@@ -363,13 +363,18 @@
       const name = editorCanvas.partNameOf(node);
       return name === ui('editor.partBox') || name === ui('editor.partText') ? ui('editor.formItem') : name;
     },
+    /** The lang attribute of a field: the language the slides are shown in (spelling and a screen reader follow it; the labels around it stay English). */
+    langAttribute() {
+      const code = this.lang || (editor.model && editor.model.documentElement.getAttribute('lang')) || '';
+      return code ? ' lang="' + escapeHtml(code) + '"' : '';
+    },
     /** One field: a text (typed in place, its bold or accent words kept), a number, or an attribute's words. */
     fieldHtml(part, label, options) {
       const shown = !(options && options.hideLabel);
       const id = this.cardId + '-' + (++this.labelNumber);
       const head = shown ? '<span class="editor-form-label" id="' + id + '">' + escapeHtml(label) + '</span>' : '';
       const named = shown ? ' aria-labelledby="' + id + '"' : ' aria-label="' + escapeHtml(label) + '"';
-      const key = ' data-form-key="' + escapeHtml(part.key) + '"';
+      const key = ' data-form-key="' + escapeHtml(part.key) + '"' + this.langAttribute();
       const fed = !!editorTables.writtenBy(part.element);   // (a table writes it: shown, not typed)
       if (part.kind === 'n') return '<div class="editor-form-field">' + head + '<input class="editor-form-input is-number' + (fed ? ' is-linked' : '') + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"' + (fed ? ' readonly aria-readonly="true"' : '') + named + key + '></div>';
       if (part.kind === 'a') return '<div class="editor-form-field">' + head + '<input class="editor-form-input" type="text" autocomplete="off" enterkeyhint="next"' + named + key + '></div>';
@@ -414,7 +419,7 @@
       });
       if (!plan.groups.length) html += '<p class="editor-note">' + escapeHtml(ui('editor.formNoTexts')) + '</p>';
       return html + '<div class="editor-form-field"><span class="editor-form-label" id="' + card.id + '-notes" data-ui="editor.slideNotes"></span>' +
-        '<textarea class="editor-form-input is-notes" rows="5" aria-labelledby="' + card.id + '-notes" data-form-key="notes"></textarea></div>';
+        '<textarea class="editor-form-input is-notes" rows="5" aria-labelledby="' + card.id + '-notes" data-form-key="notes"' + this.langAttribute() + '></textarea></div>';
     },
     /** The card's section for a list: a row per point with its fields, ↑ ↓ × to move or remove it, and + to add one. */
     listGroupHtml(group, plan) {

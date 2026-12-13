@@ -88,6 +88,11 @@
       if (holder && holder === this.selected && block === part) {
         if (canDrag(holder)) { this.armBodyDrag(event, holder, () => this.selectElement(part)); return; }
       }
+      if (this.pressInsideSelected(event, block, typingHere) && canDrag(this.selected)) {   // a press inside the selected block (a card's number or title): a drag moves the whole block, a click without moving takes the part
+        const whole = this.selected, takePart = () => { if (this.selected === whole && block.isConnected) this.selectElement(block); };
+        if (this.isFree(whole) || this.canMoveAsGroup()) { this.armBodyDrag(event, whole, takePart); return; }
+        if (this.canReorder(whole)) { this.armBodyDrag(event, whole, takePart, () => this.startReorder(event)); return; }
+      }
       this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
       if (block !== this.selected) this.selectElement(block);
       if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
@@ -114,6 +119,11 @@
       this.numberFocus = null;
       field.focus({ preventScroll: true });
       field.select();
+    },
+    /** True when a mouse or pen press lands on a part inside the selected block (not a text being typed in): a drag then moves the block, as in Keynote or Figma (a finger keeps its own rules, 20f). */
+    pressInsideSelected(event, block, typingHere) {
+      const whole = this.selected;
+      return !!(whole && block && block !== whole && whole.contains(block) && !whole.isContentEditable && !typingHere && event.button === 0 && !event.shiftKey && event.pointerType !== 'touch');
     },
     /** True when the press lands in the text being typed in (its caret and word selection win over the edge drag). */
     typingInPress(event) {
@@ -156,6 +166,14 @@
       if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
       this.armMarquee(event);
       if (!event.shiftKey) this.selectElement(null);   // (a click on empty space: nothing chosen; the slide's box is reached by Alt+↑, Tab or Layers; Shift adds to the selection)
+    },
+    /** The level Esc steps out to from `element`: the item, picture frame, free element or group around it (what a first click takes), or null. */
+    outerLevelOf(element) {
+      const item = element && (element.isContentEditable || element.matches('.count-up')) ? this.itemOf(element) : null;
+      for (let node = element && element.parentElement; node && node !== this.scene; node = node.parentElement) {
+        if (node === item || node.matches('[data-group], .is-free, .image-frame, .video-frame')) return node;
+      }
+      return null;
     },
     /** True when `node` is a text or holds one. */
     hasText(node) { return node.isContentEditable || !!node.querySelector('[contenteditable="true"]'); },
