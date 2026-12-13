@@ -188,9 +188,9 @@
       sheet.setAttribute('role', 'dialog');
       sheet.setAttribute('aria-label', ui('rehearse.sheetTitle'));
       addNode(sheet, 'h2', '', ui('rehearse.sheetTitle'));
-      addNode(sheet, 'p', 'rehearsal-sheet-total', ui('rehearse.sheetTotal', { slides: rows.length, time: formatMinutesSeconds(kept.totalMs / 1000), plan: formatMinutesSeconds(planMs / 1000) }));
+      addNode(sheet, 'p', 'rehearsal-sheet-total', ui(rows.length === 1 ? 'rehearse.sheetTotalOne' : 'rehearse.sheetTotal', { slides: rows.length, time: formatMinutesSeconds(kept.totalMs / 1000), plan: formatMinutesSeconds(planMs / 1000) }));
       const length = talkLength(), partial = rows.length * 2 < length;   // (a short run, only a few of the slides: its times are no plan; the report is the default)
-      if (partial) addNode(sheet, 'p', 'rehearsal-sheet-partial', ui('rehearse.sheetPartial', { slides: rows.length, total: length }));
+      if (partial) addNode(sheet, 'p', 'rehearsal-sheet-partial', ui(rows.length === 1 ? 'rehearse.sheetPartialOne' : 'rehearse.sheetPartial', { slides: rows.length, total: length }));
       if (rows.length) {
         addNode(sheet, 'h3', '', ui('rehearse.sheetSlowest'));
         const list = addNode(sheet, 'ol');
@@ -200,13 +200,13 @@
       }
       if (voice) addNode(sheet, 'p', 'rehearsal-sheet-voice', voice);
       const actions = addNode(sheet, 'div', 'rehearsal-sheet-actions');
-      const close = () => { sheet.remove(); const again = presenter.panel && presenter.panel.querySelector('.presenter-rehearse'); if (again) again.focus(); };
-      const use = addNode(actions, 'button', partial ? '' : 'is-primary', ui('rehearse.sheetUse'));
+      const close = () => { sheet.remove(); const again = presenter.panel && [presenter.panel.querySelector('.presenter-rehearse'), presenter.panel.querySelector('.presenter-more')].find(button => button && button.getClientRects().length); if (again) again.focus(); };   // (Rehearse, or the More button when Rehearse sits in the closed More list)
+      const times = this.planTimes(kept), count = Object.keys(times).length;   // (the slides the plan would change: the button says how many)
+      const use = addNode(actions, 'button', partial ? '' : 'is-primary', ui(count === 1 ? 'rehearse.sheetUseOne' : 'rehearse.sheetUse', { count }));
       use.addEventListener('click', () => {
-        const times = this.planTimes(kept);
         timePlan.setMany(times);
         close();
-        showToast(ui('rehearse.sheetUsed', { count: Object.keys(times).length }));
+        showToast(ui(count === 1 ? 'rehearse.sheetUsedOne' : 'rehearse.sheetUsed', { count }));
       });
       const report = addNode(actions, 'button', partial ? 'is-primary' : '', ui('rehearse.seeReport'));
       report.addEventListener('click', () => { close(); settingsPanel.openAt('rehearsalView'); });

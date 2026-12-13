@@ -31,7 +31,7 @@
 /* black screen: only the slide area goes black here, with a label */
 .deck.is-presenter.is-blank::after { display: none; }
 .deck.is-presenter.is-blank .presenter-main::before { content: ""; position: absolute; inset: 0; z-index: 20; background: rgb(0 0 0 / .74); pointer-events: none; }   /* (the slide stays visible under a dark veil: it is still the slide here, only the audience sees black) */
-.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; left: 50%; bottom: 10px; translate: -50% 0; z-index: 21; box-sizing: border-box; max-width: calc(100% - 24px); width: max-content;
+.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; left: 50%; bottom: 10px; translate: -50% 0; z-index: 22; box-sizing: border-box; max-width: calc(100% - 24px); width: max-content;
   padding: 6px 16px; border-radius: var(--r-pill); white-space: normal; background: #000; border: 1px solid rgb(255 255 255 / .28); text-align: center; color: #e6e6e6; font-family: var(--font-body); font-size: var(--fs-md); font-variant-numeric: tabular-nums; pointer-events: none; }
 .deck.is-presenter.is-blank.is-white .presenter-main::before { background: rgb(255 255 255 / .72); }
 .deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #333; border-color: rgb(0 0 0 / .3); }
@@ -119,6 +119,7 @@
 .presenter-state .presenter-hold-said { flex: 0 1 auto; min-width: 2em; max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--color-text-muted); }
 .presenter-state .presenter-hold-said[hidden] { display: none; }
 .presenter-state-stop { all: unset; cursor: pointer; padding: 1px 10px; border-radius: var(--r-sm); background: var(--color-surface); border: 1px solid var(--color-line); font-weight: 500; font-size: var(--fs-sm); }
+.presenter-state-stop { display: inline-flex; align-items: center; min-height: 24px; box-sizing: border-box; }   /* (round 241: Message, Release and Stop are 24 px targets) */
 .presenter-state-stop:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-state-stop:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-rose) 0%, transparent); } }

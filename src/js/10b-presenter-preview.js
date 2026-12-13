@@ -342,8 +342,8 @@
 
   /** Shows the small-screen hint as one quiet line in the kept row under the time card (never a message over the slide or the Find field), once, for 12 seconds. */
   function showSoloHint() {
-    const panel = soloHintWanted ? presenter.panel : null, box = panel && panel.querySelector('.presenter-rows');
-    const rows = box && getComputedStyle(box).display === 'contents' ? panel.querySelector('.presenter-setup-slot') : box;   // (a phone layout has no rows box: the hint sits in the kept Set up row)
+    const panel = soloHintWanted ? presenter.panel : null, slot = panel && panel.querySelector('.presenter-setup-slot');
+    const rows = slot && getComputedStyle(slot).display !== 'contents' ? slot : panel && panel.querySelector('.presenter-rows');   // (the kept Set up row when there is one, as the cue light: no row of its own)
     if (!rows) return;
     soloHintWanted = false;
     const line = document.createElement('div'), words = document.createElement('span'), button = document.createElement('button');

@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: closeSoloHint, storage, peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline, screenPlacement, openWithTexts, markInterface (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone, 12c-screens, 09-controls-modal, 03c-interface)
+//@ uses: closeSoloHint, storage, peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, showPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline, screenPlacement, openWithTexts, markInterface (from 05-sync, 01-config, 10b-presenter-preview, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 16-live-captions, 16-caption-translation, 16-microphone, 12c-screens, 09-controls-modal, 03c-interface)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
@@ -78,7 +78,7 @@
   /** Loads the audience window again (it froze, or shows another page). It says hello when it is back. */
   function reloadAudienceWindow() {
     const audience = peerWindow();
-    if (!audience) { openPresenterView(); return; }
+    if (!audience) { showPresenterView(true); return; }
     sync.helloReceived = false;
     audienceConnection.onOpened();
     try {
@@ -86,7 +86,7 @@
     } catch (e) {   // not allowed: close it and open a new one
       try { audience.close(); } catch (closeError) { /* already gone */ }
       sync.audienceWindow = null;
-      openPresenterView();
+      showPresenterView(true);
     }
   }
 
@@ -116,7 +116,7 @@
         const status = audienceConnection.status();
         if (status === 'not-responding') reloadAudienceWindow();
         else if (status === 'other-slide') resyncAudienceWindow();
-        else openPresenterView();   // opens the audience window again
+        else showPresenterView(true);   // opens the audience window again (asked for by name: also on a short screen, round 241)
       });
       if (navigator.getBattery && !this.battery) {
         navigator.getBattery().then(battery => { this.battery = battery; }).catch(() => {});

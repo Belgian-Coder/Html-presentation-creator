@@ -6,17 +6,23 @@
      and the click they were drawn on (back there: they are there again; a click before it hides them). The presenting window
      keeps them in this browser (IndexedDB `<deck id>-deck-ink`, one record per slide name), so a reload keeps them until
      More › Clear all drawings. Both windows show them (the 'ink' message: the lines of one slide). They are not in the file
-     unless the editor's Keep drawings in the file writes them there (an `svg.ink-kept[data-ink]` layer in the slide). */
+     unless the editor's Keep drawings in the file writes them there (an `svg.ink-kept[data-ink]` layer in the slide).
+     On a black or white screen (B, W) the pen draws on the slide's board instead (round 241: a blackboard or whiteboard above the blank,
+     `.stage.is-board`): those lines carry `board: true`, are kept and sent with the slide's, show only on the blank screen, and never go into the file or a print. */
   const INK_KINDS = ['pen', 'highlighter'];
   const INK_MAX_POINTS = 4000;   // per line (a very long scribble stops growing)
   const INK_PEN_REST_MS = 1500;   // after the pen was on the glass this long ago, a finger draws again (a palm rests there while writing)
 
-  /** The drawn lines of a message or of this browser's store, checked: only lines of the two kinds, points on the slide, a click step. */
+  /** The drawn lines of a message or of this browser's store, checked: only lines of the two kinds, points on the slide, a click step, and `board` for a line of the black or white screen. */
   function inkLines(list) {
     return (Array.isArray(list) ? list : []).filter(line => line && INK_KINDS.includes(line.kind) && Array.isArray(line.points))
-      .map(line => ({ kind: line.kind, step: Math.max(0, Math.round(Number(line.step)) || 0),
+      .map(line => Object.assign({ kind: line.kind, step: Math.max(0, Math.round(Number(line.step)) || 0),
         points: line.points.slice(0, INK_MAX_POINTS).filter(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
-          .map(([x, y]) => [clamp(x, 0, CONFIG.stage.width), clamp(y, 0, CONFIG.stage.height)]) }));
+          .map(([x, y]) => [clamp(x, 0, CONFIG.stage.width), clamp(y, 0, CONFIG.stage.height)]) }, line.board === true ? { board: true } : {}));
+  }
+  /** The lines that show: on the board (a black or white screen) its own lines, at every click; on the slide its lines up to this click. */
+  function inkShown(lines, onBoard, step) {
+    return (lines || []).filter(line => onBoard ? line.board === true : line.board !== true && line.step <= step);
   }
   /** True when a pointer event belongs to the line: the pointer drawing it, else a first finger, mouse or pen (no second finger, no palm while the pen writes). */
   function inkTakes(event, drawingPointer, penAt) {
@@ -83,10 +89,11 @@
       else if (!this.chipShows()) dropToast(this.modeToast);   // (the "Pen: draw..." message goes with the pen; another message stays)
       return true;
     },
-    /** X: the lines on this slide go. */
+    /** X: the lines on this slide go (on a black or white screen: the lines of its board). */
     wipe() {
-      if (!(this.strokes.get(state.currentIndex) || []).length) return;
-      this.strokes.delete(state.currentIndex);
+      const lines = this.strokes.get(state.currentIndex) || [], board = isBlank(), left = lines.filter(line => (line.board === true) !== board);
+      if (left.length === lines.length) return;
+      if (left.length) this.strokes.set(state.currentIndex, left); else this.strokes.delete(state.currentIndex);
       this.render();
       this.send();
       this.keep(state.currentIndex);
@@ -95,9 +102,11 @@
     /** True when some slide has lines. */
     any() { return this.strokes.size > 0; },
     /** The lines of the slide on screen that its click shows (a line drawn on a later click waits for it). */
-    shown() { return (this.strokes.get(state.currentIndex) || []).filter(line => line.step <= state.step); },
-    /** The lines of every slide by slide name (the editor's Keep drawings in the file). */
-    byName() { return new Map(Array.from(this.strokes).filter(([index]) => scenes[index]).map(([index, lines]) => [scenes[index].dataset.name, lines])); },
+    shown() { return inkShown(this.strokes.get(state.currentIndex), isBlank(), state.step); },
+    /** The slide's own lines of slide `index`, without its board's (Keep drawings in the file, the print). */
+    slideLines(index) { return (this.strokes.get(index) || []).filter(line => line.board !== true); },
+    /** The lines of every slide by slide name (the editor's Keep drawings in the file; not the boards' lines). */
+    byName() { return new Map(Array.from(this.strokes.keys()).filter(index => scenes[index] && this.slideLines(index).length).map(index => [scenes[index].dataset.name, this.slideLines(index)])); },
     /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
       const box = stage.getBoundingClientRect();
@@ -112,7 +121,7 @@
       if (!inkTakes(event, this.pointer, this.penAt)) return;
       this.pointer = event.pointerId;
       try { this.layer.setPointerCapture(event.pointerId); } catch (error) { /* a pointer that is gone already */ }
-      this.drawing = { kind: this.mode, step: state.step, points: [this.point(event)] };
+      this.drawing = Object.assign({ kind: this.mode, step: state.step, points: [this.point(event)] }, isBlank() ? { board: true } : {});
       if (!this.strokes.has(state.currentIndex)) this.strokes.set(state.currentIndex, []);
       this.strokes.get(state.currentIndex).push(this.drawing);
       this.render();
@@ -140,6 +149,7 @@
     render() {
       if (!this.layer) return;
       stage.classList.toggle('is-inking', !!this.mode);
+      stage.classList.toggle('is-board', isBlank() && (!!this.mode || this.shown().length > 0));   // (the board lies above the black or white screen while drawing or while it has lines)
       stage.dataset.ink = this.mode;
       const button = byId('btnPen');
       if (button) button.setAttribute('aria-pressed', String(!!this.mode));
@@ -196,7 +206,7 @@
       this.sendAll();
     },
     /** A copy of the lines of every slide, by slide name (what Keep drawings in the file took: its Undo gives them back). */
-    taken() { return Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines.map(line => ({ kind: line.kind, step: line.step, points: line.points.slice() }))]); },
+    taken() { return Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines.map(line => Object.assign({}, line, { points: line.points.slice() }))]); },
     /** Lines taken before (taken()) come back on their slides, in both windows and in this browser. */
     bringBack(list) {
       list.forEach(([name, lines]) => {

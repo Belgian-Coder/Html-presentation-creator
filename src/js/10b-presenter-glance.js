@@ -110,6 +110,7 @@
         this.key = key;
         const focused = bar.contains(document.activeElement);
         bar.innerHTML = chapters.map(() => '<span class="presenter-time-seg" role="img" tabindex="-1"></span>').join('');
+        bar.style.setProperty('--segs', String(Math.max(1, chapters.length)));   // (css: the 24 px least width, shared out when there are many)
         if (focused && bar.firstElementChild) bar.firstElementChild.focus({ preventScroll: true });
       }
       const segments = Array.from(bar.children);

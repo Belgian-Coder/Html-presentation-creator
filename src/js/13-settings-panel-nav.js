@@ -18,7 +18,10 @@
     /** The page list on the left (a tab strip on a phone): one button per page (SETTINGS_GROUPS); a press shows that page, the arrow keys move along the list. */
     buildNav() {
       const nav = byId('settingsNav');
-      nav.innerHTML = SETTINGS_GROUPS.map(([page, icon, key]) => '<button type="button" data-page="' + page + '">' + uiIcon(icon) + '<span data-ui="' + key + '"></span><i class="settings-nav-dot" hidden></i></button>').join('');
+      nav.setAttribute('role', 'tablist');   // (round 241: a tab list, each page its tab panel)
+      nav.innerHTML = SETTINGS_GROUPS.map(([page, icon, key]) => '<button type="button" role="tab" aria-selected="false" id="settingsTab-' + page + '" aria-controls="settingsPage-' + page + '" data-page="' + page + '">' + uiIcon(icon) + '<span data-ui="' + key + '"></span><i class="settings-nav-dot" hidden></i></button>').join('');
+      this.element.querySelectorAll('.settings-page').forEach(part => { part.id = 'settingsPage-' + part.dataset.page; part.setAttribute('role', 'tabpanel'); part.setAttribute('aria-labelledby', 'settingsTab-' + part.dataset.page); });
+      this.pinClose();
       nav.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
@@ -122,11 +125,22 @@
         button.hidden = !shown.length;
         button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
         button.classList.toggle('is-current', current);
-        if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+        button.setAttribute('aria-selected', String(current));
       });
       const buttons = Array.from(byId('settingsNav').children).filter(button => !button.hidden), stop = buttons.find(button => button.classList.contains('is-current')) || buttons[0];
       buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });   // (one Tab stop: the page shown)
       if (!this.element.hidden) this.fitNavStrip();   // (an opening panel measures it after its first layout: show)
+    },
+    /** A low window whose card scrolls as a whole (a page zoomed to 200% or more): a small Close stays pinned in the corner once the header has scrolled away. */
+    pinClose() {
+      const card = this.element.firstElementChild, button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'settings-pin-close close-x';
+      button.title = ui('dialog.close');
+      button.setAttribute('aria-label', button.title);
+      button.addEventListener('click', () => byId('btnCloseSettings').click());
+      card.prepend(button);
+      card.addEventListener('scroll', () => card.classList.toggle('is-scrolled', card.scrollTop > 24), { passive: true });
     },
     /** A phone: once the page has scrolled, the title and the search fold away (is-compact, css 10; only the tabs stay), and come back at the top; `reset` unfolds at once. */
     compactHeader(reset) {

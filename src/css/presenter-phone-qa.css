@@ -39,11 +39,16 @@
   .deck.is-presenter .presenter-states .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-hold-said, .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its word and Message) */
   .deck.is-presenter .presenter-side { scroll-padding-bottom: 112px; }   /* (the sticky tools (60 px) and the captions row above them never cover the control a key brings into view: WCAG 2.4.11) */
-  .deck.is-presenter .presenter-controls { order: 99; margin-top: 0; position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls; last in the column, so the speaker row and the next slide scroll above them, never behind) */
+  .deck.is-presenter .presenter-controls { order: 99; margin-top: 0; position: sticky; bottom: 0; z-index: 6; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls; last in the column, so the speaker row and the next slide scroll above them, never behind) */
   .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
   .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: var(--fs-sm); border: 1px solid var(--color-line); }
   .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; max-width: 100%; }   /* (a name under each icon, also when the column is narrow: Black, Pen, Spotlight, Hold, More) */
+  .deck.is-presenter .presenter-tools > button .presenter-tool-label { font-size: min(1em, 3.5cqi); }   /* (round 241: a narrow column (320 wide, or 200% zoom) makes the names a little smaller, so Spotlight fits its button whole; the buttons keep equal widths, so Hold to Release moves nothing) */
+  @media (max-height: 700px) and (orientation: portrait) {
+    .deck.is-presenter .presenter-view { grid-template-rows: var(--pm-h) auto minmax(112px, 1fr); }   /* (round 241: a short phone (320 x 640): the head, time card, Next line and tools fit above the notes, so the pinned tools never cover the Next line) */
+    .deck.is-presenter .presenter-side > :not(.presenter-head, .presenter-top, .presenter-next-row, .presenter-controls) { order: 100; }   /* (the Set up row and the speaker come after the tools: they scroll, the tools stay right under the Next line) */
+  }
   /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
   .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 55; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));   /* (the pinned Back / Next bar sits over the sheet's foot: the last rows end above it) */
     border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); overscroll-behavior: contain; }   /* (the second shadow dims the page behind the sheet) */
@@ -83,10 +88,8 @@
   .deck.is-presenter .presenter-main .live-captions { --cap-rows: 1; }   /* (the small preview: one caption line at most, and no size chips over it; the Live captions row below says it is on) */
   .deck.is-presenter .presenter-main .live-captions .cap-text { display: flex; flex-direction: column; justify-content: flex-end; max-height: 1.25em; overflow: hidden; }
   .deck.is-presenter .presenter-main .live-captions .cap-tools { display: none; }
-  .deck.is-presenter .presenter-setup-slot > .presenter-cue-light { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; box-sizing: border-box; }   /* (round 230: the production cue light shares the kept row of the Set up box: no empty band of its own under the time card) */
   .deck.is-presenter .presenter-window-pop { left: 8px; right: 8px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .deck.is-presenter .presenter-rows { display: contents; }   /* (the rows are items of the column itself, so the captions row can stick above the tools) */
-  .deck.is-presenter .presenter-setup-slot > .presenter-solo-hint { top: 0; z-index: 5; }   /* (round 230: a mouse in a low or narrow window: the hint takes the kept Set up row for its 12 seconds, so nothing moves) */
   .deck.is-presenter .presenter-captions-row:not([hidden]) { position: sticky; bottom: 62px; z-index: 2; padding-block: 4px; background: var(--color-presenter-background); }   /* (own line right above the tools: its Stop never runs under More) */
   .deck.is-presenter .presenter-captions-row .presenter-captions-stop { white-space: nowrap; padding-inline: 10px; }
   .deck.is-presenter .presenter-captions-row:not(.show-mic) .mic-picker { display: none; }
@@ -151,12 +154,28 @@
   .deck.is-presenter .qa-layer .qa-search { position: fixed; inset: 0; z-index: 46; padding: max(12px, env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px)); }   /* (round 213: Find over a phone is a sheet of the whole screen; in the small slide area only one row of pictures fitted) */
 }
 
+/* a tablet upright with a mouse or keyboard (768 x 1024, round 241): a confidence monitor. The time card on top, the slide with the Next picture beside it,
+   the notes the full width under them, then the rest of the side column stacked without spacers (its parts are items of the view: display contents) */
+@media (min-width: 700px) and (max-width: 1100px) and (min-height: 521px) and (orientation: portrait) and (pointer: fine) {
+  .deck.is-presenter { --pv-pad-x: 16px; --pv-gap: 10px; --pv-slide-w: calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap)) * .6); --pv-slide-h: calc(var(--pv-slide-w) * 9 / 16); }
+  .deck.is-presenter .presenter-view { container: pv-side / inline-size; grid-template-columns: var(--pv-slide-w) minmax(0, 1fr); grid-template-rows: auto auto var(--pv-slide-h) minmax(160px, 1fr); grid-template-areas: none; grid-auto-rows: auto; align-content: start; overflow: hidden auto; }
+  .deck.is-presenter .presenter-side { display: contents; }
+  .deck.is-presenter .presenter-side > *, .deck.is-presenter .presenter-notes-pane { grid-column: 1 / -1; min-width: 0; }
+  .deck.is-presenter .presenter-head { grid-row: 1; }
+  .deck.is-presenter .presenter-top { grid-row: 2; }
+  .deck.is-presenter .presenter-main { grid-area: 3 / 1; }
+  .deck.is-presenter .presenter-side > .presenter-next-row { grid-area: 3 / 2; min-height: 0; }
+  .deck.is-presenter .presenter-notes-pane { grid-row: 4; }
+  .deck.is-presenter .presenter-side > .presenter-upnext { min-height: 0; height: 104px; justify-content: flex-start; }   /* (one row of three pictures, at its own height: no spacer band above it) */
+  .deck.is-presenter .presenter-side > .presenter-upnext:not(.has-room, .is-compact), .deck.is-presenter .presenter-side > .presenter-upnext.is-empty { display: none; }
+  .deck.is-presenter .presenter-controls { margin-top: 0; }
+}
 /* a low window in the wide layout (a phone lying down, 844 x 390): Back / Next and the tools stay pinned at the bottom of the side column, the Next picture and the Set up card make room */
 @media (max-height: 500px) and (min-width: 700px) {
   .deck.is-presenter { --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y)) * .42)); --pv-slide-w: calc(var(--pv-slide-h) * 16 / 9); }   /* (a smaller slide: the notes get the room, five lines and more) */
   .deck.is-presenter .presenter-upnext { display: none; }   /* (Coming up is the Next cue and the Slides list here: the room goes to the notes and the tools) */
   .deck.is-presenter .presenter-notes { font-size: calc(1rem * var(--notes-scale, 1)); line-height: 1.35; }
-  .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }
+  .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 6; background: var(--color-presenter-background); }   /* (round 241: above the kept Set up row's strip, light and hint (z 3 to 5), so the More sheet inside the tools covers them) */
   .deck.is-presenter .presenter-side { scroll-padding-bottom: 76px; }   /* (the pinned tools never cover a focused control: WCAG 2.4.11) */
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */

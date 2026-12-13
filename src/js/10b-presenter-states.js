@@ -70,14 +70,14 @@
       else if (!free && strip.parentElement !== home) home.insertBefore(strip, home.querySelector('.presenter-audience-inset'));
       home.classList.toggle('has-states', !strip.hidden && strip.parentElement === home);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
     },
-    /** A phone keeps one room for the Set up row, then for the production cue light (it sits in that row; its own idle line would be an empty band); a wide window keeps the light in the rows. */
+    /** Every layout with a kept Set up row keeps one room: the Set up box, then the production cue light (it sits in that row; its own idle line would be an empty band, round 241 also on a wide window); without one the light stays in the rows. */
     placeLight(panel) {
       const light = panel.querySelector('.presenter-cue-light'), slot = panel.querySelector('.presenter-setup-slot'), rows = panel.querySelector('.presenter-rows');
       if (!light || !slot || !rows) return;
       const key = innerWidth + 'x' + innerHeight + ' ' + slot.className;   // (the layout is asked again only when the window or the box changed, never on every render)
       if (panel.lightKey === key) return;
       panel.lightKey = key;
-      const inSlot = matchMedia(PHONE_PRESENTER_QUERY).matches && getComputedStyle(slot).display !== 'contents';
+      const inSlot = getComputedStyle(slot).display !== 'contents';
       if (inSlot && light.parentElement !== slot) slot.appendChild(light);
       else if (!inSlot && light.parentElement !== rows) rows.appendChild(light);
     },

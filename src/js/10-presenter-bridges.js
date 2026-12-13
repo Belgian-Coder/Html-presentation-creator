@@ -1,5 +1,5 @@
 //@ Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works.
-//@ uses: readingView, phoneView, hasPresenterView, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices)
+//@ uses: readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices)
 //@ where: shared
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
@@ -11,6 +11,10 @@
   function resumePresenterView(clock) { if (!hasPresenterView()) return; presenterView.restore(); if (clock) presenterTimer.restoreClock(clock, clock.goneMs); }   // (its audience window finds it again by itself)
   /** Starts Stream Deck and Logitech Spotlight over WebHID when the copy has the presenter view (section 12e; nothing without a device). */
   function startPresenterDevices() { if (hasPresenterView()) hidDevices.start(); }
+  /** Opens or closes a drawer of the open presenter view: 'chapters', 'keys', 'slides' or 'texts'. True when there is a presenter view to do it. */
+  function togglePresenterDrawer(name) { if (!hasPresenterView() || !presenter.panel) return false; presenterView.toggleDrawer(name); return true; }
+  /** An editor preview opened at #print-cues prints the cue sheet (the presenter view has it). */
+  function printCueSheetFromAddress(address) { if (hasPresenterView()) presenterView.printCuesFromAddress(address); }
   /** Closes the presenter view when the copy has one. */
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
