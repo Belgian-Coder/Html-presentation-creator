@@ -22,7 +22,8 @@
           item.facts = after && after.kind === 'point' ? { kind: 'point', number: after.number + 1, last: true } : { kind: 'point', number: 0 };
           item.targets = [element]; item.body = diff('', action.text, lang);
         } else if (action.type === 'setNotes') {
-          item.facts = { kind: 'notes' }; item.body = diff(ctx.notes || '', action.text, lang);
+          const aside = !ctx.code && scene ? scene.querySelector(':scope > aside.speaker-notes') : null, paragraphs = aside ? Array.from(aside.children, part => part.textContent.trim()).filter(Boolean) : [];
+          item.facts = { kind: 'notes' }; item.body = diff(paragraphs.length ? paragraphs.join('\n') : ctx.notes || '', action.text, lang);   // (paragraph by paragraph: their words never run together)
         } else if (action.type === 'setClick') {
           const element = elementOf(action.target), holder = element && (action.target[0] === 'b' ? element : element.closest('[data-reveal-step]'));
           const before = holder && scene && scene.contains(holder) ? clickWords(holder.getAttribute('data-reveal-step'), holder.getAttribute('data-reveal-effect')) : clickWords(0);
