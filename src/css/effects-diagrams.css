@@ -140,7 +140,9 @@
 .fx-venn .venn-core, .fx-venn .venn-core > div, .fx-venn .venn-core > div > div { position: absolute; inset: 0; pointer-events: none; }
 .fx-venn .venn-core { clip-path: circle(165px at 535px 185px); transform-origin: 640px 243px; }
 .fx-venn .venn-core > div { clip-path: circle(165px at 745px 185px); }
-.fx-venn .venn-core > div > div { clip-path: circle(165px at 640px 360px); background: color-mix(in srgb, var(--color-accent) 55%, var(--color-background)); }
+.fx-venn .venn-core > div > div { clip-path: circle(165px at 640px 360px); background-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-background)); }   /* (round 241: 45%, so the label keeps 4.5:1 in every theme) */
+/* the glow when the overlap lights up: a light rim that fades, kept off the middle, so the label's background (and its contrast) never changes */
+.fx-venn .venn-core > div > div::after { content: ""; position: absolute; inset: 0; opacity: 0; background-image: radial-gradient(circle at 640px 243px, transparent 0 96px, color-mix(in srgb, var(--color-accent) 70%, #fff) 150px); }
 .fx-venn .venn-core-label { position: absolute; left: 570px; top: 203px; width: 140px; height: 80px; display: grid; place-items: center; text-align: center; line-height: 1.1;
   font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; color: var(--color-text); }
 /* before their click */
@@ -149,12 +151,13 @@
 .fx-venn .venn-c[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(260px); }
 .fx-venn .venn-circle[data-reveal-step].is-revealed { opacity: 1; transform: none; }
 .fx-venn .venn-core[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: scale(.5); transition: opacity .2s, transform .2s; }
-.fx-venn .venn-core[data-reveal-step].is-revealed { opacity: 1; transform: none; transition: opacity .3s var(--ease-out), transform .7s var(--ease-pop); animation: fx-venn-glow 1.6s var(--ease-out) .3s both; }
+.fx-venn .venn-core[data-reveal-step].is-revealed { opacity: 1; transform: none; transition-property: opacity, transform; transition-duration: .3s, .7s; transition-timing-function: var(--ease-out), var(--ease-pop); }
+.fx-venn .venn-core[data-reveal-step].is-revealed > div > div::after { animation-name: fx-venn-glow; animation-duration: 1.6s; animation-timing-function: var(--ease-out); animation-delay: .3s; animation-fill-mode: both; }
 .fx-venn .venn-core-label[data-reveal-step]:not(.is-revealed) { opacity: 0; transition: opacity .15s; }
 .fx-venn .venn-core-label[data-reveal-step].is-revealed { opacity: 1; transition: opacity .4s var(--ease-out) .3s; }
-@keyframes fx-venn-glow { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
+@keyframes fx-venn-glow { 0% { opacity: .85; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-venn .venn-circle, html:not(.force-motion) .fx-venn .venn-core, html:not(.force-motion) .fx-venn .venn-core-label { transition: none !important; animation: none !important; }
+  html:not(.force-motion) .fx-venn .venn-circle, html:not(.force-motion) .fx-venn .venn-core, html:not(.force-motion) .fx-venn .venn-core > div > div::after, html:not(.force-motion) .fx-venn .venn-core-label { transition: none !important; animation: none !important; }
 }
 
 /* ---- fx-cycle: steps on a ring; a comet circles it and lights each step as it passes ---- */

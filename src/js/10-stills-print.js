@@ -153,7 +153,7 @@
       if (logo) backdrop.appendChild(logo.cloneNode(true));
       const copy = makeStillCopy(index);
       if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
-      if (withInk && ink.strokes.has(index)) copy.insertAdjacentHTML('beforeend', inkSvgHtml(ink.strokes.get(index), 'class="ink-kept"'));   // (all its lines: the end state)
+      if (withInk && ink.slideLines(index).length) copy.insertAdjacentHTML('beforeend', inkSvgHtml(ink.slideLines(index), 'class="ink-kept"'));   // (all its lines: the end state)
       backdrop.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);

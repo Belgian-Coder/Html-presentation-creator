@@ -36,7 +36,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/components-roadmap-states.css, 147 lines: Section 5: shared components, rest of the second half: two columns, roadmap, shapes that draw in, click-item marks, quiz answers, moving background, round shapes, slide colour, progress line
 - css/components-3.css, 46 lines: Section 5: story charts (one state per click) and click-in callouts on charts
 - css/effects-charts.css, 389 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
-- css/effects-diagrams.css, 331 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg
+- css/effects-diagrams.css, 334 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg
 - css/effects-boards.css, 257 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
 - css/effects-text-compare.css, 304 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
 - css/effects-text-compare-2.css, 302 lines: Section 5b: second half of effects-text-compare: plans, ranking, device, browser, chat, notifications, code diff, photo pile
@@ -49,23 +49,23 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/slides.css, 248 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 165 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 90 lines: Section 8: controls bar
-- css/controls-touch.css, 210 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand, keycaps
+- css/controls-touch.css, 216 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
 - css/talk-end-card.css, 20 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it
 - css/review-narrated.css, 122 lines: Section 8: review copy bar and comment window; continues in review-narrated-play.css
 - css/review-narrated-play.css, 138 lines: Section 8: narrated play (Start screen, pause note, caption box), lesson checkpoints and transcript; second part of review-narrated.css
-- css/presenter.css [presenter], 252 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
+- css/presenter.css [presenter], 253 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-routes.css [presenter], 199 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
-- css/presenter-phone-qa.css [presenter], 253 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
-- css/presenter-glance.css [presenter], 121 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
+- css/presenter-phone-qa.css [presenter], 272 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
+- css/presenter-glance.css [presenter], 122 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
 - css/presenter-2.css [presenter], 205 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
-- css/presenter-cues.css [presenter], 275 lines: Section 9: presenter view, last part: speakers, time recovery, the Tech check, production cues, the operator and overlay windows, two screens. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
+- css/presenter-cues.css [presenter], 277 lines: Section 9: presenter view, last part: speakers, time recovery, the Tech check, production cues, the operator and overlay windows, two screens. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 140 lines: Reading view and audience notebook styles
 - css/phone-view.css, 111 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
 - css/phone-view-2.css, 123 lines: Phone view, second half (still inside the @media screen block that phone-view.css opens): tables, quotes and code in the words below the slide, forced colours, reduced motion
 - css/settings.css, 147 lines: Sections 9b-10: still copies, settings panel (cards, search), first part; continues in settings-sheet.css
-- css/settings-sheet.css, 181 lines: Section 10: settings panel, second part: the phone sheet, landscape layout, gallery tiles and clicker set-up
+- css/settings-sheet.css, 185 lines: Section 10: settings panel, second part: the phone sheet, landscape layout, gallery tiles and clicker set-up
 - css/settings-rehearsals.css, 221 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 38 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
@@ -112,7 +112,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 370 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 6604 lines, 399 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 6608 lines, 400 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 111 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -152,7 +152,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-compare-media.js, 418 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
 - js/07-fx-audience.js, 359 lines: Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js)
 - js/07-fx-audience-poll.js, 431 lines: Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js)
-- js/07-fx-special.js, 608 lines: Effects: particles, parallax, cube, zoom detail, fireworks
+- js/07-fx-special.js, 617 lines: Effects: particles, parallax, cube, zoom detail, fireworks
 - js/07-fx-analysis.js, 275 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 444 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 318 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
@@ -169,11 +169,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/08-navigation-2.js, 285 lines: Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash
 - js/08-picture-popout.js, 173 lines: Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout)
 - js/08-talk-end.js, 339 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
-- js/09-controls-bar.js, 274 lines: Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen
+- js/09-controls-bar.js, 275 lines: Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen
 - js/09-controls-pointer.js, 220 lines: Section 9: spotlight, laser and zoom (pointerTools), after the blank screen of 09-controls-bar
-- js/09-controls-ink.js, 270 lines: Section 9: pen and highlighter while presenting (ink), setUpPointerTools and full screen (second half of the controls bar and input)
+- js/09-controls-ink.js, 280 lines: Section 9: pen and highlighter while presenting (ink), setUpPointerTools and full screen (second half of the controls bar and input)
 - js/09-controls-modal.js, 394 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
-- js/09-controls-input.js, 486 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
+- js/09-controls-input.js, 487 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
 - js/09-controls-touch.js, 206 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
 - js/09-controls-tips.js, 72 lines: Section 9: controlTips, the quick tip over a button of the controls bar: its name and its key as a keycap ("Presenter view  P")
 - js/10-timer.js, 280 lines: Section 10: presenter timer, time plan, pace tracker, addNode
@@ -184,16 +184,16 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-talk-routes.js, 245 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 179 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 188 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
-- js/10-presenter-bridges.js, 77 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
+- js/10-presenter-bridges.js, 81 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 228 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-preview.js [presenter], 373 lines: Section 10b: next-slide preview, notes, countdown and showPresenterView (continues the PRESENTER-ONLY block)
 - js/10b-presenter-view-2.js [presenter], 255 lines: Section 10b: buildPresenterPanel and the presenter view HTML builders (continues the PRESENTER-ONLY block)
 - js/10b-presenter-view-3.js [presenter], 220 lines: Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block)
-- js/10b-presenter-more.js [presenter], 380 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
+- js/10b-presenter-more.js [presenter], 381 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/10b-presenter-states.js [presenter], 177 lines: Section 10b: the presenter view's live states (presenterStates: the strip in the time card), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides')
 - js/10b-presenter-live.js [presenter], 78 lines: Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView)
-- js/10b-presenter-glance.js [presenter], 177 lines: Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar)
-- js/10b-presenter-upnext.js [presenter], 279 lines: Section 10b: the Coming up filmstrip (upNextStrip) and the talk summary (talkSummary, Save report)
+- js/10b-presenter-glance.js [presenter], 178 lines: Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar)
+- js/10b-presenter-upnext.js [presenter], 290 lines: Section 10b: the Coming up filmstrip (upNextStrip) and the talk summary (talkSummary, Save report)
 - js/11-presenter-drawers.js [presenter], 246 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
 - js/11b-private-preview.js [presenter], 348 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 549 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
@@ -214,7 +214,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-files-import.js, 208 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-policy.js, 233 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
 - js/13-settings-panel.js, 369 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, foldSearchText, settingsMatch, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2)
-- js/13-settings-panel-nav.js, 395 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-reset)
+- js/13-settings-panel-nav.js, 409 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-reset)
 - js/13-settings-panel-reset.js, 129 lines: Section 13: the settings panel, reset buttons and Undo messages (the object continues in 13-settings-panel-2)
 - js/13-settings-panel-2.js, 382 lines: Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render
 - js/13-projector-check.js, 201 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)

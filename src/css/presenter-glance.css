@@ -4,7 +4,7 @@
 /* ==== Chapter time bar (chapterTimeBar): along the bottom of the time card, one segment per chapter as wide as its plan; each fills
    in the colour of its pace (teal ahead, amber behind, rose well behind), the chapter on show in the talk's pace colour, breathing softly ==== */
 .presenter-time-bar { position: absolute; left: var(--r-lg); right: var(--r-lg); bottom: 0; height: 24px; display: flex; align-items: flex-end; gap: 2px; }   /* (24 px high: each segment is a 24 px press target; the visible bar is its two pseudo-elements) */
-.presenter-time-seg { --seg-h: 4px; position: relative; flex: var(--weight, 1) 1 0; min-width: 3px; height: 24px; outline: none; }
+.presenter-time-seg { --seg-h: 4px; position: relative; flex-grow: var(--weight, 1); flex-shrink: 1; flex-basis: 0; min-width: min(24px, 100% / var(--segs, 1) - 2px); height: 24px; outline: none; }   /* (round 241: each chapter a 24 px square to point at, while the bar has room; a long talk shares it out evenly) */
 .presenter-time-bar[style*="--tick"]::after { content: ""; position: absolute; bottom: 0; left: calc(var(--tick) * 100%); width: 2px; height: 11px; margin-left: -1px; border-radius: 1px; background: var(--color-text); opacity: .75; pointer-events: none; transition: left 1s linear; }   /* (the pace tick: where the plan says the talk is by now) */
 .presenter-time-bar[style*="--ghost"]::before { content: ""; position: absolute; bottom: 0; left: calc(var(--ghost) * 100%); width: 6px; height: 6px; margin-left: -3px; box-sizing: border-box; border-radius: 50%; border-width: 1px; border-style: dashed; border-color: var(--color-text-muted); background: transparent; opacity: .8; pointer-events: none; transition: left 1s linear; }   /* (the ghost runner, round 230: where your last kept rehearsal was at this moment: ahead of it or behind it, at a glance) */
 .presenter-time-bar:hover .presenter-time-seg, .presenter-time-seg:focus-visible { --seg-h: 7px; }
@@ -36,6 +36,7 @@
 .presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
 .presenter-upnext.is-compact .presenter-upnext-row { grid-template-columns: repeat(var(--upnext-n, 3), minmax(0, 1fr)); }
 .presenter-upnext.is-compact .presenter-upnext-tile { width: auto; min-height: 24px; align-content: center; }   /* (round 237: a target of at least 24 px) */
+.presenter-upnext-tile:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }   /* (round 241: the strip is one Tab stop, the arrows go along it) */
 @media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
 .presenter-upnext-row { display: grid; grid-template-columns: repeat(var(--upnext-n, 3), var(--upnext-tile, 200px)); justify-content: space-between; gap: 10px; }   /* (the columns fill the width: the spare room goes between the pictures) */
 .presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr); width: var(--upnext-tile, 200px); min-width: 0; border-top-left-radius: var(--r-sm); border-top-right-radius: var(--r-sm); border-bottom-right-radius: var(--r-sm); border-bottom-left-radius: var(--r-sm); }

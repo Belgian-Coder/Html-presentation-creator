@@ -270,5 +270,6 @@
     if (!on) blankHinted = false;
     deck.classList.toggle('is-blank', !!on);
     deck.classList.toggle('is-white', !!on && !!white);
+    ink.render();   // (the slide's lines or its board's)
   }
 

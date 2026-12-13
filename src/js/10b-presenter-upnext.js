@@ -32,6 +32,7 @@
       const keep = new Set(list);
       Array.from(this.cache.keys()).forEach(index => { if (!keep.has(index)) this.cache.delete(index); });
       const row = strip.querySelector('.presenter-upnext-row');
+      const focused = row.contains(document.activeElement);   // (the keyboard was on a tile: it stays in the strip)
       const noteTip = index => { const note = scenes[index].querySelector('.speaker-notes p'), words = note ? note.textContent.trim().replace(/\s+/g, ' ') : ''; return words ? ' title="' + escapeHtml(words.length > 140 ? words.slice(0, 137) + '…' : words) + '"' : ''; };   // (hover or focus: the first line of that slide's notes)
       row.innerHTML = list.map((index, at) => {
         const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
@@ -39,6 +40,7 @@
           '<span class="presenter-upnext-picture still-slide"></span>' +
           '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + (slidesNotEnglish() ? slideWordsHtml(slideHeadingOf(scenes[index])) : '<span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span>') + '</span></button>';
       }).join('');
+      if (row.firstElementChild) { row.firstElementChild.tabIndex = 0; if (focused) row.firstElementChild.focus({ preventScroll: true }); }   // (one Tab stop for the strip; the arrows go along it, round 241)
       row.querySelectorAll('.presenter-upnext-tile').forEach(tile => {
         const index = Number(tile.dataset.index), starts = tile.classList.contains('is-chapter-start');   // ("6 <heading>, go to slide 6": the number and the words in English, the heading in the slides' language)
         labelByParts(tile, [[slideNumberText(index) + ' ', true], [slideHeadingOf(scenes[index]), false], [', ' + ui('upnext.go', { number: slideNumberText(index) }).toLowerCase(), true]].concat(starts ? [[', ' + ui('upnext.chapter'), true]] : []));   // (the visible number and heading first: a voice user says what they see)
@@ -113,8 +115,17 @@
       strip.addEventListener('click', event => {
         const tile = event.target.closest('.presenter-upnext-tile');
         if (!tile) return;
-        tile.blur();
+        if (event.detail) tile.blur();   // (a mouse press drops the focus; Enter or Space keeps the keyboard in the strip)
         goToSlide(Number(tile.dataset.index));
+      });
+      strip.addEventListener('keydown', event => {   // ← → Home End go along the tiles (the slide keys do not also fire)
+        const tiles = Array.from(strip.querySelectorAll('.presenter-upnext-tile')), at = tiles.indexOf(event.target);
+        if (at < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const to = event.key === 'Home' ? 0 : event.key === 'End' ? tiles.length - 1 : Math.max(0, Math.min(tiles.length - 1, at + (event.key === 'ArrowRight' ? 1 : -1)));
+        tiles.forEach((tile, k) => { tile.tabIndex = k === to ? 0 : -1; });
+        tiles[to].focus({ preventScroll: true });
       });
       if (typeof ResizeObserver === 'function') {
         let last = '', waiting = false, latest = null;
@@ -213,7 +224,7 @@
             if (plan.classList.contains('presenter-summary-report')) settingsPanel.openAt('rehearsalView');
             else if (plan.classList.contains('presenter-summary-useplan')) this.usePlan(plan);
             else {
-              if (plan.classList.contains('presenter-summary-planyes')) { const changes = this.planChanges(); timePlan.setMany(changes); showToast(ui('rehearse.sheetUsed', { count: Object.keys(changes).length })); }
+              if (plan.classList.contains('presenter-summary-planyes')) { const changes = this.planChanges(); timePlan.setMany(changes); const count = Object.keys(changes).length; showToast(ui(count === 1 ? 'rehearse.sheetUsedOne' : 'rehearse.sheetUsed', { count })); }
               this.show(presenter.panel);
             }
             return;

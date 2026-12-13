@@ -1,5 +1,5 @@
 //@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js.
-//@ uses: CONFIG, IS_MAC, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, presenterView, chapterDrawer, keysDrawer, showLastKey, textsDrawer, slidesDrawer, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init, liveCaptions (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core-editor, 21b-viewer-keys, 23-startup)
+//@ uses: CONFIG, IS_MAC, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, presenterView, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init, liveCaptions (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core-editor, 21b-viewer-keys, 23-startup)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */
@@ -369,13 +369,13 @@
     else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
     else if (isKey(event, 'wipeInk')) ink.wipe();
     else if (isKey(event, 'camera') && !sync.kind.follows) { if (!event.repeat) liveCamera.toggle(); }
-    else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
+    else if (event.shiftKey && event.key === 'C' && presenter.panel) togglePresenterDrawer('chapters');   // (Shift+C: the chapters on every slide, also where C is captions)
     else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
-    else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
+    else if (isKey(event, 'chapters') && presenter.panel) togglePresenterDrawer('chapters');
     else if (isKey(event, 'mediaPlay') && mediaKey.available()) { if (!event.repeat) mediaKey.toggle(); }   // (before the key list: the same key; the video first on a slide that has one)
-    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(true); }   // (the presenter view's drawer, else the viewer's list)
-    else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
-    else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
+    else if (isKey(event, 'keyList')) { if (!togglePresenterDrawer('keys')) viewerKeys.toggle(true); }   // (the presenter view's drawer, else the viewer's list)
+    else if (isKey(event, 'slideGrid') && presenter.panel) togglePresenterDrawer('slides');
+    else if (isKey(event, 'texts') && presenter.panel) togglePresenterDrawer('texts');
     else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
     else if (isKey(event, 'captionBigger') && liveCaptions.showing() && !sync.kind.follows) liveCaptions.stepSize(1);
     else if (isKey(event, 'captionSmaller') && liveCaptions.showing() && !sync.kind.follows) liveCaptions.stepSize(-1);
@@ -405,8 +405,9 @@
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin, .phone-menu button, .phone-text button, .phone-strip button')) return true;   // (a phone: the ⋯ menu or a quiz answer takes its own key press)
-    // (the keyboard is on a button of the bar or the presenter view, by Tab or back after Settings: Space or Enter presses it)
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-side button:focus-visible, .presenter-notes-pane button:focus-visible')) return true;
+    // (the keyboard is on a control of the bar or the presenter view, by Tab or back after Settings: Space or Enter is that control's, also a switch, a fold, a list or a tile;
+    //  a button only clicked with the mouse has no visible focus, and Space goes on to the next slide, as a presenter expects)
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches(':is(.controls, .presenter-side, .presenter-notes-pane) :is(button, summary, select, input:is([type="checkbox"], [type="radio"]), a[href], [role="button"], [role="tab"], [role="switch"]):focus-visible')) return true;
     if (textEditor.isTyping()) {
       if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); closePresenterMore(); return true; }   // (one Esc leaves the field and closes its drawer)
       if (!['PageDown', 'PageUp'].includes(event.key)) return true;

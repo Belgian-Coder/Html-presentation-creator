@@ -18,6 +18,8 @@
 //  15. Round 236 pack: a damaged file or a browser that cannot unpack shows ONE message (lang en, role alert), aria-busy until the main script ran, <noscript>; a Retina screenshot keeps its size; Save keeps the interface texts packed (reopened, extracted, deck.py).
 //  14. Round 236 pictures: a big photo pasted into the editor is stored smaller (WebP, at most 2560 px, still shown), a see-through PNG keeps its see-through parts, one Undo takes it away; File › Make this file smaller… lists pictures, unused files and sound with sizes, applies as one undo step, at 1366x768 and 390x844.
 //  16. Round 237 start-up: no frame of the page before the main script started (the deck's own background), a start after 15 s takes its message away, an error while starting shows it; marker words in a slide survive Save as; no narration in a copy without notes or for review.
+//  17. Round 241 presenting: B / W with the pen (the board, the key list), the 768x1024 confidence monitor (no band over 24 px; Start and Hold move nothing), More over the Hold strip,
+//      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -2235,7 +2237,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     found = await box();
     check(found && found.options.some(o => /Theme and colours/.test(o.text) && /S$/.test(o.text)), 'goto 234: "theme" does not list the Theme card with its key ' + JSON.stringify(found && found.options.slice(0, 3)));
     await press('Enter'); await sleep(1000);
-    const opened = await evaluate(`({ box: document.querySelector('.goto-box').hidden, settings: !document.getElementById('settingsPanel').hidden, in: !!document.activeElement.closest('#settingsPanel'), page: document.querySelector('#settingsNav [aria-current]')?.dataset.page })`);
+    const opened = await evaluate(`({ box: document.querySelector('.goto-box').hidden, settings: !document.getElementById('settingsPanel').hidden, in: !!document.activeElement.closest('#settingsPanel'), page: document.querySelector('#settingsNav [aria-selected="true"]')?.dataset.page })`);
     check(opened.box && opened.settings && opened.in && opened.page === 'look', 'goto 234: a setting result does not open Settings at its card ' + JSON.stringify(opened));
     await press('Escape'); await sleep(500);
     await evaluate(`document.getElementById('btnPen').focus(); 1`);
@@ -3013,6 +3015,128 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(!found.length, `cards239: shipped ${lang} ${name}: ${found.join(' | ')}`);
       }
     }
+    });
+
+    await part('present241', 2, async () => {
+    // ---- Round 241 presenting: the board on B / W, the tablet confidence monitor, reconnect on a short screen, 24 px targets, the venn glow, the reading view, Settings at 200%
+    const openAt = async (width, height, query = '', hash = '', touch = false, screen = null) => {
+      await call('Emulation.setDeviceMetricsOverride', Object.assign({ width, height, deviceScaleFactor: 1, mobile: touch }, screen ? { screenWidth: screen[0], screenHeight: screen[1] } : {}));
+      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); Storage.prototype.setItem = () => {}; } catch (e) {} 1`);   // (the page that goes writes nothing more: no talk place, clock or hold comes back)
+      await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height, touch = false, screen = null) => { if (!await openAt(width, height, '', '', touch, screen)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const pressKey = async (key, code, keyCode) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: keyCode }); await call('Input.dispatchKeyEvent', { type: 'char', key, text: key }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode }); await sleep(250); };
+    const lineOnStage = async () => { const box = await evaluate(`(r => [r.x, r.y, r.width, r.height])(document.getElementById('stage').getBoundingClientRect())`); await drag(box[0] + box[2] * .3, box[1] + box[3] * .4, box[0] + box[2] * .6, box[1] + box[3] * .5, 10); };
+    // 1. B and W with the pen: the lines show on the board above the blank, the key list shows over it; the board's lines are its own
+    for (const key of ['w', 'b']) {
+      if (!await openAt(1366, 768)) { problems.push('present 241: the page did not open'); break; }
+      await press(key); await press('d'); await lineOnStage();
+      const board = await evaluate(`(() => { const layer = document.querySelector('.ink-layer'), r = layer.getBoundingClientRect(), path = layer.querySelector('path'); const p = path && path.getBoundingClientRect(); return { paths: layer.querySelectorAll('path').length, board: document.getElementById('stage').classList.contains('is-board'), top: p ? document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2)?.closest('.ink-layer') === layer : false, bg: getComputedStyle(layer).backgroundColor }; })()`);
+      check(board.paths >= 1 && board.board && board.top && board.bg === (key === 'w' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)'), 'present 241 PR1 ' + key.toUpperCase() + ' + pen: the line is not seen on the board ' + JSON.stringify(board));
+      await pressKey('?', 'Slash', 191);
+      const keys = await evaluate(`(e => { if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + 30)?.closest('.viewer-keys') === e; })(document.querySelector('.viewer-keys'))`);
+      check(keys, 'present 241 PR1 ' + key.toUpperCase() + ': the key list does not show over the board');
+      await press('Escape'); await press('Escape'); await press(key);
+      const slide = await evaluate(`({ paths: document.querySelectorAll('.ink-layer path').length, board: document.getElementById('stage').classList.contains('is-board') })`);
+      check(slide.paths === 0 && !slide.board, 'present 241 PR1: the board\'s lines stay on the slide after ' + key.toUpperCase() + ' ' + JSON.stringify(slide));
+    }
+    // 2. the tablet confidence monitor (768 x 1024 upright, a mouse): the time card on top, the slide and the notes the full width, no empty band over 24 px; Start and Hold move nothing (also at 1366)
+    const BANDS = `(() => { const v = document.querySelector('.presenter-view'), pad = parseFloat(getComputedStyle(v).paddingTop), foot = parseFloat(getComputedStyle(v).paddingBottom), box = v.getBoundingClientRect();
+      const items = [...v.querySelectorAll(':scope > *, .presenter-side > *')].filter(e => !e.matches('.presenter-side, .presenter-drawer, .presenter-window-pop, .presenter-phone-nav') && getComputedStyle(e).display !== 'none').map(e => e.getBoundingClientRect()).filter(r => r.height > 0 && r.width > 0).sort((a, b) => a.top - b.top);
+      let bottom = box.top + pad, worst = 0; items.forEach(r => { worst = Math.max(worst, r.top - bottom); bottom = Math.max(bottom, r.bottom); }); return Math.round(Math.max(worst, box.bottom - foot - bottom)); })()`;
+    const PLACES = `[...document.querySelectorAll('.presenter-main, .presenter-top, .presenter-next-row, .presenter-notes-pane, .presenter-setup-slot, .presenter-speaker, .presenter-upnext, .presenter-controls, .presenter-tools > button')].map(e => (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())).join(' ')`;
+    for (const [width, height] of [[768, 1024], [1366, 768]]) {
+      if (!await openPresenter(width, height)) { problems.push('present 241 PR2: the presenter view did not open at ' + width); continue; }
+      if (width === 768) {
+        const look = await evaluate(`(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { top: r('.presenter-top').top < r('.presenter-main').top, notes: r('.presenter-notes-pane').top >= r('.presenter-main').bottom && r('.presenter-notes-pane').width > innerWidth * .9, notesHigh: Math.round(r('.presenter-notes-pane').height), over: document.querySelector('.presenter-view').scrollHeight - document.querySelector('.presenter-view').clientHeight }; })()`);
+        check(look.top && look.notes && look.notesHigh >= 200 && look.over <= 0, 'present 241 PR2 768x1024: not a confidence monitor (time card on top, full-width notes under the slide) ' + JSON.stringify(look));
+      }
+      const band = await evaluate(BANDS);
+      check(band <= 24, 'present 241 PR2 ' + width + 'x' + height + ': an empty band of ' + band + ' px in the presenter view');
+      const before = await evaluate(PLACES);
+      await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(900);   // (a reload may have kept the running clock and the hold: talkResume)
+      const started = await evaluate(PLACES);
+      check(started === before, 'present 241 PR2 ' + width + ': Start moved or resized something\n  ' + before + '\n  ' + started);
+      await evaluate(`document.querySelector('.presenter-state[data-state="hold"]:not([hidden])') || document.querySelector('.presenter-tools > .presenter-hold').click(); 1`); await sleep(900);
+      const held = await evaluate(PLACES);
+      check(held === started, 'present 241 PR2 ' + width + ': Hold moved or resized something\n  ' + started + '\n  ' + held);
+      if (width === 1366) {   // PR6: Message and Release are 24 px targets
+        const stops = await evaluate(`[...document.querySelectorAll('.presenter-states .presenter-state-stop')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height))`);
+        check(stops.length >= 2 && stops.every(h => h >= 24), 'present 241 PR6: Message or Release is under 24 px high ' + JSON.stringify(stops));
+      }
+    }
+    // 2b. a phone: 390 x 844 has no band; More covers the Hold strip; 320 x 640 keeps the Next line clear of the tools; Spotlight fits its button at 320 and at 640 x 360
+    if (await openPresenter(390, 844, true)) {
+      const band = await evaluate(BANDS);
+      check(band <= 24, 'present 241 PR2 390x844: an empty band of ' + band + ' px');
+      await press('ArrowRight'); await sleep(800);
+      await evaluate(`document.querySelector('.presenter-tools > .presenter-hold').click(); 1`); await sleep(800);
+      await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(800);
+      const sheet = await evaluate(`(() => { const strip = document.querySelector('.presenter-states:not([hidden])'); if (!strip) return 'no strip'; const r = strip.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.closest('.presenter-more-panel') ? 'ok' : document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.className; })()`);
+      check(sheet === 'ok', 'present 241 PR4 390x844: the Hold strip shows over the More sheet (' + sheet + ')');
+    }
+    for (const [width, height, touch] of [[320, 640, true], [640, 360, false]]) {
+      if (!await openPresenter(width, height, touch)) continue;
+      const fit = await evaluate(`(() => { const label = [...document.querySelectorAll('.presenter-tools > button .presenter-tool-label')].find(l => l.textContent === 'Spotlight'); const next = document.querySelector('.presenter-next-head').getBoundingClientRect(), tools = document.querySelector('.presenter-controls').getBoundingClientRect(); return { cut: label ? label.scrollWidth - label.clientWidth : -1, overlap: Math.round(next.bottom - tools.top) }; })()`);
+      check(fit.cut === 0, 'present 241 PR4 ' + width + 'x' + height + ': Spotlight is cut in its button ' + JSON.stringify(fit));
+      if (width === 320) check(fit.overlap <= 0, 'present 241 PR4 320x640: the tools cover the Next line ' + JSON.stringify(fit));
+    }
+    // 3. a short screen: Open (or Reconnect) in the check row opens the audience window even here
+    if (await openPresenter(1280, 600, false, [1280, 600])) {
+      const opened = await evaluate(`(() => { window.__opened = 0; window.open = () => { window.__opened++; return null; }; const row = document.querySelector('.presenter-checks'); row.insertAdjacentHTML('beforeend', '<button type="button" data-action="reconnect">Open</button>'); row.querySelector('[data-action="reconnect"]').click(); return window.__opened; })()`);
+      check(opened === 1, 'present 241 PR3: Open in the check row did not open the audience window on a short screen (' + opened + ')');
+    }
+    // 4. 24 px targets: Coming up is one Tab stop with arrows; the time bar's chapters are 24 px wide; the rehearsal sheet's words
+    if (await openPresenter(1366, 768)) {
+      const tiles = await evaluate(`(() => { const t = [...document.querySelectorAll('.presenter-upnext-tile')]; return { count: t.length, stops: t.filter(b => b.tabIndex === 0).length }; })()`);
+      check(tiles.count > 1 && tiles.stops === 1, 'present 241 PR6: Coming up is not one Tab stop ' + JSON.stringify(tiles));
+      const slideBefore = await evaluate(`document.querySelector('.scene.is-active').dataset.name`);
+      await evaluate(`(t => t && t.focus())(document.querySelector('.presenter-upnext-tile[tabindex="0"]')); 1`);
+      await press('ArrowRight');
+      const moved = await evaluate(`({ on: document.activeElement.matches('.presenter-upnext-tile') && [...document.querySelectorAll('.presenter-upnext-tile')].indexOf(document.activeElement) === 1, slide: document.querySelector('.scene.is-active').dataset.name })`);
+      check(moved.on && moved.slide === slideBefore, 'present 241 PR6: → in Coming up did not move along the tiles (or changed the slide) ' + JSON.stringify(moved));
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(900);   // (with its text: the key that presses a button)
+      check(await evaluate(`document.querySelector('.scene.is-active').dataset.name`) !== slideBefore, 'present 241 PR6: Enter on a Coming up tile did not go to that slide');
+      const segs = await evaluate(`[...document.querySelectorAll('.presenter-time-seg')].map(s => Math.round(s.getBoundingClientRect().width))`);
+      check(segs.length > 1 && segs.every(w => w >= 23.5), 'present 241 PR6: a chapter of the time bar is under 24 px wide ' + JSON.stringify(segs));
+    }
+    // 5. the venn: "Sweet spot" keeps 4.5:1 during the glow, in all 10 themes (the glow is a rim, the label's background never changes)
+    if (await openAt(1366, 768, '?templates=1', '#template-venn')) {
+      await waitFor(`document.querySelector('.scene.is-active').dataset.name === 'template-venn'`, 8000); await sleep(1200);
+      await press('ArrowRight'); await sleep(1200); await press('ArrowRight'); await sleep(450);
+      const glow = await evaluate(`(() => {
+        const core = document.querySelector('.scene.is-active .venn-core'), inner = core.querySelector(':scope > div > div'), label = document.querySelector('.scene.is-active .venn-core-label');
+        const themes = JSON.parse(document.getElementById('deckThemes').textContent).themes, root = document.documentElement, out = {};
+        const px = css => { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.fillStyle = css; x.fillRect(0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; };
+        const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+        const ratio = (a, b) => { const [l1, l2] = [lum(a), lum(b)].sort((p, q) => q - p); return (l1 + .05) / (l2 + .05); };
+        const glowing = getComputedStyle(inner, '::after').animationName, filters = [core, core.firstElementChild, inner].map(e => getComputedStyle(e).filter).filter(f => f !== 'none');
+        const lr = label.getBoundingClientRect(), cx = lr.x + lr.width / 2, cy = lr.y + lr.height / 2, corner = Math.hypot(lr.width / 2, lr.height / 2) / (document.getElementById('stage').getBoundingClientRect().width / 1600);
+        Object.entries(themes).forEach(([name, tokens]) => { Object.entries(tokens).forEach(([k, v]) => root.style.setProperty(k, v)); out[name] = Math.round(ratio(px(getComputedStyle(inner).backgroundColor), px(getComputedStyle(label).color)) * 100) / 100; });
+        return { glowing, filters, corner: Math.round(corner), out }; })()`);
+      check(glow.glowing === 'fx-venn-glow' && !glow.filters.length && glow.corner < 96 && Object.values(glow.out).length === 10 && Object.values(glow.out).every(r => r >= 4.5), 'present 241 PR7: the venn label is under 4.5:1 during the glow ' + JSON.stringify(glow));
+    }
+    // 6. the reading view at 1366: type of 22 px or more, lines of about 70 characters, the column in the middle
+    if (await openAt(1366, 768, '?view=reading')) {
+      await sleep(800);
+      const text = await evaluate(`(() => { const p = [...document.querySelectorAll('.rv-page > p:not(.rv-count)')][0], page = document.querySelector('.rv-page'), r = p.getBoundingClientRect(), pr = page.getBoundingClientRect(); const size = parseFloat(getComputedStyle(p).fontSize); const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(p).font; const ch = c.measureText('abcdefghijklmnopqrstuvwxyz ').width / 27; return { size: Math.round(size), chars: Math.round(r.width / ch), centre: Math.round(Math.abs((r.left + r.right) / 2 - (pr.left + pr.right) / 2)) }; })()`);
+      check(text.size >= 22 && text.chars >= 55 && text.chars <= 85 && text.centre <= 20, 'present 241 PR8: the reading view at 1366 is not large, ~70 characters a line, in the middle ' + JSON.stringify(text));
+    }
+    // 7. Settings at 200% (675 x 308): Close stays in view (24 px or more) after Tab went deep into a page; the page list is a tab list
+    if (await openAt(675, 308)) {
+      await press('s'); await sleep(1000);
+      for (let i = 0; i < 25; i++) await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }).then(() => call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }));
+      await sleep(500);
+      const close = await evaluate(`(() => { const shown = [document.getElementById('btnCloseSettings'), document.querySelector('.settings-pin-close')].filter(b => b && b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return { w: r.width, h: r.height, hit: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b, label: b.getAttribute('aria-label') }; }).filter(b => b.hit && b.w >= 24 && b.h >= 24 && b.label); const nav = document.getElementById('settingsNav'), tab = nav.querySelector('[aria-selected="true"]'); return { close: shown.length, tablist: nav.getAttribute('role') === 'tablist' && !!tab && document.getElementById(tab.getAttribute('aria-controls'))?.getAttribute('role') === 'tabpanel' }; })()`);
+      check(close.close >= 1 && close.tablist, 'present 241 PR5: Settings at 675x308 has no visible Close of 24 px, or its page list is no tab list ' + JSON.stringify(close));
+      await press('Escape'); await sleep(500);
+    }
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     });
 
     await part('final237', 0, async () => {

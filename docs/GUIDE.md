@@ -85,7 +85,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 - **Kept in this browser.** A reload keeps them. *More › Save drawings as a PDF* prints every slide with its drawings (choose "Save as PDF" as the printer). *More › Clear all drawings* removes them. Without the presenter view, both buttons are in *Settings › Sharing and print › Print, handout and PDF*.
 - **Kept in the file.** In the editor, *Slide › Drawings from the talk › Keep drawings in the file* writes them into their slides (one undo step). A line drawn at a click appears at that click again. The talk's own lines are then cleared, so they do not show twice; **Ctrl+Z** brings them back. *Slide › Drawings from the talk › Remove kept drawings* takes them out of every slide; *Remove kept drawings from this slide* only from the selected one. Copies keep kept drawings, except a copy for review: there, choose **With drawings**.
 
-**Black and white screen.** **B** or **.** blacks out the screen; press it again to return. **W** shows a white screen the same way, in every window. While the screen is black, **Esc** first shows the slide again in a viewer's window; in the presenter view and in the audience window **Esc** keeps it black (the presenter view says so once) and **B** shows the slide.
+**Black and white screen.** **B** or **.** blacks out the screen; press it again to return. **W** shows a white screen the same way, in every window. With the pen (**D**) or highlighter (**H**) on a black or white screen you draw on a blackboard or whiteboard of that slide: the lines show above the blank screen, come back with it, and stay off the slide itself; **X** wipes them. While the screen is black, **Esc** first shows the slide again in a viewer's window; in the presenter view and in the audience window **Esc** keeps it black (the presenter view says so once) and **B** shows the slide.
 
 **Change a number while presenting.** Point at a counter, timer, gauge or poll. A small **− value +** bar appears. Click − or +, or click the value and type. The effect starts again from its first click and the audience window follows. The file keeps its own number.
 
@@ -199,6 +199,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 - **Swipe and tap.** Swipe left for Next, right for Back. A tap on the right third of your slide goes on, the left third back (not while the pen or spotlight is on). With the spotlight or zoom on, a finger on your slide places it and drags it; *More › Zoom* turns the zoom on from a phone.
 - **More** opens a sheet from the bottom; it also holds **Chapters**. The **▭** button makes the slide preview smaller for more notes. The screen stays awake.
 - A tablet lying down keeps the side-by-side layout, with larger buttons and tabs for a finger.
+- A tablet upright with a mouse or keyboard (768 x 1024) is a confidence monitor: the time card on top, the slide with the next slide beside it, your notes the full width under them, then the tools.
 
 ## 4. Connect the room
 

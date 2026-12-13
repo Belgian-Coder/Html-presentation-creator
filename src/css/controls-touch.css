@@ -85,6 +85,12 @@
 /* black screen (B or .), white screen (W) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
 .deck.is-blank.is-white::after { background: #fff; }
+/* the board (round 241): the pen or highlighter on a black or white screen draws on the slide's own board (js ink: lines with board), above the blank; the key list and slide list stay above it too */
+.deck.is-blank .stage.is-board { z-index: 21; }
+.deck.is-blank .stage.is-board .ink-layer { z-index: 7; visibility: visible; background-color: #000; }
+.deck.is-blank.is-white .stage.is-board .ink-layer { background-color: #fff; }
+.deck.is-blank.is-white .stage.is-board .ink-highlighter { stroke: #f5b800; opacity: .5; }   /* (pale yellow vanishes on white) */
+.deck.is-blank .slide-jump { z-index: 22; }
 
 /* the closing grid after the last slide of the talk (js 8 talkEnd): every slide, the last one lit; a slow zoom out (the tiles light up one by one
    in talk order), or with calm motion the background fades in first, then the grid. Leaving zooms back into a tile, or fades out */

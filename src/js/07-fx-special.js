@@ -398,23 +398,32 @@
     return fx.avoid.reduce((least, box) => Math.min(least, Math.max(box.left - x, x - box.right, box.top - y, y - box.bottom)), Infinity);
   }
 
-  /** One rocket: starts at the bottom and flies so that it slows down at a height of its own, at the place clearest of the texts it tried. */
+  /** How far a rocket's trail, a straight line from (x0, y0) up to (x1, y1), stays from the nearest text (below 0: it crosses one). */
+  function fireworksPathClearance(fx, x0, y0, x1, y1) {
+    let least = Infinity;
+    for (let at = 0; at <= 12; at++) least = Math.min(least, fireworksClearance(fx, x0 + (x1 - x0) * at / 12, y0 + (y1 - y0) * at / 12));
+    return least;
+  }
+
+  /** One rocket: starts at the bottom and flies so that it slows down at a height of its own, at the place clearest of the texts it tried
+      (round 241: the burst between 10 and 90 % of the width, so its sparks are not cut at the edge, and its trail clear of the words too). */
   function fireworksLaunch(fx) {
     const width = fx.cssWidth;
     const height = fx.cssHeight;
-    let aimX = width * 0.1;
+    let aimX = width * 0.15;
     let aimY = height * 0.12;
+    let startX = aimX;
     let best = -Infinity;
-    for (let tries = 0; tries < 60 && best < FIREWORKS_CLEAR; tries++) {
+    for (let tries = 0; tries < 200 && best < FIREWORKS_CLEAR; tries++) {
       const left = Math.random() < 0.5;
-      const x = width * (left ? 0.03 + Math.random() * 0.25 : 0.72 + Math.random() * 0.25), y = height * (0.06 + Math.random() * 0.59);
-      const clear = fireworksClearance(fx, x, y);
-      if (clear > best) { best = clear; aimX = x; aimY = y; }
+      const x = width * (left ? 0.1 + Math.random() * 0.22 : 0.68 + Math.random() * 0.22), y = height * (0.06 + Math.random() * 0.59);
+      const from = x + (Math.random() - 0.5) * 120;
+      const path = fireworksPathClearance(fx, from, height, x, y), clear = Math.min(fireworksClearance(fx, x, y), path < 0 ? path - FIREWORKS_CLEAR : path + FIREWORKS_CLEAR / 2);   // (a trail may pass a little nearer than a burst, never through words while another place is free)
+      if (clear > best) { best = clear; aimX = x; aimY = y; startX = from; }
     }
-    const startX = aimX + (Math.random() - 0.5) * 120;
     const climb = Math.sqrt(2 * ROCKET_GRAVITY * (height - aimY));
     const frames = climb / ROCKET_GRAVITY;
-    fx.rockets.push({ x: startX, y: height + 8, px: startX, py: height + 8, vx: (aimX - startX) / frames, vy: -climb, aimY });
+    fx.rockets.push({ x: startX, y: height + 8, px: startX, py: height + 8, vx: (aimX - startX) / frames, vy: -climb, aimX, aimY });
   }
 
   /** A burst of sparks at a point, in one colour of the theme (sometimes a ring, sometimes a ball). */

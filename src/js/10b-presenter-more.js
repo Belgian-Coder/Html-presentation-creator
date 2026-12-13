@@ -368,6 +368,7 @@
     restore: () => { if (!sync.isAudience && !presenter.panel) buildPresenterPanel(); },   // after a reload of the presenting window: the view again, without opening a window
     refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up
     printCuesFromAddress: address => cueSheet.fromAddress(address),
+    toggleDrawer: name => ({ chapters: chapterDrawer, keys: keysDrawer, slides: slidesDrawer, texts: textsDrawer })[name].toggle(),   // the keys C, K, G and T (09-controls-input, through togglePresenterDrawer)
     printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),
