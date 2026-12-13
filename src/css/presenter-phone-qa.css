@@ -169,8 +169,8 @@
   .deck.is-presenter .presenter-main { grid-area: 3 / 1; }
   .deck.is-presenter .presenter-side > .presenter-next-row { grid-area: 3 / 2; min-height: 0; }
   .deck.is-presenter .presenter-notes-pane { grid-row: 4; }
-  .deck.is-presenter .presenter-side > .presenter-upnext { min-height: 0; height: 104px; justify-content: flex-start; }   /* (one row of three pictures, at its own height: no spacer band above it) */
-  .deck.is-presenter .presenter-side > .presenter-upnext:not(.has-room, .is-compact), .deck.is-presenter .presenter-side > .presenter-upnext.is-empty { display: none; }
+  .deck.is-presenter .presenter-side > .presenter-upnext { min-height: 0; height: 118px; justify-content: flex-start; }   /* (one row of three pictures, at its own height: no spacer band above it; round 243: always there, the notes give it the room, so its fit finds a row) */
+  .deck.is-presenter .presenter-side > .presenter-upnext.is-empty { display: none; }
   .deck.is-presenter .presenter-controls { margin-top: 0; }
 }
 /* a low window in the wide layout (a phone lying down, 844 x 390): Back / Next and the tools stay pinned at the bottom of the side column, the Next picture and the Set up card make room */

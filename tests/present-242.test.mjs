@@ -1,4 +1,4 @@
-// Round 242 presenting: talk-safe Esc (js/09-controls-input.js escapeCloses) closes the presenter view at once only while nothing runs.
+// Round 242 presenting: talk-safe Esc (js/09-controls-keys.js escapeCloses) closes the presenter view at once only while nothing runs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';

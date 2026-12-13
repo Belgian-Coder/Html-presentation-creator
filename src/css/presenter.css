@@ -38,6 +38,17 @@
 /* the chip over the slide's top corner while Pen, Highlighter, Spotlight or Zoom is on: its name and how it ends (js presenterView) */
 .presenter-tool-chip { position: absolute; right: 10px; bottom: 10px; z-index: 30; max-width: calc(100% - 20px); box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-family: var(--font-body); font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: var(--shadow-pop); }
 .presenter-tool-chip[hidden] { display: none; }
+/* the live frame (js 10b audienceView.renderFrame, round 243): the presenter's slide is what the room sees, ringed red with LIVE (its black or white screen and the drawn lines too); while the audience is held, amber with HELD and the hold screen small in the corner. A ring and floating parts: nothing moves */
+.presenter-live-frame { position: absolute; inset: 0; z-index: 23; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 3px #e5484d; }
+.presenter-live-frame[hidden] { display: none; }
+.presenter-live-frame[data-room="held"] { box-shadow: inset 0 0 0 3px #f4b63f; }
+.presenter-live-tag { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 8px; border-radius: 999px; background: #e5484d; color: #fff; font-family: var(--font-body); font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.5; box-shadow: var(--shadow-pop); }
+.presenter-live-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: rehearse-dot 1.6s ease-out infinite; }
+.presenter-live-frame[data-room="held"] .presenter-live-tag { background: #f4b63f; color: #0b1a20; }
+.presenter-live-frame[data-room="held"] .presenter-live-tag::before { animation: none; }
+.presenter-live-frame .presenter-live-held { position: absolute; top: 10px; right: 10px; left: auto; width: clamp(120px, 26%, 300px); box-shadow: 0 0 0 2px #f4b63f, var(--shadow-pop); }
+.presenter-live-frame:not([data-room="held"]) .presenter-live-held { display: none; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-live-tag::before { animation: none; } }
 .presenter-esc-chip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 31; max-width: calc(100% - 24px); box-sizing: border-box; padding: 6px 14px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-family: var(--font-body); font-size: .95rem; font-weight: 600; text-align: center; pointer-events: none; box-shadow: var(--shadow-pop); }   /* (round 242, talk-safe Esc: the first Esc while the talk runs asks for a second one) */
 .presenter-esc-chip[hidden] { display: none; }
 /* the ghost word does not keep flickering in the presenter view */
@@ -111,7 +122,7 @@
 .presenter-setup-slot > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
 .presenter-state i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-rose); animation: rehearse-dot 1.6s ease-out infinite; }
-.presenter-state:is([data-state="coach"], [data-state="offline"]) { padding-right: 10px; }   /* (no Stop button) */
+.presenter-state:is([data-state="coach"], [data-state="offline"], [data-state="recording"]) { padding-right: 10px; }   /* (no Stop button) */
 .presenter-state[data-state="hold"], .presenter-state[data-state="offline"] { background: color-mix(in srgb, var(--color-accent) 16%, transparent); border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
 :is(.presenter-state[data-state="hold"], .presenter-state[data-state="offline"]) i { background: var(--color-accent); animation: none; }
 .presenter-state .presenter-rec, .presenter-state .presenter-coach-hint { font-weight: 500; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }

@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView).
-//@ uses: presenter, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview (from 10-timer, 07-components-media, 03-helpers, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
+//@ uses: presenter, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime (from 10-timer, 07-components-media, 03-helpers, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
 //@ where: presenter-only
   /* ---- Live break control ----
      On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every
@@ -49,9 +49,29 @@
       }
       return this.copies.get(key);
     },
+    /** The live frame round the presenter's slide (round 243): a red LIVE while the room sees this slide (with its black or white screen and drawn lines), an amber HELD with the hold screen in the corner while they see that. */
+    frameHtml() {
+      return '<div class="presenter-live-frame" aria-hidden="true" hidden><span class="presenter-live-tag"></span><div class="presenter-live-held presenter-audience still-slide" data-shows="held"></div></div>';
+    },
+    /** Shows what the room sees on the presenter's slide: the frame's colour and word, and the hold screen small; only touches the page when that changed. */
+    renderFrame(panel) {
+      const frame = panel.querySelector('.presenter-live-frame');
+      if (!frame) return;
+      const room = qaPreview.isOpen() ? '' : audienceHold.on ? 'held' : 'live';   // (the private Q&A preview covers the slide: it has its own dashed frame)
+      const key = room + '|' + (room === 'held' ? audienceHold.message + formatClockTime(new Date()) : '');
+      if (key === frame.dataset.key) return;
+      frame.dataset.key = key;
+      frame.hidden = !room;
+      frame.dataset.room = room;
+      frame.querySelector('.presenter-live-tag').textContent = room ? ui(room === 'held' ? 'presenter.roomHeld' : 'presenter.roomLive') : '';
+      const held = frame.querySelector('.presenter-live-held');
+      if (room === 'held') held.innerHTML = '<div class="hold-screen">' + audienceHold.screenHtml(audienceHold.message) + '</div>';
+      else held.replaceChildren();
+    },
     /** Draws the picture again when what the projector shows changed. */
     render(panel) {
-      const box = panel.querySelector('.presenter-audience'), inset = box.parentElement;
+      this.renderFrame(panel);
+      const box = panel.querySelector('.presenter-audience-inset > .presenter-audience'), inset = box.parentElement;
       inset.hidden = !audienceHold.on && !qaPreview.isOpen();
       if (inset.hidden) { this.key = ''; return; }
       const index = state.currentIndex, step = state.step, shows = audienceFlag.state(audienceHold.on);

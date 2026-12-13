@@ -1,5 +1,5 @@
 //@ Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
-//@ uses: CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 23-startup)
+//@ uses: CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 23-startup)
 //@ where: shared
   /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
@@ -118,11 +118,21 @@
       const now = performance.now();
       if (repeat) return false;   // (round 242: holding Esc never closes the view)
       if (escapeCloses(this.running(), this.armedAt, now, CONFIG.presenter.escAgainMs)) { this.disarm(); return true; }
-      this.armedAt = now;
+      this.arm();
+      return false;
+    },
+    /** Shows the chip; a second Esc within the time closes the view. */
+    arm() {
+      this.armedAt = performance.now();
       this.showChip();
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.disarm(), CONFIG.presenter.escAgainMs);
-      return false;
+    },
+    /** After an Esc closed a box or drawer while the talk runs (round 243): the chip shows at once, so the next Esc leaves (two presses, not three). */
+    armAfterClose() {
+      if (!presenter.panel || !this.running() || isBlank() || presenterHoldOn()) return false;   // (a black screen or a hold keeps the view open: no chip that promises to leave)
+      this.arm();
+      return true;
     },
     /** Forgets the first Esc and takes the chip away. */
     disarm() {
@@ -164,7 +174,7 @@
     if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
     else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
-    else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
+    else if (closePresenterMore()) { if (escapeGuard.armAfterClose()) return; }   // Esc first closes the More list, an open drawer (?, G, C, T) or the Set up box of the presenter view
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
     else if (presenter.panel && isBlank()) { if (!blankHinted) showToast(ui('blank.escHint')); blankHinted = true; }   // (once for each black screen, not at every Esc; like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
     else if (!presenter.panel && !sync.isAudience && isBlank()) setBlank(false);   // (a viewer's window: the first Esc shows the slide again; the audience's window keeps the black screen the presenter chose, B ends it)

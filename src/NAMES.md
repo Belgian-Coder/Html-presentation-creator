@@ -73,7 +73,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/tables-blocks.html: deckTables, deckBlocks
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/01b-data-blocks.js: DATA_BLOCK_IDS, DATA_BLOCK_NAMES, DATA_BLOCK_LINES, salvageJsonLines, dataBlocks
-- js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +12 more
+- js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +14 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, +60 more
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, markInterface, toastButtonText, presenterHint, dropToasts, dropToast, +20 more
@@ -99,7 +99,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
 - js/07-fx-charts-2.js: LINE_FOCUS_MS, lineFocusRange, lineFocusView, lineFocusAt, lineFocusNote, lineDrawPlace, lineDrawSvg, lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS, cycleCentreFit, orbitTurnTo. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
-- js/07-fx-text.js: kineticStop, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, flapLines, +6 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
+- js/07-fx-text.js: kineticStop, kineticStep, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, +7 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
 - js/07-fx-compare-media.js: Effects: balance, versus, plans, ranking, device, browser, chat, notifications, code-diff, photo-pile
 - js/07-fx-audience.js: WHEEL_SPIN_MS, wheelRgbOf, wheelContrast. Effects: timer, wheel
 - js/07-fx-audience-poll.js: Effects: scratch, poll, emoji-rain, checklist
@@ -136,7 +136,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-talk-routes.js: talkRoutes, talkPosition, laterInTalk, talkLength, runSkips, isSkipped, putBackRunSkips, sendRunSkips, applyRunSkips, nextSlideIndex, firstSlideOfTalk, lastSlideOfTalk, previousSlideIndex
 - js/10-speakers-cues.js: speakers, productionCues, cueRowsOf, stepCues, cueTableHtml
 - js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, buildPrintPages
-- js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, +25 more
+- js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, +26 more
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
 - js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, soloToastShown, +17 more
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterHeadHtml, presenterNextHtml, presenterTopHtml, presenterStatesHtml, presenterSetupHtml, presenterRowsHtml, presenterWindowPopHtml, presenterInfoHtml, presenterToolHtml, presenterControlsHtml, presenterMoreHtml, presenterNotesHtml, +3 more

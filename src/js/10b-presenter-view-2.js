@@ -10,7 +10,7 @@
     panel.className = 'presenter-view';
     markInterface(panel);   // (English; the slide words in it say their own language)
     panel.innerHTML = presenterPanelHtml();
-    if (slidesNotEnglish()) { panel.querySelector('.presenter-main').setAttribute('lang', shownLanguage()); markInterface(panel.querySelector('.presenter-tool-chip')); }   // (the slide it holds speaks the slides' language; its tool note is English)
+    if (slidesNotEnglish()) { panel.querySelector('.presenter-main').setAttribute('lang', shownLanguage()); markInterface(panel.querySelector('.presenter-tool-chip')); markInterface(panel.querySelector('.presenter-live-frame')); }   // (the slide it holds speaks the slides' language; its tool note is English)
     deck.insertBefore(panel, deck.querySelector('.controls'));
     moveStage(panel.querySelector('.presenter-main'));
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
@@ -46,11 +46,11 @@
   /** The presenter view's markup: the slide, the side column, the notes under the slide, the big phone buttons and the four drawers.
       The texts come from the interface texts (data-ui, see section 4). */
   function presenterPanelHtml() {
-    return '<div class="presenter-main"><div class="presenter-tool-chip" role="status" hidden></div></div>' +
-      presenterNotesHtml() +   // (before the side column: Tab goes down the left column, then down the right one, as the eye reads it)
+    return '<div class="presenter-main"><div class="presenter-tool-chip" role="status" hidden></div>' + audienceView.frameHtml() + '</div>' +
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
-      '</aside>' + presenterPhoneNavHtml() + presenterWindowPopHtml() + presenterDrawersHtml();
+      '</aside>' + presenterNotesHtml() +   // (round 243: after the side column, so Tab meets the top bar (Slides, Keys, Full screen, Exit) first, as the eye does; the grid areas place it, nothing moves)
+      presenterPhoneNavHtml() + presenterWindowPopHtml() + presenterDrawersHtml();
   }
 
   /** The top bar of the side column: the Slides and Keys drawers (G, ?), and Full screen and Exit in the corner. */
@@ -99,8 +99,8 @@
     const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word" data-ui="states.' + name + '"></span>' +
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
     return '<div class="presenter-states" role="group" data-ui-aria-label="states.label" hidden>' +
-      item('hold', '<span class="presenter-hold-said" hidden></span><button type="button" class="presenter-state-stop presenter-hold-edit" data-ui="hold.messageShort" data-ui-title="hold.note"></button>', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
-      item('camera', '', true) + item('captions') + item('windows', '<button type="button" class="presenter-state-stop presenter-windows-toggle" aria-expanded="false" aria-controls="presenterWindowPop" data-ui="states.windowsControls"></button>') + item('offline') + '</div>';
+      item('hold', '<span class="presenter-hold-said" hidden></span><button type="button" class="presenter-state-stop presenter-hold-edit" data-ui="hold.messageShort" data-ui-title="hold.note"></button>', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('recording') + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
+      item('camera', '', true) + item('captions') + item('windows', '<button type="button" class="presenter-state-stop presenter-windows-toggle" aria-expanded="false" aria-controls="presenterWindowPop" data-ui="states.windowsControls"></button>') + item('offline') + item('live') + '</div>';
   }
 
   /** What is set before the talk (the talk version, the camera, the record question): shown until the first Next, then under More › Set up. */
