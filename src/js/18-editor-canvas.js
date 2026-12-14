@@ -173,6 +173,7 @@
     nudgeStopped: null,      // the element an arrow key last found at the slide's edge (said once)
     typingRecorded: false,
     typedAt: 0,              // when the last words were typed (a pause of typingPauseMs starts a new undo step)
+    typingCaret: null,       // round 247: { host, offset } where the caret was when the typing step began (Ctrl+Z puts it back there, 17-editor-keys noteTypingStart)
     typingPauseMs: 1000,
     typingLabel: null,       // the name of the next typing step ("Paste"), else "Typing"
     writeTimer: null,
