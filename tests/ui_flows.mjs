@@ -4565,6 +4565,114 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor244: the editor did not open at 683x384');
     });
 
+    await part('editor245', 2, async () => {
+    // ---- Round 245 editor: the photo chooser, the selection bar, the messages and the selection never cover each other (683x384, 768x1024, 1366x768), New slide chosen by hand
+    // says so, the chooser's × has its own name, a long tip is cut at ";", Ctrl+Z while typing keeps the keyboard on the slide, a hanging box's middle handles stay on the slide,
+    // the chooser goes with the editor, and Fill the row / Make a grid from the Ctrl+D ghost (one undo step each, by keyboard too, never off the slide)
+    const deckFile = join(folder, 'editor245.html');
+    const slidesHtml = '<section class="scene" data-name="e245-list" data-title="List"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li><li>Third point</li></ul></div></section>' +
+      '<section class="scene" data-name="e245-free" data-title="Free"><div class="content"><h2>Free</h2></div><p class="text-box is-free" style="--x: 100px; --y: 300px; --w: 200px">Card</p><p class="text-box is-free" style="--x: 600px; --y: 760px; --w: 500px; --h: 300px">Hanging</p></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(250); };
+    const ctrlZ = async () => { await keyDown('z', 'KeyZ', 90, 2); await sleep(500); };
+    const pictures = count => evaluate(`(async () => { const out = []; for (let i = 0; i < ${count}; i++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = 'hsl(' + i * 47 + ' 60% 50%)'; x.fillRect(0, 0, 400, 300); out.push(c.toDataURL()); } return out; })()`);
+    const dropPictures = urls => evaluate(`(async () => { const dt = new DataTransfer(); const urls = ${JSON.stringify(urls)}; for (let i = 0; i < urls.length; i++) dt.items.add(new File([await (await fetch(urls[i])).blob()], 'photo-' + (i + 1) + '.png', { type: 'image/png' }));
+      const s = document.querySelector('.editor-canvas section.scene'), r = s.getBoundingClientRect(); s.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); return 1; })()`);
+    const ready = () => waitFor(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length >= 3 && !!document.querySelector('.editor-drop-choice') && !document.querySelector('.editor-drop-choice button:disabled')`, 12000);
+    // what lies on what: the chooser, the bar, the messages (each against the others and against the selection)
+    const overlaps = () => evaluate(`(() => { const box = (name, e) => { const r = e.getBoundingClientRect(); return r.width && r.height ? { name, l: r.left, t: r.top, r: r.right, b: r.bottom } : null; };
+      const floating = [...document.querySelectorAll('.editor-drop-choice')].map(e => box('chooser', e)).concat([...document.querySelectorAll('.editor-quickbar:not([hidden])')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => box('bar', e)), [...document.querySelectorAll('#deck > .toast:not(.is-waiting)')].map(e => box('toast: ' + e.textContent.slice(0, 40), e))).filter(Boolean);
+      const selected = [...document.querySelectorAll('.editor-canvas section.scene .image-frame.is-free')].map(e => box('photo', e)).filter(Boolean);
+      const on = (a, b) => a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1, found = [];
+      floating.forEach((a, i) => { floating.slice(i + 1).forEach(b => { if (on(a, b)) found.push(a.name + ' on ' + b.name); }); selected.forEach(b => { if (on(a, b)) found.push(a.name + ' on ' + b.name); }); });
+      return { found, floating: floating.map(f => f.name) }; })()`);
+    // 1. E1 + E4 + E5: at three sizes, three dropped photos: nothing floating lies on another or on the photos; a click on New slide reaches New slide
+    for (const [width, height] of [[683, 384], [768, 1024], [1366, 768]]) {
+      if (!await startEditor(width, height, false, deckFile, 'e245-list')) { problems.push('editor245: the editor did not open at ' + width + 'x' + height); continue; }
+      await dropPictures(await pictures(3));
+      if (!await ready()) { problems.push('editor245: no photo chooser at ' + width + 'x' + height); continue; }
+      await sleep(700);
+      const seen = await overlaps();
+      check(!seen.found.length && seen.floating.includes('chooser'), 'editor245: at ' + width + 'x' + height + ' floating parts cover each other or the photos ' + JSON.stringify(seen));
+      const hit = await evaluate(`(b => { const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && !!at.closest('[data-place="slide"]'); })(document.querySelector('.editor-drop-choice [data-place="slide"]'))`);
+      check(hit, 'editor245: at ' + width + 'x' + height + ' a click on New slide does not reach it');
+      if (width === 683) {
+        const tip = await evaluate(`(t => t && { text: t.textContent, height: t.getBoundingClientRect().height })([...document.querySelectorAll('#deck > .toast')].find(t => /^Picture/.test(t.textContent)))`);
+        check(tip && tip.text === 'Picture: drag a corner to size it.' && tip.height <= 44, 'editor245: the picture tip at 683x384 is not one short line ' + JSON.stringify(tip));
+        const close = await evaluate(`document.querySelector('.editor-drop-choice [data-place-close]').getAttribute('aria-label')`);
+        check(close === 'Close the photo choices', 'editor245: the chooser\'s × is named ' + close);
+      }
+      if (width === 1366) {   // E3: New slide chosen by hand: the message says where they went, not that the slide had no room
+        await evaluate(`document.querySelectorAll('#deck > .toast').forEach(t => t.remove()); 1`);
+        await click(`document.querySelector('.editor-drop-choice [data-place="slide"]')`);
+        await waitFor(`document.querySelector('.editor-drop-choice [data-place="slide"][aria-pressed="true"]') && !document.querySelector('.editor-drop-choice button:disabled')`, 10000); await sleep(600);
+        const said = await evaluate(`[...document.querySelectorAll('#deck > .toast')].map(t => t.textContent).join(' | ')`);
+        check(/3 photos on a new slide of their own/.test(said) && !/no free room/.test(said), 'editor245: New slide chosen by hand says ' + said);
+        const after = await overlaps();
+        check(!after.found.length, 'editor245: after New slide floating parts cover each other or the photos ' + JSON.stringify(after));
+        // E8: the editor closes while the chooser shows: it goes with it
+        await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`); await sleep(500);   // (Close: changes not in the file, so the question; its third choice closes)
+        await evaluate(`(b => b && b.click())(document.querySelectorAll('.draft-ask .draft-ask-buttons button')[2]); 1`); await sleep(800);
+        const closed = await evaluate(`({ open: !!document.querySelector('.editor:not([hidden])'), chooser: !!document.querySelector('.editor-drop-choice'), ask: (a => a && a.textContent.slice(0, 80))(document.querySelector('.draft-ask')) })`);
+        check(closed.open || !closed.chooser, 'editor245: the photo chooser stays after the editor closed ' + JSON.stringify(closed));
+        check(!closed.open, 'editor245: Esc did not close the editor ' + JSON.stringify(closed));
+      }
+    }
+    // 2. E6: Ctrl+Z while typing in a text: the keyboard stays on the slide area, never the page
+    if (await startEditor(1366, 768, false, deckFile, 'e245-list')) {
+      await click(`document.querySelector('.editor-canvas h2')`); await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      await evaluate(`document.execCommand('insertText', false, ' now'); 1`); await sleep(300);
+      await evaluate(`document.activeElement.blur(); 1`); await sleep(300);
+      await click(`document.querySelector('.editor-canvas h2')`); await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      const typing = await evaluate(`!!document.activeElement && document.activeElement.isContentEditable`);
+      await ctrlZ(); await sleep(300);
+      const focus = await evaluate(`(a => a === document.body || !a ? 'body' : a.closest('.editor-canvas') ? 'canvas' : a.className)(document.activeElement)`);
+      check(typing && focus === 'canvas', 'editor245: Ctrl+Z while typing left the keyboard on ' + focus + ' (typing: ' + typing + ')');
+    } else problems.push('editor245: the editor did not open for Ctrl+Z');
+    // 3. E7 + E-feature on the free slide
+    if (await startEditor(1366, 768, false, deckFile, 'e245-free')) {
+      const blurText = () => evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+      await click(`document.querySelectorAll('.editor-canvas .text-box.is-free')[1]`); await sleep(300); await blurText();
+      const handles = await evaluate(`(() => { const s = document.querySelector('.editor-canvas section.scene').getBoundingClientRect(); return [...document.querySelectorAll('.editor-selection .editor-handle')].filter(h => getComputedStyle(h).display !== 'none' && /^[ew]$/.test(h.dataset.dir)).map(h => { const r = h.getBoundingClientRect(); return [h.dataset.dir, Math.round(r.top + r.height / 2), Math.round(s.bottom)]; }); })()`);
+      check(handles.length === 2 && handles.every(([, y, bottom]) => y < bottom - 4), 'editor245: the middle handles of a box hanging below the slide lie off it ' + JSON.stringify(handles));
+      const cards = () => evaluate(`[...document.querySelectorAll('.editor-canvas section.scene .text-box.is-free')].filter(e => e.textContent === 'Card').map(e => [parseFloat(e.style.getPropertyValue('--x')), parseFloat(e.style.getPropertyValue('--y')), e.offsetWidth, e.offsetHeight])`);
+      const copyRight = async () => {   // a Ctrl+drag 300 px to the right: a copy, and the ghost of the next one as far again
+        const at = await middle(`document.querySelectorAll('.editor-canvas .text-box.is-free')[0]`);
+        await mouse('mouseMoved', at[0], at[1], { button: 'none', modifiers: 2 }); await mouse('mousePressed', at[0], at[1], { modifiers: 2 });
+        for (let i = 1; i <= 20; i++) { await mouse('mouseMoved', at[0] + 150 * i / 20, at[1], { buttons: 1, modifiers: 2 }); await sleep(16); }
+        await mouse('mouseReleased', at[0] + 150, at[1], { modifiers: 2 }); await sleep(700);
+      };
+      await click(`document.querySelectorAll('.editor-canvas .text-box.is-free')[0]`); await sleep(300); await blurText();
+      await copyRight();
+      const fill = await evaluate(`(c => c && !c.hidden ? { buttons: [...c.querySelectorAll('button:not([hidden])')].map(b => b.textContent || b.getAttribute('aria-label')), label: c.getAttribute('aria-label'), size: [...c.querySelectorAll('button:not([hidden])')].map(b => Math.round(b.getBoundingClientRect().height)) } : null)(document.querySelector('.editor-dup-fill'))`);
+      check(fill && /^Fill the row \+\d+$/.test(fill.buttons[0]) && fill.buttons.some(b => /^Grid \d+ × \d+$/.test(b)) && fill.size.every(h => h >= 24), 'editor245: no Fill the row / grid chip by the Ctrl+D ghost ' + JSON.stringify(fill));
+      const two = await cards();
+      // keyboard: Alt+T reaches the chip, Enter fills the row: one undo step, every copy on the slide, the same step
+      await keyDown('t', 'KeyT', 84, 1);
+      const reached = await evaluate(`!!document.activeElement && document.activeElement.matches('.editor-dup-fill [data-fill="row"]')`);
+      check(reached, 'editor245: Alt+T did not reach the fill chip');
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(700);
+      const row = await cards(), count = fill ? Number(/\+(\d+)/.exec(fill.buttons[0])[1]) : 0;
+      const step = two.length === 2 ? two[1][0] - two[0][0] : 0;
+      check(row.length === 2 + count && row.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= 1600 && y + h <= 900) && row.slice(1).every((card, i) => Math.abs(card[0] - row[i][0] - step) <= 1 && card[1] === row[0][1]),
+        'editor245: Fill the row did not add copies at the same step on the slide ' + JSON.stringify({ two, row, count }));
+      check(await evaluate(`!!document.activeElement && !!document.activeElement.closest('.editor-canvas')`), 'editor245: after Fill the row the keyboard left the slide area');
+      await ctrlZ();
+      check((await cards()).length === 2, 'editor245: one Ctrl+Z did not take the whole row back ' + (await cards()).length);
+      // Make a grid with a click: one undo step, all on the slide
+      await keyDown('z', 'KeyZ', 90, 2); await sleep(500);   // (back to one card)
+      await click(`document.querySelectorAll('.editor-canvas .text-box.is-free')[0]`); await sleep(300); await blurText();
+      await copyRight();
+      const gridLabel = await evaluate(`(b => b && !b.hidden ? b.textContent : '')(document.querySelector('.editor-dup-fill [data-fill="grid"]'))`);
+      await click(`document.querySelector('.editor-dup-fill [data-fill="grid"]')`); await sleep(700);
+      const grid = await cards(), size = /(\d+) × (\d+)/.exec(gridLabel);
+      check(size && grid.length === Number(size[1]) * Number(size[2]) && grid.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= 1600 && y + h <= 900) && new Set(grid.map(card => card[1])).size === Number(size[2]),
+        'editor245: Make a grid did not make the grid it offered, on the slide ' + JSON.stringify({ gridLabel, grid }));
+      await ctrlZ();
+      check((await cards()).length === 2, 'editor245: one Ctrl+Z did not take the whole grid back ' + (await cards()).length);
+    } else problems.push('editor245: the editor did not open on the free slide');
+    });
+
     await part('present244', 3, async () => {
     // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)
