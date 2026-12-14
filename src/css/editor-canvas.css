@@ -81,6 +81,16 @@
 .editor-selection .editor-rotate, .editor-selection.is-free .editor-move { left: var(--mid-x, 50%); }   /* (round 246: the turn dot and the grip line up with the middle handles, on the part on the slide) */
 .editor-selection.is-near-top .editor-rotate { top: calc(var(--off-top, 0px) - 4px); margin-left: calc(var(--handle) * 1.6); }   /* (round 246: at the top edge it goes beside the top middle handle, never on it) */
 .editor-selection.is-near-top.is-narrow .editor-rotate { top: calc(var(--off-top, 0px) - 4px + var(--handle) * 1.5); margin-left: calc(var(--handle) / -2); }   /* (a narrow box: under it, inside) */
+/* round 247: a box short on screen (js 18 is-short: under about three handles) has no top and bottom middle handles, the corners size it; a thin one (is-slim) no left and right ones */
+.editor .editor-selection.is-short .editor-handle:is([data-dir="n"], [data-dir="s"]), .editor .editor-selection.is-slim .editor-handle:is([data-dir="e"], [data-dir="w"]) { display: none; }
+.editor-selection.is-near-top.is-short .editor-rotate { top: calc(var(--off-top, 0px) - 4px); margin-left: calc(var(--handle) / -2); }   /* (near the top: in the top row between the corners, where the middle handle was; never down by the bottom one) */
+@media not (pointer: coarse) {
+  .editor-selection.is-free.is-near-bottom:not(.is-near-top) .editor-move { top: calc(-4px - var(--handle) * 2); bottom: auto; }   /* (at the slide's foot the grip goes above the box, outside it: inside it lay across the middle handles) */
+  .editor-selection.is-free.is-near-bottom:not(.is-near-top) .editor-rotate { top: calc(-4px - var(--handle) * 1.9); margin-left: calc(var(--handle) * 2.4); }   /* (the turn dot beside the grip) */
+  .editor-selection.is-free.is-near-bottom:not(.is-near-top) .editor-rotate::before { display: none; }
+  .editor-selection.is-free.is-near-bottom.is-near-right:not(.is-near-top) .editor-rotate { margin-left: calc(var(--handle) * -3.4); }   /* (at the right edge: left of the grip, on the slide) */
+  .editor-selection.is-near-bottom.is-near-top .editor-move { bottom: calc(var(--off-bottom, 0px) + var(--handle) * 1.4); }   /* (a box from edge to edge: inside its foot, above the bottom middle handle) */
+}
 /* while dragging: x, y or width × height near the pointer; the line where a block goes; the box where it lands placed freely */
 .editor-readout { position: absolute; padding: calc(3px / var(--editor-scale, .5)) calc(9px / var(--editor-scale, .5)); border-radius: var(--r-pill); border: calc(1px / var(--editor-scale, .5)) solid color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-presenter-background) 80%, transparent); backdrop-filter: blur(6px); box-shadow: 0 calc(4px / var(--editor-scale, .5)) calc(12px / var(--editor-scale, .5)) rgb(0 0 0 / .35); color: var(--color-accent-text, var(--color-accent)); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; pointer-events: none; }
 .editor-insert-line { position: absolute; background: var(--color-teal); border-radius: 2px; pointer-events: none; }

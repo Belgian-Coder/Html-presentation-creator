@@ -1,6 +1,6 @@
 //@ Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field.
 //@ inside: const editor = { ... } (from 17-editor-panel-2; the object ends here)
-//@ uses: isTouchScreen, editor, CONFIG, stage, ui, showToast, trapTab, settingsPanel, editorCanvas, editorCommands, editorHelp, editorLayers, editorMotion, editorTimeline, editorTools, editorTouch (from 17-editor-core-editor, 01-config, 02-state, 04-texts, 03c-interface, 13-settings-panel, 18-editor-canvas, 20c-commands-menus, 20e-editor-help, 20-editor-extras, 20b-editor-motion, 20d-editor-timeline, 19-tools-animations-2, 20f-editor-touch)
+//@ uses: isTouchScreen, editor, CONFIG, stage, ui, showToast, trapTab, settingsPanel, editorCanvas, editorCommands, editorHelp, editorLayers, editorMotion, editorTimeline, editorTools, editorTouch, editorForm (from 17-editor-core-editor, 01-config, 02-state, 04-texts, 03c-interface, 13-settings-panel, 18-editor-canvas, 20c-commands-menus, 20e-editor-help, 20-editor-extras, 20b-editor-motion, 20d-editor-timeline, 19-tools-animations-2, 20f-editor-touch)
 //@ where: editor-only
     fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)
     /** True when Ctrl+Z / Ctrl+Y belong to the field that has the keyboard (its own typing), not to the editor's history:
@@ -9,6 +9,7 @@
         between texts that were really there (the browser's own undo mixed old and new words after the editor's writes). */
     fieldUndoesItself(active, typing) {
       if (!typing || !active) return false;
+      if (active.closest('.editor-form') && active.matches('.editor-form-input')) return false;   // (round 247: the Form view's fields are slide texts: one undo step per typing, as on the slide)
       if (active.isContentEditable) return !active.closest('.editor-stage');
       if (!active.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"]')) return false;
       return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);
@@ -51,10 +52,12 @@
       }
       if (withModifier && !event.altKey && (key === 'z' || key === 'y') && !this.fieldUndoesItself(active, typing)) {
         event.preventDefault();
+        const formPlace = typing && !!active.closest('.editor-form') && !!active.dataset.formKey ? { form: active.dataset.formKey, offset: (editorForm.caretOf(active) || [0])[0] } : null;   // (round 247: a Form view field, as a slide text)
         const onSlide = typing && !!active.closest('.editor-canvas') && editorCanvas.scene && editorCanvas.scene.contains(active);   // (asked first: the undo draws the slide again, and the old text box leaves the page)
         const place = onSlide ? { slide: this.selected && this.selected.getAttribute('data-name'), path: editorCanvas.pathOf(active), offset: textCaretOffset(active) } : null;
         if (key === 'y' || event.shiftKey) this.redo(); else this.undo();
         if (onSlide) this.keepFocusAfterUndo(place);   // (an undo while typing on the slide: the caret goes back into the restored text, else the keyboard stays on the slide area)
+        else if (formPlace) this.keepFocusAfterUndo(formPlace);
         return;
       }
       // (the "press Esc again" question only holds for the very next key: any other key, or an Esc used for something else, ends it)
@@ -201,6 +204,20 @@
   };
 
 
+  /** Round 247: before a letter is typed in a slide text or a Form view field that starts a new typing step (the first letter, or the first after a pause or in another text),
+      remembers where its caret was: Ctrl+Z puts it back there, not at the end of the words it took away. */
+  function noteTypingStart(target) {
+    const host = target && (target.matches('input, textarea') ? target : target.isContentEditable ? target : null);
+    if (!host || !(host.closest('.editor-stage') || host.closest('.editor-form'))) return;
+    const open = editorCanvas.typingRecorded && Date.now() - editorCanvas.typedAt <= editorCanvas.typingPauseMs;
+    if (open && editorCanvas.typingCaret && editorCanvas.typingCaret.host === host) return;
+    editorCanvas.typingCaret = { host, offset: host.matches('input, textarea') ? (host.selectionStart || 0) : textCaretOffset(host) };
+  }
+  /** Where the typing that an undo is about to take back began in `active` (letters before the caret then), or null when it is not that text's typing (editor.undo asks it). */
+  function typingStartIn(active) {
+    const started = editorCanvas.typingCaret;
+    return editorCanvas.typingRecorded && started && started.host === active ? started.offset : null;
+  }
   /** How many letters come before the caret in the text `host` (0 when the caret is elsewhere). */
   function textCaretOffset(host) {
     const selection = window.getSelection();

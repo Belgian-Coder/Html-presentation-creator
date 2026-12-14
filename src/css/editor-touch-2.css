@@ -125,12 +125,25 @@
 .editor { --tray-height: 48px; }
 .editor-tray { position: absolute; left: 0; right: 0; top: 0; z-index: 35; height: var(--tray-height); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; box-sizing: border-box; padding-left: 6px; padding-right: 6px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); background-color: var(--color-presenter-background); }
 .editor-tray-strip { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; overflow: hidden; }
-.editor-tray-message { width: 0; height: 1px; }   /* (the room the message at the row's end takes: js sets its width) */
+.editor-tray-message { width: 0; align-self: stretch; pointer-events: none; }   /* (the room the message at the row's end takes: js sets its width; the message is placed on it) */
+/* round 247: a row that adapts (js 20e placeMessage): icon chips when tight, a second line only when a message has too little room, never a control cut off */
+.editor.is-tray-tall { --tray-height: 88px; }
+.editor-tray.is-two-rows { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.editor-tray.is-wrapped > .editor-tray-strip { grid-row: 1 / -1; flex-wrap: wrap; align-content: space-evenly; }
+.editor-tray.is-wrapped > .editor-tray-message { display: none; }
+:is(.editor-drop-choice, .editor-dup-fill) button > .chip-icon { display: none; }
+.editor-tray.is-tight :is(.editor-drop-choice, .editor-dup-fill) button > .chip-icon { display: block; }
+.editor-tray.is-tight :is(.editor-drop-choice, .editor-dup-fill) button > .chip-words { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* (said, not shown: the tooltip shows the name) */
+.editor .editor-tray.is-tight :is(.editor-drop-choice, .editor-dup-fill) button:is([data-place], [data-fill]) { width: 32px; min-width: 32px; min-height: 32px; padding-left: 0; padding-right: 0; display: grid; place-items: center; }
+.editor-tray.is-tight .editor-drop-choice { padding-left: 3px; }
+.editor-tray.is-tight .editor-drop-choice > span { display: none; }
 .editor.is-tray .editor-canvas-scroll { top: var(--tray-height); }
 .editor-tray-strip > :is(.editor-drop-choice, .editor-layout-chip, .editor-dup-fill) { position: static; flex: none; transform: none; scale: none; max-width: 100%; box-shadow: none; }
 .editor-tray-strip > .editor-layout-chip { flex: 0 1 auto; min-width: 0; }   /* (a long tip gives way to the bar: its words end in "…") */
 .editor-tray-strip > .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; box-shadow: none; border: 0; background: none; backdrop-filter: none; padding: 0; opacity: 1 !important; }
-.deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray { position: fixed; bottom: auto; transform: none; translate: none; width: max-content; max-width: min(46vw, 340px); box-sizing: border-box; padding-top: 6px; padding-bottom: 6px; font-size: var(--fs-sm); box-shadow: none; }   /* (round 246: beats the compact editor's message rule; js 20e placeMessage caps it at 45% of the tray) */
+.deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray { position: fixed; bottom: auto; transform: none; translate: none; width: max-content; box-sizing: border-box; display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; padding-top: 6px; padding-bottom: 6px; font-size: var(--fs-sm); box-shadow: none; pointer-events: auto; }   /* (round 246: beats the compact editor's message rule; round 247: one line, js 20e placeMessage gives its width; it lies in the row, never on the slide, so it may show its tooltip) */
+.deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray > .toast-words { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray > :is(.ic, button) { flex: none; }
 .editor-tray-strip > .editor-quickbar.is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (more buttons to the right: a fade says so; it scrolls) */
 .editor-tray-strip > .editor-quickbar.is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 .editor-tray-strip > .editor-quickbar.is-cut-left:not(.is-cut-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px); mask-image: linear-gradient(to right, transparent, #000 40px); }

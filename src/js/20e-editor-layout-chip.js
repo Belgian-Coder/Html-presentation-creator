@@ -35,7 +35,7 @@
       const chip = document.createElement('div');
       chip.className = 'editor-layout-chip';
       chip.setAttribute('role', 'status');
-      chip.innerHTML = '<span>' + escapeHtml(words) + '</span><button type="button" class="is-icon" title="' + escapeHtml(ui('editor.chipHide')) + '" aria-label="' + escapeHtml(ui('editor.chipHide')) + '">' + uiIcon('close') + '</button>';
+      chip.innerHTML = '<span title="' + escapeHtml(words) + '">' + escapeHtml(words) + '</span><button type="button" class="is-icon" title="' + escapeHtml(ui('editor.chipHide')) + '" aria-label="' + escapeHtml(ui('editor.chipHide')) + '">' + uiIcon('close') + '</button>';
       chip.querySelector('button').addEventListener('click', () => this.hide());
       canvas.appendChild(chip);
       overlayRoom.settle();   // (off the selection; the bar and messages off the tip)
@@ -53,7 +53,9 @@
      The default (placeFor): on this slide when a gallery fits off its words, else a new slide right after it. Another choice takes the drop's undo
      step back and places them that way, so each choice is one undo step. Alt+T reaches it (← → move between the choices), Esc or × closes it; the next
      change, or a slide the drop did not make, takes it away. It lives in the editor's canvas, so no copy of the talk holds it. */
-  const GALLERY_PLACES = [['here', 'editor.dropHere'], ['slide', 'editor.dropNewSlide'], ['each', 'editor.dropEachSlide']];
+  const GALLERY_PLACES = [['here', 'editor.dropHere', 'image'], ['slide', 'editor.dropNewSlide', 'filePlus'], ['each', 'editor.dropEachSlide', 'images']];   // (round 247: the icon each choice shows in a narrow tray)
+  /** Round 247: a chip button's inside: an icon (shown only in a narrow tray, css/13 .editor-tray.is-tight) and its words (then said, not shown). */
+  function chipWords(icon, words) { return uiIcon(icon, 'chip-icon') + '<span class="chip-words">' + escapeHtml(words) + '</span>'; }
   /** Round 245: the keys on a chip of buttons (the photo chooser, the Ctrl+D fill chip) stay on it: ← → ↑ ↓ go between `buttons`, Esc runs `close`, and no plain key
       (Delete, Backspace, the arrows, Enter) reaches the slide and its selected element; Ctrl, Cmd and Alt shortcuts still go on. */
   function chipKeys(event, buttons, close) {
@@ -104,7 +106,7 @@
       chip.className = 'editor-drop-choice';
       chip.setAttribute('role', 'group');
       chip.setAttribute('aria-label', ui('editor.dropChoiceGroup'));
-      chip.innerHTML = '<span aria-hidden="true">' + escapeHtml(ui('editor.dropChoiceLabel')) + '</span>' + GALLERY_PLACES.map(([where, key]) => '<button type="button" data-place="' + where + '">' + escapeHtml(ui(key)) + '</button>').join('') +
+      chip.innerHTML = '<span aria-hidden="true">' + escapeHtml(ui('editor.dropChoiceLabel')) + '</span>' + GALLERY_PLACES.map(([where, key, icon]) => '<button type="button" data-place="' + where + '" title="' + escapeHtml(ui(key)) + '">' + chipWords(icon, ui(key)) + '</button>').join('') +
         '<button type="button" class="is-icon" data-place-close title="' + escapeHtml(ui('editor.dropChoiceClose')) + '" aria-label="' + escapeHtml(ui('editor.dropChoiceClose')) + '">' + uiIcon('close') + '</button>';
       chip.addEventListener('click', event => {
         const button = event.target.closest('button');
@@ -285,10 +287,10 @@
       const [rowButton, gridButton] = chip.querySelectorAll('[data-fill]');
       const line = row.down ? 'Column' : 'Row', size = this.gridSize(grid);   // (round 245: a vertical step fills the column, and its grid is as wide as its rows go)
       rowButton.hidden = !row.places.length;
-      rowButton.textContent = ui('editor.fill' + line, { count: row.places.length });
+      rowButton.innerHTML = chipWords('repeat', ui('editor.fill' + line, { count: row.places.length }));
       rowButton.title = countText(row.places.length, 'editor.fill' + line + 'TipOne', 'editor.fill' + line + 'Tip');
       gridButton.hidden = !grid.places.length;
-      gridButton.textContent = ui('editor.fillGrid', size);
+      gridButton.innerHTML = chipWords('grid', ui('editor.fillGrid', size));
       gridButton.title = ui('editor.fillGridTip', Object.assign({ count: grid.places.length }, size));
       this.place(chip, info);
       if (!this.said) { this.said = true; announce(ui('editor.fillSaid'), true); }

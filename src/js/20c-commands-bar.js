@@ -41,6 +41,7 @@
         if (under + bar.offsetHeight <= area.bottom - 4) { left = area.left + 4; top = under; }
       }
       bar.classList.toggle('is-gliding', glides);
+      if (this.barFor !== element) this.barShownAt = Date.now();   // (round 247: a new selection: the bar is fully shown for a moment, fadeBar)
       this.barFor = element;
       bar.style.left = left + 'px';
       bar.style.top = top + 'px';
@@ -108,7 +109,8 @@
       if (editorTouch.on) { bar.style.opacity = ''; bar.classList.remove('is-faded'); return; }   // (a finger is not near it between taps)
       const box = bar.getBoundingClientRect();
       const distance = Math.hypot(Math.max(box.left - this.pointerAt.x, 0, this.pointerAt.x - box.right), Math.max(box.top - this.pointerAt.y, 0, this.pointerAt.y - box.bottom));
-      const opacity = this.pointerAt.onSlide ? clamp(1 - (distance - CONFIG.editor.barNearPx) / CONFIG.editor.barFadePx, 0, 1) : 1;   // (only a pointer on the slide fades it; one in a panel or gallery does not)
+      const fresh = Date.now() - (this.barShownAt || 0) < CONFIG.editor.barFreshMs;   // (just shown for a new selection: full, so its labels can be read, however far the click was)
+      const opacity = this.pointerAt.onSlide && !fresh ? clamp(1 - (distance - CONFIG.editor.barNearPx) / CONFIG.editor.barFadePx, 0, 1) : 1;   // (only a pointer on the slide fades it; one in a panel or gallery does not)
       bar.style.opacity = opacity;
       bar.classList.toggle('is-faded', opacity < 0.35);
     },

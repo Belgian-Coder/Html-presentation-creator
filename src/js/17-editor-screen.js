@@ -67,6 +67,7 @@
       ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { if (this.holdPanel) setTimeout(() => { this.holdPanel = false; this.renderPanel(); }); }, true));
       // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
       element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
+      element.addEventListener('beforeinput', event => noteTypingStart(event.target), true);   // (round 247: where a typing step begins, so Ctrl+Z puts the caret back there)
       ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
       element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
       // a section's heading folds or opens it (a click, or Enter / Space on it)

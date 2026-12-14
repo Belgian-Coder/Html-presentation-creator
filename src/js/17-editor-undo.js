@@ -1,6 +1,6 @@
 //@ Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle).
 //@ inside: const editor = { ... } (from 17-editor-core-editor)
-//@ uses: stepMessageText, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run)
+//@ uses: stepMessageText, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run)
 //@ where: editor-only
     /* ---- Changes, undo and redo ---- */
     htmlOf(node) {
@@ -128,6 +128,7 @@
     /** Undo: the last step taken back (and kept for Redo), and said in a message. */
     undo() {
       editorOutline.commit();   // (words typed in the Outline view are a step first: Undo takes them back)
+      this.undoneTypingAt = typingStartIn(document.activeElement);   // (round 247: the typing in this text is what goes back: keepFocusAfterUndo puts the caret where it began)
       if (!this.history.length) return;
       editorCanvas.freshPoint = null;   // (Ctrl+Z in a new empty point: Undo takes it away, no Delete step first)
       editorCanvas.finishTyping();
@@ -140,15 +141,28 @@
       this.settleSoon();
       showToast(ui('editor.undid', { what: stepMessageText(step, now.children, ui('editor.historyChange')) }), 'undo');   // (what went back, and where)
     },
-    /** After Undo or Redo that began while typing on the slide (`place`: { slide, path, offset } of that text): when the text box was redrawn, the caret goes back into the same text
+    /** After Undo or Redo that began while typing on the slide (`place`: { slide, path, offset } of that text, or { form, offset }: a Form view field's key): when the text box was redrawn, the caret goes back into the same text
         (at the same letter, or its end), so the next letters are typed, never taken as keys; with no such text the keyboard goes to the slide area, never the page. */
     keepFocusAfterUndo(place) {
+      if (this.undoneTypingAt !== null && this.undoneTypingAt !== undefined) place = Object.assign({}, place, { offset: this.undoneTypingAt });   // (round 247: where the undone typing began, not the end of its words)
+      this.undoneTypingAt = null;
+      let typed = false;
+      const typing = () => { typed = true; };   // (letters typed after the undo: the caret is theirs, never moved back)
+      document.addEventListener('input', typing, true);
+      setTimeout(() => document.removeEventListener('input', typing, true), 300);
       const check = () => {
-        if (!this.isOpen()) return;
+        if (!this.isOpen() || typed) return;
         const active = document.activeElement, canvas = this.element.querySelector('.editor-canvas');
-        if (active && active !== document.body && active !== canvas && active.isConnected) return;   // (still in a text, or the person went on elsewhere)
+        if (place.form) {   // (round 247: a field of the Form view: the same field of the current card, the caret where the undone typing began)
+          const field = this.element.querySelector('.editor-form-card.is-current [data-form-key="' + CSS.escape(place.form) + '"]');
+          if (!field || (active && active !== document.body && active !== field && active.isConnected)) return;
+          if (active !== field) field.focus({ preventScroll: true });
+          editorForm.setCaret(field, [place.offset, place.offset]);
+          return;
+        }
         const same = place && this.selected && this.selected.getAttribute('data-name') === place.slide ? editorCanvas.elementAtPath(place.path) : null;
         const text = same && (same.isContentEditable ? same : same.querySelector('[contenteditable="true"]'));
+        if (active && active !== document.body && active !== canvas && active !== text && active.isConnected) return;   // (the person went on elsewhere; still in the same text: its caret is placed too)
         if (text) placeTextCaret(text, place.offset);
         else if (active !== canvas) this.focusRegion(0, true);
       };
@@ -158,6 +172,7 @@
     /** Redo: the last undone step done again, and said in a message. */
     redo() {
       editorOutline.commit();
+      this.undoneTypingAt = null;
       if (!this.future.length) return;
       editorLayers.closeHistory();
       const step = this.future.pop();
