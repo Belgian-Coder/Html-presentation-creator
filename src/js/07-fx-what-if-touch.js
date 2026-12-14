@@ -2,16 +2,16 @@
 //@ uses: clamp, motion, deck (from 03-helpers, 02-state)
 //@ where: shared
   /* ---- fx-what-if under a finger (round 246: its own part; the effect itself is 07-fx-what-if) ----
-     A finger on the slider is pulled to a preset close by (a magnet: about 12 screen px, at least half a place and at most a place and a quarter, so the place beside a preset
+     A finger on the slider is pulled to a preset close by (a magnet: about 12 screen px, at least half a place and at most one place, so the place beside a preset
      stays in reach) and is let go only a little further out (no flicker at the edge); while it holds, the preset's name shows in a bubble over the finger. Only the finger
      that took the slider moves it: a second finger elsewhere does nothing. A mouse and the keys keep the slider's own way, place by place. */
-  const WHAT_IF_MAGNET_PX = 12;   // a finger's slider is pulled to a preset within this many screen px of it (between half a place and a place and a quarter)
-  const WHAT_IF_MAGNET_HOLD_PX = 4;   // once held, the finger goes this much further before the preset lets go (at least a fifth of a place, never past a place and 0.45)
+  const WHAT_IF_MAGNET_PX = 12;   // a finger's slider is pulled to a preset within this many screen px of it (between half a place and one place)
+  const WHAT_IF_MAGNET_HOLD_PX = 4;   // once held, the finger goes this much further before the preset lets go (at least a fifth of a place, never past 1.2 places: the place beside a preset keeps a few px of its own)
   /** The magnet of a finger's slider: `position` is the finger's place (in places, not rounded), `presets` their places (-1 for a preset with none), `held` the preset that
       holds the slider now (or null), `placePx` the screen px of one place. Gives { index, held }: the place the slider stands at and the preset that holds it (or null). */
   function whatIfMagnet(position, presets, held, placePx) {
     const per = placePx > 0 ? placePx : 1;
-    const reach = Math.min(1.25, Math.max(0.5, WHAT_IF_MAGNET_PX / per)), keep = Math.min(1.45, reach + Math.max(0.2, WHAT_IF_MAGNET_HOLD_PX / per));
+    const reach = Math.min(1, Math.max(0.5, WHAT_IF_MAGNET_PX / per)), keep = Math.min(1.2, reach + Math.max(0.2, WHAT_IF_MAGNET_HOLD_PX / per));
     if (held !== null && held !== undefined && held >= 0 && presets.includes(held) && Math.abs(position - held) <= keep) return { index: held, held };
     let best = null;
     presets.forEach(place => { if (place >= 0 && Math.abs(place - position) <= reach && (best === null || Math.abs(place - position) < Math.abs(best - position))) best = place; });

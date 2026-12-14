@@ -31,18 +31,19 @@ test('whatIfLetGo: inside the full-screen layer the layer takes the focus (never
   assert.deepEqual(calls, [], 'a focus outside the what-if stays where it is');
 });
 
-test('whatIfMagnet (round 246, in place of round 245\'s 6 px snap): a finger is pulled to a preset about 12 px away, between half a place and a place and a quarter, and let go a little further out', () => {
+test('whatIfMagnet (round 246, in place of round 245\'s 6 px snap; final review F3): a finger is pulled to a preset about 12 px away, between half a place and one place, and let go a little further out (at most 1.2 places)', () => {
   const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
   const at = (...args) => JSON.parse(JSON.stringify(whatIfMagnet(...args)));
-  // the sample slider: 180 px, 24 places, 7.5 px a place: the reach is a place and a quarter (12 px would be 1.6 places: the place beside a preset must stay in reach)
-  assert.deepEqual(at(18.8, [0, 15, 20, 24], null, 7.5), { index: 20, held: 20 }, 'a place and 0.2 from a preset: pulled to it');
-  assert.deepEqual(at(18.7, [0, 15, 20, 24], null, 7.5), { index: 19, held: null }, 'past the reach: the finger\'s own place, so 19 is in reach');
-  assert.deepEqual(at(18.6, [0, 15, 20, 24], 20, 7.5), { index: 20, held: 20 }, 'held: let go only a little further out (1.45 places)');
-  assert.deepEqual(at(18.5, [0, 15, 20, 24], 20, 7.5), { index: 19, held: null });
-  assert.deepEqual(at(16.2, [0, 15, 20, 24], 20, 7.5), { index: 15, held: 15 }, 'from one preset to the next');
-  // a long slider (0.3 px a place): 12 px is 40 places, but a place and a quarter at most, so every place stays in reach
+  // the sample slider: 180 px, 24 places, 7.5 px a place: the reach is one place (12 px would be 1.6 places: the place beside a preset must stay in reach)
+  assert.deepEqual(at(19, [0, 15, 20, 24], null, 7.5), { index: 20, held: 20 }, 'one place from a preset: pulled to it');
+  assert.deepEqual(at(18.95, [0, 15, 20, 24], null, 7.5), { index: 19, held: null }, 'past the reach: the finger\'s own place, so 19 is in reach');
+  assert.deepEqual(at(18.85, [0, 15, 20, 24], 20, 7.5), { index: 20, held: 20 }, 'held: let go only a little further out (1.2 places)');
+  assert.deepEqual(at(18.75, [0, 15, 20, 24], 20, 7.5), { index: 19, held: null });
+  assert.deepEqual(at(15.9, [0, 15, 20, 24], 20, 7.5), { index: 15, held: 15 }, 'from one preset to the next');
+  // a long slider (0.3 px a place): 12 px is 40 places, but one place at most, so every place stays in reach
   assert.deepEqual(at(512, [100, 500, -1], null, 0.3), { index: 512, held: null });
-  assert.deepEqual(at(501.2, [100, 500, -1], null, 0.3), { index: 500, held: 500 });
+  assert.deepEqual(at(500.9, [100, 500, -1], null, 0.3), { index: 500, held: 500 });
+  assert.deepEqual(at(501.1, [100, 500, -1], null, 0.3), { index: 501, held: null });
   // wide places (40 px): half a place, plain rounding: the magnet adds nothing
   assert.deepEqual(at(2.4, [2], null, 40), { index: 2, held: 2 });
   assert.deepEqual(at(2.6, [2], null, 40), { index: 3, held: null });
@@ -50,6 +51,21 @@ test('whatIfMagnet (round 246, in place of round 245\'s 6 px snap): a finger is 
   assert.deepEqual(at(5, [-1], null, 7.5), { index: 5, held: null }, 'a preset with no place (not a number) never pulls');
   assert.deepEqual(at(6.1, [5, 7], null, 7.5), { index: 7, held: 7 }, 'the nearest preset wins');
   assert.deepEqual(at(6, [8], 5, 7.5), { index: 6, held: null }, 'a held place that is no preset (any more) holds nothing');
+});
+
+test('whatIfMagnet (final review F3): the place beside a preset keeps at least 2 screen px of its own, coming towards the preset and leaving it, on either side', () => {
+  const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
+  for (const placePx of [7.5, 8, 10, 12, 16, 24, 40]) {
+    for (const side of [-1, 1]) {
+      const neighbour = 10 + side, own = { approaching: 0, leaving: 0 }, step = 0.01;   // (screen px the finger's place gives the neighbour place)
+      for (let pos = 7; pos <= 13; pos += step / placePx) {
+        if (Math.round(pos) !== neighbour) continue;   // (only where plain rounding would give the neighbour place)
+        if (whatIfMagnet(pos, [10], null, placePx).index === neighbour) own.approaching += step;
+        if (whatIfMagnet(pos, [10], 10, placePx).index === neighbour) own.leaving += step;
+      }
+      assert.ok(own.approaching >= 2 && own.leaving >= 2, `${placePx} px a place, ${side < 0 ? 'below' : 'above'} the preset: the place beside it keeps only ${own.approaching.toFixed(1)} px (coming) / ${own.leaving.toFixed(1)} px (leaving)`);
+    }
+  }
 });
 
 test('the what-if snaps only for a finger: the keys and a mouse move place by place; landing on a preset ticks and pops it once', () => {
@@ -119,10 +135,10 @@ test('the full-screen slide\'s chevrons are 44 px; a live poll\'s rows sit 44 sc
   assert.match(two, /\.wi-chips button::after \{[^}]*calc\(44px \/ \(var\(--stage-scale, 1\) \* var\(--bar-shrink, 1\)\)\)/);
 });
 
-test('every script part stays under 38 KB, and no line of the phone parts stacks two trailing comments', () => {
+test('every script part stays under 38 KB, and no line of any script part stacks two trailing comments (final review N1: all parts, not only the phone ones)', () => {
   const dir = new URL('../src/js/', import.meta.url);
   for (const name of readdirSync(dir)) assert.ok(statSync(new URL(name, dir)).size < 38000, name + ' is ' + statSync(new URL(name, dir)).size + ' bytes');
-  for (const name of readdirSync(dir).filter(file => file.startsWith('16c-phone'))) {
+  for (const name of readdirSync(dir).filter(file => file.endsWith('.js'))) {
     const stacked = readFileSync(new URL(name, dir), 'utf8').split('\n').filter(line => /\)\s{2,}\/\/ \(.*\)\s{2,}\/\/ \(/.test(line));
     assert.deepEqual(stacked, [], name);
   }
