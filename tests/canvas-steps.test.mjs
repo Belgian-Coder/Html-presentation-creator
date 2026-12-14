@@ -1,5 +1,5 @@
 // Unit tests of pure steps of the editor's canvas and tools: where a dragged block goes in a layout (18-canvas-select-2.js), the edge scroll
-// of the slide list (20f-editor-touch-2.js), the pull of timeline marks (19-tools-groups.js), Record's keyframes (20b-motion-path.js) and the icon grid's window (19b-icon-library.js).
+// of the slide list (20f-editor-touch-slides.js), the pull of timeline marks (19-tools-groups.js), Record's keyframes (20b-motion-path.js) and the icon grid's window (19b-icon-library.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';

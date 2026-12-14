@@ -332,7 +332,7 @@ js/19c-tables-window.js
 js/19c-grid-data.js
 js/19c-grid.js
 js/19c-grid-window.js
-js/19c-grid-window-show.js
+js/19c-grid-window-cells.js
 js/19c-grid-keys.js
 js/19c-grid-tools.js
 js/19c-blocks.js
@@ -395,7 +395,7 @@ js/20e-editor-transcript.js
 js/20f-editor-touch.js
 js/20f-editor-touch-start.js
 js/20f-editor-touch-typing.js
-js/20f-editor-touch-2.js
+js/20f-editor-touch-slides.js
 js/20f-editor-focus.js
 js/20h-brand-kit.js
 js/20h-brand-kit-window.js

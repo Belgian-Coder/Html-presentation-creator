@@ -1,5 +1,5 @@
 // Unit test of the motion panel's easing curves (easingFunction, 20b-editor-motion.js) and of the grid window's header,
-// highlight column and decimal mark (editorGrid.isHeader, isFlagColumn, showText, 19c-grid-window.js and 19c-grid-window-show.js).
+// highlight column and decimal mark (editorGrid.isHeader, isFlagColumn, showText, 19c-grid-window.js and 19c-grid-window-cells.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -39,7 +39,7 @@ const texts = { 'grid.highlight': 'Highlight' };
 const yesMarks = /const GRID_YES = \/(.+)\/(\w*);/.exec(readFileSync(new URL('../src/js/19c-grid-window.js', import.meta.url), 'utf8'));   // (the marks as the part has them)
 const GRID_YES = new RegExp(yesMarks[1], yesMarks[2]);
 const grid = load(['dataBody', 'dataLoneMark', 'dataDecimalMark', 'dataNumber', 'dataBlankCorner', 'dataHasHeader', 'documentDecimalMark',
-  ['isHeader', '19c-grid-window.js'], ['isFlagColumn', '19c-grid-window.js'], ['showText', '19c-grid-window-show.js']], { ...pageStub('en'), ui: key => texts[key] || key, GRID_YES });
+  ['isHeader', '19c-grid-window.js'], ['isFlagColumn', '19c-grid-window.js'], ['showText', '19c-grid-window-cells.js']], { ...pageStub('en'), ui: key => texts[key] || key, GRID_YES });
 
 test('isHeader: numbers under words, or a first row that names the columns of the window', () => {
   const state = { heads: ['Label', 'Value'] };
@@ -55,7 +55,7 @@ test('isFlagColumn: a column of yes marks (or headed Highlight) is the highlight
 });
 test('showText: a number with a point shows a comma where the document writes decimals with a comma', () => {
   assert.equal(grid.showText('12.5', true), '12.5', 'English: as written');
-  const comma = load(['documentDecimalMark', ['showText', '19c-grid-window-show.js']], pageStub('nl'));
+  const comma = load(['documentDecimalMark', ['showText', '19c-grid-window-cells.js']], pageStub('nl'));
   assert.equal(comma.showText('12.5', true), '12,5');
   assert.equal(comma.showText('€ -3.25 M', true), '€ -3,25 M');
   assert.equal(comma.showText('12.5', false), '12.5', 'not a number column');

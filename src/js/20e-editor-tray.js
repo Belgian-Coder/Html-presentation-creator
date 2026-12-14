@@ -1,5 +1,5 @@
 //@ Section 20e: editorTray, the one row under the top bar that holds the floating parts on a small window with a mouse (round 246): the photo chooser, the layout tip, the Ctrl+D fill chip, the selection bar and the messages, never over the slide.
-//@ uses: editor, editorCanvas, editorCommands, editorTouch, editorFilmstrip, overlayRoom, dupFill, deck (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch, 20f-editor-touch-2, 20e-editor-layout-chip, 02-state, 20f-editor-touch-start)
+//@ uses: editor, editorCanvas, editorCommands, editorTouch, editorFilmstrip, overlayRoom, dupFill, deck (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch, 20f-editor-touch-slides, 20e-editor-layout-chip, 02-state, 20f-editor-touch-start)
 //@ where: editor-only
   /* ---- The tray (round 246) ----
      Below about 760 x 440 with a mouse (200 % zoom of a laptop screen) the slide is small and every chip, bar or message over it hides part of it. There the slide area
