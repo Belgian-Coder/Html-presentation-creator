@@ -29,7 +29,7 @@
             items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
           }
         });
-        document.addEventListener('pointerdown', event => { if (!this.menu.hidden && !event.target.closest('.phone-menu, #btnPhoneMore')) { const inside = menu.contains(document.activeElement); this.closeMenu(); this.swallow(); if (inside) byId('btnPhoneMore').focus({ preventScroll: true, focusVisible: false }); } }, true);   // (a touch elsewhere closes it, and does nothing else)
+        document.addEventListener('pointerdown', event => { if (!this.menu.hidden && !event.target.closest('.phone-menu, #btnPhoneMore')) { event.stopPropagation(); if (event.cancelable) event.preventDefault(); const inside = menu.contains(document.activeElement); this.closeMenu(); this.swallow(); if (inside) byId('btnPhoneMore').focus({ preventScroll: true, focusVisible: false }); } }, true);   // (a touch elsewhere closes it, and does nothing else: round 246, its own press never reaches the progress bar or the slide under it either)
         deck.appendChild(menu);
       }
       const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid'], ['do:fullScreen', 'phone.openSlideFull', 'fullscreen']];   // (the full-screen slide for keys, round 243: a finger taps the picture)
