@@ -171,7 +171,7 @@
     if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));   // (a phone lying down: how far the slide shrinks to leave the bar its room)
     if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--strip-fit', Math.max(.4, 1 - 138 / window.innerHeight));   // (the same with the answer strip of a quiz or poll above the bar's place; a phone lying down: how far the slide shrinks while the bar shows, css/controls)
     const container = stage.parentElement;
-    const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room)
+    const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) * zoomReading.share() : container.clientWidth;   // (the transcript beside the slide takes room; round 250: beside the words, the slide takes its share of the width)
     const height = container === deck ? window.innerHeight : container.clientHeight;
     stage.style.setProperty('--stage-scale', sharedStageScale || Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
     if (presenter.panel && presenter.panel.dataset.previewFor) scalePreview();

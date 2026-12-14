@@ -164,6 +164,7 @@
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
     phoneText: { minScale: .85, maxScale: 1.6, scaleStep: .15 },   // text size of the words under the slide on a phone (⋯ › A− / A+)
+    zoomReading: { maxWidth: 640, slideShare: .4 },   // words beside the slide (round 250): a mouse window at most this wide (a laptop at 200 % zoom or more); the slide's share of a window wider than high
     print: { slidePageWidthMm: 338, portraitWidthMm: 160, linesWidthMm: 116, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); linesWidthMm: a slide of the handout with writing lines (two with their lines fit an A4 page); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
     toastPhoneMs: 3000,                             // a plain message over the phone view's words stays this long
@@ -181,6 +182,9 @@
       talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Talk › Talk length (data-talk-minutes of the file otherwise)
       notesScale: 'notesScale',
       phoneTextScale: 'phoneTextScale',               // the size of the words under the slide on a phone (⋯ › A− / A+), 1 = as made
+      comfortReturn: 'comfortReturn',                 // the ⋯ sheet's Light or Dark: { light, dark } the theme last used of each kind, to come back to
+      zoomReading: 'zoomReading',                     // Settings › Talk › Reading view and notes › At high zoom: words beside the slide (false = off; on by default)
+      zoomReadingSeen: 'zoomReadingSeen',             // the one-time tip of the words beside the slide was shown
       presenterLook: 'presenterLook',                  // the presenter view in the slides' colours (true) or its own dark look
       previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview
       spotlight: 'spotlight',

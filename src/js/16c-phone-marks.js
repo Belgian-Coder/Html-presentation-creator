@@ -1,6 +1,6 @@
 //@ Section 16c (part 3): phoneView slide marks: markPairs to fadeEdges, the end of the object.
 //@ inside: const phoneView = { ... } (from 16c-phone-play; the object ends here)
-//@ uses: phoneView, bindNumber, ui, escapeHtml (from 16c-phone-view and earlier parts, 16c-phone-view, 04-texts, 03-helpers)
+//@ uses: phoneView, bindNumber, ui, escapeHtml, cueAccess, readingText, state, deck, motion (from 16c-phone-view and earlier parts, 16c-phone-view, 04-texts, 03-helpers, 06-behaviours, 16c-reading-text, 02-state)
 //@ where: shared
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
     markPairs(fresh) {
@@ -41,6 +41,35 @@
       this.box.querySelectorAll('p.rv-pair').forEach(p => {
         const lead = p.firstElementChild, name = lead && lead.nextElementSibling;
         if (lead && name && name.matches('b.rv-name') && /^\d{1,2}$/.test(lead.textContent.trim())) { p.classList.add('phone-numbered'); if (!name.nextElementSibling || name.nextElementSibling.localName !== 'br') name.after(document.createElement('br')); }   // (a real line break, so the words read "See it" then "layouts that move")
+      });
+    },
+    /** An agenda's chapters in the words become buttons that go to their chapter (round 250, P5): the slide's own agenda is then hidden from a screen reader (hideStageWords), so each chapter is said once. The agenda items put in the words are kept in `this.agendaSaid`. */
+    agendaButtons(scene) {
+      this.agendaSaid = new Set();
+      const lines = [...this.box.querySelectorAll('p.phone-numbered')];
+      scene.querySelectorAll('.agenda-item[data-goto]').forEach(item => {
+        const number = readingText.text(item.querySelector('.agenda-number') || item).trim();
+        const line = !cueAccess.hidden(item) && lines.find(p => !p.classList.contains('phone-agenda') && p.firstElementChild.textContent.trim() === number);
+        if (!line) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'phone-goto';
+        button.append(...line.childNodes);
+        button.addEventListener('click', () => item.click());
+        line.classList.add('phone-agenda');
+        line.appendChild(button);
+        this.agendaSaid.add(item);
+      });
+    },
+    /** With the words beside the slide (zoomReading), the lines the last click brought are lit up (.phone-now): the words that match a part of click `state.step`, never the Coming up or Up next lines. */
+    markStep(scene) {
+      if (!deck.classList.contains('is-zoom-reading') || !state.step) return;
+      const tidy = text => text.replace(/\s+/g, ' ').trim();
+      const came = [...scene.querySelectorAll('[data-reveal-step="' + state.step + '"]')].filter(part => !cueAccess.hidden(part)).map(part => tidy(readingText.text(part))).filter(Boolean);
+      if (!came.length) return;
+      this.box.querySelectorAll('p:not(.phone-next, .phone-more, .phone-upcoming-title), li:not(.phone-upcoming li), blockquote, tr').forEach(node => {
+        const text = tidy(node.textContent);
+        if (text && !node.closest('.phone-now') && came.some(words => words === text || (text.length >= 12 && words.includes(text)))) node.classList.add('phone-now');
       });
     },
     /** The width in px the number of a stat needs in its final words ("72%" while it still counts from "0%"); 0 when the words are not on screen. */

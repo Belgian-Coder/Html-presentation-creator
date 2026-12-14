@@ -46,8 +46,8 @@
     if (captionControls.downloadLabel()) return [ui('settings.stateNeedsDownload'), true];
     return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
   }
-  /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space. */
-  function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+  /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space, and British spelling as American (colour is color, grey is gray: round 250). */
+  function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\bcolou(?=r)/g, 'colo').replace(/\bgrey/g, 'gray'); }
   /** True when every word typed (`query`) starts a word of `text`, case and accents left out ("phone" is not found in "microphone"; an empty query matches everything). */
   function settingsMatch(query, text) {
     const folded = ' ' + foldSearchText(text);
@@ -247,6 +247,7 @@
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
       transcriptKeeper.wireSettings();   // Show captions on the slide, Keep a transcript, Transcripts… (16-transcript-keeper)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));
+      byId('zoomReading').addEventListener('change', event => zoomReading.set(event.target.checked));   // (round 250: at high zoom, the words beside the slide)
       byId('btnEasyReading').addEventListener('click', () => this.easyReading());
       byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));
     },

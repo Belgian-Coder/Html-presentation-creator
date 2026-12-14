@@ -44,6 +44,7 @@ css/hid-devices.css
 css/reading.css
 css/phone-view.css
 css/phone-view-2.css
+css/zoom-reading.css
 css/settings.css
 css/settings-sheet.css
 css/settings-rehearsals.css
@@ -236,6 +237,7 @@ js/16c-phone-view.js
 js/16c-phone-menu.js
 js/16c-phone-play.js
 js/16c-phone-marks.js
+js/16c-zoom-reading.js
 js/16c-phone-slide-view.js
 js/17-editor-storage.js
 js/17-editor-save-transaction.js

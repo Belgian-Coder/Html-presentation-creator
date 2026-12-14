@@ -3,7 +3,7 @@
 /*@ where: shared */
 /* ==== Phone view (js 16c phoneView, round 166): the slide keeps its 16:9 look at the top (never reflowed), its words below in
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
-.phone-text, #btnPhoneMore, .phone-menu, .phone-scrim, .phone-end, .phone-strip, .phone-open-slide { display: none; }
+.phone-text, #btnPhoneMore, #btnComfort, .phone-menu, .phone-scrim, .phone-end, .phone-strip, .phone-open-slide { display: none; }
 @media screen {
   .phone-slide-view { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; animation-name: ui-in; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); animation-fill-mode: both; --ui-shift: 0px; }
   .psv-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: hidden; transform-origin: 0 0; pointer-events: none; background-color: var(--color-background); color: var(--color-text); }

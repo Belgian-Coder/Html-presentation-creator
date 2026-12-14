@@ -2,15 +2,14 @@
 //@ inside: const phoneView = { ... } (from 16c-phone-view)
 //@ uses: phoneView, deck, stage, state, sync, scenes, byId, ui, uiIcon, escapeHtml, markInterface, dropToasts, showToast, hasEditor, hasPresenterView, audienceNotebook, slideJump, viewerKeys, phoneSlideView, chapterBarButtons, currentScene, isTouchScreen, answerStripApplies, narratedLesson, cueAccess, readingText, colorSettings, themeLibrary, isDarkColor, storage, clamp, glide, root, announce, CONFIG, phoneTextScaleAfter, comfortTheme (from 16c-phone-view and earlier parts, 16c-phone-view, 02-state, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 16c-notebook, 09-controls-modal, 21b-viewer-keys, 16c-phone-slide-view, 09-controls-bar, 16-lesson-paths, 06-behaviours, 16c-reading-text, 13-themes, 03-helpers, 03c-interface, 01-config)
 //@ where: shared
-    /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides). */
-    toggleMenu() {
+    /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides); `opener` 'btnComfort' (a phone lying down, round 250) opens only the colour choices. */
+    toggleMenu(opener) {
       if (this.menu && !this.menu.hidden) { this.closeMenu(); return; }
       if (!this.menu) {
         const menu = this.menu = document.createElement('div');
         menu.className = 'phone-menu';
         markInterface(menu);   // (English whatever language the slides are in)
         menu.setAttribute('role', 'menu');
-        menu.setAttribute('aria-labelledby', 'btnPhoneMore');   // (round 246: the menu has the name of its button, More)
         menu.addEventListener('click', event => {
           const comfort = event.target.closest('[data-comfort], [data-comfort-size]');
           if (comfort) { this.comfortPress(comfort, event); return; }   // (round 249: the Reading comfort row acts at once and the sheet stays open, so the change shows)
@@ -23,8 +22,8 @@
           else byId(item.dataset.opens).click();
         });
         menu.addEventListener('keydown', event => {
-          if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); }
-          else if (event.key === 'Tab') { this.closeMenu(); byId('btnPhoneMore').focus({ preventScroll: true }); }   // (round 246: Tab leaves the menu and closes it; the browser's Tab then goes on from ⋯, as from any menu button)
+          if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); this.openerButton().focus(); }
+          else if (event.key === 'Tab') { this.closeMenu(); this.openerButton().focus({ preventScroll: true }); }   // (round 246: Tab leaves the menu and closes it; the browser's Tab then goes on from ⋯, as from any menu button)
           else if (['ArrowLeft', 'ArrowRight'].includes(event.key) && document.activeElement.closest('.phone-comfort')) {   // (round 249: the Reading comfort row is a row: left and right go along it too)
             const row = [...menu.querySelectorAll('.phone-comfort button')], at = row.indexOf(document.activeElement);
             event.preventDefault(); event.stopPropagation();
@@ -52,19 +51,27 @@
       this.notebookItems(items);
       items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
-      this.menu.innerHTML = this.comfortHtml() + items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" tabindex="-1" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
+      this.opener = opener === 'btnComfort' ? opener : 'btnPhoneMore';
+      const lying = this.opener === 'btnComfort';   // (a phone lying down has no ⋯ and no words: its Colours button opens the colour choices only)
+      this.menu.setAttribute('aria-labelledby', this.opener);   // (round 246: the menu has the name of its button, More or Colours)
+      this.menu.classList.toggle('is-lying', lying);
+      this.scrim.classList.toggle('is-lying', lying);
+      this.menu.innerHTML = lying ? this.comfortHtml(true) : this.comfortHtml() + items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" tabindex="-1" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
       this.menu.hidden = false;
       this.scrim.hidden = false;
       dropToasts();   // (a tip just above the bar would cover the menu)
-      byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
+      this.openerButton().setAttribute('aria-expanded', 'true');
       this.menu.querySelector('button').focus({ preventScroll: true });
     },
-    /** The Reading comfort row at the top of the ⋯ sheet (round 249): Auto, Light or Dark for the colours, and A− / A+ for the size of the words under the slide; both kept in this browser. */
-    comfortHtml() {
+    /** The button the open menu belongs to: ⋯ (More), or Colours on a phone lying down. */
+    openerButton() { return byId(this.opener || 'btnPhoneMore'); },
+    /** The Reading comfort row at the top of the ⋯ sheet (round 249): Auto, Light or Dark for the colours, and A− / A+ for the size of the words under the slide; both kept in this browser. `lookOnly`: the colours alone (a phone lying down has no words). */
+    comfortHtml(lookOnly) {
       const mode = this.comfortMode(), scale = this.textScale(), limits = CONFIG.phoneText;
       const look = [['auto', 'phone.comfortAuto', ''], ['light', 'phone.comfortLight', 'sun'], ['dark', 'phone.comfortDark', 'moon']].map(([name, key, icon]) =>
         '<button type="button" role="menuitemradio" tabindex="-1" data-comfort="' + name + '" aria-checked="' + (mode === name) + '">' + (icon ? uiIcon(icon) : '') + '<span>' + escapeHtml(ui(key)) + '</span></button>').join('');
       const size = (way, text, key, off) => '<button type="button" role="menuitem" tabindex="-1" data-comfort-size="' + way + '" aria-label="' + escapeHtml(ui(key)) + '"' + (off ? ' aria-disabled="true"' : '') + '><span aria-hidden="true">' + text + '</span></button>';
+      if (lookOnly) return '<div class="phone-comfort" role="none"><div class="phone-comfort-look" role="group" aria-label="' + escapeHtml(ui('phone.comfortLook')) + '">' + look + '</div></div>';
       return '<div class="phone-comfort" role="none"><div class="phone-comfort-look" role="group" aria-label="' + escapeHtml(ui('phone.comfortLook')) + '">' + look + '</div>' +
         '<div class="phone-comfort-size" role="group" aria-label="' + escapeHtml(ui('phone.comfortSize')) + '">' + size(-1, 'A\u2212', 'phone.textSmaller', scale <= limits.minScale) + size(1, 'A+', 'phone.textBigger', scale >= limits.maxScale) + '</div></div>' +
         '<div class="phone-menu-rule" role="separator"></div>';
@@ -97,10 +104,12 @@
       }
       this.paintComfort();
     },
-    /** Auto follows the device's light or dark mode (Match the system); Light or Dark puts one theme of that kind on (comfortTheme). */
+    /** Auto follows the device's light or dark mode (Match the system); Light or Dark puts one theme of that kind on (comfortTheme), and the theme it leaves is kept as the one to come back to for its kind (round 250: Editorial, Dark, Light gives Editorial again). */
     useComfort(want) {
       if (want === 'auto') { colorSettings.setAuto(true); return; }
-      const name = comfortTheme(want, { auto: colorSettings.auto(), active: colorSettings.activeThemeName(), usable: themeLibrary.usableNames(), dark: theme => isDarkColor((themeLibrary.colorsOf(theme) || {})['--color-background']) });
+      const dark = theme => isDarkColor((themeLibrary.colorsOf(theme) || {})['--color-background']), active = colorSettings.activeThemeName(), kept = Object.assign({}, storage.read(CONFIG.storageKeys.comfortReturn));
+      if (active && !colorSettings.auto()) { kept[dark(active) ? 'dark' : 'light'] = active; storage.write(CONFIG.storageKeys.comfortReturn, kept); }
+      const name = comfortTheme(want, { auto: colorSettings.auto(), active, usable: themeLibrary.usableNames(), dark, kept, file: themeLibrary.builtIn.active });
       if (name) colorSettings.useTheme(name);
     },
     /** Runs the colour change in glide()'s fade, shaped as a circle that opens from (x, y) (css phone-view-2: html.is-comfort-reveal); at once under reduced motion. Returns a promise that settles when the change is made. */
@@ -122,7 +131,7 @@
     leaveMenu() {
       const inside = this.menu.contains(document.activeElement);
       this.closeMenu();
-      if (inside) byId('btnPhoneMore').focus({ preventScroll: true, focusVisible: false });
+      if (inside) byId(this.opener || 'btnPhoneMore').focus({ preventScroll: true, focusVisible: false });
     },
     /** A viewer's copy adds My notes and Bookmark this slide to the ⋯ list (a finger has no N or R key); items are [id, text key, icon], an id "do:name" runs menuAction. */
     notebookItems(items) {
@@ -152,7 +161,7 @@
       if (!this.menu || this.menu.hidden) return;
       this.menu.hidden = true;
       this.scrim.hidden = true;
-      byId('btnPhoneMore').setAttribute('aria-expanded', 'false');
+      this.openerButton().setAttribute('aria-expanded', 'false');
     },
     /** The answer strip of a screen lying down: a moment after a slide, click or turn (so the slide's own marks are in place) it is made again; the same key keeps it as it is. */
     paintStrip() {

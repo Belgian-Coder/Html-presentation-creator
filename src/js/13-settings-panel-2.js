@@ -360,6 +360,7 @@
       const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
       byId('letterKeys').checked = letterKeys.isOn();
+      byId('zoomReading').checked = zoomReading.isOn();
       byId('calmMotion').disabled = systemCalm;
       const calmHint = byId('calmHint');
       calmHint.dataset.ui = systemCalm ? 'settings.calmSystem' : 'settings.calmHint';   // (data-ui: a later applyInterfaceTexts keeps it)

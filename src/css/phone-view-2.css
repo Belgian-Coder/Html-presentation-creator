@@ -152,6 +152,12 @@
   .phone-strip :is(.phone-vote, .phone-choice) b .phone-word { display: none; }   /* (only the check or cross of "Your vote" and "Correct" fits a strip: the colours and aria say the rest) */
   .phone-strip .phone-vote-hint { display: none; }
 }
+/* a phone lying down (round 250, P6): a Colours button in the bar opens the comfort row's Auto / Light / Dark as a small menu above the bar (js phoneView.toggleMenu('btnComfort')) */
+@media screen and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .deck:not(.is-phone-view, .is-presenter, .is-editing, .is-audience, [data-narrated], [data-review]) .controls #btnComfort { display: grid; place-items: center; }
+  .deck:not(.is-phone-view, .is-editing) > .phone-menu.is-lying:not([hidden]) { display: grid; position: absolute; z-index: 40; right: max(8px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100% - 16px)); padding: 8px; border-radius: var(--r-xl); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); box-shadow: var(--shadow-pop); animation-name: ui-in; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); }
+  .deck:not(.is-phone-view, .is-editing) > .phone-scrim.is-lying:not([hidden]) { display: block; position: absolute; z-index: 39; inset: 0; background-color: rgb(0 0 0 / .2); touch-action: none; -webkit-tap-highlight-color: transparent; }
+}
 @media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
 @media (prefers-reduced-motion: no-preference) {
   .deck.is-phone-view:not(.is-editing) .controls #btnNext.is-next-due { animation: phone-next-due 1.6s var(--ease-out) 2; }   /* (the last click of a slide: Next breathes twice; the words say what a tap does) */

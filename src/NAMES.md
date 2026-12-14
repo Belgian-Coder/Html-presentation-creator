@@ -38,6 +38,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/presenter-speakers.css: Speakers, live time recovery and the, Production cues and the broadcast ov
 - css/reading.css: Reading view and audience notebook
 - css/phone-view.css: Phone view
+- css/zoom-reading.css: Words beside the slide
 - css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL
 - css/settings-sheet.css: Clicker set-up
 - css/settings-rehearsals.css: Rehearsals, Rehearsal voice, Projector check, Microphone picker
@@ -207,9 +208,10 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/16c-read-aloud.js: speechSentences, pickSpeechVoice, speechScript, narrationFromNotes, speech, readAloud
 - js/16c-notebook.js: NOTEBOOK_PAGE_CSS, audienceNotebook
 - js/16c-phone-view.js: phoneViewApplies, labelledValue, phoneTextScaleAfter, comfortTheme, bindNumber, answerStripApplies, PHONE_ROOMY, PHONE_NARROW, phoneClickText, PHONE_PLAY, PHONE_PLAY_BESIDES_POLL, PHONE_LIVE, LEAF_NAMED, upcomingSteps, +2 more
-- js/16c-phone-menu.js: Methods: phoneView.toggleMenu, phoneView.comfortHtml, phoneView.comfortMode, phoneView.textScale, phoneView.applyTextScale, phoneView.comfortPress, phoneView.useComfort, phoneView.comfortReveal, phoneView.paintComfort, phoneView.leaveMenu, phoneView.notebookItems, phoneView.menuAction, phoneView.paintMarks, phoneView.closeMenu, phoneView.paintStrip, phoneView.drawStrip, phoneView.turn
+- js/16c-phone-menu.js: Methods: phoneView.toggleMenu, phoneView.openerButton, phoneView.comfortHtml, phoneView.comfortMode, phoneView.textScale, phoneView.applyTextScale, phoneView.comfortPress, phoneView.useComfort, phoneView.comfortReveal, phoneView.paintComfort, phoneView.leaveMenu, phoneView.notebookItems, phoneView.menuAction, phoneView.paintMarks, phoneView.closeMenu, phoneView.paintStrip, phoneView.drawStrip, phoneView.turn
 - js/16c-phone-play.js: Methods: phoneView.pollButtons, phoneView.pollList, phoneView.paintVotes, phoneView.vote, phoneView.voteTick, phoneView.castVote, phoneView.quizButtons, phoneView.quizList, phoneView.paintQuiz, phoneView.choose, phoneView.quizBurst, phoneView.lying, phoneView.tapFeedback, phoneView.ripple, phoneView.tapVote, phoneView.whatIfControls
-- js/16c-phone-marks.js: Methods: phoneView.markPairs, phoneView.measureStats, phoneView.markNumbered, phoneView.statWidth, phoneView.markProgress, phoneView.markVerdicts, phoneView.fitTable, phoneView.fadeEdges
+- js/16c-phone-marks.js: Methods: phoneView.markPairs, phoneView.measureStats, phoneView.markNumbered, phoneView.agendaButtons, phoneView.markStep, phoneView.statWidth, phoneView.markProgress, phoneView.markVerdicts, phoneView.fitTable, phoneView.fadeEdges
+- js/16c-zoom-reading.js: zoomReadingApplies, zoomReadingPlace, zoomReading
 - js/16c-phone-slide-view.js: phoneEdgeSide, slideViewPlace, slideViewSide, slideViewSwipeSide, slideViewSwipeDown, slideViewArrowAlong, slideViewFocusBack, SLIDE_VIEW_GUARD, phoneSlideView. Methods: phoneSlideView.isOpen, phoneSlideView.pictureButton, phoneSlideView.open, phoneSlideView.wake, phoneSlideView.fill, phoneSlideView.lift, phoneSlideView.putBack, phoneSlideView.liveControl, phoneSlideView.pressLive, phoneSlideView.redrawWords, phoneSlideView.refresh, phoneSlideView.follows, phoneSlideView.step, phoneSlideView.close, phoneSlideView.paint, phoneSlideView.fitHint, phoneSlideView.ends, phoneSlideView.sideAt, phoneSlideView.rel, phoneSlideView.start, phoneSlideView.sliderHeld, phoneSlideView.move, phoneSlideView.end
 - js/17-editor-storage.js: editorStorage, editorStore, editorDrafts, editorFiles, EDITOR_PAGE, draftKey, livePages, draftText, isDraft, readDrafts, withoutBinary, draftSummary, askAboutDraft, askChoice, +1 more
 - js/17-editor-save-transaction.js: saves, waitOrCancel, overOrGiveUp, saveTransaction, editorTabLock, offerEarlierDrafts, restoreEditorPlace, savedPill, finishSaveAfterReload
