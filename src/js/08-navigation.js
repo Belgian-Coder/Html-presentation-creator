@@ -1,5 +1,5 @@
 //@ Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene.
-//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash, uiParts (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code, 04b-languages)
+//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash, uiParts (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code, 04b-languages, 07-cover-title, 08-navigation-2)
 //@ where: shared
   /* ===========================================================================
      8. NAVIGATION

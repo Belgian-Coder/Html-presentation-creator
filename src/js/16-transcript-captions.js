@@ -1,5 +1,5 @@
 //@ Section 16: narratedTranscript, the captions of every slide as a searchable list.
-//@ uses: deck, scenes, mainSlideCount, state, clamp, ownNoteText, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface (from 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages)
+//@ uses: deck, scenes, mainSlideCount, state, clamp, ownNoteText, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface (from 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages, 03-helpers-slide-refs, 08-navigation-2, 16-narrated-play)
 //@ where: shared
      the viewer never saw stay out of it otherwise; "@2 text" = the line belongs to click step 2). The search box filters the lines and
      marks the words found. A press on a line goes to that slide, shows the click steps that were showing at that moment

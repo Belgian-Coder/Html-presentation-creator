@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint.
-//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, ui, addNode, captionLanguageLabel, speechModelApi (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts, 16-model-helpers)
+//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, ui, addNode, captionLanguageLabel, speechModelApi (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16c-reading-text, 02-state, 03c-interface, 04-texts, 16-model-helpers, 03-helpers-data, 10-timer)
 //@ where: shared
   /* ---- Presenter Coach ----
      With Coach on (Settings › Rehearsals, or Coach in the presenter view's More list; off by default), a rehearsal also listens:

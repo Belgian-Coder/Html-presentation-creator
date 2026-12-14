@@ -1,5 +1,5 @@
 //@ Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
-//@ uses: effects, effectSend, fxRuntimeVars, chartPart, listenToLevel, microphone, sync, scenes, currentScene, motion, isCalmMotion, revealStepOf, clamp, setPlainText, ui (from 07-effects-registry, 07-chart-helpers, 03-helpers, 16-microphone, 05-sync, 02-state, 04-texts)
+//@ uses: effects, effectSend, fxRuntimeVars, chartPart, listenToLevel, microphone, sync, scenes, currentScene, motion, isCalmMotion, revealStepOf, clamp, setPlainText, ui (from 07-effects-registry, 07-chart-helpers, 03-helpers, 16-microphone, 05-sync, 02-state, 04-texts, 03-helpers-data)
 //@ where: shared
   /* ---- fx-applause: "Clap if you agree" ----
      As written (editor, thumbnails, print, still copies) the gauge stands at the sample in .applause-value (87) and the stamp shows it.

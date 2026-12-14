@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player).
-//@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, microphone, makeRecorder, listenToLevel, blobToDataUrl (from 03-helpers, 01-config, 10-rehearsals, 03c-interface, 04-texts, 16-microphone)
+//@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, microphone, makeRecorder, listenToLevel, blobToDataUrl (from 03-helpers, 01-config, 10-rehearsals, 03c-interface, 04-texts, 16-microphone, 03-helpers-data)
 //@ where: shared
   /* ---- Rehearsal voice: hear what you said in a rehearsal ----
      "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous

@@ -1,6 +1,6 @@
 //@ Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners.
 //@ inside: const editor = { ... } (from 17-editor-slides)
-//@ uses: editor, uiIcon, deck, applyInterfaceTexts, modalWindow, editorCanvas, editorTools, editorLayers, editorTouch, editorForm, editorCommands, editorMotion, editorTimeline, editorCode, runSafely (from 17-editor-core-editor, 03b-icons, 02-state, 04-texts, 09-controls-modal, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 20f-editor-touch, 20g-editor-form, 20c-commands-menus, 20b-editor-motion, 20d-editor-timeline, 20e-editor-code, 03-helpers)
+//@ uses: editor, uiIcon, deck, applyInterfaceTexts, modalWindow, editorCanvas, editorTools, editorLayers, editorTouch, editorForm, editorCommands, editorMotion, editorTimeline, editorCode, runSafely (from 17-editor-core-editor, 03b-icons, 02-state, 04-texts, 09-controls-modal, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 20g-editor-form, 20c-commands-menus, 20b-editor-motion, 20d-editor-timeline, 20e-editor-code, 03-helpers, 20f-editor-touch-start)
 //@ where: editor-only
     /* ---- Screen ---- */
     /** Builds the editor's screen once (the first time it opens) and sets up its parts and listeners. */

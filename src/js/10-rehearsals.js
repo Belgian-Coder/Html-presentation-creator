@@ -1,5 +1,5 @@
 //@ Section 10: rehearsals (kept runs): recording, the report view, average times as the plan.
-//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, slideNumberText, scenes, mainSlideCount, timePlan, addNode, rehearsalCoach, showToast, talkLength (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface, 10-talk-routes)
+//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, slideNumberText, scenes, mainSlideCount, timePlan, addNode, rehearsalCoach, showToast, talkLength (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface, 10-talk-routes, 10-stills-print)
 //@ where: shared
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while

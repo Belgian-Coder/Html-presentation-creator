@@ -1,5 +1,5 @@
 //@ Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state.
-//@ uses: CONFIG, motion, slideTimeout, ink, byId, runSafely, slideDecoration, clamp, chartStoryName, slideText, markSlideText (from 01-config, 05-sync, 03-helpers, 09-controls-bar, 02-state, 07-effects-registry, 07-components-charts-3, 04b-languages)
+//@ uses: CONFIG, motion, slideTimeout, ink, byId, runSafely, slideDecoration, clamp, chartStoryName, slideText, markSlideText (from 01-config, 05-sync, 03-helpers, 02-state, 07-effects-registry, 07-components-charts-3, 04b-languages, 09-controls-ink)
 //@ where: shared
   /* ===========================================================================
      6. CLICK STEPS AND THE CUE STATE

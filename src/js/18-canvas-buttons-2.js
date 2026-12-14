@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for tables, count-up, items that appear and inserting blocks. Closes `editorCanvas`.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-files; the object ends here)
-//@ uses: editorLayers, showToast, ui, editor, revealStepOf, clamp, glide, editorReview, INLINE_TAGS, escapeHtml, editorTools, editorLanguages, addAsset, writeAssetsOf, editorIcons, FREE_TEXTS, hasOwn, SHAPES, PLACEHOLDER_IMAGE, resolveAssets, runSafely, editorForm (from 20-editor-extras, 03c-interface, 04-texts, 17-editor-core-editor, 03-helpers, 17-editor-links-media, 18-editor-canvas, 19-tools-animations-2, 17-editor-languages, 15-images, 19b-icon-library, 19-tools-animations, 02-state, 20g-editor-form)
+//@ uses: editorLayers, showToast, ui, editor, revealStepOf, clamp, glide, editorReview, INLINE_TAGS, escapeHtml, editorTools, editorLanguages, addAsset, writeAssetsOf, editorIcons, FREE_TEXTS, hasOwn, SHAPES, PLACEHOLDER_IMAGE, resolveAssets, runSafely, editorForm (from 20-editor-extras, 03c-interface, 04-texts, 17-editor-core-editor, 03-helpers, 18-editor-canvas, 19-tools-animations-2, 17-editor-languages, 15-images, 19b-icon-library, 19-tools-animations, 02-state, 20g-editor-form, 17-editor-review)
 //@ where: editor-only
     /** + / − row or column of the table the selection is in (after / at the selected cell; else at the end). One undo step;
         a table keeps its heading row, one row and one column. */

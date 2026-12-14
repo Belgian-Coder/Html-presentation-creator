@@ -1,6 +1,6 @@
 //@ Section 17: editorOutline continued: writing the rows back into the slides (commit, titles, points, lists, order) and the keys, paste, grips and chips of the Outline view.
 //@ inside: const editorOutline = { ... } (from 17-editor-outline-view; the object ends here)
-//@ uses: editor, editorCanvas, editorLanguages, editorTools, outlineSlides, placeSlide, slideBannerOf, CONFIG, deck, showToast, revealStepOf, outlinePlan, outlineNewStep, outlinePasteLines (from 17-editor-core-editor, 18-editor-canvas, 17-editor-languages, 19-tools-animations-2, 17-editor-outline-pictures, 13-copy-policy, 01-config, 02-state, 03-helpers, 17-editor-outline-view)
+//@ uses: editor, editorCanvas, editorLanguages, editorTools, outlineSlides, placeSlide, slideBannerOf, CONFIG, deck, showToast, revealStepOf, outlinePlan, outlineNewStep, outlinePasteLines (from 17-editor-core-editor, 18-editor-canvas, 17-editor-languages, 19-tools-animations-2, 17-editor-outline-pictures, 13-copy-policy, 01-config, 02-state, 03-helpers, 17-editor-outline-view, 03c-interface)
 //@ where: editor-only
     /* ---- Writing back ---- */
     /** A change in the rows: written into the slides after a short pause (the edits of one burst are one undo step). */

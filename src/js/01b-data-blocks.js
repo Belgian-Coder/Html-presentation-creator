@@ -1,5 +1,5 @@
 //@ Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back.
-//@ uses: parseJsonOr, isPackedJsonText, ui, showToast, sync (from 03-helpers, 04-texts, 03c-interface, 05-sync)
+//@ uses: parseJsonOr, isPackedJsonText, ui, showToast, sync (from 03-helpers, 04-texts, 03c-interface, 05-sync, 03-helpers-data)
 //@ where: shared
   /* ---- The JSON data blocks ----
      A block that cannot be read (a missing quote, an extra comma, a hand edit gone wrong) must never cost its data. ONE rule for all of them:

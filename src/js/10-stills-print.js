@@ -1,5 +1,5 @@
 //@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
-//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry, 09-controls-bar, 03-helpers)
+//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry, 03-helpers, 09-controls-ink)
 //@ where: shared
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {

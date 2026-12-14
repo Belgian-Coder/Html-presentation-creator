@@ -1,5 +1,5 @@
 //@ Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download).
-//@ uses: currentFileStem, editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay, fileFingerprintSoon, pauseTask (from 17-editor-core-editor, 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas)
+//@ uses: currentFileStem, editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay, fileFingerprintSoon, pauseTask (from 17-editor-core-editor, 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas, 03-helpers-data)
 //@ where: editor-only
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session

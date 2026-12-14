@@ -1,5 +1,5 @@
 //@ Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version).
-//@ uses: assetUrl, deck, stage, state, escapeHtml, ui, countUpText, cueAccess, CUE_HELD_BACK, mediaCaptions, slideText, uiHtml, englishHtml (from 02-state, 03-helpers, 04-texts, 05b-numbers, 05c-count-ups, 06-behaviours, 07-components-media, 04b-languages)
+//@ uses: assetUrl, deck, stage, state, escapeHtml, ui, countUpText, cueAccess, CUE_HELD_BACK, mediaCaptions, slideText, uiHtml, englishHtml (from 02-state, 03-helpers, 04-texts, 05c-count-ups, 06-behaviours, 07-components-media, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      16c. READING VIEW AND AUDIENCE NOTEBOOK (outside the editor and presenter marks, so every copy has them)

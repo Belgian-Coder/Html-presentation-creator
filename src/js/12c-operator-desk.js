@@ -1,5 +1,5 @@
 //@ Section 12c: operatorDesk, the production cues at the desk and the operator window.
-//@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync, slideHeadingOf, titleOf, nextSlideIndex, makeStillCopy, CONFIG, isTouchScreen, slideWordsSpan, markInterface (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync, 04b-languages, 03c-interface)
+//@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync, slideHeadingOf, titleOf, nextSlideIndex, makeStillCopy, CONFIG, isTouchScreen, slideWordsSpan, markInterface (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync, 04b-languages, 03c-interface, 10-stills-print, 01-config)
 //@ where: presenter-only
   /* ---- Production cues at the desk (`productionCues` in section 10 says what the file means) ----
      The presenting window works out, at every slide and click, which cues wait, stand by (amber), go (green) or are done. A cue

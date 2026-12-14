@@ -1,5 +1,5 @@
 //@ Section 20c: COMMANDS table (every action of Find an action, the menus and the bars).
-//@ uses: editor, editorCommands, designIdeas, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow, liveCaptions (from 17-editor-core-editor, 17-editor-design-ideas, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 07-components-media, 19c-blocks, 09-controls-modal, 07-components-agenda-morph)
+//@ uses: editor, editorCommands, designIdeas, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow, liveCaptions (from 17-editor-core-editor, 17-editor-design-ideas, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 19c-blocks, 09-controls-modal, 07-components-agenda-morph, 16-live-captions)
 //@ where: editor-only
   /* ===========================================================================
      20c. EDITOR COMMANDS: find any action, the bar over the selection, number

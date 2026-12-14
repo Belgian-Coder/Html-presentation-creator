@@ -1,5 +1,5 @@
 //@ Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list.
-//@ uses: deck, state, scenes, byId, sync, goToSlide, isTouchScreen, controlTips, markInterface, slidesNotEnglish, shownLanguage (from 02-state, 05-sync, 08-navigation, 09-controls-tips, 03c-interface, 04b-languages)
+//@ uses: deck, state, scenes, byId, sync, goToSlide, isTouchScreen, controlTips, markInterface, slidesNotEnglish, shownLanguage (from 02-state, 05-sync, 08-navigation, 09-controls-tips, 03c-interface, 04b-languages, 03-helpers)
 //@ where: shared
   /* ---- Where the keyboard goes back to when Settings or the editor closes ----
      Buttons drop focus after a click (below), so the control is noted first. Pressed with the keyboard (Tab, then

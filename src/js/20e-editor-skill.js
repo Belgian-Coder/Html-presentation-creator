@@ -1,5 +1,5 @@
 //@ Section 20e: editorSkill, Help › Use with an AI assistant…: how to add the animated-presentation skill to Claude, Codex, Gemini CLI and Antigravity, and the skill itself as a .zip (from the deckAiSkill block).
-//@ uses: editor, readPackedJson, zipTextFiles, downloadFile, currentFileName, uiIcon, escapeHtml, showToast, announce, runSafely, ui (from 17-editor-core-editor, 17-editor-core, 03-helpers, 03d-zip, 13-files-import, 03b-icons, 03c-interface, 04-texts)
+//@ uses: editor, readPackedJson, zipTextFiles, downloadFile, currentFileName, uiIcon, escapeHtml, showToast, announce, runSafely, ui (from 17-editor-core-editor, 17-editor-core, 03-helpers, 03d-zip, 13-files-import, 03b-icons, 03c-interface, 04-texts, 03-helpers-data)
 //@ where: editor-only
   /* ===========================================================================
      20e. USE WITH AN AI ASSISTANT (editorSkill)

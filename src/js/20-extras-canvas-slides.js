@@ -1,6 +1,6 @@
 //@ Section 20: editorLayers methods for grid, snap, pan, distances, copies left by a drag, every slide, overview and transition preview; continues in 20-extras-logo-history.
 //@ inside: const editorLayers = { ... } (from 20-extras-style-appearance)
-//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState, slideMorph (from 17-editor-core-editor, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 01-config, 19-tools-animations, 06-behaviours, 07-components-media, 07-components-agenda-morph)
+//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState, slideMorph (from 17-editor-core-editor, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 01-config, 19-tools-animations, 06-behaviours, 07-components-agenda-morph)
 //@ where: editor-only
     /** Shows the grid on the canvas when it is on. */
     showView() {

@@ -1,5 +1,5 @@
 //@ Section 17: aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI) and aiDeckEngine.
-//@ uses: onDeviceAI, localAI, aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, countText, runSafely, machineTranslation, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03-helpers, 17-editor-translate-run)
+//@ uses: onDeviceAI, localAI, aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, countText, runSafely, machineTranslation, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03-helpers, 17-editor-translate-run, 17-editor-ai, 17-editor-ai-local, 17-editor-ai-text, 03c-interface)
 //@ where: editor-only
   /* ---- The browser's own AI, behind one object ----
      Every call goes through the shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the

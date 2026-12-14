@@ -1,5 +1,5 @@
 //@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, upright, a swipe down closes it; turned, swipes along the slide move and the Close button, Esc or turning the phone close it).
-//@ uses: deck, stage, state, CONFIG, hapticTick, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText, phoneView, byId, PHONE_LIVE (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
+//@ uses: deck, stage, state, CONFIG, hapticTick, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText, phoneView, byId, PHONE_LIVE (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 04-texts, 03b-icons, 03c-interface, 08-navigation-2, 04b-languages, 16c-reading-text)
 //@ where: shared
   /* ---- Phone slide view ----
      In the phone view a tap on the slide's picture never moves the talk: it opens the slide full screen over everything (a still copy

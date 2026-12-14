@@ -1,5 +1,5 @@
 //@ Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout).
-//@ uses: uiIcon, stage, CONFIG, ui, motion, calmMotion, sync, sendToPeer, currentScene, cueAccess, editorIsOpen, ink, pointerTools, deck, updatePresenterView, isKey, runSafely (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 09-controls-bar, 09-controls-input, 10-presenter-bridges)
+//@ uses: uiIcon, stage, CONFIG, ui, motion, calmMotion, sync, sendToPeer, currentScene, cueAccess, editorIsOpen, ink, pointerTools, deck, updatePresenterView, isKey, runSafely (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 09-controls-input, 10-presenter-bridges, 03b-icons, 09-controls-ink, 09-controls-pointer)
 //@ where: shared
   /* ---- Picture pop-out ----
      While presenting, a click on a picture of the slide (or Enter when it has the keyboard) shows it over the whole slide: it

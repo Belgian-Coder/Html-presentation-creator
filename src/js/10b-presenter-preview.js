@@ -1,5 +1,5 @@
 //@ Section 10b: next-slide preview, notes, countdown and showPresenterView (continues the PRESENTER-ONLY block).
-//@ uses: ui, isBackupSlide, nextSlideIndex, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow, slideLangOf, markInterface, uiHtml, slideWordsHtml (from 04b-languages, 03c-interface)
+//@ uses: ui, isBackupSlide, nextSlideIndex, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow, slideLangOf, markInterface, uiHtml, slideWordsHtml (from 04b-languages, 03c-interface, 04-texts, 02-state, 10-talk-routes, 10b-presenter-more, 10-timer, 03-helpers, 07-fx-live-screen, 16-voice-follow)
 //@ where: presenter-only
   /** The words of "0:21 of 3:40": the plan of the whole talk, or (fewer slides shown) "planned for the slides shown". */
   function talkPlanKey(plan) { return Math.round(plan / 1000) < Math.round(paceTracker.plannedTotalMs() / 1000) ? 'presenter.talkTimeOfShownPlan' : 'presenter.talkTimeOfPlan'; }

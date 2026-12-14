@@ -1,6 +1,6 @@
 //@ Section 16 (part 2): narratedLesson, the answers, feedback box, summary, bar and keys (second half).
 //@ inside: const narratedLesson = { ... } (from 16-lesson-paths; the object ends here)
-//@ uses: narratedLesson, scenes, state, currentScene, deck, CONFIG, cueAccess, burstConfettiNow, markInterface (from 16-lesson-paths and earlier parts)
+//@ uses: narratedLesson, scenes, state, currentScene, deck, CONFIG, cueAccess, burstConfettiNow, markInterface (from 16-lesson-paths and earlier parts, 16-lesson-paths, 02-state, 03-helpers, 01-config, 06-behaviours, 03c-interface)
 //@ where: shared
     /** Whether an element that celebrates (data-confetti) may do so now: on a quiz slide of a narrated copy only after the RIGHT answer was chosen. */
     allowsCelebration(element) {

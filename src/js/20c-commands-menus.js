@@ -1,5 +1,5 @@
 //@ Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips.
-//@ uses: editor, editorCanvas, deck, escapeHtml, editorTouch, editorTools, showToast (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface)
+//@ uses: editor, editorCanvas, deck, escapeHtml, editorTouch, editorTools, showToast (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20f-editor-touch-start)
 //@ where: editor-only
   /** The rows of a menu as HTML (`htmlOf` draws one, '' when it is left out); a heading with no rows under it, and a line with none before or after it, are left out. */
   function menuRowsHtml(rows, htmlOf) {

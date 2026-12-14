@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for drawing the slide list, its pictures, the open line and focus regions, second half of 17-editor-slides-2.
 //@ inside: const editor = { ... } (from 17-editor-slides-2)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 20f-editor-touch, 04b-languages)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 04b-languages, 03-helpers-slide-refs, 20f-editor-touch-start)
 //@ where: editor-only
     /** Draws the slide list again: a small picture of each slide, its number and marks. */
     renderSlideList() {

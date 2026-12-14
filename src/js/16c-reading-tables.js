@@ -1,6 +1,6 @@
 //@ Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text).
 //@ inside: const readingText = { ... } (from 16c-reading-text; the object ends here)
-//@ uses: deck, stage, state, escapeHtml, ui, documentDecimalMark, percentText, parseWrittenNumber, formatWrittenNumber, chartRowsOf, chartSeriesOf, effectNumber, pollVotes, pollFigures, chartShown, chartNumberText, chartUnitOf, chartTargetWords, chartMultiSetup, chartNotesOf, chartStackTotals, chartText, waterfallRows, slideText, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 04b-languages)
+//@ uses: deck, stage, state, escapeHtml, ui, documentDecimalMark, percentText, parseWrittenNumber, formatWrittenNumber, chartRowsOf, chartSeriesOf, effectNumber, pollVotes, pollFigures, chartShown, chartNumberText, chartUnitOf, chartTargetWords, chartMultiSetup, chartNotesOf, chartStackTotals, chartText, waterfallRows, slideText, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 04b-languages, 02-state, 03-helpers, 04-texts, 05b-numbers, 07-components-charts, 07-chart-helpers, 07-components-charts-2, 07-components-charts-3, 07-components-charts-4, 07-fx-analysis)
 //@ where: shared
     /** A table with its structure: head, body groups and foot as written, column and row spans, header scopes. A table with
         no head and no header cell at all gets its first row as the header row (a row that is all header cells too). */

@@ -1,6 +1,6 @@
 //@ Section 20: editorLayers methods for the logo, the undo history and the pop-up list, end of editorLayers.
 //@ inside: const editorLayers = { ... } (from 20-extras-canvas-slides; the object ends here)
-//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState, slideMorph (from 17-editor-core-editor, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 01-config, 19-tools-animations, 06-behaviours, 07-components-media, 07-components-agenda-morph)
+//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState, slideMorph (from 17-editor-core-editor, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 01-config, 19-tools-animations, 06-behaviours, 07-components-agenda-morph)
 //@ where: editor-only
     /* ======== LOGO ======== */
 

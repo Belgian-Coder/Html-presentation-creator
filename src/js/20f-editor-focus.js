@@ -1,5 +1,5 @@
 //@ Section 20f: editorFocus, Focus mode (View › Focus mode, Ctrl+Shift+F): only the slide and a small floating bar; Esc brings everything back.
-//@ uses: editor, editorCanvas, editorCommands, ui, uiIcon, escapeHtml, showToast, applyInterfaceTexts, runSafely (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 04-texts, 03-helpers)
+//@ uses: editor, editorCanvas, editorCommands, ui, uiIcon, escapeHtml, showToast, applyInterfaceTexts, runSafely (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 04-texts, 03-helpers, 03b-icons, 03c-interface)
 //@ where: editor-only
   /* Focus mode: the class `is-focus` on the editor hides the top bar, both docks, the strip, the timeline and the status bar (CSS, section 13);
      the slide takes the room. The bar (made once, at the first use) holds Back, the slide number, Next, Fit and Leave. Nothing is saved. */

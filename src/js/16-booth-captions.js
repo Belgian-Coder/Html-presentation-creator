@@ -1,5 +1,5 @@
 //@ Section 16: boothMode (the presentation plays by itself, kiosk) and small helpers shared with narratedPlay.
-//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext, speech, speechScript, readAloud, deckLanguages, KEYS, isBlank, setBlank, ink, pointerTools, liveCamera, talkEnd, viewerKeys, audienceNotebook, slideJump, uiIcon, byId, markInterface (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 08-navigation, 16c-read-aloud, 04b-languages, 09-controls-input, 09-controls-bar, 07-fx-live-camera, 08-talk-end, 21b-viewer-keys, 16c-notebook, 09-controls-modal, 13-settings-panel, 03b-icons)
+//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext, speech, speechScript, readAloud, deckLanguages, KEYS, isBlank, setBlank, ink, pointerTools, liveCamera, talkEnd, viewerKeys, audienceNotebook, slideJump, uiIcon, byId, markInterface (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 16c-read-aloud, 04b-languages, 09-controls-input, 09-controls-bar, 07-fx-live-camera, 08-talk-end, 21b-viewer-keys, 16c-notebook, 09-controls-modal, 03b-icons, 08-navigation-2, 09-controls-ink, 09-controls-pointer)
 //@ where: shared
   /* ===========================================================================
      16. BOOTH MODE AND LIVE CAPTIONS

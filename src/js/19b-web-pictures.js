@@ -1,5 +1,5 @@
 //@ Section 19b: Picture from the web (Openverse and Wikimedia Commons, opt-in): the window, the search, the download, and the pure helpers of results, licences and credits.
-//@ uses: editor, editorCanvas, editorLayers, escapeHtml, ui, internetBadge, isOffline, fetchOnline, blobToDataUrl, pictureOptimiser, addAsset, writeAssetsOf, runSafely, clamp, emptyState, editorTouch (from 17-editor-core-editor, 18-editor-canvas, 20-editor-extras, 03-helpers, 04-texts, 03c-interface, 17-editor-picture-optimise, 15-images, 20-editor-gallery, 20f-editor-touch)
+//@ uses: editor, editorCanvas, editorLayers, escapeHtml, ui, internetBadge, isOffline, fetchOnline, blobToDataUrl, pictureOptimiser, addAsset, writeAssetsOf, runSafely, clamp, emptyState, editorTouch (from 17-editor-core-editor, 18-editor-canvas, 20-editor-extras, 03-helpers, 04-texts, 03c-interface, 17-editor-picture-optimise, 15-images, 20-editor-gallery, 20f-editor-touch-start)
 //@ where: editor-only
   /* ===========================================================================
      19b. PICTURE FROM THE WEB (Insert › Picture from the web…)

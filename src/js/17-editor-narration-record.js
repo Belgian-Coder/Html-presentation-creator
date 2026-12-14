@@ -1,6 +1,6 @@
 //@ Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons).
 //@ inside: const editorNarration = { ... } (from 17-editor-narration; the object ends here)
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 16-booth-captions, 04b-languages, 17-editor-languages, 04-texts)
+//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play)
 //@ where: editor-only
     /* ---- Recording ---- */
     /** Starts recording: the browser asks for the microphone now, not before; then the 3-2-1 count-in (it can be switched off). */

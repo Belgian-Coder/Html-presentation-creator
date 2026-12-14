@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for numbers typed in place, picture placeholders, double-click, marquee and body drag, second half of 18-canvas-select.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-select)
-//@ uses: editor, INLINE_TAGS, editorMotion, editorTools, announce, editorTouch, editorCommands, motion, editorLayers, stage, editorEffects, chartRows, splitCountUpTyped, showToast, writeTextItem, ui, documentDecimalMark, mediaShrink, addAsset, writeAssetsOf, runSafely (from 17-editor-core-editor, 18-editor-canvas, 20b-editor-motion, 19-tools-animations-2, 03c-interface, 20f-editor-touch, 20c-commands-menus, 05-sync, 20-editor-extras, 02-state, 18-canvas-effects, 07-fx-charts-3, 14-texts, 04-texts, 05b-numbers, 17-editor-shrink, 15-images, 03-helpers)
+//@ uses: editor, INLINE_TAGS, editorMotion, editorTools, announce, editorTouch, editorCommands, motion, editorLayers, stage, editorEffects, chartRows, splitCountUpTyped, showToast, writeTextItem, ui, documentDecimalMark, mediaShrink, addAsset, writeAssetsOf, runSafely (from 17-editor-core-editor, 18-editor-canvas, 20b-editor-motion, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 05-sync, 20-editor-extras, 02-state, 18-canvas-effects, 07-fx-charts-3, 14-texts, 04-texts, 05b-numbers, 17-editor-shrink, 15-images, 03-helpers, 20f-editor-touch-start)
 //@ where: editor-only
     /** The element whose numbers sit under `target`: a counting number, a chart, or an effect with a list that opens as a grid; null elsewhere. */
     dataOf(target, doubleClick) {

@@ -1,5 +1,5 @@
 //@ Section 12e: the Logitech Spotlight and Spotlight 2 over WebHID (HID++ 2.0): messages, feature discovery, gestures, motion, the laser dot (devicePointer) and timed vibrations (spotlightRemote).
-//@ uses: pointerTools, laserDot, ink, stage, sendToPeer, sync, presenterTimer, paceTracker, timePlan, plannedTimeLeftMs, state, scenes, titleOf, hidDevices, deviceLog, CONFIG (from 09-controls-bar, 05-sync, 10-timer, 10b-presenter-view, 02-state, 03-helpers, 12e-hid-devices, 01-config)
+//@ uses: pointerTools, laserDot, ink, stage, sendToPeer, sync, presenterTimer, paceTracker, timePlan, plannedTimeLeftMs, state, scenes, titleOf, hidDevices, deviceLog, CONFIG (from 05-sync, 10-timer, 02-state, 03-helpers, 12e-hid-devices, 01-config, 09-controls-pointer, 09-controls-ink, 10b-presenter-preview)
 //@ where: presenter-only
   /* ---- Logitech Spotlight (WebHID, section 12e) ----
      Without any Logitech software. WebHID may not open the keyboard and mouse parts of a device (the browser blocks them), so Next

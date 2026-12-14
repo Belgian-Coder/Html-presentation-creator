@@ -1,5 +1,5 @@
 //@ Section 9: keyboard and presenter remotes, first part: the key table KEYS, keycap names, Letter keys off and the clicker set-up (clicker). The key handling is in 09-controls-keys.js
-//@ uses: CONFIG, IS_MAC, byId, deck, storage, escapeHtml, ui, motion, mediaCaptions, pointerTools, presenter, refreshPresenterKeys, settingsPanel, editor, init (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 10-presenter-bridges, 13-settings-panel)
+//@ uses: CONFIG, IS_MAC, byId, deck, storage, escapeHtml, ui, motion, mediaCaptions, pointerTools, presenter, refreshPresenterKeys, settingsPanel, editor, init (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 10-presenter-bridges, 13-settings-panel, 07-components-media, 09-controls-pointer, 10-timer, 17-editor-core-editor, 23-startup)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */

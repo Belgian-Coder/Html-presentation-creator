@@ -1,5 +1,5 @@
 //@ Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, the guide warmed in the background, a Prompt-API-like session; the model panel of the On-device AI window is in 17-editor-ai-local-panel.
-//@ uses: onDeviceAI, openIdb, idbRun, ui, escapeHtml, runSafely, fileSizeText (from 17-editor-ai, 03-helpers, 04-texts, 03)
+//@ uses: onDeviceAI, openIdb, idbRun, ui, escapeHtml, runSafely, fileSizeText (from 17-editor-ai, 03-helpers, 04-texts, 03, 03-helpers-data)
 //@ where: editor-only
   /* ---- The local AI model ----
      The runtime pack (local-ai-runtime.js, made by tools/build_ai_runtime.mjs) and a .gguf model are picked once in the On-device AI window

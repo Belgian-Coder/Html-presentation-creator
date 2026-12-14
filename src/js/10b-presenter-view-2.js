@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel and the presenter view HTML builders (continues the PRESENTER-ONLY block).
-//@ uses: showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core-editor, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface)
+//@ uses: showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
 //@ where: presenter-only
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {

@@ -1,5 +1,5 @@
 //@ Effects: what-if under a finger and the keys: the finger's drag along the slider (whatIfFinger), its magnet to the presets (whatIfMagnet), the preset's name in a bubble over the finger (whatIfBubble), a preset's pop (whatIfPop), the focus given back (whatIfLetGo) and the controls' keys kept from the slides (whatIfKeys).
-//@ uses: clamp, motion, deck, isTouchScreen (from 03-helpers, 02-state)
+//@ uses: clamp, motion, deck, isTouchScreen (from 03-helpers, 02-state, 05-sync)
 //@ where: shared
   /* ---- fx-what-if under a finger (round 246: its own part; the effect itself is 07-fx-what-if) ----
      A finger on the slider is pulled to a preset close by (a magnet: about 12 screen px, at least half a place and at most one place, so the place beside a preset

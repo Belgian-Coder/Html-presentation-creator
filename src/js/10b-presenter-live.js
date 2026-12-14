@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView).
-//@ uses: presenter, presenterStates, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime (from 12-checks, 10b-presenter-states, 10-timer, 07-components-media, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
+//@ uses: presenter, presenterStates, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime (from 10b-presenter-states, 10-timer, 07-components-media, 02-state, 12b-hold-log, 12c-confidence-prompter, 10-stills-print, 01-config, 04-texts, 11b-private-preview, 03-helpers, 09-controls-pointer, 09-controls-ink)
 //@ where: presenter-only
   /* ---- Live break control ----
      On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every

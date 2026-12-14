@@ -1,5 +1,5 @@
 //@ Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash.
-//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, stepsOf, revealStepsBehaviour, slideComponents, talkEnd, nextSlideIndex, previousSlideIndex, narratedLesson, customCode, goToSlide, screenReader, CUBE_FACING (from 02-state, 03-helpers, 05-sync, 06-behaviours, 07-components-agenda-morph, 08-talk-end, 10-talk-routes, 16-lesson-paths, 16b-custom-code, 08-navigation)
+//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, stepsOf, revealStepsBehaviour, slideComponents, talkEnd, nextSlideIndex, previousSlideIndex, narratedLesson, customCode, goToSlide, screenReader, CUBE_FACING (from 02-state, 03-helpers, 05-sync, 06-behaviours, 08-talk-end, 10-talk-routes, 16-lesson-paths, 16b-custom-code, 08-navigation, 07-cover-title)
 //@ where: shared
   /* ---- Cinematic title opening (data-opening="cinematic" on a slide): a dark hold, the title's letters rise from a mask, a light
      sweeps across and the background settles in, 2.4 s in all (css/04). Only when the slide comes on forward: Back, a return to a cue,

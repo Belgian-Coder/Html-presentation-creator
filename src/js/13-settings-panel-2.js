@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render.
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel-reset; the object ends here)
-//@ uses: printOnWhite, byId, CONFIG, storage, ui, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, fontPairingAvailable, declaredFontFamilies, colorPicker, buildRunReport, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds (from 02-state, 01-config, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-colour-picker, 16-booth-captions, 16-live-captions, 16-caption-translation)
+//@ uses: printOnWhite, byId, CONFIG, storage, ui, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, fontPairingAvailable, declaredFontFamilies, colorPicker, buildRunReport, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds (from 02-state, 01-config, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-colour-picker, 16-booth-captions, 16-live-captions, 16-caption-translation, 13-files-import, 16-narrated-play)
 //@ where: shared
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {

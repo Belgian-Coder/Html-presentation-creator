@@ -1,5 +1,5 @@
 //@ Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, isTouchScreen, shownLanguage, slidesNotEnglish, announce, ui (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 04b-languages)
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, isTouchScreen, shownLanguage, slidesNotEnglish, announce, ui (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 04b-languages, 03c-interface, 04-texts)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT

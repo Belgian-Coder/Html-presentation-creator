@@ -1,5 +1,5 @@
 //@ Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key.
-//@ uses: settingsMatch, settingsScore, foldSearchText, settingsPanel, SETTINGS_GROUPS, KEYS, keyLabel, viewerKeys, slideJump, talkRoutes, scenes, slideHeadingOf, shownText, titleOf, slideCounterText, goToSlide, state, deckLanguages, deck, sync, presenter, editorIsOpen, audienceIsHeld, focusReturn, trapTab, markInterface, ui, byId (from 13-settings-panel, 09-controls-input, 21b-viewer-keys, 09-controls-modal, 10-talk-routes, 03-helpers, 08-navigation, 02-state, 04b-languages, 05-sync, 10-timer, 03c-interface, 04-texts)
+//@ uses: settingsMatch, settingsScore, foldSearchText, settingsPanel, SETTINGS_GROUPS, KEYS, keyLabel, viewerKeys, slideJump, talkRoutes, scenes, slideHeadingOf, shownText, titleOf, slideCounterText, goToSlide, state, deckLanguages, deck, sync, presenter, editorIsOpen, audienceIsHeld, focusReturn, trapTab, markInterface, ui, byId (from 13-settings-panel, 09-controls-input, 21b-viewer-keys, 09-controls-modal, 10-talk-routes, 03-helpers, 08-navigation, 02-state, 04b-languages, 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges)
 //@ where: shared
   /* ===========================================================================
      21c. GO TO… (Ctrl+K)

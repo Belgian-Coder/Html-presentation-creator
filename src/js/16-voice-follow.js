@@ -1,5 +1,5 @@
 //@ Section 16: voiceFollow, the slides follow your voice while live captions run: the note line you say lights up (presenter view, teleprompter), a quiet "Next?" after the last line, and an optional spoken phrase for Next.
-//@ uses: CONFIG, state, scenes, presenter, byId, ui, currentScene, cueAccess, goNext, editorIsOpen, sendToPeer, reducedMotionQuery, liveCaptions, captionBase, captionNetKind, setInternetBadge, speechSentences (from 01-config, 02-state, 10-timer, 03-helpers, 04-texts, 06-behaviours, 08-navigation, 05-sync, 16-live-captions, 16-caption-helpers, 03c-interface, 16c-read-aloud)
+//@ uses: CONFIG, state, scenes, presenter, byId, ui, currentScene, cueAccess, goNext, editorIsOpen, sendToPeer, reducedMotionQuery, liveCaptions, captionBase, captionNetKind, setInternetBadge, speechSentences (from 01-config, 02-state, 10-timer, 03-helpers, 04-texts, 06-behaviours, 05-sync, 16-live-captions, 16-caption-helpers, 03c-interface, 16c-read-aloud, 08-navigation-2, 03-helpers-data)
 //@ where: shared
   /* ---- The slides follow your voice ----
      While live captions run, the heard words are matched against the current slide's speaker notes (else its words on screen).

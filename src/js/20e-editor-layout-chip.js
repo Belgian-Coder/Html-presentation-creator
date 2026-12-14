@@ -1,5 +1,5 @@
 //@ Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost.
-//@ uses: editor, editorCanvas, editorTools, editorCommands, editorLayers, ui, escapeHtml, uiIcon, INLINE_TAGS, isTouchScreen, announce, runSafely, deck, toastCentre, CONFIG, clamp, countText (from 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 20c-commands-menus, 03c-interface, 03-helpers, 03b-icons, 01-config, 02-state)
+//@ uses: editor, editorCanvas, editorTools, editorCommands, editorLayers, ui, escapeHtml, uiIcon, INLINE_TAGS, isTouchScreen, announce, runSafely, deck, toastCentre, CONFIG, clamp, countText (from 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 20c-commands-menus, 03c-interface, 03-helpers, 03b-icons, 01-config, 02-state, 20-editor-extras, 04-texts)
 //@ where: editor-only
   /* ---- Layout tip ----
      After + New slide with a layout that has repeated items (points, cards, numbers, steps) a chip at the top of the canvas says what works there: Enter adds a point,

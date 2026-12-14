@@ -1,5 +1,5 @@
 //@ Section 17: editorInk, Keep drawings in the file: the lines drawn in the talk become an SVG layer in their slides (data-ink).
-//@ uses: editor, editorCanvas, ink, inkSvgHtml, inkPathsHtml, showToast, ui (from 17-editor-core-editor, 18-editor-canvas, 09-controls-bar, 03c-interface, 04-texts)
+//@ uses: editor, editorCanvas, ink, inkSvgHtml, inkPathsHtml, showToast, ui (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 04-texts, 09-controls-ink)
 //@ where: editor-only
   /* ---- Keep drawings in the file ----
      The pen and highlighter lines of the talk (ink, section 9: memory and this browser's store) are written into each slide as

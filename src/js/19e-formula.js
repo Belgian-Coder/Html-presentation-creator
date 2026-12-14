@@ -1,5 +1,5 @@
 //@ Section 19e: editorFormula, the Formula window (Insert › Formula, double-click a formula): LaTeX typed, a live preview, the formula written as MathML.
-//@ uses: latexToMathml, editor, editorCanvas, editorLayers, editorTouch, escapeHtml, ui (from 19e-formula-latex, 17-editor-core-editor, 18-editor-canvas, 20-editor-extras, 20f-editor-touch, 03-helpers, 04-texts)
+//@ uses: latexToMathml, editor, editorCanvas, editorLayers, editorTouch, escapeHtml, ui (from 19e-formula-latex, 17-editor-core-editor, 18-editor-canvas, 20-editor-extras, 03-helpers, 04-texts, 20f-editor-touch-start)
 //@ where: editor-only
   /* ===========================================================================
      19e. FORMULA WINDOW (Insert › Formula…)

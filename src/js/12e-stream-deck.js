@@ -1,5 +1,5 @@
 //@ Section 12e: the Elgato Stream Deck over WebHID: models, key layout and pages, key pictures packed into reports, the driver (streamDeck). Opens the PRESENTER-ONLY block (to 12e-hid-devices).
-//@ uses: scenes, state, stepsOf, makeStillCopy, stillDeckBox, offscreenBox, nextSlideIndex, presenterTimer, plannedTimeLeftMs, countdownText, timePlan, formatDuration, titleOf, mainSlideCount, root, hidDevices, deviceLog (from 02-state, 03-helpers, 10-stills-print, 10-talk-routes, 10-timer, 10b-presenter-view, 12e-hid-devices)
+//@ uses: scenes, state, stepsOf, makeStillCopy, stillDeckBox, offscreenBox, nextSlideIndex, presenterTimer, plannedTimeLeftMs, countdownText, timePlan, formatDuration, titleOf, mainSlideCount, root, hidDevices, deviceLog (from 02-state, 03-helpers, 10-stills-print, 10-talk-routes, 10-timer, 12e-hid-devices, 10b-presenter-preview)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: the Stream Deck and the Logitech Spotlight over WebHID (section 12e) go with the presenter view */
   /* ---- Stream Deck (WebHID, section 12e) ----

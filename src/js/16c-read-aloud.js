@@ -1,5 +1,5 @@
 //@ Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers.
-//@ uses: CONFIG, byId, storage, ui, showToast, currentScene, shownTitle, readingText, mediaCaptions, settingsPanel, captionBase, deckLanguages, LANGUAGE_NAMES, isOffline (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 07-components-media, 13-settings-panel, 16-caption-helpers, 16c-reading-text)
+//@ uses: CONFIG, byId, storage, ui, showToast, currentScene, shownTitle, readingText, mediaCaptions, settingsPanel, captionBase, deckLanguages, LANGUAGE_NAMES, isOffline (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 07-components-media, 13-settings-panel, 16c-reading-text, 02-state, 03-helpers-data)
 //@ where: shared
   /* ---- Speech (the browser's voices: speechSynthesis) ----
      Read aloud (Settings › Reading view, and the reading view's own button, key A) reads the words of the slide on screen, one
