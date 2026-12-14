@@ -98,7 +98,8 @@
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusDownloaded', { file: currentFileName() }) : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
       runSafely('first steps', () => editorFirstRun.update());
       const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
-      if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
+      const shortText = this.saving ? statusText : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusShortDownloaded') : this.dirty ? ui(this.draftFailed ? 'editor.statusShortDraftFailed' : 'editor.statusShortUnsaved') : ui('editor.statusShortSaved');
+      if (status.title !== statusText) { setPlainText(status.querySelector('.status-long'), statusText); setPlainText(status.querySelector('.status-short'), shortText); status.title = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change; a window under 800 px shows the short words, the tooltip the whole)
       if (justSaved) { status.classList.add('is-saved-now'); setTimeout(() => status.classList.remove('is-saved-now'), 2000); }
       status.classList.toggle('is-unsaved', this.dirty);
       this.element.classList.toggle('is-unsaved', this.dirty);   // (the dot on Save of a phone's bar: css/13, a class instead of a :has() rule)

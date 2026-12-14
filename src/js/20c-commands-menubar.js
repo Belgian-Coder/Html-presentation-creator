@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menus)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, smartPlace (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 20e-editor-smart-place)
 //@ where: editor-only
     /* ======== MENU BAR ======== */
 
@@ -159,6 +159,7 @@
       if (item.getAttribute('aria-disabled') === 'true') { showToast(item.title); return; }
       const id = item.dataset.command;
       focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button)
+      if (/^insert-/.test(id)) smartPlace.remember(item);   // (round 249: the new block's ghost flies from this row)
       this.closeMenu();
       this.runCommand(id);
       setTimeout(() => { focusReturn.origin = null; }, 400);   // (a window that opens a moment later still finds it)
@@ -253,6 +254,7 @@
       if (!ctrl && !event.altKey && !event.shiftKey && !menuOpen && event.key.toLowerCase() === 't') { event.preventDefault(); editorTimeline.toggle(); return true; }   // the animation panel
       if (ctrl && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'm') { event.preventDefault(); this.runCommand('add-slide'); return true; }
       if (ctrl && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd') { event.preventDefault(); this.runCommand('duplicate-slide'); return true; }
+      if (ctrl && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'b' && editorCanvas.selected && !this.blockedReason('text')) { event.preventDefault(); this.runCommand('bold'); return true; }   // (a text selected, not typed in: the whole text bold, as Format › Bold says)
       const canGroup = event.shiftKey ? !!(editorCanvas.selected && editorCanvas.selected.closest('[data-group]')) : editorTools.group.length > 1;
       if (ctrl && !event.altKey && event.key.toLowerCase() === 'g' && canGroup) { event.preventDefault(); this.runCommand(event.shiftKey ? 'ungroup' : 'group'); return true; }   // group, ungroup (nothing to do: the browser's own key)
       return false;

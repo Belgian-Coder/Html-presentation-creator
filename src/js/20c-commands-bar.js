@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`.
 //@ inside: const editorCommands = { ... } (from 20c-commands-palette; the object ends here)
-//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, editorFocus, TIPS, CONFIG, clamp, runSafely, ui, overlayRoom (from 17-editor-core-editor, 17-editor-office-import, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 18-canvas-buttons-2, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 17-editor-languages, 17-editor-links-media, 20c-editor-commands-2, 01-config, 03-helpers, 04-texts, 20f-editor-focus, 20e-editor-layout-chip, 18-canvas-effects, 20f-editor-touch-start, 17-editor-link-map)
+//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, editorFocus, TIPS, CONFIG, clamp, runSafely, ui, overlayRoom, smartPlace (from 17-editor-core-editor, 17-editor-office-import, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 18-canvas-buttons-2, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 17-editor-languages, 17-editor-links-media, 20c-editor-commands-2, 01-config, 03-helpers, 04-texts, 20f-editor-focus, 20e-editor-layout-chip, 18-canvas-effects, 20f-editor-touch-start, 17-editor-link-map, 20e-editor-smart-place)
 //@ where: editor-only
     /* ======== SELECTION BAR ======== */
 
@@ -340,7 +340,8 @@
     tipFor(element) {
       const where = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (element && editorCanvas.selectedPath ? editorCanvas.selectedPath.join('.') : '');
       if (this.tipToast && this.tipWhere !== where) { if (this.tipToast.isConnected) fadeOut(this.tipToast); this.tipToast = null; }   // (a tip belongs to its selection: one held under a window never shows later on another slide)
-      if (!element || element === this.tippedElement || editorTools.playStep >= 0 || editorFocus.isOn()) return;   // (Focus mode: no toast over the quiet screen; the tip waits for the next selection)
+      if (!element || element === this.tippedElement || editorTools.playStep >= 0 || editorFocus.isOn()) return;
+      if (smartPlace.holdTip || (editor.element && editor.element.querySelector('.editor-layout-chip'))) return;   // (one tip at a time: the new slide's layout tip or the Make room chip is showing; this one waits for a later selection)   // (Focus mode: no toast over the quiet screen; the tip waits for the next selection)
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
       if (!tip || document.querySelector('.editor-dialog:not([hidden]) .data-grid')) return;   // (not over the grid window: the toast would cover its buttons)

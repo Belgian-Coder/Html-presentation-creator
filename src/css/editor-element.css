@@ -14,7 +14,7 @@
 .editor-panel-body h4 .ic { width: 16px; height: 16px; color: var(--color-teal); }
 .editor-panel-body h4[data-icon]::before { color: var(--color-text-muted); order: 2; margin: 0 4px 3px auto; }
 .editor-panel-body h4[data-icon]:hover { background: color-mix(in srgb, var(--color-teal) 8%, transparent); }
-.editor-panel-body .editor-subhead { margin: 6px 0 -4px; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.editor-panel-body .editor-subhead { margin: 10px 0 -2px; font-family: inherit; font-size: var(--fs-sm); font-weight: 600; letter-spacing: normal; text-transform: none; color: var(--color-text-muted); }   /* (round 249: the same plain type as the section heads above, one step smaller and quieter: one style of heading in the panel) */
 /* the element's own actions at the top: a row of icons */
 .ctl-actions { flex-wrap: nowrap; gap: 6px; }
 .ctl-actions > .is-icon { min-width: 36px; min-height: 30px; }   /* (five icons that a pointer hits: never 32 x 24 slivers) */

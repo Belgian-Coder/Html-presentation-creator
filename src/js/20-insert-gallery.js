@@ -1,5 +1,5 @@
 //@ Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide.
-//@ uses: editorBlocks, emptyState, editorGallery, editorLayers, editorCanvas, editorTools, editorIcons, editorTouch, editor, galleryTileHtml, uiIcon, escapeHtml, ui, CONFIG, INSERT_GROUPS, SHAPE_GROUPS, SHAPES, PLACEHOLDER_IMAGE (from 19c-blocks, 20-editor-gallery, 20-editor-extras, 18-editor-canvas, 19-tools-animations-2, 19b-icon-library, 17-editor-core-editor, 03c-interface, 03b-icons, 03-helpers, 04-texts, 01-config, 19-tools-animations, 20f-editor-touch-start)
+//@ uses: editorBlocks, emptyState, editorGallery, editorLayers, editorCanvas, editorTools, editorIcons, editorTouch, editor, galleryTileHtml, uiIcon, escapeHtml, ui, CONFIG, INSERT_GROUPS, SHAPE_GROUPS, SHAPES, PLACEHOLDER_IMAGE, smartPlace (from 19c-blocks, 20-editor-gallery, 20-editor-extras, 18-editor-canvas, 19-tools-animations-2, 19b-icon-library, 17-editor-core-editor, 03c-interface, 03b-icons, 03-helpers, 04-texts, 01-config, 19-tools-animations, 20f-editor-touch-start, 20e-editor-smart-place)
 //@ where: editor-only
   /* ===========================================================================
      + INSERT GALLERY: opened by + Insert (the bar) as the gallery pane (editorGallery.open). Three tabs:
@@ -154,7 +154,10 @@
       const template = document.createElement('template');
       template.innerHTML = editorTools.freeBlockHtml(kind === 'icon-art' ? 'icon' : kind, at);   // (an icon of the library: about as large as the round badge)
       const free = template.content.firstElementChild, scene = editorCanvas.scene;
-      if (free) { const px = name => parseFloat(free.style.getPropertyValue(name)); return { left: px('--x'), top: px('--y'), width: px('--w'), height: px('--h') || 60 }; }
+      if (free) {
+        const px = name => parseFloat(free.style.getPropertyValue(name)), spot = !at && px('--h') > 0 && free.matches('.shape, .icon-badge, .icon-art') ? smartPlace.spotFor(null, { width: px('--w'), height: px('--h') }) : null;   // (round 249: where smart placement puts it)
+        return spot ? { left: spot.x, top: spot.y, width: spot.width, height: spot.height } : { left: px('--x'), top: px('--y'), width: px('--w'), height: px('--h') || 60 };
+      }
       const content = scene.querySelector(':scope > .content') || scene, after = anchor === undefined ? editorCanvas.insertAnchor() : anchor;
       const last = after || Array.from(content.children).filter(child => !editorCanvas.isFree(child) && !child.matches('.speaker-notes, script, style') && child.getClientRects().length).pop();
       const box = editorCanvas.boxInStage(last || content), height = 70;

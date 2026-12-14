@@ -266,6 +266,11 @@
     },
 
     /* ---- The canvas, the small pictures and the copies ---- */
+    /** True for words that read the same in every language: no letter at all (a year, a number) or a short code in capitals (EN, CC, AI). */
+    sameInEveryLanguage(text) {
+      const letters = String(text || '').replace(/[^\p{L}]/gu, '');
+      return !letters || (letters.length <= 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase());
+    },
     /** The canvas copy of a slide shows the language chosen: each part keeps its original in data-tr-orig (canvas only). */
     showOnCanvas(scene) {
       const code = this.code();
@@ -275,7 +280,7 @@
         element.setAttribute('data-tr-orig', deckLanguages.readUnit(element));
         const translation = deckLanguages.translationOf(element, code);
         if (translation !== null) deckLanguages.writeUnit(element, translation);
-        else element.classList.add('is-untranslated');
+        else if (!this.sameInEveryLanguage(element.matches('img') ? element.getAttribute('alt') : element.textContent)) element.classList.add('is-untranslated');   // (2025, 3.5 %, EN or CC need no translation: no grey mark)
         if (translation !== null && translationMarks.isMachine(element, code)) element.classList.add('is-machine-translated');   // (a faint mark until a person checks it; canvas only)
         // each part says its own language for a screen reader (the translation: its language, the greyed original: the original's); canvas only
         if (!element.hasAttribute('lang')) { element.setAttribute('lang', translation !== null ? code : this.originalCode()); element.setAttribute('data-tr-marked', ''); }

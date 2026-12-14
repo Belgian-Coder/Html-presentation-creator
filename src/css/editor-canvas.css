@@ -60,6 +60,8 @@
 .editor-selection.can-reorder .editor-move { cursor: grab; }
 /* the move grip shows what it is: dots to grab (its tooltip says Drag to move) */
 .editor-move { height: calc(var(--handle) * 1.25); display: none; place-items: center; }
+.editor-rotate::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(24px / var(--editor-scale, .5)); height: calc(24px / var(--editor-scale, .5)); border-radius: 50%; transform: translate(-50%, -50%); }   /* (round 249: the 13 px turn dot has a 24 px target too) */
+.editor-move::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: calc(24px / var(--editor-scale, .5)); transform: translateY(-50%); }   /* (round 249: the thin move grip is a 24 px high target) */
 .editor-move::after { content: "⠿"; color: var(--color-background); font-size: calc(var(--handle) * 1.1); line-height: 1; pointer-events: none; }
 .editor-selection.is-free:not(.is-locked) .editor-move, .editor-selection.can-reorder:not(.is-locked) .editor-move { display: grid; }
 /* a block in the layout: the grip stands outside its left edge, never over the next line (inside the edge at the slide's left side) */

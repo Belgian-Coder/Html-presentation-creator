@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for tables, count-up, items that appear and inserting blocks. Closes `editorCanvas`.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-files; the object ends here)
-//@ uses: editorLayers, showToast, ui, editor, revealStepOf, clamp, glide, editorReview, INLINE_TAGS, escapeHtml, editorTools, editorLanguages, addAsset, writeAssetsOf, editorIcons, FREE_TEXTS, hasOwn, SHAPES, PLACEHOLDER_IMAGE, resolveAssets, runSafely, editorForm (from 20-editor-extras, 03c-interface, 04-texts, 17-editor-core-editor, 03-helpers, 18-editor-canvas, 19-tools-animations-2, 17-editor-languages, 15-images, 19b-icon-library, 19-tools-animations, 02-state, 20g-editor-form, 17-editor-review)
+//@ uses: editorLayers, showToast, ui, editor, revealStepOf, clamp, glide, editorReview, INLINE_TAGS, escapeHtml, editorTools, editorLanguages, addAsset, writeAssetsOf, editorIcons, FREE_TEXTS, hasOwn, SHAPES, PLACEHOLDER_IMAGE, resolveAssets, runSafely, editorForm, smartPlace (from 20-editor-extras, 03c-interface, 04-texts, 17-editor-core-editor, 03-helpers, 18-editor-canvas, 19-tools-animations-2, 17-editor-languages, 15-images, 19b-icon-library, 19-tools-animations, 02-state, 20g-editor-form, 17-editor-review, 20e-editor-smart-place)
 //@ where: editor-only
     /** + / − row or column of the table the selection is in (after / at the selected cell; else at the end). One undo step;
         a table keeps its heading row, one row and one column. */
@@ -241,6 +241,7 @@
           { kind: 'insert-media', slide: editor.selected.getAttribute('data-name'), media: kind }));
         return;
       }
+      let room = true, smart = false;   // (round 249: a shape or icon goes to the biggest free part of the slide; no room: Make room is offered, js 20e smartPlace)
       this.change(() => {
         if (kind === 'image') {
           const assets = editor.modelAssets();
@@ -252,16 +253,17 @@
           this.selected = block;
           if (words) { block.textContent = words; block.removeAttribute('data-sample'); }
           runSafely('block size', () => this.fitNewPicture(block));
-          if (free && !at) runSafely('block place', () => this.placeFree(block));   // (the empty part of the slide, or below its last text: never over the title)
+          if (free && !at) runSafely('block place', () => { smart = smartPlace.takes(block); if (smart) room = smartPlace.place(block); else this.placeFree(block); });   // (the empty part of the slide, or below its last text: never over the title)
         }
       }, { rerender: true });
       this.placeholderStep = kind === 'image' ? editor.history[editor.history.length - 1] : null;   // (the chosen file joins this step: applyReplacement)
       if (this.selected && editor.panelTab !== 'element') { editor.panelTab = 'element'; editor.renderPanel(); }   // the new element's settings
       // a new shape (in the middle of the slide) over the slide's texts: say how to get it out of the way
-      if (kind !== 'image' && (hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => this.coversText(this.selected), false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
+      if (!smart && kind !== 'image' && (hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => this.coversText(this.selected), false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
       // a picture: the file chooser opens at once (cancelled: the placeholder stays, ✂ Replace… later)
       if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
       const made = this.selected;
+      if (!at) runSafely('smart place', () => smartPlace.after(made, room));   // (from a menu: a ghost flies to it; a full slide: the Make room chip)
       requestAnimationFrame(() => requestAnimationFrame(() => runSafely('room', () => this.offerRoom(made))));   // (a block squeezed to a strip: the message offers a slide of its own)
       this.lastInsert = this.selected;   // (made the slide too full: the message offers Put it on a new slide, js 20c checkOverflow)
       if (editorForm.on) { runSafely('form view', () => editorForm.focusInserted(this.selected)); return; }   // (the form shows, not the slide: its new field gets the keyboard)

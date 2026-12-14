@@ -126,11 +126,11 @@
            (group.kind === 'translation' ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkTranslate"></button></div>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="' + (group.kind === 'eye' ? 'editor.checkShow' : 'editor.checkGo') + '" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: this.checkSlideName(group.scene) })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
+      const again = '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';   // (right under the summary line: never below the AI proofreading)
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
-        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
-        aiWriting.checkHtml() +   // proofreading with the on-device AI (nothing when the browser cannot)
-        '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
+        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + again + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>' + again) +
+        aiWriting.checkHtml();   // proofreading with the on-device AI (nothing when the browser cannot)
     },
     /** The canvas twins of model elements of one slide: that slide shown, each found by a mark the model carries only
         for a moment (null for one not found). */

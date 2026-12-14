@@ -5244,6 +5244,106 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor247: the editor did not open at 1920x1080');
     });
 
+    await part('editor249', 0, async () => {
+    // ---- Round 249 editor: the status bar at 683x384, the touch panel's tabs at 1180x820, Check again under the summary, no grey mark on years and codes, one tip at a time,
+    // smart placement on Insert (the biggest free part, Make room as one undo step, the ghost from the menu), plain menu names, 24 px handle targets, one subheading style, Ctrl+B
+    const deckFile = join(folder, 'editor249.html');
+    const words = Array(6).fill('Words fill this slide from one edge to the other edge, line after line, so nothing new finds a free place on it.').join(' ');
+    const slidesHtml = '<section class="scene" data-name="e249-text" data-title="Text"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li><li>Third point</li></ul><p>A plain line of text</p></div></section>' +
+      '<section class="scene" data-name="e249-packed" data-title="Packed"><div class="content" style="width: 1472px"><h2>Every part of this slide holds words</h2><p style="font-size: 52px; line-height: 1.25">' + words + '</p></div></section>' +
+      '<section class="scene" data-name="e249-years" data-title="Years"><div class="content"><h2>Plain words here</h2><ul class="big-list"><li>2025</li><li>EN</li><li>CC</li><li>More plain words</li></ul></div></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(250); };
+    const insertFromMenu = (sub, id) => evaluate(`(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); await wait(300);
+      const head = [...document.querySelectorAll('.menu-sub-head')].find(b => b.textContent.includes(${JSON.stringify(sub)})); if (head) { head.click(); await wait(300); }
+      const row = document.querySelector('[data-command="${id}"]'); if (!row) return null; const rows = [...row.parentElement.querySelectorAll('[data-command]')].map(b => ({ label: b.querySelector('.menu-label').textContent.trim(), title: b.title }));
+      window.__ghosts = 0; new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('editor-insert-ghost')) window.__ghosts++; }))).observe(document.body, { childList: true, subtree: true });
+      row.click(); return rows; })()`);
+    // the newest shape's box on the slide (slide pixels) and how much of the slide's words it covers
+    const shapeNow = () => evaluate(`(() => { const s = document.querySelector('.editor-canvas section.scene'), el = [...s.querySelectorAll('.shape.is-free')].pop(), content = s.querySelector(':scope > .content'); if (!el) return { none: true, content: content.getAttribute('style') };
+      const r = el.getBoundingClientRect(), sc = s.getBoundingClientRect(), k = sc.width / s.offsetWidth; let area = 0; const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT), range = document.createRange();
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) { if (!n.textContent.trim()) continue; range.selectNodeContents(n); for (const b of range.getClientRects()) area += Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top)); }
+      return { area: Math.round(area / k / k), x: Math.round((r.left - sc.left) / k), y: Math.round((r.top - sc.top) / k), r: Math.round((r.right - sc.left) / k), b: Math.round((r.bottom - sc.top) / k), w: s.offsetWidth, h: s.offsetHeight, chip: !!document.querySelector('.editor-room-chip .editor-room-make'),
+        tips: [...document.querySelectorAll('#deck > .toast:not(.is-leaving)')].length, content: content.getAttribute('style'), shapes: s.querySelectorAll('.shape.is-free').length, ghosts: window.__ghosts || 0 }; })()`);
+    // 1. E1: at 683x384 with a change not saved, the status bar fits: its last button inside the window, the short words shown and the whole sentence in the tooltip
+    if (await startEditor(683, 384, false, deckFile, 'e249-text')) {
+      await evaluate(`document.querySelector('[data-action="duplicate-slide"]').click(); 1`); await sleep(900);
+      const bar = await evaluate(`(() => { const b = document.querySelector('.editor-statusbar'), s = b.querySelector('.editor-status'), shown = [...s.children].filter(c => c.getClientRects().length), last = [...b.querySelectorAll('button')].filter(x => x.getClientRects().length).pop();
+        return { over: b.scrollWidth - b.clientWidth, lastRight: last && Math.round(last.getBoundingClientRect().right), width: innerWidth, shown: shown.map(c => c.textContent), title: s.title, unsaved: s.classList.contains('is-unsaved') }; })()`);
+      check(bar.unsaved && bar.over <= 0 && bar.lastRight <= bar.width && bar.shown.join('|') === 'Not saved' && /^Not saved yet/.test(bar.title), 'editor249: at 683x384 the status bar runs off the window or does not say Not saved ' + JSON.stringify(bar));
+      // 2. E5: + New slide with a list layout: the layout tip and the element's first-time tip never show together
+      await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1200);
+      await evaluate(`(b => b && b.click())(document.querySelector('.editor-template-grid [data-action="add-template"][data-template="template-bullets"]')); 1`); await sleep(2500);
+      const tips = await evaluate(`({ chip: !!document.querySelector('.editor-layout-chip'), toasts: [...document.querySelectorAll('#deck > .toast:not(.is-leaving)')].map(t => t.textContent) })`);
+      check(tips.chip && tips.toasts.length === 0, 'editor249: after + New slide two tips show at once ' + JSON.stringify(tips));
+    } else problems.push('editor249: the editor did not open at 683x384');
+    // 3. E2: a tablet lying down (1180x820, touch): the seven panel tabs all lie inside the panel
+    if (await startEditor(1180, 820, true, deckFile, 'e249-text')) {
+      const tabs = await evaluate(`(() => { const box = document.querySelector('.editor-tabs').getBoundingClientRect(); return { right: Math.round(box.right), tabs: [...document.querySelectorAll('.editor-tabs button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().right)), head: document.querySelector('.editor-panel .editor-dock-head > b')?.textContent }; })()`);
+      check(tabs.tabs.length === 7 && tabs.tabs.every(right => right <= tabs.right + 0.5) && !!tabs.head, 'editor249: at 1180x820 a panel tab lies off the panel ' + JSON.stringify(tabs));
+    } else problems.push('editor249: the editor did not open at 1180x820 (touch)');
+    // 4. E6 (the feature) + E7-E9: Insert › Shapes › Rectangle: plain names in the menu; on a slide with room it covers no words, inside the safe zone, and a ghost flew from the menu
+    if (await startEditor(1366, 768, false, deckFile, 'e249-text')) {
+      const rows = await insertFromMenu('Shapes', 'insert-rect'); await sleep(900);
+      check(!!rows && rows.length >= 19 && rows.every(row => !/^Insert|\(shape\)/.test(row.label) && /^Insert/.test(row.title)) && rows[0].label === 'Rectangle', 'editor249: the Shapes menu rows are not plain names ' + JSON.stringify(rows));
+      const placed = await shapeNow();
+      check(!placed.none && placed.area === 0 && placed.x >= 38 && placed.y >= 38 && placed.r <= placed.w - 38 && placed.b <= placed.h - 38 && !placed.chip && placed.ghosts === 1, 'editor249: Insert › Rectangle on a slide with room lies over its words or off the safe zone, or no ghost ' + JSON.stringify(placed));
+      const names = await evaluate(`(async () => { document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); await new Promise(r => setTimeout(r, 300)); const label = id => document.querySelector('[data-command="' + id + '"] .menu-label')?.textContent.trim(); const out = { image: label('insert-image') }; document.querySelector('.editor-menubar [data-menu-id="insert"]').click();
+        out.deck = document.querySelector('.editor-tabs [data-tab="deck"]').title; out.code = document.querySelector('.editor-tabs [data-tab="code"]').title; return out; })()`);
+      check(names.image === 'Picture' && /^All slides: /.test(names.deck) && /^Code: /.test(names.code), 'editor249: Insert › Picture, or a tab\'s tooltip does not start with its own name ' + JSON.stringify(names));
+      // 5. E10: the resize handles and the turn dot of the selected shape take a press 10 px from their middle (a 24 px target)
+      const hits = await evaluate(`[...document.querySelectorAll('.editor-selection .editor-handle, .editor-selection .editor-rotate, .editor-selection .editor-move')].filter(h => h.getClientRects().length && getComputedStyle(h).display !== 'none').map(h => { const r = h.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; const at = (dx, dy) => { const e = document.elementFromPoint(x + dx, y + dy); return !!e && (e === h || h.contains(e)); }; return { kind: h.dataset.dir || h.className, size: Math.round(r.width), ok: at(0, 0) && at(-10, 0) && at(10, 0) && at(0, -10) && at(0, 10) }; })`);
+      check(hits.length >= 9 && hits.every(h => h.ok), 'editor249: a selection handle has no 24 px target ' + JSON.stringify(hits.filter(h => !h.ok)));
+      // 6. E11: the Element tab's subheads have the section heads' plain type
+      const heads = await evaluate(`(() => { const h4 = document.querySelector('.editor-panel-body h4'), h5 = document.querySelector('.editor-panel-body .editor-subhead'); return h4 && h5 ? { h4: getComputedStyle(h4).fontFamily, h5: getComputedStyle(h5).fontFamily, upper: getComputedStyle(h5).textTransform } : null; })()`);
+      check(heads && heads.h4 === heads.h5 && heads.upper === 'none', 'editor249: the panel has two styles of subheading ' + JSON.stringify(heads));
+    } else problems.push('editor249: the editor did not open on the text slide');
+    // 7. E6: on a slide full of words the shape keeps its size in the middle with a Make room chip (no tip beside it); Make room is one undo step that clears the words
+    if (await startEditor(1366, 768, false, deckFile, 'e249-packed')) {
+      await insertFromMenu('Shapes', 'insert-rect'); await sleep(900);
+      const crowded = await shapeNow();
+      check(crowded.chip && crowded.area > 0 && crowded.tips === 0, 'editor249: a full slide offers no Make room, or a tip shows beside it ' + JSON.stringify(crowded));
+      await evaluate(`document.querySelector('.editor-room-make')?.click(); 1`); await sleep(900);
+      const roomy = await shapeNow();
+      check(!roomy.none && roomy.area === 0 && /width: \d+px; justify-self: start/.test(roomy.content || '') && roomy.x > roomy.w / 2 && !roomy.chip, 'editor249: Make room did not put the words left and the shape right ' + JSON.stringify(roomy));
+      await keyDown('z', 'KeyZ', 90, 2); await sleep(700);
+      const back = await shapeNow();
+      check(back.shapes === 1 && back.content === 'width: 1472px' && back.area > 0, 'editor249: one Ctrl+Z did not take Make room back whole ' + JSON.stringify(back));
+    } else problems.push('editor249: the editor did not open on the packed slide');
+    // 8. E6: with reduced motion no ghost flies
+    await emulateMedia('', 'reduce');
+    if (await startEditor(1366, 768, false, deckFile, 'e249-text')) {
+      await insertFromMenu('Shapes', 'insert-circle'); await sleep(900);
+      const calm = await shapeNow();
+      check(!calm.none && calm.ghosts === 0, 'editor249: with reduced motion a ghost still flew ' + JSON.stringify(calm));
+    } else problems.push('editor249: the editor did not open with reduced motion');
+    await emulateMedia('', 'no-preference');
+    // 9. E12 + E3: Format › Bold says Ctrl+B, and Ctrl+B on a selected (not typed in) text makes it bold; Check again sits right under the summary line
+    if (await startEditor(1366, 768, false, deckFile, 'e249-text')) {
+      const key = await evaluate(`(async () => { document.querySelector('.editor-menubar [data-menu-id="format"]').click(); await new Promise(r => setTimeout(r, 300)); const row = document.querySelector('[data-command="bold"]'); const text = row ? row.textContent : null; document.querySelector('.editor-menubar [data-menu-id="format"]').click(); return text; })()`);
+      check(/Ctrl\+B/.test(key || ''), 'editor249: Format › Bold shows no Ctrl+B ' + JSON.stringify(key));
+      await click(`document.querySelector('.editor-canvas section.scene .content > p')`); await sleep(300);
+      await evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`); await sleep(200);
+      const before = await evaluate(`document.querySelector('.editor-canvas section.scene .content > p').outerHTML`);
+      await keyDown('b', 'KeyB', 66, 2); await sleep(600);
+      const after = await evaluate(`document.querySelector('.editor-canvas section.scene .content > p').outerHTML`);
+      check(after !== before && /<(b|strong)\b|font-weight/.test(after), 'editor249: Ctrl+B on a selected text did not make it bold ' + JSON.stringify({ before, after }));
+      await evaluate(`[...document.querySelectorAll('.editor-tabs button')].find(b => b.dataset.tab === 'deck')?.click(); 1`); await sleep(500);
+      await evaluate(`document.querySelector('[data-action="check-deck"]')?.click(); 1`);
+      if (await waitFor(`!!document.querySelector('.editor-check-summary')`, 30000)) {
+        const order = await evaluate(`(s => ({ next: s.nextElementSibling && s.nextElementSibling.querySelector('[data-action="check-deck"]') ? 'again' : s.nextElementSibling && s.nextElementSibling.className, count: document.querySelectorAll('[data-action="check-deck"]').length }))(document.querySelector('.editor-check-summary'))`);
+        check(order.next === 'again' && order.count === 1, 'editor249: Check again is not right under the summary line ' + JSON.stringify(order));
+      } else problems.push('editor249: Check my slides gave no result');
+    } else problems.push('editor249: the editor did not open for Bold and Check');
+    // 10. E4: the canvas in Dutch greys a text not translated yet, never a year or a short code in capitals
+    if (await startEditor(1366, 768, false, deckFile, 'e249-years')) {
+      await evaluate(`document.querySelector('.editor-lang-button').click(); 1`); await sleep(300);
+      await evaluate(`(b => b && b.click())(document.querySelector('[data-action="pick-language"][data-value="nl"]')); 1`); await sleep(900);
+      const marks = await evaluate(`[...document.querySelectorAll('.editor-canvas section.scene li, .editor-canvas section.scene h2')].map(e => e.textContent.trim() + ':' + e.classList.contains('is-untranslated'))`);
+      check(marks.join('|') === 'Plain words here:true|2025:false|EN:false|CC:false|More plain words:true', 'editor249: the untranslated mark is on a year or a code, or missing on words ' + JSON.stringify(marks));
+    } else problems.push('editor249: the editor did not open on the years slide');
+    });
+
     await part('present244', 6, async () => {
     // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)

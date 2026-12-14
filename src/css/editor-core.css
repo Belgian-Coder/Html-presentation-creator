@@ -127,6 +127,8 @@
 .editor-statusbar .editor-status { margin-left: 0; }
 .editor-statusbar :is(.editor-status, .status-slide, .status-time) { white-space: nowrap; flex-shrink: 0; }   /* (a chip beside them never wraps their words onto two lines: the file name gives way) */
 .editor-statusbar :is(.status-slide, .status-time) { font-variant-numeric: tabular-nums; }
+.editor-statusbar .editor-status .status-short { display: none; }
+@media (max-width: 799px) { .editor-statusbar .editor-status { flex-shrink: 1; min-width: 0; } .editor-statusbar .editor-status .status-long { display: none; } .editor-statusbar .editor-status .status-short { display: inline; overflow: hidden; text-overflow: ellipsis; } }   /* (a small window: "Not saved" with the whole sentence in its tooltip; the zoom stays on the screen) */
 .editor-statusbar .status-slide > span:not(.status-position) { display: inline-block; min-width: 7ch; }   /* (the word count changes at every key: the chips after it stay where they are) */
 .editor-statusbar .editor-file { flex: 0 1 auto; min-width: 0; }
 .editor-statusbar .editor-file > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
