@@ -28,7 +28,8 @@ test('F11: the time a text takes is measured from the first text done, not from 
   const r = load(['translatePaceOf']);
   assert.equal(r.translatePaceOf(null, 1000, 250), 250);
   assert.equal(r.translatePaceOf({ done: 2, first: 100 }, 1000, 250), 250, 'a guess until three texts are done');
-  assert.equal(r.translatePaceOf({ done: 5, first: 60000 }, 62000, 250), 500, 'four texts in 2 s after the first: 0.5 s each, the minute of loading left out');
+  assert.equal(r.translatePaceOf({ done: 11, first: 60000 }, 65000, 250), 500, 'ten texts in 5 s after the first: 0.5 s each, the minute of loading left out');
+  assert.equal(r.translatePaceOf({ done: 5, first: 60000 }, 62000, 250), 350, 'round 246: four texts measured are blended with the guess (4 in 10), so the time does not swing');
 });
 
 test('F3: "→" and "->" bridge lines of the notes never reach a narration or a narrated copy\'s transcript (editorNarration.notesOf)', () => {

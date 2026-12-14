@@ -140,7 +140,7 @@
       const controller = new AbortController(), source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(code);
       const translator = Promise.resolve().then(() => onDeviceAI.translatorFor({ sourceLanguage: source, targetLanguage: target, signal: controller.signal, onProgress }));   // (round 244: the local model when it is chosen; round 245: one that is not set up rejects)
       translator.catch(() => {});   // (looked at by run)
-      this.job = { controller, code, source, target, translator, stepId: 0, before: new Map() };
+      this.job = { controller, code, source, target, translator, stepId: 0, steps: [], before: new Map() };
       return this.job;
     },
     /** Stops the run in progress (what is done is kept). `undone`: Undo or Redo stopped it (the end line says so). */
@@ -185,13 +185,14 @@
       if (job.before.has(element) && deckLanguages.translationOf(element, job.code) !== job.before.get(element)) return false;
       let stored = false;
       const change = () => { stored = editorLanguages.store(element, job.code, value, 'machine'); if (stored) editor.changedNodes.add(row.scene); };
-      const last = editor.history[editor.history.length - 1];
+      const last = editor.history[editor.history.length - 1], steps = job.steps || (job.steps = []);
       editor.listPictures = null;
-      if (job.stepId && last && last.id === job.stepId) { change(); if (stored) editor.changed(row.scene); }
+      if (job.stepId && last && last.id === job.stepId) { change(); if (stored) { editor.changed(row.scene); if (steps.length) steps[steps.length - 1]++; else steps.push(1); } }
       else {
         editor.nextLabel = label;
         try { editor.edit(change, { render: false }); } finally { editor.nextLabel = null; }
         job.stepId = (editor.history[editor.history.length - 1] || {}).id || 0;
+        if (stored) steps.push(1);   // (round 246: the run's undo steps and how many texts each holds, for the end line)
       }
       if (stored) { const now = deckLanguages.translationOf(element, job.code); job.before.set(element, now); (job.stored = job.stored || []).push([row.id + '|' + row.kind, now]); }
       return stored;

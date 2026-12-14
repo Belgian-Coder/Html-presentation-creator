@@ -134,7 +134,7 @@
   /** The kinds of change whose words the model wrote: their rows sum up what came back and offer Try again. */
   const AI_RETRY_KINDS = ['rewrite', 'addPoint', 'setNotes'];
   /** Round 243: what came back (aiRowSummary's got key) that starts a row unticked: no words, the same words, a copy of another text, not shorter or longer as asked, punchier but longer. */
-  const AI_UNTICK_GOT = ['ai.gotNothing', 'ai.gotSame', 'ai.gotCopied', 'ai.gotCutTooMuch', 'ai.gotCutTooMuchOne', 'ai.gotNotesRepeated', 'ai.gotNotShorter', 'ai.gotNotShorterOne', 'ai.gotNotLonger', 'ai.gotNotLongerOne', 'ai.gotLonger', 'ai.gotLongerOne'];
+  const AI_UNTICK_GOT = ['ai.gotNothing', 'ai.gotSame', 'ai.gotCopied', 'ai.gotCutTooMuch', 'ai.gotCutTooMuchOne', 'ai.gotNotesRepeated', 'ai.gotNotShorter', 'ai.gotNotShorterOne', 'ai.gotNotLonger', 'ai.gotNotLongerOne', 'ai.gotLonger', 'ai.gotLongerOne', 'ai.gotRequest'];
   /** What a request asks of a text, in one word: 'shorter', 'longer', 'punchier', 'notes' or 'rewrite'; `point`: the point-and-ask button pressed, which says it. */
   function aiAskedOf(request, point) {
     if (point && point !== 'translate') return point;
@@ -146,7 +146,7 @@
     return 'rewrite';
   }
   /** One proposed text summed up for a person: { asked (interface key of what was asked), got: [key, values] (what came back), ok (false: it is not what was asked) }.
-      `asked`: aiAskedOf; `before`, `after`: the old and new words; `languages`: { found, want } names of the language the new words read as and of the slide ('' when unknown). */
+      `asked`: aiAskedOf; `before`, `after`: the old and new words; `languages`: { found, want } names of the language the new words read as and of the slide ('' when unknown), `others`, and (round 246) `request`. */
   function aiRowSummary(asked, before, after, languages) {
     const plainText = aiPlainWords, from = aiWordCount(before), to = aiWordCount(after);   // (round 244: ' and ’ are the same words)
     const askedKey = 'ai.ask' + asked[0].toUpperCase() + asked.slice(1), found = languages && languages.found, want = languages && languages.want;
@@ -157,6 +157,7 @@
     const out = (key, values, ok) => ({ asked: askedKey, got: [one[key] && single(key, values || {}) ? one[key] : key, values || {}], ok });
     if (!to) return out('ai.gotNothing', {}, false);
     if (plainText(before) === plainText(after)) return out('ai.gotSame', {}, false);
+    if (languages && languages.request && aiRepeatsRequest(after, before, languages.request)) return out('ai.gotRequest', {}, false);   // (round 246: "Raccourcis" for "Raccourcis le surtitre": the request's own words are no new text)
     if (found && want && found !== want) return out('ai.gotLanguage', { found, want }, false);
     if (asked !== 'notes' && aiCopiedText(before, after, languages && languages.others)) return out('ai.gotCopied', {}, false);   // (round 243: the chapter title or another text of the slide written back is not a rewrite)
     if (asked === 'notes') {
@@ -180,6 +181,14 @@
     if (!now || now === old) return false;
     const start = now.includes(' ') && !(old + ' ').startsWith(now + ' '), count = now.split(' ').length;
     return (others || []).some(other => key(other) === now || (start && (key(other) + ' ').startsWith(now + ' ') && (count >= 3 || count >= key(other).split(' ').length * 0.6)));
+  }
+  /** Round 246: true when the new words `after` only repeat the request: every word `before` did not have is a word of the request, and 3 in 4 of all its words are
+      (words in quotes or after a colon are what the request wants written, not the request itself). */
+  function aiRepeatsRequest(after, before, request) {
+    const stems = text => (String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(word => word.slice(0, 5));
+    const asked = new Set(stems(String(request || '').replace(/[\u201c"\u00ab][^\u201d"\u00bb]*[\u201d"\u00bb]/g, ' ').replace(/:[\s\S]*$/, ' '))), now = stems(after), old = new Set(stems(before));
+    const fresh = now.filter(word => !old.has(word));
+    return asked.size > 0 && fresh.length > 0 && fresh.every(word => asked.has(word)) && now.filter(word => asked.has(word)).length >= Math.ceil(now.length * 0.75);
   }
   /** Round 244: a text's words as they compare: spaces made one, curly and straight quotes the same. */
   function aiPlainWords(text) { return String(text || '').replace(/[\u2018\u2019\u201a\u201b\u2032`]/g, "'").replace(/[\u201c\u201d\u201e\u201f\u2033]/g, '"').replace(/\s+/g, ' ').trim(); }
@@ -212,6 +221,8 @@
     const said = words(message), asked = new Set(words(request).map(word => word.slice(0, 5)));
     return said.length > 0 && said.length <= 14 && said.filter(word => asked.has(word.slice(0, 5))).length >= Math.ceil(said.length * 0.75);
   }
+  /** Round 246: true when a message holds an id of a text or block of the context (t0, b2): words for the model, never for a person. */
+  function aiHasIds(message) { return /(?<![\p{L}\p{N}])[tb]\d{1,3}(?![\p{L}\p{N}])/u.test(String(message || '')); }
   /** The texts a request named (aiNamedTargets) that no row changes; `rows`: [{ facts }] (a row without facts, such as a new slide, names no text). */
   function aiMissedTargets(named, rows) { return named.filter(item => !rows.some(row => row.facts && row.facts.kind === item.kind && aiRowAsked([item], row.facts))); }
   /** The name of a text a request named, for a person: "Title", "Point 2", or "a point" when it named no number. */

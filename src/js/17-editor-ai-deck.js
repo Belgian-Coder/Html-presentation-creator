@@ -284,10 +284,9 @@
         '<p class="editor-note ai-deck-lang" hidden></p><p class="editor-note ai-deck-status" role="status" aria-live="polite"></p><progress max="1" hidden></progress>' +
         '<div class="editor-buttons"><button type="button" class="is-primary ai-deck-go"></button><button type="button" class="ai-deck-stop" hidden></button><button type="button" class="ai-deck-show" hidden></button><button type="button" class="ai-deck-setup" hidden></button></div></div>';
       const box = grid.querySelector('.ai-deck'), from = box.querySelector('.ai-deck-from'), to = box.querySelector('.ai-deck-to');
-      box.querySelector('.is-tip').textContent = onDeviceAI.usingLocal() ? ui('editor.aiTranslateIntroLocal', { name: onDeviceAI.modelInfo().name || ui('ai.providerLocal') }) : ui('editor.aiTranslateIntro');   // (round 245: the local model chosen translates, not the browser's translator)
       const setup = box.querySelector('.ai-deck-setup');
       setup.textContent = ui('editor.aiSetUpLocal');
-      setup.addEventListener('click', () => onDeviceAI.openStatus());
+      setup.addEventListener('click', () => onDeviceAI.openStatus({ back: { label: ui('editor.aiTranslateTitle'), open: () => this.openTranslate() } }));   // (round 246: back to this window, by ‹, Done or once the files are kept)
       box.querySelector('[data-t="from"]').textContent = ui('editor.aiFrom');
       box.querySelector('[data-t="to"]').textContent = ui('editor.aiTo');
       box.querySelector('[data-t="keep"]').textContent = ui('editor.aiKeep');
@@ -316,9 +315,12 @@
     },
     /** Round 245: Translate only when a translator can run: with the local model chosen and its files not picked yet, what is missing and a Set up button (never a run that "finishes" with nothing translated). */
     gateTranslate(box, view) {
-      const ok = onDeviceAI.canTranslate(), need = onDeviceAI.localSetUpNeeded(), setup = box.querySelector('.ai-deck-setup');
-      box.querySelector('.ai-deck-go').disabled = !ok;
+      const ok = onDeviceAI.canTranslate(), need = onDeviceAI.localSetUpNeeded(), setup = box.querySelector('.ai-deck-setup'), go = box.querySelector('.ai-deck-go'), name = onDeviceAI.usingLocal() ? onDeviceAI.modelInfo().name : '';
+      box.querySelector('.is-tip').textContent = !onDeviceAI.usingLocal() ? ui('editor.aiTranslateIntro') : name ? ui('editor.aiTranslateIntroLocal', { name }) : ui('editor.aiTranslateIntroLocalNoName');   // (round 245: the local model chosen translates; round 246: no name said before it has one)
+      go.disabled = !ok;
       setup.hidden = ok || !need;
+      go.classList.toggle('is-primary', !need);   // (round 246: Set up… is the main button while it is the only way on)
+      setup.classList.toggle('is-primary', !!need);
       if (onDeviceAI.localPending()) view.say('');   // (round 245: the kept files are still being read: nothing said yet, the window says it when they are)
       else if (!ok) view.say(need ? ui('editor.aiLocalNotSetUp', { reason: need }) : ui('editor.aiNoApi'));
       else if (box.querySelector('.ai-deck-status').textContent) view.say('');

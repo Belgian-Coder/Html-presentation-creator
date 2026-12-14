@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued (round 242): point and ask (with a text selected: Shorter, Punchier, Translate and Notes for exactly that text), the summary of each proposal row (what was asked against what came back), Try again on one row, and the status line after a proposal (a text the request named that no row changes, a message that only repeats the request).
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-rows)
-//@ uses: aiPairMate, aiPlainWords, aiRowAsked, aiRowSummary, aiEchoes, aiMessageNamesOther, aiMissedTargets, aiNamedName, aiNamedTargets, aiTextLanguage, aiBaseLanguage, aiRewriteTuple, aiFailedText, AI_LANGUAGE_ENGLISH, AI_RETRY_KINDS, editor, editorLanguages, machineTranslation, uiIcon, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-assistant, 17-editor-core, 17-editor-languages, 04-texts, 03b-icons, 03-helpers)
+//@ uses: aiPairMate, aiPlainWords, aiRowAsked, aiRowSummary, aiEchoes, aiHasIds, aiMessageNamesOther, aiMissedTargets, aiNamedName, aiNamedTargets, aiTextLanguage, aiBaseLanguage, aiRewriteTuple, aiFailedText, AI_LANGUAGE_ENGLISH, AI_RETRY_KINDS, editor, editorLanguages, machineTranslation, uiIcon, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-assistant, 17-editor-core, 17-editor-languages, 04-texts, 03b-icons, 03-helpers)
 //@ where: editor-only
     /* ---- Point and ask ---- */
     /** The language the Translate button puts a selected text into: the translation the canvas shows, else the first other language of the talk, else Dutch, French or English (not the slides' own). */
@@ -75,7 +75,7 @@
       const want = aiBaseLanguage(result.ctx.code || editorLanguages.originalCode()), found = aiTextLanguage(row.after, 4);
       const asked = row.type === 'addPoint' ? 'point' : row.type === 'setNotes' ? (['shorter', 'longer'].includes(result.asked) ? result.asked : 'notes') : result.asked === 'notes' || !result.asked ? 'rewrite' : result.asked;
       const ctx = result.ctx, others = row.type === 'rewrite' ? [this.chapterOf(ctx)].concat((ctx.texts || []).filter(text => text !== row.before)) : [];   // (round 243: the chapter title or another text of the slide written back)
-      const sum = aiRowSummary(asked, row.before, row.after, { found: found ? AI_LANGUAGE_ENGLISH[found] || found : '', want: AI_LANGUAGE_ENGLISH[want] || '', others });
+      const sum = aiRowSummary(asked, row.before, row.after, { found: found ? AI_LANGUAGE_ENGLISH[found] || found : '', want: AI_LANGUAGE_ENGLISH[want] || '', others, request: ctx.request || '' });
       return { asked: [sum.asked, {}], got: sum.got, ok: sum.ok };
     },
     /** A row's summary as a line under its words ('' when it has none): "Asked: shorter · Came back: 12 → 7 words", marked when it is not what was asked. */
@@ -102,7 +102,7 @@
       const rows = this.rows || [], missed = aiMissedTargets(aiNamedTargets(request), rows);
       const kinds = rows.map(row => row.facts && row.facts.kind).filter(Boolean), offTopic = aiMessageNamesOther(message, this.chapterOf(this.result && this.result.ctx), kinds);
       const pointed = !!(this.result && this.result.ctx && this.result.ctx.point);   // (round 245: point and ask: the model's message only says the English request again, in other words: the done line)
-      if (!missed.length) return message && !pointed && !aiEchoes(message, request) && !offTopic ? message : ui('ai.assistantDone');
+      if (!missed.length) return message && !pointed && !aiEchoes(message, request) && !offTopic && !aiHasIds(message) ? message : ui('ai.assistantDone');   // (round 246: never a text's id such as t0)
       const others = rows.filter(row => !row.asked).length;
       return ui('ai.noChangeTo', { name: missed.map(aiNamedName).join(', ') }) + ' ' + (others === rows.length ? countText(others, 'ai.otherChangeOne', 'ai.otherChanges') : ui('ai.assistantDone'));
     },

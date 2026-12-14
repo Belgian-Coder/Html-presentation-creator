@@ -5,6 +5,7 @@
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. `quiet`: the status line is left alone (a run of Translate everything). */
     refresh(quiet) {
       if (!this.isOpen()) return;
+      if (machineTranslation.job) quiet = true;   // (round 246: while Translate everything runs, only the run speaks, at most every few seconds)
       const rows = this.rows();
       if (this.signatureOf(rows) !== this.signature) { this.render(); return; }
       this.rowList = rows;
@@ -24,7 +25,7 @@
       within.forEach(section => section.querySelectorAll('.trans-row').forEach(line => { const hide = !translationReview.shows(line); if (line.hidden !== hide) line.hidden = hide; }));
       within.forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
       translationReview.renderTools();
-      if (!quiet) this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
+      if (!quiet) { const words = translationReview.statusWords(); this.say(words || ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })); }   // (the last review message stays until the next one; round 246: alone, without a second count of texts)
     },
     /** The progress of each language: its name, a bar and "42 of 60 texts (70%)", and (round 245) how many of them a machine wrote that nobody checked yet ("12 to check"). */
     renderProgress(rows) {
@@ -37,7 +38,8 @@
         item.innerHTML = '<button type="button" data-trans="pick" data-code="' + escapeHtml(entry.code) + '" aria-pressed="' + (entry.code === this.target) + '"><b></b><i class="trans-meter" style="--p:' + percent + '%"></i><span></span></button>';
         item.querySelector('b').textContent = entry.name;
         const machine = rows.filter(row => !row.wordless && translationMarks.status(row.element, entry.code) === 'machine').length;
-        item.querySelector('span').textContent = ui(machine ? 'editor.transProgressMachine' : 'editor.transProgress', { done, total, percent, machine });
+        const look = machine && entry.code === this.target ? translationReview.lookRows(rows).length : 0;   // (round 246: the translations that seem off, before the rest to check)
+        item.querySelector('span').textContent = ui(look ? 'editor.transProgressLook' : machine ? 'editor.transProgressMachine' : 'editor.transProgress', { done, total, percent, machine, look });
         list.appendChild(item);
       });
     },

@@ -1,5 +1,5 @@
 //@ Section 17: machine translation's pure helpers: formatting and names kept safe as placeholders (protectForTranslation, restoreTranslation), the per-deck glossary, the outdated check (translationHash, translationStates), first-letter case, French spacing in HTML, the je/u and tu/vous count.
-//@ uses: frenchTypography (from 17-editor-typography)
+//@ uses: frenchTypography, aiTextLanguage, AI_LANGUAGE_ENGLISH (from 17-editor-typography, 17-editor-ai-requests, 17-editor-ai)
 //@ where: editor-only
   /* ---- Machine translation, the pure part (unit-tested in tests/translate-text.test.mjs) ----
      The browser's translator gets a whole text at once, its formatting as placeholders it keeps (tested with Chrome's own:
@@ -327,7 +327,28 @@
     if (seconds < 60) return ['editor.transEtaSeconds', { seconds: Math.round(seconds / 5) * 5 }];
     return ['editor.transEtaMinutes', { minutes: Math.round(seconds / 60) }];
   }
-  /** Round 245: the time one text of a run takes, in ms: once three are done, measured from the first text done (the model's start is no text's time); before that the guess. */
+  /** The time one text of a run takes, in ms, for the texts still left: the guess until three are done; then measured from the first text done (the model's start is no text's time),
+      round 246: per letter when the run counts them (`charsSince`: letters done after the first, `charsLeft`: letters still to do), and blended with the guess until about ten are done, so it does not swing. */
   function translatePaceOf(live, now, guess) {
-    return live && live.done >= 3 && live.first ? (now - live.first) / (live.done - 1) : guess;
+    if (!live || live.done < 3 || !live.first) return guess;
+    const left = live.total - live.done, perText = (now - live.first) / (live.done - 1);
+    const measured = live.charsSince > 0 && left > 0 && live.charsLeft > 0 ? (now - live.first) / live.charsSince * live.charsLeft / left : perText;
+    return guess + (measured - guess) * Math.min(1, (live.done - 1) / 10);
+  }
+  /** Round 246, the translation check: why a machine translation `translation` of `source` (both plain words) may be off, as { key, values } of an interface text, or null.
+      A code such as t0 that the original has not, the same words (2 or more), still the original's language (aiTextLanguage), or a length far from the original's. */
+  function translationLookOf(source, translation, sourceCode, targetCode) {
+    const text = String(translation || '').replace(/\s+/g, ' ').trim(), original = String(source || '').replace(/\s+/g, ' ').trim();
+    const from = String(sourceCode || '').split('-')[0], to = String(targetCode || '').split('-')[0];
+    if (!text || !original || from === to) return null;
+    const id = (text.match(/(?<![\p{L}\p{N}])[tb]\d{1,3}(?![\p{L}\p{N}])/u) || [])[0];
+    if (id && !new RegExp('(?<![\\p{L}\\p{N}])' + id + '(?![\\p{L}\\p{N}])', 'u').test(original)) return { key: 'editor.transLook_ids', values: { id } };
+    const words = value => (value.toLowerCase().match(/[\p{L}]+/gu) || []);
+    if (words(original).length >= 2 && text.toLowerCase() === original.toLowerCase()) return { key: 'editor.transLook_same', values: {} };
+    const found = aiTextLanguage(text, 4);
+    if (found && found === from && found !== to) return { key: 'editor.transLook_source', values: { language: AI_LANGUAGE_ENGLISH[from] || from } };
+    const ratio = text.length / original.length;
+    if (original.length >= 12 && ratio < 0.4) return { key: 'editor.transLook_short', values: {} };
+    if ((original.length >= 12 && ratio > 2.5) || (original.length < 12 && text.length > 40 && ratio > 4)) return { key: 'editor.transLook_long', values: {} };
+    return null;
   }
