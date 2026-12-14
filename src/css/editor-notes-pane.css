@@ -9,7 +9,7 @@
   .editor.has-notes-pane:not(.is-compact, .is-focus, .is-form-view, .is-outline-view) .editor-canvas-scroll { bottom: var(--notes-height, 120px); }
 }
 .notes-pane-resize { position: absolute; left: 0; right: 0; top: -5px; height: 10px; z-index: 2; cursor: ns-resize; touch-action: none; }
-.notes-pane-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background-color: var(--color-accent); opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
+.notes-pane-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background-color: var(--color-accent); opacity: 0; transition-property: opacity; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
 .notes-pane-resize:is(:hover, :focus-visible)::after { opacity: .8; }
 .notes-pane-resize:focus-visible { outline-style: none; }   /* (the accent line under the pointer and the keyboard says it has the focus) */
 .notes-pane-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 4px 8px 2px 14px; font-size: var(--fs-sm); color: var(--color-text-muted); }
