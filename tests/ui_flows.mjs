@@ -5894,7 +5894,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('present 249 S3: the page did not open at 390x844');
     await reset();
     };
-    await part('present249', 3, () => present249(1));   // (the hard rule at five sizes, the phone's thumb bar)
+    await part('present249', 6, () => present249(1));   // (the hard rule at five sizes, the phone's thumb bar)
     await part('present249b', 2, () => present249(2));   // (S2 to S8 and the phone view's words)
 
     await part('fixes249', 1, async () => {
