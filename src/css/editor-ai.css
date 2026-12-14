@@ -165,7 +165,15 @@
 /* round 243: the footer under the rows: the status line and Apply, always in view however long the proposal is */
 .ai-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; flex: none; }
 .ai-foot .ai-status { flex: 1 1 12em; min-width: 0; }
-.ai-apply-bar { flex: none; display: flex; margin-inline-start: auto; }
+.ai-apply-bar { flex: none; display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+/* round 244: a short window (200% zoom of a laptop) with a proposal listed: the rows and Apply take the room, the ask field and the model line fold behind New question */
+.editor-assistant .ai-compose-open { display: none; }
+.ai-retry-named:not([hidden]) { display: inline-flex; }
+@media (max-height: 420px) {
+  .editor-assistant.has-proposal:not(.is-composing) :is(.ai-compose, .ai-model) { display: none; }
+  .editor-assistant.has-proposal:not(.is-composing) .ai-compose-open { display: inline-flex; }
+  .editor-assistant.has-proposal.is-composing .ai-compose { position: static; margin-bottom: 0; padding-bottom: 0; }
+}
 .ai-foot.has-apply { padding-block: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); }
 .ai-row.is-off:not(.is-failed) { border-inline-start-width: 4px; border-inline-start-color: var(--color-violet); }
 /* round 243: a translation text by text: the original as context, the translation it replaces struck through, the new one, Keep mine */

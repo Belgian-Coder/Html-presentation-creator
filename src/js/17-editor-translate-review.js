@@ -54,6 +54,7 @@
       if (!button) { if (chip) chip.hidden = true; return; }
       if (!chip) { chip = document.createElement('small'); chip.className = 'trans-model'; button.after(chip); }
       const source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(this.target()), want = { source, target };
+      if (onDeviceAI.usingLocal()) { chip.hidden = false; chip.textContent = ui('editor.transModelLocal', { pair: source + ' \u2192 ' + target, name: onDeviceAI.modelInfo().name || ui('ai.providerLocal') }); chip.title = ''; return; }   // (round 244: the local model chosen translates)
       const state = onDeviceAI.known('translator', source, want);
       if (!state) { onDeviceAI.check('translator', source, want).then(() => { if (this.box) this.renderModel(this.box.querySelector('[data-trans="machine"]')); }); }
       const stateKey = state && state !== 'unavailable' ? modelStateView({ state }).key : '';

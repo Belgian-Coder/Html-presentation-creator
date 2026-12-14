@@ -43,6 +43,7 @@
     /** One action as its interface text: [key, values, the {names} that are slide words]. */
     describeParts(action) {
       const short = value => { const text = String(value || ''); return text.length > 90 ? text.slice(0, 88) + '…' : text; };
+      if (action.type === 'translateSlide' && action.what) return ['ai.actTranslateText', { what: action.what, slide: short(action.title), language: action.name }, ['slide']];   // (round 244: the selected text by its name)
       if (action.type === 'translateSlide') return [action.items.length === 1 ? 'ai.actTranslateSlideOne' : 'ai.actTranslateSlide', { count: action.items.length, slide: short(action.title), language: action.name }, ['slide']];
       if (action.type === 'addSlide') return ['ai.actAddSlide', { layout: action.layout, title: short(action.title || action.texts[0]) }, ['title']];
       if (action.type === 'rewrite') return ['ai.actRewrite', { text: short(action.text) }, ['text']];
@@ -127,7 +128,7 @@
       const ctx = result.ctx, scene = ctx.scene;
       if (scene && !scene.isConnected && picked.some(action => action.type !== 'translateSlide')) { showToast(ui('ai.textGone')); return; }
       const fromApply = this.panel.querySelector('.ai-actions').contains(document.activeElement) || this.panel.querySelector('.ai-apply-bar').contains(document.activeElement), lastStep = editor.history[editor.history.length - 1];
-      const run = { ctx, scene, after: scene, points: new Map(), addedNow: new Set(), skipped: 0, changes: [], titleOf: each => editorLanguages.titleOf(each) || each.getAttribute('data-name') };
+      const run = { ctx, scene, after: scene, points: new Map(), addedNow: new Set(), skipped: 0, changes: [], titleOf: each => editorLanguages.headingOf(each) || each.getAttribute('data-name') };   // (round 244: a slide by its own heading in the list of changes: the slides of a chapter share a title)
       run.record = (kind, action, target, extra) => run.changes.push(Object.assign({ kind, slide: target.getAttribute('data-name'), title: run.titleOf(target), text: this.describe(action), html: this.describeHtml(action), path: null }, extra));
       const kindOf = action => Object.keys(AI_CHANGE_KINDS).find(name => AI_CHANGE_KINDS[name].actions.includes(action.type));
       const inPhase = phase => picked.filter(action => kindOf(action) && AI_CHANGE_KINDS[kindOf(action)].phase === phase);

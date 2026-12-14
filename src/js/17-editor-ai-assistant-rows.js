@@ -82,7 +82,7 @@
       const result = this.result, list = this.panel.querySelector('.ai-actions');
       this.panel.querySelector('.ai-changes').innerHTML = '';
       this.outlineRow(null);
-      if (!result) { list.innerHTML = ''; this.rows = []; this.drawApply(false); return; }
+      if (!result) { list.innerHTML = ''; this.rows = []; this.drawApply(false); this.drawRetryNamed(); return; }
       const rows = this.rows = this.rowsOf(result), id = 'aiRow' + this.askId + '-';
       const sums = rows.map(row => this.summaryOf(row)), off = rows.map((row, at) => !row.reason && row.asked && !!sums[at] && !sums[at].ok && AI_UNTICK_GOT.includes(sums[at].got[0]));   // (a language problem alone never unticks a row: the detector misreads short texts; nor do notes that are shorter or reworded: said, still ticked)
       const failed = rows.filter(row => row.reason).length, extra = rows.filter(row => !row.reason && !row.asked).length, offCount = off.filter(Boolean).length;
@@ -100,16 +100,31 @@
         (extra ? '<p class="editor-note">' + escapeHtml(countText(extra, 'ai.extraUntickedOne', 'ai.extraUnticked')) + '</p>' : '') +
         (offCount ? '<p class="editor-note">' + escapeHtml(countText(offCount, 'ai.offUntickedOne', 'ai.offUntickedMany')) + '</p>' : '');
       this.drawApply(rows.length > 0);
+      this.drawRetryNamed();
     },
     /** Round 243: Apply in the footer under the rows, beside the status line, so it is in view however long the proposal is (`on` false: it goes). */
     drawApply(on) {
       const bar = this.panel && this.panel.querySelector('.ai-apply-bar');
       if (!bar) return;
       bar.parentElement.classList.toggle('has-apply', !!on);
-      if (!on) { bar.innerHTML = ''; bar.hidden = true; return; }
-      if (!bar.querySelector('[data-ai="apply"]')) bar.innerHTML = '<button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button>';
+      const was = this.panel.classList.contains('has-proposal');
+      this.panel.classList.toggle('has-proposal', !!on);   // (round 244: a short window folds the ask field while a proposal is listed: editor-ai.css)
+      if (!on || !was) this.panel.classList.remove('is-composing');
+      if (!on) { bar.innerHTML = ''; bar.hidden = true; const named = this.panel.querySelector('.ai-retry-named'); if (named) { named.hidden = true; named.innerHTML = ''; } return; }
+      if (!bar.querySelector('[data-ai="apply"]')) bar.innerHTML = '<button type="button" class="ai-compose-open" data-ai="compose">' + escapeHtml(ui('ai.askOther')) + '</button><button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button>';
       bar.querySelector('[data-ai="apply"]').disabled = false;
       bar.hidden = false;
+      const compose = this.panel.querySelector('.ai-compose');
+      if (compose && compose.contains(document.activeElement) && !compose.getClientRects().length) { const heading = this.panel.querySelector('.ai-actions .ai-heading'); if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); } }   // (the folded ask field had the keyboard: it goes to the proposal)
+    },
+    /** Round 244: New question, in a short window with a proposal listed: the folded ask field comes back (no longer fixed over the rows) and gets the keyboard. */
+    openCompose() {
+      const compose = this.panel && this.panel.querySelector('.ai-compose');
+      if (!compose) return;
+      this.panel.classList.add('is-composing');
+      const textarea = compose.querySelector('textarea');
+      textarea.focus({ preventScroll: true });
+      compose.scrollIntoView({ block: 'nearest' });
     },
     /** The rows follow the pointer and the keyboard: the row under the pointer, else the one with the keyboard, has its text outlined on the slide. */
     bindRows(list) {

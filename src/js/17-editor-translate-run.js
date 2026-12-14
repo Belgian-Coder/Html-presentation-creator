@@ -79,7 +79,7 @@
       return true;
     },
     /** True when the browser has a translator at all. */
-    has() { return onDeviceAI.has('translator'); },
+    has() { return onDeviceAI.canTranslate(); },
     /** Plain words of some HTML (tags out, entities read). */
     plainOf(html) { return translateDecode(String(html).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(); },
     /** One piece of HTML translated: { html, kept } (kept: its formatting came back whole). Words that only hold kept things stay as they are. */
@@ -138,7 +138,7 @@
     /** Starts a translator from the deck's language into `code`: call it first in the click (the model download needs that click). */
     start(code, onProgress) {
       const controller = new AbortController(), source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(code);
-      const translator = onDeviceAI.create('translator', { sourceLanguage: source, targetLanguage: target, signal: controller.signal, onProgress });
+      const translator = onDeviceAI.translatorFor({ sourceLanguage: source, targetLanguage: target, signal: controller.signal, onProgress });   // (round 244: the local model when it is chosen)
       translator.catch(() => {});   // (looked at by run)
       this.job = { controller, code, source, target, translator };
       return this.job;
@@ -159,7 +159,7 @@
         for (let at = 0; at < rows.length && !signal.aborted; at++) {
           const row = rows[at], original = deckLanguages.readUnit(row.element);
           if (report) report({ at, total: rows.length, row });
-          if (!at || rows[at - 1].scene !== row.scene) await this.primeSlide(rows.filter(item => item.scene === row.scene), translator, signal, known, job.code).catch(() => {});
+          if ((!at || rows[at - 1].scene !== row.scene) && !translator.local) await this.primeSlide(rows.filter(item => item.scene === row.scene), translator, signal, known, job.code).catch(() => {});
           try {
             const value = await this.part(row, translate, job.code);
             if (value) done.push([row, value, original]);

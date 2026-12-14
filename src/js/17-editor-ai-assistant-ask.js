@@ -213,7 +213,7 @@
       const note = text => { const line = document.createElement('li'); line.textContent = text; log.appendChild(line); };
       log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; this.drawApply(false); box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = [];
       box.querySelector('.ai-empty').hidden = true;
-      if (document.activeElement === go) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard)
+      if (document.activeElement === go || (document.activeElement && document.activeElement.matches('[data-ai-point]'))) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard; round 244: nor can a point-and-ask button)
       go.disabled = true; box.querySelector('[data-ai="stop"]').hidden = false;
       this.drawModel(); this.drawPoint();
       const run = { request, scope: point ? 'selection' : aiChooseScope(this.chosenScope, !!this.pick, request), controller, signal: controller.signal, mine, say, note, session: null, began: Date.now(), pick: this.pick, point: point ? point.point : '' };

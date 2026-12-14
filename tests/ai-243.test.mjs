@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
 const ui = (key, values = {}) => String(key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
-const r = load(['aiAskedOf', 'aiRowSummary', 'aiCopiedText', 'aiMostlyReworded', 'aiMessageNamesOther', 'aiNamedTargets', 'aiDiffParts', 'aiWordCount', 'aiWantsShorter', 'aiCleanTranslation',
+const r = load(['aiAskedOf', 'aiRowSummary', 'aiCopiedText', 'aiMostlyReworded', 'aiPlainWords', 'aiNotesRepeated', 'aiMessageNamesOther', 'aiNamedTargets', 'aiDiffParts', 'aiWordCount', 'aiWantsShorter', 'aiCleanTranslation',
   'AI_TARGET_WORDS', 'AI_ORDINALS'], { ui, escapeHtml: text => String(text) });
 
 test('aiCopiedText and aiRowSummary: Shorter that gives back the chapter title or another text of the slide is not OK', () => {
@@ -67,7 +67,7 @@ test('aiLocalSize: the sizes of the On-device AI window in the units of its help
 });
 
 test('AI_UNTICK_GOT: the same words, a copy, not shorter or punchier but longer start unticked; shorter or reworded notes and a language guess stay ticked', () => {
-  const c = load(['AI_UNTICK_GOT', 'aiRowSummary', 'aiCopiedText', 'aiMostlyReworded', 'aiDiffParts', 'aiWordCount', 'aiWantsShorter'], { ui, escapeHtml: text => String(text) });
+  const c = load(['AI_UNTICK_GOT', 'aiRowSummary', 'aiCopiedText', 'aiMostlyReworded', 'aiPlainWords', 'aiNotesRepeated', 'aiDiffParts', 'aiWordCount', 'aiWantsShorter'], { ui, escapeHtml: text => String(text) });
   const unticks = (...args) => c.AI_UNTICK_GOT.includes(c.aiRowSummary(...args).got[0]);
   assert.equal(unticks('notes', 'Say hello and pause.', 'Say hello and pause.', {}), true, 'notes: the same words');
   assert.equal(unticks('punchier', 'Grow fast', 'Grow fast and keep growing every single year', {}), true);
