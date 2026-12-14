@@ -101,6 +101,7 @@
       this.room = !!best;
       strip.classList.toggle('has-room', this.room);
       strip.classList.toggle('is-compact', !this.room && height >= 46);   // (too little for pictures but room for a line: the titles only, in French too)
+      strip.classList.toggle('is-one-line', !this.room && height < heights.label + 8 + heights.caption);   // (round 251 S6: the titles only keep their two lines when the room has them, else one)
       strip.style.setProperty('--upnext-n', best ? best.columns : this.COUNT);
       if (!best) return;
       strip.style.setProperty('--upnext-tile', best.tile + 'px');

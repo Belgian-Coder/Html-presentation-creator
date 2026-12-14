@@ -224,7 +224,7 @@
     panel.querySelector('.presenter-next-row').classList.toggle('has-chip', !clicksBadge.hidden);   // (the chip says it: the word Next is for screen readers only)
     clicksBadge.classList.toggle('is-many', left > 1);
     clicksBadge.querySelector('.presenter-clicks-count').textContent = zoomsOut ? ui('presenter.phoneShowAll') : ui(badge.key, { clicks: left });   // (round 250 S4: one wording for the last Next, "Show all slides": the chip, the Next buttons and the grid in the picture)
-    clicksBadge.title = zoomsOut ? ui('cue.talkEnds') : !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
+    clicksBadge.title = zoomsOut ? '' : !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
     panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + (isLastClick ? escapeHtml(lastText) : plainIndex >= 0 ? escapeHtml(slideNumberText(plainIndex)) + '. ' + slideWordsHtml(slideHeadingOf(scenes[plainIndex])) : (nextClickCue(true) || escapeHtml(ui('cue.goesOn')))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
@@ -234,13 +234,22 @@
     upNext.textContent = talkEnd.element || isLastClick ? '' : state.step < stepsOf(scenes[index]) || agenda.cue() || afterSlide < 0 ? nextClickCue() : slideHeadingOf(scenes[afterSlide]);
     const phoneNextWord = panel.querySelector('.presenter-phone-next > span'), phoneNextKey = zoomsOut ? 'presenter.phoneShowAll' : 'controls.next';   // (the last Next opens the closing grid: the button says so)
     if (phoneNextWord && phoneNextWord.dataset.ui !== phoneNextKey) { phoneNextWord.dataset.ui = phoneNextKey; phoneNextWord.textContent = ui(phoneNextKey); }
-    const navNext = panel.querySelector('.presenter-nav-next'), navNextKey = zoomsOut ? 'presenter.nextShowAll' : 'controls.next';
-    if (navNext && navNext.dataset.uiAriaLabel !== navNextKey) { navNext.dataset.uiAriaLabel = navNext.dataset.uiTitle = navNextKey; navNext.setAttribute('aria-label', ui(navNextKey)); navNext.title = ui(navNextKey); }   // (its name and tip, "Next: show all slides": the word Next a tablet shows on it stays in its name, and the button keeps its size)
+    const navNext = panel.querySelector('.presenter-nav-next'), navNextName = talkEnd.element ? 'presenter.nextEnded' : zoomsOut ? 'presenter.nextShowAll' : 'controls.next', navNextTip = talkEnd.element ? 'presenter.nextEnded' : zoomsOut ? 'presenter.phoneShowAll' : 'controls.next';
+    if (navNext && (navNext.dataset.uiAriaLabel !== navNextName || navNext.dataset.uiTitle !== navNextTip)) { navNext.dataset.uiAriaLabel = navNextName; navNext.dataset.uiTitle = navNextTip; navNext.setAttribute('aria-label', ui(navNextName)); navNext.title = ui(navNextTip); }   // (round 251 S5: the tip shows the one wording "Show all slides"; "Next: show all slides" is only its name, so the word Next a tablet shows stays in it; the button keeps its size)
+    markNextEnded(panel.querySelector('.presenter-phone-next'), !!talkEnd.element);
+    if (navNext && talkEnd.element) navNext.setAttribute('aria-disabled', 'true'); else if (navNext) navNext.removeAttribute('aria-disabled');   // (round 251 S1: the closing grid is up, Next does nothing: muted, same size, its name says Esc goes back)
     const cueLine = panel.querySelector('.presenter-cue');
     const cueWords = cueLine.querySelector('b');
     cueLine.classList.toggle('is-on-next', !!cueWords && !!upNext.textContent && cueWords.textContent === upNext.textContent && matchMedia(PRESENTER_PHONE_LAYOUT).matches);   // (a phone: Next names the click already, so the line over it keeps only the chips)
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
     drawNextWords(panel, index, left);
+  }
+
+  /** Marks the phone's Next as done when the talk has ended (the closing grid is up): muted, same size, named "Talk ended: Esc goes back to the last slide". */
+  function markNextEnded(button, ended) {
+    if (!button || button.hasAttribute('aria-disabled') === ended) return;
+    if (ended) { button.setAttribute('aria-disabled', 'true'); button.setAttribute('aria-label', ui('presenter.nextEnded')); button.title = ui('presenter.nextEnded'); }
+    else { button.removeAttribute('aria-disabled'); button.removeAttribute('aria-label'); button.removeAttribute('title'); }
   }
 
   /** Marks the pen, spotlight, zoom and blank buttons that are on, and shows the chip that names the tool and how it ends. */
@@ -407,7 +416,14 @@
   }
 
   /** The audience window connected: the hint that none was opened (a laptop with a small screen) goes away. */
-  function closeSoloHint() { soloHintWanted = false; document.querySelectorAll('.presenter-solo-hint').forEach(fadeOut); }
+  function closeSoloHint() { soloHintWanted = false; document.querySelectorAll('.presenter-solo-hint').forEach(endSoloHint); }
+
+  /** The hint goes, and the Set up box it covered takes presses and the keyboard again (round 251 S4). */
+  function endSoloHint(line) {
+    const setup = line.parentElement && line.parentElement.querySelector(':scope > .presenter-setup');
+    if (setup) setup.inert = false;
+    fadeOut(line);
+  }
 
   /** Shows the small-screen hint as one quiet line in the kept row under the time card (never a message over the slide or the Find field), once, for 12 seconds. */
   function showSoloHint() {
@@ -421,11 +437,13 @@
     words.textContent = words.title = ui('toast.soloAudience');   // (the title says all of it when the line is cut)
     button.type = 'button';
     button.textContent = ui('presenter.openAudienceButton');
-    button.addEventListener('click', () => { fadeOut(line); showPresenterView(true); });
+    button.addEventListener('click', () => { endSoloHint(line); showPresenterView(true); });
     line.append(words, button);
     markInterface(line);
     rows.appendChild(line);
-    setTimeout(() => { if (line.isConnected) fadeOut(line); }, 12000);
+    const setup = rows.querySelector(':scope > .presenter-setup');   // (round 251 S4: the hint covers the Set up box: it takes no press or key until the hint goes; the keyboard moves to the hint's button)
+    if (setup) { const hadFocus = setup.contains(document.activeElement); setup.inert = true; if (hadFocus) button.focus({ preventScroll: true }); }
+    setTimeout(() => { if (line.isConnected && !line.classList.contains('is-leaving')) endSoloHint(line); }, 12000);
   }
 
   /** True on a phone or small tablet while no audience window was ever opened: the screen itself is what the audience sees (mirrored or shared). */

@@ -181,6 +181,7 @@
 .presenter-nav .presenter-nav-next { background: var(--color-accent); color: var(--on-accent); }   /* (the same bright amber as the phone's Next: never muted like a disabled button) */
 .presenter-nav button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .presenter-nav .presenter-nav-next:hover { background: var(--color-accent); filter: brightness(1.12); }
+.presenter-nav .presenter-nav-next[aria-disabled="true"], .presenter-nav .presenter-nav-next[aria-disabled="true"]:hover, .presenter-phone-nav button.presenter-phone-next[aria-disabled="true"] { background-color: color-mix(in srgb, var(--color-text) 12%, transparent); background-image: none; border-color: transparent; color: var(--color-text-muted); filter: none; cursor: default; }   /* (round 251 S1: the talk ended, Next does nothing: muted, the same size) */
 .presenter-nav-count { min-width: calc(var(--count-chars, 5) * 1ch); padding: 0 8px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-tools { display: flex; flex: 1 1 0; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
 @media (pointer: coarse) { .presenter-tools { min-width: min-content; } }   /* (a finger: the tools wrap under Back / Next when the column is too narrow for both, never underneath them: a tap on Next must not hit Black) */

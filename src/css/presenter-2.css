@@ -11,8 +11,8 @@
 .cue-table th { padding: 1.4mm 2mm; background: #eeeef2; border-bottom: .3mm solid #999; text-align: left; font-family: var(--font-mono); font-size: 7.5pt; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #555; }
 .cue-table td { padding: 1.6mm 2mm; border-bottom: .2mm solid #bbb; vertical-align: top; overflow-wrap: anywhere; }
 .cue-table tr { break-inside: avoid; }
-.cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 32mm; } .cue-title-col { width: 34mm; } .cue-speaker-col { width: 18mm; } .cue-clicks-col { width: 44mm; } .cue-time-col { width: 21mm; }
-.cue-speaker { font-weight: 600; font-size: 9pt; }   /* (who presents the chapter) */
+.cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 26mm; } .cue-title-col { width: 30mm; } .cue-clicks-col { width: 34mm; } .cue-time-col { width: 16mm; }   /* (round 251 S2: the notes get the rest, about 84 mm on A4) */
+.cue-title .cue-speaker { display: block; margin-top: .8mm; font-weight: 600; font-size: 8pt; }   /* (who presents from here on, under the slide's heading) */
 .cue-number { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; color: #555; }
 .cue-title { font-weight: 700; }
 .cue-title .cue-chapter { display: block; margin-top: .8mm; font-weight: 400; font-size: 8pt; color: #555; }   /* (round 250 S5: the chapter, on its first row, under the slide's own heading) */
