@@ -39,6 +39,7 @@
       if (!element) return ui('cmd.needsElement');
       if (needs === 'grouped' && !element.closest('[data-group]')) return ui('cmd.needsGroup');
       if (needs === 'free' && !editorCanvas.isFree(element)) return ui('cmd.needsFree');
+      if (needs === 'room' && !smartPlace.overText(element)) return ui('cmd.needsRoom');   // (round 250: Make room: a shape or icon over the slide's words)
       if (needs === 'text' && !(element.isContentEditable || element.querySelector('[contenteditable="true"]'))) return ui('cmd.needsText');
       if (needs === 'list' && !element.closest('.big-list')) return ui('cmd.needsList');
       if (needs === 'media' && !editorCaptions.mediaOf(element)) return ui('cmd.needsMedia');

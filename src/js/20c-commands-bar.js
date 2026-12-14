@@ -159,6 +159,7 @@
         return true;
       }
       if (action === 'language-menu') { editorLanguages.openMenu(button); return true; }
+      if (action === 'present-menu') { this.openPresentMenu(button); return true; }
       if (action === 'bar-pick') {   // a panel field with pictured choices (font, border, space inside, shadow, speed)
         editorGallery.openField(button);
         return true;
@@ -336,12 +337,19 @@
       flag.textContent = over ? ui('cmd.overflow') : '';
       flag.title = over ? ui('cmd.overflowTooltip') : '';
     },
+    /** Round 250: ▾ beside Present from this slide: the other ways to present and the tools for the room (Connect, Tech check, the operator and overlay windows), as menu rows. */
+    openPresentMenu(button) {
+      const rows = ['play', '-', 'play-narrated', '-', 'connect', 'tech-check', 'operator-window', 'overlay-window'].map(row => this.menuRowHtml(row)).join('').replace(/^(<hr>)+|(<hr>)+$/g, '').replace(/(<hr>){2,}/g, '<hr>');
+      editorLayers.openList(button, 'editor-menubar-menu editor-present-menu', rows);   // (the menu bar's rows and look)
+      const list = editorLayers.historyList;
+      if (list) list.addEventListener('click', event => { const row = event.target.closest('[data-command]'); if (row && row.getAttribute('aria-disabled') !== 'true') { editorLayers.closeHistory(); this.runCommand(row.dataset.command); } });
+    },
     /** The tip for this kind of element, the first time one is selected in this browser (TIPS). */
     tipFor(element) {
       const where = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (element && editorCanvas.selectedPath ? editorCanvas.selectedPath.join('.') : '');
       if (this.tipToast && this.tipWhere !== where) { if (this.tipToast.isConnected) fadeOut(this.tipToast); this.tipToast = null; }   // (a tip belongs to its selection: one held under a window never shows later on another slide)
-      if (!element || element === this.tippedElement || editorTools.playStep >= 0 || editorFocus.isOn()) return;
-      if (smartPlace.holdTip || (editor.element && editor.element.querySelector('.editor-layout-chip'))) return;   // (one tip at a time: the new slide's layout tip or the Make room chip is showing; this one waits for a later selection)   // (Focus mode: no toast over the quiet screen; the tip waits for the next selection)
+      if (!element || element === this.tippedElement || editorTools.playStep >= 0 || editorFocus.isOn()) return;   // (Focus mode: no toast over the quiet screen; the tip waits for the next selection)
+      if (smartPlace.holdTip || (editor.element && editor.element.querySelector('.editor-layout-chip'))) return;   // (one tip at a time: the new slide's layout tip or the Make room chip is showing; this one waits for a later selection)
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
       if (!tip || document.querySelector('.editor-dialog:not([hidden]) .data-grid')) return;   // (not over the grid window: the toast would cover its buttons)

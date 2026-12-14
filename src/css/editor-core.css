@@ -33,8 +33,11 @@
 /* Format › Theme and colours…: Settings as a sheet at the right side (js editor.openLook), the slide stays in sight while the theme changes; the pages are one row of tabs */
 @media (min-width: 900px) {
   .deck.is-editing .settings-panel.is-side-sheet { place-items: stretch end; background: linear-gradient(to right, transparent 40%, rgb(0 0 0 / .35)); }
-  .deck.is-editing .is-side-sheet .settings-card { width: min(480px, 42vw); height: auto; margin: 8px; padding: 14px 16px 12px; gap: 10px; --ui-shift: 0px; }
-  .deck.is-editing .is-side-sheet .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .deck.is-editing .is-side-sheet .settings-card { width: min(480px, 42vw); height: auto; margin: 8px; margin-top: calc(var(--sheet-top, 0px) + 8px); padding: 14px 16px 12px; gap: 10px; --ui-shift: 0px; }   /* (round 250: under the editor's top bar: Present, Save and Close stay in sight) */
+  .deck.is-editing .is-side-sheet .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
+  /* (round 250: Colours and fonts… only: no other pages, chips or search; the look page's other sections stay in Settings) */
+  .deck.is-editing .is-side-sheet :is(.settings-now, .settings-side, .settings-find-jump, .settings-search-status, .settings-search-suggest) { display: none !important; }
+  .deck.is-editing .is-side-sheet .settings-page[data-page="look"] > :not(#themeSection) { display: none; }
   .deck.is-editing .is-side-sheet .settings-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-bottom: 2px; }   /* (one row that scrolls sideways, as on a phone: the pages keep the height) */
   .deck.is-editing .is-side-sheet .settings-nav::-webkit-scrollbar { display: none; }
   .deck.is-editing .is-side-sheet .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
@@ -182,6 +185,8 @@
 .editor .editor-bar-group.is-history > :first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
 .editor .editor-bar-group.is-history > :last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
 .editor .editor-history-button .ic.is-down { width: 16px; height: 16px; rotate: 90deg; }
+.editor .editor-present-more { padding-left: 4px; padding-right: 4px; margin-left: -4px; }   /* (round 250: ▾ beside Present from this slide, one control to the eye) */
+.editor .editor-present-more .ic.is-down { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
@@ -238,7 +243,7 @@
   .editor :is(.scene, .editor-stage) { --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
 }
 .editor .editor-slide-actions .editor-icon-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border: 0; overflow: visible; }
-.editor .editor-slide-actions .editor-icon-strip > button { grid-column: auto; }   /* (seven buttons in one four-column grid: every button the same width, Delete last) */
+.editor .editor-slide-actions .editor-icon-strip > button { grid-column: auto; }   /* (seven buttons in one four-column grid: every button the same width; Move up, Move down and Delete share the second row) */
 .editor .editor-slide-actions .editor-icon-strip > button { border: 1px solid var(--color-line) !important; border-radius: var(--r-sm) !important; min-width: 34px; }
 .editor-panel .editor-dock-head > b[data-tab-name]::after { content: " · " attr(data-tab-name); }
 .editor-statusbar .status-time { border: 0; background: color-mix(in srgb, var(--color-text) 8%, transparent); border-radius: var(--r-pill); padding: 1px 8px; font-size: var(--fs-xs); color: var(--color-text-muted); }

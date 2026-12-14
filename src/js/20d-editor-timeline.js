@@ -118,6 +118,7 @@
     },
     /** Draws the timeline: the scale, a row per animated element, its keyframes or curves, the playhead. */
     render() {
+      runSafely('notes pane', () => editorNotesPane.light());   // (round 250: the notes of the click shown light up under the slide)
       const box = this.box();
       if (!box || !this.open || this.dragging) return;
       const hadKeyboard = box.contains(document.activeElement) && !document.activeElement.matches('input');   // (a button it draws again would drop it to the page: Delete would reach the slide)

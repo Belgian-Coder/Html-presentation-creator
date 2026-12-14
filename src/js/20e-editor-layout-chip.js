@@ -211,6 +211,8 @@
       if (editorTray.on) { editorTray.placeMessage(); return; }   // (round 246: a small window: at the end of the tray's row)
       const canvas = editor.element.querySelector('.editor-canvas');
       if (!canvas || !canvas.getClientRects().length) return;
+      const scroll = canvas.querySelector('.editor-canvas-scroll'), lowest = (scroll || canvas).getBoundingClientRect().bottom - 8;   // (the Animations timeline or the notes open under the slide: a message stands above them, never over their rows)
+      if ((editor.element.classList.contains('timeline-open') || editor.element.classList.contains('has-notes-pane')) && toast.getBoundingClientRect().bottom > lowest) toast.style.bottom = Math.ceil(innerHeight - lowest) + 'px';
       const bar = editor.element.querySelector('.editor-quickbar:not([hidden])');
       const taken = this.selection().concat(this.floating(toast), bar ? [bar.getBoundingClientRect()] : []);
       const box = toast.getBoundingClientRect(), area = canvas.getBoundingClientRect(), height = box.height;

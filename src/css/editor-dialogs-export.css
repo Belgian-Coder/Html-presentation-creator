@@ -12,6 +12,7 @@
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-elevated); box-shadow: 0 -20px 0 var(--color-elevated); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; max-width: 100%; border-radius: 20px; flex-wrap: wrap; row-gap: 3px; }   /* (the chips wrap onto a second row: none is cut off at 1024 wide, the mark follows by --seg-y) */
 .editor-template-tabs > .editor-segments::-webkit-scrollbar { display: none; }
+@media (max-width: 1100px) { .editor.is-touch .editor-template-tabs > .editor-segments { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } }   /* (round 250: a tablet: one row a finger scrolls, with a fade where more chips are, never one chip alone on a second row) */
 .editor-template-tabs > .editor-segments.is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }   /* (more chips to the right: a fade says so) */
 .editor-template-tabs > .editor-segments.is-cut-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
 .editor-template-tabs > .editor-segments.is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
@@ -119,6 +120,7 @@
 .scope-name b { color: var(--color-text-muted); font-weight: 600; }
 .scope-slides-box > .editor-buttons { justify-content: flex-end; }   /* (the main button bottom right, where a window's Save is) */
 .scope-tag { font-size: var(--fs-xs); padding: 0 6px; border: 1px solid currentColor; border-radius: var(--r-pill); color: var(--color-text-muted); }
+.grid-keys { margin: -2px 0 6px; } .grid-keys > summary { cursor: pointer; width: max-content; min-height: 24px; line-height: 24px; font-size: var(--fs-sm); color: var(--color-text-muted); } .grid-keys > p { margin-top: 4px; }   /* (round 250: the grid window's keys, on request) */
 .media-summary { margin: 0; display: grid; gap: 2px; }
 .media-summary span { color: var(--color-text-muted); font-size: var(--fs-md); }
 .media-actions:empty { display: none; }

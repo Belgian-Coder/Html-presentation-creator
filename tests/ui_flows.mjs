@@ -20,6 +20,7 @@
 //  16. Round 237 start-up: no frame of the page before the main script started (the deck's own background), a start after 15 s takes its message away, an error while starting shows it; marker words in a slide survive Save as; no narration in a copy without notes or for review.
 //  17. Round 241 presenting: B / W with the pen (the board, the key list), the 768x1024 confidence monitor (no band over 24 px; Start and Hold move nothing), More over the Hold strip,
 //      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
+//  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs seven side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -5353,6 +5354,149 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const marks = await evaluate(`[...document.querySelectorAll('.editor-canvas section.scene li, .editor-canvas section.scene h2')].map(e => e.textContent.trim() + ':' + e.classList.contains('is-untranslated'))`);
       check(marks.join('|') === 'Plain words here:true|2025:false|EN:false|CC:false|More plain words:true', 'editor249: the untranslated mark is on a year or a code, or missing on words ' + JSON.stringify(marks));
     } else problems.push('editor249: the editor did not open on the years slide');
+    });
+
+    await part('editor250', 5, async () => {
+    // ---- Round 250 editor: + New slide search (whole words, q&a, typos, new task words), a tip above the open timeline, Colours and fonts… under the top bar, Insert › Chart
+    // then Esc back to the slide, Replace all's undo names the slides, ↑ ↓ on one row, the tablet's chips in one row, the small window's tray row, the All slides timing group,
+    // the ▾ beside Present, the grid's keys on request, no app keys behind a window, the Make room chip and command, and the notes under the slide (the feature)
+    const deckFile = join(folder, 'editor250.html');
+    const words = Array(6).fill('Words fill this slide from one edge to the other edge, line after line, so nothing new finds a free place on it.').join(' ');
+    const slidesHtml = '<section class="scene" data-name="e250-a" data-title="Gamma A" data-estimate="5"><div class="content"><h2>Gamma one</h2><ul class="big-list"><li data-reveal-step="1">First click</li><li data-reveal-step="2">Second click</li></ul></div>' +
+      '<aside class="speaker-notes"><p>Opening words for this slide.</p><p data-note-step="2">Said at the second click.</p></aside></section>' +
+      '<section class="scene" data-name="e250-b" data-title="Gamma B"><div class="content"><h2>Gamma two</h2><p>Plain words</p></div></section>' +
+      '<section class="scene" data-name="e250-c" data-title="Gamma C"><div class="content"><h2>Third slide</h2><p>Gamma three</p></div></section>' +
+      '<section class="scene" data-name="e250-packed" data-title="Packed"><div class="content" style="width: 1472px"><h2>Every part of this slide holds words</h2><p style="font-size: 52px; line-height: 1.25">' + words + '</p></div></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(250); };
+    const enter = async () => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(250); };
+    const steps = () => evaluate(`Number(document.querySelector('.editor').dataset.undoSteps || 0)`);
+    if (await startEditor(1366, 768, false, deckFile, 'e250-a')) {
+      // 1. E3: the + New slide search: a whole word before the start of a word, "q&a" one word, one typo forgiven, swot, risk and gantt find their layouts
+      await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1200);
+      const firstFor = query => evaluate(`(async () => { const box = document.querySelector('.layout-finder input'); box.value = ${JSON.stringify('')}; box.dispatchEvent(new Event('input', { bubbles: true })); box.value = ${JSON.stringify(query)}; box.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 250));
+        const shown = [...document.querySelectorAll('.editor-template-grid button[data-action="add-template"]:not([hidden])')].map(b => b.dataset.template); return { first: shown[0], count: shown.length, shown: shown.slice(0, 4) }; })()`);
+      const found = {};
+      for (const query of ['pros cons', 'q&a', 'chrat', 'timline', 'swot', 'risk', 'gantt']) found[query] = await firstFor(query);
+      check(found['pros cons'].first === 'template-balance' && found['q&a'].first === 'template-question' && found.chrat.count > 0 && /chart/.test(found.chrat.first) && found.timline.count > 0 &&
+        found.swot.first === 'template-matrix' && found.risk.first === 'template-matrix' && found.gantt.first === 'template-roadmap', 'editor250: the + New slide search puts the wrong layout first ' + JSON.stringify(found));
+      for (let i = 0; i < 3 && await evaluate(`!document.querySelector('.editor-dialog').hidden`); i++) { await press('Escape'); await sleep(500); }   // (the first Esc empties the search)
+      // 2. E6: Move up and Move down share a row of the slide actions
+      const row = await evaluate(`[...document.querySelectorAll('.editor-icon-strip > button')].filter(b => b.dataset.action === 'slide-up' || b.dataset.action === 'slide-down').map(b => Math.round(b.getBoundingClientRect().top))`);
+      check(row.length === 2 && row[0] === row[1], 'editor250: Move up and Move down are on different rows ' + JSON.stringify(row));
+      // 3. E10: ▾ beside Present from this slide: a menu of the narrated play and the room's tools, Enter runs a row
+      await click(`document.querySelector('.editor-present-more')`); await sleep(400);
+      const menu = await evaluate(`({ role: document.querySelector('.editor-present-menu')?.getAttribute('role'), rows: [...document.querySelectorAll('.editor-present-menu [data-command]')].map(b => b.dataset.command), focus: document.activeElement.dataset.command, expanded: document.querySelector('.editor-present-more').getAttribute('aria-expanded') })`);
+      check(menu.role === 'menu' && menu.rows.join(' ') === 'play play-narrated connect tech-check operator-window overlay-window' && menu.focus === 'play' && menu.expanded === 'true', 'editor250: the ▾ beside Present has not the presenting rows ' + JSON.stringify(menu));
+      await press('Escape'); await sleep(400);
+      // 4. E1: a first-use tip stands above the open Animations timeline
+      await evaluate(`document.querySelector('.editor [data-action="view-timeline"]')?.click(); 1`); await sleep(700);
+      await click(`document.querySelector('.editor-canvas section.scene .content > h2')`); await sleep(900);
+      const tip = await evaluate(`(t => { const line = document.querySelector('.editor-timeline').getBoundingClientRect(); return { open: document.querySelector('.editor').classList.contains('timeline-open'), tip: t && t.textContent.slice(0, 30), bottom: t && Math.round(t.getBoundingClientRect().bottom), top: Math.round(line.top) }; })([...document.querySelectorAll('#deck > .toast:not(.is-leaving)')].pop())`);
+      check(tip.open && !!tip.tip && tip.bottom <= tip.top, 'editor250: a tip lies over the open Animations timeline ' + JSON.stringify(tip));
+      await evaluate(`document.querySelector('.editor [data-action="view-timeline"]')?.click(); 1`); await sleep(500);
+    } else problems.push('editor250: the editor did not open at 1366x768');
+    // 5. E2: Colours and fonts… opens under the editor's top bar, named for what it is, with Customise open and no other pages; Settings is itself again afterwards
+    if (await startEditor(1366, 768, false, deckFile, 'e250-a')) {
+      await evaluate(`document.querySelector('.editor-menubar [data-menu-id="format"]').click(); 1`); await sleep(300);
+      await evaluate(`document.querySelector('[data-command="theme-colours"]')?.click(); 1`); await sleep(900);
+      const sheet = await evaluate(`({ top: Math.round(document.querySelector('.settings-panel.is-side-sheet .settings-card')?.getBoundingClientRect().top ?? -1), bar: Math.round(document.querySelector('.editor-bar').getBoundingClientRect().bottom), title: document.getElementById('settingsTitle').textContent,
+        fold: document.getElementById('themeFold').open, nav: document.querySelector('.settings-nav').getClientRects().length, chips: document.querySelector('.settings-now').getClientRects().length })`);
+      check(sheet.top >= sheet.bar && sheet.title === 'Colours and fonts' && sheet.fold && !sheet.nav && !sheet.chips, 'editor250: Colours and fonts… covers the top bar, or shows the whole of Settings ' + JSON.stringify(sheet));
+      await press('Escape'); await sleep(500);
+      await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); await sleep(300);
+      await evaluate(`document.querySelector('[data-command="settings"]')?.click(); 1`); await sleep(800);
+      const again = await evaluate(`({ side: document.querySelector('.settings-panel').classList.contains('is-side-sheet'), title: document.getElementById('settingsTitle').textContent })`);
+      check(!again.side && again.title === 'Settings', 'editor250: Settings after Colours and fonts… is still the side sheet ' + JSON.stringify(again));
+      await press('Escape'); await sleep(400);
+      // 6. E4 + E11: Insert › Chart opens its grid (the keys folded away); Esc goes back to the slide, the new chart still selected
+      await evaluate(`document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); 1`); await sleep(300);
+      await evaluate(`document.querySelector('[data-command="insert-chart"]').click(); 1`); await sleep(1500);
+      const grid = await evaluate(`({ open: !!document.querySelector('.editor-dialog:not([hidden]) .data-grid'), keys: (d => d && { open: d.open, words: d.closest('.grid-part').querySelector(':scope > .editor-note').textContent.split(/\\s+/).length })(document.querySelector('.grid-keys')) })`);
+      check(grid.open && grid.keys && !grid.keys.open && grid.keys.words < 35, 'editor250: the grid window shows the whole key list above the grid ' + JSON.stringify(grid));
+      await press('Escape'); await sleep(900);
+      const back = await evaluate(`({ dialog: !document.querySelector('.editor-dialog').hidden, focus: document.activeElement.className, chart: !!document.querySelector('.editor-canvas .is-editor-selected')?.closest('.chart, .chart-wrap, [data-chart]') || !!document.querySelector('.editor-canvas .is-editor-selected .chart') || /chart/.test(document.querySelector('.editor-canvas .is-editor-selected')?.className || '') })`);
+      check(!back.dialog && /editor-canvas/.test(back.focus) && back.chart, 'editor250: after Insert › Chart and Esc the keyboard is not on the slide with the chart selected ' + JSON.stringify(back));
+      // 7. F3: with a window open, Ctrl+M and Ctrl+B do nothing behind it
+      await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1000);
+      const before = await steps(), slides = await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
+      await keyDown('m', 'KeyM', 77, 2); await keyDown('b', 'KeyB', 66, 2); await sleep(400);
+      const behind = { steps: await steps(), slides: await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`), open: await evaluate(`!document.querySelector('.editor-dialog').hidden`) };
+      check(behind.steps === before && behind.slides === slides && behind.open, 'editor250: Ctrl+M or Ctrl+B acted behind the open window ' + JSON.stringify({ before, slides, behind }));
+      await press('Escape'); await sleep(400);
+      // 8. E5: Replace all on several slides; Ctrl+Z says "(4 slides)", not the selected slide
+      await evaluate(`document.querySelector('.editor-menubar [data-menu-id="edit"]').click(); 1`); await sleep(300);
+      await evaluate(`document.querySelector('[data-command="find-replace"]').click(); 1`); await sleep(500);
+      await evaluate(`(f => { f.value = 'Gamma'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('[data-find-field="find"]')); (f => { f.value = 'Delta'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('[data-find-field="replace"]')); 1`); await sleep(500);
+      await evaluate(`document.querySelector('[data-find="replace-all"]').click(); 1`); await sleep(700);
+      await evaluate(`document.activeElement.blur(); 1`); await keyDown('z', 'KeyZ', 90, 2); await sleep(500);
+      const undone = await evaluate(`[...document.querySelectorAll('#deck > .toast')].map(t => t.textContent).join(' | ')`);
+      check(/Replace text \([2-9] slides\)/.test(undone), 'editor250: the undo of Replace all does not say on how many slides ' + JSON.stringify(undone));
+    } else problems.push('editor250: the editor did not open for Colours and fonts');
+    // 9. F1 + Make room as a command: Insert › Rectangle on a full slide offers Make room; another selection takes the chip away (no timer); Arrange › Make room still does it
+    if (await startEditor(1366, 768, false, deckFile, 'e250-packed')) {
+      await evaluate(`(async () => { document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); await new Promise(r => setTimeout(r, 300)); const head = [...document.querySelectorAll('.menu-sub-head')].find(b => b.textContent.includes('Shapes')); if (head) { head.click(); await new Promise(r => setTimeout(r, 300)); } document.querySelector('[data-command="insert-rect"]').click(); })()`); await sleep(1200);
+      const chip = await evaluate(`!!document.querySelector('.editor-room-chip .editor-room-make')`);
+      await click(`document.querySelector('.editor-canvas section.scene .content > h2')`); await sleep(800);
+      const gone = await evaluate(`!document.querySelector('.editor-room-chip')`);
+      await evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+      await click(`document.querySelector('.editor-canvas section.scene .shape.is-free')`); await sleep(500);
+      const row = await evaluate(`(async () => { document.querySelector('.editor-menubar [data-menu-id="arrange"]').click(); await new Promise(r => setTimeout(r, 300)); const r = document.querySelector('[data-command="make-room"]'); const out = r && { disabled: r.getAttribute('aria-disabled'), label: r.textContent.trim() }; if (r && !out.disabled) r.click(); return out; })()`); await sleep(900);
+      const made = await evaluate(`document.querySelector('.editor-canvas section.scene > .content').getAttribute('style')`);
+      check(chip && gone && row && !row.disabled && /justify-self: start/.test(made || ''), 'editor250: the Make room chip stays after another selection, or Arrange › Make room does not make room ' + JSON.stringify({ chip, gone, row, made }));
+    } else problems.push('editor250: the editor did not open on the packed slide');
+    // 10. E9: All slides › Timing holds the two times together; Footer and numbers is a group of its own
+    if (await startEditor(1366, 768, false, deckFile, 'e250-a')) {
+      await evaluate(`[...document.querySelectorAll('.editor-tabs button')].find(b => b.dataset.tab === 'deck').click(); 1`); await sleep(600);
+      const groups = await evaluate(`(() => { const heads = [...document.querySelectorAll('.editor-panel-body h4')]; const timing = heads.find(h => h.textContent.trim() === 'Timing'), footer = heads.find(h => h.textContent.trim() === 'Footer and numbers');
+        const between = (a, b) => { const out = []; for (let n = a.nextElementSibling; n && n !== b; n = n.nextElementSibling) out.push(n.querySelector('[data-deck-field]')?.dataset.deckField || ''); return out; };
+        const section = h => h.closest('section, .editor-section') || h.parentElement; const fields = s => [...s.querySelectorAll('[data-deck-field]')].map(f => f.dataset.deckField);
+        return timing && footer ? { timing: fields(section(timing)), footer: fields(section(footer)) } : { heads: heads.map(h => h.textContent.trim()) }; })()`);
+      check(groups.timing && groups.timing.includes('stagger') && groups.timing.includes('enterDelay') && !groups.timing.includes('footer') && groups.footer.includes('footer') && groups.footer.includes('progressLine') && !groups.footer.includes('stagger'), 'editor250: All slides does not group the timing apart from the footer ' + JSON.stringify(groups));
+      // 11. The feature: Ctrl+Alt+N opens the notes under the slide; "2:" makes a chip; ▶ Play lights it at click 2; one Ctrl+Z per pause; F6 reaches them; it is kept
+      await keyDown('n', 'KeyN', 78, 3); await sleep(600);
+      const pane = await evaluate(`(p => ({ shown: p.getClientRects().length > 0, lines: [...p.querySelectorAll('.notes-line')].map(l => l.dataset.step + '|' + l.querySelector('.notes-text').textContent), chip: p.querySelector('.notes-line[data-step="2"] .notes-chip')?.textContent, time: p.querySelector('.notes-pane-time').textContent, long: p.querySelector('.notes-pane-time').classList.contains('is-long'),
+        focus: document.activeElement.classList.contains('notes-text'), above: Math.round(document.querySelector('.editor-canvas-scroll').getBoundingClientRect().bottom) <= Math.round(p.getBoundingClientRect().top) + 1, label: p.querySelector('.notes-text')?.getAttribute('aria-label') }))(document.querySelector('.editor-notes-pane'))`);
+      check(pane.shown && pane.lines.join('/') === '0|Opening words for this slide./2|Said at the second click.' && pane.chip === 'At click 2' && /^≈ 0:05 to say · planned 0:05$/.test(pane.time) && pane.focus && pane.above && /^Speaker notes, line 1/.test(pane.label || ''),
+        'editor250: Ctrl+Alt+N did not open the notes under the slide with their lines and chip ' + JSON.stringify(pane));
+      const start = await steps();
+      await call('Input.insertText', { text: ' Then more' }); await sleep(200); await enter(); await call('Input.insertText', { text: '3:' }); await sleep(200); await call('Input.insertText', { text: ' At three, and many more words to say here so the time grows past the plan.' }); await sleep(1600);
+      const typed = await evaluate(`({ lines: [...document.querySelectorAll('.editor-notes-pane .notes-line')].map(l => l.dataset.step + '|' + l.querySelector('.notes-text').textContent), long: document.querySelector('.notes-pane-time').classList.contains('is-long'), notes: [...document.querySelectorAll('.editor-canvas section.scene > .speaker-notes p')].map(p => (p.dataset.noteStep || '') + '|' + p.textContent) })`);
+      check(typed.lines[1] && typed.lines[1].startsWith('3|At three') && typed.notes.some(n => n.startsWith('3|At three')) && typed.long, 'editor250: typing "3:" in the notes made no chip, or the slide does not have the line, or the time is not amber ' + JSON.stringify(typed));
+      await keyDown('Backspace', 'Backspace', 8); await sleep(100);
+      await evaluate(`(t => { const r = document.createRange(); r.setStart(t.firstChild, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })(document.querySelectorAll('.editor-notes-pane .notes-text')[1]); 1`);
+      await keyDown('Backspace', 'Backspace', 8); await sleep(1600);
+      const unchipped = await evaluate(`[...document.querySelectorAll('.editor-notes-pane .notes-line')].map(l => l.dataset.step)`);
+      check(unchipped[1] === '0', 'editor250: Backspace at the start of a line did not take its chip away ' + JSON.stringify(unchipped));
+      await keyDown('z', 'KeyZ', 90, 2); await sleep(700);
+      const afterUndo = { steps: await steps(), lines: await evaluate(`[...document.querySelectorAll('.editor-notes-pane .notes-line')].map(l => l.dataset.step)`) };
+      check(afterUndo.steps < (await steps()) + 1 && afterUndo.steps >= start && afterUndo.lines[1] === '3', 'editor250: one Ctrl+Z in the notes did not take back the last pause of typing ' + JSON.stringify({ start, afterUndo }));
+      await keyDown('F6', 'F6', 117); await sleep(400);
+      const f6 = await evaluate(`document.activeElement.closest('.editor-slides') ? 'list' : document.activeElement.closest('.editor-notes-pane') ? 'notes' : document.activeElement.className`);
+      await keyDown('F6', 'F6', 117, 8); await sleep(400);
+      const f6back = await evaluate(`document.activeElement.closest('.editor-notes-pane') ? 'notes' : document.activeElement.className`);
+      check(f6 === 'list' && f6back === 'notes', 'editor250: F6 does not go from the notes to the slide list and Shift+F6 back ' + JSON.stringify({ f6, f6back }));
+      await evaluate(`[...document.querySelectorAll('.editor-tabs button')].find(b => b.dataset.tab === 'animations').click(); 1`); await sleep(500);
+      await evaluate(`document.querySelector('[data-action="play-slide"]').click(); 1`); await sleep(900);
+      for (let i = 0; i < 2; i++) { await evaluate(`document.querySelector('[data-action="play-click"]')?.click(); 1`); await sleep(500); }
+      const lit = await evaluate(`[...document.querySelectorAll('.editor-notes-pane .notes-line.is-now')].map(l => l.dataset.step)`);
+      check(lit.length === 1 && lit[0] === '2', 'editor250: ▶ Play at click 2 does not light the line of click 2 ' + JSON.stringify(lit));
+      const kept = await evaluate(`localStorage.getItem('presentation-editor.notes-pane')`);
+      check(/"open":true/.test(kept || ''), 'editor250: the notes under the slide are not kept open in this browser ' + JSON.stringify(kept));
+    } else problems.push('editor250: the editor did not open for All slides and the notes');
+    // 12. E7: a tablet at 1024x768: the + New slide chips in one row that scrolls
+    if (await startEditor(1024, 768, true, deckFile, 'e250-a')) {
+      await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1200);
+      const chips = await evaluate(`(s => ({ tops: [...new Set([...s.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().top)))].length, scrolls: s.scrollWidth > s.clientWidth, fade: s.classList.contains('is-cut-right') }))(document.querySelector('.editor-template-tabs > .editor-segments'))`);
+      check(chips.tops === 1 && chips.scrolls && chips.fade, 'editor250: at 1024x768 touch the layout chips wrap onto a second row ' + JSON.stringify(chips));
+    } else problems.push('editor250: the editor did not open at 1024x768 (touch)');
+    // 13. E8: at 683x384 the empty tray row names the open slide and offers Layout; a selection takes its place; no notes row in so small a window
+    if (await startEditor(683, 384, false, deckFile, 'e250-b')) {
+      const idle = await evaluate(`(r => r && { shown: r.getClientRects().length > 0, text: r.querySelector('.editor-tray-title').textContent, button: r.querySelector('.editor-tray-layout')?.textContent })(document.querySelector('.editor-tray-idle'))`);
+      await click(`document.querySelector('.editor-canvas section.scene .content > h2')`); await sleep(700);
+      const busy = await evaluate(`(r => r && r.getClientRects().length > 0)(document.querySelector('.editor-tray-idle'))`);
+      check(idle && idle.shown && /^Slide \d+ of \d+ · Gamma B$/.test(idle.text) && idle.button === 'Layout' && busy === false, 'editor250: the empty tray row at 683x384 is blank, or stays beside the selection bar ' + JSON.stringify({ idle, busy }));
+    } else problems.push('editor250: the editor did not open at 683x384');
     });
 
     await part('present244', 6, async () => {

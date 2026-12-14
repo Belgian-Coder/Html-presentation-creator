@@ -60,10 +60,13 @@
       state.box.querySelectorAll('[data-col-name]').forEach(th => { th.setAttribute('aria-label', this.columnName(state, Number(th.dataset.colName))); });
       state.box.querySelectorAll('[data-flag]').forEach(box => { box.setAttribute('aria-label', ui('grid.highlight') + ', ' + this.rowName(state, Number(box.dataset.flag))); });
     },
-    /** After the window closed: the keyboard goes to the list field's "Edit as a grid" button (the panel may have been drawn again), when nothing else has it. */
+    /** After the window closed: the keyboard goes to the list field's "Edit as a grid" button (the panel may have been drawn again), when nothing else has it;
+        a window opened by Insert › Chart (or a double-click) sends it to the slide, the new element still selected, never back to the menu bar. */
     focusBack(state) {
       const active = document.activeElement, dialog = editor.element && editor.element.querySelector('.editor-dialog');
-      if ((active && active !== document.body) || !dialog || !dialog.hidden) return;
+      if (!dialog || !dialog.hidden) return;
+      if (!state.fromField) { if (!active || active === document.body || active.closest('.editor-menubar')) editor.focusRegion(0, true); return; }
+      if (active && active !== document.body) return;
       const field = state.locate(), area = field && field.isConnected && field.closest('.editor-field');
       const button = area && area.querySelector('[data-action="edit-grid"], [data-form="grid"]');
       if (button && button.getClientRects().length) button.focus({ preventScroll: true });
@@ -136,6 +139,7 @@
       const head = (name, c) => '<th scope="col"' + (series && c > 0 ? ' data-col-name="' + c + '" aria-label="' + escapeHtml(this.columnName(state, c)) + '"' : '') + '>' + (series && c > 0 && (spec.colours || [])[c - 1] ? '<i class="data-chip" style="background:' + escapeHtml(spec.colours[c - 1]) + '"></i>' : '') +
         (series && c > 0 ? escapeHtml(name) + sort(c) + '<span class="data-col-tools" aria-hidden="true">' + button('col-left', ui('grid.colLeft'), ' data-c="' + c + '"' + (c < 2 ? ' disabled' : ''), 'back') + button('col-right', ui('grid.colRight'), ' data-c="' + c + '"' + (c >= columns - 1 ? ' disabled' : ''), 'chevron') + button('col-delete', ui('grid.colDelete'), ' data-c="' + c + '"' + (columns <= 3 ? ' disabled' : ''), 'close') + '</span>' : escapeHtml(name) + sort(c)) + '</th>';   // (a series column is named by its series for a screen reader, not by its letter; a row by its label, not its tools)
       state.top.innerHTML = '<p class="editor-note">' + escapeHtml(ui(editorTouch.on ? 'grid.hintTouch' : 'grid.hint')) + '</p>' +
+        (editorTouch.on ? '' : '<details class="grid-keys"' + (state.keysOpen ? ' open' : '') + '><summary>' + escapeHtml(ui('grid.keys')) + '</summary><p class="editor-note">' + escapeHtml(ui('grid.keysText')) + '</p></details>') +   // (round 250: the keys on request, the grid in sight at once)
         '<div class="data-top"><div class="data-tools" role="toolbar" aria-label="' + escapeHtml(ui('grid.tools')) + '">' + [['paste', 'grid.paste', 'clipboard'], ['import', 'grid.import', 'upload'], ['export', 'grid.export', 'download'], ['copy-all', 'grid.copyAll', 'copy'], ['clear', 'grid.clear', 'trash']].map(([act, label, icon]) => '<button type="button" data-grid-act="' + act + '">' + uiIcon(icon) + escapeHtml(ui(label)) + '</button>').join('') + this.totalButtonHtml(state) + '</div></div>' +
         '<div class="data-grid-wrap"><table class="data-grid" role="grid" aria-multiselectable="true" aria-label="' + escapeHtml(state.name) + '"><thead><tr><th class="data-corner" tabindex="0" title="' + escapeHtml(ui('grid.cornerTip')) + '" aria-label="' + escapeHtml(ui('grid.cornerTip')) + '"></th>' +
         state.heads.map(head).join('') + (spec.flag ? '<th class="data-flag" scope="col">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
@@ -149,6 +153,8 @@
       state.tail.innerHTML = (this.unitOf(state) === null ? '' : '<label class="grid-unit">' + escapeHtml(ui('grid.unit')) + ' <input data-grid-unit size="6" value="' + escapeHtml(this.unitOf(state)) + '"></label>') +
         '<div class="editor-buttons">' + button('add', ui('data.addRow'), full ? ' disabled' : '') +
           (this.canAddSeries(state) || series ? button('add-series', ui('grid.addSeries'), this.canAddSeries(state) ? '' : ' disabled') : '') + (series ? button('remove-series', ui('grid.removeSeries'), columns <= 3 ? ' disabled' : '') : '') + '</div>';
+      const keys = state.top.querySelector('.grid-keys');
+      if (keys) keys.addEventListener('toggle', () => { state.keysOpen = keys.open; });   // (open stays open when the grid is drawn again)
       state.tail.appendChild(state.file);
       state.box.querySelector('.data-top').appendChild(state.preview);
       this.drawPreview(state);

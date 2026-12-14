@@ -1,5 +1,5 @@
 //@ Section 20e: editorTray, the one row under the top bar that holds the floating parts on a small window with a mouse (round 246): the photo chooser, the layout tip, the Ctrl+D fill chip, the selection bar and the messages, never over the slide.
-//@ uses: editor, editorCanvas, editorCommands, editorTouch, editorFilmstrip, overlayRoom, dupFill, deck (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch, 20f-editor-touch-slides, 20e-editor-layout-chip, 02-state, 20f-editor-touch-start)
+//@ uses: editor, ui, uiIcon, escapeHtml, editorCanvas, editorCommands, editorTouch, editorFilmstrip, overlayRoom, dupFill, deck (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch, 20f-editor-touch-slides, 20e-editor-layout-chip, 02-state, 20f-editor-touch-start)
 //@ where: editor-only
   /* ---- The tray (round 246) ----
      Below about 760 x 440 with a mouse (200 % zoom of a laptop screen) the slide is small and every chip, bar or message over it hides part of it. There the slide area
@@ -32,10 +32,12 @@
       const tray = this.element = document.createElement('div');
       tray.className = 'editor-tray';
       tray.innerHTML = '<div class="editor-tray-strip"></div><div class="editor-tray-message" aria-hidden="true"></div>';
+      tray.firstElementChild.appendChild(this.idleRow());
       canvas.prepend(tray);
       const later = () => { if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.placeMessage(); }); };
       this.watch = new MutationObserver(later);
       this.watch.observe(deck, { childList: true });   // (a message shown or gone: its room at the end of the row follows)
+      this.watch.observe(tray.firstElementChild, { childList: true, attributes: true, attributeFilter: ['hidden'], subtree: true });   // (round 250: a chip or the selection bar came or went: the slide's name shows when the row is empty)
       this.width = 0;
       this.resize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => { const width = Math.round(entries[0].contentRect.width); if (width !== this.width) { this.width = width; later(); } }) : null;
       if (this.resize) this.resize.observe(tray);   // (round 247: a panel opened or closed beside the slide: the row is laid out again for its new width)
@@ -57,6 +59,26 @@
       if (this.element) this.element.remove();
       this.element = null;
     },
+    /** Round 250: what the row shows while it holds nothing else: the open slide's number and title, and Change layout… (never an empty band). */
+    idleRow() {
+      const row = document.createElement('div');
+      row.className = 'editor-tray-idle';
+      row.innerHTML = '<span class="editor-tray-title"></span><button type="button" class="editor-tray-layout" data-action="change-layout">' + uiIcon('layoutTemplate') + '<span>' + escapeHtml(ui('editor.layoutTileName')) + '</span></button>';
+      row.lastElementChild.title = ui('editor.changeLayoutTooltip');
+      return row;
+    },
+    /** Shows the idle row when no chip, bar or message is in the row, with the open slide's number and title. */
+    idle() {
+      const strip = this.strip(), row = strip && strip.querySelector(':scope > .editor-tray-idle');
+      if (!row || !editor.element) return;
+      const busy = Array.from(strip.children).some(node => node !== row && !node.hidden) || !!deck.querySelector(':scope > .toast:not(.is-leaving)');
+      if (row.hidden !== busy) row.hidden = busy;
+      if (busy) return;
+      const scenes = editor.modelScenes(), scene = editor.selected, at = scenes.indexOf(scene) + 1;
+      const text = at ? ui('editor.trayTitle', { number: at, count: scenes.length, title: (scene.getAttribute('data-title') || '').trim() || scene.getAttribute('data-name') || '' }) : '';
+      const title = row.querySelector('.editor-tray-title');
+      if (title.textContent !== text) title.textContent = text;
+    },
     /** The messages placed in the row go back to their usual place. */
     release() {
       deck.querySelectorAll(':scope > .toast.in-tray').forEach(toast => { toast.classList.remove('in-tray'); toast.removeAttribute('title'); toast.style.left = toast.style.top = toast.style.bottom = toast.style.maxWidth = ''; });
@@ -67,7 +89,7 @@
     dock(node) {
       const strip = this.strip();
       if (!strip || node.parentElement === strip) return;
-      strip.insertBefore(node, strip.querySelector(':scope > .editor-quickbar'));
+      strip.insertBefore(node, strip.querySelector(':scope > .editor-quickbar') || strip.querySelector(':scope > .editor-tray-idle'));
     },
     /** The chips over the slide area go into the row, and the message finds its place (overlayRoom.settle calls it instead of placing them over the slide). */
     sync() {
@@ -82,6 +104,7 @@
       const tray = this.element, room = tray && tray.querySelector('.editor-tray-message'), strip = this.strip();
       if (!this.on || !room || !strip) return;
       if (!editor.isOpen()) { this.release(); return; }   // (the editor closed: the messages of the talk go to their usual place)
+      this.idle();
       const toasts = Array.from(deck.querySelectorAll(':scope > .toast:not(.is-waiting, .is-leaving)'));
       const toast = toasts[toasts.length - 1];
       const bar = tray.querySelector('.editor-quickbar:not([hidden])');

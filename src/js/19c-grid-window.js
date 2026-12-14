@@ -55,7 +55,7 @@
       box.innerHTML = '<div class="grid-part"></div><p class="grid-status" role="status" aria-live="polite"></p><div class="grid-part"></div>';   // (the status line stays the same element: a screen reader keeps hearing it)
       dialog.querySelector('.editor-template-grid').replaceChildren(box);
       const key = field.dataset.fxSetting ? '[data-fx-setting="' + field.dataset.fxSetting + '"]' : field.dataset.elementField ? '[data-element-field="' + field.dataset.elementField + '"]' : '';
-      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, sel: null, live: !!key, undo: [], redo: [], typing: null, typedFrom: null,
+      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, fromField: button === document.activeElement, sel: null, live: !!key, undo: [], redo: [], typing: null, typedFrom: null,
         top: box.firstElementChild, status: box.querySelector('.grid-status'), tail: box.lastElementChild,
         locate: () => (key && document.querySelector('textarea' + key)) || field, heads: Array.from({ length: columns }, (x, at) => this.headOf(spec, at) || String.fromCharCode(65 + at)) };
       state.preview = Object.assign(document.createElement('div'), { className: 'grid-preview', innerHTML: '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' });

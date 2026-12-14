@@ -37,7 +37,7 @@
     },
     /** A switch's state (✓ in the menu), or undefined for an action. */
     checked(id) {
-      return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, focus: editorFocus.isOn(), 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
+      return { tips: this.tipsShown(), timeline: editorTimeline.open, 'notes-pane': editorNotesPane.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, focus: editorFocus.isOn(), 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
     },
     /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
     menuRowHtml(row) {
@@ -239,6 +239,7 @@
       if (event.key === 'F10' && !ctrl && !event.shiftKey) { event.preventDefault(); this.focusMenubar(); return true; }   // (Shift+F10: the right-click menu)
       if (event.key === 'F7' && !ctrl && !event.altKey) { event.preventDefault(); if (this.spell) this.spellStep(event.shiftKey ? -1 : 1); else this.startSpelling(); return true; }   // spelling, as in Word and PowerPoint (again: the next text)
       if (event.key === 'Escape' && this.spell) { event.preventDefault(); this.stopSpelling(); return true; }
+      if (ctrl && event.altKey && !event.shiftKey && event.key.toLowerCase() === 'n' && !(event.getModifierState && event.getModifierState('AltGraph'))) { event.preventDefault(); editorNotesPane.toggle(undefined, true); return true; }   // (round 250: the notes under the slide; never AltGr, which types letters)
       if (event.key === 'F5' && !ctrl) { event.preventDefault(); editor.runAction('play', editor.element.querySelector('[data-action="play"]')); return true; }
       // Ctrl+Shift+L / E / R: the text left, centred, right (as in Google Slides). Always taken: in a field of the panel
       // they do nothing (Ctrl+Shift+R would reload the page in the browser)
@@ -250,6 +251,7 @@
         return true;
       }
       if (typing) return false;
+      if (!editor.element.querySelector('.editor-dialog').hidden) return false;   // (round 250: an open window keeps T, Ctrl+M, Ctrl+Shift+D, Ctrl+B and Ctrl+G from the slide behind it)
       const menuOpen = (editorTools.menu && !editorTools.menu.hidden) || !!editorLayers.historyList;   // (those take every key themselves)
       if (!ctrl && !event.altKey && !event.shiftKey && !menuOpen && event.key.toLowerCase() === 't') { event.preventDefault(); editorTimeline.toggle(); return true; }   // the animation panel
       if (ctrl && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'm') { event.preventDefault(); this.runCommand('add-slide'); return true; }

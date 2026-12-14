@@ -319,6 +319,7 @@
       const scene = editorCanvas.scene;
       if (!scene || this.playStep < 0) return;
       this.playStep++;
+      runSafely('notes pane', () => editorNotesPane.light());   // (round 250: the notes of this click light up under the slide)
       const { newlyShown } = applyCueState(scene, this.playStep, { access: false, effects: false });   // (the canvas runs no effects and keeps no cue marks; Dim the rest on this click is part of it)
       newlyShown.forEach(element => countOnClick(element, true, false));   // its numbers count on this click
       runSafely('confetti', () => celebrateOnStep(scene, newlyShown));   // 🎉 also in ▶ Play, as when presenting (section 6)
@@ -364,6 +365,7 @@
       editorCode.stopOnCanvas();   // scripts that ran on the playing copy end with it (section 20e)
       this.playStep = -1;
       this.setPaused(false);
+      runSafely('notes pane', () => editorNotesPane.light());
       const holder = editorCanvas.stageElement;
       if (holder) { holder.classList.add('still-slide'); holder.classList.remove('is-playing-preview'); }
       const style = byId('editorAnimationStyles');

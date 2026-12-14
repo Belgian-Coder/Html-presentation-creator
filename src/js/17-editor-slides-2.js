@@ -98,7 +98,7 @@
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusDownloaded', { file: currentFileName() }) : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
       runSafely('first steps', () => editorFirstRun.update());
       const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
-      const shortText = this.saving ? statusText : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusShortDownloaded') : this.dirty ? ui(this.draftFailed ? 'editor.statusShortDraftFailed' : 'editor.statusShortUnsaved') : ui('editor.statusShortSaved');
+      const shortText = this.saving ? statusText : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusShortDownloaded') : this.dirty ? ui(this.draftFailed ? 'editor.statusShortDraftFailed' : 'editor.statusShortUnsaved') : ui(this.draftsOff ? 'editor.statusShortDraftsOff' : 'editor.statusShortSaved');   // (round 250: "Saved, no drafts" when this browser keeps none)
       if (status.title !== statusText) { setPlainText(status.querySelector('.status-long'), statusText); setPlainText(status.querySelector('.status-short'), shortText); status.title = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change; a window under 800 px shows the short words, the tooltip the whole)
       if (justSaved) { status.classList.add('is-saved-now'); setTimeout(() => status.classList.remove('is-saved-now'), 2000); }
       status.classList.toggle('is-unsaved', this.dirty);
@@ -113,6 +113,8 @@
         button.title = ui(lastSlide ? 'editor.lastSlideStays' : 'editor.deleteSlide');
       });
       this.element.dataset.undoSteps = this.history.length;   // (how many undo steps there are: lets a test see whether an action changed the work)
+      runSafely('tray', () => editorTray.idle());   // (round 250: a small window's empty row names the open slide)
+      runSafely('notes pane', () => editorNotesPane.render());   // (round 250: the notes under the slide follow the open slide and Undo)
     },
 
     /* ---- The slide list (left) ---- */

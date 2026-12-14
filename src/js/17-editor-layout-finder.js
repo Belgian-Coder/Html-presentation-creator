@@ -179,9 +179,9 @@
       const first = this.searching ? this.shownTiles(grid)[0] : null;
       if (first && first.parentElement.classList.contains('layout-tile')) first.parentElement.classList.add('is-enter-pick');
     },
-    /** The words of a text, simplified: small letters, no plural s ("charts" finds "chart"). */
+    /** The words of a text, simplified: small letters, no plural s ("charts" finds "chart"), "q&a" as one word "qa". */
     wordsOf(text) {
-      return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => (word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word));
+      return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/(\p{L})&(\p{L})/gu, '$1$2').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => (word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word));
     },
     /** A searched word and, for a Dutch or French one, the English task words it stands for. */
     alternatives(word) {
@@ -196,13 +196,25 @@
       const soft = base.replace(/([^aeiou])\1$/, '$1').replace(/z$/, 's').replace(/v$/, 'f');   // (stappen → stap, prijzen → prijs, staven → staf)
       return [word, base, soft, soft.replace(/([aeou])([^aeiou])$/, '$1$1$2')];   // (citat → citaat, staf → staaf)
     },
-    /** True when a searched word fits a word of a layout: its start ("num" → "numbers"), or the same stem ("comparison" → "compare"). */
-    fits(word, other) {
-      if (other.startsWith(word)) return true;
-      if (word.length < 5 || other.length < 5) return false;
+    /** How well a searched word fits a word of a layout: 1 the same word, 0.5 its start of 3 letters or more ("num" → "numbers") or the same stem
+        ("comparison" → "compare"), 0 not at all; with typos, 0.25 for one typo in a word of 5 letters or more ("chrat" → "chart", "timline" → "timeline"). */
+    fits(word, other, typos = false) {
+      if (word === other) return 1;
+      if (word.length >= 3 && other.startsWith(word)) return 0.5;
+      if (word.length < 5 || other.length < 5) return 0;
       let same = 0;
       while (same < word.length && word[same] === other[same]) same++;
-      return same >= 5 && same >= Math.min(word.length, other.length) - 2;
+      if (same >= 5 && same >= Math.min(word.length, other.length) - 2) return 0.5;
+      return typos && this.oneTypo(word, other) ? 0.25 : 0;
+    },
+    /** True when two words differ by one letter changed, added or left out, or two letters next to each other swapped. */
+    oneTypo(a, b) {
+      if (Math.abs(a.length - b.length) > 1) return false;
+      let i = 0;
+      while (i < a.length && a[i] === b[i]) i++;
+      const rest = (x, y) => a.slice(x) === b.slice(y);
+      if (a.length === b.length) return rest(i + 1, i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(i + 2, i + 2));
+      return a.length > b.length ? rest(i + 1, i) : rest(i, i + 1);
     },
     /** How well a layout fits the searched words: { matched: words found, points: name 3, task word 2 (a bit more early in the list), category 1 }. */
     score(button, words) {
@@ -214,17 +226,23 @@
       return this.scoreWords(name, keywords, category, words);
     },
     /** The points of score() from the words of a layout's name, task words and category: a name the search covers whole gets 1 more,
-        each name word not searched 0.25 less, at most 0.5 ("bar chart" puts Chart before Bar chart race). */
+        each name word not searched 0.25 less, at most 0.5 ("bar chart" puts Chart before Bar chart race); a word found only by its start or
+        stem counts 0.5 less, by a typo 0.75 less (a whole word first: "pros cons" finds Balance before the agenda's "programma" and "contents"). */
     scoreWords(name, keywords, category, words) {
       let matched = 0, points = 0;
       const covered = new Set();
       words.forEach(searched => {
-        const alternatives = this.alternatives(searched);
+        const alternatives = this.alternatives(searched), typos = alternatives.length === 1;   // (no typos for a Dutch or French word: "staaf" is not "staff")
+        const fit = (word, other) => this.fits(word, other, typos), best = (word, list) => Math.max(0, ...list.map(other => fit(word, other)));
         const value = Math.max(...alternatives.map(word => {
-          const at = keywords.findIndex(other => this.fits(word, other));   // (a task word early in the list is what the layout is most for: a small extra)
-          return name.some(other => this.fits(word, other)) ? 3 : at >= 0 ? 2 + 0.5 / (at + 1) : category.some(other => this.fits(word, other)) ? 1 : 0;
+          const inName = best(word, name);
+          if (inName) return 2 + inName;
+          const top = best(word, keywords), at = top ? keywords.findIndex(other => fit(word, other) === top) : -1;   // (a task word early in the list is what the layout is most for: a small extra)
+          if (at >= 0) return 1 + top + 0.5 / (at + 1);
+          const inCategory = best(word, category);
+          return inCategory ? 0.5 + inCategory / 2 : 0;
         }));
-        name.forEach(other => { if (alternatives.some(word => this.fits(word, other))) covered.add(other); });
+        name.forEach(other => { if (alternatives.some(word => fit(word, other))) covered.add(other); });
         if (value) { matched++; points += value; }
       });
       const extra = new Set(name.filter(other => !covered.has(other) && !this.STOP_WORDS.has(other))).size;

@@ -114,18 +114,33 @@
       chip.querySelector('.is-icon').addEventListener('click', () => editorLayoutChip.hide());
       canvas.appendChild(chip);
       overlayRoom.settle();
-      clearTimeout(editorLayoutChip.timer);
-      editorLayoutChip.timer = setTimeout(() => editorLayoutChip.hide(), 20000);
+      clearTimeout(editorLayoutChip.timer);   // (round 250: no timer: it stays until the next change or another selection; Arrange › Make room does the same later)
+      const away = () => { if (!chip.isConnected) { document.removeEventListener('editor-selection', away); return; } const now = editorCanvas.selected; if (!now || !now.isConnected || String(editorCanvas.pathOf(now)) !== String(path)) { editorLayoutChip.hide(); document.removeEventListener('editor-selection', away); } };
+      document.addEventListener('editor-selection', away);
+    },
+    /** True when the free block `element` (a shape or an icon) lies over words of the slide's content: Arrange › Make room is offered then. */
+    overText(element) {
+      const content = editorCanvas.scene && editorCanvas.scene.querySelector(':scope > .content');
+      if (!this.takes(element) || !content || content.contains(element)) return false;
+      const box = element.getBoundingClientRect(), range = document.createRange(), walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent.trim()) continue;
+        range.selectNodeContents(node);
+        if (Array.from(range.getClientRects()).some(line => line.right > box.left && line.left < box.right && line.bottom > box.top && line.top < box.bottom)) return true;
+      }
+      return false;
     },
     /** Make room: the slide's content becomes the left column (half the slide less a gap) and the block at `path` goes to the free right part, as one undo step named Make room. */
     makeRoom(name, path) {
       if (!editorCanvas.scene || !editor.selected || editor.selected.getAttribute('data-name') !== name) return;
-      const element = editorCanvas.elementAtPath(path), content = editorCanvas.scene.querySelector(':scope > .content');
-      if (!element || !content || !this.takes(element)) return;
-      const own = { width: editorCanvas.freeValue(element, '--w'), height: editorCanvas.freeValue(element, '--h') };
+      const first = editorCanvas.elementAtPath(path);
+      if (!first || !editorCanvas.scene.querySelector(':scope > .content') || !this.takes(first)) return;
       editor.nextLabel = ui('editor.roomMake');
       try {
         editorCanvas.change(() => {
+          const element = editorCanvas.elementAtPath(path), content = editorCanvas.scene && editorCanvas.scene.querySelector(':scope > .content');   // (round 250: looked up again: change() ends the typing first, which may draw the slide again)
+          if (!element || !content || !this.takes(element)) return;
+          const own = { width: editorCanvas.freeValue(element, '--w'), height: editorCanvas.freeValue(element, '--h') };
           const slide = editorCanvas.boxInStage(editorCanvas.scene), padding = parseFloat(getComputedStyle(editorCanvas.scene).paddingLeft) || 64;
           content.style.setProperty('width', Math.round((slide.width - padding * 2 - 48) / 2) + 'px');
           content.style.setProperty('justify-self', 'start');

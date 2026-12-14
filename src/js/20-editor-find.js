@@ -263,6 +263,8 @@
       const pattern = this.pattern(), scenes = new Set(this.matches.map(match => match.spot.scene)), found = { count: this.matches.length, slides: scenes.size };
       editorCanvas.finishTyping();
       editor.nextLabel = ui('editor.findHistory');
+      const only = editor.modelScenes().indexOf([...scenes][0]) + 1;
+      editor.nextWhere = found.slides > 1 ? ui('editor.historySlides', { count: found.slides }) : only ? ui('editor.historySlide', { number: only }) : undefined;   // (Undo says "Replace text (4 slides)", or the slide that changed, never the one that is selected)
       try {
         editor.edit(() => {
           const spots = new Set(this.matches.map(match => match.spot));
@@ -275,7 +277,7 @@
             editor.changedNodes.add(scene);
           });
         });
-      } finally { editor.nextLabel = null; }
+      } finally { editor.nextLabel = null; editor.nextWhere = undefined; }
       showToast(ui('editor.replacedCount' + (found.slides === 1 ? 'One' : ''), found));
       this.search(true);
       this.element.querySelector('[data-find-field="find"]').focus();   // (the Replace all button is off now: the keyboard stays in the bar)
