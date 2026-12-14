@@ -80,13 +80,20 @@
     const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
     const waited = new Promise(done => setTimeout(() => {
       fontWait.over = true;
-      if (document.fonts.status === 'loading') slideComponents.measureAgain();   // (waited long enough: measured with the fonts there are; the fonts measure again when they come)
+      if (document.fonts.status === 'loading') slideComponents.measureAgain(true);   // (waited long enough: measured with the fonts there are; the fonts measure again when they come)
       done();
     }, CONFIG.fontWaitMs));
     Promise.race([Promise.all(loads).then(() => document.fonts.ready), waited]).then(() => {   // (ready: also the weights and accents the slides use, which load only once the hidden slides are laid out)
-      if (!fontsStillComing()) runSafely('first slide fonts', () => slideComponents.measureAgain());   // (the slide on screen is fitted in this same task, before it shows: fonts.ready answers a task later, and a frame between showed the title at its first size and moved it)
+      if (!fontsStillComing()) runSafely('first slide fonts', () => slideComponents.measureAgain(true));   // (the slide on screen is fitted in this same task, before it shows: fonts.ready answers a task later, and a frame between showed the title at its first size and moved it)
       root.removeAttribute('data-fonts');
     });
+  }
+  /** Round 247: how many font faces of the page are loaded, as a short text (a new face loaded changes it: the slides measure again). */
+  function loadedFontFaces() {
+    if (!document.fonts || typeof document.fonts.forEach !== 'function') return '';
+    let count = 0;
+    document.fonts.forEach(face => { if (face.status === 'loaded') count++; });
+    return String(count);
   }
   const fontWait = { over: false };   // the start-up's wait for the fonts is over (CONFIG.fontWaitMs)
   /** True while the fonts of the start-up are still loading (at most CONFIG.fontWaitMs): a measure now is thrown away when they come, so it waits (start-up stays short). */
@@ -166,16 +173,20 @@
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
     fontsPending: null,   // the slides still to measure again for the fonts or theme that came in (settle)
+    measuredFaces: '',   // round 247: how many font faces were loaded at the last measureAgain (loadedFontFaces; '' while the start-up fonts were still coming)
     fontsHook: false,   // a measure again waits for the fonts (whenFontsCome)
     /** Measures again once the fonts loading now have come (one wait at a time). */
     whenFontsCome() {
       if (this.fontsHook || !document.fonts || !document.fonts.ready) return;
       this.fontsHook = true;
-      document.fonts.ready.then(() => { this.fontsHook = false; this.measureAgain(); });
+      document.fonts.ready.then(() => { this.fontsHook = false; this.measureAgain(true); });
     },
     /** Other fonts or a theme came in: the slide on screen fits its cover title and draws its charts again at once, the
         others in free moments, or when they come on or are copied first (start-up and a theme change stay short). */
-    measureAgain() {
+    measureAgain(forFonts) {
+      const faces = loadedFontFaces();
+      if (forFonts && faces === this.measuredFaces) return;   // (round 247: the fonts came again with no new face loaded: the slides measured with these fonts stay; a slow device saves a second fit of the slide on screen)
+      this.measuredFaces = fontsStillComing() ? '' : faces;
       this.fontsPending = new Set(scenes);
       this.resume();
     },
@@ -192,7 +203,8 @@
         this.settle(scene);
         whenIdle(next);
       };
-      whenIdle(next);
+      const ready = performance.getEntriesByName('deck-ready')[0], since = ready ? performance.now() - ready.startTime : 0;
+      setTimeout(() => whenIdle(next), Math.max(0, CONFIG.startUpQuietMs - since));   // (round 247: the other slides wait until a few seconds after the first slide is up: a slow device answers the first keys at once)
     },
     built: new WeakSet(),   // live slides whose effects are built
     /** Builds a live slide's effects and long lists once, the first time it comes on, is copied or warmed, or in a free moment. stepsOf

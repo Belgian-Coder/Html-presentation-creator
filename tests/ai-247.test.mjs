@@ -140,3 +140,26 @@ test('A13: the status line is read without side effects; Undo and Redo work out 
   assert.doesNotMatch(review, /statusWords|historyMark/);
   assert.match(read('src/js/17-editor-languages-3.js'), /this\.say\(translationReview\.message \|\| /);
 });
+
+test('A14: start-up: no second fit when the fonts come again with nothing new; the other slides and the Settings warm-up wait a few seconds', () => {
+  const { loadedFontFaces } = load(['loadedFontFaces'], { document: { fonts: [{ status: 'loaded' }, { status: 'loading' }, { status: 'loaded' }] } });
+  assert.equal(loadedFontFaces(), '2');
+  let faces = '3', resumed = 0;
+  const c = load([['measureAgain', '07-cover-title.js']], { loadedFontFaces: () => faces, fontsStillComing: () => false, scenes: ['a', 'b'] });
+  const self = { measuredFaces: '', resume() { resumed++; } };
+  c.measureAgain.call(self, true);
+  c.measureAgain.call(self, true);
+  assert.equal(resumed, 1, 'the fonts came again with the same faces: no second measure');
+  faces = '4';
+  c.measureAgain.call(self, true);
+  assert.equal(resumed, 2, 'a new face loaded: measured again');
+  c.measureAgain.call(self);
+  assert.equal(resumed, 3, 'a theme change always measures again');
+  assert.match(read('src/js/07-cover-title.js'), /setTimeout\(\(\) => whenIdle\(next\), Math\.max\(0, CONFIG\.startUpQuietMs - since\)\);/);
+  const panel = read('src/js/13-settings-panel.js');
+  assert.match(panel, /setTimeout\(\(\) => whenIdle\(start\), CONFIG\.settingsWarmMs\);/);
+  assert.match(panel, /types\.forEach\(type => button\.addEventListener\(type, start, \{ passive: true \}\)\);/);
+  const config = read('src/js/01-config.js');
+  assert.match(config, /settingsWarmMs: 8000,/);
+  assert.match(config, /startUpQuietMs: 4000,/);
+});
