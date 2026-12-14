@@ -12,7 +12,7 @@
    The slide is as large as the window allows while the notes keep 40% of the height and the side column at least --presenter-side-width. */
 .deck.is-presenter { background: var(--color-presenter-background); --presenter-side-width: clamp(400px, 32vw, 460px); --pv-pad-x: 36px; --pv-pad-y: 16px; --pv-gap: 16px;
   --pv-strip: 28px; --pv-strip-row: max(0px, calc(var(--pv-strip) + 8px - var(--pv-gap)));   /* (round 245: the status strip above the slide: its row is always kept, the strip runs 8 px short of the slide into the gap) */
-  --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y) - var(--pv-strip-row) - var(--pv-gap)) * .6));
+  --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y) - var(--pv-strip-row) - var(--pv-show-total, 0px) - var(--pv-gap)) * .6));
   --pv-slide-w: calc(var(--pv-slide-h) * 16 / 9); }
 .deck.is-presenter .glow { display: none; }
 @media (min-width: 700px) and (max-width: 899px) and (min-height: 521px) and (orientation: portrait) { .deck.is-presenter { --pv-pad-x: 20px; --presenter-side-width: 380px; } }   /* (round 225 final: a tablet upright: the side column is narrower, so the slide being shown is the larger picture and the Next picture keeps its size; no empty band in the column) */
@@ -20,7 +20,7 @@
    theme never lights up a dark room; the slide and every picture of one keep the theme (--deck-*: css/base). Settings › Look turns it
    off (js 10b presenterLook: data-presenter-look="match") */
 .deck.is-presenter:not([data-presenter-look="match"]) { background: #091316; }
-.deck.is-presenter:not([data-presenter-look="match"]) :is(.presenter-side, .presenter-room, .presenter-notes-pane, .presenter-drawer, .presenter-phone-nav, .presenter-window-pop, .presenter-audience-inset, .toast) { color-scheme: dark;
+.deck.is-presenter:not([data-presenter-look="match"]) :is(.presenter-side, .presenter-room, .presenter-runshow, .presenter-notes-pane, .presenter-drawer, .presenter-phone-nav, .presenter-window-pop, .presenter-audience-inset, .toast) { color-scheme: dark;
   --color-background: #0b1a20; --color-surface: #12242b; --color-line: #264149; --color-text: #ecf3f1; --color-text-muted: #9fb8bb; --color-presenter-background: #091316;
   --color-accent: #f4b63f; --color-accent-text: #f4b63f; --color-teal: #45c1b6; --color-rose: #ef7d6d; --ink-on-accent: #0b1a20; --color-elevated: #12242b; --focus-ring: 2px solid #f4b63f; --on-accent: #0b1a20; }
 .deck.is-presenter:not([data-presenter-look="match"]) :is(.presenter-preview, .slide-card-picture, .presenter-audience) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line);
@@ -149,7 +149,7 @@
 .presenter-state-stop:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
 .deck.is-presenter .toast { top: auto; left: auto; right: var(--pv-pad-x); transform: none; bottom: calc(var(--pv-pad-y) + 8.2vh + 64px); max-width: calc(var(--presenter-side-width) + 40px); }   /* (round 214: a message sits in the side column just above Back / Next, clear of Find results and the notes; the phone rules below put it over the nav bar) */
-@media (min-width: 700px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) { .deck.is-presenter:not(.is-talk-end) .toast { top: calc(var(--pv-pad-y) + 12px); bottom: auto; left: calc(var(--pv-pad-x) + 12px); right: auto; max-width: min(480px, calc(100vw - var(--presenter-side-width) - var(--pv-pad-x) * 2 - 48px)); } }   /* (round 228: a message sits over the big slide, the audience copy of what the controls already show, never over the Set up row, the chips or the tools) */
+@media (min-width: 700px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) { .deck.is-presenter:not(.is-talk-end) .toast { top: calc(var(--pv-pad-y) + var(--pv-show-total, 0px) + var(--pv-strip-row) + var(--pv-gap) + 12px); bottom: auto; left: calc(var(--pv-pad-x) + 12px); right: auto; max-width: min(480px, calc(100vw - var(--presenter-side-width) - var(--pv-pad-x) * 2 - 48px)); } }   /* (round 228: a message sits over the big slide, the audience copy of what the controls already show, never over the Set up row, the chips or the tools; round 250 S7: below the status strip, never over its Rehearsing / Stop chip) */
 .deck.is-presenter.is-talk-end .toast { bottom: auto; top: calc(var(--pv-pad-y) + 18px); }   /* (the closing grid: a message goes to the top of the frame, never over the lit last slide) */
 
 /* speaker notes of the current slide, under the slide; lines with data-note-step light up at that click */
@@ -181,7 +181,7 @@
 .presenter-nav .presenter-nav-next { background: var(--color-accent); color: var(--on-accent); }   /* (the same bright amber as the phone's Next: never muted like a disabled button) */
 .presenter-nav button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .presenter-nav .presenter-nav-next:hover { background: var(--color-accent); filter: brightness(1.12); }
-.presenter-nav-count { min-width: 5ch; padding: 0 8px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.presenter-nav-count { min-width: calc(var(--count-chars, 5) * 1ch); padding: 0 8px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-tools { display: flex; flex: 1 1 0; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
 @media (pointer: coarse) { .presenter-tools { min-width: min-content; } }   /* (a finger: the tools wrap under Back / Next when the column is too narrow for both, never underneath them: a tap on Next must not hit Black) */
 .presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 2px; border-radius: var(--r-md);

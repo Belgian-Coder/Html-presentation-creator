@@ -81,6 +81,7 @@
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons
     chapterTimeBar.setUp(panel);   // the chapters in the time card's bar: hover, focus and arrows
+    runShow.setUp(panel);   // round 250: the Run of show strip above the slide: a press goes to a chapter, or leaves one out
     upNextStrip.setUp(panel);   // Coming up: a press goes to the slide; it shows only with room
     audienceHold.setUp(panel);
     extraWindows.setUpPanel(panel);   // the message to the speaker
@@ -203,7 +204,7 @@
     upNextStrip.clear();
     nextPreviewCache.clear();   // (the drawn pictures belong to the panel that is gone)
     textEditor.release();
-    deck.classList.remove('is-presenter');
+    deck.classList.remove('is-presenter', 'has-runshow');
     clearPace();
     document.title = DEFAULT_TITLE;
     fitStageToWindow();

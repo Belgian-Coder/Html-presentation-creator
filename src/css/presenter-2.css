@@ -15,6 +15,7 @@
 .cue-speaker { font-weight: 600; font-size: 9pt; }   /* (who presents the chapter) */
 .cue-number { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; color: #555; }
 .cue-title { font-weight: 700; }
+.cue-title .cue-chapter { display: block; margin-top: .8mm; font-weight: 400; font-size: 8pt; color: #555; }   /* (round 250 S5: the chapter, on its first row, under the slide's own heading) */
 .cue-clicks ol { margin: 0; padding: 0; list-style: none; }
 .cue-clicks li { margin: 0 0 1mm; }
 .cue-clicks li b { display: inline-block; min-width: 4mm; font-family: var(--font-mono); font-size: 8pt; }

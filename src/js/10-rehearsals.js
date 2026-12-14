@@ -212,6 +212,7 @@
       const close = () => { sheet.remove(); const again = presenter.panel && [presenter.panel.querySelector('.presenter-rehearse'), presenter.panel.querySelector('.presenter-more')].find(button => button && button.getClientRects().length); if (again) again.focus(); };   // (Rehearse, or the More button when Rehearse sits in the closed More list)
       const times = this.planTimes(kept), count = Object.keys(times).length;   // (the slides the plan would change: the button says how many)
       const use = addNode(actions, 'button', partial ? '' : 'is-primary', ui(count === 1 ? 'rehearse.sheetUseOne' : 'rehearse.sheetUse', { count }));
+      use.hidden = !count;   // (round 250 S8: no slide stayed long enough to time: nothing to take as the plan)
       use.addEventListener('click', () => {
         timePlan.setMany(times);
         close();
@@ -222,7 +223,7 @@
       const done = addNode(actions, 'button', '', ui('rehearse.sheetClose'));
       done.addEventListener('click', close);
       sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } else if (event.key === 'Tab') trapTab(sheet, event); });
-      (rows.length ? (partial ? report : use) : done).focus();
+      (rows.length ? (partial || !count ? report : use) : done).focus();
     },
     /** The Rehearse button of the presenter view: on (a red dot) while a rehearsal is recorded. */
     renderButton() {

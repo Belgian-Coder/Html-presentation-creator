@@ -5980,6 +5980,35 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await reset();
     return;
     }
+    if (half === 3) {
+    // round 250: the hard rule at 1280 x 720 also across 9 -> 10 (the count's digits) and along the French slide titles (a two-line cue after a one-line one): Next and the live buttons move nothing
+    const steady = frame.replace("'.presenter-room, .presenter-main,", "'.presenter-room, .presenter-main, .presenter-nav, .presenter-nav-count, .presenter-nav-next, .presenter-cue, .presenter-runshow, .presenter-top,");
+    for (const query of ['', '?lang=fr']) {
+      if (!await openAt(1280, 720, query + '#race')) { problems.push(`present 249 hard rule 9->10 ${query || 'en'}: the page did not open`); continue; }
+      await press('p'); await sleep(2500);
+      if (!await evaluate(`!!document.querySelector('.presenter-tools')`)) { problems.push(`present 249 hard rule 9->10 ${query || 'en'}: the presenter view did not open`); continue; }
+      const first = JSON.parse(await evaluate(steady)), counts = [], lines = new Set();
+      for (let k = 0; k < 14; k++) {
+        await press('ArrowRight'); await sleep(900);
+        const moved = changes(first, JSON.parse(await evaluate(steady)));
+        const cue = await evaluate(`(c => { const r = document.createRange(); r.selectNodeContents(c); return { count: document.querySelector('.presenter-nav-count').textContent, lines: Math.min(2, new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size) }; })(document.querySelector('.presenter-cue'))`);   // (the lines its words take, one or two and more: the box keeps two either way)
+        counts.push(cue.count); lines.add(cue.lines);
+        check(!moved.length, `present 249 hard rule 1280x720 ${query || 'en'}: Next to ${cue.count} moved or resized ` + moved.slice(0, 4).join(' | '));
+      }
+      check(counts.includes('10 / 26') && counts.some(text => /^9 \//.test(text)), `present 249 hard rule 1280x720 ${query || 'en'}: the run did not cross 9 -> 10 ` + counts.join(', '));
+      if (query) check(lines.size > 1, 'present 249 hard rule 1280x720 fr: no two-line cue after a one-line one on the way (the check proves nothing) ' + [...lines].join(','));
+      const rest = await rects(), room = await roomRect();
+      const tool = name => evaluate(`document.querySelector('.presenter-${name}').click(); 1`);   // (the buttons: a key would change the closed key list's "last key" box, which is no part of the view on show)
+      for (const [name, act] of [['Hold', () => evaluate(hold)], ['Release', () => evaluate(hold)], ['Start', () => pauseButton('Start')], ['Black', () => tool('black')], ['White', () => tool('white')], ['White off', () => tool('white')], ['Pause', () => pauseButton('Pause')], ['Resume', () => pauseButton('Resume')]]) {
+        await act(); await sleep(900);
+        const moved = changes(rest, await rects()), now = await roomRect();
+        check(!moved.length && now === room, `present 249 hard rule 1280x720 ${query || 'en'} on slide 10+: ${name} moved or resized something ` + moved.slice(0, 4).join(' | ') + ' ' + room + ' -> ' + now);
+      }
+      await closeAudience(own);
+    }
+    await reset();
+    return;
+    }
     // S2: 768 x 1024 with a mouse: the Chapters and Texts edge tabs lie beside the notes, never over A+ or the scrollbar
     if (await openPresenter(768, 1024)) {
       await sleep(2000);
@@ -6041,6 +6070,116 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     };
     await part('present249', 6, () => present249(1));   // (the hard rule at five sizes, the phone's thumb bar)
     await part('present249b', 2, () => present249(2));   // (S2 to S8 and the phone view's words)
+    await part('present249c', 5, () => present249(3));   // (round 250: the hard rule across 9 -> 10 and the French titles at 1280 x 720)
+
+    /** Round 250 slides and presenting: the translated default title (S3), one wording on the last slide (S4), Coming up keeps its room (S6), the rehearsal message under the strip (S7),
+        a phone's side column without scrolling (S9), the Run of show strip (press, leave out, put back; hidden at 768 and 390). */
+    await part('present250', 4, async () => {
+      const openAt = async (width, height, query = '', touch = false) => {
+        await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
+        await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 0 });
+        await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+        await call('Page.navigate', { url: pathToFileURL(page).href + query });
+        if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
+        await sleep(1500); await evaluate(`document.body.focus(); 1`);
+        return true;
+      };
+      const presenterAt = async (width, height, query = '', touch = false) => { if (!await openAt(width, height, query, touch)) return false; await press('p'); await sleep(2000); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+      const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
+      const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+      const box = selector => `(e => e && e.getClientRects().length ? (r => [r.left, r.top, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect()) : '')(document.querySelector(${JSON.stringify(selector)}))`;
+      // S3: Dutch and French: the tab says the talk's first heading, never the translated default "Presentatie" or "Présentation"
+      for (const query of ['?lang=nl', '?lang=fr']) {
+        if (!await openAt(1366, 768, query)) { problems.push('present 250 S3: the page did not open ' + query); continue; }
+        const title = await evaluate(`document.title`);
+        check(title && !/^Pr[eé]sentati/.test(title), `present 250 S3 ${query}: the tab shows the translated default title ` + JSON.stringify(title));
+      }
+      // S4: the last slide at 1280 x 720: the chip, the Next button's name and the picture all say Show all slides (a small grid of the slides, the last one lit)
+      if (await presenterAt(1280, 720, '#thanks')) {
+        await sleep(800);
+        const last = await evaluate(`({ chip: document.querySelector('.presenter-clicks-count').textContent, chipShown: !document.querySelector('.presenter-clicks').hidden, next: document.querySelector('.presenter-nav-next').getAttribute('aria-label'),
+          tip: document.querySelector('.presenter-nav-next').title, cue: document.querySelector('.presenter-cue').textContent, tiles: document.querySelectorAll('.presenter-preview-all i').length, lit: document.querySelectorAll('.presenter-preview-all i.is-last').length,
+          gridName: (g => g && g.getAttribute('aria-label'))(document.querySelector('.presenter-preview-all')), fits: (c => c.scrollWidth <= c.clientWidth + 1)(document.querySelector('.presenter-clicks')) })`);
+        check(last.chipShown && last.chip === 'Show all slides' && last.next === 'Next: show all slides' && last.tip === last.next && !/zoom/i.test(last.cue) && last.tiles === 26 && last.lit === 1 && last.gridName === 'Show all slides' && last.fits,
+          'present 250 S4 1280x720: the last slide does not say Show all slides everywhere ' + JSON.stringify(last));
+        await press('ArrowLeft'); await sleep(900);
+        check(await evaluate(`document.querySelector('.presenter-nav-next').getAttribute('aria-label')`) === 'Next', 'present 250 S4: back on the slide before, Next is not called Next again');
+      } else problems.push('present 250 S4: the presenter view did not open at 1280x720');
+      await closeOthers();
+      // S6: 768 x 1024 with a mouse: Next onto the last slide keeps Coming up's room: Hold and the time card stay where they were
+      if (await presenterAt(768, 1024, '#next')) {
+        await sleep(800);
+        const where = () => evaluate(`[${box('.presenter-hold')}, ${box('.presenter-top')}, ${box('.presenter-controls')}].join(' | ')`);
+        const before = await where(); await press('ArrowRight'); await sleep(1200);
+        const index = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.classList.contains('is-active'))`);
+        const after = await where();
+        check(index === 25 && before === after, 'present 250 S6 768x1024: Next onto the last slide moved Hold, the time card or the tools ' + JSON.stringify({ index, before, after }));
+      } else problems.push('present 250 S6: the presenter view did not open at 768x1024');
+      await closeOthers();
+      // S7: 1280 x 720: the "Rehearsal started" message lies under the status strip, never over its Rehearsing / Stop chip
+      if (await presenterAt(1280, 720)) {
+        await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(900);
+        const over = await evaluate(`(() => { const t = [...document.querySelectorAll('.toast')].find(e => e.getClientRects().length), chips = [...document.querySelectorAll('.presenter-room .presenter-state:not([hidden])')].filter(e => e.getClientRects().length);
+          if (!t) return null; const a = t.getBoundingClientRect(), hit = b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          return { text: t.textContent.slice(0, 30), chips: chips.length, over: chips.filter(c => hit(c.getBoundingClientRect())).length, below: a.top >= document.querySelector('.presenter-room').getBoundingClientRect().bottom - 1 }; })()`);
+        check(over && /Rehearsal started/.test(over.text) && over.chips > 0 && !over.over && over.below, 'present 250 S7 1280x720: the rehearsal message covers the status strip ' + JSON.stringify(over));
+        await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(800);
+        await evaluate(`(b => b && b.click())([...document.querySelectorAll('.rehearsal-sheet button')].pop()); 1`); await sleep(300);
+      } else problems.push('present 250 S7: the presenter view did not open at 1280x720');
+      await closeOthers();
+      // S9: a phone upright (390 x 844, a finger): the side column needs no scrolling, and the speaker box is one line, also on the last slide
+      if (await presenterAt(390, 844, '', true)) {
+        const side = () => evaluate(`(s => ({ extra: s.scrollHeight - s.clientHeight, lines: [...document.querySelectorAll('.presenter-speaker > div')].filter(e => e.getClientRects().length).map(e => e.textContent.trim()) }))(document.querySelector('.presenter-side'))`);
+        const first = await side();
+        await evaluate(`location.hash = '#thanks'; 1`); await sleep(1500);
+        const end = await side();
+        check(first.extra <= 0 && end.extra <= 0 && end.lines.length === 1 && end.lines.every(Boolean), 'present 250 S9 390x844: the side column scrolls, or the speaker box shows an empty line ' + JSON.stringify({ first, end }));
+      } else problems.push('present 250 S9: the presenter view did not open at 390x844');
+      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await closeOthers();
+      // Run of show at 1280 x 720: one segment per chapter in one 20 px strip above the status strip and the slide; a press goes to the chapter; a hatched chapter ahead asks first, leaves it out and puts it back
+      if (await presenterAt(1280, 720)) {
+        const strip = await evaluate(`(s => { const r = s.getBoundingClientRect(), room = document.querySelector('.presenter-room').getBoundingClientRect(), slide = document.querySelector('.presenter-main').getBoundingClientRect(), segs = [...s.querySelectorAll('.runshow-seg')];
+          return { h: Math.round(r.height), above: r.bottom <= room.top + .5 && r.bottom <= slide.top, left: Math.round(r.left - slide.left), width: Math.round(r.width - slide.width), segs: segs.length, hatched: segs.filter(e => e.classList.contains('is-optional')).length,
+            names: segs.map(e => e.getAttribute('aria-label') || '').filter(n => !/\\d:\\d\\d/.test(n)), tabs: segs.filter(e => e.tabIndex === 0).length, role: s.getAttribute('role'), label: s.getAttribute('aria-label') }; })(document.querySelector('.presenter-runshow'))`);
+        check(strip.h === 20 && strip.above && strip.left === 0 && strip.width === 0 && strip.segs >= 5 && strip.hatched === 2 && !strip.names.length && strip.tabs === 1 && strip.role === 'group' && /Run of show/.test(strip.label), 'present 250 run of show 1280x720: the strip is not one 20 px row of chapters above the slide ' + JSON.stringify(strip));
+        const segAt = at => `document.querySelectorAll('.runshow-seg')[${at}]`;
+        const plainAt = await evaluate(`[...document.querySelectorAll('.runshow-seg')].findIndex((e, k) => k > 0 && !e.classList.contains('is-optional'))`);
+        await click(segAt(plainAt)); await sleep(1200);
+        const went = await evaluate(`({ current: [...document.querySelectorAll('.runshow-seg')].findIndex(e => e.classList.contains('is-current')), ask: !document.querySelector('.runshow-ask').hidden, count: document.querySelector('.presenter-nav-count').textContent })`);
+        check(went.current === plainAt && !went.ask, 'present 250 run of show: a press on a chapter does not go to it ' + JSON.stringify({ plainAt, went }));
+        await evaluate(`location.hash = '#title'; 1`); await sleep(1200);
+        await evaluate(`${segAt(plainAt)}.focus(); 1`);
+        for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' ? { text: '\r' } : {}) });   // (a real Enter, with its character: it presses the focused button)
+        await sleep(1200);
+        const keyed = await evaluate(`document.querySelector('.presenter-nav-count').textContent`);
+        check(keyed === went.count, 'present 250 run of show: Enter on a chapter does not go to its first slide (or goes on with Next as well) ' + JSON.stringify({ keyed, mouse: went.count }));
+        await evaluate(`location.hash = '#title'; 1`); await sleep(1200);
+        const hatchedAt = await evaluate(`[...document.querySelectorAll('.runshow-seg')].findIndex(e => e.classList.contains('is-optional'))`), left = `(t => { const m = /(\\d+):(\\d\\d)/.exec(t); return m ? +m[1] * 60 + +m[2] : -1; })(document.querySelector('.presenter-countdown').textContent)`, total = await evaluate(left);
+        await click(segAt(hatchedAt)); await sleep(600);
+        const ask = await evaluate(`(b => ({ open: !b.hidden, words: [...b.querySelectorAll('button')].map(x => x.textContent), focused: b.contains(document.activeElement), inside: (r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)(b.getBoundingClientRect()) }))(document.querySelector('.runshow-ask'))`);
+        check(ask.open && /^Leave out \(saves \d+:\d\d\)$/.test(ask.words[0]) && ask.words.includes('Go there') && ask.focused && ask.inside, 'present 250 run of show: a press on a hatched chapter does not ask first ' + JSON.stringify(ask));
+        await evaluate(`document.activeElement.click(); 1`); await sleep(1200);
+        const out = await evaluate(`({ out: document.querySelectorAll('.runshow-seg')[${hatchedAt}].classList.contains('is-out'), count: ${left}, h: Math.round(document.querySelector('.presenter-runshow').getBoundingClientRect().height) })`);
+        check(out.out && total - out.count >= 100 && out.h === 20, 'present 250 run of show: Leave out did not leave the chapter out for this run ' + JSON.stringify({ total, out }));
+        await click(segAt(hatchedAt)); await sleep(600);
+        const back = await evaluate(`[...document.querySelectorAll('.runshow-ask button')].map(x => x.textContent)`);
+        await evaluate(`document.activeElement.click(); 1`); await sleep(1200);
+        const restored = await evaluate(`({ out: document.querySelectorAll('.runshow-seg')[${hatchedAt}].classList.contains('is-out'), count: ${left} })`);
+        check(back[0] === 'Put back' && !restored.out && restored.count - out.count >= 100, 'present 250 run of show: Put back did not bring the chapter back ' + JSON.stringify({ back, restored, total }));
+        await click(segAt(hatchedAt)); await sleep(500); await press('Escape'); await sleep(400);
+        check(await evaluate(`document.querySelector('.runshow-ask').hidden && document.activeElement === document.querySelectorAll('.runshow-seg')[${hatchedAt}]`), 'present 250 run of show: Esc does not close the question and give the keyboard back to its chapter');
+      } else problems.push('present 250 run of show: the presenter view did not open at 1280x720');
+      await closeOthers();
+      for (const [width, height, touch] of [[768, 1024, false], [390, 844, true]]) {
+        if (!await presenterAt(width, height, '', touch)) { problems.push(`present 250 run of show: the presenter view did not open at ${width}x${height}`); continue; }
+        check(await evaluate(`!document.querySelector('.presenter-runshow').getClientRects().length`), `present 250 run of show ${width}x${height}: the strip shows in a narrow window`);
+        await closeOthers();
+      }
+      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await viewport(1366, 768);
+    });
 
     await part('fixes249', 1, async () => {
     // ---- Round 249 start-up, copies and AI: the chapter bar is named only after the first slide is up, the time plan rows are there (A1, A2); a copy with the
@@ -6053,6 +6192,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     try {
       await call('Page.navigate', { url: pathToFileURL(page).href });
       await waitFor(PAGE_STARTED, 60000); await waitFor(`__s249.label > 0`, 10000);
+      await waitFor(`[...document.querySelectorAll('#chapterBar > li > button')].every(b => b.getAttribute('aria-label'))`, 10000);   // (round 250 A8: named a slide at a time in free moments, all within a few seconds)
       const start = JSON.parse(await evaluate(`JSON.stringify({ label: __s249.label, ready: (performance.getEntriesByName('deck-ready')[0] || {}).startTime || 0, named: [...document.querySelectorAll('#chapterBar > li > button')].map(b => b.getAttribute('aria-label') || ''), rows: document.querySelectorAll('#estimateInputs tr').length })`));
       check(start.ready > 0 && start.label >= start.ready, 'fixes249 A1/A2: the chapter bar was named before the first slide was up (its names style the whole page): ' + JSON.stringify({ label: start.label, ready: start.ready }));
       check(start.named.length > 3 && start.named.every(name => /^\d+\. \S/.test(name)), 'fixes249 A1: every segment of the chapter bar should be named after start-up: ' + JSON.stringify(start.named.slice(0, 4)));

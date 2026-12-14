@@ -36,6 +36,7 @@ css/presenter-routes.css
 css/presenter-phone-qa.css
 css/presenter-qa.css
 css/presenter-glance.css
+css/presenter-runshow.css
 css/presenter-2.css
 css/presenter-speakers.css
 css/presenter-cues.css
@@ -180,6 +181,7 @@ js/10b-presenter-more.js
 js/10b-presenter-states.js
 js/10b-presenter-live.js
 js/10b-presenter-glance.js
+js/10b-presenter-runshow.js
 js/10b-presenter-upnext.js
 js/11-presenter-drawers.js
 js/11b-private-preview.js

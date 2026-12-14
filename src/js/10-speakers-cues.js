@@ -144,13 +144,15 @@
   };
 
   /** The rows of a cue sheet for the slides of a talk, in order: the printout and the show pack alike. `source` gives what differs between the live deck and a model copy:
-      number(scene, at), title(scene), speaker(scene), seconds(scene), clicks(scene) (words, one per click), notes(scene) (HTML), by(secondsDone) (words). */
+      number(scene, at), title(scene), chapter(scene) (optional: its chapter title), speaker(scene), seconds(scene), clicks(scene) (words, one per click), notes(scene) (HTML), by(secondsDone) (words). */
   function cueRowsOf(talk, source) {
     let done = 0;
     return talk.map((scene, at) => {
       const seconds = source.seconds(scene);
       done += seconds;
-      return { scene, number: source.number(scene, at), title: source.title(scene), speaker: source.speaker(scene), clicks: source.clicks(scene), cues: productionCues.of(scene), notes: source.notes(scene), seconds, doneAt: done, by: source.by(done) };
+      const chapter = source.chapter ? source.chapter(scene) : '', title = source.title(scene);
+      const opens = !!chapter && chapter !== title && (at === 0 || source.chapter(talk[at - 1]) !== chapter);   // (round 250 S5: a chapter's first row names the chapter under the slide's own heading)
+      return { scene, number: source.number(scene, at), title, chapter: opens ? chapter : '', speaker: source.speaker(scene), clicks: source.clicks(scene), cues: productionCues.of(scene), notes: source.notes(scene), seconds, doneAt: done, by: source.by(done) };
     });
   }
   /** One cue for each click of a slide, in the words of wordsOf(scene, step). */
@@ -160,7 +162,7 @@
     return words;
   }
 
-  /** The table of a cue sheet, the printout and the show pack alike. rows: [{ number, title, speaker, clicks: [words], cues (production cues), notes (HTML), seconds, by (words) }];
+  /** The table of a cue sheet, the printout and the show pack alike. rows: [{ number, title, chapter (on a chapter's first row), speaker, clicks: [words], cues (production cues), notes (HTML), seconds, by (words) }];
       `thumbs` adds an empty picture cell to each row (the printout fills it). */
   function cueTableHtml(rows, thumbs) {
     const withSpeakers = rows.some(row => row.speaker);   // (a column only when a chapter has a speaker)
@@ -168,7 +170,7 @@
     const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], withSpeakers ? ['cue-speaker', ui('cuesheet.speaker')] : null, ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
     const body = rows.map(row => {
       const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : none('cuesheet.noClicks');
-      return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + slideWordsHtml(row.title) + '</td>' +
+      return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + slideWordsHtml(row.title) + (row.chapter ? '<small class="cue-chapter">' + slideWordsHtml(row.chapter) + '</small>' : '') + '</td>' +
         (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks" data-label="' + escapeHtml(ui('cuesheet.clicks')) + '">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +
         '<td class="cue-notes" data-label="' + escapeHtml(ui('cuesheet.notes')) + '">' + (row.notes ? (slidesNotEnglish() ? '<div lang="' + escapeHtml(shownLanguage()) + '">' + row.notes + '</div>' : row.notes) : none('print.noNotes')) + '</td>' +
         '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: row.by })) + '</span></td></tr>';
