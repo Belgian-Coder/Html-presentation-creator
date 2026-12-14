@@ -100,16 +100,26 @@ test('A2: a run split into several undo steps by a change during it says so and 
 });
 
 test('A6: after a run\'s end line, an Undo or Redo makes the status line count the run\'s texts in the slides again', () => {
-  const c = load([['afterRestore', '17-editor-translate-review.js']], { ui, machineTranslation: { keptOf: () => 6 } });   // (round 247 A13: worked out in the Undo and Redo path, editor.restore)
+  let counted = 0;
+  const said = [];
+  const c = load([['afterRestore', '17-editor-translate-review.js'], ['tell', '17-editor-translate-review.js']], { ui, machineTranslation: { keptOf: () => { counted++; return 6; } }, editorLanguages: { say: words => said.push(words) } });   // (round 247 A13: worked out in the Undo and Redo path, editor.restore)
   const self = { message: 'Stopped… still in the slides: 0.' };
   self.ended = { job: {}, words: self.message };
-  assert.equal(self.message, 'Stopped… still in the slides: 0.', 'nothing changed since');
   c.afterRestore.call(self);   // (Ctrl+Y)
   assert.equal(self.message, 'editor.transMachineNow');
+  assert.equal(counted, 1);
   assert.ok(/\{count\}/.test(textOf('editor.transMachineNow')));
+  c.tell.call(self, 'editor.transMachineNow');   // (a newer message, even with the same words as the end line)
+  assert.equal(self.ended, null, 'a plain tell() ends the run\'s end line');
+  assert.deepEqual(said, ['editor.transMachineNow']);
+  c.afterRestore.call(self);
+  assert.equal(counted, 1, 'nothing changed since the newer message: afterRestore leaves it alone and counts nothing');
+  assert.equal(self.message, 'editor.transMachineNow');
+  self.ended = { job: {}, words: 'Done: 6.' };
   self.message = 'Something else';
   c.afterRestore.call(self);
   assert.equal(self.message, 'Something else', 'a newer message stays');
+  assert.equal(counted, 1);
   assert.match(read('src/js/17-editor-undo.js'), /translationReview\.afterRestore\(\)/);
 });
 

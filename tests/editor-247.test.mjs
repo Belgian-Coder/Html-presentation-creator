@@ -59,8 +59,9 @@ test('E4: a Form view field is a slide text for Ctrl+Z: the editor\'s undo, neve
 
 test('E9: an undo of the typing puts the caret where that typing began, not at the end of its words', () => {
   const host = { matches: selector => selector === 'input, textarea', closest: selector => (selector === '.editor-form' ? {} : null), selectionStart: 4 };
-  const editorCanvas = { typingRecorded: false, typedAt: 0, typingPauseMs: 1000, typingCaret: null };
-  const ctx = load([['noteTypingStart', '17-editor-keys.js'], ['typingStartIn', '17-editor-keys.js']], { editorCanvas, Date, textCaretOffset: () => 0 });
+  const typed = { label: 'Typing' }, editor = { history: [{}, typed] };
+  const editorCanvas = { typingRecorded: false, typedAt: 0, typingPauseMs: 1000, typingCaret: null, typingStep: { step: typed } };
+  const ctx = load([['noteTypingStart', '17-editor-keys.js'], ['typingStartIn', '17-editor-keys.js']], { editorCanvas, editor, Date, textCaretOffset: () => 0 });
   ctx.noteTypingStart(host);
   assert.equal(editorCanvas.typingCaret.offset, 4, 'the first letter of a typing step: where the caret was');
   editorCanvas.typingRecorded = true; editorCanvas.typedAt = Date.now();
@@ -69,6 +70,10 @@ test('E9: an undo of the typing puts the caret where that typing began, not at t
   assert.equal(editorCanvas.typingCaret.offset, 4, 'later letters of the same step change nothing');
   assert.equal(ctx.typingStartIn(host), 4);
   assert.equal(ctx.typingStartIn({}), null, 'another text: not its typing');
+  editor.history.push({ label: 'Translate everything' });
+  assert.equal(ctx.typingStartIn(host), null, 'a step recorded on top of the typing goes back first: the caret is not put at the typing\'s start');
+  editor.history.pop();
+  assert.equal(ctx.typingStartIn(host), 4, 'the typing the last step again');
   editorCanvas.typedAt = Date.now() - 2000;
   ctx.noteTypingStart(host);
   assert.equal(editorCanvas.typingCaret.offset, 9, 'after a pause a new step begins here');
@@ -113,4 +118,34 @@ test('E8: the selection bar is fully shown for a moment after a new selection, h
   assert.equal(bar.style.opacity, 0, 'later, with the pointer far: faded as before');
   assert.match(read('src/js/20c-commands-bar.js'), /if \(this\.barFor !== element\) this\.barShownAt = Date\.now\(\);/);
   assert.match(read('src/js/01-config.js'), /barFreshMs: 3000,/);
+});
+
+test('review 6: the second caret check after an undo leaves the caret alone once a key or the person moved it', () => {
+  const run = act => {
+    const listeners = {}, timers = [], frames = [], placed = [];
+    let caret = 0;
+    const text = { isContentEditable: true, isConnected: true, contains: node => node === text };
+    const document = { activeElement: text, body: {}, addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: type => { delete listeners[type]; } };
+    const window = { getSelection: () => ({ rangeCount: 1, anchorNode: text }) };
+    const ctx = load([['keepFocusAfterUndo', '17-editor-undo.js']], { document, window, setTimeout: fn => timers.push(fn), requestAnimationFrame: fn => frames.push(fn),
+      editorCanvas: { elementAtPath: () => text }, placeTextCaret: (host, offset) => { placed.push(offset); caret = offset; }, textCaretOffset: () => caret, editorForm: {}, CSS: { escape: s => s } });
+    const editor = { undoneTypingAt: null, isOpen: () => true, element: { querySelector: () => ({}) }, selected: { getAttribute: () => 'numbers' }, focusRegion() {} };
+    ctx.keepFocusAfterUndo.call(editor, { slide: 'numbers', path: [0], offset: 3 });
+    frames.forEach(fn => fn());
+    act(listeners, value => { caret = value; });
+    timers.forEach(fn => fn());   // (the 250 ms check and the end of the listening)
+    return placed;
+  };
+  assert.deepEqual(run(() => {}), [3, 3], 'nothing done after the undo: the second check puts the caret back after a redraw');
+  assert.deepEqual(run(listeners => listeners.keydown({ key: 'ArrowRight' })), [3], 'an arrow key after the undo: the second check moves no caret back');
+  assert.deepEqual(run((listeners, move) => { move(5); listeners.selectionchange(); }), [3], 'a caret moved by the person (a click): the second check leaves it');
+  assert.deepEqual(run((listeners, move) => listeners.selectionchange()), [3, 3], 'the caret where it was put: the selection change was the check\'s own');
+  assert.deepEqual(run(listeners => listeners.keydown({ key: 'Shift' })), [3, 3], 'a modifier alone moves nothing');
+});
+
+test('review 8: the undo part\'s header names the parts it takes editorForm, translationReview and the caret helpers from', () => {
+  const uses = read('src/js/17-editor-undo.js').split('\n').find(line => line.startsWith('//@ uses:'));
+  for (const name of ['editorForm', 'translationReview', 'typingStartIn', 'placeTextCaret', 'textCaretOffset']) assert.match(uses, new RegExp('[ ,]' + name + '[ ,]'), name);
+  const from = /\(from ([^)]*)\)/.exec(uses)[1].split(', ');
+  for (const part of ['20g-editor-form', '17-editor-translate-review', '17-editor-keys']) assert.ok(from.includes(part), part);
 });

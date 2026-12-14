@@ -291,13 +291,14 @@
     }
     return '';
   }
-  /** The paragraphs of a slide's notes as plain texts, without example tips and the touch twin of a line (they are not the speaker's words). */
+  /** The paragraphs of a slide's notes as plain texts, without example tips and the touch twin of a line (they are not the speaker's words); a <br> inside a paragraph starts a line of its own (round 247: "Own line<br>→ next" is two lines, the second a bridge, as dropBridgeLines reads it). */
   function notesLinesOf(notes) {
     if (!notes) return [];
-    const own = notes.cloneNode(true);
+    const own = notes.cloneNode(true), box = document.createElement('template');
     own.querySelectorAll('[data-sample], .on-touch').forEach(tip => tip.remove());
-    const lines = [...own.querySelectorAll('p')].map(p => p.textContent);
-    return lines.length ? lines : [own.textContent];
+    const pieces = part => (part.querySelector('br') ? part.innerHTML.split(/<br\s*\/?>/i).map(piece => { box.innerHTML = piece; return box.content.textContent; }) : [part.textContent]);
+    const lines = [...own.querySelectorAll('p')].flatMap(pieces);
+    return lines.length ? lines : pieces(own);
   }
 
   /** Round 246: true when the presenter's written bridge (→) is due: at the slide's last click (a slide with clicks, all done), or in its last seconds of planned time (CONFIG.presenter.bridgeDueMs) or after, while the timer runs. */

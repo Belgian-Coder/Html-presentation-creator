@@ -1,5 +1,5 @@
 //@ Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate everything (in the bar with its time, each text in its row as it is done, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter.
-//@ uses: countText, translateEtaOf, translatePaceOf, translationLookOf, protectForTranslation, glossaryRules, TRANSLATE_PLACEHOLDER, aiDeck, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, editor, editorLanguages, editorCanvas, deckLanguages, translationMarks, machineTranslation, glossaryLines, glossaryFromLines, registerMismatch, registerCount, translationHash, aiBaseLanguage, aiFailedText, downloadWatch, CONFIG, ui, onDeviceAI, modelStateView, modelSaysText, localAI (from 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 04b-languages, 17-editor-translate-run, 17-editor-translate-text, 17-editor-ai, 16-caption-translation, 01-config, 04-texts, 16-model-helpers, 16-on-device-models, 17-editor-ai-local)
+//@ uses: countText, translateEtaOf, translatePaceOf, translationLookOf, protectForTranslation, glossaryRules, TRANSLATE_PLACEHOLDER, aiDeck, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, editor, editorLanguages, editorCanvas, deckLanguages, translationMarks, machineTranslation, glossaryLines, glossaryFromLines, registerMismatch, registerCount, translationHash, aiBaseLanguage, aiFailedText, downloadWatch, CONFIG, ui, onDeviceAI, modelStateView, modelSaysText, localAI, placeTextCaret, runStepCounts (from 17-editor-keys, 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 04b-languages, 17-editor-translate-run, 17-editor-translate-text, 17-editor-ai, 16-caption-translation, 01-config, 04-texts, 16-model-helpers, 16-on-device-models, 17-editor-ai-local)
 //@ where: editor-only
   /* ---- Reviewing translations (the Translations window, editorLanguages.openWindow) ----
      Each row shows its state: To do (no translation), To check (a machine translation nobody checked: translationMarks),
@@ -219,13 +219,19 @@
       else if (name === 'row-machine' && row && !machineTranslation.job) this.translate(editorLanguages.withTwins(row), false);
       else if (name === 'approve' && row) this.approve(editorLanguages.withTwins(row), line);
       else if (name === 'use-original' && row) this.useOriginal(editorLanguages.withTwins(row), line);
-      else if (name === 'edit' && line) { const field = line.querySelector('.trans-field'); field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
+      else if (name === 'edit' && line) this.editField(line.querySelector('.trans-field'));
       else if (name === 'approve-slide' && section) this.approve(editorLanguages.rowList.filter(item => item.scene === section.slide), null);
       else if (name === 'preview' && section) this.togglePreview(section, button);
       else if (name === 'show-slide' && section) { const slide = section.slide, code = this.target(); editor.closeDialog(); editorLanguages.use(code); editor.select(slide); }
       else if (name === 'glossary') this.toggleGlossary(button);
       else if (name === 'glossary-save') this.saveGlossary();
       else if (name === 'retry-download') this.retryDownload();
+    },
+    /** A row's Edit: the keyboard into its field with the caret at the end; a textarea by its selection, the chip field of a formatted row (no setSelectionRange) by a range. */
+    editField(field) {
+      if (!field) return;
+      if (field.matches('textarea')) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
+      else placeTextCaret(field, Infinity);   // (past its last letter: the end)
     },
     /** A control of the review changed (the register choice); true when it was one. */
     onChange(target) { return !!target.closest('.trans-glossary'); },
@@ -348,7 +354,7 @@
       else if (result.error) words = result.error.name === 'AbortError' ? ui('ai.stopped') : /create translator|not supported|unavailable/i.test(String(result.error.message)) ? ui('editor.aiPairUnavailable', { from: editorLanguages.originalName(), to: name }) : aiFailedText(result.error);
       else {
         const count = machineTranslation.keptOf(job);   // (round 245: counted in the deck: an Undo during the run took its texts back and stopped it)
-        const steps = job.steps || [];   // (round 246: a change made during the run splits it into more undo steps: said, with what the last Ctrl+Z takes back)
+        const steps = runStepCounts(job.steps);   // (round 246: a change made during the run splits it into more undo steps: said, with what the last Ctrl+Z takes back)
         const last = countText(steps[steps.length - 1], 'editor.transLastOne', 'editor.transLast');   // (round 247: "the last 185 texts", "the last text")
         words = result.stopped && job.undone ? ui('editor.transMachineUndone', { count }) : result.stopped && !count ? ui('editor.transMachineStoppedNone') : !result.stopped && steps.length > 1 && count > 1 ? ui('editor.transMachineDoneSteps', { count, name, steps: steps.length, last })
           : !all && !count && job.same && !result.stopped && !result.failed.length ? ui('editor.transMachineSame')   // (round 247: Try again got the same words back: said, no undo step)

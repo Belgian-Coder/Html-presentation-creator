@@ -49,3 +49,20 @@ test('isPresenterHint: a note line that starts with a key to press is for the pr
   assert.equal(t.isPresenterHint('Pressure on prices grew 4% last year.'), false);
   assert.equal(t.isPresenterHint('Press the point home: one file is all you need.'), false);
 });
+
+test('review 1: Edit on a formatted row puts the caret at the end of the chip field without setSelectionRange (a div has none); a textarea keeps its selection', () => {
+  const placed = [];
+  const ctx = load([['editField', '17-editor-translate-review.js']], { placeTextCaret: (host, offset) => placed.push([host, offset]) });
+  const chips = { matches: () => false, focus() { throw new Error('placeTextCaret focuses it'); } };
+  assert.doesNotThrow(() => ctx.editField(chips));
+  assert.equal(placed.length, 1);
+  assert.equal(placed[0][0], chips);
+  assert.equal(placed[0][1], Infinity, 'past the last letter: the end');
+  let range = null, focused = false;
+  const area = { matches: selector => selector === 'textarea', value: 'Hallo', focus() { focused = true; }, setSelectionRange(a, b) { range = [a, b]; } };
+  ctx.editField(area);
+  assert.ok(focused);
+  assert.deepEqual(range, [5, 5]);
+  assert.equal(placed.length, 1, 'a textarea is not given a range');
+  assert.doesNotThrow(() => ctx.editField(null), 'a row without a field');
+});

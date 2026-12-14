@@ -1,6 +1,8 @@
 //@ Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors).
 //@ uses: editor, editorLanguages, deckLanguages, aiDeck, onDeviceAI, aiBaseLanguage, translationHash, translationHashIsOld, translationStates, translationStateText, translationStatesFilled, translationStatus, protectForTranslation, restoreTranslation, translateEncode, translateDecode, translateMatchCase, frenchTypographyHtml, formattingOnPlain, glossaryParse, glossaryJson, glossaryRules, numberedJoin, numberedSplit, shortForBatch, TRANSLATE_PLACEHOLDER (from 17-editor-core-editor, 17-editor-languages, 04b-languages, 17-editor-ai-deck, 17-editor-ai, 17-editor-translate-text)
 //@ where: editor-only
+  /** A run's undo steps as the end line counts them (`steps`: texts per step, machineTranslation.storeLive): a step that holds only copies of words counted in another step (0: twin rows) is merged into its neighbour, so no step says "the last 0 texts". */
+  function runStepCounts(steps) { return (steps || []).filter(count => count > 0); }
   /* ---- The state of a translation (data-trans-state, editor-only: COPY_POLICY drops it from copies without the editor) ----
      Every translation stored through editorLanguages.store notes the hash of the original it was made from, and :mt when a
      machine made it. A person who types or checks it takes the :mt away; an original edited later no longer matches the

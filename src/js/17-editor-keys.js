@@ -213,10 +213,10 @@
     if (open && editorCanvas.typingCaret && editorCanvas.typingCaret.host === host) return;
     editorCanvas.typingCaret = { host, offset: host.matches('input, textarea') ? (host.selectionStart || 0) : textCaretOffset(host) };
   }
-  /** Where the typing that an undo is about to take back began in `active` (letters before the caret then), or null when it is not that text's typing (editor.undo asks it). */
+  /** Where the typing that an undo is about to take back began in `active` (letters before the caret then), or null when it is not that text's typing (editor.undo asks it); a step recorded on top of the typing (Translate everything) is what goes back then. */
   function typingStartIn(active) {
-    const started = editorCanvas.typingCaret;
-    return editorCanvas.typingRecorded && started && started.host === active ? started.offset : null;
+    const started = editorCanvas.typingCaret, typed = editorCanvas.typingStep;
+    return editorCanvas.typingRecorded && started && started.host === active && !!typed && typed.step === editor.history[editor.history.length - 1] ? started.offset : null;
   }
   /** How many letters come before the caret in the text `host` (0 when the caret is elsewhere). */
   function textCaretOffset(host) {

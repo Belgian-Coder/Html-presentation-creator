@@ -15,7 +15,7 @@ test('E1: Ctrl+Z or Ctrl+Y while typing on the slide remembers the text and its 
   assert.match(keys, /if \(onSlide\) this\.keepFocusAfterUndo\(place\);/);
   const keep = sourceOf('keepFocusAfterUndo', '17-editor-undo.js');
   assert.match(keep, /editorCanvas\.elementAtPath\(place\.path\)/);
-  assert.match(keep, /if \(text\) placeTextCaret\(text, place\.offset\);/);
+  assert.match(keep, /if \(text\) \{ placeTextCaret\(text, place\.offset\);/);
   assert.match(keep, /active !== canvas/, 'the slide area itself counts as lost: letters there would run keys');
 });
 

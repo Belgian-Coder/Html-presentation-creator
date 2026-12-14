@@ -82,6 +82,16 @@ test('A3: the words after "to", "about", "naar", "sur" are asked for, never a co
   assert.equal(r.aiRepeatsRequest('La croissance', 'Bonjour', 'Fais un titre sur la croissance'), false);
   assert.equal(r.aiRepeatsRequest('Raccourcis', 'À vous de jouer', 'Raccourcis le surtitre'), true, 'the request itself still starts unticked');
   assert.equal(r.aiRepeatsRequest('Make the title shorter', 'Make it your own talk', 'Make the title shorter'), true);
+  assert.equal(r.aiRepeatsRequest('Korter en duidelijker', 'Welkom bij ons', 'Maak de titel korter en duidelijker'), true, 'review 4: Dutch "en" is "and": the words after it are still the request');
+});
+
+test('review 3: a run step that holds only twin rows (0 texts) is never "the last 0 texts"', () => {
+  const r = load(['runStepCounts']);
+  assert.deepEqual(plain(r.runStepCounts([32, 0])), [32], 'a last step of twins only: merged into the step before');
+  assert.deepEqual(plain(r.runStepCounts([0, 185])), [185], 'a first step of twins only: merged into the next');
+  assert.deepEqual(plain(r.runStepCounts([32, 0, 185])), [32, 185]);
+  assert.deepEqual(plain(r.runStepCounts(undefined)), []);
+  assert.match(read('src/js/17-editor-translate-review.js'), /const steps = runStepCounts\(job\.steps\);/, 'the end line counts the steps through it');
 });
 
 test('A6: the same words: letter case kept, one or two words left alone', () => {
@@ -116,6 +126,18 @@ test('A10: a bridge line after a <br> inside a paragraph stays out of what other
   both.innerHTML = 'One<br>two';
   assert.equal(r.ownNoteText(both), 'One two', 'a <br> reads as a space');
   assert.match(read('src/js/17-editor-narration.js'), /text: ownNoteText\(item\)/);
+});
+
+test('review 5: the presenter reads a line after a <br> as a line of its own, so the bridge after it is found and kept out of the Next words', () => {
+  const doc = parseDocument('');
+  const r = load(['notesLinesOf'], { document: doc });
+  const notes = doc.createElement('aside');
+  notes.innerHTML = '<p>First line.</p><p>Own line<br>→ Now the numbers</p><p data-sample="">Tip</p>';
+  assert.deepEqual(plain(r.notesLinesOf(notes)), ['First line.', 'Own line', '→ Now the numbers']);
+  const bare = doc.createElement('aside');
+  bare.innerHTML = 'Just words<br>→ next';
+  assert.deepEqual(plain(r.notesLinesOf(bare)), ['Just words', '→ next'], 'notes without paragraphs too');
+  assert.deepEqual(plain(r.notesLinesOf(null)), []);
 });
 
 test('A11, A12: back from Set up… the keyboard is on the main button; the intro names the model only by its own name', () => {

@@ -113,6 +113,7 @@
     /** Round 247 S5: shows the whole words of a folded or shortened chip in a small tip under it (on focus or a tap; Esc, a tap elsewhere or leaving it hides it), or hides the tip (`chip` null). Laid over the view: nothing moves. */
     showTip(panel, chip) {
       let tip = panel.querySelector('.presenter-state-tip');
+      if (this.tipFor && this.tipFor !== chip) this.tipFor.removeAttribute('aria-describedby');   // (only the chip whose words show points to the tip)
       if (!chip || !chip.title) {
         this.tipFor = null;
         if (tip && !tip.hidden) tip.hidden = true;
@@ -121,6 +122,7 @@
       }
       if (!tip) { tip = document.createElement('div'); tip.className = 'presenter-state-tip'; tip.id = 'presenterStateTip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; panel.appendChild(tip); }
       this.tipFor = chip;
+      chip.setAttribute('aria-describedby', 'presenterStateTip');
       tip.textContent = chip.title;
       tip.hidden = false;
       const box = chip.getBoundingClientRect();
@@ -192,7 +194,7 @@
       const strip = panel.querySelector('.presenter-room > .presenter-states');
       if (!strip) return;
       const all = this.FOLD_ORDER.map(name => strip.querySelector('.presenter-state[data-state="' + name + '"]')).filter(Boolean), hold = strip.querySelector('.presenter-state[data-state="hold"]');
-      all.concat(hold || []).forEach(chip => { chip.classList.remove('is-short', 'is-folded'); chip.removeAttribute('title'); chip.removeAttribute('tabindex'); });
+      all.concat(hold || []).forEach(chip => { chip.classList.remove('is-short', 'is-folded'); ['title', 'tabindex', 'role', 'aria-describedby'].forEach(name => chip.removeAttribute(name)); });
       const holdWord = hold && hold.querySelector('.presenter-state-word');
       if (holdWord && holdWord.title && holdWord.textContent !== holdWord.title) holdWord.textContent = holdWord.title;   // (the whole words first: render keeps them in the word's tip)
       if (strip.hidden) return;
@@ -208,7 +210,7 @@
       tooTight(levels);
       chips.forEach((chip, at) => { if (levels[at]) chip.title = part(chip, 'word').textContent + (chip.dataset.state === 'over' ? ' ' + chip.querySelector('.presenter-over-time').textContent : ''); });
       if (hold && !hold.hidden && cut(holdWord)) { holdWord.textContent = this.holdShortWords(); hold.title = holdWord.title; }   // (round 247 S4: once the others are folded, the hold takes its short words before its own are cut)
-      chips.concat(hold || []).forEach(chip => { if (chip.title) chip.tabIndex = 0; });   // (S5: a folded chip takes the keyboard, and its words show on focus or a tap)
+      chips.concat(hold || []).forEach(chip => { if (chip.title) { chip.tabIndex = 0; chip.setAttribute('role', 'group'); } });   // (S5: a folded chip takes the keyboard, and its words show on focus or a tap; a group named by its whole words (its title), as it holds buttons of its own)
       if (this.tipFor && this.tipFor.title) this.showTip(panel, this.tipFor); else if (this.tipFor) this.showTip(panel, null);
     },
   };

@@ -76,7 +76,7 @@ test('S5: a folded or shortened chip takes the keyboard and shows its words in a
   assert.match(setUp, /chip\.matches\(':focus-visible'\)\) this\.showTip\(panel, chip\)/);
   assert.match(setUp, /event\.key === 'Escape' && this\.tipFor\) \{ event\.preventDefault\(\); event\.stopPropagation\(\); this\.showTip\(panel, null\); \}/);
   assert.match(setUp, /this\.showTip\(panel, this\.tipFor === tipped \? null : tipped\)/);
-  assert.match(fold, /if \(chip\.title\) chip\.tabIndex = 0;/);
+  assert.match(fold, /if \(chip\.title\) \{ chip\.tabIndex = 0;/);
   assert.match(tip, /tip\.setAttribute\('role', 'tooltip'\)/);
   assert.match(tip, /document\.addEventListener\('pointerdown', away, true\)/);
   assert.match(read('src/css/presenter.css'), /\.presenter-state-tip \{ position: fixed;/);
@@ -117,4 +117,26 @@ test('the bridge coach: a slide left before its → line was due is noted with c
   assert.match(sourceOf('follow', '10-rehearsals.js'), /this\.noteBridge\(\); this\.endVisit\(\);/);
   assert.match(sourceOf('drawPicked', '10-rehearsal-view.js'), /this\.drawBridges\(holder, run, slides\);/);
   ['rehearse.bridgesHeading', 'rehearse.bridgeLine', 'rehearse.bridgeEarly', 'rehearse.bridgeClickLeft', 'rehearse.bridgeClicksLeft'].forEach(key => assert.match(texts, new RegExp('"' + key.replace(/\./g, '\\.') + '": "')));
+});
+
+test('review 7: a folded chip is a named group that takes the keyboard, and points to the tip only while its words show there', () => {
+  const element = () => { const attrs = new Map(); return { attrs, style: {}, hidden: false, offsetWidth: 80, setAttribute: (k, v) => attrs.set(k, String(v)), getAttribute: k => (attrs.has(k) ? attrs.get(k) : null), removeAttribute: k => attrs.delete(k),
+    getBoundingClientRect: () => ({ left: 10, bottom: 40 }), contains: () => false }; };
+  let tip = null;
+  const panel = { querySelector: () => tip, appendChild: child => { tip = child; } };
+  const ctx = load([['showTip', '10b-presenter-states.js']], { document: { createElement: element, addEventListener() {}, removeEventListener() {} }, innerWidth: 390, Math });
+  const states = { tipFor: null, tipOff: null, showTip: ctx.showTip };
+  const a = Object.assign(element(), { title: 'Audience window offline' }), b = Object.assign(element(), { title: 'Black screen' });
+  states.showTip(panel, a);
+  assert.equal(a.getAttribute('aria-describedby'), 'presenterStateTip');
+  assert.equal(tip.id, 'presenterStateTip');
+  assert.equal(tip.getAttribute('role'), 'tooltip');
+  states.showTip(panel, b);
+  assert.equal(a.getAttribute('aria-describedby'), null, 'the chip whose words no longer show');
+  assert.equal(b.getAttribute('aria-describedby'), 'presenterStateTip');
+  states.showTip(panel, null);
+  assert.equal(b.getAttribute('aria-describedby'), null, 'the tip hidden: no chip points to it');
+  const fold = sourceOf('fold', '10b-presenter-states.js');
+  assert.match(fold, /if \(chip\.title\) \{ chip\.tabIndex = 0; chip\.setAttribute\('role', 'group'\); \}/, 'a focusable folded chip has a role (named by its title)');
+  assert.match(fold, /\['title', 'tabindex', 'role', 'aria-describedby'\]\.forEach\(name => chip\.removeAttribute\(name\)\)/, 'an unfolded chip loses them again');
 });
