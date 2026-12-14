@@ -292,6 +292,7 @@ js/17-editor-ai-window.js
 js/17-editor-ai-preview.js
 js/17-editor-ai-local.js
 js/17-editor-ai-local-panel.js
+js/17-editor-ai-download.js
 js/17-editor-ai-text.js
 js/17-editor-typography.js
 js/17-editor-ai-writing.js

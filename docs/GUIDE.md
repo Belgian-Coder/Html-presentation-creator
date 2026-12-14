@@ -1196,13 +1196,17 @@ Chrome and Edge have a small AI model built in. The editor uses it for writing h
 
 **AI menu.** It has the assistant at the top, then **Rewrite**, **Write** and **Deck**. *AI › On-device AI…* shows what works here and downloads the model. The menu is left out when the browser has no on-device AI at all. A note on top says that some rows download the model once, so they need internet the first time; the rows themselves carry no globe.
 
-**A local model instead of Gemini Nano.** Gemini Nano is weak in Dutch and French. In *AI › On-device AI…* you can choose **Local model (a file on this computer)** instead. It runs a model file (a `.gguf`) in the browser, on the graphics card when there is one and on the processor when not (much slower; the window says which). Nothing is sent anywhere, and Presentation.html does not grow: you pick two files once and this browser keeps them.
+**A local model instead of Gemini Nano.** Gemini Nano is weak in Dutch and French. In *AI › On-device AI…* you can choose **Local model (a file on this computer)** instead. It runs a model file (a `.gguf`) in the browser, on the graphics card when there is one and on the processor when not (much slower; the window says which). Nothing of your slides is sent anywhere, and Presentation.html does not grow: this browser keeps the two files the model needs.
+
+**Download a model** (marked *Internet for the first download*) is the simple way. Press **Download** on one of the two cards: **Granite 4.0 1b Q4_K_M** (1.02 GB, small and quick) or **Gemma 4 E2B-it Q4_0** (2.84 GB, the best answers). The window gets the runtime pack (the files of `@wllama/wllama` 4.0.0 from jsDelivr, checked before they are kept) and the model from Hugging Face, and shows the progress: MB of MB, percent and the time left. Only the files are asked for: no cookies, nothing of your slides. **Stop** keeps what came; **Resume** goes on from there, also after you close the page. The browser is asked to keep the files for good, and the window says so when there is not enough space (a download needs about twice the model's size free while it finishes). When the download ends, the model is kept like a picked file and loads at once. **Delete the part downloaded** removes a stopped download; **Forget both files** removes everything.
+
+You can also pick the two files yourself:
 
 1. Make the runtime pack once (needs Node.js). In a terminal opened in the project folder (the one with `Presentation.html`), run these two commands:
    `npm install --ignore-scripts --prefix .work/ai-runtime-build @wllama/wllama@4.0.0 esbuild`
    `node tools/build_ai_runtime.mjs`
    The second command writes `.work/ai-runtime/local-ai-runtime.js` in that folder (about 4 MB; a pack made before round 238 was about 15 MB and still works). Add `--modules FOLDER` or `--out FILE` to use other folders. The window says where the pack comes from too.
-2. Download a model file. Recommended: Gemma 4 E2B-it Q4_0 (2.84 GB, the best answers) or Granite 4.0 1B Q4_K_M (1.02 GB, the small choice). On 55 test tasks in English, Dutch and French, Gemma got 52 right, Granite 45 and Qwen3.5-2B 42; Granite is weaker at adding new slides and sometimes answers a French task in English.
+2. Download a model file. Recommended: Gemma 4 E2B-it Q4_0 (2.84 GB, the best answers) or Granite 4.0 1b Q4_K_M (1.02 GB, the small choice). On 55 test tasks in English, Dutch and French, Gemma got 52 right, Granite 45 and Qwen3.5-2B 42; Granite is weaker at adding new slides and sometimes answers a French task in English.
 3. Choose **Local model**, press **Choose files**, and pick the runtime pack and the `.gguf` together. The window shows the model, the device (graphics card or processor), the state and the progress. **Use the processor only** skips the graphics card. **Forget the model** removes both files from this browser.
 
 The assistant reads its guide in the background when it opens, so the first answer comes sooner. It keeps what it has read in this browser, so the next start needs no warm-up (about 5 s on the graphics card, about 1 minute on the processor the first time). If the graphics card fails, the model loads again on the processor by itself. A question that is too long for the model gets the usual "too much text" message instead.
@@ -1345,6 +1349,7 @@ Everything works offline, except the options with a small globe mark. **Needs in
 
 - **Live captions** through the browser's speech service: Needs internet. Once the language is downloaded, they run offline (the mark goes away).
 - **Download of a caption language, a translation language or the on-device AI model** (every item of the AI menu): Internet for the first download.
+- **AI › On-device AI… › Local model › Download a model**: Internet for the first download. The model and its runtime pack then stay in this browser and work offline.
 - **Read aloud with an online voice** (the voice list says *Needs internet*): offline, a voice on this device is used instead.
 - **Insert › More media › Icon from the library › More icons online**: Needs internet.
 - **Insert › More media › Picture from the web**: Needs internet. Once inserted, the picture is in the file and works offline.

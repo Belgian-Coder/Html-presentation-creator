@@ -1,4 +1,4 @@
-/*@ Section 13: the local AI model part of the On-device AI window (js 17 localAI): the choice of model, its facts, the file picker. */
+/*@ Section 13: the local AI model part of the On-device AI window (js 17 localAI): the choice of model, its facts, Download a model (js 17 modelDownload), the file picker. */
 /*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== On-device AI: the model ==== */
@@ -8,9 +8,9 @@
 .ai-choice { display: flex; align-items: center; gap: 8px; }
 .ai-choice input { width: auto; flex: none; margin: 0; }
 .ai-model-facts { display: grid; gap: 4px; margin: 0; font-size: var(--fs-md); }
-.ai-model-facts > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.ai-model-facts dt { min-width: 7em; color: var(--color-text-muted); }
-.ai-model-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ai-model-facts > div { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }   /* (round 251: label and value on one row; a long value wraps in its own column, never under the label) */
+.ai-model-facts dt { color: var(--color-text-muted); }
+.ai-model-facts dd { margin: 0; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .ai-model-progress { width: 100%; max-width: 260px; }
 .ai-model-progress[hidden], .ai-reason[hidden] { display: none; }
 .ai-model-live { margin: 0; }
@@ -25,3 +25,24 @@
 .ai-local-choose:hover { border-color: var(--color-accent); }
 .ai-local-choose:focus-within { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent); outline-offset: 2px; }
 .editor .ai-local-choose input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+/* Download a model (round 251): two calm cards, one progress row with Stop, the result in a status line */
+.ai-dl { display: grid; gap: 8px; min-width: 0; }
+.ai-dl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ai-dl-title { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.ai-dl-intro, .ai-dl-note { margin: 0; }
+.ai-dl-note:empty { display: none; }
+.ai-dl-cards { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ai-dl-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 10px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); }
+.ai-dl-what { display: grid; gap: 2px; min-width: 0; flex: 1 1 14em; }
+.ai-dl-name { font-weight: 600; overflow-wrap: anywhere; }
+.ai-dl-facts, .ai-dl-state { font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.ai-dl-state:empty { display: none; }
+.ai-dl-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.editor .ai-dl button { min-height: 32px; min-width: 24px; }
+.ai-dl-run { display: grid; gap: 4px; }
+.ai-dl-run[hidden], .ai-dl-runtime[hidden], .ai-dl button[hidden] { display: none; }
+.ai-dl-now, .ai-dl-figures, .ai-dl-runtime { margin: 0; }
+.ai-dl-now { font-weight: 600; }
+.ai-dl-figures { font-size: var(--fs-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.ai-dl-bar-row { display: flex; align-items: center; gap: 10px; }
+.ai-dl-bar { flex: 1 1 auto; min-width: 0; height: 10px; }

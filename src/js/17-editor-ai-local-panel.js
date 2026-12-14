@@ -1,6 +1,6 @@
 //@ Section 17: aiLocal continued: the model part of the On-device AI window: the choice of model, its facts (its own name before it loads), the kept files and the picker ("Choose other files…"), CPU only, Forget, and its one listener on the page.
 //@ inside: const localAI = { ... } (from 17-editor-ai-local; the object ends here)
-//@ uses: onDeviceAI, aiLocalSize, ui, escapeHtml, CONFIG (from 17-editor-ai, 17-editor-ai-local, 04-texts, 03-helpers, 01-config)
+//@ uses: onDeviceAI, aiLocalSize, modelDownload, ui, escapeHtml, CONFIG (from 17-editor-ai, 17-editor-ai-local, 17-editor-ai-download, 04-texts, 03-helpers, 01-config)
 //@ where: editor-only
     /* ---- The model part of the On-device AI window ---- */
     /** The words of a state, by the state's name. */
@@ -14,7 +14,7 @@
       const radio = (value, key) => '<label class="ai-choice"><input type="radio" name="ai-provider" value="' + value + '"' + (local === (value === 'local') ? ' checked' : '') + '> <span>' + escapeHtml(ui(key)) + '</span></label>';
       return '<fieldset class="ai-provider"><legend>' + escapeHtml(ui('ai.providerLegend')) + '</legend>' + '<div class="ai-provider-main">' + radio('builtin', 'ai.providerBuiltin') + radio('local', 'ai.providerLocal') +
         '<dl class="ai-model-facts"></dl><p class="sr-only ai-model-live" role="status"></p><progress class="ai-model-progress" hidden></progress><p class="ai-reason" hidden></p></div>' +
-        '<div class="ai-local-set"><details class="ai-local-help"><summary>' + escapeHtml(ui('ai.localHelpTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('ai.localHelp')) + '</p></details>' +
+        '<div class="ai-local-set">' + modelDownload.html() + '<details class="ai-local-help"><summary>' + escapeHtml(ui('ai.localHelpTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('ai.localHelp')) + '</p></details>' +
         '<div class="ai-local-pick"><span class="ai-local-pick-title" id="aiLocalPickTitle">' + escapeHtml(ui('ai.localPick')) + '</span><p class="ai-local-kept" id="aiLocalKept" role="status"></p>' +
         '<label class="ai-local-choose"><input type="file" multiple accept=".js,.gguf" data-ai-local-files aria-labelledby="aiLocalChooseText aiLocalPickTitle" aria-describedby="aiLocalKept"><span class="ai-local-choose-text" id="aiLocalChooseText"></span></label></div>' +
         '<label class="ai-choice"><input type="checkbox" data-ai-local-cpu' + (this.cpuOnly() ? ' checked' : '') + '> <span>' + escapeHtml(ui('ai.localCpuOnly')) + '</span></label>' +
@@ -51,6 +51,7 @@
       if (help && help.dataset.both !== both) { help.dataset.both = both; help.open = kept.length < 2; }   // (round 244: the help folds once both files are kept; a person who opens it keeps it open)
       const holder = box.closest('.ai-box');   // (the local model chosen: the browser's own AI, its intro and its table are not what is used)
       if (holder) holder.querySelectorAll('.ai-builtin-part').forEach(part => { part.hidden = info.provider === 'local'; });
+      modelDownload.draw(box);
     },
     /** Wires the model part of the window: the choice, the file picker, CPU only, Forget; redraws on every change of state until the window closes (unbindPanel). */
     bindPanel(box) {
@@ -75,12 +76,13 @@
       });
       box.addEventListener('click', event => {
         if (!event.target.closest('[data-ai-local-forget]')) return;
-        this.forget().then(() => {
+        Promise.all([this.forget(), modelDownload.discardAll()]).then(() => {
           const note = box.querySelector('.ai-local-note'), picker = box.querySelector('[data-ai-local-files]');
           if (note) note.textContent = ui('ai.localForgotten');
           if (picker && (document.activeElement === document.body || !box.contains(document.activeElement))) picker.focus({ preventScroll: true });   // (Forget is off now: the keyboard goes to the picker, not to the page)
         });
       });
+      modelDownload.bind(box);
       this.init();
     },
     /** The window's listener on the page goes (the window closed, or another one took its place). */

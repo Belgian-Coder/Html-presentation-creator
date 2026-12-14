@@ -371,11 +371,14 @@
     showToast(ui('net.offlineToast'));
     return true;
   }
-  /** One GET to another site for an opt-in internet feature: no cookies, no referrer, given up after `ms` (10 s); { status, ok, data } with the body read as `read` ('json' or 'blob'). */
-  async function fetchOnline(url, read, ms) {
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), ms || 10000);
+  /** One GET to another site for an opt-in internet feature: no cookies, no referrer, given up after `ms` (10 s; 0: never, for a big download); { status, ok, data } with the body read as `read` ('json' or 'blob'),
+      or the response itself for 'response' (read as a stream). `extra`: { signal (Stop), range ('bytes=N-') }; nothing else is sent. */
+  async function fetchOnline(url, read, ms, extra = {}) {
+    const controller = new AbortController(), timer = ms === 0 ? 0 : setTimeout(() => controller.abort(), ms || 10000), stop = () => controller.abort();
+    if (extra.signal) { if (extra.signal.aborted) stop(); else extra.signal.addEventListener('abort', stop, { once: true }); }
     try {
-      const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: extra.range ? 'no-store' : 'default', headers: extra.range ? { Range: extra.range } : {} });   // (a big download skips the HTTP cache: it would be kept twice)
+      if (read === 'response') return response;
       return { status: response.status, ok: response.ok, data: response.ok ? await response[read]() : null };
     } finally { clearTimeout(timer); }
   }
