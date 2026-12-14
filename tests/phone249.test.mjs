@@ -51,7 +51,7 @@ test('the comfort row: menu radios and items out of the Tab order, a left and ri
   assert.match(menu, /role="menuitem" tabindex="-1" data-comfort-size="/);
   assert.match(menu, /\['ArrowLeft', 'ArrowRight'\]\.includes\(event\.key\) && document\.activeElement\.closest\('\.phone-comfort'\)/);
   assert.match(menu, /if \(comfort\) \{ this\.comfortPress\(comfort, event\); return; \}/, 'a comfort press never reaches closeMenu');
-  assert.match(menu, /this\.menu\.innerHTML = this\.comfortHtml\(\) \+ items\.map/, 'the row is first: the top of the sheet, the first item focused');
+  assert.match(menu, /this\.menu\.innerHTML = lying \? this\.comfortHtml\(true\) : this\.comfortHtml\(\) \+ items\.map/, 'the row is first: the top of the sheet, the first item focused');
   for (const key of ['phone.comfortLook', 'phone.comfortAuto', 'phone.comfortLight', 'phone.comfortDark', 'phone.comfortSize', 'phone.textSmaller', 'phone.textBigger', 'phone.textSizeNow']) assert.ok(uiText(key), key + ' has an interface text');
   const css = readRepo('src/css/phone-view-2.css').split('\n').filter(line => /phone-comfort|comfort-reveal|phone-menu-rule/.test(line));
   assert.ok(css.length >= 8);

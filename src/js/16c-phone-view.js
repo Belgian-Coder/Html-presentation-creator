@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 16c-reading-text, 01-config, 03b-icons, 04b-languages, 16c-phone-slide-view, 10-talk-routes, 08-navigation-2, 03c-interface, 05b-numbers, 09-controls-bar, 16c-notebook, 16-lesson-paths, 06-behaviours, 07-components-agenda-morph, 07-effects-registry)
+//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, zoomReading, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 16c-reading-text, 01-config, 03b-icons, 04b-languages, 16c-phone-slide-view, 10-talk-routes, 08-navigation-2, 03c-interface, 05b-numbers, 09-controls-bar, 16c-notebook, 16-lesson-paths, 06-behaviours, 07-components-agenda-morph, 07-effects-registry)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -19,11 +19,14 @@
     const now = Number.isFinite(scale) ? scale : 1;
     return Math.round(Math.min(limits.maxScale, Math.max(limits.minScale, now + way * limits.scaleStep)) * 100) / 100;
   }
-  /** The theme the ⋯ sheet's Light or Dark puts on (`want`), from `now` ({ auto: { light, dark } or null, active: the theme on screen, usable: theme names, dark: name => true for a dark theme }): the side Match the system had, else the theme on screen when it is already that kind, else the built-in Light or Dark, else the first of that kind. */
+  /** The theme the ⋯ sheet's Light or Dark puts on (`want`), from `now` ({ auto: { light, dark } or null, active: the theme on screen, usable: theme names, dark: name => true for a dark theme, kept: { light, dark } the themes last used of each kind (round 250), file: the file's own theme }): the side Match the system had, else the theme on screen when it is already that kind, else the one of that kind used last, else the file's theme, else the built-in Light or Dark, else the first of that kind. */
   function comfortTheme(want, now) {
-    const dark = want === 'dark';
+    const dark = want === 'dark', fits = name => !!name && now.usable.includes(name) && now.dark(name) === dark;
     if (now.auto) return now.auto[dark ? 'dark' : 'light'];
     if (now.active && now.dark(now.active) === dark) return now.active;
+    const kept = now.kept && now.kept[dark ? 'dark' : 'light'];
+    if (fits(kept)) return kept;
+    if (fits(now.file)) return now.file;
     return now.usable.find(name => name === (dark ? 'Dark' : 'Light')) || now.usable.find(name => now.dark(name) === dark) || now.active;
   }
   /** A number and the word after it (its unit) stay on one line: a no-break space replaces the space ("26 slides", "35 s", "5 min"). */
@@ -74,9 +77,16 @@
 
     /** Turns the phone view on or off for this window's size (fitStageToWindow calls it), and keeps the slide's height for the css. */
     check() {
-      const on = phoneViewApplies({ coarse: isTouchScreen(), width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
+      const phone = phoneViewApplies({ coarse: isTouchScreen(), width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
         presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review') });
+      const zoom = !phone && zoomReading.applies(), on = phone || zoom;   // (round 250: a laptop zoomed in gets the same words, beside a small slide)
+      zoomReading.mark(zoom);
       deck.classList.toggle('is-phone-view', on);
+      if (!this.comfortWired) {   // (round 250: a phone lying down has a Colours button in its bar, css phone-view-2)
+        this.comfortWired = true;
+        byId('btnComfort').insertAdjacentHTML('afterbegin', uiIcon('palette'));
+        byId('btnComfort').addEventListener('click', () => this.toggleMenu('btnComfort'));
+      }
       if (on && !this.menuWired) {   // (the ⋯ button of the slim bar, wired the first time it shows)
         this.menuWired = true;
         this.applyTextScale();   // (round 249: the size of the words this browser keeps, ⋯ › A− / A+)
@@ -92,9 +102,10 @@
         this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due');
       }
       this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
-      deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
+      deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth * zoomReading.share() / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
       if (on === this.on) return;
+      this.closeMenu();   // (the phone turned: a menu of the other way round closes)
       this.on = on;
       const bar = byId('chapterBar'), controls = bar.parentElement;   // (the Tab order follows the picture: on the desktop the strip floats above the bar and comes first; in the slim phone bar it sits between Back and the counter)
       if (on) byId('btnPrevious').after(bar); else controls.prepend(bar);
@@ -218,6 +229,8 @@
       this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
       this.markNumbered();
+      this.agendaButtons(scene);
+      this.markStep(scene);
       this.markVerdicts();
       this.markProgress(scene);
       this.pollButtons(scene);
@@ -276,12 +289,13 @@
       if (phoneSlideView.lifted) this.showStageWords(phoneSlideView.lifted);
       if (!scene || !this.on || deck.classList.contains('is-editing') || scene === phoneSlideView.lifted) return;   // (a slide lifted into the full-screen view is read and played there: no marks, round 244)
       const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]', KEEP = '[data-goto], .agenda-item, a[href], video[controls]' + (this.roomy() ? ', .fx-what-if .wi-controls, .fx-what-if .wi-chips' : '');   // (STOPS: what Tab stops on; a tablet's what-if is played on the miniature, so its controls stay reachable)
+      const said = this.agendaSaid || new Set();   // (round 250: an agenda whose chapters are buttons in the words is hidden here, said once)
       const plan = phoneStagePlan(scene, {
         skip: node => node.matches('script, style, template, noscript, [aria-hidden="true"], [inert]') || !!node.closest('[aria-hidden="true"], [inert]'),
         quiz: node => node.matches('.fx-quiz'),
         holdsQuiz: node => !!node.querySelector('.fx-quiz'),
-        keep: node => node.matches(KEEP),
-        holdsKeep: node => node.matches(KEEP) || !!node.querySelector(KEEP),
+        keep: node => node.matches(KEEP) && !said.has(node),
+        holdsKeep: node => (node.matches(KEEP) && !said.has(node)) || [...node.querySelectorAll(KEEP)].some(part => !said.has(part)),
         focusable: node => node.matches(FOCUSABLE),
         focusables: node => [...(node.matches(FOCUSABLE) ? [node] : []), ...node.querySelectorAll(FOCUSABLE)] });
       plan.hide.forEach(node => { node.setAttribute('aria-hidden', 'true'); node.setAttribute('data-phone-aria', ''); });

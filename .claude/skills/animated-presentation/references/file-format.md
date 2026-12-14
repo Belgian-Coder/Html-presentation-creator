@@ -236,17 +236,29 @@ Components with their own script, e.g. `.fx-gauge`, `.fx-wheel`, `.fx-chat`. CSS
 
 ## 9. Variants without editor or presenter view
 
-Marks: editor parts (CSS, JS, templates) sit between `/* EDITOR-ONLY-START ...` and `EDITOR-ONLY-END */` (CSS, JS) or
-`<!-- EDITOR-ONLY-START -->` and `<!-- EDITOR-ONLY-END -->` (HTML). Presenter-view parts (CSS, JS) use
-`/* PRESENTER-ONLY-START ...` and `PRESENTER-ONLY-END */`. Every pair is cut on its own (non-greedy). Never nest marks,
-never write `KIND-ONLY-END */` inside marked content. Code outside the marks must not use code inside them (it checks
-`hasEditor()` or `hasPresenterView()` first).
+Marks: the optional parts sit between `<!-- EDITOR-ONLY-START -->` and `<!-- EDITOR-ONLY-END -->`, or `<!-- PRESENTER-ONLY-START -->`
+and `<!-- PRESENTER-ONLY-END -->`: markup (layouts, settings blocks) and, in a file built by `build.py`, the packed `<script data-pack>`
+pieces of the style sheet and the main script (their CSS and JS are packed, so their own comments are not in the file). Only an
+older, unpacked file has CSS and JS marks of the form `/* EDITOR-ONLY-START ... EDITOR-ONLY-END */`. Every pair is cut on its own
+(non-greedy). Never nest marks. Code outside the marks must not use code inside them (it checks `hasEditor()` or `hasPresenterView()` first).
 
 Easiest: in the editor, *File › Share and export… › Save a view-only copy with notes…* / *Save a copy without the presenter view…* / *Save a copy
-with the slides only…* (or *File › Share and export…*). Each gives a new `data-deck-id`.
-By hand: delete every marked block of that kind and add `data-no-editor` or `data-no-presenter` on `#deck`. Without the
-editor also drop the `editor.*` and `cmd.*` interface texts and the `data-editor-note`, `data-editor-home`,
-`data-editor-guides` attributes. Other `data-editor-*` attributes, `data-css`, `data-anchor`, `data-connect` are harmless.
+with the slides only…* (or *File › Share and export…*). Each gives a new `data-deck-id`. `deck.py` has no command for it.
+By hand, the list is `COPY_POLICY` in `src/js/13-copy-policy.js` (the one table the editor follows; check it there when it grows). Every copy
+removes `script#deckUiTextsLang`. Then, for each kind (a copy for review or a narrated copy is all three):
+
+1. **Without the editor:** delete every EDITOR-ONLY block and add `data-no-editor` on `#deck`. Remove `template#slideTemplates`, every
+   `[data-needs="editor"]` element and every `.speaker-notes [data-sample]` tip. Remove the attributes `data-rehearsal-audio`,
+   `data-transcripts`, `data-cues`, `data-speaker-roles`, `data-editor-note`, `data-editor-note-done`, `data-review-ids`,
+   `data-editor-home`, `data-editor-guides`, `data-trans-state`, `data-glossary`, `data-rid`, `data-rid-next` (a copy for review keeps
+   these two), `data-from-table`, `data-from-column`, `data-from-row`, `data-block`, `data-sample` and `data-samples`. Empty the JSON
+   blocks `deckTables` and `deckBlocks` (`{}`). Drop the interface texts whose keys start with `editor.`, `cmd.`, `fx.set.` or `fx.hint.`.
+2. **Without the presenter view:** delete every PRESENTER-ONLY block and add `data-no-presenter` on `#deck`. Remove every
+   `[data-needs="presenter"]` element and the attributes `data-rehearsal-audio`, `data-transcripts`, `data-cues` and `data-speaker-roles`.
+3. **Slides only (no speaker notes):** remove every `.speaker-notes`, the attributes `data-rehearsal-audio`, `data-transcripts`, `data-cues`,
+   `data-speaker-roles`, `data-routes`, `data-optional-chapters`, `data-sample`, `data-samples`, `data-note-step` and `data-speaker`, and on
+   every `section.scene` each `data-narration` and `data-transcript` attribute in every language (`data-narration-nl`; a narrated copy keeps these).
+4. Last, delete the `deckAssets` entries nothing uses any more, such as rehearsal recordings (`deck.py validate` lists them, `deck.py remove-asset` deletes one).
 
 ## 10. Run-time markup (never write it)
 

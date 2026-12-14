@@ -20,6 +20,7 @@
 //  16. Round 237 start-up: no frame of the page before the main script started (the deck's own background), a start after 15 s takes its message away, an error while starting shows it; marker words in a slide survive Save as; no narration in a copy without notes or for review.
 //  17. Round 241 presenting: B / W with the pen (the board, the key list), the 768x1024 confidence monitor (no band over 24 px; Start and Hold move nothing), More over the Hold strip,
 //      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
+//  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs seven side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -106,13 +107,26 @@ async function part(name, group, body) {
   if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
 }
 const slideIndex = name => evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === '${name}')`);
+/** Deletes the editor's drafts in the browser database (`<deck id>-deck-editor`); true when none is left (a draft makes the editor ask "Go on with your draft?"). */
+const dropDrafts = () => evaluate(`(async () => {
+  const drafts = async () => indexedDB.databases ? (await indexedDB.databases()).map(d => d.name).filter(name => /-deck-editor$/.test(name)) : [];
+  for (const name of await drafts()) await new Promise(done => { const r = indexedDB.deleteDatabase(name); r.onsuccess = r.onerror = r.onblocked = () => done(); });
+  return !(await drafts()).length;
+})()`);
+/** One fresh start for a part (round 250, LEAK1 and LEAK2): clears this page's storage, also what it writes as it goes (talkResume keeps the place, the presenter view open, on pagehide), opens `url` and deletes the editor's drafts, so no part meets what a part before it left. False when the page did not start or a draft stayed. */
+async function freshPage(url = pathToFileURL(page).href) {
+  await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`).catch(() => {});
+  await call('Page.navigate', { url });
+  if (!await waitFor(PAGE_STARTED, 60000)) return false;
+  const clean = await dropDrafts() && await evaluate(`sessionStorage.length === 0`);
+  if (!clean) problems.push('fresh page: a draft or a kept place of the part before is still there');
+  return clean;
+}
 // The AI assistant parts' helpers: the editor opened at a size (touch or not), the panel opened, an element's box, a request asked (true when a proposal came).
 const startEditor = async (width, height, touch, file = page, slide = '', query = '') => {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
   await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
-  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-  if (query) { await call('Page.navigate', { url: pathToFileURL(resolve(file)).href + query }); if (!await waitFor(PAGE_STARTED, 60000)) return false; }
-  else if (!await openDeck({ call, waitFor }, file)) return false;
+  if (!await freshPage(pathToFileURL(resolve(file)).href + query)) return false;
   if (slide) { await evaluate(`location.hash = ${JSON.stringify('#' + slide)}; 1`); await sleep(800); }
   await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
   if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]') || !!document.querySelector('.editor-bar')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
@@ -1025,8 +1039,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- round 224: a low presenter window (More panel inside the window, every tool in view, no tab of a closed drawer showing) and Settings ("/" and the empty search's shortcuts, a steady scrollbar gutter)
     const open = async (width, height) => {
       await viewport(width, height);
-      await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(PAGE_STARTED, 60000)) return false;
+      if (!await freshPage()) return false;
       await sleep(1500); return true;
     };
     if (await open(1366, 520)) {
@@ -1055,9 +1068,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('editor225', 1, async () => {
     // ---- round 225 editor desk: Undo back to the opened file says so at once; the slide list buttons share one four-column grid; the View menu's two panel rows have different icons; More options rows have space between them
     await viewport(1366, 768);
-    await call('Page.navigate', { url: pathToFileURL(page).href });
-    await waitFor(PAGE_STARTED, 60000); await sleep(1500);
+    if (!await freshPage()) { problems.push('editor 225: the page did not start clean'); return; }
+    await sleep(1500);
     await press('e'); await waitFor(`!!document.querySelector('.editor-canvas')`, 10000); await sleep(900);
+    check(!await evaluate(`!!document.querySelector('.draft-ask')`), 'editor 225: the editor asks about a draft a part before left');
     await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(500);
     const status = () => evaluate(`document.querySelector('.editor-status').classList.contains('is-unsaved')`);
     await evaluate(`document.querySelector('[data-action=duplicate-slide]').click(); 1`); await sleep(600);
@@ -1312,8 +1326,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('settings228', 5, async () => {
     // ---- round 228 settings: every colour swatch and every Connect row button has an accessible name; a status chip says where it goes; a page change drops the Undo message
     await viewport(1366, 768);
-    await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('settings 228: the page did not load'); return; }
+    if (!await freshPage()) { problems.push('settings 228: the page did not load'); return; }
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(800);
     const swatches = await evaluate(`[...document.querySelectorAll('.swatch-chip')].map(b => (b.getAttribute('aria-label') || '').trim())`);
@@ -3988,9 +4001,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const openAt = async (width, height, touch) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
       await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
-      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-      await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(PAGE_STARTED, 60000)) return false;
+      if (!await freshPage()) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
@@ -6020,6 +6031,90 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(preview >= 24, 'fixes249 A8: the Preview buttons should be at least 24 px high: ' + preview);
       await press('Escape'); await sleep(400);
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    await viewport(1366, 768);
+    });
+    await part('zoom250', 5, async () => {
+    // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
+    //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;
+    //      never in the presenter view, the editor or a narrated copy; Settings › Reading turns it off; 1366 is the normal page. Also P1 (the settings fields' ring in forced colours) and P4 (the search).
+    const at = async (width, height, scale = 1) => { await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false }); await sleep(700); };
+    const state = () => evaluate(`(() => { const d = document.getElementById('deck'), t = document.querySelector('.phone-text'), s = document.getElementById('stage').getBoundingClientRect(), r = t && t.getClientRects().length ? t.getBoundingClientRect() : null;
+      return { zoom: d.classList.contains('is-zoom-reading'), beside: d.classList.contains('is-zoom-beside'), phone: d.classList.contains('is-phone-view'), stage: [Math.round(s.left), Math.round(s.width)], words: r ? [Math.round(r.left), Math.round(r.width)] : null, size: t ? parseFloat(getComputedStyle(t.querySelector('p, h2') || t).fontSize) : 0 }; })()`);
+    await at(342, 192, 4);
+    if (!await freshPage()) { problems.push('zoom 250: the page did not start'); return; }
+    await sleep(1200);
+    let now = await state();
+    check(now.zoom && now.beside && now.phone && now.words && now.stage[1] <= 342 * .42 && now.words[0] >= now.stage[1] - 1 && now.size * 4 >= 48, 'zoom 250: at 342x192 (400%) the words are not beside a small slide, or under 48 device px ' + JSON.stringify(now));
+    check(await evaluate(`/Words beside the slide/.test((document.querySelector('.toast') || {}).textContent || '')`), 'zoom 250: the one-time tip did not say what happened');
+    // the words follow Next, and a click's lines light up
+    const stepped = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].find(s => s.querySelectorAll('li[data-reveal-step]').length >= 2 && !s.querySelector('.fx-quiz, .fx-poll'))?.dataset.name || ''`);
+    await evaluate(`location.hash = ${JSON.stringify('#')} + ${JSON.stringify(stepped)}; 1`); await sleep(1200);
+    const before = await evaluate(`document.querySelector('.phone-text').textContent.length`);
+    await evaluate(`document.body.focus(); 1`); await press('ArrowRight'); await sleep(900);
+    const lit = await evaluate(`[...document.querySelectorAll('.phone-text .phone-now')].map(e => e.textContent.trim().slice(0, 30))`);
+    check(stepped && lit.length >= 1 && await evaluate(`document.querySelector('.phone-text').textContent.length`) > before, 'zoom 250: the words did not follow a click on ' + stepped + ' or did not light up its lines ' + JSON.stringify(lit));
+    check(await evaluate(`(e => getComputedStyle(e).borderLeftStyle === 'solid' && parseFloat(getComputedStyle(e).borderLeftWidth) >= 3)(document.querySelector('.phone-text .phone-now'))`), 'zoom 250: a lit line has no mark at its side');
+    // Tab order: the slide (its picture button), then the words, then the bar
+    await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
+    const order = [];
+    for (let i = 0; i < 4; i++) { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await sleep(150); order.push(await evaluate(`(e => e.classList.contains('phone-open-slide') ? 'slide' : e.classList.contains('phone-text') ? 'words' : e.closest('.controls') ? 'bar' : e.id || e.className || e.tagName)(document.activeElement)`)); }
+    const firstWords = order.indexOf('words'), firstBar = order.indexOf('bar');
+    check(order[0] === 'slide' && firstWords > 0 && firstBar > firstWords, 'zoom 250: Tab does not go slide, words, bar ' + JSON.stringify(order));
+    // forced colours: the words' ring and a Settings field's ring (P1) stay
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] }); await sleep(300);
+    await evaluate(`document.querySelector('.phone-text').focus({ focusVisible: true }); 1`);
+    const ring = await evaluate(`(e => [getComputedStyle(e).outlineStyle, parseFloat(getComputedStyle(e).outlineWidth)])(document.querySelector('.phone-text'))`);
+    check(ring[0] !== 'none' && ring[1] >= 2, 'zoom 250: the words lose their focus ring in forced colours ' + JSON.stringify(ring));
+    await emulateScheme('');
+    // no sideways scroll at 320 px
+    await at(320, 180, 4);
+    check(await evaluate(`document.documentElement.scrollWidth <= innerWidth && (t => t.scrollWidth <= t.clientWidth + 1)(document.querySelector('.phone-text'))`), 'zoom 250: the page or the words scroll sideways at 320 px');
+    // a window higher than wide: the words under the slide
+    await at(400, 700, 2);
+    now = await state();
+    check(now.zoom && !now.beside && now.words && now.words[0] === 0 && now.stage[1] >= 399, 'zoom 250: a narrow, high window does not put the words under the slide ' + JSON.stringify(now));
+    // never in a narrated copy
+    await at(640, 360, 2);
+    await evaluate(`document.getElementById('deck').setAttribute('data-narrated', ''); dispatchEvent(new Event('resize')); 1`); await sleep(600);
+    check(!(await state()).zoom, 'zoom 250: a narrated copy shows the words beside the slide');
+    await evaluate(`document.getElementById('deck').removeAttribute('data-narrated'); dispatchEvent(new Event('resize')); 1`); await sleep(600);
+    check((await state()).zoom, 'zoom 250: 640x360 (200% of 1280x720) does not show the words beside the slide');
+    const bar = await evaluate(`(([b, c, p]) => ({ bar: [Math.round(b.left), Math.round(b.right)], counter: Math.round(c.left), back: Math.round(p.right) }))(['chapterBar', 'slideCounter', 'btnPrevious'].map(id => document.getElementById(id).getBoundingClientRect()))`);
+    check(bar.bar[0] >= bar.back && bar.bar[1] <= bar.counter, 'zoom 250: the progress strip runs under Back or the slide number in the slim bar ' + JSON.stringify(bar));
+    // Settings › Reading: the switch (found by "text size"), off turns the layout off at once, on again brings it back; P4: colour and color find the same
+    await evaluate(`document.body.focus(); 1`); await press('s'); await sleep(900);
+    check(await evaluate(`!document.querySelector('.settings-panel').hidden`), 'zoom 250: S did not open Settings with the words beside the slide');
+    const search = async words => { await evaluate(`(i => { i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(500); return evaluate(`[...document.querySelectorAll('#settingsSections section')].filter(c => c.getClientRects().length && !c.classList.contains('is-filtered-out')).map(c => c.id || c.querySelector('h3')?.dataset.ui)`); };
+    for (const words of ['text size', 'font size', 'larger', 'zoom']) { const found = await search(words); check(found.includes('readingSection'), 'zoom 250 P4: the settings search for "' + words + '" does not find Reading ' + JSON.stringify(found)); }
+    const colour = await search('colour'), color = await search('color'), grey = await search('grey'), gray = await search('gray');
+    check(colour.length >= 2 && JSON.stringify(colour) === JSON.stringify(color) && JSON.stringify(grey) === JSON.stringify(gray), 'zoom 250 P4: colour and color (or grey and gray) find different settings ' + JSON.stringify({ colour, color, grey, gray }));
+    await search('');
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] }); await sleep(300);
+    await evaluate(`document.querySelectorAll('.settings-card details').forEach(d => { d.open = true; }); 1`); await sleep(200);
+    const field = await evaluate(`(e => { if (!e) return ['no field']; e.focus(); return [document.activeElement === e, getComputedStyle(e).outlineStyle, parseFloat(getComputedStyle(e).outlineWidth), e.id]; })([...document.querySelectorAll('.settings-card input:is([type="number"], [type="text"], :not([type])), .settings-card select')].find(e => e.getClientRects().length))`);
+    check(field[0] === true && field[1] !== 'none' && field[2] >= 2, 'zoom 250 P1: a Settings field has no focus ring in forced colours ' + JSON.stringify(field));
+    await emulateScheme('');
+    await search('words beside');
+    const box = await evaluate(`(b => b ? [b.checked, b.getClientRects().length > 0] : null)(document.getElementById('zoomReading'))`);
+    check(box && box[0] && box[1], 'zoom 250: Settings › Reading has no switch "At high zoom: words beside the slide", on by default ' + JSON.stringify(box));
+    await evaluate(`document.getElementById('zoomReading').click(); 1`); await sleep(500);
+    check(!(await state()).zoom, 'zoom 250: the switch off did not turn the words beside the slide off');
+    await evaluate(`document.getElementById('zoomReading').click(); 1`); await sleep(500);
+    check((await state()).zoom, 'zoom 250: the switch on did not bring the words back');
+    await search(''); await press('Escape'); await sleep(500);
+    // never in the editor or the presenter view
+    await press('e'); await waitFor(`!!document.querySelector('.editor-canvas')`, 15000); await sleep(1200);
+    check(await evaluate(`!getComputedStyle(document.querySelector('.phone-text')).display.includes('flex')`), 'zoom 250: the words beside the slide show in the editor');
+    await press('Escape'); await evaluate(`(b => b && b.click())([...document.querySelectorAll('.editor button')].find(b => /^(Close|Done)/.test(b.textContent.trim()) && b.closest('.editor-bar, .editor-menubar, .editor-top')))`); await sleep(400);
+    if (!await freshPage()) { problems.push('zoom 250: the page did not start again'); return; }
+    await sleep(900); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+    check(await evaluate(`document.getElementById('deck').classList.contains('is-presenter')`) && !(await state()).zoom, 'zoom 250: the presenter view shows the words beside the slide');
+    // back at 1366: the normal page
+    if (!await freshPage()) { problems.push('zoom 250: the page did not start a third time'); return; }
+    await at(1366, 768, 1); await sleep(500);
+    now = await state();
+    check(!now.zoom && !now.phone && now.stage[1] > 1300, 'zoom 250: back at 1366x768 the page is not the normal one ' + JSON.stringify(now));
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await viewport(1366, 768);
     });

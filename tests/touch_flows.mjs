@@ -13,6 +13,7 @@
 //  phone247. Round 247: the scrim under the ⋯ menu (a drag on the bar, a swipe across or beside the menu), the menu closes when the talk moves, the full-screen poll's vote tag moves no row, the words' vote name; one finger mode for every slider: the tablet's ends and knob, magnet, bubble and tick, a second finger and a pinch leave the slider.
 //  phone243. Round 243: live full-screen what-if and poll, chevrons in the margin, hint pill, focus after Close and a turn, ⋯ item and Enter on the picture.
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
+//  phone250. Round 250: the agenda said once (chapter buttons in the words), Light after Dark back to Editorial, the lying phone's Colours button.
 //  phone249. Round 249: the ⋯ sheet's Reading comfort row (44 px, roving keys, Auto follows the device, Dark stays, the words' size survives a reload, reduced motion), the lying title's one hint, French "label : value".
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
@@ -959,8 +960,8 @@ try {
       check(!/\d[ \t]+[\p{L}%]/u.test(next), 'phone ' + name + ': a number is parted from its unit in the Up next line: ' + next);
     }
     await evaluate(`location.hash = 'agenda'; 1`); await sleep(1100);
-    const chapters = await evaluate(`[...document.querySelectorAll('#stage > .scene.is-active [data-goto]')].filter(e => e.tabIndex >= 0 && !e.closest('[aria-hidden="true"], [inert]')).length`);
-    check(chapters === 3, 'phone agenda: the chapter buttons must stay reachable for a screen reader and the keyboard (found ' + chapters + ', want 3)');
+    const chapters = await evaluate(`({ stage: [...document.querySelectorAll('#stage > .scene.is-active [data-goto]')].filter(e => e.tabIndex >= 0 && !e.closest('[aria-hidden="true"], [inert]')).length, words: [...document.querySelectorAll('.phone-text .phone-goto')].filter(e => e.tabIndex >= 0 && !e.closest('[aria-hidden="true"], [inert]')).length })`);
+    check(chapters.stage + chapters.words === 3 && chapters.words === 3, 'phone agenda: the chapter buttons must stay reachable for a screen reader and the keyboard, once, as buttons in the words (round 250) ' + JSON.stringify(chapters));
     await evaluate(`location.hash = 'title'; 1`); await sleep(1200);
     const scroll = await evaluate(`(t => ({ sh: t.scrollHeight, ch: t.clientHeight }))(document.querySelector('.phone-text'))`);
     check(scroll.sh <= scroll.ch + 1, 'phone title slide: the words box scrolls (' + scroll.sh + ' over ' + scroll.ch + ')');
@@ -2524,6 +2525,58 @@ try {
   await goTo('what-if', 600); await sleep(300);
   const value = await evaluate(`document.querySelector('.phone-whatif-value')?.textContent || ''`);
   check(/\S : \S/.test(value), 'phone 249 fr: the what-if\'s words are not written "label : value" in French ' + JSON.stringify(value));
+  });
+
+  await part('phone250', 4, async () => {
+  // ---- Round 250 (phone): P5 the agenda is said once (its chapters are buttons in the words, the slide's own hidden from a screen reader; a tap goes to the chapter);
+  //      P2 the ⋯ sheet's Light after Dark comes back to the light theme used before (Editorial), not the built-in Light; P6 a phone lying down has a Colours button with Auto / Light / Dark
+  const theme = () => evaluate(`document.documentElement.dataset.theme || ''`);
+  if (!await device(390, 844, '#agenda')) { problems.push('phone 250: the page did not start'); return; }
+  await evaluate(`try { localStorage.clear(); localStorage.setItem('presentation-deck.theme', JSON.stringify('Editorial')); } catch (e) {} 1`);
+  if (!await device(390, 844, '#agenda')) { problems.push('phone 250: the page did not restart'); return; }
+  await sleep(900);
+  const said = await evaluate(`(() => { const scene = document.querySelector('#stage > .scene.is-active'), out = [];
+    const hidden = e => { for (let n = e; n && n !== document; n = n.parentElement) { if (n.getAttribute && (n.getAttribute('aria-hidden') === 'true' || n.hasAttribute('inert') || n.hidden)) return true; const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return true; } return false; };
+    const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) { const words = node.textContent.replace(/\s+/g, ' ').trim(); if (words && !node.parentElement.closest('.speaker-notes, .sr-only, script, style') && !hidden(node.parentElement)) out.push(words); }
+    return { stage: out, stops: [...scene.querySelectorAll('button, a[href], [tabindex]')].filter(e => e.tabIndex >= 0).length, words: [...document.querySelectorAll('.phone-text .phone-goto')].map(b => b.textContent.replace(/\s+/g, ' ').trim()) }; })()`);
+  check(!said.stage.length && !said.stops && said.words.length === 3 && said.words.every(w => /^0\d \S/.test(w)), 'phone 250 P5: the agenda is said twice (the slide and the words), or its chapters are not buttons in the words ' + JSON.stringify(said));
+  const small = await tooSmall('.phone-text .phone-goto');
+  check(!small.length, 'phone 250 P5: a chapter button in the words is under 44 px ' + JSON.stringify(small));
+  const goal = await evaluate(`document.querySelectorAll('#stage > .scene.is-active .agenda-item[data-goto]')[1].dataset.goto`);
+  const second = await middle(`document.querySelectorAll('.phone-text .phone-goto')[1]`);
+  if (second) await tap(second[0], second[1]);
+  await settle(600);
+  check(!!second && await evaluate(`document.querySelector('#stage > .scene.is-active').dataset.name`) === goal, 'phone 250 P5: a tap on the second chapter in the words did not go to that chapter: ' + await evaluate(`location.hash`));
+  // P2: Editorial, then Dark, then Light: Editorial again
+  check(await theme() === 'Editorial', 'phone 250 P2: the page did not start in Editorial: ' + await theme());
+  await tapOn('#btnPhoneMore'); await sleep(500);
+  await tapOn('.phone-menu [data-comfort="dark"]'); await sleep(900);
+  const dark = await theme();
+  await tapOn('.phone-menu [data-comfort="light"]'); await sleep(900);
+  check(dark === 'Dark' && await theme() === 'Editorial', 'phone 250 P2: Light after Dark did not come back to Editorial ' + JSON.stringify({ dark, light: await theme() }));
+  await tapOn('.phone-menu [data-comfort="dark"]'); await sleep(900);
+  await tapOn('.phone-menu [data-comfort="light"]'); await sleep(900);
+  check(await theme() === 'Editorial', 'phone 250 P2: a second Dark and Light did not keep Editorial: ' + await theme());
+  // P6: lying down, a Colours button in the bar (44 px), a menu with the three colour choices only; Dark changes the colours; Esc gives the focus back
+  if (!await device(844, 390, '#numbers')) { problems.push('phone 250 lying: the page did not start'); return; }
+  await settle(400);
+  const button = await evaluate(`(b => b && b.getClientRects().length ? { w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height), name: b.getAttribute('aria-label') } : null)(document.getElementById('btnComfort'))`);
+  check(button && button.w >= 44 && button.h >= 44 && button.name === 'Colours', 'phone 250 P6: a phone lying down has no Colours button of 44 px in its bar ' + JSON.stringify(button));
+  if (await evaluate(`document.getElementById('deck').classList.contains('is-idle')`)) { await tap(422, 360); await sleep(500); }   // (the bar at rest: a first tap at its place brings it up)
+  await tapOn('#btnComfort'); await sleep(600);
+  const menu = await evaluate(`(m => m && !m.hidden ? { radios: m.querySelectorAll('[data-comfort]').length, sizes: m.querySelectorAll('[data-comfort-size]').length, items: m.querySelectorAll('[data-opens], [data-do]').length, label: m.getAttribute('aria-labelledby'), inView: (r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth)(m.getBoundingClientRect()), expanded: document.getElementById('btnComfort').getAttribute('aria-expanded') } : null)(document.querySelector('.phone-menu'))`);
+  check(menu && menu.radios === 3 && !menu.sizes && !menu.items && menu.label === 'btnComfort' && menu.inView && menu.expanded === 'true', 'phone 250 P6: the Colours menu of a lying phone is not Auto / Light / Dark only, in view ' + JSON.stringify(menu));
+  const smallLying = await tooSmall('.phone-menu [data-comfort]');
+  check(!smallLying.length, 'phone 250 P6: a colour choice of the lying menu is under 44 px ' + JSON.stringify(smallLying));
+  await tapOn('.phone-menu [data-comfort="light"]'); await sleep(900);
+  check(await evaluate(`document.querySelector('.phone-menu [data-comfort="light"]')?.getAttribute('aria-checked')`) === 'true' && await evaluate(`document.documentElement.style.colorScheme`) === 'light', 'phone 250 P6: Light in the lying menu did not change the colours');
+  await evaluate(`document.querySelector('.phone-menu [data-comfort="light"]')?.focus(); 1`); await key('Escape', 'Escape', 27); await sleep(400);
+  check(await evaluate(`document.querySelector('.phone-menu').hidden && document.activeElement === document.getElementById('btnComfort') && document.getElementById('btnComfort').getAttribute('aria-expanded') === 'false'`), 'phone 250 P6: Esc did not close the Colours menu and give the focus back to its button');
+  // upright again: no Colours button (the ⋯ sheet has the row)
+  if (!await device(390, 844, '#numbers')) { problems.push('phone 250 upright: the page did not start'); return; }
+  check(await evaluate(`!document.getElementById('btnComfort').getClientRects().length`), 'phone 250 P6: the Colours button shows on a phone held upright');
+  await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
