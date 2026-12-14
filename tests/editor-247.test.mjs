@@ -3,10 +3,8 @@
 // node --test tests/editor-247.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, sourceOf } from './helpers.mjs';
+import { load, sourceOf, readRepo as read } from './helpers.mjs';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const CONFIG = { editor: { handlePx: 13, ghostWordsMin: { width: 110, height: 32 }, barNearPx: 60, barFadePx: 140, barFreshMs: 3000 } };
 
 test('E1-E3: the tray lays itself out again when its width changes, with icon chips when tight and a second line only when a message has too little room', () => {

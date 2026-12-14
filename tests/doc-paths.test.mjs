@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readRepo as read } from './helpers.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(ROOT, path), 'utf8');
 const jsonBlock = path => JSON.parse(read(path).replace(/^[\s\S]*?<script[^>]*>/, '').replace(/<\/script>[\s\S]*$/, ''));
 const EN = jsonBlock('src/data/ui-texts.html');
 const LANGS = { en: EN };   // (the interface is English only; slides are checked in en, nl and fr below)

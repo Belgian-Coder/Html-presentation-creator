@@ -1,11 +1,10 @@
 // Round 244 slides, presenting and start-up: the presenter's next words (firstNoteLine), and the source of the fixes a browser part (ui_flows present244) proves.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { load, sourceOf } from './helpers.mjs';
+import { readdirSync, statSync } from 'node:fs';
+import { load, sourceOf, readRepo as read } from './helpers.mjs';
 
 const { firstNoteLine } = load(['firstNoteLine'], {});
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const texts = read('src/data/ui-texts.html');
 
 test('the next words: the first sentence of the notes, at most about a line', () => {

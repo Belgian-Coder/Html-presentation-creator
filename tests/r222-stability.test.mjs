@@ -1,12 +1,9 @@
 // Round 222 stability: source-level guards for fixes a browser flow cannot see cheaply.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { readRepo as read } from './helpers.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(root, path), 'utf8');
 const texts = read('src/data/ui-texts.html');
 
 test('a pasted table with more rows than it keeps says so, and Show as chart passes the real total', () => {

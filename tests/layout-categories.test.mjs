@@ -2,12 +2,12 @@
 // layouts (the morph) is one tile, and every sample word of a new layout has a Dutch and a French line.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readRepo as read } from './helpers.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(ROOT, path), 'utf8');
 const TEMPLATES = join(ROOT, 'src', 'templates');
 const sections = readdirSync(TEMPLATES).filter(name => name.endsWith('.html')).flatMap(name => read('src/templates/' + name).match(/<section class="scene[ "][^>]*data-name="template-[^>]*>/g) || []);
 const attribute = (tag, name) => (new RegExp(' ' + name + '="([^"]*)"').exec(tag) || [])[1];

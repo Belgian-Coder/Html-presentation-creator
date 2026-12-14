@@ -3,11 +3,9 @@
 // chip's size (S7), "After this slide:" in one piece (S8), the rehearsal legend (S9) and the bridge coach. The browser part is ui_flows present247.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, sourceOf } from './helpers.mjs';
+import { load, sourceOf, readRepo as read } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const texts = read('src/data/ui-texts.html');
 const TEXT_PIECES = ['INLINE_TEXT_TAGS', 'textJoinOf', 'shownTextBlocks', 'shownText'];
 

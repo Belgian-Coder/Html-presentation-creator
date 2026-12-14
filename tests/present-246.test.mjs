@@ -3,11 +3,9 @@
 // the live ring's contrast (S8), the notes' room in portrait (S9) and the bridge line at the right moment. The browser part is ui_flows present246.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, sourceOf } from './helpers.mjs';
+import { load, sourceOf, readRepo as read } from './helpers.mjs';
 import * as minidom from './minidom.mjs';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const texts = read('src/data/ui-texts.html');
 
 /** A fake strip: each chip's width at level 0 (words), 1 (short words) and 2 (dot); too tight when they do not fit in `room`. */

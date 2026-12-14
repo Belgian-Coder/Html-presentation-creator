@@ -32,7 +32,7 @@ test('whatIfLetGo: inside the full-screen layer the layer takes the focus (never
 });
 
 test('whatIfMagnet (round 246, in place of round 245\'s 6 px snap; final review F3): a finger is pulled to a preset about 12 px away, between half a place and one place, and let go a little further out (at most 1.2 places)', () => {
-  const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
+  const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['WHAT_IF_MAGNET_HOLD_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
   const at = (...args) => JSON.parse(JSON.stringify(whatIfMagnet(...args)));
   // the sample slider: 180 px, 24 places, 7.5 px a place: the reach is one place (12 px would be 1.6 places: the place beside a preset must stay in reach)
   assert.deepEqual(at(19, [0, 15, 20, 24], null, 7.5), { index: 20, held: 20 }, 'one place from a preset: pulled to it');
@@ -54,7 +54,7 @@ test('whatIfMagnet (round 246, in place of round 245\'s 6 px snap; final review 
 });
 
 test('whatIfMagnet (final review F3): the place beside a preset keeps at least 2 screen px of its own, coming towards the preset and leaving it, on either side', () => {
-  const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
+  const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['WHAT_IF_MAGNET_HOLD_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
   for (const placePx of [7.5, 8, 10, 12, 16, 24, 40]) {
     for (const side of [-1, 1]) {
       const neighbour = 10 + side, own = { approaching: 0, leaving: 0 }, step = 0.01;   // (screen px the finger's place gives the neighbour place)
@@ -107,7 +107,7 @@ test('readingView.show: the address names the slide on show (replaced, never pus
 });
 
 test('one list of the effects played by touch: the full-screen view lifts each of them live but a webcam', () => {
-  const lists = vm.runInContext(sourceOf('PHONE_PLAY', '16c-phone-view.js') + '\n({ PHONE_PLAY, PHONE_PLAY_BESIDES_POLL, PHONE_LIVE })', vm.createContext({}));
+  const lists = vm.runInContext(['PHONE_PLAY', 'PHONE_PLAY_BESIDES_POLL', 'PHONE_LIVE'].map(name => sourceOf(name, '16c-phone-view.js')).join('\n') + '\n({ PHONE_PLAY, PHONE_PLAY_BESIDES_POLL, PHONE_LIVE })', vm.createContext({}));
   const { PHONE_PLAY, PHONE_LIVE, PHONE_PLAY_BESIDES_POLL } = lists;
   assert.deepEqual(PHONE_LIVE.split(', '), ['.fx-poll', '.fx-what-if', '.fx-wheel', '.fx-kanban', '.fx-applause']);
   assert.deepEqual(PHONE_PLAY_BESIDES_POLL.split(', '), PHONE_PLAY.split(', ').filter(name => name !== '.fx-poll'));

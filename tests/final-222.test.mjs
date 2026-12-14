@@ -1,12 +1,7 @@
 // Round 222 final: source-level guards for fixes a browser flow cannot see cheaply (Match the system in every place that lists the colour keys).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(root, path), 'utf8');
+import { readRepo as read } from './helpers.mjs';
 
 test('Match the system (themeAuto) travels to the other window, counts as a Look change and a browser value, and is part of the undo snapshot', () => {
   assert.match(read('src/js/13-projector-check.js'), /const colorKeys = \[[^\]]*CONFIG\.storageKeys\.themeAuto/);

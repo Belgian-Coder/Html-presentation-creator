@@ -4,14 +4,9 @@
 // The browser part is ui_flows ai247.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, plain } from './helpers.mjs';
+import { load, plain, uiText as textOf, englishUi as ui, readRepo as read } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const TEXTS = read('src/data/ui-texts.html');
-const textOf = key => { const found = new RegExp('"' + key.replace(/\./g, '\\.') + '": "([^"]*)"').exec(TEXTS); return found ? found[1] : null; };
-const ui = (key, values = {}) => String(textOf(key) ?? key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
 const look = load(['translationLookOf', 'TRANSLATION_WORDS', 'translationLanguageScores', 'AI_LANGUAGE_ENGLISH']);
 const lookOf = (...args) => plain(look.translationLookOf(...args));
 

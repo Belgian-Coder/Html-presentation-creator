@@ -1,12 +1,7 @@
 // Round 221 final: source-level guards for fixes a browser flow cannot see cheaply.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(root, path), 'utf8');
+import { readRepo as read } from './helpers.mjs';
 
 test('a rising part waits order x stagger, the same formula the split words, counters and drawings use', () => {
   const css = read('src/css/transitions.css');

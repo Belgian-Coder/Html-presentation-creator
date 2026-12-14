@@ -1,12 +1,7 @@
 // Round 230 editor fixes: each check fails on the code before the fix (the browser checks are in ui_flows.mjs, part editor230).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(ROOT, path), 'utf8');
+import { readRepo as read } from './helpers.mjs';
 
 test('the slide list button and the slide strip button of the editor bar have different names', () => {
   const texts = read('src/data/ui-texts.html'), text = key => (new RegExp('"' + key.replace('.', '\\.') + '": "([^"]*)"').exec(texts) || [])[1];

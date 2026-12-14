@@ -1,11 +1,9 @@
 // Round 243 presenting: the punchline's word steps (js/07-fx-text.js kineticStep), and the source of the fixes a browser part (ui_flows present243) proves.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, sourceOf } from './helpers.mjs';
+import { load, sourceOf, readRepo as read } from './helpers.mjs';
 
 const { kineticStep } = load(['kineticStep'], {});
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 test('a kinetic sentence: at most 240 ms a word, all words within 900 ms', () => {
   assert.equal(kineticStep(420, 3), 240);        // (four words: the old 420 ms is cut to 240)

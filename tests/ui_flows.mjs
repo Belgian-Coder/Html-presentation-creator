@@ -22,7 +22,7 @@
 //      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
-//   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs six side by side)   exit 1 when a flow fails, 2 when the check could not run
+//   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs seven side by side)   exit 1 when a flow fails, 2 when the check could not run
 import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
@@ -68,10 +68,14 @@ const FAKE_ASSISTANT = `(() => {
   window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
   window.Translator = { availability: async () => 'available', create: async o => ({ translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(w => /[<>{}]/.test(w) ? w : o.targetLanguage + '_' + w).join(' ')), 20)), destroy() {} }) };
 })(); 1`;   // (a stand-in model and translator for the AI assistant panel)
+/** What every wait for a freshly opened page asks: loaded, and a slide shown. */
+const PAGE_STARTED = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`;
 const KEYS = { Escape: 27, ArrowDown: 40, End: 35, Home: 36, PageDown: 34, Enter: 13, ArrowRight: 39, ArrowLeft: 37 };
 
 const { call, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: 10 });
 const problems = [];
+/** Emulates a desktop screen of width x height (one device pixel a CSS pixel, no touch). */
+const viewport = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
 /** Presses one key (a letter, or a name in KEYS). */
 const press = async k => { const code = KEYS[k] ? k : 'Key' + k.toUpperCase(); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await sleep(120); };
 /** The middle of the element `selector` finds (a JS expression), or null. */
@@ -107,7 +111,7 @@ const startEditor = async (width, height, touch, file = page, slide = '', query 
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
   await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-  if (query) { await call('Page.navigate', { url: pathToFileURL(resolve(file)).href + query }); if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false; }
+  if (query) { await call('Page.navigate', { url: pathToFileURL(resolve(file)).href + query }); if (!await waitFor(PAGE_STARTED, 60000)) return false; }
   else if (!await openDeck({ call, waitFor }, file)) return false;
   if (slide) { await evaluate(`location.hash = ${JSON.stringify('#' + slide)}; 1`); await sleep(800); }
   await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
@@ -133,7 +137,7 @@ try {
   await call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
   if (!await openDeck({ call, waitFor }, page)) { console.log('ui_flows: the presentation did not start'); process.exitCode = 2; }
   else {
-    await part('captions', 0, async () => {
+    await part('captions', 6, async () => {
     // ---- 0. Round 209: in a poll's number field the arrow keys move on to the + and − buttons (a number field has no caret to keep)
     await evaluate(`location.hash = 'poll'; 1`); await sleep(1800); await press('ArrowRight'); await sleep(2800);
     await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input')?.focus(); 1`);
@@ -211,7 +215,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('s'); await sleep(500); await tick('captionsOn', false); await press('Escape'); await sleep(300);
     });
 
-    await part('editor', 1, async () => {
+    await part('editor', 4, async () => {
     // ---- 2. The grid window and Esc
     await press('e');
     await waitFor(`!!document.querySelector('.editor-canvas')`, 10000); await sleep(900);
@@ -316,14 +320,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await click(`document.querySelector('.editor-menubar button')`);
     check(await evaluate(`getComputedStyle(document.querySelector('.editor-canvas')).outlineStyle === 'none'`), 'focus: a frame is drawn round the whole canvas while a menu is open');
     await press('Escape');
-    await call('Emulation.setDeviceMetricsOverride', { width: 1092, height: 614, deviceScaleFactor: 1, mobile: false }); await sleep(900);
+    await viewport(1092, 614); await sleep(900);
     const barHeight = await evaluate(`document.querySelector('.editor-bar').getBoundingClientRect().height`);
     check(barHeight < 60, `top bar: at 1092x614 the bar wraps to two rows (${Math.round(barHeight)} px high)`);
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(600);
+    await viewport(1366, 768); await sleep(600);
 
     // ---- 7. The top bar never moves after the editor opens (round 208): with an on-device AI API whose answer comes late, the AI menu is
     //      there at the first draw and Undo, Insert and Find keep their place; Esc on the start screen leaves no ring on a button (1092x614)
-    await call('Emulation.setDeviceMetricsOverride', { width: 1092, height: 614, deviceScaleFactor: 1, mobile: false });
+    await viewport(1092, 614);
     const { result: { identifier: lateAI } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.Summarizer = { availability: () => new Promise(done => setTimeout(() => done('available'), 2500)), create: async () => ({ summarize: async text => text, destroy() {} }) };` });
     await evaluate(`localStorage.clear(); 1`);
     if (!await openDeck({ call, waitFor }, page)) problems.push('top bar: the page did not start again');
@@ -368,7 +372,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await press('Escape');
     }
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: lateAI });
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(300);
+    await viewport(1366, 768); await sleep(300);
     // ---- 8. A message raised while an editor dialog is open stays a small card (round 209: it was a tall empty card covering the dialog)
     const ctrlKey = async (k, code, vk) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, modifiers: 2 }); };
     await evaluate(`(b => b && !b.disabled && b.click())(document.querySelector('[data-action="duplicate-slide"]'))`); await sleep(300);
@@ -379,7 +383,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(toastHeight < 120, `toast: with a dialog open a message is ${Math.round(toastHeight)} px high (a tall empty card)`);
     await evaluate(`document.querySelectorAll('.editor-dialog:not([hidden]) [data-action="close"], .editor-dialog:not([hidden]) .editor-dialog-close').forEach(b => b.click()); 1`); await press('Escape'); await sleep(400);
     // ---- 9. Round 219 (final): at 1024 the Properties drawer lies over the slide: the selection shifts clear of it, a press on that element keeps the drawer and the slide still, a new slide clears the shift; the status words stay on one line
-    await call('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(900);
+    await viewport(1024, 768); await sleep(900);
     await goSlide('numbers'); await sleep(400);
     const rightmost = await evaluate(`(() => { const els = [...document.querySelectorAll('.editor-canvas section.scene .content *')].filter(e => e.getClientRects().length && e.children.length === 0 && e.textContent.trim() && e.getBoundingClientRect().width < 400); els.sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right); if (!els[0]) return null; const r = els[0].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     const drawerState = () => evaluate(`(() => ({ shift: document.querySelector('.editor-stage-box').style.translate, open: document.querySelector('.editor-dock[data-dock=right]').classList.contains('is-open'), selected: !!document.querySelector('.editor-canvas .is-editor-selected') }))()`);
@@ -412,17 +416,17 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     const nowrap = await evaluate(`['.editor-status', '.status-slide'].map(s => getComputedStyle(document.querySelector('.editor-statusbar ' + s)).whiteSpace)`);
     check(nowrap.every(w => w === 'nowrap'), 'status bar at 1024: the save state or the word count may wrap onto two lines (' + nowrap + ')');
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(600);
+    await viewport(1366, 768); await sleep(600);
     });
 
-    await part('share', 5, async () => {
+    await part('share', 2, async () => {
     // ---- 10. Round 213: Share and export and Settings, at every size
     const shareAt = async (width, height, query, touch) => {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);   // (the flows before leave the presenter view open in storage)
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
       await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
       await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return 'the page did not load';
+      if (!await waitFor(PAGE_STARTED, 60000)) return 'the page did not load';
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('e');
       if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);   // (a draft the flows before left behind: Discard)
       if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) return 'the editor did not open (' + await evaluate(`[document.activeElement?.className, document.querySelector('.deck')?.className, [...document.querySelectorAll('[role=dialog]:not([hidden]),[role=alertdialog]')].filter(e => e.getClientRects().length).map(e => e.className).join('|')].join(' / ')`) + ')';
@@ -471,7 +475,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
       await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push(where + ': did not start'); continue; }
+      if (!await waitFor(PAGE_STARTED, 60000)) { problems.push(where + ': did not start'); continue; }
       await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
       const s = await evaluate(`(() => { const sel = document.getElementById('routeSelect'), sw = document.querySelector('.settings-card input[type=checkbox]').getBoundingClientRect(), search = document.getElementById('settingsSearch');
         return { cut: sel && !sel.closest('section').hidden ? sel.scrollWidth > sel.clientWidth + 1 : false, sw: [Math.round(sw.width), Math.round(sw.height)], thin: ${touch} || (search.classList.contains('is-fresh') && getComputedStyle(search).boxShadow === 'none'), nav: document.getElementById('settingsNav').scrollWidth }; })()`);
@@ -485,9 +489,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });   // (the Settings loop above ends on a touch screen: the keys sheet shows gesture chips there, not keys)
     // Keys sheet (round 230): at 1366x768 the list is longer than the sheet; ArrowDown and End scroll it, PageDown scrolls before it closes
     {
-      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 600, deviceScaleFactor: 1, mobile: false });
+      await viewport(1366, 600);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+      if (await waitFor(PAGE_STARTED, 60000)) {
         await sleep(1200); await evaluate(`document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'keyDown', key: '?', code: 'Slash', text: '?', modifiers: 8, windowsVirtualKeyCode: 191 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: '?', code: 'Slash', modifiers: 8, windowsVirtualKeyCode: 191 }); await sleep(500);
         const list = `document.querySelector('.viewer-keys')`;
         if (await evaluate(`${list} && ${list}.scrollHeight > ${list}.clientHeight + 1`)) {
@@ -502,9 +506,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     // Settings search (round 220): Enter on "caption" goes to the live captions card (not a card in a fold); Esc with words typed clears them first, a second Esc closes
     {
-      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await viewport(1366, 768);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+      if (await waitFor(PAGE_STARTED, 60000)) {
         await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
         await evaluate(`(s => { s.focus(); s.value = 'caption'; s.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
         // Enter on a result never flips a switch
@@ -525,9 +529,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // Round 230 (settings2): the keys sheet shows whole at 1366x768 in two columns and lights the pressed key; the Undo message docks under the cards; Settings at 200% zoom has a one-row head
     {
       const load = async (width, height) => {
-        await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        await viewport(width, height);
         await call('Page.navigate', { url: pathToFileURL(page).href });
-        return waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000);
+        return waitFor(PAGE_STARTED, 60000);
       };
       if (await load(1366, 768)) {
         await sleep(1200); await evaluate(`document.body.focus(); 1`);
@@ -564,9 +568,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // Settings, Voice and captions (round 215): at 768 and 683x384 no select is cut and the models table stays inside the card; a language change opens Settings again
     for (const [width, height, query] of [[768, 1024, '?lang=fr'], [768, 1024, '?lang=en'], [683, 384, '?lang=fr']]) {
       const where = `settings voice ${width}x${height}${query}`;
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push(where + ': did not start'); continue; }
+      if (!await waitFor(PAGE_STARTED, 60000)) { problems.push(where + ': did not start'); continue; }
       await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
       await evaluate(`document.querySelector('#settingsNav button[data-page=voice]').click(); (f => { if (f) f.open = true; })(document.getElementById('modelsFold')); 1`); await sleep(500);
       const bad = await evaluate(`[...document.querySelectorAll('.settings-card :is(select, .models-table, .models-table *)')].filter(e => e.getClientRects().length && !e.closest('thead') && e.scrollWidth > e.clientWidth + 1).map(e => e.localName + '#' + e.id + ' ' + e.scrollWidth + '>' + e.clientWidth).slice(0, 3).join(', ')`);
@@ -574,9 +578,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(await evaluate(`(s => s.scrollWidth <= s.clientWidth + 1)(document.getElementById('settingsSections'))`), where + ': the card scrolls sideways');
     }
     {
-      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await viewport(1366, 768);
       await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=fr' });
-      if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+      if (await waitFor(PAGE_STARTED, 60000)) {
         await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700);
         await evaluate(`(s => { s.value = 'en'; s.dispatchEvent(new Event('change')); })(document.getElementById('slideLanguage')); 1`); await sleep(3500);
         check(await evaluate(`!document.getElementById('settingsPanel').hidden && [...document.querySelectorAll('.toast')].length === 0 && !!document.querySelector('#settingsNow .settings-chip')`), 'settings: after a change of the slides\' language Settings is open again with its chip and no toast over it');
@@ -585,17 +589,17 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       } else problems.push('settings language: did not start');
     }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     });
 
-    await part('final221', 2, async () => {
+    await part('final221', 6, async () => {
     // ---- 10b. Round 221 final: a new talk in the editor (status bar at every width, First steps, a pasted table as a chart)
     const clickWord = (selector, word) => evaluate(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].filter(x => x.getClientRects().length).find(x => (x.getAttribute('aria-label') || x.textContent).trim().toLowerCase().includes(${JSON.stringify(word.toLowerCase())})); if (!e) return false; e.click(); return true; })()`);
     const freshEditor = async width => {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-      await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, 800);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
       await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1200);   // (a draft the part before left behind: discarded)
       await clickWord('button,article', 'Start a new talk'); await sleep(700); await clickWord('article,button', 'Blank'); await sleep(900); await clickWord('button', 'Start fresh'); await sleep(1500);
@@ -635,7 +639,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor 1600: a new talk did not open');
     });
 
-    await part('rows223', 0, async () => {
+    await part('rows223', 6, async () => {
     // ---- 13. Round 223 final fixes: a row of figures in a narrow column (60 thin columns, no column gap) stays inside its column; three cards of 25 words step down to the old sizes and stay inside the slide at 1600x900
     const words = 'Our team cut the setup time from two days to one hour by moving every step into a single checklist that anyone can follow without help';
     let html = readFileSync(page, 'utf8');
@@ -643,9 +647,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     html = html.slice(0, from) + html.slice(from, to).replace(/(<span>)[^<]*(<\/span>)/g, '$1' + words + '$2') + html.slice(to);
     const wordy = join(folder, 'wordy-cards.html');
     writeFileSync(wordy, html);
-    await call('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+    await viewport(1600, 900);
     await call('Page.navigate', { url: pathToFileURL(wordy).href + '?templates=1#template-cards' });
-    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+    if (await waitFor(PAGE_STARTED, 60000)) {
       await sleep(3000);
       const fit = await evaluate(`(() => { const s = document.querySelector('section[data-name="template-cards"]'), row = s.querySelector('.cards'), a = s.getBoundingClientRect(), r = row.getBoundingClientRect(); return { wordy: row.classList.contains('is-wordy'), below: Math.round(r.bottom - a.bottom) }; })()`);
       check(fit && fit.wordy && fit.below <= 0, 'three cards of 25 words: ' + JSON.stringify(fit) + ' (is-wordy wanted, and the row inside the slide)');
@@ -654,12 +658,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('repeat223', 1, async () => {
+    await part('repeat223', 3, async () => {
     // ---- 12. Round 223 repeated rows: Duplicate, Delete and Move on the text of a bullet, a stat or a card act on the row, tile or card; the Counts up to field has the cursor after Enter on a number (a click leaves the keyboard on the slide); the layout tip shows once
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('presentation-editor.toured', '1'); } catch (e) {} 1`);
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+    if (await waitFor(PAGE_STARTED, 60000)) {
       await sleep(1500); await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1800);
       await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(900);
       const addLayout = async name => {
@@ -704,12 +708,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor: the page did not start for the repeated rows flow');
     });
 
-    await part('settings222', 2, async () => {
+    await part('settings222', 5, async () => {
     // ---- 11. Round 222 Settings: contrast of the panel in the warm themes, the search order, the nav dots, the toast that goes with Settings, five theme tiles a row, Match the system
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('settings 222: the page did not start'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('settings 222: the page did not start'); return; }
     await sleep(1500);
     const CONTRAST = `(() => { document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });   /* (a card that fades in is measured at its end, not at opacity 0) */ const num = c => { const k = /^color\\(/.test(c) ? 255 : 1, m = c.replace(/^color\\(srgb/, '').match(/[\\d.]+/g).map(Number); return { r: m[0] * k, g: m[1] * k, b: m[2] * k, a: m[3] === undefined ? 1 : m[3] }; };
       const lum = ({ r, g, b }) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
@@ -785,9 +789,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('presenter', 3, async () => {
     // ---- 9. The presenter view (round 210)
     const presenterAt = async (width, height, query) => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     };
@@ -837,7 +841,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     else problems.push('presenter route: the presenter view did not open');
     // round 225: in a viewer's window the first Esc after B shows the slide again (as the guide says)
     await evaluate(`Storage.prototype.setItem = () => {}; sessionStorage.clear(); 1`);   // (no presenter view to come back)
-    await call('Page.navigate', { url: pathToFileURL(page).href }); await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(1200);
+    await call('Page.navigate', { url: pathToFileURL(page).href }); await waitFor(PAGE_STARTED, 60000); await sleep(1200);
     await evaluate(`document.body.focus(); 1`); await press('b'); await sleep(300);
     const blacked = await evaluate(`document.getElementById('deck').classList.contains('is-blank')`);
     await press('Escape'); await sleep(300);
@@ -867,7 +871,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const gap = await evaluate(`(up => { let before = up.closest('.presenter-upnext').previousElementSibling; while (before && !before.getClientRects().length) before = before.previousElementSibling; return up.getBoundingClientRect().top - before.getBoundingClientRect().bottom; })(document.querySelector('.presenter-upnext-row'))`);   // (from the last row shown above Coming up: the Speaker row, or the checks row when it is there)
         check(gap < 80, 'presenter 2560x1440: ' + Math.round(gap) + ' px of empty room between the Speaker row and Coming up (80 at most)');
       }
-      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await viewport(1366, 768);
       // round 211: a text box of the Texts drawer has the keyboard. One Esc leaves the box and closes the drawer; leaving the presenter view by its X then raises no error
       if (await presenterAt(1366, 768, '')) {
         const before = errors.length;
@@ -918,12 +922,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('presenter226', 3, async () => {
     // ---- round 226: presenter view fixes (Set up box fits and Esc closes only it, Hold label centred, next picture never under the time card at 960x540, More above toasts, Settings above the lesson bars, notes show the line of this screen)
     const presenterAt = async (width, height) => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     };
@@ -947,18 +951,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const off = await evaluate(`(c => c.getBoundingClientRect().bottom - innerHeight)(document.querySelector('.presenter-controls'))`);
       check(off <= 1, 'presenter 226 at 960x540: the controls are ' + Math.round(off) + ' px off the bottom of the window');
     } else problems.push('presenter 226: the presenter view did not open at 960x540');
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     });
 
-    await part('present227', 3, async () => {
+    await part('present227', 0, async () => {
     // ---- round 227: Coming up fills a tall presenter column (no dead band under the Speaker row), the black-screen label is one line at the bottom, a struck-out line is drawn above the words, the thank-you slide's words sit above the fireworks
     const open227 = async (width, height) => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     };
@@ -976,19 +980,19 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const above = await evaluate(`(c => c ? getComputedStyle(c).position + '|' + getComputedStyle(c).zIndex : 'none')(document.querySelector('#stage .scene[data-name="thanks"] .thanks-contact > div'))`);
       check(above === 'relative|1', 'present 227: the thank-you words are not above the fireworks (' + above + ')');
     } else problems.push('present 227: the page did not open at 1366x768');
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     });
 
-    await part('presenterReduced235', 3, async () => {
+    await part('presenterReduced235', 2, async () => {
     // ---- round 235: the presenter view's layout with the system's "reduce motion" on (it changes how things move, never where they end up): the controls inside the window at 960x540, no dead band under the Speaker row at 1920x1080
     await emulateMedia('', 'reduce');
     const openAt = async (width, height) => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     };
@@ -1004,15 +1008,15 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(band <= 40, 'presenter reduced 235: a ' + band + ' px dead band between the Speaker row and Coming up at 1920x1080');
     } else problems.push('presenter reduced 235: the presenter view did not open at 1920x1080');
     await emulateMedia('', 'no-preference');
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     });
 
-    await part('settings224', 2, async () => {
+    await part('settings224', 0, async () => {
     // ---- round 224: a low presenter window (More panel inside the window, every tool in view, no tab of a closed drawer showing) and Settings ("/" and the empty search's shortcuts, a steady scrollbar gutter)
     const open = async (width, height) => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); return true;
     };
     if (await open(1366, 520)) {
@@ -1038,11 +1042,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('settings 224: did not start');
     });
 
-    await part('editor225', 3, async () => {
+    await part('editor225', 1, async () => {
     // ---- round 225 editor desk: Undo back to the opened file says so at once; the slide list buttons share one four-column grid; the View menu's two panel rows have different icons; More options rows have space between them
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(1500);
+    await waitFor(PAGE_STARTED, 60000); await sleep(1500);
     await press('e'); await waitFor(`!!document.querySelector('.editor-canvas')`, 10000); await sleep(900);
     await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(500);
     const status = () => evaluate(`document.querySelector('.editor-status').classList.contains('is-unsaved')`);
@@ -1060,11 +1064,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('Escape'); await sleep(300);
     });
 
-    await part('focus225', 1, async () => {
+    await part('focus225', 6, async () => {
     // ---- round 225: Focus mode (Ctrl+Shift+F): only the slide and a small bar; Esc leaves it; the bar's Next goes on
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('focus 225: did not start'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('focus 225: did not start'); return; }
     await sleep(1500);
     await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
     await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1200);   // (a draft the part before left behind: discarded)
@@ -1095,11 +1099,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('focus 226: no heading to select on the slide');
     });
 
-    await part('wow225', 0, async () => {
+    await part('wow225', 2, async () => {
     // ---- round 225 wow: the cover title rises word by word out of a mask, 80 ms apart; in + New slide a tile that rests under the pointer for half a second plays its click steps once and goes back to the still
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('wow 225: did not start'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('wow 225: did not start'); return; }
     await sleep(1500);
     const rise = await evaluate(`(() => { const parts = [...document.querySelector('section.scene[data-name="title"] h1.template-title').querySelectorAll('.split-part')]; const look = parts.map(p => getComputedStyle(p)); return { count: parts.length, name: look[0] && look[0].animationName, gap: look[1] ? parseFloat(look[1].animationDelay) - parseFloat(look[0].animationDelay) : 0 }; })()`);
     check(rise.count > 1 && rise.name === 'split-mask' && Math.abs(rise.gap - 0.06) < 0.005, 'wow 225: the cover title does not rise word by word 60 ms apart (round 243: the punchline): ' + JSON.stringify(rise));
@@ -1124,18 +1128,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(!(await peeking()).moving, 'wow 225: leaving the tile did not stop the peek');
     });
 
-    await part('editor226', 2, async () => {
+    await part('editor226', 4, async () => {
     // ---- round 226 editor: the editor speaks English whatever the slides' language; a tour and a window never stack; Tab and Esc work with the keyboard on the page; ▶ Play ends with the editor
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     });
 
-    await part('check226', 2, async () => {
+    await part('check226', 5, async () => {
     // ---- round 226: Check my slides on the shipped demo finds no text without its Dutch or French translation, and the chapter bar's pointer target is 24 px high
     await evaluate(`(b => b && b.click())(document.querySelector('.presenter-exit')); try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`); await sleep(300);   // (the flows before may leave the presenter view open: it is closed, then its place is not kept)
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('check 226: did not start'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('check 226: did not start'); return; }
     await sleep(1500);
     await evaluate(`document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, clientY: 700, bubbles: true })); 1`); await sleep(500);   // (the bar waits while the pointer rests)
     const bar = await evaluate(`(() => { const bar = document.querySelector('.chapter-bar'), box = bar.getBoundingClientRect(), x = box.x + box.width / 2, at = dy => { const e = document.elementFromPoint(x, box.y + dy); return e === bar || bar.contains(e); }; return { above: at(-4), below: at(box.height + 4), outside: at(-9) || at(box.height + 9), box: [box.x, box.y, box.width, box.height], deck: document.querySelector('.deck').className, el: String(document.elementFromPoint(x, box.y + 4).className) }; })()`);
@@ -1150,12 +1154,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(!/not translated|niet vertaald|non traduit/i.test(summary), 'check 226: the demo has texts not translated yet: ' + summary);
     });
 
-    await part('final226', 2, async () => {
+    await part('final226', 1, async () => {
     // ---- round 226 final: a chapter bar segment is what the pointer hits (its hover card shows), (the show pack's Dutch words: tests/editor-text-key.test.mjs)
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('final 226: did not start'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('final 226: did not start'); return; }
     await sleep(1500);
     await evaluate(`document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, clientY: 700, bubbles: true })); 1`); await sleep(500);
     const seg = await evaluate(`(() => { const bar = document.querySelector('.controls .chapter-bar'), buttons = [...bar.querySelectorAll('button')]; buttons.forEach((b, i) => { if (i >= 12) b.classList.add('is-off-route'); }); bar.classList.remove('is-dense', 'is-long'); const b = buttons[3], r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { x: r.x + r.width / 2, y: r.y + r.height / 2, button: !!e && (e === b || b.contains(e)) }; })()`);
@@ -1164,16 +1168,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(await evaluate(`(b => b.matches(':hover') && getComputedStyle(b.querySelector('.chapter-tip')).opacity === '1')(document.querySelectorAll('.controls .chapter-bar button')[3])`), 'final 226: hovering a chapter bar segment shows no card');
     });
 
-    await part('final227', 2, async () => {
+    await part('final227', 6, async () => {
     // ---- round 227 final: the pace tick and the chapter fill agree with the pace words (a talk 4 minutes in on the first slide of chapter 2 is behind: the tick is past the fill),
     //      Coming up fills the strip at large sizes (no wide empty band, nothing past the right edge, captions inside) and Hold moves nothing
     const presenterAt = async (width, height) => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     };
@@ -1201,7 +1205,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- round 227 editor polish: at 1366x768 the slide keeps 70 percent of the width (the slide list folds to its tab), the bar button is not a second "Insert",
     //      the selection bar never lies on what is selected, Share and export has one picture per card and one option style, the AI menu says "needs internet" once,
     //      a slide list name may take two lines, and the form view a phone chose goes back to the slide when the window grows to desktop size
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     const { result: { identifier: aiStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.Summarizer = { availability: async () => 'downloadable', create: async () => ({ summarize: async t => t }) }; window.Rewriter = window.Summarizer;` });
     let stubOn = true;
@@ -1255,30 +1259,30 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (!await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`)) await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`);
     await sleep(500);
     check(await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: the form view did not open on a phone');
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await sleep(900);
     check(!await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: the form view stays after the window grew to desktop size');
     // picked by hand on a desktop window: it stays
     await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`); await sleep(500);
-    await call('Emulation.setDeviceMetricsOverride', { width: 1500, height: 800, deviceScaleFactor: 1, mobile: false }); await sleep(700);
+    await viewport(1500, 800); await sleep(700);
     check(await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: the form view picked by hand on a desktop window went away at a resize');
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     // no jump of the slide list at 1440 and 1536 px: the slide keeps its room there too
     for (const [width, height] of [[1440, 900], [1536, 864]]) {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(900);
+      await viewport(width, height); await sleep(900);
       const room = await evaluate(`document.querySelector('.editor-canvas').getBoundingClientRect().width / innerWidth`);
       check(room >= 0.68, `editor 227: at ${width}x${height} the slide area takes ${Math.round(room * 100)} percent of the width (68 or more expected)`);
     }
     // the tab of a folded list says whether it is open and the keyboard goes into the list
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(700);
+    await viewport(1366, 768); await sleep(700);
     check(await evaluate(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'false'`), 'editor 227: the folded slide list tab has no aria-expanded false');
     await evaluate(`document.querySelector('.editor-edge-tab.is-left').click(); 1`); await sleep(700);
     check(await evaluate(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'true' && document.activeElement.matches('.editor-slide-list > li')`), 'editor 227: opening the slide list from its tab does not say expanded or move the keyboard into the list');
     // pinning the panel narrow stores only that side: a wide window still shows the list
     await evaluate(`document.querySelector('.editor [data-action="pin-right"]').click(); 1`); await sleep(500);
     check(await evaluate(`!('left' in JSON.parse(localStorage.getItem('presentation-editor.layout') || '{}'))`), 'editor 227: pinning the panel at 1366 also stored the slide list as unpinned');
-    await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(900);
+    await viewport(1920, 1080); await sleep(900);
     check(await evaluate(`!document.querySelector('.editor').classList.contains('left-unpinned')`), 'editor 227: at 1920 the slide list is folded after the panel was unpinned at 1366');
     // a tablet held upright: the form view picked by hand stays when it turns to landscape
     await call('Emulation.setDeviceMetricsOverride', { width: 768, height: 1024, deviceScaleFactor: 1, mobile: true });
@@ -1291,15 +1295,15 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } finally {   // (a failed or early-ending check leaves no stub, no touch emulation and no phone size behind)
       if (stubOn) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: aiStub }).catch(() => {});
       await call('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {});
-      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }).catch(() => {});
+      await viewport(1366, 768).catch(() => {});
     }
     });
 
-    await part('settings228', 1, async () => {
+    await part('settings228', 5, async () => {
     // ---- round 228 settings: every colour swatch and every Connect row button has an accessible name; a status chip says where it goes; a page change drops the Undo message
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('settings 228: the page did not load'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('settings 228: the page did not load'); return; }
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(800);
     const swatches = await evaluate(`[...document.querySelectorAll('.swatch-chip')].map(b => (b.getAttribute('aria-label') || '').trim())`);
@@ -1313,9 +1317,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     });
 
 
-    await part('editor228', 2, async () => {
+    await part('editor228', 6, async () => {
     // ---- round 228 editor: the start screen never stays under the palette, the status bar keeps its height in the form view, and an Undo message raised in an open window leaves its title free
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('editor 228: the presentation did not open'); return; }
@@ -1336,10 +1340,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(heights.size === 1, 'editor 228: the status bar changes height between views: ' + [...heights].join(', '));
     });
 
-    await part('editor229', 2, async () => {
+    await part('editor229', 5, async () => {
     // ---- round 229 editor: the first + New slide tile and the selected language card keep their whole focus ring inside the box that scrolls them, language cards sit side by side,
     //      Translations keeps its rare buttons in More, Find an action finds Focus mode and no empty "Find in slides" row, and a phone shows ▶ only on layouts that move
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('editor 229: the presentation did not open'); return; }
@@ -1393,16 +1397,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('presenter228', 0, async () => {
+    await part('presenter228', 1, async () => {
     // ---- round 228 presenter: a change of slide moves nothing in the presenter view (speakers, a production cue, Next lines with and without clicks), at a laptop and a phone size;
     //      Start moves nothing; a talk an hour over at 2560x1440 (fake clock) shows whole minutes, raises no script error, and the solo hint covers no control
     const open = async (width, height, mobile) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!mobile });
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500);
       await evaluate(`[...document.querySelectorAll('#stage > section.scene')].forEach((scene, i) => { if (i % 6 === 0) scene.setAttribute('data-speaker', ['Anna', 'Ben', 'Cleo'][(i / 6) % 3 | 0]); if (i === 20) scene.setAttribute('data-cues', 'Sound: music | at start'); }); document.body.focus(); 1`);
       await press('p'); await sleep(1200);
@@ -1444,12 +1448,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(cover === 0, 'presenter 228: a message covers ' + cover + ' controls of the side column');
     });
 
-    await part('slides229', 3, async () => {
+    await part('slides229', 6, async () => {
     // ---- round 229 slides (the layouts shown with ?templates=1): the chat's oldest bubble is never cut by the header, the poll's - and + have a name each, the before/after divider is a slider that Left and Right move
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await call('Page.navigate', { url: pathToFileURL(page).href + '?templates=1' });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('slides 229: the presentation did not open'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('slides 229: the presentation did not open'); return; }
     await sleep(1500);
     const show = async (name, clicks) => { await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(1500); for (let i = 0; i < clicks; i++) { await press('ArrowRight'); await sleep(1000); } await sleep(800); };
     await show('template-chat', 6);
@@ -1469,11 +1473,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(moved.slide === 'template-before-after' && Number(moved.now) === 55, 'slides 229: Right on the divider did not move it by 5% (value ' + moved.now + ', slide ' + moved.slide + ')');
     });
 
-    await part('presenter229', 3, async () => {
+    await part('presenter229', 5, async () => {
     // ---- round 229 presenter: the reading window opened from the presenter (More > Connect > Reading view) shows the words of the slide, not "no text to read"
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 229: the page did not load'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('presenter 229: the page did not load'); return; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
@@ -1489,7 +1493,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // the hint "no audience window opened" (a small screen with a mouse) goes away when the audience window connects
     await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, screenWidth: 600, screenHeight: 800, deviceScaleFactor: 1, mobile: false });
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 229: the page did not reload'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('presenter 229: the page did not reload'); return; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
     check(await evaluate(`!!document.querySelector('.presenter-solo-hint')`), 'presenter 229: the small-screen hint did not show (the check cannot run)');
     // round 230: the hint is one quiet line in the side column's kept row; it never overlaps the slide area or the private Find field (/), and the Next row, the time card and the speaker box keep their places
@@ -1506,10 +1510,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await sleep(4000);
     check(await evaluate(`!document.querySelector('.presenter-solo-hint')`), 'presenter 229: the small-screen hint stays after the audience window connected');
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known2.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     // a short rehearsal (3 of 26 slides): the sheet says so, offers the report first, and lists the slides furthest from the plan with a sign; Hold sits in the kept row under the time card, not over the Next picture
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 229: the page did not reload for the rehearsal'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('presenter 229: the page did not reload for the rehearsal'); return; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
     await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(500);
     await evaluate(`(b => { if (!b.classList.contains('is-on')) b.click(); })(document.querySelector('.presenter-hold')); 1`); await sleep(600);   // (a hold an earlier part left on is kept by the reload: Hold must not toggle it off)
@@ -1529,10 +1533,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('final229', 3, async () => {
+    await part('final229', 2, async () => {
     // ---- Round 229 final: a mouse drag on the before/after divider leaves no focus there (the arrow keys go on changing slides); the divider's spoken place follows the sweep
     await call('Page.navigate', { url: pathToFileURL(page).href + '?templates=1#template-before-after' });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('final 229: the page did not load the layouts'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('final 229: the page did not load the layouts'); return; }
     await sleep(2000); await evaluate(`document.body.focus(); 1`);
     const baState = () => evaluate(`(() => { const s = document.querySelector('#stage > section.scene.is-active'), d = s.querySelector('.ba-divider'); return { slide: s.dataset.name, now: d && d.getAttribute('aria-valuenow'), pos: s.querySelector('.fx-before-after') ? parseFloat(getComputedStyle(s.querySelector('.fx-before-after')).getPropertyValue('--ba-pos')) : null, focus: !!document.activeElement.closest('.ba-divider') }; })()`);
     const baStart = await baState();
@@ -1551,8 +1555,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('final 229: no before/after handle');
     // ---- Round 229 final: Hold before Start on a short window (1366x560): the Next line and the chips stay in step
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('final 229: the page did not reload'); return; }
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 560, deviceScaleFactor: 1, mobile: false });
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('final 229: the page did not reload'); return; }
+    await viewport(1366, 560);
     await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await sleep(1500);
     const holdTie = () => evaluate(`(() => { const s = document.querySelector('.presenter-states'), head = document.querySelector('.presenter-next-head'); if (!s || !head) return null; return { shown: !s.hidden && s.getClientRects().length > 0, home: !!s.closest('.presenter-room'), line: getComputedStyle(head).visibility === 'visible' && head.getClientRects().length > 0 }; })()`);   // (round 245: the chips are in the status strip, the Next line stays in view)
     await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(700);
@@ -1565,16 +1569,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('presenter230', 0, async () => {
+    await part('presenter230', 4, async () => {
     // ---- Round 230 deferred: a slide change, Start and opening an extra window (the teleprompter, the reading window) move and resize nothing in the presenter view, at eight window sizes (Hold: the part above; phones: touch_flows).
     // The Extra windows chip appears with its Controls button, the panel stays shut until it is pressed, and then it floats over the column inside the screen.
     const frameNames = ['.presenter-view', '.presenter-main', '.presenter-notes-pane', '.presenter-notes', '.presenter-side', '.presenter-head', '.presenter-next-row', '.presenter-next-head', '.presenter-preview-box', '.presenter-top', '.presenter-setup-slot', '.presenter-rows', '.presenter-speaker', '.presenter-controls', '.presenter-nav', '.presenter-tools'];
     const frame = () => evaluate(`JSON.stringify(${JSON.stringify(frameNames)}.map(s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return s + ' none'; const r = e.getBoundingClientRect(); return [s, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
     const moves = (a, b) => a.map((line, i) => line === b[i] ? '' : line + ' -> ' + b[i].split(' ').slice(1).join(' ')).filter(Boolean);
     for (const [width, height] of [[1366, 768], [1366, 560], [1920, 1080], [2560, 1440], [768, 1024], [683, 384]]) {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 230 ' + width + 'x' + height + ': the page did not load'); continue; }
+      if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('presenter 230 ' + width + 'x' + height + ': the page did not load'); continue; }
       await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await sleep(1500);
       if (!await evaluate(`!!document.querySelector('.presenter-tools')`)) { problems.push('presenter 230 ' + width + 'x' + height + ': the presenter view did not open'); continue; }
       const resting = await frame();
@@ -1613,13 +1617,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     }
     // the ghost runner: a faint marker on the chapter time bar where the last kept rehearsal was at this moment
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+    if (await waitFor(PAGE_STARTED, 60000)) {
       await sleep(1200);
       await evaluate(`(() => { const slides = {}; document.querySelectorAll('#stage > section.scene').forEach(s => { slides[s.dataset.name] = { ms: 9000, steps: [], early: [], visits: [9000] }; }); localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now() - 86400000, kind: 'rehearsal', totalMs: 9000 * Object.keys(slides).length, slides }])); return 1; })()`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000);
+      await waitFor(PAGE_STARTED, 60000);
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
       const before = await evaluate(`document.querySelector('.presenter-time-bar').style.getPropertyValue('--ghost')`);
       await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(3500);
@@ -1629,7 +1633,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('presenter 230: the page did not load for the ghost runner');
     // the operator window of a talk with cues: a live picture of the slide on show over the Now cards, and the next cues count their clicks
     await call('Page.navigate', { url: pathToFileURL(page).href });
-    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+    if (await waitFor(PAGE_STARTED, 60000)) {
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
       const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
       await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
@@ -1650,13 +1654,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     });
 
 
-    await part('editor230', 1, async () => {
+    await part('editor230', 5, async () => {
     // ---- round 230 editor: Change layout twice keeps no example words as the author's, copies and the show pack follow the language shown (title, cue sheet, opening language), the show pack follows the language
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=nl' });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('editor 230: the presentation did not open'); return; }
+    if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('editor 230: the presentation did not open'); return; }
     await sleep(1500);
     await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
       const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; document.body.focus(); 1`);
@@ -1706,12 +1710,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(!/Morph|main point|context|customer|Visitors|Conversion|Moves to/.test(chained) && /87%/.test(chained) && !notes, 'editor 230: Change layout twice keeps the first layout\'s example words: "' + chained.slice(0, 120) + '" notes "' + notes.slice(0, 60) + '" (a fresh slide of that layout: "' + clean.slice(0, 80) + '")');
     });
 
-    await part('final230', 3, async () => {
+    await part('final230', 2, async () => {
     // ---- Round 230 final: Save as never writes the opening language into the author's own files; a Settings chip switch keeps the keyboard, stays while off and has its Undo; a shortcut under the revealed search at 683x384 works; the solo hint shows in the low layout; nothing in the bar runs below the window
     const load = async (width, height, extra = {}, query = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false, ...extra });
       await call('Page.navigate', { url: query.startsWith('file:') ? query : pathToFileURL(page).href + query });
-      const ok = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000);
+      const ok = await waitFor(PAGE_STARTED, 60000);
       await sleep(1500); await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} document.body.focus(); 1`);
       return ok;
     };
@@ -1789,20 +1793,20 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('english231', 3, async () => {
+    await part('english231', 4, async () => {
     // ---- Round 231: the interface is English only; ?lang=nl and ?lang=fr change the slides, never the controls, Settings or the presenter view
     const FOREIGN = /\b(Param[eè]tres|R[eé]glages|Langue|Fermer|Pr[eé]c[eé]dent|Suivant|Diapositive|Instellingen|Taal|Sluiten|Vorige|Volgende|Pauze|Notities|Sprekersweergave|Pr[eé]sentateur)\b/;
     const slideTitle = `[...document.querySelectorAll('#stage > section.scene')].slice(0, 3).map(x => x.textContent.replace(/\\s+/g, ' ').trim()).join(' / ')`;   // (the words of the first slides: they switch with the slide language)
     const englishTitle = (await (async () => {
-      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await viewport(1366, 768);
       await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=en' });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return null;
+      if (!await waitFor(PAGE_STARTED, 60000)) return null;
       await sleep(1200); return evaluate(slideTitle);
     })());
     for (const code of ['nl', 'fr']) {
       const where = 'english 231 ?lang=' + code;
       await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=' + code });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push(where + ': did not start'); continue; }
+      if (!await waitFor(PAGE_STARTED, 60000)) { problems.push(where + ': did not start'); continue; }
       await sleep(1500);
       check(await evaluate(`document.documentElement.getAttribute('lang') === ${JSON.stringify(code)}`), where + ': the slides keep their language in <html lang>');
       check(englishTitle !== null && await evaluate(slideTitle) !== englishTitle, where + ': the slide shows its translation');
@@ -1822,10 +1826,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('a11y232', 2, async () => {
+    await part('a11y232', 3, async () => {
     // ---- Round 232 accessibility: a control's name starts with the words on it (WCAG 2.5.3), the pause for a self-running slide, Alt+D, one landmark each in the reading view
     const start = async (query = '') => {
-      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await viewport(1366, 768);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       return waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active, .reading-view')`, 60000);
     };
@@ -1941,7 +1945,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('assistant232', 4, async () => {
+    await part('assistant232', 0, async () => {
     // ---- Round 232: the AI assistant is a docked panel beside the slide (not over the slide list, the slide or the status bar), Esc closes it and gives the keyboard back,
     //      a selection is its scope, Translate writes data-tr-<code> only (one undo step), the change list has Show and Undo per change; a bottom sheet on a phone
     const { result: { identifier: assistantStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_ASSISTANT });
@@ -1981,7 +1985,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const after = await evaluate(`(e => [e.textContent.trim(), e.getAttribute('data-tr-de')])(document.querySelector('.editor-stage .is-editor-selected') || document.querySelector('.editor-stage [data-tr-de]'))`);
         check(after && after[1] && /^de_/i.test(after[1]) && after[0] === before[0], 'assistant232: Translate did not write data-tr-de beside the untouched original (' + JSON.stringify(after) + ')');
         check(await evaluate(`!!document.querySelector('.ai-changes [data-ai-show]') && !!document.querySelector('.ai-changes [data-ai-undo]')`), 'assistant232: the change list has no Show and Undo');
-        await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+        await viewport(1366, 768);
         const shot = await call('Page.captureScreenshot', { format: 'png' });
         if (process.env.ASSISTANT_SHOTS) writeFileSync(join(process.env.ASSISTANT_SHOTS, 'assistant-changes-1366.png'), Buffer.from(shot.result.data, 'base64'));
         // Show goes to the slide: select another slide first, then Show brings the first one back
@@ -2088,7 +2092,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: assistantStub }).catch(() => {});
     });
 
-    await part('assistant233', 1, async () => {
+    await part('assistant233', 4, async () => {
     const { result: { identifier: assistantStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_ASSISTANT });
     // Round 233 fixes: Stop says "Stopped."; a rewrite keeps the bold of the words that stay; with a translation on the canvas the assistant writes data-tr-nl, never the original,
     //   and refuses a new slide; Undo of a new slide the person edited since refuses; the conversation takes the keyboard
@@ -2147,7 +2151,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: assistantStub }).catch(() => {});
     });
 
-    await part('local232', 3, async () => {
+    await part('local232', 1, async () => {
     // ---- Round 232 local AI model: AI > On-device AI offers the local model beside Chrome's own; with no files kept it says "Not set up" and what to pick, and Chrome's model stays the choice until the person picks
     const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});   // (an earlier part may leave an audience or extra window open: the editor rightly will not open while one is)
@@ -2194,7 +2198,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('Escape'); await sleep(300);
     });
 
-    await part('layout233', 3, async () => {
+    await part('layout233', 4, async () => {
     // ---- Round 233: the chapter bar's ticks have a 24 px square of their own (2.5.8); at 683x384 (1366x768 at 200% zoom) the editor's top and status bars fit the width (1.4.10); a section heading's button is 24 px high
     const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
@@ -2277,7 +2281,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(table.titles.length === 3 && new Set(table.titles).size === 3 && table.groups.length > 0 && !table.titles.includes(table.groups[0]), 'goto 234: the time table does not show each slide\'s own heading under its chapter ' + JSON.stringify(table));
     await press('Escape'); await sleep(400);
     // A tall screen: the card is 88% of the window high
-    await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(700);
+    await viewport(1920, 1080); await sleep(700);
     await press('s'); await sleep(900);
     const tall = await evaluate(`document.querySelector('.settings-card').getBoundingClientRect().height / innerHeight`);
     check(tall > 0.84 && tall < 0.92, 'goto 234: at 1920x1080 the Settings card is not about 88% of the window high: ' + tall);
@@ -2300,7 +2304,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch, ...extra });
       await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 0 });
       await call('Page.navigate', { url: pathToFileURL(page).href + '?viewer=1' });
-      const ok = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000);
+      const ok = await waitFor(PAGE_STARTED, 60000);
       await sleep(1500); await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} document.body.focus(); 1`);
       return ok;
     };
@@ -2359,7 +2363,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('skill235', 1, async () => {
+    await part('skill235', 5, async () => {
     // ---- Round 235: Help › Use with an AI assistant…: a modal window with five tabs (arrow keys), a command and Copy per tab, a first prompt that names the file,
     //      Save the skill (.zip) downloads one folder that Python's zipfile reads, Esc gives the keyboard back; nothing runs out of the window at 1366x768 and 390x844
     const overflow = () => evaluate(`(b => b ? ({ box: b.scrollWidth - b.clientWidth, card: (c => Math.round(c.right - innerWidth))(b.closest('.editor-dialog-card').getBoundingClientRect()), wide: [...b.querySelectorAll('code, p, button, li')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length }) : null)(document.querySelector('.skill-box'))`);
@@ -2435,7 +2439,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('pictures236', 1, async () => {
+    await part('pictures236', 0, async () => {
     // ---- Round 236 pictures: a pasted photo is saved small; File › Make this file smaller… (one window, one undo step)
     const overflow = () => evaluate(`(b => b ? ({ box: b.scrollWidth - b.clientWidth, card: (c => Math.round(c.right - innerWidth))(b.closest('.editor-dialog-card').getBoundingClientRect()), wide: [...b.querySelectorAll('p, button, li, b, span')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length }) : null)(document.querySelector('.shrink-file-box'))`);
     const ctrlZ = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await sleep(900); };
@@ -2518,7 +2522,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('pack236', 0, async () => {
+    await part('pack236', 1, async () => {
     // ---- Round 236 final review: the packed file's start-up (a message, never a blank page; one message; aria-busy; noscript), a Retina
     //      screenshot keeps its size, a second paste waits, and an own Save keeps the interface texts packed (reopened, extracted, deck.py)
     const html = readFileSync(page, 'utf8');
@@ -2603,7 +2607,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } finally { rmSync(work, { recursive: true, force: true }); }
     });
 
-    await part('editor237', 2, async () => {
+    await part('editor237', 5, async () => {
     // ---- Round 237 editor: the download card is not under the ask field, Set up button and Checking..., Stop during the check, the slide list at 1366 and 2560, slide languages in the editor and the slide list, 24 px targets
     const NO_MODEL = `(() => { const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: async () => '{}' };
       window.LanguageModel = { availability: () => new Promise(done => setTimeout(() => done('downloadable'), window.__availabilityDelay || 0)), create: async () => session, params: async () => ({}) }; })(); 1`;
@@ -2644,7 +2648,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const langs = JSON.parse(await evaluate(`JSON.stringify({ stage: (document.querySelector('.editor-stage')?.closest('[lang]') || {}).lang, title: (document.querySelector('.editor-slide-title [lang]') || {}).lang, bar: (document.querySelector('.editor-bar')?.closest('[lang]') || {}).lang })`));
       check(langs.stage === 'nl' && langs.title === 'nl' && langs.bar === 'en', 'editor237: ?lang=nl: the canvas, the slide-list titles and the top bar say ' + JSON.stringify(langs) + ' (nl, nl, en expected)');
     } else problems.push('editor237: the editor did not open at ?lang=nl');
-    const startAt = async query => { await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await call('Page.navigate', { url: pathToFileURL(page).href + query }); const started = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(1800); return started; };
+    const startAt = async query => { await viewport(1366, 768); await call('Page.navigate', { url: pathToFileURL(page).href + query }); const started = await waitFor(PAGE_STARTED, 60000); await sleep(1800); return started; };
     if (await startAt('?lang=nl')) {
       await evaluate(`document.body.focus(); document.getElementById('slideCounter').click(); 1`); await sleep(600);
       const jump = JSON.parse(await evaluate(`JSON.stringify({ frame: document.querySelector('.slide-jump')?.getAttribute('lang'), title: (document.querySelector('.slide-jump li button span:not(.slide-jump-picture)') || {}).lang, tools: (document.querySelector('.slide-jump-mode')?.closest('[lang]') || {}).lang })`));
@@ -2680,13 +2684,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor237: the editor did not open for the targets');
     });
 
-    await part('presenter237', 1, async () => {
+    await part('presenter237', 6, async () => {
     // ---- Round 237 presenter fixes: C1 Coming up fits, C2 lang of the cue, C4 announcements, C5 target sizes, C6 what-if clear of the bar, C7 chapter marker contrast, C11
     const openAt = async (width, height, query, hash) => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') + (hash || '') });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
@@ -2759,7 +2763,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('startup237', 0, async () => {
+    await part('startup237', 2, async () => {
     // ---- Round 237 start-up and copies: the page stays hidden until the main script has started (no frame of an unset bar or stage,
     //      the deck's own background from the first frame), a start later than 15 s takes its message away, an error while starting shows
     //      the message; a slide that holds "@@deck-part-4@@" survives Save as and reopen; a copy without notes or for review has no narration.
@@ -2875,7 +2879,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('editor239', 4, async () => {
+    await part('editor239', 3, async () => {
     // ---- Round 239 editor: a pasted or dropped photo is half the slide wide, in the free area, never over the title, keeping its shape; Hide logo redraws the canvas and undo brings the logo back
     const photo = await evaluate(`(async () => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; const x = c.getContext('2d'); x.fillStyle = '#2a6'; x.fillRect(0, 0, 4000, 3000); x.fillStyle = '#a42'; x.fillRect(500, 500, 2000, 1500); return await new Promise(done => c.toBlob(b => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(b); }, 'image/png')); })()`);
     const deckFile = join(folder, 'editor239.html');
@@ -2917,7 +2921,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor239: the editor did not open for Hide logo');
     });
 
-    await part('final239', 5, async () => {
+    await part('final239', 3, async () => {
     // ---- Round 239, final review: a picture put into a layout's place stays there (drop on the placeholder, Replace), never lifted out; a full-bleed photo stays
     // full; a pasted photo keeps away from an empty "Your image here"; a tiny picture is not blown up; a dropped picture goes where it was dropped
     const template = (file, name, as) => { const text = readFileSync(join(here, '..', 'src', 'templates', file), 'utf8'), at = text.indexOf('data-name="' + name + '"'); return text.slice(text.lastIndexOf('<section', at), text.indexOf('</section>', at) + 10).replace(name, as).replace(/ data-category="[^"]*"/, ''); };
@@ -2999,7 +3003,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('cards239', 2, async () => {
+    await part('cards239', 5, async () => {
     // ---- Round 239, final review: cards (3, 4, 5, cols-4, cols-5) and a 5-item agenda in en, nl and fr: no word of up to 16 letters broken in the middle, nothing out of its card or below the slide
     const words = {
       en: [['Responsibilities', 'Our customer service answers insurance questions within twenty-four hours'], ['Accessibility', 'Recommendations for professional organisations'], ['Sustainability', 'Energy savings in office buildings and warehouses'], ['Collaboration', 'Quarterly reports and multiannual budgets'], ['Transparency', 'Understandable information for everyone']],
@@ -3028,7 +3032,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const file = join(folder, 'cards239-' + lang + '.html');
       writeFileSync(file, html.replace('<html lang="en"', '<html lang="' + lang + '"').replace('<!-- ==================== END OF THE SLIDES', slides + '<!-- ==================== END OF THE SLIDES'));
       for (const [width, height] of [[960, 540], [1366, 768], [1920, 1080]]) {
-        await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        await viewport(width, height);
         await openDeck({ call, waitFor }, file); await sleep(600);
         for (const name of ['c239-0', 'c239-1', 'c239-2', 'c239-3', 'c239-4', 'c239-ag', 'c239-agl']) {
           await evaluate(`location.hash = '#${name}'; 1`); await sleep(1300);
@@ -3038,7 +3042,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       }
     }
     // the shipped slides with cards and the agenda, in nl and fr, at the smallest size
-    await call('Emulation.setDeviceMetricsOverride', { width: 960, height: 540, deviceScaleFactor: 1, mobile: false });
+    await viewport(960, 540);
     for (const lang of ['nl', 'fr']) {
       await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=' + lang }); await waitFor(`!!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(800);
       for (const name of ['agenda', 'cockpit', 'in-the-room', 'share']) {
@@ -3049,7 +3053,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('editor241', 4, async () => {
+    await part('editor241', 3, async () => {
     // ---- Round 241 editor: direct manipulation (a drag inside the selected card moves the card, a click takes the part; Alt+drag leaves a copy; the arrows nudge 1 % and 5 %;
     // Esc steps out one level), a screenshot pasted into a text becomes a free picture, a PDF-only paste adds nothing, a menu of the menu bar closes for Ctrl+K, typing on + Add reaches its search
     const deckFile = join(folder, 'editor241.html');
@@ -3299,7 +3303,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('editor243', 0, async () => {
+    await part('editor243', 5, async () => {
     // ---- Round 243 editor: Esc on the menu bar goes to the slide, a drop of many photos (a grid, or a slide of their own when the slide is full), grab a selected card anywhere
     // (a "+" when the drag copies; a finger too), the start card is modal, no extra scrollbar in the filmstrip, the bottom hint for a mouse, a gallery off a big "01", a paste and a pause start a new undo step
     const deckFile = join(folder, 'editor243.html');
@@ -3447,14 +3451,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('present241', 4, async () => {
+    await part('present241', 0, async () => {
     // ---- Round 241 presenting: the board on B / W, the tablet confidence monitor, reconnect on a short screen, 24 px targets, the venn glow, the reading view, Settings at 200%
     const openAt = async (width, height, query = '', hash = '', touch = false, screen = null) => {
       await call('Emulation.setDeviceMetricsOverride', Object.assign({ width, height, deviceScaleFactor: 1, mobile: touch }, screen ? { screenWidth: screen[0], screenHeight: screen[1] } : {}));
       await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); Storage.prototype.setItem = () => {}; } catch (e) {} 1`);   // (the page that goes writes nothing more: no talk place, clock or hold comes back)
       await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
@@ -3570,18 +3574,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(close.close >= 1 && close.tablist, 'present 241 PR5: Settings at 675x308 has no visible Close of 24 px, or its page list is no tab list ' + JSON.stringify(close));
       await press('Escape'); await sleep(500);
     }
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     });
 
-    await part('present243', 3, async () => {
+    await part('present243', 4, async () => {
     // ---- Round 243 presenting: the live frame (LIVE / HELD), a recorded run's state, the quiet Live line, Esc after a drawer, the backup layout, Tab order, the edge tab, Coming up on a tablet, the chapter bar's hit, the punchline
     const openAt = async (width, height, query = '', hash = '') => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
@@ -3686,14 +3690,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     { const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
       for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); }
   });
-    await part('present242', 2, async () => {
+    await part('present242', 1, async () => {
     // ---- Round 242 presenting: talk-safe Esc, focus after Find and the drawers' keys, Ctrl+K, the audience's full screen pill, the Next picture as the slide opens, the phone's click count, the chapter bar's mouse target, one Hold at 200%
     const openAt = async (width, height, query = '', hash = '', touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
       await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); Storage.prototype.setItem = () => {}; } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
@@ -3801,11 +3805,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('.presenter-phone-hold').click(); 1`); await sleep(400);
       for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     }
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     });
 
-    await part('final237', 0, async () => {
+    await part('final237', 4, async () => {
     // ---- Round 237, final review: the + Insert search takes typed keys; a "No logo" slide has no logo in the picture export and the transition preview; Try again stays on the captions control; the past chapter marks differ from the current one
     const key = async (text, code, vk) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: text, code, text, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: text, code, windowsVirtualKeyCode: vk }); await sleep(60); };
     const html = readFileSync(page, 'utf8'), assetsAt = html.indexOf('id="deckAssets">') + 'id="deckAssets">'.length;
@@ -3875,7 +3879,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(marks && Object.keys(marks).length === 10 && Object.values(marks).every(m => m.ratio >= 3 && m.differs), 'final 237: the past chapter marks are under 3:1 or look like the current one ' + JSON.stringify(marks));
     });
 
-    await part('ai241', 1, async () => {
+    await part('ai241', 0, async () => {
     // ---- Round 241 AI assistant: the proposal as named rows with old and new words (del/ins said by a screen reader), the text outlined on the slide on hover and focus,
     //      a change the request did not name marked, a row that still fails the check unticked, a keys-and-touch pair as one row, an accent kept; Enter asks;
     //      the local model: "Ready to load", the window without Chrome's table, its own status line, the seconds and what it does, "Stopping…" until the worker has ended
@@ -3969,14 +3973,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     });
 
-    await part('phone242', 1, async () => {
+    await part('phone242', 0, async () => {
     // ---- Round 242 Settings on a phone: the tab list says its direction and drops the panel roles while searching, the compact header keeps a small title, a tab's focus ring is not cut off, Esc from the phone menu's Settings goes back to the ⋯ button
     const openAt = async (width, height, touch) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
       await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
@@ -4014,7 +4018,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('ai242', 1, async () => {
+    await part('ai242', 4, async () => {
     // ---- Round 242 AI assistant: the fix rounds said as a count (never the check's words to the model), "Not asked for" rows unticked, the status line names a text the request
     //      named that got no change and drops a message that only repeats the request, a rewrite in another language than the slide's caught on its own, point and ask on exactly
     //      the selected text (whatever the scope chip says), what was asked against what came back, Try again on one row (the other ticks stay), notes added after the old ones;
@@ -4144,7 +4148,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     });
 
-    await part('ai243', 2, async () => {
+    await part('ai243', 1, async () => {
     // ---- Round 243 AI assistant: Apply and the status line in a footer under the rows (always in view), a row whose words are not what was asked starts unticked,
     //      Shorter that gives back the chapter title is caught, the status line drops a message about the chapter, "6 → 1 word"; in a translated view Translate says
     //      "Translate again from English", its row shows the original, the translation it replaces and the new one, and Keep mine keeps the person's translation;
@@ -4509,7 +4513,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('Escape'); await sleep(300);
     });
 
-    await part('ai246', 3, async () => {
+    await part('ai246', 2, async () => {
     // ---- Round 246 AI and translation: the translation check after Translate everything (A14: Look at, Show lists those first, Ctrl+Shift+Enter, Ctrl+Enter), the end line of a run
     //      split by a change (A2), the line after Undo and Redo (A6), one count and no count in the status line (A7, A9), the slide named in the original language (A10),
     //      the Show list whole (A12), Set up… comes back (A4) and is the main button (A11), a proposal that only gives the request back starts unticked (A1), no "t0" in the status (A14)
@@ -4616,7 +4620,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
     });
 
-    await part('ai247', 6, async () => {
+    await part('ai247', 0, async () => {
     // ---- Round 247 AI and translation: a translation check you can trust (A1: German is not "still English", Edit and Use the original on a flagged row), the Look at count is what
     //      Show lists (A2), one count of texts before and during a run (A4, A5), "1 translation marked as checked" (A8), Try again with the same words (A9), the keyboard after Set up… (A11)
     const FAKE_AI247 = `(() => {
@@ -4704,7 +4708,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
     });
 
-    await part('final242', 3, async () => {
+    await part('final242', 6, async () => {
     // ---- Round 242 final: a box as wide as the slide still moves by the arrow keys (the stop at the edge is said once); a gallery with no free room says so; the menu path of a Dutch eyebrow is English to a screen reader
     const deckFile = join(folder, 'final242.html');
     const slidesHtml = '<section class="scene" data-name="f242-wide" data-title="Wide"><div class="content"><h2>A wide box</h2></div><p class="text-box is-free" style="--x: 0px; --y: 500px; --w: 1600px">Words as wide as the slide</p><p class="text-box is-free" style="--x: 1300px; --y: 700px; --w: 300px">At the right edge</p></section>' +
@@ -4735,14 +4739,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // the eyebrow's menu path stays English (lang="en") in the Dutch slides
     await call('Emulation.clearDeviceMetricsOverride');
     await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=nl' });
-    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+    if (await waitFor(PAGE_STARTED, 60000)) {
       const eyebrows = await evaluate(`['languages', 'versions'].map(name => (e => e ? e.closest('[lang]').getAttribute('lang') + ':' + e.textContent.trim() : 'none')(document.querySelector('section.scene[data-name="' + name + '"] .eyebrow.is-path')))`);
       check(eyebrows.every(line => /^en:Settings/.test(line)), 'final 242: the English menu path of a Dutch eyebrow is not marked lang="en" ' + JSON.stringify(eyebrows));
     } else problems.push('final 242: the Dutch slides did not start');
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     });
 
-    await part('final243', 1, async () => {
+    await part('final243', 2, async () => {
     // ---- Round 243 final: Ctrl+Shift+arrows nudge a free element by 1 px (one Undo for a run; Ctrl+Shift+↑ is no layer order), in Help › Keyboard shortcuts; a paste in a heading ends with the slide name following it,
     //      and the next typing on another slide of that chapter keeps its name; a gallery's own slide carries none of the full slide's narration, cues, speaker, notes for the author or review ids
     const deckFile = join(folder, 'final243.html');
@@ -4800,7 +4804,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('final 243: the editor did not open on the full slide');
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     });
-    await part('editor244', 2, async () => {
+    await part('editor244', 4, async () => {
     // ---- Round 244 editor: a drop of several photos puts them where they fit and offers On this slide / New slide / One slide per photo (one undo step each), a gallery's own slide
     // drops the full slide's transcript, kept drawings and planned time, Esc leaves the Form view first, its agenda number is "Number" and its picture has the slide's layout, a copying drag
     // and a dropped photo name their undo steps, a box hanging off the slide keeps its middle for moving and a drag keeps it on the slide, a short tip on a short window, the Ctrl+D ghost
@@ -4913,7 +4917,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor244: the editor did not open at 683x384');
     });
 
-    await part('editor245', 4, async () => {
+    await part('editor245', 0, async () => {
     // ---- Round 245 editor: the photo chooser, the selection bar, the messages and the selection never cover each other (683x384, 768x1024, 1366x768), New slide chosen by hand
     // says so, the chooser's × has its own name, a long tip is cut at ";", Ctrl+Z while typing keeps the keyboard on the slide, a hanging box's middle handles stay on the slide,
     // the chooser goes with the editor, and Fill the row / Make a grid from the Ctrl+D ghost (one undo step each, by keyboard too, never off the slide)
@@ -5021,7 +5025,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor245: the editor did not open on the free slide');
     });
 
-    await part('editor246', 4, async () => {
+    await part('editor246', 1, async () => {
     // ---- Round 246 editor: Ctrl+Z while typing puts the caret back in the text (the next letters are typed, never keys), the fill chip keeps off the move grip, the turn dot never
     // lies on a handle and lines up with the middle handles, the ghost's words stay inside it, a press on the grip keeps the keyboard on the slide area, and a small window with a
     // mouse keeps the chips, the bar and the messages in one row under the top bar (nothing over the slide; 1366x768 unchanged)
@@ -5134,7 +5138,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor246: the editor did not open at 1366x768');
     });
 
-    await part('editor247', 5, async () => {
+    await part('editor247', 3, async () => {
     // ---- Round 247 editor: a tray that adapts instead of clipping (icon chips, one-line messages, a second line only when needed, laid out again when its width changes),
     // one undo model (the Form view as slide texts; the caret back where the undone typing began), the grip and turn dot of a small box, the ghost's words, the bar after a new selection
     const deckFile = join(folder, 'editor247.html');
@@ -5240,11 +5244,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor247: the editor did not open at 1920x1080');
     });
 
-    await part('present244', 3, async () => {
+    await part('present244', 6, async () => {
     // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)
     const openAt = async (width, height, query = '', before = '') => {
-      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await viewport(width, height);
       await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); ${before} } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
@@ -5440,10 +5444,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('present 245 ghost: the presenter view did not open');
     await closeAudience(own);
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     });
 
-    await part('present246', 4, async () => {
+    await part('present246', 0, async () => {
     // ---- Round 246 slides and presenting: short words before the dot (S1, S2), the hard rule at 683 x 384, the audience picture in the strip (S5),
     //      the strip watched again after a reopen (S7), the notes' room at 768 x 1024 (S9), the bridge line lit at the last click
     const openAt = async (width, height, query = '', before = '') => {
@@ -5534,7 +5538,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('present 246 bridge: the presenter view did not open');
     await closeAudience(own);
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     });
 
     /** Round 247 slides and presenting, in two halves (`half` 1: the hard rule at five sizes; 2: the rest), each its own part. */
@@ -5591,7 +5595,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await closeAudience(own);
     }
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);   // (the end of the first half: the page state every part leaves)
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     return;
     }
     // S4, S5: 683 x 384 with the audience window: Hold and Black: the hold says "Held…" with its whole words in its tip; Tab to a folded chip shows its words below the strip, Esc hides them and keeps the view
@@ -5667,10 +5671,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('present 247 bridge coach: the presenter view did not open');
     await closeAudience(own);
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await viewport(1366, 768);
     };
-    await part('present247', 5, () => present247(1));   // (the hard rule at five sizes)
-    await part('present247b', 5, () => present247(2));   // (S4 to S9 and the bridge coach: a part of its own, so a shard stays well under 10 minutes)
+    await part('present247', 6, () => present247(1));   // (the hard rule at five sizes)
+    await part('present247b', 2, () => present247(2));   // (S4 to S9 and the bridge coach: a part of its own, so a shard stays well under 10 minutes)
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }

@@ -2,10 +2,8 @@
 // node --test tests/editor-246.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, sourceOf, plain } from './helpers.mjs';
+import { load, sourceOf, plain, readRepo as read } from './helpers.mjs';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const texts = read('src/data/ui-texts.html');
 const text = key => JSON.parse('"' + new RegExp('"' + key.replace(/\./g, '\\.') + '": "((?:[^"\\\\]|\\\\.)*)"').exec(texts)[1] + '"');
 

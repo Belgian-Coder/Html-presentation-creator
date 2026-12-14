@@ -4,16 +4,12 @@
 // and the Share card's choice named (choiceName).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, plain } from './helpers.mjs';
+import { load, plain, englishUi as realUi, UI_TEXTS as TEXTS, uiStub, readRepo as read } from './helpers.mjs';
 
-const ui = (key, values = {}) => String(key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+const ui = uiStub();
 const r = load(['AI_UNTICK_GOT', 'aiAskedOf', 'aiRowSummary', 'aiCopiedText', 'aiMostlyReworded', 'aiPlainWords', 'aiNotesRepeated', 'aiNamedTargets', 'aiRowAsked', 'aiAbsentTargets', 'aiAbsentName',
   'aiTargetName', 'AI_TARGET_KEYS', 'aiDiffParts', 'aiWordCount', 'aiWantsShorter', 'AI_TARGET_WORDS', 'AI_ORDINALS', 'translateEtaOf'], { ui, escapeHtml: text => String(text) });
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const TEXTS = read('src/data/ui-texts.html');
 const hasKey = key => TEXTS.includes('"' + key + '":');
-const realUi = (key, values = {}) => { const found = new RegExp('"' + key.replace(/\./g, '\\.') + '": "([^"]*)"').exec(TEXTS); return ui(found ? found[1] : key, values); };   // (the English words of a key)
 const named = load(['aiAbsentName', 'aiTargetName', 'AI_TARGET_KEYS'], { ui: realUi });
 
 test('A2: "make point 2 shorter" on a slide with one point names point 2 as missing; the model is not asked and no Try again is offered for it', () => {
