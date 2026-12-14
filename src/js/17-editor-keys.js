@@ -51,7 +51,9 @@
       }
       if (withModifier && !event.altKey && (key === 'z' || key === 'y') && !this.fieldUndoesItself(active, typing)) {
         event.preventDefault();
+        const onSlide = typing && !!active.closest('.editor-canvas');   // (asked first: the undo draws the slide again, and the old text box leaves the page)
         if (key === 'y' || event.shiftKey) this.redo(); else this.undo();
+        if (onSlide) this.keepFocusAfterUndo();   // (an undo while typing on the slide: the keyboard stays on the slide area, never on the page)
         return;
       }
       // (the "press Esc again" question only holds for the very next key: any other key, or an Esc used for something else, ends it)

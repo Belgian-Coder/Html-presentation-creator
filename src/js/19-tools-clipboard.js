@@ -208,9 +208,9 @@
         galleryChoice.start(pictures, slide, at, this.galleryHere(pictures.length, at));
       });
     },
-    /** Puts the read `pictures` where `where` says: 'here' (a gallery on the slide `slide`, as `plan` says or worked out now), 'slide' (a new slide of their own) or 'each' (one new slide per photo); one undo step each way. A promise: done when all are placed. */
-    placePhotos(pictures, slide, where, at, plan) {
-      if (where !== 'here') return this.gallerySlide(pictures, slide, where === 'each');
+    /** Puts the read `pictures` where `where` says: 'here' (a gallery on the slide `slide`, as `plan` says or worked out now), 'slide' (a new slide of their own) or 'each' (one new slide per photo); one undo step each way (`chosen`: the person picked the place, so the message never says the slide had no room). A promise: done when all are placed. */
+    placePhotos(pictures, slide, where, at, plan, chosen) {
+      if (where !== 'here') return this.gallerySlide(pictures, slide, where === 'each', chosen);
       this.placeGallery(pictures, plan || this.galleryHere(pictures.length, at), slide, false);
       return Promise.resolve();
     },
@@ -262,7 +262,7 @@
       applyCopyPolicy(scene, new Set(['slideCopy']));
     },
     /** The photos on a slide of their own (`each`: one new slide per photo): copies of the slide right after it that keep only its heading take them, as a gallery; one undo step with the pictures. A promise: done when all are placed (or stopped). */
-    gallerySlide(pictures, slide, each) {
+    gallerySlide(pictures, slide, each, chosen) {
       editorCanvas.finishTyping();
       const groups = each ? pictures.map(picture => [picture]) : [pictures];
       editor.nextLabel = ui(each ? 'editor.historyPhotoSlides' : 'editor.historyGallery', { count: pictures.length });
@@ -287,7 +287,7 @@
       const fill = index => {
         if (index >= names.length) {
           if (each) { const firstCopy = editor.modelScenes().find(scene => scene.getAttribute('data-name') === names[0]); if (firstCopy) editor.select(firstCopy); }
-          showToast(ui(each ? 'editor.galleryEachSlide' : 'editor.galleryOwnSlide', { count: pictures.length }));
+          showToast(ui(each ? 'editor.galleryEachSlide' : chosen ? 'editor.galleryOwnSlideChosen' : 'editor.galleryOwnSlide', { count: pictures.length }));
           mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);
           finished();
           return;

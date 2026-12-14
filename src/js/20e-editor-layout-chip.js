@@ -1,5 +1,5 @@
-//@ Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go.
-//@ uses: editor, editorCanvas, editorTools, ui, escapeHtml, uiIcon, INLINE_TAGS, isTouchScreen, announce, runSafely (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 03-helpers, 03b-icons)
+//@ Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost.
+//@ uses: editor, editorCanvas, editorTools, editorCommands, editorLayers, ui, escapeHtml, uiIcon, INLINE_TAGS, isTouchScreen, announce, runSafely, deck, toastCentre, CONFIG, clamp (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 20c-commands-menus, 03c-interface, 03-helpers, 03b-icons, 01-config, 02-state)
 //@ where: editor-only
   /* ---- Layout tip ----
      After + New slide with a layout that has repeated items (points, cards, numbers, steps) a chip at the top of the canvas says what works there: Enter adds a point,
@@ -38,6 +38,7 @@
       chip.innerHTML = '<span>' + escapeHtml(words) + '</span><button type="button" class="is-icon" title="' + escapeHtml(ui('editor.chipHide')) + '" aria-label="' + escapeHtml(ui('editor.chipHide')) + '">' + uiIcon('close') + '</button>';
       chip.querySelector('button').addEventListener('click', () => this.hide());
       canvas.appendChild(chip);
+      overlayRoom.settle();   // (off the selection; the bar and messages off the tip)
       this.timer = setTimeout(() => this.hide(), 14000);
     },
     /** Takes the tip away (its button, its time, the first change, another slide). */
@@ -68,7 +69,7 @@
     place(plan) {
       const state = this.state, before = new Set(editor.modelScenes().map(scene => scene.getAttribute('data-name')));
       state.busy = true;
-      const placed = editorTools.placePhotos(state.pictures, state.slide, state.where, state.at, plan);
+      const placed = editorTools.placePhotos(state.pictures, state.slide, state.where, state.at, plan, !!state.chosen);
       state.names = [state.slide].concat(editor.modelScenes().map(scene => scene.getAttribute('data-name')).filter(name => !before.has(name)));   // (the slides the drop made: the chooser stays while one of them is open)
       const top = editor.history[editor.history.length - 1];
       state.step = top && top.id;   // (the step the placing records at once; the landing on new slides joins it)
@@ -77,6 +78,7 @@
         if (this.state !== state) return;
         if ((editor.history[editor.history.length - 1] || {}).id !== state.step) { this.hide(); return; }   // (Ctrl+Z or another change during the landing: a later choice must never take that step back)
         this.draw();
+        runSafely('overlay room', () => overlayRoom.settle());   // (the photos are in: the chooser, the messages and the bar find their places again)
         if (!state.said) { state.said = true; this.say(); }
       });
     },
@@ -94,7 +96,7 @@
       chip.setAttribute('role', 'group');
       chip.setAttribute('aria-label', ui('editor.dropChoiceGroup'));
       chip.innerHTML = '<span aria-hidden="true">' + escapeHtml(ui('editor.dropChoiceLabel')) + '</span>' + GALLERY_PLACES.map(([where, key]) => '<button type="button" data-place="' + where + '">' + escapeHtml(ui(key)) + '</button>').join('') +
-        '<button type="button" class="is-icon" data-place-close title="' + escapeHtml(ui('editor.chipHide')) + '" aria-label="' + escapeHtml(ui('editor.chipHide')) + '">' + uiIcon('close') + '</button>';
+        '<button type="button" class="is-icon" data-place-close title="' + escapeHtml(ui('editor.dropChoiceClose')) + '" aria-label="' + escapeHtml(ui('editor.dropChoiceClose')) + '">' + uiIcon('close') + '</button>';
       chip.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
@@ -123,6 +125,7 @@
       ['editor-changed', 'editor-selection'].forEach(kind => document.addEventListener(kind, this.watch));
       canvas.appendChild(chip);
       this.draw();
+      overlayRoom.settle();   // (off the selection; the bar and messages off the chooser)
     },
     /** The pressed choice and, while the photos are being placed, no clicks. */
     draw() {
@@ -141,6 +144,7 @@
       const focused = !!this.chip && this.chip.contains(document.activeElement);
       state.busy = true;
       state.where = where;
+      state.chosen = true;   // (picked by hand: the message says where they went, never that the slide had no room)
       this.draw();
       editor.history.pop();
       editor.future.push(Object.assign(editor.snapshot(), { id: top.id, label: top.label, time: top.time, where: top.where, themeChange: top.themeChange }));   // (as Undo keeps it: when the new place stops, Ctrl+Y brings the photos back; a new place clears it)
@@ -165,3 +169,188 @@
       if (byHand && had && editor.isOpen()) editor.focusRegion(0, true);
     },
   };
+
+  /* ---- Room for the floating parts (round 245) ----
+     The photo chooser and the layout tip (at the top of the slide area), the selection bar and the messages never cover each other or the selection:
+     a chip goes to the foot of the slide area while the selection lies under it, a message moves above (else below) what it would cover, and the
+     selection bar counts the chips and the message among what it must not lie on (editorCommands.quickbarSpot). One rule for all of them, at any size. */
+  const overlayRoom = {
+    /** Screen boxes of the shown floating parts (the chips, the Ctrl+D fill chip, the messages), all but `except`. */
+    floating(except) {
+      if (!editor.isOpen()) return [];
+      return Array.from(editor.element.querySelectorAll('.editor-drop-choice, .editor-layout-chip, .editor-dup-fill:not([hidden])')).concat(Array.from(deck.querySelectorAll(':scope > .toast:not(.is-waiting)')))
+        .filter(node => node !== except).map(node => node.getBoundingClientRect()).filter(box => box.width > 0 && box.height > 0);
+    },
+    /** Screen boxes of the selection: its outline and every element selected with it. */
+    selection() {
+      const outline = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-selection');
+      const boxes = editorTools.group.length > 1 ? editorTools.group.filter(item => item.isConnected).map(item => item.getBoundingClientRect()) : [];
+      if (outline && !outline.hidden) boxes.push(outline.getBoundingClientRect());
+      return boxes.filter(box => box.width > 0 && box.height > 0);
+    },
+    /** The boxes of `boxes` that the box from `top` to `top + height`, `left` to `right` (screen pixels) lies on. */
+    hits(left, right, top, height, boxes) { return boxes.filter(box => box.left < right && box.right > left && box.top < top + height && box.bottom > top); },
+    /** A chip at the top of the slide area goes to its foot while the selection lies under it (and back when that is free again). */
+    placeChip(chip) {
+      chip.classList.remove('is-low');
+      const box = chip.getBoundingClientRect(), taken = this.selection();
+      if (!this.hits(box.left, box.right, box.top, box.height, taken).length) return;
+      chip.classList.add('is-low');
+      const low = chip.getBoundingClientRect();
+      if (this.hits(low.left, low.right, low.top, low.height, taken).length) chip.classList.remove('is-low');   // (covered both ways: the top, where it is looked for)
+    },
+    /** A message in the editor that would lie on the selection, a chip or the bar: above them, else under the top of the slide area, else where it was. */
+    placeToast(toast) {
+      if (!editor.isOpen() || !toast.isConnected) return;
+      const canvas = editor.element.querySelector('.editor-canvas');
+      if (!canvas || !canvas.getClientRects().length) return;
+      const bar = editor.element.querySelector('.editor-quickbar:not([hidden])');
+      const taken = this.selection().concat(this.floating(toast), bar ? [bar.getBoundingClientRect()] : []);
+      const box = toast.getBoundingClientRect(), area = canvas.getBoundingClientRect(), height = box.height;
+      if (!this.hits(box.left, box.right, box.top, height, taken).length) return;
+      const free = top => top >= area.top + 4 && top + height <= area.bottom - 4 && !this.hits(box.left, box.right, top, height, taken).length;
+      let top = box.top;
+      for (let tries = 0; tries < 4 && !free(top); tries++) { const hit = this.hits(box.left, box.right, top, height, taken); if (!hit.length) break; top = Math.min(...hit.map(one => one.top)) - height - 8; }
+      if (!free(top)) { top = area.top + 4; for (let tries = 0; tries < 4 && !free(top); tries++) { const hit = this.hits(box.left, box.right, top, height, taken); if (!hit.length) break; top = Math.max(...hit.map(one => one.bottom)) + 8; } }
+      if (!free(top)) return;
+      toast.style.top = Math.round(top) + 'px';
+      toast.style.bottom = 'auto';
+    },
+    /** After a chip came or went: the chips, then the messages, then the selection bar find their places again. */
+    settle() {
+      if (!editor.isOpen()) return;
+      editor.element.querySelectorAll('.editor-drop-choice, .editor-layout-chip').forEach(chip => this.placeChip(chip));
+      deck.querySelectorAll(':scope > .toast:not(.is-waiting)').forEach(toast => this.placeToast(toast));
+      editorCommands.placeBar();
+    },
+  };
+  toastCentre.room = toast => runSafely('message room', () => overlayRoom.placeToast(toast));
+
+  /* ---- Fill from the Ctrl+D ghost (round 245) ----
+     While the ghost of the next Ctrl+D shows, a small chip beside it offers Fill the row (copies at the same step, as far as the slide goes) and, for a straight
+     step, a grid (the whole row again under it, or beside a column, at the same spacing), each saying what it makes ("+3", "4 × 2"). Each is one undo step and
+     no copy ever leaves the slide (editorCanvas.duplicateFillPlan). Alt+T reaches it (← → between its buttons), Esc or × hides it until the next copy.
+     It lives in the canvas overlay (never saved); the copies are selected together afterwards. */
+  const dupFill = {
+    chip: null,
+    hiddenFor: null,
+    said: false,
+    /** The copies before `element` in its row, nearest first: elements of its parent alike (tag and class) at one step, two steps… back (`step`: { dx, dy }). */
+    rowBefore(element, step) {
+      const kind = node => Array.from(node.classList).filter(name => !name.startsWith('is-editor')).sort().join(' ');   // (the selected one wears the editor's marks)
+      const alike = Array.from(element.parentElement.children).filter(node => node !== element && node.tagName === element.tagName && kind(node) === kind(element));
+      const x = editorCanvas.freeValue(element, '--x'), y = editorCanvas.freeValue(element, '--y'), row = [];
+      for (let back = 1; back <= CONFIG.editor.fillMax; back++) {
+        const found = alike.find(node => Math.abs(editorCanvas.freeValue(node, '--x') - (x - back * Math.round(step.dx))) <= 1 && Math.abs(editorCanvas.freeValue(node, '--y') - (y - back * Math.round(step.dy))) <= 1);
+        if (!found) break;
+        row.push(found);
+      }
+      return row;
+    },
+    /** The chip for the ghost of `info` ({ element, box, step }: the copy, its box in slide pixels, the Ctrl+D step), or none (null). */
+    draw(info) {
+      const last = editorCanvas.lastDuplicate;
+      if (!info || !last || this.hiddenFor === last || editorTools.playStep >= 0) { this.hide(); return; }
+      const before = this.rowBefore(info.element, info.step).length;
+      const row = editorCanvas.duplicateFillPlan(info.box, info.step, before, false), grid = editorCanvas.duplicateFillPlan(info.box, info.step, before, true);
+      if (!row.places.length && !grid.places.length) { this.hide(); return; }
+      const overlay = editorCanvas.stageElement.querySelector('.editor-overlay');
+      let chip = this.chip;
+      if (!chip || !chip.isConnected) {
+        chip = this.chip = document.createElement('div');
+        chip.className = 'editor-dup-fill';
+        chip.setAttribute('role', 'group');
+        chip.setAttribute('aria-label', ui('editor.fillGroup'));
+        chip.innerHTML = '<button type="button" data-fill="row"></button><button type="button" data-fill="grid"></button><button type="button" class="is-icon" data-fill-close title="' + escapeHtml(ui('editor.fillClose')) + '" aria-label="' + escapeHtml(ui('editor.fillClose')) + '">' + uiIcon('close') + '</button>';
+        chip.addEventListener('pointerdown', event => event.stopPropagation());   // (a press on the chip is not a press on the slide: the copy stays selected)
+        chip.addEventListener('click', event => {
+          event.stopPropagation();
+          const button = event.target.closest('button');
+          if (!button) return;
+          if (button.hasAttribute('data-fill-close')) { this.dismiss(); return; }
+          this.run(button.dataset.fill === 'grid');
+        });
+        chip.addEventListener('keydown', event => {
+          const buttons = Array.from(chip.querySelectorAll('button:not([hidden])')), at = buttons.indexOf(document.activeElement);
+          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.dismiss(); }
+          else if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && at >= 0) { event.preventDefault(); event.stopPropagation(); buttons[(at + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length].focus(); }
+          else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Tab') event.stopPropagation();   // (the button's own keys: never the slide's)
+        });
+        overlay.appendChild(chip);
+      }
+      chip.hidden = false;
+      const [rowButton, gridButton] = chip.querySelectorAll('[data-fill]');
+      rowButton.hidden = !row.places.length;
+      rowButton.textContent = ui('editor.fillRow', { count: row.places.length });
+      rowButton.title = ui('editor.fillRowTip', { count: row.places.length });
+      gridButton.hidden = !grid.places.length;
+      gridButton.textContent = ui('editor.fillGrid', { columns: grid.columns, rows: grid.rows });
+      gridButton.title = ui('editor.fillGridTip', { columns: grid.columns, rows: grid.rows, count: grid.places.length });
+      this.place(chip, info);
+      if (!this.said) { this.said = true; announce(ui('editor.fillSaid'), true); }
+    },
+    /** Puts the chip beside the ghost: under it, above it, right or left of it, the first place wholly on the slide and off the copy; else inside the ghost. */
+    place(chip, info) {
+      const scale = editorCanvas.scale, width = chip.offsetWidth / scale, height = chip.offsetHeight / scale, gap = 8 / scale;
+      const ghost = { left: info.box.left + info.step.dx, top: info.box.top + info.step.dy, width: info.box.width, height: info.box.height }, own = info.box;
+      const middle = { x: ghost.left + ghost.width / 2 - width / 2, y: ghost.top + ghost.height / 2 - height / 2 };
+      const spots = [[middle.x, ghost.top + ghost.height + gap], [middle.x, ghost.top - height - gap], [ghost.left + ghost.width + gap, middle.y], [ghost.left - width - gap, middle.y]];
+      const onSlide = ([left, top]) => left >= 0 && top >= 0 && left + width <= CONFIG.stage.width && top + height <= CONFIG.stage.height;
+      const offCopy = ([left, top]) => left >= own.left + own.width || left + width <= own.left || top >= own.top + own.height || top + height <= own.top;
+      const spot = spots.find(one => onSlide(one) && offCopy(one)) || [clamp(middle.x, 0, Math.max(0, CONFIG.stage.width - width)), clamp(middle.y, 0, Math.max(0, CONFIG.stage.height - height))];
+      chip.style.left = Math.round(spot[0]) + 'px';
+      chip.style.top = Math.round(spot[1]) + 'px';
+    },
+    /** Fill the row (`grid` false) or Make a grid (true) from the selected copy: one undo step; the row and its copies are selected together. */
+    run(grid) {
+      const element = editorCanvas.selected, last = editorCanvas.lastDuplicate;
+      if (!element || !last || !editorCanvas.scene || !editorCanvas.scene.contains(element)) { this.hide(); return; }
+      const here = { x: editorCanvas.freeValue(element, '--x'), y: editorCanvas.freeValue(element, '--y') }, box = editorCanvas.boxInStage(element);
+      const step = editorCanvas.duplicateGhostStep(last, here, box);
+      if (!step) { this.hide(); return; }
+      const row = this.rowBefore(element, step), plan = editorCanvas.duplicateFillPlan(box, step, row.length, grid);
+      if (!plan.places.length || editorLayers.refusesInto(element)) return;
+      const focused = !!this.chip && this.chip.contains(document.activeElement);
+      editor.nextLabel = grid ? ui('editor.historyFillGrid', { columns: plan.columns, rows: plan.rows }) : ui('editor.historyFillRow', { count: plan.places.length });
+      try {
+        editorCanvas.change(() => {
+          const made = [];
+          let after = element;
+          plan.places.forEach(({ dx, dy, column }) => {
+            const source = column < 0 ? row[-column - 1] : element, copy = editorCanvas.freshCopy(source);
+            editorCanvas.placeBlock(copy, after);
+            after = copy;
+            copy.style.setProperty('--x', Math.round(here.x + dx) + 'px');
+            copy.style.setProperty('--y', Math.round(here.y + dy) + 'px');
+            made.push(copy);
+          });
+          editorTools.group = row.slice().reverse().concat(element, made);
+          editorCanvas.selected = element;
+        }, { rerender: true, appear: true });
+      } finally { editor.nextLabel = null; }
+      editorCanvas.lastDuplicate = null;
+      this.hide();
+      editor.undoToast(ui('editor.fillDone', { count: plan.places.length }));
+      if (focused && editor.isOpen()) editor.focusRegion(0, true);   // (the chip is gone: the keyboard goes back to the slide)
+    },
+    /** × or Esc: the chip goes until the next copy (the ghost stays). */
+    dismiss() {
+      const had = !!this.chip && this.chip.contains(document.activeElement);
+      this.hiddenFor = editorCanvas.lastDuplicate;
+      this.hide();
+      if (had && editor.isOpen()) editor.focusRegion(0, true);
+    },
+    /** Takes the chip away. */
+    hide() {
+      if (this.chip) this.chip.remove();
+      this.chip = null;
+    },
+    /** Alt+T: the keyboard goes to the chip (the photo chooser and a message with a button of its own take Alt+T first). */
+    reach(event) {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.key.toLowerCase() !== 't' || !this.chip || !this.chip.isConnected || !editor.isOpen() || galleryChoice.chip || document.querySelector('.toast.has-action')) return;
+      event.preventDefault(); event.stopPropagation();
+      this.chip.querySelector('button:not([hidden])').focus({ preventScroll: true });
+    },
+  };
+  window.addEventListener('keydown', event => dupFill.reach(event), true);
+  document.addEventListener('editor-closed', () => { galleryChoice.hide(); editorLayoutChip.hide(); dupFill.hide(); });   // (nothing of them waits for the next key once the editor is closed)

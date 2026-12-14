@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout).
 //@ inside: const editorCanvas = { ... } (from 18-canvas-select-numbers)
-//@ uses: runSafely, editorComments, editorCaptions, editorMotion, editorCommands, playAgain, editorLayers, editorTouch, CONFIG, editorTools, effectsIn, editor, effectTitle, effectFirstClick, effectTarget, ui, revealStepOf, stage, showToast, duotone (from 03-helpers, 20-editor-comments, 17-editor-captions, 20b-editor-motion, 20c-commands-menus, 03c-interface, 20-editor-extras, 20f-editor-touch, 01-config, 19-tools-animations-2, 07-effects-registry, 17-editor-core-editor, 04-texts, 02-state, 13-themes)
+//@ uses: runSafely, editorComments, editorCaptions, editorMotion, editorCommands, playAgain, editorLayers, editorTouch, CONFIG, editorTools, effectsIn, editor, effectTitle, effectFirstClick, effectTarget, ui, revealStepOf, stage, showToast, duotone, dupFill (from 03-helpers, 20-editor-comments, 17-editor-captions, 20b-editor-motion, 20c-commands-menus, 03c-interface, 20-editor-extras, 20f-editor-touch, 01-config, 19-tools-animations-2, 07-effects-registry, 17-editor-core-editor, 04-texts, 02-state, 13-themes, 20e-editor-layout-chip)
 //@ where: editor-only
     /** The outline of the selection and its drag handles (free elements only). */
     drawSelection(typing) {   // `typing`: words were typed; the rest is drawn again only when the box changed
@@ -50,6 +50,9 @@
       outline.style.setProperty('--off-top', Math.max(0, -box.top) + 'px');
       outline.style.setProperty('--off-right', Math.max(0, box.left + box.width - CONFIG.stage.width) + 'px');
       outline.style.setProperty('--off-bottom', Math.max(0, box.top + box.height - CONFIG.stage.height) + 'px');
+      const mid = this.visibleMiddle(box, angle);   // the middle handles sit at the middle of the part on the slide (a box hanging past an edge, css/13)
+      outline.style.setProperty('--mid-x', mid.x + 'px');
+      outline.style.setProperty('--mid-y', mid.y + 'px');
       editorMotion.drawPath();   // its way over the slide (section 20b)
       this.drawDuplicateGhost();   // where the next Ctrl+D puts a copy, after a Ctrl+D or a copying drag
       editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c)
@@ -60,6 +63,35 @@
       if (past.left && past.right) past.left = past.right = false;
       if (past.top && past.bottom) past.top = past.bottom = false;
       return past;
+    },
+    /** The middle of the part of `box` (slide pixels) that lies on the slide, from its top left corner: { x, y } (a turned box: its own middle). */
+    visibleMiddle(box, angle) {
+      if (angle) return { x: box.width / 2, y: box.height / 2 };
+      const from = { x: Math.max(0, -box.left), y: Math.max(0, -box.top) };
+      const to = { x: Math.min(box.width, CONFIG.stage.width - box.left), y: Math.min(box.height, CONFIG.stage.height - box.top) };
+      return { x: Math.round(to.x > from.x ? (from.x + to.x) / 2 : box.width / 2), y: Math.round(to.y > from.y ? (from.y + to.y) / 2 : box.height / 2) };
+    },
+    /** The places of the copies that Fill the row (`grid` false) or Make a grid (true) add from the copy whose box is `box` (slide pixels), at the step `step` ({ dx, dy, gap }),
+        with `before` copies of the row before it: [{ dx, dy, column }] from that copy (`column`: the copy of the row it repeats, 0 = this one, -1 the one before), every one wholly
+        on the slide, at most CONFIG.editor.fillMax; copies that would lie over each other give none. The row goes on while it fits; a grid (a straight step) adds the whole row again under it
+        (beside it for a column), else above (left of) it. { places, columns, rows }; no places: nothing to add. */
+    duplicateFillPlan(box, rawStep, before, grid) {
+      const step = { dx: Math.round(rawStep.dx), dy: Math.round(rawStep.dy), gap: Math.round(rawStep.gap) };   // (whole pixels: the copies line up)
+      const fits = (dx, dy) => box.left + dx >= 0 && box.top + dy >= 0 && box.left + dx + box.width <= CONFIG.stage.width && box.top + dy + box.height <= CONFIG.stage.height;
+      const most = CONFIG.editor.fillMax, places = [];
+      if (step.gap < 0) return { places, columns: before + 1, rows: 1 };   // (copies over each other, as the first Ctrl+D cascades: no row to fill)
+      let after = 0;
+      while (after < most && fits((after + 1) * step.dx, (after + 1) * step.dy)) { after++; places.push({ dx: after * step.dx, dy: after * step.dy, column: 0 }); }
+      const columns = before + 1 + after;
+      if (!grid) return { places, columns, rows: 1 };
+      if (step.dx && step.dy) return { places: [], columns, rows: 1 };   // (a slanted step: no grid)
+      const across = step.dx ? { dx: 0, dy: Math.round(box.height) + step.gap } : { dx: Math.round(box.width) + step.gap, dy: 0 };
+      const row = Array.from({ length: columns }, (unused, index) => index - before);
+      const rowFits = sign => n => row.every(k => fits(k * step.dx + sign * n * across.dx, k * step.dy + sign * n * across.dy));
+      const sign = rowFits(1)(1) ? 1 : -1, more = rowFits(sign);
+      let rows = 1;
+      while (more(rows) && places.length + columns <= most) { row.forEach(k => places.push({ dx: k * step.dx + sign * rows * across.dx, dy: k * step.dy + sign * rows * across.dy, column: Math.min(k, 0) })); rows++; }
+      return rows > 1 ? { places, columns, rows } : { places: [], columns, rows: 1 };
     },
     /** Where the next Ctrl+D puts a copy of the element now at `here` ({x, y}: its --x, --y) that was copied from `last` ({x, y}), its box `box` (slide pixels): { dx, dy, gap } (the step, and the room between the two boxes), or null (no step, or the copy would leave the slide). */
     duplicateGhostStep(last, here, box) {
@@ -79,6 +111,7 @@
         last.slide === (editor.selected && editor.selected.getAttribute('data-name')) && last.path === String(this.selectedPath);
       const box = mine ? this.boxInStage(element) : null;
       const step = mine ? this.duplicateGhostStep(last, { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') }, box) : null;
+      dupFill.draw(step && { element, box, step });   // (Fill the row, Make a grid: a chip beside the ghost)
       if (!step) { if (ghost) ghost.hidden = true; return; }
       if (!ghost) {
         ghost = document.createElement('div');

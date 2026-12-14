@@ -87,7 +87,7 @@
     ['slidesOnly slideCopy', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
     ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
     ['noNarration slideCopy', 'attrs', 'data-narration data-transcript', 'section.scene'],   // (a narration, its spoken words and transcript, in every language: made from the notes, so not in a copy without them nor for a reviewer)
-    ['slideCopy', 'attr', 'data-advance data-branch data-rejoin data-estimate', 'section.scene'],   // (the copied slide's own place in the talk: its auto-advance, lesson branches and planned time)
+    ['slideCopy', 'attr', 'data-advance data-branch data-rejoin data-estimate', 'section.scene'],   // (the copied slide's own place in the talk: its auto-advance, lesson branches and planned time; data-skip and data-backup stay on purpose: photos that overflow a skipped or backup slide stay skipped or backup with it)
     ['slideCopy', 'attrs', 'data-tr', '.speaker-notes'],   // (the notes' translations: the notes stay with the slide they were written for)
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],

@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`.
 //@ inside: const editorCommands = { ... } (from 20c-commands-palette; the object ends here)
-//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, editorFocus, TIPS, CONFIG, clamp, runSafely, ui (from 17-editor-core-editor, 17-editor-office-import, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 18-canvas-buttons-2, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 17-editor-languages, 17-editor-links-media, 20c-editor-commands-2, 01-config, 03-helpers, 04-texts, 20f-editor-focus)
+//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, editorFocus, TIPS, CONFIG, clamp, runSafely, ui, overlayRoom (from 17-editor-core-editor, 17-editor-office-import, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 18-canvas-buttons-2, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 17-editor-languages, 17-editor-links-media, 20c-editor-commands-2, 01-config, 03-helpers, 04-texts, 20f-editor-focus, 20e-editor-layout-chip)
 //@ where: editor-only
     /* ======== SELECTION BAR ======== */
 
@@ -81,7 +81,7 @@
       const grip = free || !!members;   // a free element's move grip sits below it (a layout block's: left of it)
       const width = bar.offsetWidth, height = bar.offsetHeight;
       const left = clamp(box.left + box.width / 2 - width / 2, area.left + 4, area.right - width - 4);
-      const others = this.barObstacles(ours);
+      const floating = overlayRoom.floating(bar), others = this.barObstacles(ours).concat(floating);   // (and off the photo chooser, the layout tip, a message: overlayRoom)
       const under = top => others.filter(rect => rect.left < left + width && rect.right > left && rect.top < top + height && rect.bottom > top);
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
       const lowerHalf = box.top + box.height / 2 > area.top + area.height / 2;   // (an element in the lower half: the bar keeps above it, hopping higher, rather than cover it from below)
@@ -89,7 +89,9 @@
       // (above: at most one bar's height and 24 px higher than its own place, so it hops over a kicker line above a title, else it floats far from what it belongs to: then below it)
       const clear = (top, up) => { const start = top; for (let tries = 0; tries < 4 && fits(top) && !(up && start - top > (lowerHalf ? height * 3 : height + 24)); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
       // (never over another element: it would take the clicks meant for that one, e.g. a right-click)
-      return { left, top: clear(box.top - height - (free ? handle * 3.6 : 10), true) ?? clear(box.bottom + (grip ? handle * 3 : 10), false) ?? area.top + 4 };
+      // (no room anywhere: at the top of the slide area, under the photo chooser or a tip, never on them)
+      const pastFloating = () => { let top = area.top + 4; for (let tries = 0; tries < 4; tries++) { const hit = floating.filter(rect => rect.left < left + width && rect.right > left && rect.top < top + height && rect.bottom > top); if (!hit.length) break; top = Math.max(...hit.map(rect => rect.bottom)) + 8; } return top; };
+      return { left, top: clear(box.top - height - (free ? handle * 3.6 : 10), true) ?? clear(box.bottom + (grip ? handle * 3 : 10), false) ?? clear(area.top + 4, false) ?? pastFloating() };
     },
     /** What a floating bar must not lie on (screen boxes): the words of every text but `ours` (a short kicker line too) and every picture, chart or number. */
     barObstacles(ours) {
@@ -352,11 +354,14 @@
       if (short !== words) { if (this.tipToast) this.tipToast.classList.add('is-tip'); announce(words, true); }   // (a short window: one line over the slide; a screen reader hears it all)
       this.tipWhere = where;
     },
-    /** The tip `words` for a window of `width` x `height`: on a short or narrow one (200 % zoom, a tablet held upright) only its first sentence, so it stays one line and leaves the slide free. */
+    /** The tip `words` for a window of `width` x `height`: on a short or narrow one (200 % zoom, a tablet held upright) only its first sentence, so it stays one line and leaves the slide free;
+        a first sentence too long for one line ends at its first ";" (about 7 px a letter of the small tip type). */
     shortTip(words, width, height) {
       if (width >= 1000 && height >= 600) return words;
-      const first = /^.*?[.!?](?=\s|$)/.exec(words);
-      return first ? first[0] : words;
+      const first = /^.*?[.!?](?=\s|$)/.exec(words), sentence = first ? first[0] : words;
+      if (sentence.length <= (Math.min(width, 1000) - 100) / 7) return sentence;
+      const part = /^.*?;(?=\s)/.exec(sentence);
+      return part ? part[0].slice(0, -1) + '.' : sentence;
     },
     /** Shows the tips that were already seen again. */
     resetTips() {
