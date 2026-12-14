@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
+//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface, speech (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts, 16c-read-aloud)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
@@ -29,7 +29,7 @@
     });
   }
   const viewerKeys = {
-    ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'goTo', 'keyList', 'describe'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
+    ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'goTo', 'keyList', 'describe', 'readAloud'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
     element: null,
     back: null,   // the control the keyboard goes back to when the list closes
     hintElement: null,
@@ -46,6 +46,7 @@
     shows(action) {
       if (action === 'notebook' || action === 'bookmark') return audienceNotebook.available();
       if (action === 'goTo') return goToBox.available();
+      if (action === 'readAloud') return speech.supported() && deck.classList.contains('is-phone-view');   // (round 251: Alt+R reads the words under or beside the slide)
       return action === 'presenter' ? hasPresenterView() : action === 'editor' ? hasEditor() : true;
     },
     /** Opens the key list (built once). */

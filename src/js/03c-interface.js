@@ -1,5 +1,5 @@
 //@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark).
-//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, interfaceTexts, uiIcon, root, slidesNotEnglish (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons, 04b-languages)
+//@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, interfaceTexts, uiIcon, root, slidesNotEnglish, shownLanguage (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons, 04b-languages)
 //@ where: shared
   /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
   const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -116,7 +116,7 @@
     markInterface(toast);
     deck.appendChild(toast);
     if (toastCentre.at) toast.style.setProperty('--canvas-mid', toastCentre.at);   // (the editor: over the slide area, css 13)
-    const upNext = deck.classList.contains('is-phone-view') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it)
+    const upNext = deck.classList.contains('is-phone-view') && !deck.classList.contains('is-zoom-reading') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it; beside the slide at high zoom it is a slim line just above the bar: css zoom-reading)
     if (upNext) { const at = upNext.getBoundingClientRect(); if (at.height && at.top > 0 && at.top < innerHeight) toast.style.bottom = Math.ceil(innerHeight - at.top + 6) + 'px'; }
     if (toastCentre.avoid) toastCentre.avoid(toast);
     if (toastCentre.room) toastCentre.room(toast);
@@ -234,15 +234,24 @@
     announcer.region.textContent = '';
     announcer.timer = setTimeout(() => { announcer.region.replaceChildren(...spokenParts(parts)); }, 80);   // (a quick run of messages: the last one is said)
   }
-  /** The nodes of a message made of parts [text, english]: an English part says lang="en" when the slides are in another language, slide words take the page's. */
+  /** The nodes of a message made of parts [text, english, lang]: an English part says lang="en" when the slides are in another language; slide words take the page's,
+      unless they are in a language of their own (`lang`: a caption or a line in another language, round 251), which a span says, so a screen reader switches voice. */
   function spokenParts(parts) {
-    return parts.filter(part => part && part[0]).map(([text, english]) => {
-      if (!english || !slidesNotEnglish()) return document.createTextNode(text);
+    return parts.filter(part => part && part[0]).map(([text, english, lang]) => {
+      const own = spokenLang(english, lang, shownLanguage(), slidesNotEnglish());
+      if (!own) return document.createTextNode(text);
       const span = document.createElement('span');
-      span.setAttribute('lang', 'en');
+      span.setAttribute('lang', own);
       span.textContent = text;
       return span;
     });
+  }
+  /** The lang a spoken part needs on its own span, or '' when the page's language fits: 'en' for an English interface part on slides in another language; else the part's
+      own `lang` when its base language differs from the slides' `shown` one. */
+  function spokenLang(english, lang, shown, notEnglish) {
+    if (english) return notEnglish ? 'en' : '';
+    const base = code => String(code || '').toLowerCase().split('-')[0];
+    return lang && base(lang) !== base(shown) ? String(lang) : '';
   }
 
   /** A control that shows its state with a class only (is-current, is-selected, is-active, is-on) says it to a screen reader too, once for the whole interface:
@@ -292,12 +301,23 @@
     return element.getClientRects().length > 0 && styleOf(element).visibility !== 'hidden';
   }
 
-  /** Keeps Tab and Shift+Tab inside a window: from its last control on to its first, and back; a keyboard left on the page comes in. */
-  function trapTab(container, event) {
+  /** The order Tab goes round a window's `stops` when some of them (`head`: a header's search, chips and Close) come first, whatever their place in the page: the head, then the rest in page order. */
+  function tabCycle(stops, head) {
+    const first = (head || []).filter(stop => stops.includes(stop));
+    return first.concat(stops.filter(stop => !first.includes(stop)));
+  }
+  /** Keeps Tab and Shift+Tab inside a window: from its last control on to its first, and back; a keyboard left on the page comes in. `head`: controls Tab meets first (tabCycle). */
+  function trapTab(container, event, head) {
     const radioOf = element => element.type === 'radio' && element.name && !element.checked && container.querySelector('input[type="radio"][name="' + CSS.escape(element.name) + '"]:checked');   // (a group is one stop: its chosen one)
     const stops = Array.from(container.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')).filter(element =>
       isTabStop(element) && !radioOf(element));
     if (!stops.length) { event.preventDefault(); return; }
+    if (head && head.length) {   // (round 251: Settings: its search, chips and Close, then the page tabs, then the page)
+      const order = tabCycle(stops, head), at = order.indexOf(document.activeElement);
+      event.preventDefault();
+      order[at < 0 ? (event.shiftKey ? order.length - 1 : 0) : (at + (event.shiftKey ? -1 : 1) + order.length) % order.length].focus();
+      return;
+    }
     const first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
     if (!stops.includes(active) || (event.shiftKey && active === first) || (!event.shiftKey && active === last)) {   // (a keyboard on the page, on the window itself or on a stop-less part like a tabindex -1 card comes back in)
       event.preventDefault();

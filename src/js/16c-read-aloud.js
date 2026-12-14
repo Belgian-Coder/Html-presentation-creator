@@ -1,12 +1,14 @@
-//@ Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers.
-//@ uses: CONFIG, byId, storage, ui, showToast, currentScene, shownTitle, readingText, mediaCaptions, settingsPanel, captionBase, deckLanguages, LANGUAGE_NAMES, isOffline (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 07-components-media, 13-settings-panel, 16c-reading-text, 02-state, 03-helpers-data)
+//@ Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide, of the reading view, or of the words under or beside the slide with the word being said underlined) and their pure helpers.
+//@ uses: CONFIG, byId, storage, ui, showToast, announce, currentScene, shownTitle, readingText, mediaCaptions, settingsPanel, captionBase, deckLanguages, LANGUAGE_NAMES, isOffline, phoneView, deck, state, uiIcon, escapeHtml, markInterface (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 07-components-media, 13-settings-panel, 16c-reading-text, 02-state, 03-helpers-data, 16c-phone-view, 03b-icons)
 //@ where: shared
   /* ---- Speech (the browser's voices: speechSynthesis) ----
      Read aloud (Settings › Reading view, and the reading view's own button, key A) reads the words of the slide on screen, one
      sentence at a time; the reading view marks the sentence being read, the slide shows it as a caption. It stops when the slide
      changes. Voices differ per browser and system: a voice on this device works offline, an online one (Edge's natural voices)
      needs the internet; the automatic choice takes a voice on this device first. The rate and a voice per language are kept in
-     this browser (CONFIG.storageKeys.speech), never in the file. A spoken narration (data-narration-tts) uses the same voices. */
+     this browser (CONFIG.storageKeys.speech), never in the file. A spoken narration (data-narration-tts) uses the same voices.
+     Round 251: the words under the slide on a phone (⋯ › Read aloud) and beside it at high zoom (its own button, Alt+R) are read block by block, each
+     in its own language, the word being said underlined (.is-spoken); Next reads the new click's words, Space pauses, the speed (0.8, 1, 1.25) is kept. */
 
   /** The sentences of `text` as [{ text, start, end }] (offsets into `text`): split after . ! ? … and at line ends; a sentence longer than
       `max` characters is split again after a comma, semicolon or colon, else at a space (some voices stop after about 15 seconds). */
@@ -62,6 +64,18 @@
       .map(item => (item.step > 0 ? '@' + item.step + ' ' : '') + item.text).join('\n');
   }
 
+  /** The word a voice is at in `text` as [start, end]: from `charIndex`, `charLength` letters when the voice says how many (Safari does not), else to the end of the word
+      (letters, digits, an apostrophe or a hyphen inside it); null when `charIndex` is not in the text or no word starts there. */
+  function spokenWordAt(text, charIndex, charLength) {
+    const source = String(text || ''), at = Number(charIndex);
+    if (!(at >= 0) || at >= source.length) return null;
+    if (charLength > 0) return [at, Math.min(source.length, at + charLength)];
+    const word = /^[\p{L}\p{N}]+(?:['\u2019\-][\p{L}\p{N}]+)*/u.exec(source.slice(at));
+    return word ? [at, at + word[0].length] : null;
+  }
+  /** The next of `speeds` after `now` (round again after the last; the first when `now` is not one of them). */
+  function nextReadingSpeed(speeds, now) { const at = speeds.indexOf(now); return speeds[at < 0 ? 0 : (at + 1) % speeds.length]; }
+
   /** The browser's voices: the list, the viewer's rate and voice per language, and saying sentences one by one. */
   const speech = {
     KEY: CONFIG.storageKeys.speech,
@@ -110,8 +124,8 @@
       const name = LANGUAGE_NAMES[captionBase(lang)] || captionBase(lang);
       return list.length ? ui('speech.voicesCount', { local, online: list.length - local, language: name }) : ui('speech.noVoice', { language: name });
     },
-    /** Says `sentences` (texts) one after the other; returns its token. options: lang, voice (a name), rate, onSentence(index) when one
-        starts, onEnd(error) when all are said ('' ) or speaking failed ('not-allowed': the browser wants a click first). */
+    /** Says `sentences` one after the other (texts, or { text, lang } for one in a language of its own: its own voice); returns its token. options: lang, voice (a name), rate, onSentence(index) when one
+        starts, onWord(index, charIndex, charLength) at each word the voice reaches (not every voice tells), onEnd(error) when all are said ('' ) or speaking failed ('not-allowed': the browser wants a click first). */
     say(sentences, options) {
       this.stop();
       const token = ++this.token, lang = options.lang || 'en', voice = this.voiceFor(lang, options.voice), rate = options.rate || this.rate();
@@ -119,26 +133,36 @@
       const next = () => {
         if (token !== this.token) return;
         if (at >= sentences.length) { this.token++; this.current = null; if (options.onEnd) options.onEnd(''); return; }
-        const index = at, utterance = this.current = new SpeechSynthesisUtterance(sentences[index]);
-        if (voice) utterance.voice = voice;
-        utterance.lang = voice ? voice.lang : lang;
+        const index = at, item = sentences[index], own = item && typeof item === 'object' && item.lang && captionBase(item.lang) !== captionBase(lang) ? item.lang : '';
+        const said = own ? this.voiceFor(own) : voice, utterance = this.current = new SpeechSynthesisUtterance(item && typeof item === 'object' ? item.text : item);
+        if (said) utterance.voice = said;
+        utterance.lang = said ? said.lang : own || lang;   // (a block in another language: its own voice, else the browser's for that language)
         utterance.rate = rate;
         utterance.onstart = () => { if (token === this.token && options.onSentence) options.onSentence(index); };
+        utterance.onboundary = event => { if (token === this.token && options.onWord && event.name !== 'sentence') options.onWord(index, event.charIndex, event.charLength); };
         utterance.onend = () => { if (token === this.token && at === index) { at = index + 1; next(); } };
         utterance.onerror = event => { if (token !== this.token) return; this.token++; this.current = null; if (options.onEnd) options.onEnd(event.error || 'failed'); };
         window.speechSynthesis.speak(utterance);
       };
       if (!this.supported() || !sentences.length) { this.token++; if (options.onEnd) options.onEnd(this.supported() ? '' : 'unsupported'); return token; }
       try { window.speechSynthesis.resume(); } catch (e) { /* not paused */ }
+      this.paused = false;
       next();
       return token;
     },
     /** True while the speaking of `token` goes on. */
     speaking(token) { return !!token && token === this.token; },
+    /** Pauses the speaking (`on`) or goes on with it. */
+    pause(on) {
+      if (!this.supported()) return;
+      try { if (on) window.speechSynthesis.pause(); else window.speechSynthesis.resume(); } catch (e) { /* nothing to pause */ }
+      this.paused = !!on;
+    },
     /** Stops any speaking. */
     stop() {
       this.token++;
       this.current = null;
+      this.paused = false;
       if (this.supported()) { try { window.speechSynthesis.cancel(); } catch (e) { /* nothing to stop */ } }
     },
   };
@@ -149,8 +173,15 @@
     token: 0,
     where: '',            // 'slide' or 'page' while reading
     scene: null,          // the slide being read
-    sentences: [],        // [{ text, range, block }] (range: on the page, for the mark)
+    sentences: [],        // [{ text, range, block }] (range: on the page, for the mark); the words': [{ text, start, block, lang }] (start: in the block's text)
     marked: null,         // the block of the sentence being read (page)
+    SPEEDS: [.8, 1, 1.25],   // the words' speeds (round 251), kept in CONFIG.storageKeys.readAloud
+    SKIP: '.phone-read, .phone-next, .phone-more, .phone-start, .phone-rotate-row, .phone-upcoming, [aria-hidden="true"]',   // (the words' own hints and what is still to come: not read)
+    follow: false,        // Read aloud of the words is on: every new click or slide is read too, until Stop
+    wordsKey: '',         // the slide and click whose words were read last ("3:1")
+    spoken: null,         // the span round the word being said (.is-spoken)
+    at: -1,               // the sentence of the words being read
+    rowFocus: '',         // the button of the Read aloud row the keyboard is on (a redraw puts it back there)
 
     /** True while reading. */
     on() { return !!this.where && speech.speaking(this.token); },
@@ -232,15 +263,18 @@
       showToast(ui('speech.unsupported'));
       return false;
     },
-    /** Reads `sentences` aloud (on the slide or the page `where`), each one marked while it is read. */
-    start(where, sentences) {
+    /** Reads `sentences` aloud (on the slide, the page or the words: `where`), each one marked while it is read; `quiet`: no message when there is nothing to read. */
+    start(where, sentences, quiet) {
       this.stop();
-      if (!sentences.length) { showToast(ui('speech.nothing')); return; }
+      if (!sentences.length) { if (!quiet) showToast(ui('speech.nothing')); return; }
       this.where = where;
       this.sentences = sentences;
-      this.token = speech.say(sentences.map(sentence => sentence.text), {
+      const words = where === 'words';
+      this.token = speech.say(sentences.map(sentence => (sentence.lang ? { text: sentence.text, lang: sentence.lang } : sentence.text)), {
         lang: this.lang(),
+        rate: words ? this.speed() : 0,
         onSentence: at => this.mark(at),
+        onWord: words ? (at, index, length) => this.markWord(at, index, length) : null,
         onEnd: error => { this.finish(); if (error && error !== 'interrupted' && error !== 'canceled') showToast(ui(error === 'unsupported' ? 'speech.unsupported' : 'speech.failed')); },
       });
       this.paint();
@@ -250,6 +284,7 @@
       const sentence = this.sentences[at];
       if (!sentence) return;
       if (this.where === 'slide') { mediaCaptions.setExtra(sentence.text); return; }
+      if (this.where === 'words') { this.at = at; this.unmarkWord(); if (sentence.block.isConnected) sentence.block.scrollIntoView({ block: 'nearest' }); return; }
       if (this.marked && this.marked !== sentence.block) this.marked.classList.remove('is-read-aloud');
       this.marked = sentence.block;
       sentence.block.classList.add('is-read-aloud');   // (a browser without highlights still shows the block being read)
@@ -259,13 +294,16 @@
     /** Reading ended or was stopped: the marks and caption go. */
     finish() {
       if (this.where === 'slide') mediaCaptions.setExtra('');
+      this.unmarkWord();
       if (this.marked) this.marked.classList.remove('is-read-aloud');
       if (window.CSS && CSS.highlights) CSS.highlights.delete('read-aloud');
       this.marked = null;
       this.where = '';
       this.scene = null;
       this.sentences = [];
+      this.at = -1;
       this.paint();
+      this.paintWords();
     },
     /** Stops reading aloud. */
     stop() {
@@ -273,8 +311,8 @@
       speech.stop();
       this.finish();
     },
-    /** The slide changed (goToSlide): reading the slide stops. */
-    onSlide() { if (this.where === 'slide' && currentScene() !== this.scene) this.stop(); },
+    /** The slide changed (goToSlide): reading the slide stops; reading the words stops too, and goes on with the new slide's words once they are drawn (drawnWords). */
+    onSlide() { if ((this.where === 'slide' || this.where === 'words') && currentScene() !== this.scene) this.stop(); },
     /** The reading view's button says Read aloud or Stop reading. */
     paint() {
       const button = document.querySelector('.rv-read');
@@ -282,5 +320,117 @@
       const reading = this.where === 'page';
       button.textContent = ui(reading ? 'speech.stopReading' : 'speech.readAloud');
       button.setAttribute('aria-pressed', String(reading));
+    },
+  
+    /** The words' reading speed kept in this browser (one of SPEEDS; 1 at first). */
+    speed() { const kept = storage.read(CONFIG.storageKeys.readAloud), speed = Number(kept && kept.speed); return this.SPEEDS.includes(speed) ? speed : 1; },
+    /** The next speed (0.8, 1, 1.25, round again), kept and said; a reading goes on at it from the sentence it is at. */
+    nextSpeed() {
+      const speed = nextReadingSpeed(this.SPEEDS, this.speed());
+      storage.write(CONFIG.storageKeys.readAloud, speed === 1 ? null : { speed });
+      announce(ui('speech.speedNow', { n: String(speed) }), true);
+      if (this.where === 'words' && this.on()) { const left = this.sentences.slice(Math.max(this.at, 0)), scene = this.scene; this.start('words', left, true); this.scene = scene; }
+      else this.paintWords();
+    },
+    /** Read aloud of the words under or beside the slide: on (reads them, and every new click or slide after) or off. */
+    toggleWords() {
+      if (this.follow) { this.stopWords(); return; }
+      if (!phoneView.on || !this.canSpeak()) return;
+      this.follow = true;
+      this.readWords(false);
+      this.paintWords();
+    },
+    /** Read aloud of the words goes off. */
+    stopWords() {
+      if (!this.follow && this.where !== 'words') return;
+      this.follow = false;
+      this.wordsKey = '';
+      if (this.where === 'words') this.stop(); else this.paintWords();
+    },
+    /** True while the words are being read (Space pauses and goes on then). */
+    readsWords() { return this.where === 'words' && this.on(); },
+    /** Space while the words are read: pauses, or goes on. */
+    pauseWords() { speech.pause(!speech.paused); this.paintWords(); },
+    /** Reads the words of the phone view, each block in its own language; `fresh`: only the lines the last click brought (.phone-now), when there are some. */
+    readWords(fresh) {
+      const box = phoneView.box, scene = currentScene();
+      if (!box || !box.isConnected || !scene) return;
+      let blocks = this.blocksOf(box).filter(block => !block.closest(this.SKIP));
+      const lit = blocks.filter(block => block.closest('.phone-now'));
+      if (fresh && lit.length) blocks = lit;
+      this.wordsKey = state.currentIndex + ':' + state.step;
+      this.start('words', blocks.flatMap(block => { const lang = this.langOf(block); return speechSentences(block.textContent).map(sentence => ({ text: sentence.text, start: sentence.start, block, lang })); }), true);
+      this.scene = scene;
+    },
+    /** The language of a block of the words when it has one of its own (lang on it or round it, or on the one part it holds), else '' (the slides' language). */
+    langOf(block) {
+      const round = block.closest('[lang]'), inner = block.querySelector(':scope > [lang]:only-child');
+      const own = round && round !== document.documentElement ? round : inner && inner.textContent.trim() === block.textContent.trim() ? inner : null;
+      return own ? own.getAttribute('lang') : '';
+    },
+    /** The voice is at a word of the sentence `at`: that word gets a span .is-spoken (the one before loses it). */
+    markWord(at, charIndex, charLength) {
+      const sentence = this.sentences[at];
+      this.unmarkWord();
+      if (!sentence || !sentence.block.isConnected) return;
+      const word = spokenWordAt(sentence.text, charIndex, charLength);
+      if (!word) return;
+      const from = sentence.start + word[0], to = sentence.start + word[1], walker = document.createTreeWalker(sentence.block, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(), start = 0; node; start += node.data.length, node = walker.nextNode()) {
+        if (from < start || from >= start + node.data.length) continue;
+        if (to > start + node.data.length) return;   // (a word across two parts, "<b>Off</b>line": no mark rather than a broken one)
+        const range = document.createRange(), span = document.createElement('span');
+        range.setStart(node, from - start);
+        range.setEnd(node, to - start);
+        span.className = 'is-spoken';
+        range.surroundContents(span);
+        this.spoken = span;
+        return;
+      }
+    },
+    /** The word mark goes: its text is put back as it was. */
+    unmarkWord() {
+      const span = this.spoken;
+      this.spoken = null;
+      if (!span || !span.parentNode) return;
+      const parent = span.parentNode;
+      span.replaceWith(...span.childNodes);
+      parent.normalize();
+    },
+    /** The words were drawn again (phoneView.draw): the Read aloud row goes on top, and while it is on, a new click or slide is read (only the new lines of a click). */
+    drawnWords(box) {
+      this.paintWords(box);
+      if (!this.follow || !phoneView.on) return;
+      const key = state.currentIndex + ':' + state.step;
+      if (key === this.wordsKey) return;   // (the same words drawn again, after a turn or a zoom: the reading goes on; the old words' marks went with them)
+      const same = this.wordsKey.split(':')[0] === String(state.currentIndex) && state.step > Number(this.wordsKey.split(':')[1]);
+      this.readWords(same);
+    },
+    /** The Read aloud row at the top of the words (beside the slide at high zoom always, on a phone while it is on): Read aloud or Stop reading, and the speed. */
+    paintWords(box = phoneView.box) {
+      if (!box || !box.isConnected) return;
+      let row = box.querySelector(':scope > .phone-read');
+      if (!speech.supported() || !(this.follow || deck.classList.contains('is-zoom-reading'))) { if (row) row.remove(); return; }
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'phone-read';
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', ui('speech.readAloud'));
+        markInterface(row);   // (English whatever language the slides are in)
+        row.innerHTML = '<button type="button" class="phone-read-go"></button><button type="button" class="phone-read-speed"></button>';
+        row.addEventListener('click', event => { if (event.target.closest('.phone-read-go')) this.toggleWords(); else if (event.target.closest('.phone-read-speed')) this.nextSpeed(); });
+        row.addEventListener('focusin', event => { this.rowFocus = event.target.className; });
+        row.addEventListener('focusout', event => { if (event.relatedTarget) this.rowFocus = ''; });   // (a redraw takes the row away with no next place: the keyboard comes back to it)
+        box.prepend(row);
+        const lost = this.rowFocus && (!document.activeElement || document.activeElement === document.body) ? row.querySelector('.' + this.rowFocus.split(' ')[0]) : null;
+        if (lost) lost.focus({ preventScroll: true });
+      }
+      const go = row.querySelector('.phone-read-go'), speed = row.querySelector('.phone-read-speed'), now = String(this.speed());
+      go.innerHTML = uiIcon(this.follow ? 'stop' : 'volume') + '<span>' + escapeHtml(ui(this.follow ? 'speech.stopReading' : 'speech.readAloud')) + '</span>';
+      go.title = ui('speech.wordsKey');
+      speed.hidden = !this.follow;
+      speed.textContent = ui('speech.speedButton', { n: now });
+      speed.setAttribute('aria-label', ui('speech.speedLabel', { n: now }));
+      row.classList.toggle('is-paused', this.where === 'words' && speech.paused);
     },
   };

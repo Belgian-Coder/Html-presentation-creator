@@ -164,7 +164,7 @@
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
     phoneText: { minScale: .85, maxScale: 1.6, scaleStep: .15 },   // text size of the words under the slide on a phone (⋯ › A− / A+)
-    zoomReading: { maxWidth: 640, minZoom: 1.75, slideShare: .4 },   // words beside the slide (round 250): a mouse window at most this wide (a laptop at 200 % zoom or more), zoomed in at least this much (outerWidth / innerWidth); the slide's share of a window wider than high
+    zoomReading: { maxWidth: 800, minZoom: 1.75, slideShare: .4, smallHeight: 400, lowHeight: 260, lowShare: .3 },   // words beside the slide (round 250): a mouse window at most this wide (a 1366, 1440 or 1536 laptop at 200 % zoom or more), zoomed in at least this much (the smaller of outer over inner width and height; round 251); Firefox (no zoom signal): at most this wide and smallHeight high; the slide's share of a window wider than high, lowShare under lowHeight px
     print: { slidePageWidthMm: 338, portraitWidthMm: 160, linesWidthMm: 116, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); linesWidthMm: a slide of the handout with writing lines (two with their lines fit an A4 page); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
     toastPhoneMs: 3000,                             // a plain message over the phone view's words stays this long
@@ -200,6 +200,7 @@
       readingView: 'readingView',                     // the reading view's size, colours and Pause following
       notebook: 'notebook',                           // the audience notebook's notes and bookmarks
       speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } }
+      readAloud: 'readAloud',                         // Read aloud of the words under or beside the slide (round 251): { speed: 0.8, 1 or 1.25 }
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view

@@ -343,7 +343,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 
 ![The teleprompter](teleprompter.png)
 
-**Words beside the slide at high zoom.** Zoomed in to 200% or more on a laptop (a mouse window 640 px wide or less), the slide stays small in a column at the left and its words show large beside it, as on a phone: they follow Next and Back, and the lines the last click brought are marked at their side. In a high, narrow window the words sit under the slide. A short tip says so once. It is on by default; *Settings › Talk › Reading view and notes › At high zoom: words beside the slide* turns it off. It never shows in the presenter view, the editor, a narrated copy, a page shown inside another page, or a window that is only narrow (at 100%).
+**Words beside the slide at high zoom.** Zoomed in to 200% or more on a laptop (a mouse window 800 px wide or less; in Firefox, which does not tell the zoom, a window that small and 400 px high or less), the slide stays small in a column at the left and its words show large beside it, as on a phone: they follow Next and Back, and the lines the last click brought are marked at their side. In a high, narrow window the words sit under the slide. A short tip says so once. It is on by default; *Settings › Talk › Reading view and notes › At high zoom: words beside the slide* turns it off. It never shows in the presenter view, the editor, a narrated copy, a page shown inside another page, or a window that is only narrow (at 100%, also with the developer tools docked at the side).
 
 **Reading view.** *More › Connect… › More windows › Reading view*, *Settings › Talk › Reading view and notes › Open the reading view*, or `?view=reading` (works in any copy). It is made for low vision. The current slide shows as large, reflowed text: the heading, texts, lists, tables (a chart or poll as the table behind it), each picture with its description, the transcript of a video or sound and live captions in big type. It follows the slide, click and language of the talk.
 - **Pause following** keeps a viewer on one slide. **Back to live** (or **P**) returns. While paused, **Previous** and **Next** put the slide's name in the address, so a reload or a copied link opens that slide. While paused, a pill **Live: slide N ›** pulses once each time the talk moves on; a tap on it goes back to live.
@@ -1169,6 +1169,7 @@ Choose the whole talk or one version, and one zip or separate downloads. If the 
 **Alt text.** Select a picture and fill *Alt text (what the picture shows, for screen readers)* in the Element tab. Check my slides lists pictures without one.
 
 **Read aloud.** *Settings › Voice and captions › Read aloud and voice › Read this slide aloud* reads the words the audience can see on the current slide, with the browser's own voice. Each sentence shows as a caption. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**.
+**Read the words aloud.** On a phone, *⋯ › Read aloud* reads the words under the slide; beside the slide at high zoom, the **Read aloud** button at the top of the words (or **Alt+R**) does it. Each block is read in its own language and the word being said is underlined. Next or a swipe reads the new click's lines, **Space** pauses and goes on, the speed button switches between 0.8×, 1× and 1.25× (kept in this browser), and **Stop reading** ends it.
 - **Voices** differ per browser and operating system. Add voices in your system's speech settings (Windows: *Settings › Time & language › Speech*).
 - **Offline.** A voice marked *on this device* works offline. A voice marked *online* (such as Edge's natural voices) needs the internet and sends the words to the browser maker. The automatic choice prefers a voice on this device.
 - **Sentence mark.** It needs a recent browser (Chrome, Edge, Safari 17.2, Firefox 140); older ones mark the whole paragraph.
@@ -1187,7 +1188,7 @@ Choose the whole talk or one version, and one zip or separate downloads. If the 
 
 **Easy reading.** *Settings › Look › Easy reading* sets what helps most people read slides with ease in one press: the High contrast theme, a plain open font and Calm motion. Everything stays in this browser, and the message that follows has **Undo**.
 
-**Pause for a slide that moves on by itself.** A slide with *Moves on by itself* shows a **Pause** button in the controls bar. Press it to stop the waiting; press it again to go on. **Alt+D** says the words of the slide on screen through the screen reader's live region.
+**Pause for a slide that moves on by itself.** A slide with *Moves on by itself* shows a **Pause** button in the controls bar. Press it to stop the waiting; press it again to go on. **Alt+D** says the words of the slide on screen through the screen reader's live region. A click's line in another language (a `lang` on it) is said in that language. With *Reduce transparency* (macOS) or transparency effects off (Windows), the controls bar, its tips, messages and captions get a solid background without blur.
 
 ## 17. On-device AI (Chrome and Edge)
 
@@ -1409,6 +1410,7 @@ Presenting:
 | F5 | Full screen, as in PowerPoint |
 | B or . | Black screen (again: back) |
 | Alt+D | Say the words of this slide (for a screen reader) |
+| Alt+R | Read the words under or beside the slide aloud (phone view and high zoom; Space pauses) |
 | W | White screen (again: back) |
 | Ctrl (held) or Ctrl+L | Laser pointer (Esc: off) |
 | Shift+H | Hold screen for the audience (presenter view) |

@@ -14,6 +14,7 @@
 //  phone243. Round 243: live full-screen what-if and poll, chevrons in the margin, hint pill, focus after Close and a turn, ⋯ item and Enter on the picture.
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
 //  phone250. Round 250: the agenda said once (chapter buttons in the words), Light after Dark back to Editorial, the lying phone's Colours button.
+//  phone251. Round 251: ⋯ › Read aloud (a stand-in voice): the words read block by block, the word being said underlined, the row on top with Stop and the speed (44 px), a swipe reads the new click, ⋯ › Stop reading; the first slide still says Swipe left.
 //  phone249. Round 249: the ⋯ sheet's Reading comfort row (44 px, roving keys, Auto follows the device, Dark stays, the words' size survives a reload, reduced motion), the lying title's one hint, French "label : value".
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
@@ -2576,6 +2577,39 @@ try {
   // upright again: no Colours button (the ⋯ sheet has the row)
   if (!await device(390, 844, '#numbers')) { problems.push('phone 250 upright: the page did not start'); return; }
   check(await evaluate(`!document.getElementById('btnComfort').getClientRects().length`), 'phone 250 P6: the Colours button shows on a phone held upright');
+  await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+  });
+  await part('phone251', 2, async () => {
+  // ---- Round 251 (phone): the feature Read aloud of the words, from the ⋯ sheet, with a stand-in voice (speechSynthesis replaced: no sound in a test)
+  if (!await device(390, 844)) { problems.push('phone 251: the page did not start'); return; }
+  check(/^Swipe left to start$/.test(await evaluate(`(document.querySelector('.phone-text .phone-start') || {}).textContent || ''`)), 'phone 251 P5: the first slide on a phone does not say "Swipe left to start" any more');
+  const stepped = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].find(s => s.querySelectorAll('li[data-reveal-step]').length >= 2 && !s.querySelector('.fx-quiz, .fx-poll'))?.dataset.name || ''`);
+  await goTo(stepped, 600);
+  await evaluate(`(() => { window.__spoken = []; window.__cancels = 0;
+    const fake = { speak(u) { __spoken.push({ text: u.text, lang: u.lang, rate: u.rate }); window.__u = u; }, cancel() { __cancels++; }, pause() {}, resume() {}, getVoices() { return []; }, addEventListener() {}, removeEventListener() {} };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: fake }); window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; })(); 1`);
+  check(!await evaluate(`!!document.querySelector('.phone-text .phone-read')`), 'phone 251: the Read aloud row shows on a phone before Read aloud is on');
+  await tapOn('#btnPhoneMore'); await sleep(500);
+  const item = await evaluate(`(b => b ? [b.textContent.trim(), Math.round(b.getBoundingClientRect().height)] : null)(document.querySelector('.phone-menu [data-do="readAloud"]'))`);
+  check(item && item[0] === 'Read aloud' && item[1] >= 44, 'phone 251: the ⋯ sheet has no Read aloud item of 44 px ' + JSON.stringify(item));
+  await tapOn('.phone-menu [data-do="readAloud"]'); await sleep(400);
+  const reading = await evaluate(`(() => { const u = window.__u; if (!u) return null; u.onstart(); const word = u.text.split(/\\s/)[0]; u.onboundary({ name: 'word', charIndex: 0, charLength: word.length }); const s = document.querySelector('.phone-text .is-spoken'), row = document.querySelector('.phone-text > .phone-read');
+    return { word, spoken: s ? s.textContent : '', row: row ? [row === row.parentElement.firstElementChild, ...[...row.querySelectorAll('button')].map(b => b.hidden ? 'hidden' : b.textContent.trim() + ':' + Math.round(b.getBoundingClientRect().height))] : null }; })()`);
+  check(reading && reading.spoken === reading.word && reading.row && reading.row[0] && /^Stop reading:(4[4-9]|[5-9]\d)$/.test(reading.row[1]) && /^1×:(4[4-9]|[5-9]\d)$/.test(reading.row[2]), 'phone 251: ⋯ › Read aloud does not read with the word underlined, or its row (Stop, speed, 44 px) is not on top of the words ' + JSON.stringify(reading));
+  const small = await tooSmall('.phone-text .phone-read button');
+  check(!small.length, 'phone 251: a button of the Read aloud row is under 44 px ' + JSON.stringify(small));
+  await evaluate(`__spoken = []; 1`);
+  await swipe(300, 120, 80, 120); await settle(700);
+  const next = await evaluate(`(() => { const now = [...document.querySelectorAll('.phone-text .phone-now')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()), said = __spoken.map(u => u.text.replace(/\\s+/g, ' ').trim()); return { now, said: said.slice(0, 2) }; })()`);
+  check(next.now.length && next.said.length && next.now.some(line => line.includes(next.said[0].slice(0, 12))), 'phone 251: a swipe while reading does not read the new click\'s lines ' + JSON.stringify(next));
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await sleep(200);
+  await evaluate(`(() => { const u = window.__u; u.onstart(); u.onboundary({ name: 'word', charIndex: 0, charLength: 2 }); })(); 1`);
+  check(await evaluate(`(s => !!s && getComputedStyle(s).transitionProperty === 'none')(document.querySelector('.phone-text .is-spoken'))`), 'phone 251: the word mark still moves with reduced motion');
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  await tapOn('#btnPhoneMore'); await sleep(500);
+  check(await evaluate(`(document.querySelector('.phone-menu [data-do="readAloud"]') || {}).textContent?.trim()`) === 'Stop reading', 'phone 251: the ⋯ sheet does not offer Stop reading while it reads');
+  await tapOn('.phone-menu [data-do="readAloud"]'); await sleep(400);
+  check(await evaluate(`!document.querySelector('.phone-text .phone-read') && !document.querySelector('.phone-text .is-spoken') && __cancels > 0`), 'phone 251: Stop reading did not stop, or left its row or mark');
   await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
   });
 

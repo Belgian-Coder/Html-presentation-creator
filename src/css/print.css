@@ -41,6 +41,15 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (their own rules reset everything: all: unset) */
 .settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .projector-check label:has(> input[type="checkbox"], > input[type="radio"]), .tech-check label:has(> input[type="checkbox"], > input[type="radio"]), .second-window label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; }
 @media (pointer: coarse) { .settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .check-field { min-height: 44px; } }   /* (a finger: 44 px rows, the whole row is the switch) */
+/* reduced transparency (round 251: Windows' transparency effects off, macOS Reduce transparency): the glass bar, tips, messages and the narrated and review
+   parts get a solid background and no blur, so the slide never shows through behind their words */
+@media (prefers-reduced-transparency: reduce) {
+  :is(.controls, .controls .chapter-bar, .chapter-bar .chapter-tip, .chart-tip, .slide-jump, .fullscreen-hint, .toast, .narrated-status, .narrated-transcript-button, .lesson-progress button, .lesson-feedback, .review-panel, .media-captions, .settings-card .settings-nav) { background-color: var(--color-surface) !important; background-image: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .narrated-start { background-color: var(--color-background) !important; background-image: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .rv-captions { background-color: var(--rv-soft) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .live-captions { background-color: #000 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .notebook { background-color: rgb(0 0 0 / .85) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
 /* forced colours (high contrast): switches, chosen items and sample previews keep what they mean in system colours */
 @media (forced-colors: active) {
   :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input) { forced-color-adjust: none; background: Canvas; outline: 1px solid CanvasText; outline-offset: -1px; }

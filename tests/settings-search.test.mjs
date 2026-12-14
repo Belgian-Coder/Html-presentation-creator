@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const { settingsMatch, settingsScore } = load(['foldSearchText', 'settingsMatch', 'settingsScore']);
+const { settingsMatch, settingsScore } = load(['foldSearchText', 'settingsSearchWords', 'settingsMatch', 'settingsScore']);
 
 test('settingsMatch: every typed word must be in the text, in any order', () => {
   assert.equal(settingsMatch('second screen', 'connect projector second screen teleprompter'), true);
@@ -64,7 +64,7 @@ test('settingsScore: words spread over name and hint still count, no match is 0,
 });
 
 test('settingsRank: a card named for the word comes before a fold of cards, which keeps the page order among equals (round 222, again: "caption")', () => {
-  const { settingsRank } = load(['foldSearchText', 'settingsMatch', 'settingsScore', 'settingsRank']);
+  const { settingsRank } = load(['foldSearchText', 'settingsSearchWords', 'settingsMatch', 'settingsScore', 'settingsRank']);
   const live = { name: 'live', score: settingsScore('caption', { label: 'Live captions' }), index: 3 };
   const fold = { name: 'fold', score: settingsScore('caption', { label: 'Caption timing and place' }), index: 1, fold: true };
   assert.equal(settingsRank([fold, live]).map(unit => unit.name).join(), 'live,fold');

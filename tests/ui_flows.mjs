@@ -22,6 +22,8 @@
 //      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
 //  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
+//      Round 251 adds: 200% on a 1366 laptop, docked developer tools and Firefox, the start line and the tip at 400%, Read aloud of the words, the screen reader's languages,
+//      reduced transparency, the settings search for plurals, Settings' Tab order and the chapter tip at a window's edge.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs seven side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -6361,6 +6363,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(now.zoom && now.beside && now.phone && now.words && now.stage[1] <= 342 * .42 && now.words[0] >= now.stage[1] - 1 && now.size * 4 >= 48, 'zoom 250: at 342x192 (400%) the words are not beside a small slide, or under 48 device px ' + JSON.stringify(now));
     if (!now.words) { problems.push('zoom 250: no words beside the slide at 342x192, so the rest of the part cannot run'); return; }
     check(await evaluate(`/Words beside the slide/.test((document.querySelector('.toast') || {}).textContent || '')`), 'zoom 250: the one-time tip did not say what happened');
+    // round 251 P2, P5, P10: at 400% the start line is "Press → to start" and not huge, the slide takes 30% of a low window, the bar is slim, the tip is a slim line above the bar
+    const low = await evaluate(`(() => { const start = document.querySelector('.phone-text .phone-start'), bar = document.querySelector('.controls').getBoundingClientRect(), toast = document.querySelector('.toast'), t = toast && toast.getBoundingClientRect();
+      return { start: start ? [start.textContent.trim(), parseFloat(getComputedStyle(start).fontSize)] : null, share: document.getElementById('deck').style.getPropertyValue('--zoom-share'), bar: [Math.round(bar.top), Math.round(bar.height)], tip: t ? [Math.round(t.top), Math.round(t.bottom), Math.round(t.height)] : null }; })()`);
+    check(low.start && /^Press \u2192 to start$/.test(low.start[0]) && low.start[1] <= 22, 'zoom 251 P2/P5: the first slide\'s line at 400% is not "Press → to start" at 22 px or less ' + JSON.stringify(low));
+    check(low.share === '30%' && low.bar[1] <= 42, 'zoom 251 P2: a window under 260 px high does not give the slide 30% and a slim bar ' + JSON.stringify(low));
+    check(low.tip && low.tip[1] <= low.bar[0] + 1 && low.tip[2] <= 32 && low.tip[0] >= 192 / 2, 'zoom 251 P10: the first-time tip is not a slim line just above the bar ' + JSON.stringify(low));
     // the words follow Next, and a click's lines light up
     const stepped = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].find(s => s.querySelectorAll('li[data-reveal-step]').length >= 2 && !s.querySelector('.fx-quiz, .fx-poll'))?.dataset.name || ''`);
     await evaluate(`location.hash = ${JSON.stringify('#')} + ${JSON.stringify(stepped)}; 1`); await sleep(1200);
@@ -6369,6 +6377,35 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const lit = await evaluate(`[...document.querySelectorAll('.phone-text .phone-now')].map(e => e.textContent.trim().slice(0, 30))`);
     check(stepped && before >= 0 && lit.length >= 1 && await evaluate(wordsLength) > before, 'zoom 250: the words did not follow a click on ' + stepped + ' or did not light up its lines ' + JSON.stringify(lit));
     check(await evaluate(`(e => getComputedStyle(e).borderLeftStyle === 'solid' && parseFloat(getComputedStyle(e).borderLeftWidth) >= 3)(document.querySelector('.phone-text .phone-now'))`), 'zoom 250: a lit line has no mark at its side');
+    // round 251 FEATURE: Read aloud of the words (a stand-in voice): the row on top, each block its own utterance and language, the word being said underlined, Space pauses, the speed is kept, Next reads the new click, Alt+R stops
+    await evaluate(`(() => { window.__spoken = []; window.__paused = false; window.__cancels = 0;
+      const fake = { speak(u) { __spoken.push({ text: u.text, lang: u.lang, rate: u.rate }); window.__u = u; }, cancel() { __cancels++; }, pause() { __paused = true; }, resume() { __paused = false; }, getVoices() { return []; }, addEventListener() {}, removeEventListener() {} };
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: fake }); window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; })(); 1`);
+    await evaluate(`location.hash = ${JSON.stringify('#')} + ${JSON.stringify(stepped)}; dispatchEvent(new Event('resize')); 1`); await sleep(900);
+    const row = await evaluate(`(r => r ? [r === r.parentElement.firstElementChild, r.querySelector('.phone-read-go').textContent.trim(), r.querySelector('.phone-read-speed').hidden] : null)(document.querySelector('.phone-text > .phone-read'))`);
+    check(row && row[0] && row[1] === 'Read aloud' && row[2], 'zoom 251: the words have no Read aloud button at their top ' + JSON.stringify(row));
+    await evaluate(`(li => li && li.setAttribute('lang', 'fr'))(document.querySelector('.phone-text li')); document.querySelector('.phone-read-go').click(); 1`); await sleep(200);
+    const first = await evaluate(`(() => { const u = window.__u; if (!u) return null; u.onstart(); const word = u.text.split(/\\s/)[0]; u.onboundary({ name: 'word', charIndex: 0, charLength: word.length }); const s = document.querySelector('.phone-text .is-spoken');
+      return { text: u.text.slice(0, 40), rate: u.rate, word, spoken: s ? s.textContent : '', underline: s ? getComputedStyle(s).textDecorationLine : '', button: document.querySelector('.phone-read-go').textContent.trim(), speed: !document.querySelector('.phone-read-speed').hidden }; })()`);
+    check(first && first.spoken === first.word && /underline/.test(first.underline) && first.rate === 1 && first.button === 'Stop reading' && first.speed, 'zoom 251: Read aloud does not underline the word being said, or the row does not offer Stop and the speed ' + JSON.stringify(first));
+    const langs = await evaluate(`(() => { for (let i = 0; i < 40 && window.__u; i++) { const before = __spoken.length; __u.onend(); if (__spoken.length === before) break; } return __spoken.map(u => u.lang); })()`);
+    check(langs.includes('fr') && langs.some(lang => lang !== 'fr'), 'zoom 251: a block in French is not its own utterance in French ' + JSON.stringify(langs));
+    await evaluate(`document.querySelector('.phone-read-go').click(); 1`); await sleep(150);   // (off, then on again from the start: the reading is live for Space)
+    await evaluate(`__spoken = []; document.querySelector('.phone-read-go').click(); document.activeElement.blur(); document.body.focus(); 1`); await sleep(150);
+    const slideBefore = await evaluate(`location.hash + ':' + (document.getElementById('slideCounter').textContent || '')`);
+    await press(' '); await sleep(250);
+    check(await evaluate(`__paused === true`) && await evaluate(`location.hash + ':' + (document.getElementById('slideCounter').textContent || '')`) === slideBefore, 'zoom 251: Space while the words are read does not pause, or it moved the talk');
+    await press(' '); await sleep(250);
+    check(await evaluate(`__paused === false`), 'zoom 251: Space again does not go on reading');
+    await evaluate(`document.querySelector('.phone-read-speed').click(); 1`); await sleep(200);
+    const speed = await evaluate(`[document.querySelector('.phone-read-speed').textContent.trim(), __spoken[__spoken.length - 1].rate, Object.entries(localStorage).filter(([k]) => /readAloud$/.test(k)).map(([, v]) => v).join()]`);
+    check(speed[0] === '1.25\u00d7' && speed[1] === 1.25 && /1\.25/.test(speed[2]), 'zoom 251: the speed button does not go to 1.25× and keep it ' + JSON.stringify(speed));
+    await evaluate(`document.body.focus(); 1`); await press('ArrowRight'); await sleep(900);
+    const next = await evaluate(`(() => { const now = [...document.querySelectorAll('.phone-text .phone-now')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()); const last = __spoken[__spoken.length - 1]; return { now, said: last && last.text.replace(/\\s+/g, ' ').trim(), rate: last && last.rate }; })()`);
+    check(next.now.length && next.said && next.now.some(line => line.includes(next.said.slice(0, 12))) && next.rate === 1.25, 'zoom 251: Next while reading does not read the new click\'s lines at the kept speed ' + JSON.stringify(next));
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'r', code: 'KeyR', windowsVirtualKeyCode: 82, modifiers: 1 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'r', code: 'KeyR', windowsVirtualKeyCode: 82, modifiers: 1 }); await sleep(300);
+    check(await evaluate(`document.querySelector('.phone-read-go').textContent.trim() === 'Read aloud' && !document.querySelector('.phone-text .is-spoken')`), 'zoom 251: Alt+R does not stop Read aloud of the words');
+    await evaluate(`localStorage.removeItem(Object.keys(localStorage).find(k => /readAloud$/.test(k)) || 'x'); 1`);
     // Tab order: the slide (its picture button), then the words, then the bar
     await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
     const order = [];
@@ -6386,8 +6423,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(await evaluate(`document.documentElement.scrollWidth <= innerWidth && (t => t.scrollWidth <= t.clientWidth + 1)(document.querySelector('.phone-text'))`), 'zoom 250: the page or the words scroll sideways at 320 px');
     // a window higher than wide: the words under the slide
     await at(400, 700, 2);
+    await evaluate(`window.__outerKept = window.__outerKept || { outerWidth: Object.getOwnPropertyDescriptor(window, 'outerWidth'), outerHeight: Object.getOwnPropertyDescriptor(window, 'outerHeight') }; Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => innerWidth * 2 }); Object.defineProperty(window, 'outerHeight', { configurable: true, get: () => innerHeight * 2 }); dispatchEvent(new Event('resize')); 1`); await sleep(600);   // (round 251: the zoom is the smaller of the two ratios: a window higher than wide at 200% is a high window too)
     now = await state();
     check(now.zoom && !now.beside && now.words && now.words[0] === 0 && now.stage[1] >= 399, 'zoom 250: a narrow, high window does not put the words under the slide ' + JSON.stringify(now));
+    await evaluate(`(d => { for (const k of ['outerWidth', 'outerHeight']) { if (d && d[k]) Object.defineProperty(window, k, d[k]); else delete window[k]; } })(window.__outerKept); dispatchEvent(new Event('resize')); 1`); await sleep(300);
     // never in a narrated copy
     await at(640, 360, 2);
     await evaluate(`document.getElementById('deck').setAttribute('data-narrated', ''); dispatchEvent(new Event('resize')); 1`); await sleep(600);
@@ -6399,6 +6438,20 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(!(await state()).zoom, 'zoom 250: a narrow window at 100 % (outer width = inner width) shows the words beside the slide');
     await evaluate(`if (window.__outer) Object.defineProperty(window, 'outerWidth', window.__outer); else delete window.outerWidth; dispatchEvent(new Event('resize')); 1`); await sleep(600);
     check((await state()).zoom && await evaluate(`outerWidth > innerWidth`), 'zoom 250: back at 200 % the words beside the slide did not come back');
+    // round 251 P1: 200% on a 1366 laptop (683 px wide) shows the words; P3: docked developer tools (only the width narrowed) do not; P4: Firefox (no zoom signal) by a small window
+    await at(683, 330, 2);
+    check((await state()).zoom, 'zoom 251 P1: 683x330 (200% of a 1366 laptop) does not show the words beside the slide');
+    await evaluate(`Object.defineProperty(window, 'outerHeight', { configurable: true, get: () => innerHeight + 90 }); dispatchEvent(new Event('resize')); 1`); await sleep(600);
+    check(!(await state()).zoom, 'zoom 251 P3: a window only narrowed (docked developer tools at 100%) shows the words beside the slide');
+    await evaluate(`(d => { for (const k of ['outerWidth', 'outerHeight']) { if (d && d[k]) Object.defineProperty(window, k, d[k]); else delete window[k]; } })(window.__outerKept); dispatchEvent(new Event('resize')); 1`); await sleep(300);
+    await call('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0' });
+    await evaluate(`Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => innerWidth + 16 }); Object.defineProperty(window, 'outerHeight', { configurable: true, get: () => innerHeight + 70 }); dispatchEvent(new Event('resize')); 1`); await sleep(600);
+    check((await state()).zoom, 'zoom 251 P4: Firefox at 200% (683x330, no zoom signal) does not show the words beside the slide');
+    await at(683, 520, 2); await evaluate(`dispatchEvent(new Event('resize')); 1`); await sleep(400);
+    check(!(await state()).zoom, 'zoom 251 P4: Firefox in a window 520 px high shows the words beside the slide');
+    await call('Emulation.setUserAgentOverride', { userAgent: '' });
+    await evaluate(`(d => { for (const k of ['outerWidth', 'outerHeight']) { if (d && d[k]) Object.defineProperty(window, k, d[k]); else delete window[k]; } })(window.__outerKept); dispatchEvent(new Event('resize')); 1`);
+    await at(640, 360, 2);
     const bar = await evaluate(`(([b, c, p]) => ({ bar: [Math.round(b.left), Math.round(b.right)], counter: Math.round(c.left), back: Math.round(p.right) }))(['chapterBar', 'slideCounter', 'btnPrevious'].map(id => document.getElementById(id).getBoundingClientRect()))`);
     check(bar.bar[0] >= bar.back && bar.bar[1] <= bar.counter, 'zoom 250: the progress strip runs under Back or the slide number in the slim bar ' + JSON.stringify(bar));
     // Settings › Reading: the switch (found by "text size"), off turns the layout off at once, on again brings it back; P4: colour and color find the same
@@ -6434,6 +6487,42 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await at(1366, 768, 1); await sleep(500);
     now = await state();
     check(!now.zoom && !now.phone && now.stage[1] > 1300, 'zoom 250: back at 1366x768 the page is not the normal one ' + JSON.stringify(now));
+    // round 251 P6: a click's line in another language is said in that language (a span with its lang in the live region)
+    const stepSlide = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].find(s => [...s.querySelectorAll('[data-reveal-step="1"]')].some(e => e.textContent.trim().length > 3) && !s.querySelector('.fx-quiz, .fx-poll'))?.dataset.name || ''`);
+    await evaluate(`location.hash = ${JSON.stringify('#')} + ${JSON.stringify(stepSlide)}; 1`); await sleep(1200);
+    await evaluate(`(e => { e.setAttribute('lang', 'fr'); })([...document.querySelectorAll('#stage > section.scene.is-active [data-reveal-step="1"]')].find(e => e.textContent.trim().length > 3)); document.body.focus(); 1`);
+    await press('ArrowRight'); await sleep(500);
+    const said = await evaluate(`[...document.querySelectorAll('[role="status"][aria-live="polite"]')].map(r => r.innerHTML).filter(h => /lang="fr"/.test(h)).map(h => h.slice(0, 120))`);
+    check(said.length === 1 && /<span lang="fr">/.test(said[0]), 'zoom 251 P6: a click\'s line in French is not said in French ' + JSON.stringify({ stepSlide, said }));
+    // P7: reduced transparency: the bar and its strip are solid, no blur
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] }); await sleep(300);
+    const glass = await evaluate(`[...document.querySelectorAll('.controls, .controls .chapter-bar')].map(e => { const st = getComputedStyle(e); return [st.backdropFilter, st.backgroundColor]; })`);
+    check(glass.length === 2 && glass.every(([blur, colour]) => blur === 'none' && !/rgba\(.*,\s*0?\.\d+\)$/.test(colour) && !/ \/ /.test(colour)), 'zoom 251 P7: with reduced transparency the bar is still see-through or blurred ' + JSON.stringify(glass));
+    await call('Emulation.setEmulatedMedia', { features: [] }); await sleep(200);
+    // P8: the settings search finds a plural ("animations") and "screen reader"; P9: Tab goes search, chips, Close, then the page tabs, and back
+    await evaluate(`document.body.focus(); 1`); await press('s'); await sleep(900);
+    const found = async words => { await evaluate(`(i => { i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(500); return evaluate(`[...document.querySelectorAll('#settingsSections section')].filter(c => c.getClientRects().length && !c.classList.contains('is-filtered-out')).map(c => c.id || c.querySelector('h3')?.dataset.ui)`); };
+    const animations = await found('animations'), reader = await found('screen reader');
+    check(animations.includes('settings.calmHeading') && reader.includes('readingSection'), 'zoom 251 P8: the settings search for "animations" or "screen reader" misses its card ' + JSON.stringify({ animations, reader }));
+    await found(''); await evaluate(`document.getElementById('settingsSearch').focus(); 1`);
+    const tab = async back => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: back ? 8 : 0 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: back ? 8 : 0 }); await sleep(100); return evaluate(`(e => e.getAttribute('role') === 'tab' ? 'tab' : e.id === 'btnCloseSettings' ? 'close' : e.closest('#settingsNow') ? 'chip' : e.id === 'settingsSearch' ? 'search' : e.closest('.settings-page') ? 'page' : e.id || e.className)(document.activeElement)`); };
+    const forward = []; for (let i = 0; i < 12; i++) { forward.push(await tab(false)); if (forward[forward.length - 1] === 'page') break; }
+    const chips = forward.filter(name => name === 'chip').length, closeAt = forward.indexOf('close'), tabAt = forward.indexOf('tab');
+    check(chips >= 1 && forward[0] === 'chip' && closeAt === chips && tabAt === closeAt + 1 && forward[tabAt + 1] === 'page', 'zoom 251 P9: Tab from the search does not go chips, Close, the page tab, then the page ' + JSON.stringify(forward));
+    const backward = [await tab(true), await tab(true)];
+    check(backward[0] === 'tab' && backward[1] === 'close', 'zoom 251 P9: Shift+Tab does not go back the same way ' + JSON.stringify(backward));
+    await press('Escape'); await sleep(500);
+    // P11: at 568x320 (a dense strip: the keyboard reaches its segments), a chapter tip near the window's edge stays inside the window
+    await at(568, 320, 1);
+    await evaluate(`window.__outerKept = window.__outerKept || { outerWidth: Object.getOwnPropertyDescriptor(window, 'outerWidth'), outerHeight: Object.getOwnPropertyDescriptor(window, 'outerHeight') }; Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => innerWidth }); Object.defineProperty(window, 'outerHeight', { configurable: true, get: () => innerHeight }); dispatchEvent(new Event('resize')); 1`); await sleep(600);
+    const tips = [];
+    for (const at of [1, 2, 3, -3, -2]) {
+      tips.push(await evaluate(`(() => { const all = document.querySelectorAll('#chapterBar > li > button'), b = all[${at} < 0 ? all.length + ${at} : ${at}]; if (!b) return null; b.focus({ focusVisible: true }); const t = b.querySelector('.chapter-tip').getBoundingClientRect(); return [Math.round(t.left), Math.round(t.right), innerWidth]; })()`));
+      await sleep(80);
+    }
+    check(tips.length >= 4 && tips.every(t => t && t[0] >= 0 && t[1] <= t[2]), 'zoom 251 P11: a chapter tip runs off the window at 568x320 ' + JSON.stringify(tips));
+    await evaluate(`(d => { for (const k of ['outerWidth', 'outerHeight']) { if (d && d[k]) Object.defineProperty(window, k, d[k]); else delete window[k]; } })(window.__outerKept); 1`);
+    await at(1366, 768, 1);
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await viewport(1366, 768);
     });
