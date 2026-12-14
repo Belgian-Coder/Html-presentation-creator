@@ -113,3 +113,13 @@ test('N4: the keys on the fill chip and the photo chooser stay on the chip (Dele
   const chip = read('src/js/20e-editor-layout-chip.js');
   assert.equal((chip.match(/addEventListener\('keydown', event => chipKeys\(/g) || []).length, 2, 'both chips use it');
 });
+
+test('F9: on a short wide window (1366 x 580) the picture tip is one line too: a first sentence past 72 letters ends at its first ";"', () => {
+  const { shortTip } = load([['shortTip', '20c-commands-bar.js']]);
+  const picture = 'Picture: drag a corner to size it; ✂ Crop, Look and Frame are in the panel; drop another picture on the slide to add it.';
+  assert.equal(shortTip(picture, 1366, 580), 'Picture: drag a corner to size it.');
+  assert.equal(shortTip(picture, 1920, 560), 'Picture: drag a corner to size it.');
+  const text = 'Text: click to type; select words for bold, colour or a link (Ctrl+K). Press / outside a text to find any setting in your own words.';
+  assert.equal(shortTip(text, 1366, 580), 'Text: click to type; select words for bold, colour or a link (Ctrl+K).', 'a first sentence of 70 letters stays whole');
+  assert.equal(shortTip(picture, 1366, 768), picture, 'a big window gets it all');
+});

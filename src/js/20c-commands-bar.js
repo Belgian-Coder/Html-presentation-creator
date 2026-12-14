@@ -355,11 +355,11 @@
       this.tipWhere = where;
     },
     /** The tip `words` for a window of `width` x `height`: on a short or narrow one (200 % zoom, a tablet held upright) only its first sentence, so it stays one line and leaves the slide free;
-        a first sentence too long for one line ends at its first ";" (about 7 px a letter of the small tip type). */
+        a first sentence too long for one line ends at its first ";" (about 7 px a letter of the small tip type; round 245: the editor's tip box is at most 560 px wide, so never past 72 letters). */
     shortTip(words, width, height) {
       if (width >= 1000 && height >= 600) return words;
       const first = /^.*?[.!?](?=\s|$)/.exec(words), sentence = first ? first[0] : words;
-      if (sentence.length <= (Math.min(width, 1000) - 100) / 7) return sentence;
+      if (sentence.length <= Math.min(72, (Math.min(width, 1000) - 100) / 7)) return sentence;
       const part = /^.*?;(?=\s)/.exec(sentence);
       return part ? part[0].slice(0, -1) + '.' : sentence;
     },
