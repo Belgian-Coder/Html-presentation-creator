@@ -155,7 +155,7 @@
       const heading = title || (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
       const headingLang = titleElement ? titleElement.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
       let notes = '';
-      const aside = context.notes ? notesWithoutSamples(scene.querySelector(':scope > .speaker-notes')) : null;   // (a starter's example tip is never read out)
+      const aside = context.notes ? notesWithoutSamples(scene.querySelector(':scope > .speaker-notes')) : null;   // (a starter's example tip is never read out; round 246: nor a bridge line, the presenter's private cue)
       if (aside) {
         const lines = readingText.within(context, () => Array.from(aside.querySelectorAll('p, li')).map(line => readingText.inlineHtml(line.cloneNode(true))).filter(Boolean));   // (a bold or linked phrase reads the context render has cleared; the copy is out of the notes, which the reading skips)
         if (!lines.length && readingText.text(aside)) lines.push(escapeHtml(readingText.text(aside)));

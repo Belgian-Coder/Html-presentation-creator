@@ -71,6 +71,11 @@
     /** Wires the Stop buttons (once per presenter view) and draws the strip from scratch. */
     setUp(panel) {
       this.lastKey = null;
+      if (this.resizer) this.resizer.disconnect();   // (round 246: a reopened presenter view is a new panel: watch its strip, not the removed one)
+      if (window.ResizeObserver) {
+        this.resizer = new ResizeObserver(() => runSafely('states', () => { if (presenter.panel) this.fold(presenter.panel); }));
+        panel.querySelectorAll('.presenter-room, .presenter-room > .presenter-states').forEach(part => this.resizer.observe(part));   // (the states' own width too: the audience picture at the strip's end takes room)
+      }
       panel.querySelector('.presenter-window-pop').addEventListener('keydown', event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.togglePop(panel, false); }   // (Esc closes the panel, not the presenter view)
       });
@@ -116,6 +121,7 @@
         const name = item.dataset.state, word = item.querySelector('.presenter-state-word');
         item.hidden = !on[name];
         if (name in words && on[name] && word.textContent !== words[name]) { word.textContent = words[name]; word.title = words[name]; }   // (the hold message and the black screen's words: the whole of them on hover when cut)
+        if (name === 'blank' && on.blank) item.querySelector('.presenter-state-short').textContent = ui(isWhite() ? 'states.short.white' : 'states.short.black');   // (round 246: its short words, "Black" or "White")
         const stop = item.querySelector('.presenter-state-stop[data-stop]');
         if (stop) {
           stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : 'states.stop');
@@ -124,31 +130,41 @@
         if (on[name] && !first && !was.includes(name) && name !== 'blank') announce(name === 'hold' ? words.hold : ui('states.' + name), true);   // (black and white are said by setBlank already)
       });
       this.fold(panel);
-      if (!this.resizer && window.ResizeObserver) { this.resizer = new ResizeObserver(() => runSafely('states', () => { if (presenter.panel) this.fold(presenter.panel); })); this.resizer.observe(panel.querySelector('.presenter-room') || strip); }
     },
-    FOLD_ORDER: ['offline', 'captions', 'recording', 'coach', 'windows', 'camera', 'rehearse', 'blank'],   // (the first to fold to its dot when the strip is short; the hold never folds)
-    /** Round 245: a short strip folds the least needed chips to their dot (their words in the tip, still read out) until the hold keeps about 10em of its words and no other chip is cut; then the most needed ones open again where they fit. */
+    FOLD_ORDER: ['offline', 'captions', 'recording', 'coach', 'windows', 'camera', 'rehearse', 'blank'],   // (the least needed first: it takes its short words, then its dot, before the others; the hold never folds)
+    /** Round 246: a short strip gives each chip its short words ("Black", "Offline", "REC 2:14"), then its dot (the whole words in the tip, still read out), the least needed first, until the hold keeps about 10em of its words and no chip is cut; a chip never ends lower than a less needed one. */
     fold(panel) {
       const strip = panel.querySelector('.presenter-room > .presenter-states');
       if (!strip) return;
-      const chips = this.FOLD_ORDER.map(name => strip.querySelector('.presenter-state[data-state="' + name + '"]')).filter(Boolean), hold = strip.querySelector('.presenter-state[data-state="hold"]');
-      chips.forEach(chip => { if (chip.classList.contains('is-folded')) { chip.classList.remove('is-folded'); chip.removeAttribute('title'); } });
+      const all = this.FOLD_ORDER.map(name => strip.querySelector('.presenter-state[data-state="' + name + '"]')).filter(Boolean), hold = strip.querySelector('.presenter-state[data-state="hold"]');
+      all.forEach(chip => { chip.classList.remove('is-short', 'is-folded'); chip.removeAttribute('title'); });
       if (strip.hidden) return;
-      const wordOf = chip => chip.querySelector('.presenter-state-word'), cut = word => word.scrollWidth > word.clientWidth + 1;
-      const short = () => chips.some(chip => !chip.hidden && !chip.classList.contains('is-folded') && cut(wordOf(chip))) ||
-        (!!hold && !hold.hidden && cut(wordOf(hold)) && wordOf(hold).clientWidth < 10 * parseFloat(getComputedStyle(wordOf(hold)).fontSize));
-      for (const chip of chips) {
-        if (!short()) break;
-        if (chip.hidden) continue;
-        chip.classList.add('is-folded');
-        chip.title = wordOf(chip).textContent;
-      }
-      chips.filter(chip => chip.classList.contains('is-folded')).reverse().forEach(chip => {   // (the most needed folded chip opens again where its words still fit)
-        chip.classList.remove('is-folded');
-        if (short()) chip.classList.add('is-folded'); else chip.removeAttribute('title');
-      });
+      const chips = all.filter(chip => !chip.hidden), part = (chip, name) => chip.querySelector('.presenter-state-' + name), cut = element => !!element && element.scrollWidth > element.clientWidth + 1;
+      const rec = strip.querySelector('.presenter-state[data-state="rehearse"] .presenter-rec'), recShort = strip.querySelector('.presenter-state[data-state="rehearse"] .presenter-state-short');
+      if (recShort) { const words = rec && !rec.hidden ? '' : ui('states.short.rehearse'); if (recShort.textContent !== words) recShort.textContent = words; }   // (while the voice is recorded the short form is its "REC 2:14")
+      const tooTight = levels => {
+        chips.forEach((chip, at) => { chip.classList.toggle('is-short', levels[at] === 1); chip.classList.toggle('is-folded', levels[at] === 2); });
+        return chips.some((chip, at) => (levels[at] === 0 && cut(part(chip, 'word'))) || (levels[at] === 1 && cut(part(chip, 'short')))) ||
+          (!!hold && !hold.hidden && cut(part(hold, 'word')) && part(hold, 'word').clientWidth < 10 * parseFloat(getComputedStyle(part(hold, 'word')).fontSize));
+      };
+      const levels = foldLevels(chips.length, tooTight);
+      tooTight(levels);
+      chips.forEach((chip, at) => { if (levels[at]) chip.title = part(chip, 'word').textContent; });
     },
   };
+
+  /** Round 246: the fold level of each of `count` chips, the least needed first (0 its words, 1 its short words, 2 its dot): `tooTight(levels)` puts the levels on and says whether the strip is still too short.
+      The least needed lose room first, all to short words before any to a dot; then the most needed open again where they fit, never above a more needed one. */
+  function foldLevels(count, tooTight) {
+    const levels = new Array(count).fill(0);
+    if (!count || !tooTight(levels)) return levels;
+    lower: for (const level of [1, 2]) for (let at = 0; at < count; at++) { levels[at] = level; if (!tooTight(levels)) break lower; }
+    for (let at = count - 1; at >= 0; at--) {
+      const floor = Math.max(0, ...levels.slice(at + 1));   // (a less needed chip never shows more than a more needed one)
+      while (levels[at] > floor) { levels[at]--; if (tooTight(levels)) { levels[at]++; break; } }
+    }
+    return levels;
+  }
 
   /* ---- The set-up box: the talk version, the camera and the record question ----
      They matter before the talk, not in it: the box shows until the first Next (while the timer waits for it); where the layout keeps its row

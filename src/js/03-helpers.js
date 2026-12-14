@@ -516,3 +516,14 @@
       return true;
     });
   }
+
+  /** True for a bridge line of the notes ("→ Now the numbers", "-> ..."): what the presenter says to lead into the next slide, the presenter's private cue. */
+  function isBridgeLine(text) { return /^\s*(?:→|->)/.test(String(text || '')); }
+  /** Round 246: takes the bridge lines out of a copy of a slide's notes (`own`, changed in place) for a page meant for readers, the audience or the crew; returns it. */
+  function dropBridgeLines(own) {
+    if (!own) return own;
+    const lines = own.querySelectorAll('p, li');
+    if (lines.length) lines.forEach(line => { if (isBridgeLine(line.textContent)) line.remove(); });
+    else if (isBridgeLine(own.textContent)) own.textContent = '';
+    return own;
+  }

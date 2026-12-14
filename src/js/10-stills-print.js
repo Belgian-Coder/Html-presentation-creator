@@ -80,13 +80,14 @@
   };
   window.__deckCue = cueParity;
 
-  /** The notes of a slide as HTML ('' when it has none); a starter's example tip (data-sample, never edited) is left out unless `withTips`. */
-  function notesOf(scene, withTips) {
+  /** The notes of a slide as HTML ('' when it has none); a starter's example tip (data-sample, never edited) is left out unless `withTips`; `forReaders` (a handout, a cue sheet) also leaves out the bridge lines (→), the presenter's private cue. */
+  function notesOf(scene, withTips, forReaders) {
     const notes = scene.querySelector('.speaker-notes');
     if (!notes) return '';
-    if (withTips || !notes.querySelector('[data-sample]')) return notes.innerHTML.trim();
+    if (withTips || (!forReaders && !notes.querySelector('[data-sample]'))) return notes.innerHTML.trim();
     const own = notes.cloneNode(true);
     own.querySelectorAll('[data-sample]').forEach(tip => tip.remove());
+    if (forReaders) dropBridgeLines(own);
     return own.textContent.trim() ? own.innerHTML.trim() : '';
   }
   /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----
@@ -163,10 +164,10 @@
         lines.setAttribute('aria-hidden', 'true');
         lines.innerHTML = '<i></i>'.repeat(6);   // (six real lines: a border prints sharp, a background pattern turned into one grey bar)
         page.appendChild(lines);
-      } else if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
+      } else if (withNotes && notesOf(scene, false, true)) {   // (a slide without notes: no "No notes." line; round 246: a handout is for readers, so no bridge lines)
         const notes = document.createElement('div');
         notes.className = 'print-notes';
-        notes.innerHTML = notesOf(scene);
+        notes.innerHTML = notesOf(scene, false, true);
         page.appendChild(notes);
       }
       pages.appendChild(page);

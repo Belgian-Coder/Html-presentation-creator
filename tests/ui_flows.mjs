@@ -3616,7 +3616,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (await openPresenter(1366, 768)) {
       await evaluate(`document.querySelector('.rehearse-ask-yes')?.click(); 1`); await sleep(300);
       await press('ArrowRight'); await sleep(900);
-      const rec = await evaluate(`(s => s && { shown: !s.hidden && s.getClientRects().length > 0, word: s.textContent.trim(), rehearse: !document.querySelector('.presenter-state[data-state="rehearse"]').hidden })(document.querySelector('.presenter-state[data-state="recording"]'))`);
+      const rec = await evaluate(`(s => s && { shown: !s.hidden && s.getClientRects().length > 0, word: s.querySelector('.presenter-state-word').textContent.trim(), rehearse: !document.querySelector('.presenter-state[data-state="rehearse"]').hidden })(document.querySelector('.presenter-state[data-state="recording"]'))`);   // (round 246: the chip also holds its short words for a short strip)
       check(rec && rec.shown && rec.word === 'Recording run' && !rec.rehearse, 'present 243 S2: a recorded run shows no "Recording run" state ' + JSON.stringify(rec));
     }
     // S3: the clock runs and a drawer is open: the Esc that closes it shows the chip, the next Esc leaves (two presses, not three)
@@ -3643,11 +3643,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const tab = await evaluate(`(b => { const r = b.getBoundingClientRect(); return { right: Math.round(r.right), width: innerWidth }; })(document.querySelector('.chapters-drawer .presenter-drawer-tab'))`);
       check(order.head >= 0 && order.notes > order.head && tab.right <= tab.width, 'present 243 S5/S6: Tab order (top bar first) or the edge tab past the window ' + JSON.stringify({ order, tab }));
     }
-    // S8: a tablet upright (768 x 1024, nl): Coming up shows a row of pictures, the notes give it the room
+    // S8: a tablet upright (768 x 1024, nl): Coming up shows a row of the next slides (round 246 S9: one line of their titles, so the notes get the room for more lines), never an empty band
     if (await openPresenter(768, 1024, '?lang=nl')) {
       await press('ArrowRight'); await sleep(1200);
-      const strip = await evaluate(`(s => ({ room: s.classList.contains('has-room'), height: Math.round(s.getBoundingClientRect().height), tiles: s.querySelectorAll('.presenter-upnext-tile').length, over: document.querySelector('.presenter-view').scrollHeight - document.querySelector('.presenter-view').clientHeight }))(document.querySelector('.presenter-upnext'))`);
-      check(strip.room && strip.height >= 100 && strip.tiles >= 3 && strip.over <= 1, 'present 243 S8: Coming up is no row of pictures at 768 x 1024 ' + JSON.stringify(strip));
+      const strip = await evaluate(`(s => ({ compact: s.classList.contains('is-compact'), height: Math.round(s.getBoundingClientRect().height), tiles: [...s.querySelectorAll('.presenter-upnext-tile')].filter(t => t.getClientRects().length && t.getBoundingClientRect().width >= 60 && t.textContent.trim()).length, notes: Math.round(document.querySelector('.presenter-notes-pane').getBoundingClientRect().height), over: document.querySelector('.presenter-view').scrollHeight - document.querySelector('.presenter-view').clientHeight }))(document.querySelector('.presenter-upnext'))`);
+      check(strip.compact && strip.height >= 46 && strip.tiles >= 3 && strip.notes >= 200 && strip.over <= 1, 'present 243 S8: Coming up is no row of the next slides at 768 x 1024, or the notes stay short ' + JSON.stringify(strip));
     }
     // S1: the chapter bar: a segment is no target of its own (pointer-events none); the bar's hit is at least 24 px high and its middle is the bar
     if (await openAt(1366, 768)) {
@@ -5024,6 +5024,100 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const after = await evaluate(`document.querySelector('.presenter-ghost').textContent`);
       check(ready && ready.shown && ready.inCard && ready.text === "Compared with yesterday's run" && /^[−+]?\d+:\d\d vs yesterday's run$/.test(after) && !changes(rest, started).length, 'present 245 ghost: the time card does not compare with the last kept rehearsal, or Start moved something ' + JSON.stringify({ ready, after, moved: changes(rest, started).slice(0, 3) }));
     } else problems.push('present 245 ghost: the presenter view did not open');
+    await closeAudience(own);
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    });
+
+    await part('present246', 2, async () => {
+    // ---- Round 246 slides and presenting: short words before the dot (S1, S2), the hard rule at 683 x 384, the audience picture in the strip (S5),
+    //      the strip watched again after a reopen (S7), the notes' room at 768 x 1024 (S9), the bridge line lit at the last click
+    const openAt = async (width, height, query = '', before = '') => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
+      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
+      await sleep(1500); if (before) await evaluate(before + '; 1'); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
+    const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
+    const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;
+    const chips = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-room .presenter-state:not([hidden])')].map(c => { const w = c.querySelector('.presenter-state-word'), s = c.querySelector('.presenter-state-short'), strip = c.parentElement.getBoundingClientRect(), b = c.getBoundingClientRect();
+      return { name: c.dataset.state, level: c.classList.contains('is-folded') ? 2 : c.classList.contains('is-short') ? 1 : 0, words: w.textContent, tip: c.title, short: s ? s.textContent : '', shortCut: !!s && s.scrollWidth > s.clientWidth + 1, wordCut: w.scrollWidth > w.clientWidth + 1, inside: b.left >= strip.left - 1 && b.right <= strip.right + 1 }; }))`).then(JSON.parse);
+    const closeAudience = async known => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
+    const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+    // the hard rule at 683 x 384: Hold, Release, Start, Black, White and the first Next move and resize nothing
+    if (await openPresenter(683, 384)) {
+      await sleep(3000);
+      const rest = await rects(), room = await evaluate(`(r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(document.querySelector('.presenter-room').getBoundingClientRect())`);
+      const steps = [['Hold', () => evaluate(`document.querySelector('.presenter-hold').click(); 1`)], ['Release', () => evaluate(`document.querySelector('.presenter-hold').click(); 1`)], ['Start', () => evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`)],
+        ['Black', () => press('b')], ['White', () => press('w')], ['Black off', () => press('w')]];
+      for (const [name, act] of steps) {
+        await act(); await sleep(900);
+        const moved = changes(rest, await rects()), now = await evaluate(`(r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(document.querySelector('.presenter-room').getBoundingClientRect())`);
+        check(!moved.length && now === room, `present 246 683x384: ${name} moved or resized ` + moved.slice(0, 4).join(' | ') + ' ' + room + ' -> ' + now);
+      }
+      const first = JSON.parse(await evaluate(frame));   // (the first Next: the frame of the view, as present245 measures it; the cue's own words change)
+      await press('ArrowRight'); await sleep(1200);
+      const nextMoved = changes(first, JSON.parse(await evaluate(frame)));
+      check(!nextMoved.length, 'present 246 683x384: the first Next moved or resized ' + nextMoved.slice(0, 4).join(' | '));
+    } else problems.push('present 246: the presenter view did not open at 683x384');
+    await closeAudience(own);
+    // S2: black alone at 683 x 384 says "Black" (its short words), not a dot; S1: with hold and offline too, black never shows less than offline
+    for (const [width, height] of [[683, 384], [1366, 768]]) {
+      if (!await openPresenter(width, height)) { problems.push(`present 246 S1: the presenter view did not open at ${width}x${height}`); continue; }
+      await sleep(2500);
+      await press('b'); await sleep(900);
+      const alone = (await chips()).find(c => c.name === 'blank');
+      check(alone && alone.level < 2 && (alone.level === 0 ? !alone.wordCut : alone.short === 'Black' && !alone.shortCut && alone.tip === alone.words), `present 246 S2 ${width}x${height}: black alone folds to a dot or is cut ` + JSON.stringify(alone));
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
+      await call('Network.enable'); await call('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 }); await sleep(1500);
+      const many = await chips(), blank = many.find(c => c.name === 'blank'), offline = many.find(c => c.name === 'offline');
+      check(blank && offline && blank.level <= offline.level && many.every(c => c.inside && (c.name === 'hold' || (c.level === 2 ? c.tip === c.words : c.level === 1 ? c.tip === c.words && !c.shortCut && !!c.short : !c.wordCut))),
+        `present 246 S1 ${width}x${height}: with hold, black and offline on, black shows less than offline, or a chip is cut ` + JSON.stringify(many));
+      await call('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); await sleep(800);
+      await press('b'); await sleep(300); await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(300);
+      // S7: close and open the presenter view, then make the window smaller: the strip of the new view folds again
+      if (width === 1366) {
+        await press('Escape'); await sleep(300); await press('Escape'); await sleep(800); await press('p'); await sleep(1800);
+        await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await press('b'); await sleep(900);
+        await call('Emulation.setDeviceMetricsOverride', { width: 760, height: 768, screenWidth: 1920, screenHeight: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(1500);
+        const after = await chips();
+        check(after.length >= 2 && after.every(c => c.inside && (c.name === 'hold' || (c.level === 0 ? !c.wordCut : c.tip === c.words))), 'present 246 S7: after a reopen and a smaller window the strip does not fold again ' + JSON.stringify(after));
+        await press('b'); await sleep(300); await evaluate(`document.querySelector('.presenter-hold').click(); 1`);
+      }
+      await closeAudience(own);
+    }
+    // S5: with the private search open, what the audience sees is at the end of the strip, never over the Next picture
+    if (await openPresenter(1366, 768)) {
+      await sleep(2000);
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); await sleep(800);
+      const inset = await evaluate(`(i => { if (!i || i.hidden || !i.getClientRects().length) return null; const r = i.getBoundingClientRect(), room = document.querySelector('.presenter-room').getBoundingClientRect(), p = document.querySelector('.presenter-preview-box').getBoundingClientRect();
+        return { inStrip: !!i.closest('.presenter-room') && r.top >= room.top - 1 && r.bottom <= room.bottom + 1 && r.right <= room.right + 1, overNext: r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top, words: i.textContent.trim() }; })(document.querySelector('.presenter-audience-inset'))`);
+      check(inset && inset.inStrip && !inset.overNext && /Audience sees/i.test(inset.words), 'present 246 S5: the audience picture is not in the strip, or lies over the Next picture ' + JSON.stringify(inset));
+      await press('Escape'); await sleep(300);
+    } else problems.push('present 246 S5: the presenter view did not open');
+    await closeAudience(own);
+    // S9: 768 x 1024: Coming up is one line of titles; the notes get the room for more lines
+    if (await openPresenter(768, 1024)) {
+      await sleep(2500);
+      const room = await evaluate(`({ notes: Math.round(document.querySelector('.presenter-notes-pane').getBoundingClientRect().height), compact: document.querySelector('.presenter-upnext').classList.contains('is-compact'), pictures: [...document.querySelectorAll('.presenter-upnext-picture')].filter(e => e.getClientRects().length).length })`);
+      check(room.notes >= 200 && room.compact && !room.pictures, 'present 246 S9 768x1024: the notes pane is still short or Coming up keeps its pictures ' + JSON.stringify(room));
+    } else problems.push('present 246 S9: the presenter view did not open at 768x1024');
+    await closeAudience(own);
+    // the bridge line: a slide with clicks and a "→" line lights it at its last click, and nothing moves
+    const bridge = `(s => { const a = s.querySelector('aside.speaker-notes'); const p = document.createElement('p'); p.textContent = '→ Now the numbers'; a.appendChild(p); })(document.querySelectorAll('#stage > section.scene')[1])`;
+    if (await openPresenter(1366, 768, '', bridge)) {
+      await sleep(2000); await press('ArrowRight'); await sleep(1200);
+      const read = () => evaluate(`(l => ({ due: l.classList.contains('is-due'), bridge: !!l.querySelector('q.is-bridge'), clicks: document.querySelector('.presenter-clicks-count').textContent, rect: (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(l.getBoundingClientRect()) }))(document.querySelector('.presenter-next-words'))`);
+      const start = await read(), rest = JSON.parse(await evaluate(frame));
+      for (let k = 0; k < 6 && !(await read()).due; k++) { await press('ArrowRight'); await sleep(900); if (!(await evaluate(`document.querySelector('#stage > section.scene.is-active') === document.querySelectorAll('#stage > section.scene')[1]`))) break; }
+      const last = await read(), moved = changes(rest, JSON.parse(await evaluate(frame)));
+      check(start.bridge && !start.due && last.due && last.bridge && last.rect === start.rect && !moved.length, 'present 246 bridge: the "→" line is not lit at the last click, lit too early, or it moved something ' + JSON.stringify({ start, last, moved: moved.slice(0, 3) }));
+    } else problems.push('present 246 bridge: the presenter view did not open');
     await closeAudience(own);
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });

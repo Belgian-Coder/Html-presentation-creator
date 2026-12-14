@@ -208,7 +208,7 @@
     const next = nextSlideIndex(index), scene = scenes[next];
     if (talkEnd.element || !scene || isBackupSlide(index)) { if (line.innerHTML) { line.innerHTML = ''; line.title = ''; } line.hidden = true; return; }
     const ownNotes = scenes[index] && scenes[index].querySelector('.speaker-notes'), notes = scene.querySelector('.speaker-notes');
-    const bridge = bridgeSentence(notesLinesOf(ownNotes)), words = bridge || firstNoteLine(notesLinesOf(notes).find(text => !/^\s*(?:→|->)/.test(text)) || '');
+    const bridge = bridgeSentence(notesLinesOf(ownNotes)), words = bridge || firstNoteLine(notesLinesOf(notes).find(text => !isBridgeLine(text)) || '');
     const plan = chapterPlanFrom(index, next);
     const time = plan.ms >= 1000 ? (plan.same ? ui('presenter.chapterLeft', { time: formatMinutesSeconds(plan.ms / 1000) }) : ui('presenter.nextChapter', { title: plan.title, time: formatMinutesSeconds(plan.ms / 1000) })) : '';
     const after = left > 0 && words ? ui('presenter.afterThisSlide') : '';   // (S6: the next press is a click here: the words are for later)
@@ -216,6 +216,13 @@
       (words ? '<q' + (bridge ? ' class="is-bridge"' : '') + '>' + slideWordsHtml(words, slideLangOf(bridge ? ownNotes : notes)) + '</q>' : '');   // (the time first: a long sentence ends in … and never hides it; the notes say their own language, a translated note its translation's)
     if (line.innerHTML !== html) { line.innerHTML = html; line.title = [time, after && after + ' ' + words || words].filter(Boolean).join(' · '); }   // (S7: the parts with a separator, not run together)
     line.hidden = !html;
+    const scene0 = scenes[index], due = !!bridge && bridgeDue({ steps: scene0 ? stepsOf(scene0) : 0, left, plannedMs: timePlan.durationMs(index), spentMs: paceTracker.spentOn(index), timing: presenterTimer.initialized && !presenterTimer.waitingForFirstAdvance });
+    if (line.classList.contains('is-due') !== due) line.classList.toggle('is-due', due);
+  }
+  /** Round 246: true when the presenter's written bridge (→) is due: at the slide's last click (a slide with clicks, all done), or in its last seconds of planned time (CONFIG.presenter.bridgeDueMs) or after, while the timer runs. */
+  function bridgeDue({ steps, left, plannedMs, spentMs, timing }) {
+    if (steps > 0 && left === 0) return true;
+    return !!timing && plannedMs > 0 && plannedMs - spentMs <= CONFIG.presenter.bridgeDueMs;
   }
 
   /** Draws the Next row: the cue line (what the next click does), the clicks-left chip and the phone's Next button. */

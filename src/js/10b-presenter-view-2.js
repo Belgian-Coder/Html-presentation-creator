@@ -78,7 +78,6 @@
         '</div>' +
         '<div class="presenter-preview-caption" aria-hidden="true" data-ui="presenter.afterClick"></div>' +   // (a tablet lying down only: names the picture)
         '<div class="presenter-preview-box"><div class="presenter-preview still-slide"></div></div>' +   // (the box is the room; the picture fits it at 16:9, centred)
-        audienceView.html() +   // (the audience picture floats over the picture's corner while the private Q&A preview is open)
       '</div>');
   }
 
@@ -96,14 +95,15 @@
       '</div>');
   }
 
-  /** The status strip for the room above the slide (round 245, presenterStates): the LIVE / HELD tag and the live states; its room is always kept. */
+  /** The status strip for the room above the slide (round 245, presenterStates): the LIVE / HELD tag, the live states and, at its end while the private search is open, what the audience sees (round 246: never over the Next picture); its room is always kept. */
   function presenterRoomHtml() {
-    return '<div class="presenter-room"><span class="presenter-room-tag" hidden></span>' + presenterStatesHtml() + '</div>';
+    return '<div class="presenter-room"><span class="presenter-room-tag" hidden></span>' + presenterStatesHtml() + audienceView.html() + '</div>';
   }
 
   /** The live states of the status strip: a dot, the words and Stop for each one that is on. */
   function presenterStatesHtml() {
-    const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word"' + (name === 'hold' || name === 'blank' ? '' : ' data-ui="states.' + name + '"') + '></span>' +   // (the hold and black screen words are written by presenterStates.render)
+    const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word"' + (name === 'hold' || name === 'blank' ? '' : ' data-ui="states.' + name + '"') + '></span>' +
+      (name === 'hold' ? '' : '<span class="presenter-state-short" aria-hidden="true"' + (name === 'blank' || name === 'rehearse' ? '' : ' data-ui="states.short.' + name + '"') + '></span>') +   // (round 246: the short words a short strip shows before the dot; black or white and the rehearsal are written by presenterStates)   // (the hold and black screen words are written by presenterStates.render)
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
     return '<div class="presenter-states" role="group" data-ui-aria-label="states.label" hidden>' +
       item('hold', '<button type="button" class="presenter-state-stop presenter-hold-edit" data-ui="hold.messageShort" data-ui-title="hold.note"></button>', true) + item('blank') + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('recording') + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
