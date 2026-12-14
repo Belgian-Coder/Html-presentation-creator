@@ -172,6 +172,8 @@
   .presenter-view { --label-fs: clamp(.75rem, 1.1vh, 1.15rem); }
   .presenter-head > button { min-width: clamp(32px, 2.7vh, 48px); min-height: clamp(32px, 2.7vh, 48px); font-size: clamp(.875rem, 1.2vh, 1.3rem); }
   .presenter-head > button .ic { width: clamp(16px, 1.5vh, 26px); height: clamp(16px, 1.5vh, 26px); }
+  .deck .presenter-head > button.close-x { width: clamp(34px, 2.7vh, 48px); height: clamp(34px, 2.7vh, 48px); }   /* (round 249: Exit grows with the buttons beside it; the shared cross is 34 px) */
+  .deck .presenter-head > button.close-x::before { width: clamp(18px, 1.5vh, 26px); height: clamp(18px, 1.5vh, 26px); }
   .presenter-notes-label button { min-width: clamp(28px, 2.7vh, 44px); min-height: clamp(26px, 2.4vh, 40px); font-size: clamp(.8125rem, 1.2vh, 1.3rem); }
   .presenter-notes { font-size: calc(clamp(1.6rem, 2.8vh, 3.4rem) * var(--notes-scale, 1)); }
   .presenter-countdown { font-size: clamp(3.2rem, 4.4vh, 5rem); }
@@ -192,7 +194,7 @@
   .presenter-head > button { font-size: clamp(.875rem, 1.45vh, 1.7rem); }
   .presenter-cue { font-size: clamp(1.05rem, 2vh, 2.4rem); }
   .presenter-nav-count { font-size: clamp(.875rem, 1.55vh, 1.8rem); }
-  .presenter-tools > button { font-size: clamp(.875rem, 1.65vh, 1.8rem); }
+  .presenter-tools > button { font-size: clamp(.875rem, 1.33vh, 22px); }   /* (round 249: the name about 0.7 of its icon, 19 px under a 27 px icon at 1440 high) */
   .presenter-state { font-size: var(--fs-base); }
   .deck.is-presenter { --pv-strip: 38px; }   /* (round 245: the status strip grows with the rest) */
   .presenter-room, .presenter-room .presenter-state { font-size: clamp(.875rem, 1.55vh, 1.8rem); }

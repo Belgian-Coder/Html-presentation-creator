@@ -5676,6 +5676,117 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('present247', 6, () => present247(1));   // (the hard rule at five sizes)
     await part('present247b', 2, () => present247(2));   // (S4 to S9 and the bridge coach: a part of its own, so a shard stays well under 10 minutes)
 
+    /** Round 249 slides and presenting, in two halves (`half` 1: the hard rule at five sizes with the phone's thumb bar (S1); 2: S2 to S8 and the phone view's words (S3)). */
+    const present249 = async half => {
+    const openAt = async (width, height, query = '', touch = false) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 0 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height) => { if (!await openAt(width, height)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer, .presenter-state-tip')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
+    const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
+    const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button, .presenter-next-head .presenter-label, .presenter-phone-nav > *, .presenter-phone-hold')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;
+    const roomRect = () => evaluate(`(r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(document.querySelector('.presenter-room').getBoundingClientRect())`);
+    const hold = `(b => b.click())([...document.querySelectorAll('.presenter-phone-hold, .presenter-hold')].find(b => b.getClientRects().length)); 1`;
+    const pauseButton = word => evaluate(`(b => b.textContent.includes(${JSON.stringify(word)}) && (b.click(), true))(document.querySelector('.presenter-pause'))`);
+    const closeAudience = async known => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
+    const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+    const reset = async () => { await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 }); await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`); await viewport(1366, 768); };
+    if (half === 1) {
+    // the hard rule: Hold, Release, Start, Black, White, Pause, Resume and Next move or resize nothing, at 1280 x 720, 1920 x 1080, 2560 x 1440, 768 x 1024 and 390 x 844 (the phone's thumb bar with Hold)
+    for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1440], [768, 1024], [390, 844]]) {
+      if (!await openPresenter(width, height)) { problems.push(`present 249: the presenter view did not open at ${width}x${height}`); continue; }
+      await sleep(3000);
+      if (width === 390) {   // S1: with the audience window, Hold and the count lie inside the 64 px bar, the count whole, "Audience" a dot (its word for a screen reader)
+        const bar = await evaluate(`(n => { const r = n.getBoundingClientRect(), m = n.querySelector('.presenter-phone-mid').getBoundingClientRect(), c = n.querySelector('.presenter-phone-count'), l = n.querySelector('.presenter-phone-link');
+          return { output: n.classList.contains('has-output'), inside: m.top >= r.top - .5 && m.bottom <= r.bottom + .5 && r.bottom <= innerHeight, count: c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().bottom <= r.bottom + .5, dot: !l.hidden && l.getBoundingClientRect().width <= 12 && /Audience/.test(l.textContent), hold: Math.round(n.querySelector('.presenter-phone-hold').getBoundingClientRect().height) }; })(document.querySelector('.presenter-phone-nav'))`);
+        check(bar.output && bar.inside && bar.count && bar.dot && bar.hold >= 40, 'present 249 S1 390x844: the thumb bar\'s middle runs below the bar or the window, the count is cut, or "Audience" takes the room ' + JSON.stringify(bar));
+      }
+      const rest = await rects(), room = await roomRect();
+      const steps = [['Hold', () => evaluate(hold)], ['Release', () => evaluate(hold)], ['Start', () => pauseButton('Start')], ['Black', () => press('b')], ['White', () => press('w')], ['Black off', () => press('w')], ['Pause', () => pauseButton('Pause')], ['Resume', () => pauseButton('Resume')]];
+      for (const [name, act] of steps) {
+        await act(); await sleep(900);
+        const moved = changes(rest, await rects()), now = await roomRect();
+        check(!moved.length && now === room, `present 249 hard rule ${width}x${height}: ${name} moved or resized something ` + moved.slice(0, 4).join(' | ') + ' ' + room + ' -> ' + now);
+      }
+      const first = JSON.parse(await evaluate(frame));
+      for (let k = 0; k < 3; k++) {
+        await press('ArrowRight'); await sleep(1000);
+        const moved = changes(first, JSON.parse(await evaluate(frame)));
+        check(!moved.length, `present 249 hard rule ${width}x${height}: Next ${k + 1} moved or resized ` + moved.slice(0, 4).join(' | '));
+      }
+      await closeAudience(own);
+    }
+    await reset();
+    return;
+    }
+    // S2: 768 x 1024 with a mouse: the Chapters and Texts edge tabs lie beside the notes, never over A+ or the scrollbar
+    if (await openPresenter(768, 1024)) {
+      await sleep(2000);
+      const over = await evaluate(`(() => { const box = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const tabs = [...document.querySelectorAll('.presenter-drawer-tab')].filter(t => t.getClientRects().length).map(box), parts = [document.querySelector('.presenter-notes-pane'), ...document.querySelectorAll('.presenter-notes-label button')].filter(e => e.getClientRects().length).map(box);
+        return { tabs: tabs.length, overlaps: tabs.flatMap(t => parts.filter(p => hit(t, p)).map(p => Math.round(p.left) + ',' + Math.round(p.top))) }; })()`);
+      check(over.tabs === 2 && !over.overlaps.length, 'present 249 S2 768x1024: an edge tab lies over the notes ' + JSON.stringify(over));
+    } else problems.push('present 249 S2: the presenter view did not open at 768x1024');
+    await closeAudience(own);
+    // S4, S5: 2560 x 1440: Exit as large as the buttons beside it; a tool's name about 0.7 of its icon
+    if (await openPresenter(2560, 1440)) {
+      await sleep(2000);
+      const big = await evaluate(`({ exit: Math.round(document.querySelector('.presenter-head > button.close-x').getBoundingClientRect().height), next: Math.round(document.querySelector('.presenter-head > .presenter-nav-fullscreen, .presenter-head > button:not(.close-x)').getBoundingClientRect().height),
+        ratios: [...document.querySelectorAll('.presenter-tools > button')].filter(b => b.getClientRects().length && b.querySelector('.presenter-tool-label') && b.querySelector('.ic')).map(b => +(parseFloat(getComputedStyle(b.querySelector('.presenter-tool-label')).fontSize) / b.querySelector('.ic').getBoundingClientRect().width).toFixed(2)) })`);
+      check(big.exit >= big.next - 1 && big.exit > 34 && big.ratios.length && big.ratios.every(r => r >= .6 && r <= .76), 'present 249 S4/S5 2560x1440: Exit stays small, or the tools\' names are not about 0.7 of their icons ' + JSON.stringify(big));
+    } else problems.push('present 249 S4: the presenter view did not open at 2560x1440');
+    await closeAudience(own);
+    // S8: the pace line's "·" has 4.5:1 against the view (it is not faded)
+    if (await openPresenter(1366, 768)) {
+      await sleep(1500); await pauseButton('Start'); await sleep(600); await press('ArrowRight'); await sleep(1500);
+      const dot = await evaluate(`(() => { const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+        const s = [...document.querySelectorAll('.presenter-pace span')].find(e => e.textContent.includes('·') && e.getClientRects().length); if (!s) return null; let o = 1; for (let e = s; e; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+        const a = lum(getComputedStyle(s).color), b = lum(getComputedStyle(document.querySelector('.deck')).backgroundColor); return { opacity: o, ratio: +((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toFixed(2) }; })()`);
+      check(dot && dot.opacity === 1 && dot.ratio >= 4.5, 'present 249 S8: the pace line\'s dot is faded or under 4.5:1 ' + JSON.stringify(dot));
+    } else problems.push('present 249 S8: the presenter view did not open');
+    await closeAudience(own);
+    // S6: the cover in en, nl and fr: no line starts or ends with "·"
+    const dotsAtEdges = `(() => { const s = document.querySelector('#stage > section.scene[data-name="title"]'), bad = []; let n = 0; const w = document.createTreeWalker(s.querySelector('.content'), NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const t = w.currentNode; if (!t.parentElement.getClientRects().length) continue; for (let i = 0; i < t.data.length; i++) { if (t.data[i] !== '·') continue; n++; const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); const dot = r.getBoundingClientRect();
+        const line = t.parentElement.closest('div, p'), all = document.createRange(); all.selectNodeContents(line); const rs = [...all.getClientRects()].filter(x => x.width > 0 && Math.abs(x.top - dot.top) < 4);
+        if (dot.left <= Math.min(...rs.map(x => x.left)) + 2 || dot.right >= Math.max(...rs.map(x => x.right)) - 2) bad.push(line.textContent.trim().slice(0, 40)); } } return { n, bad }; })()`;
+    for (const query of ['', '?lang=nl', '?lang=fr']) {
+      if (!await openAt(1366, 768, query)) { problems.push(`present 249 S6: the page did not open ${query}`); continue; }
+      await sleep(1500);
+      const dots = await evaluate(dotsAtEdges);
+      check(dots.n >= 3 && !dots.bad.length, `present 249 S6 ${query || 'en'}: a line of the cover starts or ends with "·" ` + JSON.stringify(dots));
+    }
+    // S7: 1280 x 720 with a mouse: the slim bar of slide marks is one target 24 px high and more; a click on a mark goes to its slide
+    if (await openAt(1280, 720)) {
+      await evaluate(`document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 640, clientY: 600 })); 1`); await sleep(600);
+      const bar = await evaluate(`(() => { const b = document.querySelector('.controls .chapter-bar'), s = [...b.querySelectorAll('button')][4].getBoundingClientRect(), x = s.left + s.width / 2, y = s.top + s.height / 2;
+        const at = dy => { const e = document.elementFromPoint(x, y + dy); return !!e && (e === b || b.contains(e)); }; return { x, y, up: at(-11), down: at(11), mid: at(0) }; })()`);
+      if (bar.mid) { await mouse('mouseMoved', bar.x, bar.y - 10, { button: 'none' }); await mouse('mousePressed', bar.x, bar.y - 10); await mouse('mouseReleased', bar.x, bar.y - 10); await sleep(1200); }
+      const index = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.classList.contains('is-active'))`);
+      check(bar.up && bar.down && bar.mid && index === 4, 'present 249 S7 1280x720: the slide marks\' bar is not a 24 px target, or a click 10 px above a mark does not go to its slide ' + JSON.stringify({ bar, index }));
+    } else problems.push('present 249 S7: the page did not open at 1280x720');
+    // S3: a phone held upright (390 x 844, a finger): the phone view shows the words of the click on show, in 16 px and more; the cover says Swipe, never a key
+    if (await openAt(390, 844, '', true)) {
+      await sleep(1500);
+      const words = () => evaluate(`(b => b ? { on: document.getElementById('deck').classList.contains('is-phone-view'), text: b.innerText.replace(/\\s+/g, ' '), small: [...b.querySelectorAll('h2, p:not(.phone-next, .phone-eyebrow, .phone-upcoming-title), li')].filter(e => e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 16).length,
+        keys: [...document.querySelectorAll('#stage > section.scene.is-active .on-keys')].some(e => e.getClientRects().length) } : null)(document.querySelector('.phone-text'))`);
+      const cover = await words();
+      await evaluate(`location.hash = '#three-in-one'; 1`); await sleep(1500);
+      const before = await words(); await press('ArrowRight'); await sleep(1200); const after = await words();
+      check(cover && cover.on && /Swipe/.test(cover.text) && !/Press|E to edit/.test(cover.text) && !cover.keys && !cover.small && before && after && !after.small && after.text.length > before.text.length && /Notes/.test(after.text) && !/Notes/.test(before.text),
+        'present 249 S3 390x844: the phone view does not give the click\'s words in 16 px and more, or the cover names a key ' + JSON.stringify({ cover, before: before && before.text.slice(0, 80), after: after && after.text.slice(0, 80) }));
+    } else problems.push('present 249 S3: the page did not open at 390x844');
+    await reset();
+    };
+    await part('present249', 3, () => present249(1));   // (the hard rule at five sizes, the phone's thumb bar)
+    await part('present249b', 0, () => present249(2));   // (S2 to S8 and the phone view's words)
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

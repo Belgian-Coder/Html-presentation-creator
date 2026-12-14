@@ -127,7 +127,7 @@
 .presenter-pace.is-waiting::before { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .presenter-pace::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pace-color, var(--color-text-muted)); }
 .presenter-pace b { color: var(--pace-color, var(--color-text)); font-weight: 600; white-space: nowrap; }
-.presenter-pace span { opacity: .7; align-self: flex-start; }   /* (a long line wraps in its own words: the dot stays at the end of the first part, never alone on a line) */
+.presenter-pace span { align-self: flex-start; }   /* (a long line wraps in its own words: the dot stays at the end of the first part, never alone on a line; round 249: in the line's muted colour, not faded to 4.48:1) */
 /* the live states (js 10b presenterStates): a dot, a word and Stop for each one that is on */
 .presenter-states { display: flex; flex-wrap: wrap; gap: 6px; }
 .presenter-states[hidden], .presenter-state[hidden] { display: none; }

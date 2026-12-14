@@ -139,6 +139,11 @@
   .presenter-phone-link.is-warn i { background: var(--color-accent); }
   .presenter-phone-link.is-bad { color: var(--color-rose); }
   .presenter-phone-link.is-bad i { background: var(--color-rose); }
+  @media (min-height: 521px) {   /* (round 249: an upright phone: Hold over one line of the count and the output's dot, all inside the 64 px bar; a connected output is the teal dot (its word stays for a screen reader and in the tip), a warning keeps its word) */
+    .presenter-phone-nav.has-output .presenter-phone-mid { gap: 2px; width: 100%; }   /* (the whole column: Hold keeps its width when the count grows from 9 / 26 to 10 / 26) */
+    .presenter-phone-nav.has-output button.presenter-phone-hold { height: 42px; min-height: 42px; }
+    .presenter-phone-link:not(.is-warn, .is-bad) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
   /* the four drawers are sheets here: closed they are gone, open they rise from the bottom with a Close button */
   .deck.is-presenter .presenter-drawer { display: none; }
   .deck.is-presenter .presenter-drawer.is-open { display: flex; position: fixed; inset: 10vh 0 0 0; width: auto; transform: none; z-index: 51; overflow: auto; border: 1px solid var(--color-line);
@@ -161,7 +166,7 @@
   .deck.is-presenter .presenter-room { grid-area: 3 / 1 / 4 / -1; }   /* (round 245: the status strip runs the full width over the slide and the Next picture: room for the hold message) */
   .deck.is-presenter .presenter-main { grid-area: 4 / 1; }
   .deck.is-presenter .presenter-side > .presenter-next-row { grid-area: 4 / 2; min-height: 0; }
-  .deck.is-presenter .presenter-notes-pane { grid-row: 5; }
+  .deck.is-presenter .presenter-notes-pane { grid-row: 5; margin-inline: 16px; }   /* (round 249: 32 px from the window's sides: the Chapters and Texts edge tabs (28 px, at mid-height) lie beside the notes, never over A+ or the scrollbar; the strip keeps its width) */
   .deck.is-presenter .presenter-side > .presenter-upnext { min-height: 0; height: 52px; justify-content: flex-start; }   /* (round 246: one line of titles, no pictures (its fit finds is-compact): the notes get the room for more lines; always there, at its own height) */
   .deck.is-presenter .presenter-side > .presenter-upnext.is-empty { display: none; }
   .deck.is-presenter .presenter-controls { margin-top: 0; }

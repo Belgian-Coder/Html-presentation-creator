@@ -83,8 +83,8 @@ test('S5: what the audience sees sits at the end of the status strip, never over
 
 test('S6 (round 247 S2): the cover keeps each "·" at the end of its line, never at the start of the next', () => {
   const slide = read('src/slides/title.html');
-  assert.match(slide, /data-tr-fr="Diapositives&nbsp;· Mode&nbsp;présentateur&nbsp;· <span class='highlight'>Éditeur<\/span>"/);
-  assert.match(slide, /data-tr-nl="Dia’s&nbsp;· Presentatorweergave&nbsp;· <span class='highlight'>Editor<\/span>"/);
+  assert.match(slide, /data-tr-fr="Diapos&nbsp;· Présentateur&nbsp;· <span class='highlight'>Éditeur<\/span>"/);   // (round 249 S6: short enough for one line, so no "·" ends a line either)
+  assert.match(slide, /data-tr-nl="Dia’s&nbsp;· Presentator&nbsp;· <span class='highlight'>Editor<\/span>"/);
   assert.match(slide, />Slides&nbsp;· Presenter&nbsp;view&nbsp;· <span class="highlight">Editor<\/span>/);
   assert.doesNotMatch(slide, /·&nbsp;/);   // (a separator is bound to the word before it: a line may end in "·", never start with one)
   assert.doesNotMatch(slide, / · | <span class=.dot-sep.>/);
