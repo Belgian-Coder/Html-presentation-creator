@@ -6,9 +6,9 @@ import { load } from './helpers.mjs';
 /** A slide stub: data attributes and the text of its headings. */
 const slide = (dataset, headings = []) => ({
   dataset,
-  querySelectorAll: () => headings.map(text => ({ textContent: text, closest: () => null, getAttribute: () => null })),
+  querySelectorAll: () => headings.map(text => ({ textContent: text, firstChild: { nodeType: 3, data: text, nextSibling: null }, closest: () => null, getAttribute: () => null })),   // (round 247: the heading's words are read through shownText)
 });
-const names = load(['titleOf', 'slideHeadingOf', 'slideSpokenName'], { document: {} });
+const names = load(['titleOf', 'INLINE_TEXT_TAGS', 'textJoinOf', 'shownTextBlocks', 'shownText', 'slideHeadingOf', 'slideSpokenName'], { document: {} });
 
 test('titleOf: the chapter title, else the slide name', () => {
   assert.equal(names.titleOf(slide({ title: 'See it', name: 'see' })), 'See it');

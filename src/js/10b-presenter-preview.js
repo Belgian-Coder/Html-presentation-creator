@@ -184,22 +184,6 @@
     for (let at = next, guard = 0; at >= 0 && titleAt(at) === title && !isBackupSlide(at) && guard < scenes.length; at = nextSlideIndex(at), guard++) ms += timePlan.durationMs(at);
     return { title, ms, same: titleAt(index) === title };
   }
-  /** The written transition of a slide's notes (round 245): the first paragraph that starts with → or ->, without the arrow; '' when there is none. */
-  function bridgeSentence(lines) {
-    for (const line of lines) {
-      const plain = String(line || '').replace(/\s+/g, ' ').trim(), found = /^(?:→|->)\s*(.+)$/.exec(plain);
-      if (found) return found[1].length > 200 ? found[1].slice(0, 199).replace(/\s+\S*$/, '') + '…' : found[1];
-    }
-    return '';
-  }
-  /** The paragraphs of a slide's notes as plain texts, without example tips and the touch twin of a line (they are not the speaker's words). */
-  function notesLinesOf(notes) {
-    if (!notes) return [];
-    const own = notes.cloneNode(true);
-    own.querySelectorAll('[data-sample], .on-touch').forEach(tip => tip.remove());
-    const lines = [...own.querySelectorAll('p')].map(p => p.textContent);
-    return lines.length ? lines : [own.textContent];
-  }
   /** The bridge line under the cue (round 245): the chapter's planned time as a small chip, then the way to the next slide: this slide's written transition
       (a notes line that starts with →), else the first sentence of the next slide's notes; "After this slide:" while clicks are left here. Two lines where the column has room. */
   function drawNextWords(panel, index, left) {
@@ -218,11 +202,6 @@
     line.hidden = !html;
     const scene0 = scenes[index], due = !!bridge && bridgeDue({ steps: scene0 ? stepsOf(scene0) : 0, left, plannedMs: timePlan.durationMs(index), spentMs: paceTracker.spentOn(index), timing: presenterTimer.initialized && !presenterTimer.waitingForFirstAdvance });
     if (line.classList.contains('is-due') !== due) line.classList.toggle('is-due', due);
-  }
-  /** Round 246: true when the presenter's written bridge (→) is due: at the slide's last click (a slide with clicks, all done), or in its last seconds of planned time (CONFIG.presenter.bridgeDueMs) or after, while the timer runs. */
-  function bridgeDue({ steps, left, plannedMs, spentMs, timing }) {
-    if (steps > 0 && left === 0) return true;
-    return !!timing && plannedMs > 0 && plannedMs - spentMs <= CONFIG.presenter.bridgeDueMs;
   }
 
   /** Draws the Next row: the cue line (what the next click does), the clicks-left chip and the phone's Next button. */

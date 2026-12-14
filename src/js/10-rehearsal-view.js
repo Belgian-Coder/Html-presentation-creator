@@ -99,7 +99,7 @@
       }
       const bar = (ms, classes, label, runAt) => {
         const row = addNode(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
-        row.title = labelValue(label, formatMinutesSeconds(ms / 1000));
+        row.title = labelValue(label, formatMinutesSeconds(ms / 1000)) + (runAt !== undefined && slide.planSeconds ? ' (' + ui('rehearse.diffToPlan', { diff: this.deltaText(ms - slide.planSeconds * 1000) }) + ')' : '');
         if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it)
         const track = addNode(row, 'span', 'rehearsal-track');
         addNode(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
@@ -148,6 +148,7 @@
       const mine = this.drawRunTotal(holder, run, slides);
       rehearsalCoach.renderRun(holder, run);   // (the coach's summary of this run)
       this.drawStrips(holder, run, other, mine, box);
+      this.drawBridges(holder, run, slides);
       if (runs.length > 1) this.drawCompareChoice(holder, runs, run, other, redraw);
       if (box) this.markPicked(box);
     },
@@ -180,7 +181,7 @@
       const reached = mine.reached, margin = CONFIG.pace.slideMarginMs;
       const sum = list => list.reduce((all, ms) => all + ms, 0), msOf = (source, slide) => Number(source.slides[slide.name] && source.slides[slide.name].ms) || 0;
       const widest = Math.max(1, mine.planMs, mine.ms, other ? sum(reached.map(slide => msOf(other, slide))) : 0);
-      const strip = (label, valueOf, coloured) => {   // one strip of blocks, one per slide the picked run reached
+      const strip = (label, valueOf, coloured, withDiff) => {   // one strip of blocks, one per slide the picked run reached
         const row = addNode(holder, 'div', 'rehearsal-strip');
         addNode(row, 'span', 'rehearsal-strip-label', label);
         const track = addNode(row, 'div', 'rehearsal-strip-track');
@@ -191,7 +192,7 @@
           const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), ms / widest >= .04 ? String(slide.number) : '');   // (a thin block: its number is in its tooltip)
           block.type = 'button';
           block.style.flexGrow = String(ms);
-          block.title = labelValue(slide.number + '. ' + slide.title, formatMinutesSeconds(ms / 1000)) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
+          block.title = labelValue(slide.number + '. ' + slide.title, formatMinutesSeconds(ms / 1000)) + (withDiff && slide.planSeconds ? ' (' + ui('rehearse.diffToPlan', { diff: this.deltaText(ms - slide.planSeconds * 1000) }) + ')' : '');   // (round 247 S9: every run's block says its difference to the plan)
           block.addEventListener('click', () => {
             const card = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(slide.name) + '"]');
             if (!card) return;
@@ -200,11 +201,31 @@
           });
         });
       };
-      if (mine.planMs) strip(ui('rehearse.legendPlan'), slide => slide.planSeconds * 1000, false);
-      strip(this.whenText(run.at), slide => msOf(run, slide), true);
+      if (mine.planMs) strip(ui('rehearse.legendPlan'), slide => slide.planSeconds * 1000, false, false);
+      strip(this.whenText(run.at), slide => msOf(run, slide), true, true);
+      if (mine.planMs) this.drawLegend(holder);
       if (!other) return;
-      strip(this.whenText(other.at), slide => msOf(other, slide), false);
+      strip(this.whenText(other.at), slide => msOf(other, slide), false, true);
       addNode(holder, 'p', 'rehearsal-compare-total', ui('rehearse.compareTotal', { diff: this.deltaText(mine.ms - sum(reached.map(slide => msOf(other, slide)))), when: this.whenText(other.at) }));
+    },
+    /** Round 247 S9: what the colours of the run's blocks and bars mean (shorter, within the margin, longer than planned). */
+    drawLegend(holder) {
+      const legend = addNode(holder, 'p', 'rehearsal-legend');
+      [['ahead', 'rehearse.legendAhead'], ['ontime', 'rehearse.legendOnTime'], ['behind', 'rehearse.legendBehind']].forEach(([status, key]) => addNode(legend, 'span', 'is-' + status, ui(key, { margin: formatMinutesSeconds(CONFIG.pace.slideMarginMs / 1000) })));
+    },
+    /** Round 247, the bridge coach: the slides of the picked run left before their written bridge (→) was due, with the bridge and how early (the first time each). */
+    drawBridges(holder, run, slides) {
+      const early = slides.filter(slide => hasOwn(run.slides, slide.name) && Array.isArray(run.slides[slide.name].bridges) && run.slides[slide.name].bridges.length);
+      if (!early.length) return;
+      const box = addNode(holder, 'div', 'rehearsal-bridges');
+      addNode(box, 'p', 'rehearsal-bridges-head', ui('rehearse.bridgesHeading', { count: early.length }));
+      const list = addNode(box, 'ul');
+      early.forEach(slide => {
+        const first = run.slides[slide.name].bridges[0], scene = scenes.find(one => one.dataset.name === slide.name);
+        const bridge = scene ? bridgeSentence(notesLinesOf(scene.querySelector('.speaker-notes'))) : '';
+        const when = first.left > 0 ? ui(first.left === 1 ? 'rehearse.bridgeClickLeft' : 'rehearse.bridgeClicksLeft', { clicks: first.left }) : ui('rehearse.bridgeEarly', { time: formatMinutesSeconds(first.ms / 1000) });
+        addNode(list, 'li', '', ui('rehearse.bridgeLine', { slide: slide.number + '. ' + (slide.heading || slide.title), bridge: bridge || '→', when }));
+      });
     },
     /** The "Compare with" choice of another run (or none). */
     drawCompareChoice(holder, runs, run, other, redraw) {
@@ -262,3 +283,31 @@
       button.focus();
     },
   };
+  /** The written transition of a slide's notes (round 245): the first paragraph that starts with → or ->, without the arrow; '' when there is none. */
+  function bridgeSentence(lines) {
+    for (const line of lines) {
+      const plain = String(line || '').replace(/\s+/g, ' ').trim(), found = /^(?:→|->)\s*(.+)$/.exec(plain);
+      if (found) return found[1].length > 200 ? found[1].slice(0, 199).replace(/\s+\S*$/, '') + '…' : found[1];
+    }
+    return '';
+  }
+  /** The paragraphs of a slide's notes as plain texts, without example tips and the touch twin of a line (they are not the speaker's words). */
+  function notesLinesOf(notes) {
+    if (!notes) return [];
+    const own = notes.cloneNode(true);
+    own.querySelectorAll('[data-sample], .on-touch').forEach(tip => tip.remove());
+    const lines = [...own.querySelectorAll('p')].map(p => p.textContent);
+    return lines.length ? lines : [own.textContent];
+  }
+
+  /** Round 246: true when the presenter's written bridge (→) is due: at the slide's last click (a slide with clicks, all done), or in its last seconds of planned time (CONFIG.presenter.bridgeDueMs) or after, while the timer runs. */
+  function bridgeDue({ steps, left, plannedMs, spentMs, timing }) {
+    if (steps > 0 && left === 0) return true;
+    return !!timing && plannedMs > 0 && plannedMs - spentMs <= CONFIG.presenter.bridgeDueMs;
+  }
+  /** Round 247, the bridge coach: a slide with a written bridge left at click `step` of `steps` after `spentMs` of its `plannedMs`: { left (clicks), ms (how early) } when the bridge was not due yet, else null (a slide with neither clicks nor a plan never makes it due). */
+  function bridgeLeftEarly({ steps, step, plannedMs, spentMs }) {
+    const left = Math.max(0, steps - step);
+    if ((!steps && !plannedMs) || bridgeDue({ steps, left, plannedMs, spentMs, timing: true })) return null;
+    return { left, ms: Math.max(0, Math.round(plannedMs - spentMs - CONFIG.presenter.bridgeDueMs)) };
+  }

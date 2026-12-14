@@ -1,5 +1,5 @@
 //@ Section 11b: private Q&A preview (find a slide and show it to the presenter only).
-//@ uses: presenter, focusReturn, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, addNode, slideHeadingOf, stage, slideNumberText, state, markInterface, slidesNotEnglish (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print, 03c-interface, 04b-languages)
+//@ uses: presenter, focusReturn, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, addNode, slideHeadingOf, shownText, stage, slideNumberText, state, markInterface, slidesNotEnglish (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print, 03c-interface, 04b-languages)
 //@ where: presenter-only
   /* ===========================================================================
      11b. PRIVATE Q&A PREVIEW (Ctrl+F or / in the presenter view, or its Find button)
@@ -16,22 +16,6 @@
     let folded = '';
     for (let index = 0; index < text.length; index++) folded += text[index].normalize('NFD').charAt(0).toLowerCase().charAt(0);
     return folded;
-  }
-  const INLINE_TEXT_TAGS = new Set(['a', 'abbr', 'b', 'bdi', 'bdo', 'cite', 'code', 'data', 'del', 'dfn', 'em', 'i', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'tspan']);
-  /** The block a text belongs to (round 246): its nearest parent that is not an inline tag (a <b> inside a heading is the heading). */
-  function blockOfText(element) {
-    let block = element;
-    while (block && block.parentElement && INLINE_TEXT_TAGS.has(block.localName)) block = block.parentElement;
-    return block;
-  }
-  /** Texts [{ block, text }] in reading order as one line: the texts of one block run together (spaces as written), " · " between blocks. */
-  function joinBlockTexts(parts) {
-    const blocks = [];
-    parts.forEach(part => {
-      const last = blocks[blocks.length - 1];
-      if (last && last.block === part.block) last.text += part.text; else blocks.push({ block: part.block, text: part.text });
-    });
-    return blocks.map(block => block.text.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
   }
   const qaPreview = {
     entries: [],          // per slide: { fields: [[kind, text, folded]] } (made when the search opens)
@@ -126,19 +110,12 @@
     buildEntries() {
       this.entries = scenes.map(scene => {
         const notes = scene.querySelector('.speaker-notes');
-        const fields = [['title', titleOf(scene)], ['text', this.textsOf(scene)], ['notes', notes ? notes.textContent.replace(/\s+/g, ' ').trim() : '']];
+        const fields = [['title', titleOf(scene)], ['text', this.textsOf(scene)], ['notes', notes ? shownText(notes) : '']];
         return { fields: fields.map(([kind, text]) => [kind, text, foldForSearch(text)]) };
       });
     },
-    /** The visible texts of a slide in one line (no notes, no run-time parts of effects): words of one block joined by a space, " · " only between blocks (round 246). */
-    textsOf(scene) {
-      const parts = [];
-      const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT, {
-        acceptNode: node => (node.parentElement && node.parentElement.closest('.speaker-notes, script, style, template, [data-fx-runtime], [aria-hidden="true"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
-      });
-      while (walker.nextNode()) parts.push({ block: blockOfText(walker.currentNode.parentElement), text: walker.currentNode.nodeValue });
-      return joinBlockTexts(parts);
-    },
+    /** The visible texts of a slide in one line (no notes, no run-time parts of effects): the words of a block as the slide shows them, " · " only between blocks (round 247: shownText, the one way words are joined). */
+    textsOf(scene) { return shownText(scene, '.speaker-notes, script, style, template, [data-fx-runtime], [aria-hidden="true"]', ' · '); },
     /** The slides with every typed word in their title, texts or notes: title matches first, then texts, then notes. */
     runSearch(query) {
       const words = foldForSearch(String(query || '').trim()).split(/\s+/).filter(Boolean);

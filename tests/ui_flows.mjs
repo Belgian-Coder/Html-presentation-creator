@@ -5342,6 +5342,133 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     });
 
+    await part('present247', 5, async () => {
+    // ---- Round 247 slides and presenting: the hard rule at five sizes with Pause, Resume and Next too; one way to join a slide's words (S1); the Next label's fixed room (S3);
+    //      the hold chip's short words (S4), a folded chip's words on focus (S5), the Paused and Over chips (S6), the buttons at the chip's size (S7), "After this slide:" whole (S8),
+    //      the rehearsal legend (S9) and the bridge coach
+    const openAt = async (width, height, query = '', before = '') => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
+      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
+      await sleep(1500); if (before) await evaluate(before + '; 1'); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer, .presenter-state-tip')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
+    const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
+    const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button, .presenter-next-head .presenter-label')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;
+    const roomRect = () => evaluate(`(r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(document.querySelector('.presenter-room').getBoundingClientRect())`);
+    const insideStrip = () => evaluate(`(() => { const room = document.querySelector('.presenter-room').getBoundingClientRect(); return [...document.querySelectorAll('.presenter-room .presenter-state:not([hidden])')].every(c => { const b = c.getBoundingClientRect(); return b.left >= room.left - 1 && b.right <= room.right + 1 && b.top >= room.top - 1 && b.bottom <= room.bottom + 1; }); })()`);
+    const pauseButton = word => evaluate(`(b => b.textContent.includes(${JSON.stringify(word)}) && (b.click(), true))(document.querySelector('.presenter-pause'))`);
+    const closeAudience = async known => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
+    const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+    // the hard rule: Hold, Release, Start, Black, White, Pause, Resume and Next move or resize nothing outside the strip's fixed box, at five sizes; S6: Paused shows in the strip with Resume
+    for (const [width, height] of [[1366, 768], [1920, 1080], [2560, 1440], [768, 1024], [683, 384]]) {
+      if (!await openPresenter(width, height)) { problems.push(`present 247: the presenter view did not open at ${width}x${height}`); continue; }
+      await sleep(3000);
+      const rest = await rects(), room = await roomRect();
+      const steps = [['Hold', () => evaluate(`document.querySelector('.presenter-hold').click(); 1`)], ['Release', () => evaluate(`document.querySelector('.presenter-hold').click(); 1`)], ['Start', () => pauseButton('Start')],
+        ['Black', () => press('b')], ['White', () => press('w')], ['Black off', () => press('w')], ['Pause', () => pauseButton('Pause')], ['Resume', () => pauseButton('Resume')], ['Pause again', () => pauseButton('Pause')], ['Resume in the chip', () => evaluate(`(b => b && (b.click(), true))(document.querySelector('.presenter-state[data-state="paused"] .presenter-state-stop'))`)]];
+      for (const [name, act] of steps) {
+        const paused = name === 'Pause' || name === 'Pause again';
+        await act(); await sleep(900);
+        const moved = changes(rest, await rects()), now = await roomRect(), inside = await insideStrip();
+        check(!moved.length && now === room && inside, `present 247 hard rule ${width}x${height}: ${name} moved or resized something outside the strip ` + moved.slice(0, 4).join(' | ') + ' ' + room + ' -> ' + now + (inside ? '' : ' (a chip leaves the strip)'));
+        const chip = await evaluate(`(c => c && !c.hidden && c.getClientRects().length > 0 ? { words: c.querySelector('.presenter-state-word').textContent, button: (c.querySelector('.presenter-state-stop') || {}).textContent || '', tip: c.title } : null)(document.querySelector('.presenter-room .presenter-state[data-state="paused"]'))`);
+        check(paused ? !!chip && chip.words === 'Timer paused' && (chip.button === 'Resume' || /Timer paused/.test(chip.tip)) : !chip, `present 247 S6 ${width}x${height}: after ${name} the Paused chip is wrong ` + JSON.stringify(chip));
+      }
+      const first = JSON.parse(await evaluate(frame));
+      for (let k = 0; k < 4; k++) {   // (S3: Next keeps the frame and the Next label's width, from "Next slide" to "3 clicks left" and back)
+        await press('ArrowRight'); await sleep(1000);
+        const moved = changes(first, JSON.parse(await evaluate(frame)));
+        check(!moved.length, `present 247 hard rule / S3 ${width}x${height}: Next ${k + 1} moved or resized ` + moved.slice(0, 4).join(' | '));
+      }
+      if (width === 2560) {   // S7: Message and Release take the chip's size
+        await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(800);
+        const sizes = await evaluate(`(c => ({ word: parseFloat(getComputedStyle(c.querySelector('.presenter-state-word')).fontSize), buttons: [...c.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => parseFloat(getComputedStyle(b).fontSize)) }))(document.querySelector('.presenter-room .presenter-state[data-state="hold"]'))`);
+        check(sizes.buttons.length && sizes.buttons.every(size => size >= sizes.word * .85), 'present 247 S7 2560x1440: the hold chip\'s buttons are much smaller than its words ' + JSON.stringify(sizes));
+        await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(400);
+      }
+      await closeAudience(own);
+    }
+    // S4, S5: 683 x 384 with the audience window: Hold and Black: the hold says "Held…" with its whole words in its tip; Tab to a folded chip shows its words below the strip, Esc hides them and keeps the view
+    if (await openPresenter(683, 384)) {
+      await sleep(3000);
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await press('b'); await sleep(1000);
+      const hold = await evaluate(`(c => ({ words: c.querySelector('.presenter-state-word').textContent, tip: c.title, cut: (w => w.scrollWidth > w.clientWidth + 1)(c.querySelector('.presenter-state-word')) }))(document.querySelector('.presenter-room .presenter-state[data-state="hold"]'))`);
+      check(/^Held/.test(hold.words) && /^Hold screen/.test(hold.tip) && !hold.cut, 'present 247 S4 683x384: the hold chip is cut instead of taking its short words ' + JSON.stringify(hold));
+      const rest = await rects();
+      const tipped = await evaluate(`(() => { const c = [...document.querySelectorAll('.presenter-room .presenter-state[tabindex]:not([hidden])')].find(c => c.dataset.state === 'blank'); if (!c) return null; c.focus({ focusVisible: true }); return c.dataset.state; })()`);
+      if (!tipped) { await press('Tab'); }
+      await sleep(400);
+      const tip = await evaluate(`(t => t && !t.hidden ? { words: t.textContent, below: t.getBoundingClientRect().top >= document.querySelector('.presenter-room').getBoundingClientRect().bottom, role: t.getAttribute('role') } : null)(document.querySelector('.presenter-state-tip'))`);
+      const movedByTip = changes(rest, await rects());
+      await press('Escape'); await sleep(400);
+      const after = await evaluate(`({ tip: (t => !!t && !t.hidden)(document.querySelector('.presenter-state-tip')), view: !!document.querySelector('.presenter-tools') })`);
+      check(tipped && tip && /black/i.test(tip.words) && tip.below && tip.role === 'tooltip' && !movedByTip.length && !after.tip && after.view, 'present 247 S5 683x384: a folded chip does not show its words on focus, the tip moves something, or Esc does not hide it ' + JSON.stringify({ tipped, tip, after, moved: movedByTip.slice(0, 3) }));
+      await press('b'); await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(300);
+    } else problems.push('present 247 S4: the presenter view did not open at 683x384');
+    await closeAudience(own);
+    // S6: the talk past its planned time: "Over by m:ss" in the strip, its box keeps its width as the seconds go
+    if (await openPresenter(1366, 768)) {
+      await sleep(2000); await pauseButton('Start'); await sleep(600);
+      await evaluate(`(real => { Date.now = () => real() + 4 * 3600000; })(Date.now.bind(Date)); 1`); await sleep(1800);
+      const over = await evaluate(`(c => c && !c.hidden ? { words: c.querySelector('.presenter-state-word').textContent, time: c.querySelector('.presenter-over-time').textContent, width: Math.round(c.getBoundingClientRect().width) } : null)(document.querySelector('.presenter-room .presenter-state[data-state="over"]'))`);
+      await sleep(2100);
+      const later = await evaluate(`(c => c && { time: c.querySelector('.presenter-over-time').textContent, width: Math.round(c.getBoundingClientRect().width) })(document.querySelector('.presenter-room .presenter-state[data-state="over"]'))`);
+      check(over && over.words === 'Over by' && /^\d+:\d\d$/.test(over.time) && later && later.time !== over.time && later.width === over.width && await insideStrip(), 'present 247 S6: no "Over by m:ss" chip, or its width changes with the seconds ' + JSON.stringify({ over, later }));
+      // S1: Ctrl+F finds the agenda card's words with a space between its parts ("See it layouts that move")
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); await sleep(500);
+      await call('Input.insertText', { text: 'see it layouts' }); await sleep(700);
+      const found = await evaluate(`[...document.querySelectorAll('.qa-results [role=option]')].map(o => o.textContent.replace(/\\s+/g, ' '))`);
+      check(found.length && found.some(line => /Three things to try/.test(line) && /See it layouts that move/.test(line)), 'present 247 S1: Ctrl+F does not find "See it layouts" on the agenda, or runs the card\'s parts together ' + JSON.stringify(found.slice(0, 3)));
+      await press('Escape'); await sleep(300);
+    } else problems.push('present 247 S6: the presenter view did not open');
+    await closeAudience(own);
+    // S2: the cover in en, nl and fr at 1366 x 768 and 683 x 384: no line starts with "·"
+    const dotsAtLineStart = `(() => { const s = document.querySelector('#stage > section.scene[data-name="title"]'), bad = []; let n = 0; const w = document.createTreeWalker(s.querySelector('.content'), NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const t = w.currentNode; if (!t.parentElement.getClientRects().length) continue; for (let i = 0; i < t.data.length; i++) { if (t.data[i] !== '·') continue; n++; const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); const dot = r.getBoundingClientRect();
+        const line = t.parentElement.closest('div, p'), all = document.createRange(); all.selectNodeContents(line); const start = Math.min(...[...all.getClientRects()].filter(x => x.width > 0 && Math.abs(x.top - dot.top) < 4).map(x => x.left));
+        if (dot.left <= start + 2) bad.push(line.textContent.trim().slice(0, 40)); } } return { n, bad }; })()`;
+    for (const query of ['', '?lang=nl', '?lang=fr']) for (const [width, height] of [[1366, 768], [683, 384]]) {
+      if (!await openAt(width, height, query)) { problems.push(`present 247 S2: the page did not open ${query} at ${width}x${height}`); continue; }
+      await sleep(1500);
+      const dots = await evaluate(dotsAtLineStart);
+      check(dots.n >= 3 && !dots.bad.length, `present 247 S2 ${query || 'en'} ${width}x${height}: a line of the cover starts with "·" ` + JSON.stringify(dots));
+    }
+    // S8: 768 x 1024 on a slide with clicks: "After this slide:" is one line
+    if (await openPresenter(768, 1024)) {
+      await sleep(2000); await press('ArrowRight'); await sleep(1200);
+      const after = await evaluate(`(a => a && (r => r.length)(a.getClientRects()))(document.querySelector('.presenter-next-after'))`);
+      check(after === 1, 'present 247 S8 768x1024: "After this slide:" breaks over lines ' + after);
+    } else problems.push('present 247 S8: the presenter view did not open at 768x1024');
+    await closeAudience(own);
+    // the bridge coach: a rehearsal that leaves a slide with a "→" line before it is due notes it; Settings › Rehearsals lists it under a colour legend (S9) and every block says its difference to the plan
+    const bridge = `(s => { const a = s.querySelector('aside.speaker-notes'); const p = document.createElement('p'); p.textContent = '→ Now the numbers'; a.appendChild(p); })(document.querySelectorAll('#stage > section.scene')[0])`;   // (its planned 0:30: a Next after 2 s leaves the bridge 23 s early)
+    if (await openPresenter(1366, 768, '', bridge)) {
+      await sleep(2000);
+      await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(1500);
+      await press('Escape'); await sleep(200);
+      await press('ArrowRight'); await sleep(2500); await press('ArrowRight'); await sleep(2500);
+      await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(1200);
+      const kept = await evaluate(`(list => list && list.length ? list[list.length - 1].slides : null)(JSON.parse(localStorage.getItem('presentation-deck.rehearsals') || 'null'))`);
+      const first = kept && kept[await evaluate(`document.querySelectorAll('#stage > section.scene')[0].dataset.name`)];
+      check(first && Array.isArray(first.bridges) && first.bridges.length === 1 && first.bridges[0].ms > 15000, 'present 247 bridge coach: leaving the first slide 20 s or more early is not noted with its bridge ' + JSON.stringify(first));
+      await press('Escape'); await sleep(300); await press('Escape'); await sleep(800);
+      await evaluate(`document.querySelectorAll('.toast, .rehearse-sheet').forEach(t => t.remove()); document.getElementById('btnSettings').click(); 1`); await sleep(1200);
+      await evaluate(`(v => v && v.scrollIntoView())(document.getElementById('rehearsalView')); 1`); await sleep(800);
+      const view = await evaluate(`(v => ({ legend: [...v.querySelectorAll('.rehearsal-legend > span')].map(s => s.textContent), bridges: [...v.querySelectorAll('.rehearsal-bridges li')].map(li => li.textContent), head: (h => h && h.textContent)(v.querySelector('.rehearsal-bridges-head')), tips: [...v.querySelectorAll('.rehearsal-block:is(.is-ahead, .is-ontime, .is-behind)')].map(b => b.title).slice(0, 2) }))(document.getElementById('rehearsalView'))`);
+      check(view.legend.length === 3 && /Shorter/.test(view.legend[0]) && /Within 0:10/.test(view.legend[1]) && /Longer/.test(view.legend[2]) && view.bridges.length === 1 && /“Now the numbers”, \d+:\d\d before it was due/.test(view.bridges[0]) && /^Bridges you left early \(1\)/.test(view.head) && view.tips.length && view.tips.every(tip => /against the plan\)$/.test(tip)),
+        'present 247 S9 / bridge coach: the rehearsal report has no colour legend, no bridge list, or a block without its difference ' + JSON.stringify(view));
+      await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(300);
+    } else problems.push('present 247 bridge coach: the presenter view did not open');
+    await closeAudience(own);
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

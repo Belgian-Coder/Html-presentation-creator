@@ -1,5 +1,5 @@
 //@ Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key.
-//@ uses: settingsMatch, settingsScore, foldSearchText, settingsPanel, SETTINGS_GROUPS, KEYS, keyLabel, viewerKeys, slideJump, talkRoutes, scenes, slideHeadingOf, titleOf, slideCounterText, goToSlide, state, deckLanguages, deck, sync, presenter, editorIsOpen, audienceIsHeld, focusReturn, trapTab, markInterface, ui, byId (from 13-settings-panel, 09-controls-input, 21b-viewer-keys, 09-controls-modal, 10-talk-routes, 03-helpers, 08-navigation, 02-state, 04b-languages, 05-sync, 10-timer, 03c-interface, 04-texts)
+//@ uses: settingsMatch, settingsScore, foldSearchText, settingsPanel, SETTINGS_GROUPS, KEYS, keyLabel, viewerKeys, slideJump, talkRoutes, scenes, slideHeadingOf, shownText, titleOf, slideCounterText, goToSlide, state, deckLanguages, deck, sync, presenter, editorIsOpen, audienceIsHeld, focusReturn, trapTab, markInterface, ui, byId (from 13-settings-panel, 09-controls-input, 21b-viewer-keys, 09-controls-modal, 10-talk-routes, 03-helpers, 08-navigation, 02-state, 04b-languages, 05-sync, 10-timer, 03c-interface, 04-texts)
 //@ where: shared
   /* ===========================================================================
      21c. GO TO… (Ctrl+K)
@@ -116,13 +116,8 @@
         return { index, label, number: /^\d+$/.test(label) ? Number(label) : 0, name: slideHeadingOf(scene), chapter: titleOf(scene), text: this.wordsOf(scene) };
       });
     },
-    /** The words of a slide (not its notes, run-time parts or hidden parts), spaces cleaned, the first 20,000 signs (all of it for any real slide). */
-    wordsOf(scene) {
-      const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.speaker-notes, script, style, [hidden], [data-fx-runtime]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
-      let text = '';
-      while (text.length < 20000 && walker.nextNode()) text += ' ' + walker.currentNode.nodeValue;
-      return text.replace(/\s+/g, ' ').trim().slice(0, 20000);
-    },
+    /** The words of a slide (not its notes, run-time parts or hidden parts) as the slide shows them (round 247: shownText), the first 20,000 signs (all of it for any real slide). */
+    wordsOf(scene) { return shownText(scene, '.speaker-notes, script, style, [hidden], [data-fx-runtime]').slice(0, 20000); },
     /** The Settings cards to search: [{ key (the heading's text key), name, page, text, keys }]; a card of a tool this copy lacks is left out. */
     settingSource() {
       const ownKeys = { 'settings.spotlightHeading': 'spotlight', 'settings.calmHeading': 'motion' };   // (a card with a key of its own; the others open with S)
