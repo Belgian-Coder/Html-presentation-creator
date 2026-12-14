@@ -8,7 +8,7 @@ import { jsParts, sourceOf } from './helpers.mjs';
 const FILE = '17-editor-layout-finder.js';
 const part = jsParts.find(p => p.name === FILE).text;
 const table = part.match(/FOREIGN_WORDS: (\{[\s\S]*?\n {4}\}),/)[1];
-const finder = vm.runInNewContext('({ FOREIGN_WORDS: ' + table + ', ' + ['wordsOf', 'alternatives', 'singulars', 'fits'].map(name => sourceOf(name, FILE).trim().replace(/,$/, '')).join(',\n') + ' })');
+const finder = vm.runInNewContext('({ FOREIGN_WORDS: ' + table + ', ' + ['wordsOf', 'alternatives', 'singulars', 'fits', 'oneTypo'].map(name => sourceOf(name, FILE).trim().replace(/,$/, '')).join(',\n') + ' })');
 const DIR = new URL('../src/templates/', import.meta.url);
 const layouts = readdirSync(DIR).flatMap(file => [...readFileSync(new URL(file, DIR), 'utf8').matchAll(/data-name="template-([^"]+)"[^>]*data-keywords="([^"]*)"/g)]).map(([, name, words]) => ({ name, keywords: finder.wordsOf(words) }));
 /** The layouts whose task words a search word fits (through its English words). */

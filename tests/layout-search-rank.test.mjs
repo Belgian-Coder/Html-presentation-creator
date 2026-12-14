@@ -8,7 +8,7 @@ const FILE = '17-editor-layout-finder.js';
 const part = jsParts.find(p => p.name === FILE).text;
 const table = part.match(/FOREIGN_WORDS: (\{[\s\S]*?\n {4}\}),/)[1];
 const stops = part.match(/STOP_WORDS: (new Set\(\[[\s\S]*?\]\)),/)[1];
-const finder = vm.runInNewContext('({ STOP_WORDS: ' + stops + ', FOREIGN_WORDS: ' + table + ', ' + ['wordsOf', 'alternatives', 'singulars', 'fits', 'scoreWords'].map(name => sourceOf(name, FILE).trim().replace(/,$/, '')).join(',\n') + ' })');
+const finder = vm.runInNewContext('({ STOP_WORDS: ' + stops + ', FOREIGN_WORDS: ' + table + ', ' + ['wordsOf', 'alternatives', 'singulars', 'fits', 'oneTypo', 'scoreWords'].map(name => sourceOf(name, FILE).trim().replace(/,$/, '')).join(',\n') + ' })');
 /** The points of a layout for a search, from its name, task words and category as written. */
 const points = (name, keywords, category, query) => finder.scoreWords(finder.wordsOf(name), finder.wordsOf(keywords), finder.wordsOf(category), finder.wordsOf(query).filter(word => !finder.STOP_WORDS.has(word)));
 
@@ -35,4 +35,44 @@ test('layout rank: a name match stays above a task word only', () => {
 
 test('layout rank: no name match, no bonus', () => {
   assert.deepEqual({ ...points('Timeline timeline', 'steps history', 'Diagrams diagrams', 'history') }, { matched: 1, points: 2.25 });
+});
+
+// Round 250 (E3): a whole word before a word's start, no start of one or two letters, one typo forgiven in a long word, new task words.
+const AGENDA = ['Clickable agenda agenda', 'agenda contents overview topics menu agenda inhoud overzicht programma sommaire programme', 'Basics basics'];
+const BALANCE = ['Balance balance', 'balance scale pros cons pour contre avantages inconvénients weegschaal voor tegen voordelen nadelen', 'Compare compare'];
+const QUOTE = ['Quote quote', 'quote statement saying testimonial citaat uitspraak citation', 'Text text'];
+const QUESTION = ['Question question', 'question answer qa faq quiz ask vraag antwoord toets', 'Audience audience'];
+
+test('layout rank 250: "pros cons" puts Balance before the agenda (whole words before starts of words)', () => {
+  const balance = points(...BALANCE, 'pros cons'), agenda = points(...AGENDA, 'pros cons');
+  assert.equal(balance.matched, 2);
+  assert.ok(balance.points > agenda.points, balance.points + ' > ' + agenda.points);
+});
+
+test('layout rank 250: "q&a" is one word and finds the question layout, not Quote', () => {
+  assert.deepEqual([...finder.wordsOf('Q&A')], ['qa']);
+  assert.equal(points(...QUOTE, 'q&a').matched, 0);
+  assert.equal(points(...QUESTION, 'q&a').matched, 1);
+});
+
+test('layout rank 250: a start of one or two letters finds nothing, of three it does', () => {
+  assert.equal(finder.fits('q', 'quote'), 0);
+  assert.equal(finder.fits('qu', 'quote'), 0);
+  assert.equal(finder.fits('quo', 'quote'), 0.5);
+  assert.equal(finder.fits('quote', 'quote'), 1);
+});
+
+test('layout rank 250: one typo in a word of five letters or more still finds it, a lower rank than the word itself', () => {
+  for (const [typo, word] of [['chrat', 'chart'], ['timline', 'timeline'], ['qoute', 'quote'], ['raodmap', 'roadmap'], ['tmeline', 'timeline']])
+    assert.equal(finder.fits(typo, word, true), 0.25, typo);
+  for (const [typo, word] of [['cart', 'chart'], ['chrta', 'chart'], ['tmline', 'timeline-x']]) { assert.equal(finder.fits(typo, word, true), 0, typo); }
+  assert.equal(finder.fits('chrat', 'chart'), 0, 'typos only when asked');
+  assert.ok(points('Chart chart', 'chart bars graph', 'Numbers numbers', 'chrat').points < points('Chart chart', 'chart bars graph', 'Numbers numbers', 'chart').points);
+});
+
+test('layout rank 250: swot, risk, gantt and q&a are task words of a layout', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const dir = new URL('../src/templates/', import.meta.url);
+  const keywords = Object.fromEntries(readdirSync(dir).flatMap(file => [...readFileSync(new URL(file, dir), 'utf8').matchAll(/data-name="template-([^"]+)"[^>]*data-keywords="([^"]*)"/g)]).map(([, name, words]) => [name, finder.wordsOf(words)]));
+  for (const [word, layout] of [['swot', 'matrix'], ['risk', 'matrix'], ['gantt', 'roadmap'], ['qa', 'question']]) assert.ok(keywords[layout].includes(word), word + ' → ' + layout);
 });

@@ -9,7 +9,8 @@
         between texts that were really there (the browser's own undo mixed old and new words after the editor's writes). */
     fieldUndoesItself(active, typing) {
       if (!typing || !active) return false;
-      if (active.closest('.editor-form') && active.matches('.editor-form-input')) return false;   // (round 247: the Form view's fields are slide texts: one undo step per typing, as on the slide)
+      if (active.closest('.editor-form') && active.matches('.editor-form-input')) return false;
+      if (active.closest('.editor-notes-pane')) return false;   // (round 250: the notes under the slide are typed as slide texts: one undo step per pause)   // (round 247: the Form view's fields are slide texts: one undo step per typing, as on the slide)
       if (active.isContentEditable) return !active.closest('.editor-stage');
       if (!active.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"]')) return false;
       return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);

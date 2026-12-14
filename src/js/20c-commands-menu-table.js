@@ -39,15 +39,15 @@
     ['arrange', 'menu.arrange', [{ heading: 'menu.secSelection', note: 'element' }, 'group', 'ungroup', ['menu.subReusable', ['make-reusable', 'update-reusable', 'detach-reusable', 'reusable-blocks']], '-',
       ['menu.subLayer', ['to-front', 'layer-forward', 'layer-back', 'to-back']],
       ['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']],
-      ['menu.subSpread', ['spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid']], 'flip-x', 'flip-y', '-', 'free', 'lock']],
+      ['menu.subSpread', ['spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid']], 'flip-x', 'flip-y', '-', 'free', 'make-room', 'lock']],
     ['view', 'menu.view', [{ heading: 'menu.secZoom' }, 'zoom-in', 'zoom-out', 'zoom-fit', ['menu.subMoreView', ['zoom-selection', 'view-form', 'view-outline', 'language-next']],
       { heading: 'menu.secCanvas' }, 'grid', 'snap', ['menu.subGuides', ['guide-x', 'guide-y']],
-      { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'focus', 'fullscreen']],
+      { heading: 'menu.secPanels' }, 'timeline', 'notes-pane', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'focus', 'fullscreen']],
     ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'ai-skill', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
   /** The commands whose hint shows as a second line under their name (File › Share and export: who each copy is for). */
   /** The Insert menu's rows say the thing, not "Insert a …" again (the menu is already called Insert); Find an action keeps the full sentence. */
-  const MENU_SHORT_LABELS = { 'insert-heading': 'menu.rowHeading', 'insert-text': 'menu.rowText', 'insert-list': 'menu.rowList', 'insert-columns': 'menu.rowColumns', 'insert-quote': 'menu.rowQuote', 'insert-textbox': 'menu.rowTextbox',
+  const MENU_SHORT_LABELS = { 'make-room': 'editor.roomMake', 'insert-heading': 'menu.rowHeading', 'insert-text': 'menu.rowText', 'insert-list': 'menu.rowList', 'insert-columns': 'menu.rowColumns', 'insert-quote': 'menu.rowQuote', 'insert-textbox': 'menu.rowTextbox',
     'insert-image': 'menu.rowImage',
     'insert-rect': 'menu.rowShapeRect', 'insert-circle': 'menu.rowShapeCircle', 'insert-triangle': 'menu.rowShapeTriangle', 'insert-arrow': 'menu.rowShapeArrow', 'insert-line': 'menu.rowShapeLine', 'insert-star': 'menu.rowShapeStar', 'insert-callout': 'menu.rowShapeCallout', 'insert-diamond': 'menu.rowShapeDiamond', 'insert-hexagon': 'menu.rowShapeHexagon', 'insert-heart': 'menu.rowShapeHeart', 'insert-chevron': 'menu.rowShapeChevron', 'insert-check': 'menu.rowShapeCheck', 'insert-cross': 'menu.rowShapeCross', 'insert-plus': 'menu.rowShapePlus', 'insert-pentagon': 'menu.rowShapePentagon', 'insert-octagon': 'menu.rowShapeOctagon', 'insert-cloud': 'menu.rowShapeCloud', 'insert-curve': 'menu.rowShapeCurve', 'insert-twoway': 'menu.rowShapeTwoway',
     'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart', 'insert-label': 'menu.rowLabel', 'insert-note': 'menu.rowNote', 'insert-date': 'menu.rowDate', 'insert-slide-number': 'menu.rowSlideNumber', 'insert-footer': 'menu.rowFooter', 'insert-link': 'menu.rowLink', 'insert-camera': 'menu.rowCamera', 'insert-icon-library': 'menu.rowIconLibrary', 'insert-web-picture': 'menu.rowWebPicture', 'insert-qr': 'menu.rowQr', 'insert-formula': 'menu.rowFormula', 'insert-cards': 'menu.rowCards', 'insert-numbers': 'menu.rowNumbers', 'insert-progress': 'menu.rowProgress', 'insert-ring': 'menu.rowRing', 'insert-steps': 'menu.rowSteps', 'insert-roadmap': 'menu.rowRoadmap', 'insert-agenda': 'menu.rowAgenda', 'insert-reusable': 'menu.rowReusable', 'insert-break': 'menu.rowBreak',
@@ -123,7 +123,7 @@
     'captions-edit': 'edit captions subtitles transcript fix words timing vtt srt', 'save-pictures': 'pictures images png screenshots export slides as pictures social',
     versions: 'version history earlier older previous restore go back backup autosave auto save draft snapshots revisions',
     fullscreen: 'full screen fullscreen maximise maximize presentation mode f11 hide browser', focus: 'focus mode distraction free zen hide panels clean quiet',
-    timeline: 'timeline animation panel keyframes movement track', 'pin-left': 'pin keep show slide list sidebar thumbnails left panel always', 'pin-right': 'pin keep show settings panel properties sidebar right always',
+    timeline: 'timeline animation panel keyframes movement track', 'notes-pane': 'speaker notes under the slide script what to say presenter notes pane', 'pin-left': 'pin keep show slide list sidebar thumbnails left panel always', 'pin-right': 'pin keep show settings panel properties sidebar right always',
     history: 'undo history changes list earlier steps version',
     'shrink-file': 'smaller shrink compress optimise optimize reduce size file big heavy pictures photos webp unused video',
     'media-inventory': 'images pictures photos videos sounds media assets files size big heavy smaller duplicates unused replace',

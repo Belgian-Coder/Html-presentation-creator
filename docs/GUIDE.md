@@ -495,6 +495,8 @@ The slide list is pinned beside the slide from 1600 px wide, the panel from 1100
 
 ![Find box](editor-find.png)
 
+**Notes under the slide.** *View › Notes under the slide* (**Ctrl+Alt+N**) opens the open slide's speaker notes in a row under the slide, as in PowerPoint. Drag its top edge to make it taller. Type *2:* at the start of a line to show it at click 2: the line gets an *At click 2* chip, which lights up while ▶ Play or the Animations timeline shows that click; **Backspace** at the start of the line takes the chip away. The head says how long the notes take to say (at 140 words a minute) and turns amber when that is longer than the slide's planned time. **F6** reaches the notes; one **Ctrl+Z** takes back each pause in the typing. Small windows (below about 760 × 440) leave the row out.
+
 **Form view.** *View › More views › Form view*, or by default on a phone. All slides show as one scrolling page, a card each with a small picture and one field per text in reading order. Each card also holds the effect's settings (the same controls as the Element tab) and the speaker notes.
 - **Follows the list.** The card of the chosen slide is marked and follows the slide list. Touching a field of another card chooses that slide.
 - **Esc.** **Esc** goes back to the Slide view (a first Esc in a field leaves the field); only the next one asks to close the editor.

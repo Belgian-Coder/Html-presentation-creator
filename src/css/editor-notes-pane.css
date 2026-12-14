@@ -1,0 +1,27 @@
+/*@ Section 13: the speaker notes under the slide (round 250, js 20f editorNotesPane): a row at the foot of the slide area with the notes as lines, "At click N" chips and the time to say them. */
+/*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== Notes under the slide (round 250): in the slide's grid cell, at its foot; the slide is fitted above it (hidden below about 760 x 440, in Focus mode and the Form and Outline views) ==== */
+.editor-notes-pane { display: none; }
+@media (min-width: 760px) and (min-height: 440px) {
+  .editor.has-notes-pane:not(.is-compact, .is-focus, .is-form-view, .is-outline-view) .editor-notes-pane { grid-row: 2; grid-column: 2; align-self: end; position: relative; z-index: 5; display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--notes-height, 120px); min-width: 0; box-sizing: border-box;
+    border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); background-color: var(--color-presenter-background); }
+  .editor.has-notes-pane:not(.is-compact, .is-focus, .is-form-view, .is-outline-view) .editor-canvas-scroll { bottom: var(--notes-height, 120px); }
+}
+.notes-pane-resize { position: absolute; left: 0; right: 0; top: -5px; height: 10px; z-index: 2; cursor: ns-resize; touch-action: none; }
+.notes-pane-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background-color: var(--color-accent); opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
+.notes-pane-resize:is(:hover, :focus-visible)::after { opacity: .8; }
+.notes-pane-resize:focus-visible { outline-style: none; }   /* (the accent line under the pointer and the keyboard says it has the focus) */
+.notes-pane-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 4px 8px 2px 14px; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.notes-pane-head > b { font-weight: 600; color: var(--color-text); }
+.notes-pane-time { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.notes-pane-time.is-long { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }   /* (longer than planned: the warning colour of the editor's notes) */
+.editor .notes-pane-close { display: inline-grid; place-items: center; flex: none; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent; background-color: transparent; }
+.editor .notes-pane-close > .ic { width: 16px; height: 16px; }
+.notes-pane-lines { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px 10px 10px; cursor: text; }
+.notes-line { display: flex; align-items: baseline; gap: 8px; padding: 3px 6px; border-radius: var(--r-sm); }
+.notes-line:focus-within { background-color: color-mix(in srgb, var(--color-text) 6%, transparent); box-shadow: inset 2px 0 0 var(--color-accent); }   /* (the line being typed in: a bar at its left, besides the caret) */
+.notes-chip { flex: none; padding: 1px 8px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); font-size: var(--fs-xs); white-space: nowrap; color: var(--color-text-muted); user-select: none; }
+.notes-line.is-now .notes-chip { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-text); font-weight: 600; }   /* (the click ▶ Play or the timeline shows) */
+.notes-text { flex: 1 1 auto; min-width: 0; min-height: 1.45em; outline-style: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-md); line-height: 1.45; color: var(--color-text); }
+.notes-text:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); font-style: italic; pointer-events: none; }

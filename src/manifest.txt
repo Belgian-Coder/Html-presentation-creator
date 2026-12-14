@@ -75,6 +75,7 @@ css/editor-video-export.css
 css/editor-take.css
 css/editor-outline-view.css
 css/editor-brand.css
+css/editor-notes-pane.css
 css/editor-form.css
 data/custom.html
 shell/stage-start.html
@@ -399,6 +400,7 @@ js/20f-editor-touch-start.js
 js/20f-editor-touch-typing.js
 js/20f-editor-touch-slides.js
 js/20f-editor-focus.js
+js/20f-editor-notes-pane.js
 js/20h-brand-kit.js
 js/20h-brand-kit-window.js
 js/20g-editor-form.js

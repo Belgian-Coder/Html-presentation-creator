@@ -134,18 +134,27 @@
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
     },
-    /** Theme and colours…: Settings on its Look page, as a sheet at the side, so the slide stays in sight while the theme changes. */
+    /** Colours and fonts…: Settings on its Look page, as a sheet at the side under the editor's top bar (the slide, Present and Save stay in sight), with only
+        the themes and the colours and fonts (Customise opened at once), titled by what it is for. */
     openLook() {
+      const bar = this.element && this.element.querySelector('.editor-bar'), panel = settingsPanel.element;
       settingsPanel.page = 'look';
-      settingsPanel.element.classList.add('is-side-sheet');
+      panel.classList.add('is-side-sheet');
+      panel.style.setProperty('--sheet-top', (bar && bar.getClientRects().length ? Math.round(bar.getBoundingClientRect().bottom) : 0) + 'px');
       settingsPanel.open();
+      byId('settingsTitle').textContent = ui('editor.themeButton').replace(/…$/, '');   // (after open: it writes the panel's texts)
+      byId('themeFold').open = true;
+      requestAnimationFrame(() => { const fold = byId('themeFold'); if (fold && !panel.hidden) fold.scrollIntoView({ block: 'start' }); });
     },
     /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
     openThemeStep() { this.themeStep = this.snapshot(); },
     /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step (named `label`), the file counts as changed
         and the panel is drawn again (an open Check my slides checks the new colours). */
     closeThemeStep(label) {
-      settingsPanel.element.classList.remove('is-side-sheet');   // (the next Settings opens as the usual window)
+      if (settingsPanel.element.hidden && settingsPanel.element.classList.contains('is-side-sheet')) {   // (the next Settings opens as the usual window, with its own title; not while Fix makes a step of its own)
+        settingsPanel.element.classList.remove('is-side-sheet');
+        byId('settingsTitle').textContent = ui('settings.title');
+      }
       const step = this.themeStep;
       this.themeStep = null;
       if (!step || step.themeState === this.snapshot().themeState) return;
@@ -197,15 +206,16 @@
         }).join('') + '</div>' +
         // the text of every slide bigger, for a large room (css/05: the slides' layout grows with it)
         this.field('editor.textScale', '<select data-deck-field="textScale">' + ['', 'bigger', 'biggest'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-text-scale') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.textScale_' + (value || 'normal'))) + '</option>').join('') + '</select>', ui('editor.textScaleNote')) +
-        // (the theme first, as people look for it here; then the footer, timing and progress line of all slides)
-        '<h4 data-ui="editor.sectionDeckPlay"></h4>' +
+        // (the theme first, as people look for it here; then the timing of all slides, its two times together, then their footer, progress line and numbers)
+        '<h4 data-ui="editor.sectionDeckTiming"></h4>' +
         this.field('editor.deckStagger', '<input type="number" min="0" max="2000" step="10" data-step-by="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger') + '">', ui('editor.deckStaggerNote')) +
-        this.field('editor.progressLine', '<select data-deck-field="progressLine">' + ['', 'top', 'bottom'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-progress-line') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.progressLine_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.progressLineNote')) +
+        this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay') + '">', ui('editor.deckEnterDelayNote')) +
         '<label class="editor-check"><input type="checkbox" data-deck-field="loop"' + (deckElement.hasAttribute('data-loop') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.deckLoop')) + '</span></label>' +
+        '<h4 data-ui="editor.sectionDeckFooter"></h4>' +
+        this.field('editor.progressLine', '<select data-deck-field="progressLine">' + ['', 'top', 'bottom'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-progress-line') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.progressLine_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.progressLineNote')) +
         this.field('editor.deckFooter', '<select data-deck-field="footer">' + ['', 'number', 'text', 'both'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-footer') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.footer_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.deckFooterNote')) +
         (['text', 'both'].includes(deckElement.getAttribute('data-footer')) ? this.field('editor.deckFooterText', '<input data-deck-field="footerText" value="' + escapeHtml(deckElement.getAttribute('data-footer-text') || '') + '">') : '') +
         this.field('editor.deckDecimal', '<select data-deck-field="decimal">' + ['', '.', ',', ' ,'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-thousands') === ' ' ? ' ' : '') + (deckElement.getAttribute('data-decimal') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.decimal_' + ({ '': 'auto', '.': 'point', ',': 'comma', ' ,': 'spaceComma' })[value])) + '</option>').join('') + '</select>', ui('editor.deckDecimalNote')) +
-        this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay') + '">', ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
         mediaInventory.panelHtml() +   // Pictures and media…

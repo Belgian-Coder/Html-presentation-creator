@@ -171,20 +171,21 @@
       }
       return runs;
     },
-    /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
-        2 the panel, 3 the menu bar, 4 the What's new card (when it shows). A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
+    /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: the slide, the notes under it (5, when they show), the slide list (1),
+        the panel (2), the menu bar (3), the What's new card (4, when it shows). A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
     cycleRegion(back) {
       this.keyTravel = true;   // (the slide area may show its frame: focusRegion)
-      const active = document.activeElement;
-      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : active && active.closest('.help-new') ? 4 : 0;
-      for (let step = 1; step <= 5; step++) {
-        const region = (now + (back ? -step : step) + 5) % 5;
+      const active = document.activeElement, order = [0, 5, 1, 2, 3, 4];
+      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : active && active.closest('.help-new') ? 4 : active && active.closest('.editor-notes-pane') ? 5 : 0;
+      for (let step = 1; step <= order.length; step++) {
+        const region = order[(order.indexOf(now) + (back ? -step : step) + order.length * 2) % order.length];
         if (this.focusRegion(region)) return;
       }
     },
     /** Puts the keyboard in a part of the editor (F6): 0 the slide, 1 the slide list, 2 the panel, 3 the menu bar, 4 the What's new card; false when that part is not on screen. */
     focusRegion(region, quiet) {
       if (region === 0 && editorForm.on && editorForm.focusCurrent(false)) return true;   // (the form view in the slide's place: its current card)
+      if (region === 5) { const done = !editorForm.on && editorNotesPane.focusLines(); if (done && !quiet) showToast(ui('editor.regionNow', { region: ui('editor.slideNotes') })); return done; }   // (round 250: the notes under the slide)
       const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
         : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')
         : region === 3 ? this.element.querySelector('.editor-menubar button')

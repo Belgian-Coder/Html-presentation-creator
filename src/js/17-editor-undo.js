@@ -89,7 +89,7 @@
       const snapshot = this.snapshot();
       snapshot.label = this.nextLabel || ui('editor.historyChange');   // what this undo step takes back (the History list, section 20)
       snapshot.themeChange = !!this.nextThemeChange;
-      snapshot.where = this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide)
+      snapshot.where = typeof this.nextWhere === 'string' ? this.nextWhere : this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide; a change on several slides names how many: Replace all)
       snapshot.time = Date.now();
       snapshot.id = this.stepSeq = (this.stepSeq || 0) + 1;   // (the same id on the copy Undo and Redo make of the step: callers find a step by it)
       editorWelcome.endCoach();   // (the first real edit ends the coach marks: they pointed at an empty start)

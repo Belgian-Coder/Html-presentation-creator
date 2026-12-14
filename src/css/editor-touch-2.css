@@ -125,6 +125,11 @@
 .editor { --tray-height: 48px; }
 .editor-tray { position: absolute; left: 0; right: 0; top: 0; z-index: 35; height: var(--tray-height); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; box-sizing: border-box; padding-left: 6px; padding-right: 6px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); background-color: var(--color-presenter-background); }
 .editor-tray-strip { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; overflow: hidden; }
+.editor-tray-idle { display: flex; align-items: center; gap: 8px; min-width: 0; }   /* (round 250: the empty row names the open slide and offers Change layout: js 20e editorTray.idle) */
+.editor-tray-idle[hidden] { display: none; }
+.editor-tray-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.editor .editor-tray-layout { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 28px; padding-top: 3px; padding-bottom: 3px; font-size: var(--fs-sm); }
+.editor .editor-tray-layout > .ic { width: 16px; height: 16px; }
 .editor-tray-message { width: 0; align-self: stretch; pointer-events: none; }   /* (the room the message at the row's end takes: js sets its width; the message is placed on it) */
 /* round 247: a row that adapts (js 20e placeMessage): icon chips when tight, a second line only when a message has too little room, never a control cut off */
 .editor.is-tray-tall { --tray-height: 88px; }
