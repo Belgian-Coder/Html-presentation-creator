@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView).
-//@ uses: presenter, audienceConnection, soloMirror, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime (from 12-checks, 10b-presenter-preview, 10-timer, 07-components-media, 03-helpers, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
+//@ uses: presenter, presenterStates, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime (from 12-checks, 10b-presenter-states, 10-timer, 07-components-media, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
 //@ where: presenter-only
   /* ---- Live break control ----
      On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every
@@ -49,25 +49,18 @@
       }
       return this.copies.get(key);
     },
-    /** The live frame round the presenter's slide (round 243): a red LIVE while the room sees this slide (with its black or white screen and drawn lines), an amber HELD with the hold screen in the corner while they see that, its message in readable words under it (round 244). */
+    /** The live frame round the presenter's slide (round 243): a red ring while the room sees this slide, an amber one while it shows the hold screen (round 245: the words LIVE / HELD and the hold message are in the status strip above the slide, nothing lies over it). */
     frameHtml() {
-      return '<div class="presenter-live-frame" aria-hidden="true" hidden><span class="presenter-live-tag"></span><div class="presenter-live-held presenter-audience still-slide" data-shows="held"></div><p class="presenter-live-held-words"></p></div>';
+      return '<div class="presenter-live-frame" aria-hidden="true" hidden></div>';
     },
-    /** Shows what the room sees on the presenter's slide: the frame's colour and word, and the hold screen small; only touches the page when that changed. */
+    /** Rings the presenter's slide in the colour of what the room sees (presenterStates.room); only touches the page when that changed. */
     renderFrame(panel) {
       const frame = panel.querySelector('.presenter-live-frame');
       if (!frame) return;
-      const room = qaPreview.isOpen() ? '' : audienceHold.on ? 'held' : audienceConnection.status() === 'connected' && !soloMirror() ? 'live' : '';   // (the private Q&A preview covers the slide: it has its own dashed frame; LIVE only while an audience window answers, never on a mirrored phone or tablet)
-      const key = room + '|' + (room === 'held' ? audienceHold.message + formatClockTime(new Date()) : '');
-      if (key === frame.dataset.key) return;
-      frame.dataset.key = key;
+      const room = presenterStates.room();
+      if (room === frame.dataset.room && frame.hidden === !room) return;
       frame.hidden = !room;
       frame.dataset.room = room;
-      frame.querySelector('.presenter-live-tag').textContent = room ? ui(room === 'held' ? 'presenter.roomHeld' : 'presenter.roomLive') : '';
-      const held = frame.querySelector('.presenter-live-held');
-      if (room === 'held') held.innerHTML = '<div class="hold-screen">' + audienceHold.screenHtml(audienceHold.message) + '</div>';
-      else held.replaceChildren();
-      frame.querySelector('.presenter-live-held-words').textContent = room !== 'held' ? '' : audienceHold.message ? ui('presenter.heldSays', { message: audienceHold.message }) : ui('presenter.heldNoMessage');   // (the picture is too small to read: its words, in the presenter's size)
     },
     /** Draws the picture again when what the projector shows changed. */
     render(panel) {

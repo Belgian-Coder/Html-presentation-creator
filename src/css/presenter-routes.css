@@ -60,6 +60,8 @@
   .presenter-nav button, .presenter-head > button { min-width: 44px; min-height: 44px; }
   .presenter-route select { min-height: 44px; }
   .presenter-time-main .presenter-pause, .presenter-state-stop, .presenter-setup-done { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; }
+  .deck.is-presenter { --pv-strip: 36px; }   /* (round 245: the status strip is a little taller for a finger; its buttons' hit areas reach 44 px) */
+  .presenter-room .presenter-state-stop { min-height: 32px; }
 }
 .slides-drawer { width: min(1180px, calc(var(--pv-pad-x) + var(--pv-slide-w))); }   /* (they end at the slide's right edge: the time card stays in view) */
 .texts-drawer { width: min(600px, calc(var(--pv-pad-x) + var(--pv-slide-w))); }
@@ -192,6 +194,10 @@
   .presenter-nav-count { font-size: clamp(.875rem, 1.55vh, 1.8rem); }
   .presenter-tools > button { font-size: clamp(.875rem, 1.65vh, 1.8rem); }
   .presenter-state { font-size: var(--fs-base); }
+  .deck.is-presenter { --pv-strip: 38px; }   /* (round 245: the status strip grows with the rest) */
+  .presenter-room, .presenter-room .presenter-state { font-size: clamp(.875rem, 1.55vh, 1.8rem); }
+  .presenter-room-tag { height: 30px; font-size: clamp(.75rem, 1.3vh, 1.5rem); }
+  .presenter-room .presenter-state-stop { min-height: 30px; }
   .presenter-setup .presenter-setup-open { font-size: var(--fs-md); min-height: 44px; }   /* (round 225: the Set up row, the header icons and the Notes label grow with the rest of the column) */
   .presenter-setup-slot { min-height: 44px; }
   .presenter-head > button .ic { width: 1.5em; height: 1.5em; }

@@ -120,3 +120,6 @@
   html:not(.force-motion) .presenter-time-seg::after, html:not(.force-motion) :is(.presenter-time-tip, .presenter-summary-bars .is-real) { animation: none; }
 }
 html.calm-motion .presenter-time-seg.is-current::after { animation: none; }   /* (Calm motion: no breathing either) */
+/* the rehearsal ghost (js 10b rehearsalGhost, round 245): one quiet line in the time card, this talk against the last kept run at this slide; there from the start or never, so nothing moves */
+.presenter-ghost { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-sm); line-height: 1.3; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.presenter-ghost[hidden] { display: none; }

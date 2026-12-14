@@ -805,10 +805,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // round 225: EVERY visible element of the presenter view (not only the toolbar) keeps its rect when Hold or Start is pressed, at four window sizes; the live-state chips themselves are the one thing that may appear
     /** The differences between two lists of element rects (one line each, in page order): moved or resized lines, and lines that appeared (NEW) or went (GONE); never fails on lists of unequal length. */
     const rectChanges = (a, b) => { const out = []; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) out.push(a[i] === undefined ? 'NEW ' + b[i] : b[i] === undefined ? 'GONE ' + a[i] : a[i] + ' -> ' + b[i].split(' ').slice(1).join(' ')); return out; };
-    /** The live frame's state: whether it and every part in it float over the slide (position absolute; the hold screen's own inside excepted), and the size of its LIVE / HELD tag (round 243 final: the frame is the one live-state part that may appear on Hold). */
-    const liveFrame = () => evaluate(`(f => { if (!f || f.hidden) return { floats: true, tag: '' }; const held = f.querySelector('.presenter-live-held'), tag = f.querySelector('.presenter-live-tag').getBoundingClientRect();
-      return { floats: [f, ...f.querySelectorAll('*')].filter(e => e.getClientRects().length && !(held.contains(e) && e !== held)).every(e => getComputedStyle(e).position === 'absolute'), tag: Math.round(tag.width) + 'x' + Math.round(tag.height) }; })(document.querySelector('.presenter-live-frame'))`);
-    const everyRect = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !(e.closest('.scene') && !e.matches('.scene')) && !e.closest('.presenter-setup-slot, .presenter-states, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-pace, .presenter-time-bar, .presenter-elapsed, .presenter-live-frame')).map((e, i) => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`);
+    /** The status strip (round 245): the live frame is a ring that floats over the slide (position absolute), the strip keeps its rect, and the hold chip sits inside the strip, above the slide, never over it or the Next picture. */
+    const liveFrame = () => evaluate(`(f => { const room = document.querySelector('.presenter-room'), r = room.getBoundingClientRect(), chip = document.querySelector('.presenter-state[data-state="hold"]:not([hidden])'), main = document.querySelector('.presenter-main').getBoundingClientRect(), next = document.querySelector('.presenter-preview-box').getBoundingClientRect();
+      const c = chip && chip.getBoundingClientRect(), hit = b => !!c && b.width > 0 && c.left < b.right && b.left < c.right && c.top < b.bottom && b.top < c.bottom;
+      return { floats: !f || f.hidden || getComputedStyle(f).position === 'absolute', strip: [r.x, r.y, r.width, r.height].map(Math.round).join(','), chip: !!c && c.top >= r.top - 1 && c.bottom <= r.bottom + 1 && c.bottom <= main.top + 1 && !hit(main) && !hit(next) }; })(document.querySelector('.presenter-live-frame'))`);
+    const everyRect = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-pace, .presenter-time-bar, .presenter-elapsed, .presenter-live-frame')).map((e, i) => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`);   // (round 245: the strip itself and the kept Set up row are measured too; only the chips inside the strip may come and go)
     for (const [width, height] of [[1366, 520], [1366, 768], [1920, 1080], [768, 1024]]) {
       if (!await presenterAt(width, height, '')) { problems.push('presenter hold ' + width + 'x' + height + ': the presenter view did not open'); continue; }
       const resting = JSON.parse(await everyRect()), frameResting = await liveFrame();
@@ -817,9 +818,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const moved = rectChanges(resting, holding);
       check(resting.length > 20 && resting.length === holding.length && !moved.length, 'presenter hold ' + width + 'x' + height + ': pressing Hold moved or resized ' + resting.length + '/' + holding.length + ' ' + moved.slice(0, 4).join(' | '));
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(500);   // (Release: the next size starts with the audience not held)
-      check(frameHolding.tag && frameResting.floats && frameHolding.floats && (!frameResting.tag || frameResting.tag === frameHolding.tag), 'presenter hold ' + width + 'x' + height + ': the live frame shows no HELD, a part of it is in the flow of the page, or its tag changed size: ' + JSON.stringify([frameResting, frameHolding]));
+      check(frameHolding.chip && frameResting.floats && frameHolding.floats && frameResting.strip === frameHolding.strip, 'presenter hold ' + width + 'x' + height + ': the hold chip is not in the status strip above the slide, the live frame is in the flow of the page, or the strip moved: ' + JSON.stringify([frameResting, frameHolding]));
     }
-    // round 225: starting the timer takes the Set up row away, and nothing else of the presenter view moves by a pixel
+    // round 225: Start moves nothing of the presenter view by a pixel (round 245: the kept Set up row keeps its closed "Set up ›" line, never an empty band)
     for (const [width, height] of [[1366, 768], [1920, 1080], [768, 1024]]) {
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);   // (a fresh clock: the page must not write the running one back as it unloads)
      
@@ -828,8 +829,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const rowShown = await evaluate(`!!document.querySelector('.presenter-setup:not([hidden])')`);
       await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(900);
       const running = JSON.parse(await everyRect());
-      const moved = resting.filter(line => !running.includes(line) && !/presenter-setup/.test(line)).concat(running.filter(line => !resting.includes(line)).map(line => 'NEW ' + line));
-      check(rowShown && !await evaluate(`!!document.querySelector('.presenter-setup:not([hidden])')`) && !moved.length, 'presenter start ' + width + 'x' + height + ': Start moved or resized ' + moved.slice(0, 4).join(' | ') + (rowShown ? '' : ' (the Set up row was not shown at rest)') + ' AFTER ' + running.filter(l => /presenter-top|time-sub|rows|speaker|setup-slot/.test(l)).join(' | '));
+      const moved = resting.filter(line => !running.includes(line)).concat(running.filter(line => !resting.includes(line)).map(line => 'NEW ' + line));
+      check(rowShown && await evaluate(`!!document.querySelector('.presenter-setup:not([hidden])')`) && !moved.length, 'presenter start ' + width + 'x' + height + ': Start moved or resized ' + moved.slice(0, 4).join(' | ') + (rowShown ? '' : ' (the Set up row was not shown at rest)') + ' AFTER ' + running.filter(l => /presenter-top|time-sub|rows|speaker|setup-slot/.test(l)).join(' | '));
     }
     // round 225: a talk version that plays is named in the presenter view's top bar
     if (await presenterAt(1366, 768, '?route=v-5min')) check(await evaluate(`(c => !!c && !c.hidden && c.textContent.trim().length > 1 && c.getBoundingClientRect().right <= document.querySelector('.presenter-head').getBoundingClientRect().right)(document.querySelector('.presenter-route-chip'))`), 'presenter route: the talk version that plays is not named in the top bar');
@@ -850,8 +851,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1200);
       const after = await Promise.all(names.map(geometry));
       names.forEach((name, i) => check(before[i] && after[i] && before[i][1] === after[i][1] && before[i][3] === after[i][3], 'presenter hold: ' + name + ' moved or changed height (' + JSON.stringify([before[i], after[i]]) + ')'));
-      check(await evaluate(`(s => !!s && s.getBoundingClientRect().top >= document.querySelector('.presenter-next-head').getBoundingClientRect().bottom - 1)(document.querySelector('.presenter-state:not([hidden])'))`), 'presenter hold: the hold chip covers the Next slide line (round 221: it sits over the picture edge, under the line)');
-      check(await evaluate(`(s => { const p = document.querySelector('.presenter-preview-box').getBoundingClientRect(), r = s && s.getBoundingClientRect(); return !!r && r.bottom <= p.bottom + 1 && r.bottom >= p.bottom - 14 && r.top >= p.top; })(document.querySelector('.presenter-state:not([hidden])'))`), 'presenter hold: the hold chip is not on the bottom edge of the Next picture (it must not cover the next slide heading)');
+      check(await evaluate(`(s => { const r = s && s.getBoundingClientRect(), room = document.querySelector('.presenter-room').getBoundingClientRect(), main = document.querySelector('.presenter-main').getBoundingClientRect(), p = document.querySelector('.presenter-preview-box').getBoundingClientRect(), head = document.querySelector('.presenter-next-head').getBoundingClientRect(); const off = b => r.right <= b.left || b.right <= r.left || r.bottom <= b.top || b.bottom <= r.top; return !!r && !!s.closest('.presenter-room') && r.bottom <= main.top + 1 && r.top >= room.top - 1 && off(p) && off(head); })(document.querySelector('.presenter-state:not([hidden])'))`), 'presenter hold: the hold chip is not in the status strip above the slide, or covers the slide, the Next line or the Next picture (round 245)');
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
       const nextColor = await evaluate(`getComputedStyle(document.querySelector('.presenter-nav-next')).backgroundColor`);
       check(/^rgb\(/.test(nextColor) && !/\//.test(nextColor), 'presenter: Next is see-through at rest (' + nextColor + ')');
@@ -967,8 +967,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const band = await evaluate(`(() => { const sp = document.querySelector('.presenter-speaker'), up = document.querySelector('.presenter-upnext > *:not([hidden])'); if (!sp || !up) return 0; return Math.round(up.getBoundingClientRect().top - sp.getBoundingClientRect().bottom); })()`);
       check(band <= 40, 'present 227: a ' + band + ' px dead band between the Speaker row and Coming up at 1920x1080');
       await press('b'); await sleep(500);
-      const label = await evaluate(`(m => { const a = getComputedStyle(m, '::after'); return a.bottom + '|' + a.top; })(document.querySelector('.presenter-main'))`);
-      check(/^10px\|/.test(label), 'present 227: the black-screen label is not at the bottom of the slide area (' + label + ')');
+      const label = await evaluate(`(c => { if (!c || c.hidden) return null; const r = c.getBoundingClientRect(), main = document.querySelector('.presenter-main').getBoundingClientRect(); return { words: c.textContent, inStrip: !!c.closest('.presenter-room'), above: r.bottom <= main.top + 1, oneLine: r.height <= 30, badge: getComputedStyle(document.querySelector('.presenter-main'), '::after').content }; })(document.querySelector('.presenter-state[data-state="blank"]'))`);
+      check(label && /black/i.test(label.words) && label.inStrip && label.above && label.oneLine && label.badge === 'none', 'present 227: the black screen is not said in one line of the status strip above the slide (round 245: no label over the slide) ' + JSON.stringify(label));
     }
     if (await open227(1366, 768)) {
       const strike = await evaluate(`(() => { const scene = document.querySelector('#stage > section.scene.is-active'), p = document.createElement('p'); p.textContent = 'Crossed out'; p.setAttribute('data-reveal-step', '1'); p.setAttribute('data-reveal-effect', 'strike'); p.classList.add('is-revealed'); scene.appendChild(p); const c = getComputedStyle(p); const out = c.textDecorationLine + '|' + c.textDecorationColor + '|' + c.backgroundImage; p.remove(); return out; })()`);
@@ -1511,9 +1511,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('presenter 229: the page did not reload for the rehearsal'); return; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
     await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(500);
-    await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
-    const placed = await evaluate(`(() => { const s = document.querySelector('.presenter-states'), p = document.querySelector('.presenter-preview-box'); if (!s || !p || !s.getClientRects().length) return null; const a = s.getBoundingClientRect(), b = p.getBoundingClientRect(); return { inSlot: !!s.closest('.presenter-setup-slot'), overPicture: a.top < b.bottom && a.bottom > b.top }; })()`);
-    check(placed && placed.inSlot && !placed.overPicture, 'presenter 229: the Hold chip is not in the kept row under the time card or covers the Next picture: ' + JSON.stringify(placed));
+    await evaluate(`(b => { if (!b.classList.contains('is-on')) b.click(); })(document.querySelector('.presenter-hold')); 1`); await sleep(600);   // (a hold an earlier part left on is kept by the reload: Hold must not toggle it off)
+    const placed = await evaluate(`(() => { const s = document.querySelector('.presenter-states'), p = document.querySelector('.presenter-preview-box'), m = document.querySelector('.presenter-main'); if (!s || !p || !s.getClientRects().length) return null; const a = s.getBoundingClientRect(), b = p.getBoundingClientRect(), c = m.getBoundingClientRect(); return { inStrip: !!s.closest('.presenter-room'), overPicture: a.top < b.bottom && a.bottom > b.top && a.left < b.right && b.left < a.right, overSlide: a.bottom > c.top + 1 }; })()`);
+    check(placed && placed.inStrip && !placed.overPicture && !placed.overSlide, 'presenter 229: the Hold chip is not in the status strip above the slide, or covers the Next picture or the slide (round 245): ' + JSON.stringify(placed));
     await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(500);
     await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(500);
     for (let i = 0; i < 3; i++) { await sleep(3300); await press('ArrowRight'); }
@@ -1553,13 +1553,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('final 229: the page did not reload'); return; }
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 560, deviceScaleFactor: 1, mobile: false });
     await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await sleep(1500);
-    const holdTie = () => evaluate(`(() => { const s = document.querySelector('.presenter-states'), row = document.querySelector('.presenter-next-row'); if (!s || !row) return null; return { shown: !s.hidden, home: s.parentElement === row, has: row.classList.contains('has-states') }; })()`);
+    const holdTie = () => evaluate(`(() => { const s = document.querySelector('.presenter-states'), head = document.querySelector('.presenter-next-head'); if (!s || !head) return null; return { shown: !s.hidden && s.getClientRects().length > 0, home: !!s.closest('.presenter-room'), line: getComputedStyle(head).visibility === 'visible' && head.getClientRects().length > 0 }; })()`);   // (round 245: the chips are in the status strip, the Next line stays in view)
     await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(700);
     const startButton = await evaluate(`(b => { if (!b) return false; b.click(); return true; })([...document.querySelectorAll('.presenter-view button, .deck button')].find(b => b.getClientRects().length && /^Start$/.test(b.textContent.trim())))`);
     if (!startButton) await press('ArrowRight');
     await sleep(1200);
     const tie = await holdTie();
-    check(tie && tie.has === (tie.shown && tie.home), 'final 229: Hold then Start: the Next row says has-states=' + (tie && tie.has) + ' but the chips are ' + JSON.stringify(tie));
+    check(tie && tie.shown && tie.home && tie.line, 'final 229: Hold then Start at 1366x560: the hold chip is not in the status strip, or the Next line is hidden ' + JSON.stringify(tie));
     await evaluate(`document.querySelector('.presenter-hold')?.click(); 1`); await sleep(500);
     await call('Emulation.clearDeviceMetricsOverride');
     });
@@ -3510,7 +3510,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await press('ArrowRight'); await sleep(800);
       await evaluate(`document.querySelector('.presenter-tools > .presenter-hold').click(); 1`); await sleep(800);
       await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(800);
-      const sheet = await evaluate(`(() => { const strip = document.querySelector('.presenter-states:not([hidden])'); if (!strip) return 'no strip'; const r = strip.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.closest('.presenter-more-panel') ? 'ok' : document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.className; })()`);
+      const sheet = await evaluate(`(() => { const strip = document.querySelector('.presenter-states:not([hidden])'), more = document.querySelector('.presenter-more-panel'); if (!strip) return 'no strip'; const r = strip.getBoundingClientRect(), m = more.getBoundingClientRect(), x = r.x + 20, y = r.y + r.height / 2; if (y < m.top || y > m.bottom || x < m.left || x > m.right) return 'ok'; return document.elementFromPoint(x, y)?.closest('.presenter-more-panel') ? 'ok' : document.elementFromPoint(x, y)?.className; })()`);   // (round 245: the strip is above the slide; where the sheet reaches it, the sheet is on top)
       check(sheet === 'ok', 'present 241 PR4 390x844: the Hold strip shows over the More sheet (' + sheet + ')');
     }
     for (const [width, height, touch] of [[320, 640, true], [640, 360, false]]) {
@@ -3600,10 +3600,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await waitFor(`(f => !!f && f.dataset.room === 'live')(document.querySelector('.presenter-main > .presenter-live-frame'))`, 10000);
       await press('Escape'); await sleep(300); await evaluate(`document.body.focus(); 1`);
       await sleep(2500);   // (the audience window's first answers settle the connection row before the places are measured: what Hold may not move is measured with the audience connected)
-      const live = await evaluate(`(f => f && { hidden: f.hidden, room: f.dataset.room, tag: f.querySelector('.presenter-live-tag').textContent, ring: getComputedStyle(f).boxShadow, size: (r => Math.round(r.width) + 'x' + Math.round(r.height))(f.querySelector('.presenter-live-tag').getBoundingClientRect()) })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      const live = await evaluate(`(f => f && { hidden: f.hidden, room: f.dataset.room, tag: document.querySelector('.presenter-room-tag').textContent, ring: getComputedStyle(f).boxShadow, size: (r => Math.round(r.width) + 'x' + Math.round(r.height))(document.querySelector('.presenter-room-tag').getBoundingClientRect()) })(document.querySelector('.presenter-main > .presenter-live-frame'))`);   // (round 245: the LIVE / HELD tag is in the status strip above the slide)
       const before = await evaluate(sidePlaces);
       await clickTool('Hold'); await sleep(900);
-      const held = await evaluate(`(f => f && { room: f.dataset.room, tag: f.querySelector('.presenter-live-tag').textContent, size: (r => Math.round(r.width) + 'x' + Math.round(r.height))(f.querySelector('.presenter-live-tag').getBoundingClientRect()), hold: !!f.querySelector('.presenter-live-held .hold-screen') && f.querySelector('.presenter-live-held').getClientRects().length > 0 })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      const held = await evaluate(`(f => f && { room: f.dataset.room, tag: document.querySelector('.presenter-room-tag').textContent, size: (r => Math.round(r.width) + 'x' + Math.round(r.height))(document.querySelector('.presenter-room-tag').getBoundingClientRect()), hold: /^Hold screen: /.test((document.querySelector('.presenter-room .presenter-state[data-state="hold"]:not([hidden]) .presenter-state-word') || {}).textContent || '') && !f.children.length })(document.querySelector('.presenter-main > .presenter-live-frame'))`);   // (round 245: the hold screen's words once, in the strip; nothing inside the frame)
       const after = await evaluate(sidePlaces);
       await clickTool('Release'); await sleep(700);
       const back = await evaluate(`(f => f && f.dataset.room)(document.querySelector('.presenter-live-frame'))`);
@@ -3667,18 +3667,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const landed = await evaluate(`document.querySelector('#stage > section.scene.is-active .fx-kinetic').classList.contains('fx-kinetic-landed')`);
       check(kin.step === '240ms' && landed, 'present 243 S7: the kinetic words are not 240 ms apart or the key word gets no glow ' + JSON.stringify({ kin, landed }));
     }
-    // S8 at 1366: with the audience window connected, the kept Set up row says Live (no empty band); Hold takes its place, nothing moves
+    // S8 at 1366: with the audience window connected the kept Set up row is no empty band (round 245: its "Set up ›" line stays, Live is the status strip's tag); Hold makes it Held, nothing moves
     if (await openPresenter(1366, 768)) {
       await evaluate(`[...document.querySelectorAll('button')].find(b => /Open audience window/.test(b.textContent))?.click(); 1`);
-      await waitFor(`(s => !!s && !s.hidden)(document.querySelector('.presenter-state[data-state="live"]'))`, 6000);
+      await waitFor(`(t => !!t && !t.hidden && t.dataset.room === 'live')(document.querySelector('.presenter-room-tag'))`, 6000);
       await press('ArrowRight'); await sleep(900);
-      const line = await evaluate(`(s => s && { shown: !s.hidden && s.getClientRects().length > 0, inSlot: !!s.closest('.presenter-setup-slot') })(document.querySelector('.presenter-state[data-state="live"]'))`);
+      const line = await evaluate(`(s => s && { shown: !s.hidden && s.getClientRects().length > 0, inSlot: !!s.closest('.presenter-setup-slot'), tag: document.querySelector('.presenter-room-tag').textContent })(document.querySelector('.presenter-setup-open'))`);
       const before = await evaluate(sidePlaces);
       await clickTool('Hold'); await sleep(900);
-      const swapped = await evaluate(`({ live: document.querySelector('.presenter-state[data-state="live"]').hidden, hold: !document.querySelector('.presenter-state[data-state="hold"]').hidden })`);
+      const swapped = await evaluate(`({ tag: document.querySelector('.presenter-room-tag').dataset.room, hold: !document.querySelector('.presenter-state[data-state="hold"]').hidden })`);
       const after = await evaluate(sidePlaces);
       await clickTool('Release'); await sleep(600);
-      check(line && line.shown && line.inSlot && swapped.live && swapped.hold && before === after, 'present 243 S8: no Live line in the kept row at 1366, or Hold moved something ' + JSON.stringify({ line, swapped, moved: before !== after }));
+      check(line && line.shown && line.inSlot && line.tag === 'Live' && swapped.tag === 'held' && swapped.hold && before === after, 'present 243 S8: the kept row at 1366 is an empty band, the strip says no Live, or Hold moved something ' + JSON.stringify({ line, swapped, moved: before !== after }));
     }
     // (the part leaves no presenter view or audience window behind, as present242 does)
     await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);
@@ -4614,8 +4614,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     for (const [width, height] of [[1366, 768], [768, 1024]]) {
       if (!await openPresenter(width, height)) { problems.push('present 244 S-feature: the presenter view did not open at ' + width); continue; }
       const words = await evaluate(`(l => { const scenes = [...document.querySelectorAll('#stage > section.scene')], next = scenes[[...scenes].indexOf(document.querySelector('#stage > section.scene.is-active')) + 1]; const first = next.querySelector('.speaker-notes p').textContent.replace(/\\s+/g, ' ').trim();
-        return { shown: !l.hidden && l.getClientRects().length > 0, quote: (l.querySelector('q') || {}).textContent || '', first, plan: (l.querySelector('.presenter-next-plan') || {}).textContent || '', oneLine: l.getBoundingClientRect().height < 30, inside: l.getBoundingClientRect().right <= innerWidth }; })(document.querySelector('.presenter-next-words'))`);
-      check(words.shown && words.quote && words.first.startsWith(words.quote.replace(/…$/, '')) && /planned/.test(words.plan) && words.oneLine && words.inside, 'present 244 S-feature: the next words are missing or wrong at ' + width + ' ' + JSON.stringify(words));
+        const box = l.getBoundingClientRect(), q = l.querySelector('q'), qr = q ? [...q.getClientRects()].find(r => r.width > 40) : null, lineHigh = parseFloat(getComputedStyle(l).lineHeight);
+        return { shown: !l.hidden && l.getClientRects().length > 0, quote: (q || {}).textContent || '', first, plan: (l.querySelector('.presenter-next-plan') || {}).textContent || '', twoLines: box.height <= 2 * lineHigh + 2, quoteSeen: !!qr && qr.width > 40 && qr.top < box.bottom - lineHigh / 2, inside: box.right <= innerWidth, title: l.title }; })(document.querySelector('.presenter-next-words'))`);
+      check(words.shown && words.quote && words.first.startsWith(words.quote.replace(/…$/, '')) && /planned/.test(words.plan) && words.twoLines && words.quoteSeen && words.inside && words.title === words.plan + ' · ' + words.quote,   // (round 245 S5, S7: two lines where there is room, the quote seen beside the time chip at 768 too; the title has its separator)
+        'present 244 S-feature: the next words are missing or wrong at ' + width + ' ' + JSON.stringify(words));
     }
     // S3, S4: the private search (Ctrl+F) is a combobox: the field names the active match, the count is said, the matches show the slide's own heading
     if (await openPresenter(1366, 768)) {
@@ -4639,9 +4641,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const live = await waitFor(`(f => !!f && f.dataset.room === 'live')(document.querySelector('.presenter-main > .presenter-live-frame'))`, 10000);
       await press('Escape'); await sleep(2600); await evaluate(`document.body.focus(); 1`);   // (closes the Connect window; the chip it may show has gone again)
       await clickTool('Hold'); await sleep(900);
-      const held = await evaluate(`(f => { const w = f.querySelector('.presenter-live-held-words'), p = f.querySelector('.presenter-live-held').getBoundingClientRect(), r = w.getBoundingClientRect(), fr = f.getBoundingClientRect();
-        return { text: w.textContent, size: parseFloat(getComputedStyle(w).fontSize), below: r.top >= p.bottom - 1, inside: r.right <= fr.right && r.bottom <= fr.bottom, position: getComputedStyle(w).position }; })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
-      check(live && /^Hold screen: /.test(held.text) && held.size >= 13 && held.below && held.inside && held.position === 'absolute', 'present 244 S7: the HELD frame does not show the hold screen in readable words under its picture ' + JSON.stringify(held));
+      const held = await evaluate(`(f => { const w = document.querySelector('.presenter-room .presenter-state[data-state="hold"] .presenter-state-word'), r = w.getBoundingClientRect(), room = document.querySelector('.presenter-room').getBoundingClientRect(), main = document.querySelector('.presenter-main').getBoundingClientRect();
+        return { text: w.textContent, size: parseFloat(getComputedStyle(w).fontSize), above: r.bottom <= main.top + 1, inside: r.top >= room.top - 1 && r.bottom <= room.bottom + 1 && r.right <= room.right + 1, frameEmpty: !f.children.length, copies: [...document.querySelectorAll('.presenter-view *')].filter(e => e.children.length === 0 && /Hold screen: /.test(e.textContent)).length }; })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      check(live && /^Hold screen: /.test(held.text) && held.size >= 13 && held.above && held.inside && held.frameEmpty && held.copies === 1, 'present 244 S7: the hold screen\'s words are not said once, readable, in the status strip above the slide (round 245) ' + JSON.stringify(held));
       await clickTool('Release'); await sleep(700);
       await press('Escape'); await sleep(400);
       const asked = await evaluate(`({ open: !!document.querySelector('.presenter-tools'), chip: (c => !!c && !c.hidden)(document.querySelector('.presenter-esc-chip')) })`);
@@ -4651,6 +4653,107 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     } else problems.push('present 244 S5: the presenter view did not open');
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    });
+
+    await part('present245', 1, async () => {
+    // ---- Round 245 slides and presenting: the one status strip for the room above the slide (S1, S2: its room always kept; Hold, Release, Start, Black, White and the first Next move nothing at four sizes;
+    //      readable at 768 x 1024 and 683 x 384), no HELD without an audience window (S3), "After this slide" (S6), the private search's notes outside its listbox and its English labels (S8, S9), the rehearsal ghost
+    const openAt = async (width, height, query = '', before = '') => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
+      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); ${before} } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
+    /** Every visible element of the presenter view as "tag.class x y w h" (the slide's own parts, the running numbers and the chips inside the strip left out: they may change; the strip itself is measured). */
+    const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
+    const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
+    const strip = () => evaluate(`(() => { const room = document.querySelector('.presenter-room'), r = room.getBoundingClientRect(), main = document.querySelector('.presenter-main').getBoundingClientRect(), inside = [...room.querySelectorAll('*')].filter(e => e.getClientRects().length);
+      return { rect: [r.x, r.y, r.width, r.height].map(Math.round).join(','), above: r.bottom <= main.top + 1, out: inside.filter(e => { const b = e.getBoundingClientRect(); return b.right > innerWidth + 1 || b.left < -1 || b.top < r.top - 1 || b.bottom > r.bottom + 1; }).map(e => e.className).slice(0, 3) }; })()`);
+    // S1 S2 hard rule: Hold, Release, Start, Black, White and the first Next move nothing; the strip keeps its room above the slide
+    const closeAudience = async known => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
+    const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+    for (const [width, height] of [[1366, 768], [1920, 1080], [2560, 1440], [768, 1024]]) {
+      if (!await openPresenter(width, height)) { problems.push(`present 245 S1: the presenter view did not open at ${width}x${height}`); continue; }
+      await sleep(3000);   // (the audience window the view opened answers, and the check row settles, before the places are measured)
+      const rest = await rects(), place = await strip();
+      check(place.above && !place.out.length && rest.some(line => line.startsWith('DIV.presenter-room ')), `present 245 S1 ${width}x${height}: the status strip is not above the slide or something of it leaves it ` + JSON.stringify(place));
+      const steps = [['Hold', () => clickTool('Hold')], ['Release', () => clickTool('Release')], ['Start', () => evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`)],
+        ['Black', () => press('b')], ['White', () => press('w')], ['Black off', () => press('w')]];
+      for (const [name, act] of steps) {
+        await act(); await sleep(900);
+        const now = await rects(), moved = changes(rest, now), held = await strip();
+        check(!moved.length && held.rect === place.rect && !held.out.length, `present 245 S1 ${width}x${height}: ${name} moved or resized ` + moved.slice(0, 4).join(' | ') + ' ' + JSON.stringify(held));
+        if (name === 'Hold') check(await evaluate(`(c => !!c && c.getClientRects().length > 0 && !!c.closest('.presenter-room'))(document.querySelector('.presenter-state[data-state="hold"]:not([hidden])'))`), `present 245 S2 ${width}x${height}: no hold chip in the strip`);
+        if (name === 'Black') check(await evaluate(`(c => !!c && c.getClientRects().length > 0 && /black/i.test(c.textContent))(document.querySelector('.presenter-room .presenter-state[data-state="blank"]:not([hidden])'))`), `present 245 S1 ${width}x${height}: the strip does not say the screen is black`);
+      }
+      await closeAudience(own);
+      if (!await openPresenter(width, height)) continue;
+      await sleep(3000);
+      const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;
+      const first = JSON.parse(await evaluate(frame));
+      await press('ArrowRight'); await sleep(1200);
+      const next = JSON.parse(await evaluate(frame)), moved = changes(first, next);
+      check(!moved.length, `present 245 S1 ${width}x${height}: the first Next moved or resized ` + moved.slice(0, 4).join(' | '));
+      // S6: on a slide with clicks left the bridge line says the words are for after this slide
+      const after = await evaluate(`(l => ({ after: (l.querySelector('.presenter-next-after') || {}).textContent || '', clicks: !document.querySelector('.presenter-clicks').hidden }))(document.querySelector('.presenter-next-words'))`);
+      check(!after.clicks || after.after === 'After this slide:', `present 245 S6 ${width}x${height}: the bridge line quotes the next slide's notes while clicks are left, without "After this slide:" ` + JSON.stringify(after));
+      await closeAudience(own);
+    }
+    // S2: readable at 768 x 1024 and 683 x 384: the hold message once, Message reachable, nothing past the window; S3: no audience window, no HELD
+    for (const [width, height] of [[768, 1024], [683, 384]]) {
+      if (!await openPresenter(width, height)) { problems.push(`present 245 S2: the presenter view did not open at ${width}x${height}`); continue; }
+      await closeAudience(own); await sleep(1500);   // (S3: the audience window is closed again: the screen here is all there is)
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(900);
+      const read = await evaluate(`(() => { const chip = document.querySelector('.presenter-room .presenter-state[data-state="hold"]'), word = chip.querySelector('.presenter-state-word'), message = chip.querySelector('.presenter-hold-edit'), r = word.getBoundingClientRect(), m = message.getBoundingClientRect(), tag = document.querySelector('.presenter-room-tag'), f = document.querySelector('.presenter-live-frame');
+        return { words: word.textContent, width: Math.round(r.width), size: parseFloat(getComputedStyle(word).fontSize), message: Math.round(m.height), inside: m.right <= innerWidth && r.right <= innerWidth, tag: tag.hidden ? '' : tag.textContent, frame: !!f && !f.hidden }; })()`);
+      check(/no audience window/.test(read.words) && read.width >= 120 && read.size >= 12 && read.message >= 24 && read.inside && !read.tag && !read.frame, `present 245 S2/S3 ${width}x${height}: the hold chip is not readable, or a HELD shows with no audience window ` + JSON.stringify(read));
+      const place = await strip();
+      check(place.above && !place.out.length, `present 245 S2 ${width}x${height}: the strip is not above the slide or something of it leaves it ` + JSON.stringify(place));
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(500);
+      await closeAudience(own);
+    }
+    // the Esc chip is at the end of the strip, never over the slide
+    if (await openPresenter(1366, 768)) {
+      await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(600);
+      await press('Escape'); await sleep(250);
+      const esc = await evaluate(`(c => { if (!c || c.hidden) return null; const r = c.getBoundingClientRect(), main = document.querySelector('.presenter-main').getBoundingClientRect(); return { inStrip: !!c.closest('.presenter-room'), above: r.bottom <= main.top + 1, words: c.textContent }; })(document.querySelector('.presenter-esc-chip'))`);
+      check(esc && esc.inStrip && esc.above && /Esc again/.test(esc.words), 'present 245: the "Esc again" chip is not in the status strip above the slide ' + JSON.stringify(esc));
+      await press('Escape'); await sleep(500);
+    }
+    await closeAudience(own);
+    // S8, S9: no match: the note stands outside the listbox and the list is closed; in French the "Title ·" label says it is English
+    if (await openPresenter(1366, 768, '?lang=fr')) {
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); await sleep(500);
+      const all = await evaluate(`({ expanded: document.querySelector('.qa-input').getAttribute('aria-expanded'), strangers: [...document.querySelector('.qa-results').children].filter(e => e.getAttribute('role') !== 'option').length, note: (n => !n.hidden && !n.closest('[role=listbox]'))(document.querySelector('.qa-empty')) })`);
+      await call('Input.insertText', { text: 'zzqqxx' }); await sleep(600);
+      const none = await evaluate(`({ expanded: document.querySelector('.qa-input').getAttribute('aria-expanded'), strangers: document.querySelector('.qa-results').children.length, note: (n => !n.hidden && !n.closest('[role=listbox]') && n.textContent)(document.querySelector('.qa-empty')), noteLang: document.querySelector('.qa-empty').closest('[lang]').getAttribute('lang') })`);
+      await evaluate(`(i => { i.value = ''; i.dispatchEvent(new Event('input')); })(document.querySelector('.qa-input')); 1`); await call('Input.insertText', { text: 'pr' }); await sleep(600);
+      const found = await evaluate(`(s => s && { lang: s.getAttribute('lang'), text: s.textContent, snippet: s.parentElement.closest('[lang]').getAttribute('lang') })(document.querySelector('.qa-result-words small > span'))`);
+      check(all.expanded === 'true' && !all.strangers && all.note && none.expanded === 'false' && !none.strangers && none.note && none.noteLang === 'en', 'present 245 S8: the private search keeps a note inside its listbox or leaves it expanded without matches ' + JSON.stringify({ all, none }));
+      check(found && found.lang === 'en' && /·$/.test(found.text) && found.snippet === 'fr', 'present 245 S9: the English "found in" label of a French match is not marked lang="en" ' + JSON.stringify(found));
+      await press('Escape'); await sleep(300);
+    } else problems.push('present 245 S8: the presenter view did not open in French');
+    await closeAudience(own);
+    // the rehearsal ghost: the last kept rehearsal (yesterday) is named before Start; after Start and Next its difference shows; the line was there from the start, so Start moves nothing
+    const keep = `const slides = {}; document.querySelectorAll('#stage > section.scene').forEach(s => { slides[s.dataset.name] = { ms: 20000, steps: [], early: [], visits: [20000] }; }); localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now() - 86400000, kind: 'rehearsal', totalMs: 520000, slides }]));`;
+    if (await openPresenter(1366, 768, '', keep)) {
+      await sleep(3000);   // (the check row settles first)
+      const ready = await evaluate(`(l => l && { shown: !l.hidden && l.getClientRects().length > 0, text: l.textContent, inCard: !!l.closest('.presenter-top') })(document.querySelector('.presenter-ghost'))`);
+      const rest = await rects();
+      await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(900);
+      const started = await rects();
+      await press('ArrowRight'); await sleep(1500);
+      const after = await evaluate(`document.querySelector('.presenter-ghost').textContent`);
+      check(ready && ready.shown && ready.inCard && ready.text === "Compared with yesterday's run" && /^[−+]?\d+:\d\d vs yesterday's run$/.test(after) && !changes(rest, started).length, 'present 245 ghost: the time card does not compare with the last kept rehearsal, or Start moved something ' + JSON.stringify({ ready, after, moved: changes(rest, started).slice(0, 3) }));
+    } else problems.push('present 245 ghost: the presenter view did not open');
+    await closeAudience(own);
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

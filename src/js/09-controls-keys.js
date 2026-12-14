@@ -1,5 +1,5 @@
 //@ Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
-//@ uses: CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceIsConnected, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 23-startup)
+//@ uses: CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceWindowOpen, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 23-startup)
 //@ where: shared
   /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
@@ -112,7 +112,7 @@
     armedAt: 0,
     timer: 0,
     /** True while the talk's clock runs, a rehearsal is recorded or an audience window is connected (round 244: before the first Next the room already watches). */
-    running() { return (presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance) || rehearsals.rehearsing || audienceIsConnected(); },
+    running() { return (presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance) || rehearsals.rehearsing || audienceWindowOpen(); },
     /** True when this Esc may close the view; otherwise arms the guard and shows the chip (a held key's repeats neither close nor arm again). */
     passes(repeat) {
       const now = performance.now();
@@ -141,9 +141,9 @@
       const chip = presenter.panel && presenter.panel.querySelector('.presenter-esc-chip');
       if (chip) chip.hidden = true;
     },
-    /** The chip over the slide area of the presenter view (made the first time). */
+    /** The chip at the end of the status strip above the slide (round 245: never over the slide; made the first time). */
     showChip() {
-      const main = presenter.panel && presenter.panel.querySelector('.presenter-main');
+      const main = presenter.panel && (presenter.panel.querySelector('.presenter-room') || presenter.panel.querySelector('.presenter-main'));
       if (!main) return;
       let chip = main.querySelector('.presenter-esc-chip');
       if (!chip) {
@@ -153,7 +153,8 @@
         markInterface(chip);   // (English over slides in their own language)
         main.appendChild(chip);
       }
-      chip.textContent = ui('presenter.escAgain');
+      chip.textContent = ui('presenter.escAgainShort');
+      chip.title = ui('presenter.escAgain');
       chip.hidden = false;
       announce(ui('presenter.escAgain'), true);
     },

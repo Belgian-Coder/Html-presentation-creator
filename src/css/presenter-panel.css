@@ -41,11 +41,15 @@
 .presenter-cue { flex: 1 1 0; min-width: 0; font-size: 1.05rem; line-height: 1.3; color: var(--color-text-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }   /* (two lines at most: a long slide title ends in …, its whole text is the tooltip, js updatePresenterView) */
 .presenter-cue b { color: var(--color-text); font-weight: 600; }
 @container pv-side (max-width: 480px) { .presenter-cue { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; text-overflow: ellipsis; } }   /* (a narrow column: the chip and one line of the cue, not three uneven lines; the whole text is the tooltip) */
-/* the next words (round 244, js drawNextWords): the next slide's first line of notes and the chapter's planned time left, one quiet line under the cue */
-.presenter-next-words { flex: 1 1 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-md); line-height: 1.35; color: var(--color-text-muted); }
-.presenter-next-words[hidden] { display: none; }
+/* the bridge line (round 244, round 245: js drawNextWords): the chapter's planned time as a small chip, then the way to the next slide (this slide's written transition,
+   or the next slide's first line of notes; "After this slide:" while clicks are left). Two lines where the column has room, one in a low window; its room is kept, so a slide change moves nothing */
+.presenter-next-words { flex: 1 1 100%; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; height: calc(2em * 1.35); overflow-wrap: anywhere; font-size: var(--fs-md); line-height: 1.35; color: var(--color-text-muted); }
+.presenter-next-words[hidden] { visibility: hidden; }
+@media (max-height: 600px) { .presenter-next-words { -webkit-line-clamp: 1; line-clamp: 1; height: 1.35em; } }
+.presenter-next-plan { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); font-size: var(--fs-sm); line-height: 1.45; white-space: nowrap; color: var(--color-text-muted); }
+.presenter-next-after { margin-right: 5px; font-weight: 600; }
 .presenter-next-words q { font-style: italic; color: var(--color-text); }
-.presenter-next-words .presenter-next-plan + q::before { content: " · " open-quote; }
+.presenter-next-words q.is-bridge { font-style: normal; }   /* (the speaker's own transition sentence) */
 /* clicks left before the slide changes: a small pointer icon with the words */
 .presenter-clicks { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); letter-spacing: 0; font-size: var(--fs-md); white-space: nowrap; }
 .presenter-clicks[hidden] { display: none; }   /* the display above would otherwise beat the hidden attribute */

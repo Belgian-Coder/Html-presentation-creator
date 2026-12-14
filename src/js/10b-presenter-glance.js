@@ -1,4 +1,4 @@
-//@ Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar).
+//@ Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar) and the rehearsal ghost (rehearsalGhost: this talk against the last kept run).
 //@ uses: presenter, slidesNotEnglish, rehearsals, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast, slideWordsHtml, labelByParts (from 10-timer, 10-rehearsals, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface, 04b-languages)
 //@ where: presenter-only
   /* ---- The presenter view at a glance ----
@@ -176,3 +176,54 @@
     },
   };
 
+
+  /* ---- The rehearsal ghost (round 245) ----
+     One quiet line in the time card: where the last kept rehearsal (the one the time bar's ghost marker follows) was when it reached
+     the slide on show, against when this talk reached it: "+0:40 vs Tuesday's run" (+ later than that run, − earlier). The run is chosen
+     once when the presenter view opens, and the line is there from the start (Start and Next only change its words): nothing moves. */
+
+  /** The ms a run (its `slides`: name -> { ms }) had used before it reached slide `name`, along `order` (the slide names in talk order); null when that run has no time there. */
+  function ghostArrivalMs(order, slides, name) {
+    const at = order.indexOf(name);
+    if (at < 0 || !slides || !slides[name]) return null;
+    return order.slice(0, at).reduce((sum, before) => sum + (slides[before] && Number(slides[before].ms) > 0 ? Number(slides[before].ms) : 0), 0);
+  }
+  /** "+0:40", "−0:12", or "0:00" within five seconds: this talk against the run (`ms` later, below zero earlier). */
+  function ghostDeltaText(ms) {
+    if (Math.abs(ms) < 5000) return '0:00';
+    return (ms > 0 ? '+' : '−') + formatMinutesSeconds(Math.round(Math.abs(ms) / 1000));
+  }
+  /** The run's name by its day: "today's run", "yesterday's run", "Tuesday's run" within a week, else "the run of 3 Dec" (English, as the interface). */
+  function ghostRunName(at, now) {
+    const day = time => { const d = new Date(time); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const days = Math.round((day(now) - day(at)) / 86400000);
+    if (days <= 0) return ui('presenter.ghostToday');
+    if (days === 1) return ui('presenter.ghostYesterday');
+    if (days < 7) return ui('presenter.ghostDay', { day: new Date(at).toLocaleDateString('en', { weekday: 'long' }) });
+    return ui('presenter.ghostDate', { date: new Date(at).toLocaleDateString('en', { day: 'numeric', month: 'short' }) });
+  }
+  const rehearsalGhost = {
+    /** The newest kept rehearsal with times (the one the time bar's ghost marker follows), or null; asked once per presenter view. */
+    pick() {
+      const runs = rehearsals.saved().filter(run => run.kind === 'rehearsal' && Object.keys(run.slides).length && Number(run.at) > 0);
+      return runs.length ? runs[runs.length - 1] : null;
+    },
+    /** The slide names in the order of the talk being presented (a talk version, skipped slides passed over). */
+    order() {
+      const names = [];
+      for (let at = firstSlideOfTalk(), guard = 0; at >= 0 && guard <= scenes.length; at = nextSlideIndex(at), guard++) { if (!isBackupSlide(at)) names.push(scenes[at].dataset.name); }
+      return names;
+    },
+    /** Draws the line: the run's name before Start, then this slide's difference (only touches the page when the words change). */
+    drawLine(panel) {
+      const line = panel.querySelector('.presenter-ghost');
+      if (!line) return;
+      if (panel.ghostRun === undefined) { panel.ghostRun = this.pick(); line.hidden = !panel.ghostRun; line.title = ui('presenter.ghostTip'); }   // (the line is there from the start or never: Start and Next move nothing)
+      const run = panel.ghostRun, index = state.currentIndex;
+      if (!run || index < 0) return;
+      if (!panel.ghostArrival || panel.ghostArrival.index !== index) panel.ghostArrival = { index, ms: presenterTimer.elapsedMs() };   // (when this talk reached the slide)
+      const name = ghostRunName(Number(run.at), Date.now()), then = presenterTimer.waitingForFirstAdvance || talkEnd.element ? null : ghostArrivalMs(this.order(), run.slides, scenes[index].dataset.name);
+      const text = then === null ? ui('presenter.ghostReady', { run: name }) : ui('presenter.ghost', { delta: ghostDeltaText(panel.ghostArrival.ms - then), run: name });
+      if (line.textContent !== text) line.textContent = text;
+    },
+  };

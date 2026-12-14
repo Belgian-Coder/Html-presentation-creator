@@ -20,7 +20,7 @@ test('the next words: the first sentence of the notes, at most about a line', ()
 
 test('the next words sit under the cue and name the chapter plan in English interface words', () => {
   assert.match(sourceOf('presenterNextHtml'), /'<div class="presenter-cue"><\/div>' \+\s+'<div class="presenter-next-words"><\/div>'/);
-  assert.match(sourceOf('drawNextCue'), /drawNextWords\(panel, index\);/);
+  assert.match(sourceOf('drawNextCue'), /drawNextWords\(panel, index, left\);/);
   for (const key of ['presenter.chapterLeft', 'presenter.nextChapter', 'presenter.heldSays', 'presenter.heldNoMessage', 'qa.foundOne', 'qa.foundMany', 'toast.noPresenterEditable']) assert.ok(texts.includes('"' + key + '"'), key);
   assert.match(read('src/css/presenter-phone-qa.css'), /\.deck\.is-presenter \.presenter-next-words \{ display: none; \}/);   // (a phone keeps its one Next line)
 });
@@ -34,9 +34,9 @@ test('the private search is a combobox: aria-controls, aria-activedescendant, a 
   assert.match(sourceOf('renderResults', '11b-private-preview.js'), /slideHeadingOf\(scene\)/);
 });
 
-test('Esc in the presenter view also asks twice while an audience window is connected', () => {
-  assert.match(read('src/js/09-controls-keys.js'), /running\(\) \{ return \([^\n]*\) \|\| rehearsals\.rehearsing \|\| audienceIsConnected\(\); \}/);
-  assert.match(read('src/js/10-presenter-bridges.js'), /function audienceIsConnected\(\) \{ return hasPresenterView\(\) && audienceConnection\.status\(\) === 'connected'; \}/);
+test('Esc in the presenter view also asks twice while an audience window is open (round 245: connecting, not responding or on another slide too)', () => {
+  assert.match(read('src/js/09-controls-keys.js'), /running\(\) \{ return \([^\n]*\) \|\| rehearsals\.rehearsing \|\| audienceWindowOpen\(\); \}/);
+  assert.match(read('src/js/10-presenter-bridges.js'), /function audienceWindowOpen\(\) \{ return hasPresenterView\(\) && audienceConnection\.status\(\) !== 'closed'; \}/);
 });
 
 test('P in an editable copy without the presenter view does not say "viewing only"', () => {

@@ -139,6 +139,7 @@
     if (countdown.innerHTML !== html) countdown.innerHTML = html;
     countdown.classList.toggle('is-over-time', isOverTime && !ended);
     chapterTimeBar.render(panel);   // (the bar of the timer card: each chapter fills in its pace colour)
+    rehearsalGhost.drawLine(panel);   // (round 245: this talk against the last kept run, one quiet line)
   }
 
   /** Scales the next-slide preview (and the private Q&A preview) to its box. */
@@ -183,23 +184,37 @@
     for (let at = next, guard = 0; at >= 0 && titleAt(at) === title && !isBackupSlide(at) && guard < scenes.length; at = nextSlideIndex(at), guard++) ms += timePlan.durationMs(at);
     return { title, ms, same: titleAt(index) === title };
   }
-  /** The line under the cue: the next slide's first words of its notes and the chapter's planned time left (or the next chapter's plan). */
-  function drawNextWords(panel, index) {
+  /** The written transition of a slide's notes (round 245): the first paragraph that starts with → or ->, without the arrow; '' when there is none. */
+  function bridgeSentence(lines) {
+    for (const line of lines) {
+      const plain = String(line || '').replace(/\s+/g, ' ').trim(), found = /^(?:→|->)\s*(.+)$/.exec(plain);
+      if (found) return found[1].length > 200 ? found[1].slice(0, 199).replace(/\s+\S*$/, '') + '…' : found[1];
+    }
+    return '';
+  }
+  /** The paragraphs of a slide's notes as plain texts, without example tips and the touch twin of a line (they are not the speaker's words). */
+  function notesLinesOf(notes) {
+    if (!notes) return [];
+    const own = notes.cloneNode(true);
+    own.querySelectorAll('[data-sample], .on-touch').forEach(tip => tip.remove());
+    const lines = [...own.querySelectorAll('p')].map(p => p.textContent);
+    return lines.length ? lines : [own.textContent];
+  }
+  /** The bridge line under the cue (round 245): the chapter's planned time as a small chip, then the way to the next slide: this slide's written transition
+      (a notes line that starts with →), else the first sentence of the next slide's notes; "After this slide:" while clicks are left here. Two lines where the column has room. */
+  function drawNextWords(panel, index, left) {
     const line = panel.querySelector('.presenter-next-words');
     if (!line) return;
     const next = nextSlideIndex(index), scene = scenes[next];
-    if (talkEnd.element || !scene || isBackupSlide(index)) { if (line.innerHTML) line.innerHTML = ''; line.hidden = true; return; }
-    const notes = scene.querySelector('.speaker-notes');
-    let words = '';
-    if (notes) {
-      const own = notes.cloneNode(true);
-      own.querySelectorAll('[data-sample], .on-touch').forEach(tip => tip.remove());   // (example tips and the touch twin of a line are not the speaker's words)
-      words = firstNoteLine((own.querySelector('p') || own).textContent);
-    }
+    if (talkEnd.element || !scene || isBackupSlide(index)) { if (line.innerHTML) { line.innerHTML = ''; line.title = ''; } line.hidden = true; return; }
+    const ownNotes = scenes[index] && scenes[index].querySelector('.speaker-notes'), notes = scene.querySelector('.speaker-notes');
+    const bridge = bridgeSentence(notesLinesOf(ownNotes)), words = bridge || firstNoteLine(notesLinesOf(notes).find(text => !/^\s*(?:→|->)/.test(text)) || '');
     const plan = chapterPlanFrom(index, next);
     const time = plan.ms >= 1000 ? (plan.same ? ui('presenter.chapterLeft', { time: formatMinutesSeconds(plan.ms / 1000) }) : ui('presenter.nextChapter', { title: plan.title, time: formatMinutesSeconds(plan.ms / 1000) })) : '';
-    const html = (time ? '<span class="presenter-next-plan">' + escapeHtml(time) + '</span>' : '') + (words ? '<q>' + slideWordsHtml(words, slideLangOf(notes)) + '</q>' : '');   // (the time first: a long sentence ends in … and never hides it; the notes say their own language, a translated note its translation's)
-    if (line.innerHTML !== html) { line.innerHTML = html; line.title = line.textContent; }
+    const after = left > 0 && words ? ui('presenter.afterThisSlide') : '';   // (S6: the next press is a click here: the words are for later)
+    const html = (time ? '<span class="presenter-next-plan">' + escapeHtml(time) + '</span>' : '') + (after ? '<span class="presenter-next-after">' + escapeHtml(after) + '</span>' : '') +
+      (words ? '<q' + (bridge ? ' class="is-bridge"' : '') + '>' + slideWordsHtml(words, slideLangOf(bridge ? ownNotes : notes)) + '</q>' : '');   // (the time first: a long sentence ends in … and never hides it; the notes say their own language, a translated note its translation's)
+    if (line.innerHTML !== html) { line.innerHTML = html; line.title = [time, after && after + ' ' + words || words].filter(Boolean).join(' · '); }   // (S7: the parts with a separator, not run together)
     line.hidden = !html;
   }
 
@@ -228,7 +243,7 @@
     const cueWords = cueLine.querySelector('b');
     cueLine.classList.toggle('is-on-next', !!cueWords && !!upNext.textContent && cueWords.textContent === upNext.textContent && matchMedia(PRESENTER_PHONE_LAYOUT).matches);   // (a phone: Next names the click already, so the line over it keeps only the chips)
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
-    drawNextWords(panel, index);
+    drawNextWords(panel, index, left);
   }
 
   /** Marks the pen, spotlight, zoom and blank buttons that are on, and shows the chip that names the tool and how it ends. */
@@ -272,7 +287,7 @@
     const routeChip = panel.querySelector('.presenter-route-chip');
     if (routeChip) { routeChip.hidden = !talkRoutes.active; if (talkRoutes.active) { routeChip.textContent = talkRoutes.active.name; routeChip.title = talkRoutes.active.name; } }   // (which talk version plays)
     drawToolButtons(panel);
-    presenterStates.render(panel);   // the live states in the time card
+    presenterStates.render(panel);   // the status strip above the slide: LIVE / HELD and the live states
     presenterSetup.render(panel);   // the set-up box: until the first Next, or from More
     chapterListButtons().forEach((button, buttonIndex) => {
       button.classList.toggle('is-current', buttonIndex === index);

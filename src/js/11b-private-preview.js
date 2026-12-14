@@ -1,5 +1,5 @@
 //@ Section 11b: private Q&A preview (find a slide and show it to the presenter only).
-//@ uses: presenter, focusReturn, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, addNode, slideHeadingOf, stage, slideNumberText, state (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print)
+//@ uses: presenter, focusReturn, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, addNode, slideHeadingOf, stage, slideNumberText, state, markInterface, slidesNotEnglish (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print, 03c-interface, 04b-languages)
 //@ where: presenter-only
   /* ===========================================================================
      11b. PRIVATE Q&A PREVIEW (Ctrl+F or / in the presenter view, or its Find button)
@@ -43,6 +43,7 @@
           '<div class="qa-search-head"><input class="qa-input" type="search" role="combobox" aria-expanded="true" aria-controls="qaResults" aria-autocomplete="list" autocomplete="off" spellcheck="false" data-ui-placeholder="qa.searchPlaceholder" data-ui-aria-label="qa.searchPlaceholder">' +
           '<button class="qa-search-close" data-ui="qa.close"></button></div>' +
           '<p class="qa-search-note" data-ui="qa.searchNote"></p>' +
+          '<p class="qa-empty" hidden></p>' +   // (round 245: the "no match" and "type to search" notes stand outside the listbox: a listbox holds only options)
           '<div class="qa-results" id="qaResults" role="listbox" data-ui-aria-label="qa.searchTitle"></div>' +
           '<p class="qa-status sr-only" role="status"></p>' +
         '</div>' +
@@ -58,6 +59,7 @@
           '<button class="qa-return-forget" data-ui-title="qa.forget" data-ui-aria-label="qa.forget">×</button></div>';
       panel.querySelector('.presenter-main').appendChild(layer);
       applyInterfaceTexts(layer);
+      layer.querySelectorAll('.qa-search-note, .qa-empty, .qa-status, .qa-search-close, .qa-preview-bar > button, .qa-return-forget').forEach(markInterface);   // (round 245: the layer lies in the slide area, which speaks the slides' language; its own words are English)
       const input = layer.querySelector('.qa-input');
       input.addEventListener('input', () => {
         clearTimeout(this.timer);
@@ -150,12 +152,16 @@
       list.classList.toggle('is-all', !searched);
       const status = this.element('.qa-status'), count = this.results.length;   // (a screen reader hears how many slides the words found)
       status.textContent = !searched ? '' : !count ? ui('qa.noMatches') : count === 1 ? ui('qa.foundOne') : ui('qa.foundMany', { count });
+      const empty = this.element('.qa-empty'), input = this.element('.qa-input');
+      empty.textContent = !searched ? ui('qa.typeToSearch') : count ? '' : ui('qa.noMatches');
+      empty.hidden = !empty.textContent;
+      input.setAttribute('aria-expanded', String(!searched || count > 0));   // (round 245: no matches, no list to open)
       if (!searched) { this.renderAll(list); return; }
       if (!this.results.length) {
-        list.innerHTML = '<p class="qa-empty">' + escapeHtml(ui('qa.noMatches')) + '</p>';
         this.highlight(-1);
         return;
       }
+      const english = slidesNotEnglish() ? ' lang="en"' : '';
       this.results.forEach((match, position) => {
         const scene = scenes[match.index];
         const button = document.createElement('button');
@@ -174,8 +180,8 @@
         const words = document.createElement('span');
         words.className = 'qa-result-words';
         words.innerHTML = '<b>' + escapeHtml(slideNumberText(match.index) + '. ' + slideHeadingOf(scene)) + '</b>' +   // (the slide's own heading, as in the list of every slide: slides of one chapter differ)
-          '<small>' + escapeHtml(ui('qa.foundIn_' + match.kind)) + ' · ' + this.snippetHtml(match) + '</small>' +
-          (match.index === state.currentIndex ? '<em>' + escapeHtml(ui('qa.nowShowing')) + '</em>' : '');
+          '<small><span' + english + '>' + escapeHtml(ui('qa.foundIn_' + match.kind)) + ' ·</span> ' + this.snippetHtml(match) + '</small>' +   // (round 245: "Title ·" is an English label inside the slides' language)
+          (match.index === state.currentIndex ? '<em' + english + '>' + escapeHtml(ui('qa.nowShowing')) + '</em>' : '');
         button.append(picture, words);
         button.addEventListener('click', () => this.openPreview(match.index));
         button.addEventListener('pointermove', () => { if (this.active !== position) this.highlight(position); });
@@ -186,7 +192,6 @@
     /** No words typed yet: every slide as a small picture with its number and title (each picture is drawn when it scrolls into sight); a press or Enter shows it privately. */
     renderAll(list) {
       this.results = scenes.map((scene, index) => ({ index }));
-      addNode(list, 'p', 'qa-empty', ui('qa.typeToSearch'));
       if (this.pictureWatch) this.pictureWatch.disconnect();
       this.pictureWatch = new IntersectionObserver(entries => entries.forEach(entry => {
         if (!entry.isIntersecting || entry.target.firstChild) return;
@@ -206,7 +211,7 @@
         this.pictureWatch.observe(picture);
         const words = addNode(button, 'span', 'qa-result-words');
         addNode(words, 'b', '', slideNumberText(match.index) + '. ' + slideHeadingOf(scenes[match.index]));   // (the slide's own heading: slides of one chapter differ)
-        if (match.index === state.currentIndex) addNode(words, 'em', '', ui('qa.nowShowing'));
+        if (match.index === state.currentIndex) markInterface(addNode(words, 'em', '', ui('qa.nowShowing')));
         button.addEventListener('click', () => this.openPreview(match.index));
         button.addEventListener('pointermove', () => { if (this.active !== position) this.highlight(position); });
       });
