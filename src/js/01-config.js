@@ -79,6 +79,8 @@
       gridPx: 8, snapPx: 6,                           // free placement: grid (slide pixels), and how close a guide catches an element (screen pixels)
       handlePx: 13,                                   // size of a selection handle on screen (at any zoom)
       ghostWordsMin: { width: 110, height: 32 },      // round 247: the Ctrl+D ghost shows its words only when at least this big on screen (smaller: the copy's handles would cover them)
+      insertFlyMs: 250,                               // round 249: Insert from a menu: a ghost flies from the menu row to where the new block lands (none with reduced motion)
+      insertRoom: { share: 0.12, minScale: 0.35 },    // round 249: smart placement: a free part of the slide smaller than this share of it is no room (then Make room is offered); a new block is never made smaller than this
       fillMax: 40,                                    // Fill the row / Make a grid (the Ctrl+D ghost's chip): at most this many copies at once
       keepOnSlidePx: 48,                              // a mouse drag keeps at least this much of a free element on the slide (slide pixels)
       layoutPicturesPerFrame: 4,                      // + New slide: layout pictures built in one frame as their tiles come near (a big deck stays smooth)

@@ -1,5 +1,5 @@
 //@ Section 20: constants and the start of `editorLayers`: set-up, buttons and keys. Continues in 20-extras-layers.
-//@ uses: editor, runSafely, editorCommands, editorCanvas, DECK_ID, editorTools, editorGallery, editorLanguages, showToast, ui, editorInsert, editorIcons, editorBlocks (from 17-editor-core-editor, 03-helpers, 20c-commands-menus, 18-editor-canvas, 02-state, 19-tools-animations-2, 20-editor-gallery, 17-editor-languages, 03c-interface, 04-texts, 20-insert-gallery, 19b-icon-library, 19c-blocks)
+//@ uses: editor, runSafely, editorCommands, editorCanvas, DECK_ID, editorTools, editorGallery, editorLanguages, showToast, ui, editorInsert, editorIcons, editorBlocks, smartPlace (from 17-editor-core-editor, 03-helpers, 20c-commands-menus, 18-editor-canvas, 02-state, 19-tools-animations-2, 20-editor-gallery, 17-editor-languages, 03c-interface, 04-texts, 20-insert-gallery, 19b-icon-library, 19c-blocks, 20e-editor-smart-place)
 //@ where: editor-only
   /* ===========================================================================
      20. EDITOR EXTRAS: layers, style and appearance tools, canvas helpers,
@@ -198,7 +198,7 @@
         'insert-new-slide': () => { this.closeHistory(); editor.openTemplateDialog(); },
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-block': () => { this.closeHistory(); editorBlocks.insert(button.dataset.name); },
-        'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
+        'insert-kind': () => { this.closeHistory(); smartPlace.remember(button); editorCanvas.insertBlock(button.dataset.kind); },
         'history-go': () => this.undoSteps(Number(button.dataset.steps) || 0),
         'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => ['data-transition', 'data-transition-speed'].forEach(name => copyAttribute(editor.selected, scene, name))); },
         'advance-all': () => { this.closeHistory(); this.useOnEverySlide(scene => copyAttribute(editor.selected, scene, 'data-advance')); },   // moves on by itself after the same seconds on every slide (a corner screen)

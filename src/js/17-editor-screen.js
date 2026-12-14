@@ -183,7 +183,7 @@
       return '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
           '<ul class="editor-filmstrip" role="list" data-ui-aria-label="editor.filmstrip"></ul></div>' +
         '<footer class="editor-statusbar">' +   // save state · slide n / m · the selection · zoom, grid, snap
-          '<span class="editor-status" aria-live="polite"></span><span class="editor-file">' + uiIcon('file') + '<span></span></span>' +
+          '<span class="editor-status" aria-live="polite"><span class="status-long"></span><span class="status-short"></span></span><span class="editor-file">' + uiIcon('file') + '<span></span></span>' +
           '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
           '<button class="editor-view-toggle editor-strip-toggle" data-action="toggle-filmstrip" aria-pressed="true" data-ui-title="editor.stripToggleTooltip">' + uiIcon('slide') + '<span data-ui="editor.stripToggle"></span></button>' +   // (an upright tablet only)
           '<button class="editor-form-switch" data-form="toggle" aria-pressed="false" data-ui-title="editor.formSwitchTooltip"></button>' +   // the form view (section 20g)
