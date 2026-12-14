@@ -1,5 +1,5 @@
 //@ Section 20: editorLayers methods for copy style, text styles, text size keys, speed, easing and preview of appearing.
-//@ inside: const editorLayers = { ... } (from 20-editor-extras)
+//@ inside: const editorLayers = { ... } (from 20-extras-layers)
 //@ uses: editor, editorCanvas, showToast, escapeHtml, editorTools, textSizeOf, writeTextSize, animationName (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 03-helpers, 19-tools-animations-2, 19-tools-animations, 07-components-motion)
 //@ where: editor-only
     /** The slide's normal text size in px (an inserted text box): text styles are sized from it, so Title looks the same on any text. */

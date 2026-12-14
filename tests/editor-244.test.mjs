@@ -94,7 +94,7 @@ test('E6: in the Form view an agenda\'s "01" is a Number field, its words the Ti
     matches: selector => selector.split(',').some(one => { one = one.trim(); return one === tag || (cls && one === '.' + cls) || (cls && /^\[class\*="(\w+)"\]$/.test(one) && cls.includes(/"(\w+)"/.exec(one)[1])); }),
     closest: () => null });
   const ui = key => ({ 'editor.partNumber': 'Number', 'editor.formCardTitle': 'Title', 'editor.formSmall': 'Small text', 'editor.formLine': 'Line' }[key] || key);
-  const { labelOf } = load([['labelOf', '20g-editor-form.js']], { ui, editorCanvas: { partNameOf: () => 'Text' } });
+  const { labelOf } = load([['labelOf', '20g-editor-form-fields.js']], { ui, editorCanvas: { partNameOf: () => 'Text' } });
   assert.equal(labelOf({ kind: 't', element: element('span', 'agenda-number', '01') }, true, true), 'Number');
   assert.equal(labelOf({ kind: 't', element: element('span', '', '02') }, true, true), 'Number');
   assert.equal(labelOf({ kind: 't', element: element('b', '', 'See it') }, true, false), 'Title');

@@ -147,7 +147,7 @@ test('A3, A5, A11, A12: Make names what it makes; the local model in the undo hi
 });
 
 test('A4: Set up… opens On-device AI with a way back, the keyboard on Choose files, and returns once the files are kept', () => {
-  const ai = read('src/js/17-editor-ai.js');
+  const ai = read('src/js/17-editor-ai-window.js');
   assert.match(ai, /openStatus\(options = \{\}\) \{/);
   assert.match(ai, /if \(back\) \{ setTimeout\(\(\) => \{ if \(editor\.element && editor\.element\.isConnected && dialog\.hidden\) back\.open\(\); \}, 0\); return null; \}/);
   assert.match(ai, /picker\.focus\(\{ preventScroll: true \}\)/);
