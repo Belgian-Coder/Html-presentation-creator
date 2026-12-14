@@ -2,7 +2,7 @@
 // the live what-if's controls (never made inert while the slide is lifted; only the miniature's controls freed and taken back), the typing step a paste ends.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, sourceOf } from './helpers.mjs';
+import { load, sourceOf, DATA_BLOCK_PIECES } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
 test('Ctrl+Shift+arrows nudge by 1 px; the arrows by 1 % and Shift by 5 % as before', () => {
@@ -17,7 +17,7 @@ test('Ctrl+Shift+arrows nudge by 1 px; the arrows by 1 % and Shift by 5 % as bef
 });
 
 test('a gallery slide copied from a full slide keeps none of its narration, cues, speaker, notes for the author, review ids, auto-advance or branches', () => {
-  const { cleanCopiedSlide } = load([['cleanCopiedSlide', '19-tools-clipboard.js']]);
+  const { cleanCopiedSlide } = load([...DATA_BLOCK_PIECES, 'COPY_POLICY', 'applyCopyPolicy', ['cleanCopiedSlide', '19-tools-clipboard.js']]);
   const doc = parseDocument('<section class="scene" data-name="a-2" data-title="Sales" data-narration="x" data-narration-nl="y" data-narration-tts="z" data-cues="Sound: go" data-speaker="Anna" data-editor-note="[Bo] fix" data-review-ids="r1" data-rid="k1" data-advance="5" data-branch="b" data-rejoin data-trans-state="m" data-transition="fade" data-tr-nl="Verkoop">' +
     '<div class="content"><h2 data-rid="k2" data-editor-note="n" data-tr-nl="Kop">Sales</h2></div><aside class="speaker-notes" data-tr-nl="&lt;p&gt;x&lt;/p&gt;" data-tr-fr="y"></aside></section>');
   const scene = doc.querySelector('section');

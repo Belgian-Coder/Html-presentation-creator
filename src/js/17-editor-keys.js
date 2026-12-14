@@ -79,6 +79,7 @@
       else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
       else if (this.keysAwayFromSlide(active, false)) this.focusRegion(0, true);   // a button of the panel, a results list, the menu bar: the keyboard goes back to the slide first
       else if (editorFocus.isOn()) editorFocus.set(false);   // Focus mode: Esc brings the panels back (also with a selection, as the hint says; before Esc closes the editor)
+      else if (editorForm.on) editorForm.setView(false);   // the Form view: Esc goes back to the Slide view first (a step before the one that closes the editor)
       else if (editorCanvas.selected) editorCanvas.selectElement(editorTools.group.length > 1 ? null : editorCanvas.outerLevelOf(editorCanvas.selected));   // one level out: the part, then the block around it, then nothing
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }

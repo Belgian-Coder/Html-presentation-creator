@@ -11,7 +11,7 @@
         runSafely('comment pins', () => editorComments.drawPins());
         runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place
       };
-      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { drawHints(); this.typedBox = null; outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
+      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { drawHints(); this.drawDuplicateGhost(); this.typedBox = null; outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
       // a turned element: the outline is its own box, turned the same way (the handles turn with it)
       const angle = parseFloat(this.selected.style.rotate) || 0;
@@ -43,12 +43,47 @@
       outline.classList.toggle('is-tight-left', editorTouch.on && outline.classList.contains('can-reorder') && this.gripBlocked(box, handle));   // (a finger: another element stands where the grip would be, so it goes above the corner)
       outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle * 1.5);
       outline.classList.toggle('is-near-bottom', CONFIG.stage.height - (box.top + box.height) < handle * 2.2);
+      // a box hanging well past an edge: that side's handles go (pulled inside they would lie over its middle, where a press must move it, css/13)
+      outline.classList.toggle('is-off-left', -box.left > handle);
+      outline.classList.toggle('is-off-top', -box.top > handle);
+      outline.classList.toggle('is-off-right', box.left + box.width - CONFIG.stage.width > handle);
+      outline.classList.toggle('is-off-bottom', box.top + box.height - CONFIG.stage.height > handle);
       outline.style.setProperty('--off-left', Math.max(0, -box.left) + 'px');   // how far the outline sticks out of the slide (e.g. turned)
       outline.style.setProperty('--off-top', Math.max(0, -box.top) + 'px');
       outline.style.setProperty('--off-right', Math.max(0, box.left + box.width - CONFIG.stage.width) + 'px');
       outline.style.setProperty('--off-bottom', Math.max(0, box.top + box.height - CONFIG.stage.height) + 'px');
       editorMotion.drawPath();   // its way over the slide (section 20b)
+      this.drawDuplicateGhost();   // where the next Ctrl+D puts a copy, after a Ctrl+D or a copying drag
       editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c)
+    },
+    /** Where the next Ctrl+D puts a copy of the element now at `here` ({x, y}: its --x, --y) that was copied from `last` ({x, y}), its box `box` (slide pixels): { dx, dy, gap } (the step, and the room between the two boxes), or null (no step, or the copy would leave the slide). */
+    duplicateGhostStep(last, here, box) {
+      const dx = here.x - last.x, dy = here.y - last.y;
+      if (!dx && !dy) return null;
+      const left = box.left + dx, top = box.top + dy;
+      if (left < 0 || top < 0 || left + box.width > CONFIG.stage.width || top + box.height > CONFIG.stage.height) return null;
+      return { dx, dy, gap: Math.round(Math.abs(dx) >= Math.abs(dy) ? Math.abs(dx) - box.width : Math.abs(dy) - box.height) };
+    },
+    /** The faint ghost where the next Ctrl+D lands (smart duplicate: as far again), with the room between the copies; only for the copy just made (lastDuplicate), never saved (overlay). */
+    drawDuplicateGhost() {
+      const overlay = this.stageElement && this.stageElement.querySelector('.editor-overlay');
+      if (!overlay) return;
+      let ghost = overlay.querySelector(':scope > .editor-dup-ghost');
+      const last = this.lastDuplicate, element = this.selected;
+      const mine = !!last && !!element && !!this.scene && this.scene.contains(element) && this.isFree(element) && editorTools.group.length < 2 && !(parseFloat(element.style.rotate) || 0) &&
+        last.slide === (editor.selected && editor.selected.getAttribute('data-name')) && last.path === String(this.selectedPath);
+      const box = mine ? this.boxInStage(element) : null;
+      const step = mine ? this.duplicateGhostStep(last, { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') }, box) : null;
+      if (!step) { if (ghost) ghost.hidden = true; return; }
+      if (!ghost) {
+        ghost = document.createElement('div');
+        ghost.className = 'editor-dup-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        overlay.insertBefore(ghost, overlay.firstChild);   // (under the selection outline)
+      }
+      ghost.hidden = false;
+      Object.assign(ghost.style, { left: box.left + step.dx + 'px', top: box.top + step.dy + 'px', width: box.width + 'px', height: box.height + 'px' });
+      ghost.setAttribute('data-label', ui(step.gap >= 0 ? 'editor.dupGhostGap' : 'editor.dupGhost', { key: keyWords(ui('editor.key_ctrlD')), gap: step.gap }));
     },
     /** True when another element of the slide lies under the move grip that a finger gets outside the left edge of `box` (a card beside it: the grip would cover that card's words). */
     gripBlocked(box, handle) {

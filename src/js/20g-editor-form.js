@@ -362,6 +362,7 @@
       if (element.matches('time')) return ui('editor.formWhen');
       if (element.matches('h1') || (element.matches('h2') && !inItem)) return ui('editor.partTitle');
       if (inItem) {
+        if (element.matches('[class*="number"], .num, .step-num') || /^\s*\d{1,3}[.)]?\s*$/.test(element.textContent)) return ui('editor.partNumber');   // (an agenda's "01": a number, not a second title)
         if (element.matches('small')) return ui('editor.formSmall');
         if (element.matches('[class*="label"]')) return ui('editor.formLabel');
         if (element.matches('b, strong, h2, h3, h4, h5, h6') || first) return ui('editor.formCardTitle');

@@ -63,7 +63,8 @@
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
        notes: also review and narrated), noNarration (slidesOnly or review, not narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only
-       theme and layouts), noInk (review without withInk), all (every copy and the file's own save, also Settings' Save a copy).
+       theme and layouts), noInk (review without withInk), slideCopy (a slide copied to hold dropped photos: cleanCopiedSlide; only the 'attr', 'attrs' and 'remove' rows reach it),
+       all (every copy and the file's own save, also Settings' Save a copy).
      A row: [destinations that drop it, kind, what, only on (a selector, 'attr' and 'attrs' rows)]. 'attr' takes the attributes off every element (the deck too), 'attrs'
      every attribute that is one of the names or starts with one and "-" (its languages: data-narration-nl), 'json' empties a data block (or, 'empty', clears a text
      block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
@@ -71,21 +72,23 @@
     ['all', 'remove', 'script#deckUiTextsLang'],   // (the Dutch and French interface table of files saved before round 231: the interface is English only now)
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter preview new', 'attr', 'data-transcripts'],   // (the talk's kept transcripts: the speaker's words, like the notes)
-    ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
+    ['view slidesOnly noPresenter new slideCopy', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
     ['new', 'attr', 'data-talk-minutes'],   // (the talk's length belongs to the old slides)
     ['new', 'attr', 'data-languages'],   // (the old slides' translations: a new deck starts in one language)
     ['new review narrated', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer or a learner)
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
-    ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
-    ['view new', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
+    ['view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
+    ['view new slideCopy', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
     ['view', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
-    ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
+    ['share slideCopy', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
-    ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
+    ['slidesOnly slideCopy', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
     ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
-    ['noNarration', 'attrs', 'data-narration data-transcript', 'section.scene'],   // (a narration, its spoken words and transcript, in every language: made from the notes, so not in a copy without them nor for a reviewer)
+    ['noNarration slideCopy', 'attrs', 'data-narration data-transcript', 'section.scene'],   // (a narration, its spoken words and transcript, in every language: made from the notes, so not in a copy without them nor for a reviewer)
+    ['slideCopy', 'attr', 'data-advance data-branch data-rejoin data-estimate', 'section.scene'],   // (the copied slide's own place in the talk: its auto-advance, lesson branches and planned time)
+    ['slideCopy', 'attrs', 'data-tr', '.speaker-notes'],   // (the notes' translations: the notes stay with the slide they were written for)
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
@@ -93,7 +96,7 @@
     ['view', 'remove', '[data-needs="editor"]'],   // (a line about the editor, "Press E to edit": a copy without the editor has no E)
     ['noPresenter', 'remove', '[data-needs="presenter"]'],   // (a line about the presenter view, "press P": a copy without it has no P)
     ['slidesOnly', 'remove', '.speaker-notes'],
-    ['noInk', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)
+    ['noInk slideCopy', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
   ];
 
@@ -147,11 +150,12 @@
     const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)];
     COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what, only = '']) => {
       const list = what.split(' ');
-      const inAll = selector => scopes().flatMap(scope => Array.from(scope.querySelectorAll(selector)));   // (the layouts a copy keeps are part of it: the policy reaches into them too)
+      const inAll = selector => scopes().flatMap(scope => (scope.matches && scope.matches(selector) ? [scope] : []).concat(Array.from(scope.querySelectorAll(selector))));   // (the layouts a copy keeps are part of it: the policy reaches into them too; `copy` may be one slide, which counts too)
       if (kind === 'attrs') inAll(only || '*').forEach(element => Array.from(element.attributes).forEach(({ name }) => { if (list.some(prefix => name === prefix || name.startsWith(prefix + '-'))) element.removeAttribute(name); }));
       else if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
-      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
       else if (kind === 'remove') inAll(what).forEach(element => element.remove());
+      else if (!copy.getElementById) return;   // (one slide: no data blocks, no interface texts)
+      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
       else {
         const block = copy.getElementById('deckUiTexts'), table = block && block.getAttribute('type') !== 'application/x-gzip-base64' && dataBlocks.readable('deckUiTexts', copy) ? dataBlocks.read('deckUiTexts', null, copy) : null;   // (a packed or broken block is left as it is: never emptied)
         if (table) block.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !list.some(prefix => key.startsWith(prefix)))), null, 2) + '\n';

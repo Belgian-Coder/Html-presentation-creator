@@ -16,7 +16,8 @@
       const connected = this.selected.getAttribute('data-connect');   // a connected arrow moved by hand: an ordinary arrow from now on (not on a click without a move)
       if (connected) this.selected.removeAttribute('data-connect');
       this.finishTyping();
-      editor.nextLabel = ui({ move: 'editor.historyMove', resize: 'editor.historyResize', rotate: 'editor.historyTurn' }[mode]);
+      const copying = mode === 'move' && (event.ctrlKey || event.metaKey || event.altKey) && !editorMotion.records(mode);   // (Ctrl or Alt at the start: the drag leaves a copy, and the step says so)
+      editor.nextLabel = copying ? ui('editor.historyDragCopy') : ui({ move: 'editor.historyMove', resize: 'editor.historyResize', rotate: 'editor.historyTurn' }[mode]);
       editor.record();
       editor.nextLabel = null;
       if (together.length) this.freeTogether(together);   // (in this undo step)
@@ -254,12 +255,21 @@
       const along = moveEvent.shiftKey ? (Math.abs(dx) >= Math.abs(dy) ? { x: dx, y: 0 } : { x: 0, y: dy }) : { x: dx, y: dy };
       const snapped = free ? (this.showGuides(null, null), { x: start.left + along.x, y: start.top + along.y }) : this.snap(start.left + along.x, start.top + along.y, element.offsetWidth, element.offsetHeight, drag.others, drag.sceneBox, drag.anchors);
       if (moveEvent.shiftKey) { if (!along.x) snapped.x = start.left; if (!along.y) snapped.y = start.top; }
+      // never dragged off the slide: at least a strip of it stays on (as the arrow keys stop at the edge); one already further out goes no further
+      snapped.x = this.keepOnSlide(snapped.x, start.left, element.offsetWidth, drag.sceneBox.left, CONFIG.stage.width);
+      snapped.y = this.keepOnSlide(snapped.y, start.top, element.offsetHeight, drag.sceneBox.top, CONFIG.stage.height);
       element.style.setProperty('--x', Math.round(snapped.x) + 'px');
       element.style.setProperty('--y', Math.round(snapped.y) + 'px');
       // the other elements of a Shift+click group move along
       const movedX = Math.round(snapped.x) - start.left, movedY = Math.round(snapped.y) - start.top;
       drag.followers.forEach(({ other, x, y }) => { other.style.setProperty('--x', Math.round(x + movedX) + 'px'); other.style.setProperty('--y', Math.round(y + movedY) + 'px'); });
       if (drag.moved) this.showDragReadout(drag, moveEvent, 'X ' + Math.round(snapped.x) + '   Y ' + Math.round(snapped.y));
+    },
+    /** One axis of a dragged free element's place: `x` (from its parent's origin at `origin`, slide pixels) kept so that at least CONFIG.editor.keepOnSlidePx of its `size` stays on a slide of `size`; it started at `from` (already further out: no further). */
+    keepOnSlide(x, from, size, origin, slideSize) {
+      const keep = Math.min(size, CONFIG.editor.keepOnSlidePx);
+      const low = Math.min(from, keep - size - origin), high = Math.max(from, slideSize - keep - origin);
+      return Math.max(low, Math.min(high, x));
     },
     /** The end of a drag: the bar and guides back, a recorded keyframe, copies and unlinked arrows settled, no empty undo step, then everything redrawn. */
     dragEnd(drag) {
@@ -287,7 +297,7 @@
       const copiesKept = copies.some(copy => copy.isConnected);
       if ((element.getAttribute('style') || '') === drag.styleBefore && othersUnchanged && (!moved || (!copiesKept && !together.length && !connected))) { editor.history.pop(); this.drawSelection(); return; }
       this.selectedPath = this.pathOf(element);   // a copy in front of it changes its place in the file
-      if (copiesKept && !drag.followers.length) this.lastDuplicate = { slide: editor.selected && editor.selected.getAttribute('data-name'), path: String(this.selectedPath), x: start.left, y: start.top };   // (smart duplicate: Ctrl+D goes as far again)
+      if (copiesKept && !drag.followers.length) { this.lastDuplicate = { slide: editor.selected && editor.selected.getAttribute('data-name'), path: String(this.selectedPath), x: start.left, y: start.top }; this.drawDuplicateGhost(); }   // (smart duplicate: Ctrl+D goes as far again, and the ghost shows where)
       if (mode === 'resize') editorTools.refit(element);   // Keep fitting: its text fills the new size
       if (mode === 'resize' && members) members.forEach(({ child }) => editorTools.refit(child));   // (and the texts of a group that was resized)
       this.writeBack();
