@@ -39,7 +39,7 @@
     notes.remove();
   }
   /** Writes the speaker notes as one <p> per line of `text` (a string split at line breaks, or a list of lines); empty lines are left out.
-      Nothing to write: the notes stay as they are, or go when `options.clear`. Options: `steps` ("2: text" lights up on click 2), `sample` (every line is a starter tip,
+      Nothing to write: the notes stay as they are, or go when `options.clear`. Options: `steps` ("2: text" lights up on click 2, noteLinesOf), `sample` (every line is a starter tip,
       or only those lines that were tips before), `clear`, `onCreate(notes)`. Returns the notes, or null when there are none. */
   function writeSpeakerNotes(scene, text, options) {
     const opts = options || {};
@@ -54,11 +54,96 @@
     notes.textContent = '';
     lines.forEach(line => {
       const paragraph = scene.ownerDocument.createElement('p');
-      const step = opts.steps ? line.match(/^(\d+):\s*(.*)$/) : null;
-      if (step) paragraph.setAttribute('data-note-step', step[1]);
-      paragraph.textContent = step ? step[2] : line;
+      const step = opts.steps ? noteLinesOf(line)[0] : null;
+      if (step && step.step) paragraph.setAttribute('data-note-step', String(step.step));
+      paragraph.textContent = step ? step.text.trim() : line;
       if (opts.sample === true || tips.has(paragraph.textContent)) paragraph.setAttribute('data-sample', '');
       notes.appendChild(paragraph);
+    });
+    return notes;
+  }
+
+  /* ---- Speaker notes as lines (round 251) ----
+     A line of the notes text is "2: words" for words said at click 2 (a space after the colon: "10:30 coffee" stays words), and "\2: words"
+     for words that start that way without a click. Writing lines into the notes keeps every paragraph or list item whose words did not
+     change, and changes only the typed part of one that did, so bold words, links and lists stay. */
+  /** The lines of a notes text: [{ step, text }], step 0 for a line without a click ("\2: words" is the words "2: words"). */
+  function noteLinesOf(text) {
+    return String(text || '').split('\n').map(line => {
+      if (/^\s*\\\\?\d{1,2}\s*:(\s|$)/.test(line)) return { step: 0, text: line.replace('\\', '') };
+      const found = /^\s*(\d{1,2})\s*:(?:\s(.*))?$/.exec(line);
+      return found && Number(found[1]) > 0 ? { step: Number(found[1]), text: found[2] || '' } : { step: 0, text: line };
+    });
+  }
+  /** The notes text of `lines` ([{ step, text }]): "2: words" for a line at click 2, a "\" before words that would read as a click; empty lines at the end left out. */
+  function noteLinesText(lines) {
+    const rows = lines.map(line => { const words = String(line.text).replace(/\n/g, ' '); return line.step ? line.step + ': ' + words : /^\s*\\?\d{1,2}\s*:(\s|$)/.test(words) ? '\\' + words : words; });
+    while (rows.length && !rows[rows.length - 1].trim()) rows.pop();
+    return rows.join('\n');
+  }
+  /** Which old line each new line keeps ([index or -1] for `after`): the same words and step in the same order first, then the lines left in between by place (an edited line). */
+  function noteLinesMatch(before, after) {
+    const same = (a, b) => a.step === b.step && a.text.trim() === b.text.trim();
+    const table = Array.from({ length: before.length + 1 }, () => new Array(after.length + 1).fill(0));
+    for (let i = before.length - 1; i >= 0; i--) for (let j = after.length - 1; j >= 0; j--) table[i][j] = same(before[i], after[j]) ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+    const kept = new Array(after.length).fill(-1), pairs = [];
+    for (let i = 0, j = 0; i < before.length && j < after.length;) {
+      if (same(before[i], after[j])) { kept[j] = i; pairs.push([i, j]); i++; j++; } else if (table[i + 1][j] >= table[i][j + 1]) i++; else j++;
+    }
+    pairs.push([before.length, after.length]);
+    let fromOld = 0, fromNew = 0;
+    pairs.forEach(([i, j]) => { for (let k = 0; k < Math.min(i - fromOld, j - fromNew); k++) kept[fromNew + k] = fromOld + k; fromOld = i + 1; fromNew = j + 1; });
+    return kept;
+  }
+  /** The one change from `before` to `after`: { start, end, insert } (the words from start to end of `before` become `insert`). */
+  function textSpliceOf(before, after) {
+    let start = 0;
+    while (start < before.length && start < after.length && before[start] === after[start]) start++;
+    let tail = 0;
+    while (tail < before.length - start && tail < after.length - start && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+    return { start, end: before.length - tail, insert: after.slice(start, after.length - tail) };
+  }
+  /** Changes the words of `element` from character `start` to `end` into `insert`, in its own text (the bold word or link round it stays). */
+  function spliceElementText(element, start, end, insert) {
+    const doc = element.ownerDocument, walker = doc.createTreeWalker(element, NodeFilter.SHOW_TEXT), range = doc.createRange();
+    let at = 0, first = null, firstOffset = 0, node;
+    while ((node = walker.nextNode())) {
+      const length = node.nodeValue.length;
+      if (!first && start <= at + length) { first = node; firstOffset = start - at; range.setStart(node, firstOffset); }
+      if (first && end <= at + length) { range.setEnd(node, end - at); break; }
+      at += length;
+    }
+    if (!first) { element.append(doc.createTextNode(insert)); return; }
+    range.deleteContents();
+    first.insertData(Math.min(firstOffset, first.nodeValue.length), insert);
+    element.querySelectorAll('b, strong, i, em, u, s, mark, span, a, code, small, sub, sup').forEach(inline => { if (!inline.textContent && !inline.querySelector('img, br, svg')) inline.remove(); });   // (an inline part whose words were all deleted)
+  }
+  /** Writes `lines` ([{ step, text }]) into the notes `notes`: paragraphs and list items kept as they are where their words stay, an edited one changed only where it was typed,
+      a new line made after the line before it (a list item after a list item). Empty lines are left out. */
+  function mergeSpeakerNotes(notes, lines) {
+    const doc = notes.ownerDocument, wanted = lines.filter(line => String(line.text).trim());
+    const nodes = Array.from(notes.querySelectorAll('p, li')).filter(node => !node.querySelector('p, li'));
+    const kept = noteLinesMatch(nodes.map(node => ({ step: Number(node.getAttribute('data-note-step')) || 0, text: node.textContent })), wanted);
+    const used = new Set(kept.filter(index => index >= 0));
+    nodes.forEach((node, index) => { if (used.has(index)) return; const list = node.parentElement; node.remove(); if (list && list !== notes && /^(UL|OL)$/i.test(list.tagName) && !list.children.length) list.remove(); });
+    let before = null;
+    wanted.forEach((line, index) => {
+      let node = kept[index] >= 0 ? nodes[kept[index]] : null;
+      const words = String(line.text).trim();
+      if (node) {
+        const full = node.textContent, lead = full.length - full.trimStart().length, old = full.trim();
+        if (old !== words) { const change = textSpliceOf(old, words); spliceElementText(node, lead + change.start, lead + change.end, change.insert); node.removeAttribute('data-sample'); }
+      } else {
+        const next = before ? null : nodes.find((other, at) => used.has(at));
+        const anchor = before || next;
+        node = doc.createElement(anchor && /^LI$/i.test(anchor.tagName) ? 'li' : 'p');
+        node.textContent = words;
+        if (before) before.after(node);
+        else if (next) next.before(node);
+        else notes.append(node);
+      }
+      if (line.step) node.setAttribute('data-note-step', String(line.step)); else node.removeAttribute('data-note-step');
+      before = node;
     });
     return notes;
   }

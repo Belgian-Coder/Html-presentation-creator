@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
-const { speakerNotesOf, ensureSpeakerNotes, writeSpeakerNotes } = load(['speakerNotesOf', 'ensureSpeakerNotes', 'writeSpeakerNotes']);
+const { speakerNotesOf, ensureSpeakerNotes, writeSpeakerNotes } = load(['speakerNotesOf', 'ensureSpeakerNotes', 'writeSpeakerNotes', 'noteLinesOf']);   // (round 251: the steps option reads lines with noteLinesOf)
 const slide = html => parseDocument('<section class="scene" data-name="a">' + html + '</section>').children[0];
 const notesHtml = scene => speakerNotesOf(scene) && speakerNotesOf(scene).outerHTML;
 

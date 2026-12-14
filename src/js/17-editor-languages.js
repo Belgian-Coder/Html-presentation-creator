@@ -231,14 +231,11 @@
       box.innerHTML = html;
       const lines = Array.from(box.content.querySelectorAll('p, li'));
       if (!lines.length) return box.content.textContent.trim() ? [box.content.textContent.trim()] : [];
-      return lines.map(line => (line.hasAttribute('data-note-step') ? line.getAttribute('data-note-step') + ': ' : '') + line.textContent.trim());
+      return noteLinesText(lines.map(line => ({ step: Number(line.getAttribute('data-note-step')) || 0, text: line.textContent.trim() }))).split('\n');
     },
     /** Speaker notes as HTML from lines of text (the other way round). */
     notesHtml(text) {
-      return String(text).split('\n').map(line => line.trim()).filter(Boolean).map(line => {
-        const step = line.match(/^(\d+):\s*(.*)$/);
-        return '<p' + (step ? ' data-note-step="' + step[1] + '"' : '') + '>' + escapeHtml(step ? step[2] : line) + '</p>';
-      }).join('');
+      return noteLinesOf(text).filter(line => line.text.trim()).map(line => '<p' + (line.step ? ' data-note-step="' + line.step + '"' : '') + '>' + escapeHtml(line.text.trim()) + '</p>').join('');
     },
     /** True when two texts are the same words (spaces, line breaks and HTML escaping do not count). */
     sameWords(a, b) { return String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim(); },

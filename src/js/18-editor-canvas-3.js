@@ -19,7 +19,7 @@
       copy.querySelectorAll('br').forEach(lineBreak => { if (!lineBreak.parentElement.textContent.trim()) lineBreak.remove(); });   // left by an emptied text
       copy.querySelectorAll(':is(h1, h2, h3, h4, h5, h6) :is(span, b, strong, em, mark):is(:not([class]), .highlight):empty').forEach(word => word.remove());   // a word of a heading typed over (its highlight box would stay)
       copy.classList.remove('is-visible');   // play-through classes (section 19), in case they are still there
-      copy.querySelectorAll('.is-editor-selected, .is-editor-dragged, .is-revealed, .is-previewing, .is-dimmed, .is-focus-now').forEach(element => element.classList.remove('is-editor-selected', 'is-editor-dragged', 'is-revealed', 'is-previewing', 'is-dimmed', 'is-focus-now'));   // also a running ▶ Preview, Dim the rest
+      copy.querySelectorAll('.is-editor-selected, .is-editor-dragged, .is-revealed, .is-previewing, .is-dimmed, .is-focus-now, .is-notes-step-hint').forEach(element => element.classList.remove('is-editor-selected', 'is-editor-dragged', 'is-revealed', 'is-previewing', 'is-dimmed', 'is-focus-now', 'is-notes-step-hint'));   // also a running ▶ Preview, Dim the rest
       copy.classList.remove('has-focus', 'is-step-zoomed');
       copy.querySelectorAll('.chart-drawing').forEach(drawing => drawing.remove());
       copy.querySelectorAll('[data-story-at]').forEach(figure => figure.removeAttribute('data-story-at'));   // (the state of a story chart on show: run-time only)

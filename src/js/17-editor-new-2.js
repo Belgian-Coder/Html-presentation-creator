@@ -80,7 +80,7 @@
       grid.innerHTML = '<div class="new-how"><button type="button" class="new-how-back">' + uiIcon('back') + '<span></span></button><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
         this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '</div>' +
         '<div class="new-how-cards">' + cards.join('') + '</div></div>';
-      grid.querySelector('.new-how-card').classList.add('is-primary');
+      grid.querySelector('.new-how-card').classList.add('is-main');   // (the main way: its own look, round 251)
       if (isDemo) grid.querySelector('.new-how-card.new-file').classList.add('is-quiet');   // (a quiet second choice)
       if (!starterId) grid.querySelector('.new-minutes').closest('.editor-field').remove();   // (one blank slide: no times to spread over a talk length)
       grid.querySelector('.new-how-name b').textContent = this.starterText(starterId ? 'editor.starter.' + starterId : 'editor.starterBlank');   // (in the language chosen for the slides, as on its tile)

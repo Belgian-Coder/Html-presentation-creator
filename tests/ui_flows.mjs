@@ -21,6 +21,7 @@
 //  17. Round 241 presenting: B / W with the pen (the board, the key list), the 768x1024 confidence monitor (no band over 24 px; Start and Hold move nothing), More over the Hold strip,
 //      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
 //  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
+//  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
 //  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
@@ -33,6 +34,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { sourceOf } from './helpers.mjs';
 import { ai250 } from './ui_flows_ai250.mjs';
+import { editor251 } from './ui_flows_editor251.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -5378,7 +5380,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // the ▾ beside Present, the grid's keys on request, no app keys behind a window, the Make room chip and command, and the notes under the slide (the feature)
     const deckFile = join(folder, 'editor250.html');
     const words = Array(6).fill('Words fill this slide from one edge to the other edge, line after line, so nothing new finds a free place on it.').join(' ');
-    const slidesHtml = '<section class="scene" data-name="e250-a" data-title="Gamma A" data-estimate="5"><div class="content"><h2>Gamma one</h2><ul class="big-list"><li data-reveal-step="1">First click</li><li data-reveal-step="2">Second click</li></ul></div>' +
+    const slidesHtml = '<section class="scene" data-name="e250-a" data-title="Gamma A" data-estimate="5"><div class="content"><h2>Gamma one</h2><ul class="big-list"><li data-reveal-step="1">First click</li><li data-reveal-step="2">Second click</li><li data-reveal-step="3">Third click</li></ul></div>' +   // (round 251: "3: " makes a chip only on a slide with a click 3)
       '<aside class="speaker-notes"><p>Opening words for this slide.</p><p data-note-step="2">Said at the second click.</p></aside></section>' +
       '<section class="scene" data-name="e250-b" data-title="Gamma B"><div class="content"><h2>Gamma two</h2><p>Plain words</p></div></section>' +
       '<section class="scene" data-name="e250-c" data-title="Gamma C"><div class="content"><h2>Third slide</h2><p>Gamma three</p></div></section>' +
@@ -6347,6 +6349,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await viewport(1366, 768);
     });
     await part('ai250', 5, () => ai250({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, folder, page }));   // (round 250: the receipt against the written file, Show me, the AI fixes; tests/ui_flows_ai250.mjs)
+    await part('editor251', 4, () => editor251({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('zoom250', 2, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

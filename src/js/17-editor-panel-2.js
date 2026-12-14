@@ -144,7 +144,12 @@
       settingsPanel.open();
       byId('settingsTitle').textContent = ui('editor.themeButton').replace(/…$/, '');   // (after open: it writes the panel's texts)
       byId('themeFold').open = true;
-      requestAnimationFrame(() => { const fold = byId('themeFold'); if (fold && !panel.hidden) fold.scrollIntoView({ block: 'start' }); });
+      requestAnimationFrame(() => {
+        const fold = byId('themeFold');
+        if (!fold || panel.hidden) return;
+        fold.scrollIntoView({ block: 'start' });
+        if (!panel.contains(document.activeElement)) { const tile = panel.querySelector('.gallery-tile.is-current') || panel.querySelector('.gallery-tile') || fold.querySelector('button, summary'); if (tile) tile.focus({ preventScroll: true }); }   // (round 251: the keyboard on the theme in use, never left on the page)
+      });
     },
     /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
     openThemeStep() { this.themeStep = this.snapshot(); },
@@ -225,18 +230,22 @@
         editorTools.checkHtml() +   // ✓ Check the presentation
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.deckNote', { id: deckElement.getAttribute('data-deck-id') || '' })) + '</p>';
     },
-    /** Speaker notes as text: one line per paragraph, "2: text" for a line of click step 2. */
+    /** Speaker notes as text: one line per paragraph, "2: text" for a line of click step 2 (noteLinesText). */
     notesToText(scene) {
       const notes = scene.querySelector(':scope > .speaker-notes');
       if (!notes) return '';
       const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes)
       if (inLanguage) return inLanguage.join('\n');
-      return Array.from(notes.querySelectorAll('p, li')).map(line => (line.hasAttribute('data-note-step') ? line.getAttribute('data-note-step') + ': ' : '') + line.textContent.trim()).join('\n');
+      return noteLinesText(Array.from(notes.querySelectorAll('p, li')).filter(line => !line.querySelector('p, li')).map(line => ({ step: Number(line.getAttribute('data-note-step')) || 0, text: line.textContent.trim() })));
     },
     /** Writes the speaker notes from the Notes field ("2: text" lights up on click 2). */
-    textToNotes(scene, text) {
-      if (editorLanguages.writeNotes(scene, text)) return;   // (another language shown: the notes are its translation)
-      writeSpeakerNotes(scene, text, { steps: true, sample: 'kept', clear: true, onCreate: notes => { if (editorLanguages.code()) notes.setAttribute('data-tr-orig', ''); } });   // (the canvas in another language: the notes made now are its translation)
+    textToNotes(scene, text) { this.writeNoteLines(scene, noteLinesOf(text)); },
+    /** Writes the speaker notes from `lines` ([{ step, text }]): unchanged lines keep their formatting (mergeSpeakerNotes); no words left, the notes go. */
+    writeNoteLines(scene, lines) {
+      if (editorLanguages.writeNotes(scene, noteLinesText(lines))) return;   // (another language shown: the notes are its translation)
+      if (!lines.some(line => String(line.text).trim())) { removeSpeakerNotes(scene); return; }
+      const notes = ensureSpeakerNotes(scene, created => { if (editorLanguages.code()) created.setAttribute('data-tr-orig', ''); });   // (the canvas in another language: the notes made now are its translation)
+      mergeSpeakerNotes(notes, lines);
     },
     /** A panel field changed: a number is kept within its limits, and the undo step is named after the field. */
     onPanelChange(event) {

@@ -1,6 +1,17 @@
 //@ Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips.
 //@ uses: editor, editorCanvas, deck, escapeHtml, editorTouch, editorTools, showToast (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20f-editor-touch-start)
 //@ where: editor-only
+  /** Round 251: what the link field's words `text` link to: { href } (a web address, mail, a slide "#name"; words that are a slide's title link to it), or { refused: 'scheme' | 'words' }.
+      `slides`: [{ name, title }] of this file. Words with a space, or without a dot, are no web address ("Add a language" never became https://Add a language). */
+  function linkAddressOf(text, slides) {
+    const address = String(text || '').trim(), lower = address.toLowerCase();
+    if (/^(https?:|mailto:|#)/i.test(address)) return { href: address };
+    if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(address)) return { refused: 'scheme' };   // javascript:, data: … never
+    const slide = slides.find(each => String(each.title || '').trim().toLowerCase() === lower) || slides.find(each => each.name === lower);
+    if (slide) return { href: '#' + slide.name };
+    if (/\s/.test(address) || (!/^[^./]+\.[^.]/.test(address) && !/^localhost(:\d+)?(\/|$)/i.test(address))) return { refused: 'words' };
+    return { href: 'https://' + address };   // "example.com"
+  }
   /** The rows of a menu as HTML (`htmlOf` draws one, '' when it is left out); a heading with no rows under it, and a line with none before or after it, are left out. */
   function menuRowsHtml(rows, htmlOf) {
     const isRow = part => !!part && part.row !== '-' && !part.row.heading;
@@ -210,10 +221,9 @@
         return;
       }
       if (address.startsWith('#') && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === address.slice(1))) { showToast(ui('editor.linkNoSlide', { name: address.slice(1) })); return; }   // a slide of this file that exists
-      if (!/^(https?:|mailto:|#)/i.test(address)) {
-        if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(address)) { showToast(ui('editor.linkRefused')); return; }   // javascript:, data: … never
-        address = 'https://' + address;   // "example.com"
-      }
+      const found = linkAddressOf(address, editor.modelScenes().map(scene => ({ name: scene.getAttribute('data-name') || '', title: scene.getAttribute('data-title') })).filter(slide => slide.name));
+      if (found.refused) { showToast(ui(found.refused === 'words' ? 'editor.linkNotAddress' : 'editor.linkRefused')); return; }
+      address = found.href;
       const range = this.linkRange;
       this.closeLinkField(false);
       if (!range) return;

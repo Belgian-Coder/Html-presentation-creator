@@ -5,10 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, readRepo as read } from './helpers.mjs';
 
-const { notesPaneLinesOf, notesPaneTextOf, notesPaneSaySeconds } = load([['notesPaneLinesOf', '20f-editor-notes-pane.js'], ['notesPaneTextOf', '20f-editor-notes-pane.js'], ['notesPaneSaySeconds', '20f-editor-notes-pane.js']]);
+const { noteLinesOf: notesPaneLinesOf, noteLinesText: notesPaneTextOf } = load([['noteLinesOf', '17-editor-core.js'], ['noteLinesText', '17-editor-core.js']]);   // (round 251: the notes lines of the pane and the Slide tab are one pair of helpers)
+const { notesPaneSaySeconds } = load([['notesPaneSaySeconds', '20f-editor-notes-pane.js']]);
 
 test('notes pane: "2: words" is a line at click 2, other lines have no step', () => {
-  assert.deepEqual(plain(notesPaneLinesOf('Hello\n2: At the chart\n 3 :Spaced\n0: not a click\nTime 10:30 here')), [
+  assert.deepEqual(plain(notesPaneLinesOf('Hello\n2: At the chart\n 3 : Spaced\n0: not a click\nTime 10:30 here')), [
     { step: 0, text: 'Hello' }, { step: 2, text: 'At the chart' }, { step: 3, text: 'Spaced' }, { step: 0, text: '0: not a click' }, { step: 0, text: 'Time 10:30 here' }]);
   assert.deepEqual(plain(notesPaneLinesOf('')), [{ step: 0, text: '' }]);
 });

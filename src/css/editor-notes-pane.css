@@ -1,15 +1,20 @@
 /*@ Section 13: the speaker notes under the slide (round 250, js 20f editorNotesPane): a row at the foot of the slide area with the notes as lines, "At click N" chips and the time to say them. */
 /*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
 /*@ where: editor-only */
-/* ==== Notes under the slide (round 250): in the slide's grid cell, at its foot; the slide is fitted above it (hidden below about 760 x 440, in Focus mode and the Form and Outline views) ==== */
+/* ==== Notes under the slide (round 250): in the slide's grid cell, at its foot; the slide is fitted above it (hidden below about 760 x 440 and in a compact layout lower than 700, in Focus mode and the Form and Outline views) ==== */
 .editor-notes-pane { display: none; }
 @media (min-width: 760px) and (min-height: 440px) {
   .editor.has-notes-pane:not(.is-compact, .is-focus, .is-form-view, .is-outline-view) .editor-notes-pane { grid-row: 2; grid-column: 2; align-self: end; position: relative; z-index: 5; display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--notes-height, 120px); min-width: 0; box-sizing: border-box;
     border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); background-color: var(--color-presenter-background); }
   .editor.has-notes-pane:not(.is-compact, .is-focus, .is-form-view, .is-outline-view) .editor-canvas-scroll { bottom: var(--notes-height, 120px); }
 }
-.notes-pane-resize { position: absolute; left: 0; right: 0; top: -5px; height: 10px; z-index: 2; cursor: ns-resize; touch-action: none; }
-.notes-pane-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background-color: var(--color-accent); opacity: 0; transition-property: opacity; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
+@media (min-width: 760px) and (min-height: 700px) {   /* (round 251: a tablet, or a small laptop window, with height to spare has the row too; not an upright sheet layout) */
+  .editor.has-notes-pane.is-compact:not(.is-sheet, .is-phone, .is-focus, .is-form-view, .is-outline-view) .editor-notes-pane { grid-row: 2; grid-column: 2; align-self: end; position: relative; z-index: 5; display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--notes-height, 120px); min-width: 0; box-sizing: border-box;
+    border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); background-color: var(--color-presenter-background); }
+  .editor.has-notes-pane.is-compact:not(.is-sheet, .is-phone, .is-focus, .is-form-view, .is-outline-view) .editor-canvas-scroll { bottom: var(--notes-height, 120px); }
+}
+.notes-pane-resize { position: absolute; left: 0; right: 0; top: -9px; height: 18px; z-index: 2; cursor: ns-resize; touch-action: none; }   /* (round 251: 18 px to grab; a double-click makes the row low or tall) */
+.notes-pane-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background-color: var(--color-accent); opacity: 0; transition-property: opacity; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
 .notes-pane-resize:is(:hover, :focus-visible)::after { opacity: .8; }
 .notes-pane-resize:focus-visible { outline-width: 2px; outline-style: solid; outline-color: transparent; outline-offset: -2px; }   /* (the accent line says it has the focus; the see-through ring shows in forced colours, where the line's background is dropped) */
 @media (forced-colors: active) { .notes-pane-resize:focus-visible { outline-color: Highlight; } }
@@ -22,7 +27,21 @@
 .notes-pane-lines { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px 10px 10px; cursor: text; }
 .notes-line { display: flex; align-items: baseline; gap: 8px; padding: 3px 6px; border-radius: var(--r-sm); }
 .notes-line:focus-within { background-color: color-mix(in srgb, var(--color-text) 6%, transparent); box-shadow: inset 2px 0 0 var(--color-accent); }   /* (the line being typed in: a bar at its left, besides the caret) */
-.notes-chip { flex: none; padding: 1px 8px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); font-size: var(--fs-xs); white-space: nowrap; color: var(--color-text-muted); user-select: none; }
+.editor .notes-chip { position: relative; flex: none; min-height: 24px; margin: 0; padding: 1px 8px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: transparent; font: inherit; font-size: var(--fs-xs); line-height: 1.4; white-space: nowrap; color: var(--color-text-muted); user-select: none; cursor: pointer; }
+.editor .notes-chip:hover { border-color: var(--color-text-muted); color: var(--color-text); background-color: transparent; }
+.editor .notes-chip.is-missing { padding-left: 18px; }
+.editor .notes-chip.is-missing::before { content: ""; position: absolute; left: 7px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background-color: var(--color-accent); }   /* (a click the slide does not have: the tip says so) */
+@media (forced-colors: active) { .editor .notes-chip.is-missing::before { background-color: Mark; } }
+/* the list of the slide's clicks under a chip (openSteps) */
+.notes-steps { position: absolute; z-index: 8; min-width: 200px; max-width: min(420px, 90%); max-height: 220px; overflow: auto; padding: 4px; box-sizing: border-box; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md, 8px);
+  background-color: var(--color-surface); box-shadow: 0 8px 24px rgb(0 0 0 / .28); }
+.notes-step { min-height: 28px; padding: 5px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); line-height: 1.35; color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.notes-step:hover, .notes-step.is-current { background-color: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.notes-step:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.notes-step[aria-selected="true"] { font-weight: 600; }
+.notes-step.is-missing { color: var(--color-text-muted); }
+/* the parts of the slide shown at the click a chip names (pointed at or picked): a canvas-only mark, cleanCopy removes it */
+.editor-canvas .is-notes-step-hint { outline-width: 3px; outline-style: dashed; outline-color: var(--color-accent); outline-offset: 4px; }
 .notes-line.is-now .notes-chip { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-text); font-weight: 600; }   /* (the click ▶ Play or the timeline shows) */
 .notes-text { flex: 1 1 auto; min-width: 0; min-height: 1.45em; outline-style: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-md); line-height: 1.45; color: var(--color-text); }
 .notes-text:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); font-style: italic; pointer-events: none; }

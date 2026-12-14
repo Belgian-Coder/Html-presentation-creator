@@ -133,7 +133,7 @@
     ['guide-x', 'cmd.guideX', '', { action: 'guide-add-x' }], ['guide-y', 'cmd.guideY', '', { action: 'guide-add-y' }],
     ['check-deck', 'cmd.checkDeck', '', () => editorCommands.revealSetting('deck', { attribute: 'data-action', value: 'check-deck', nth: 0, press: true })],
     // the slide's own settings, straight from the Slide menu and Ctrl+K (the Slide tab opens at that field)
-    ['slide-notes', 'cmd.slideNotes', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'notes', nth: 0 })],
+    ['slide-notes', 'cmd.slideNotes', '', () => { if (!editorNotesPane.reveal()) editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'notes', nth: 0 }); }],   // (round 251: the notes under the slide where they can show)
     ['slide-time', 'cmd.slideTime', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'estimate', nth: 0 })],
     ['slide-advance', 'cmd.slideAdvance', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'advance', nth: 0 })],
     ['slide-skip', 'cmd.slideSkip', '', () => { editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'skip', nth: 0, press: true }); requestAnimationFrame(() => { if (editor.selected) showToast(ui(editor.selected.hasAttribute('data-skip') ? 'editor.skipOn' : 'editor.skipOff')); }); }],

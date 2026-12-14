@@ -9,7 +9,7 @@
   /** Round 249: the spot for a new block of `wanted` ({width, height}) on a slide of `slide` ({width, height}) with `boxes` ({left, top, width, height}, slide pixels) in the way:
       the free rectangle of the safe zone (`margin` in from the edges, `gap` kept around every box, measured on a grid of `cell` pixels) that holds the block largest (up to its own size,
       its shape kept), the biggest such rectangle when several hold it whole, the block in its middle. Returns { x, y, width, height, room }: room is false when no free rectangle
-      holds `share` of the safe zone or the block would be smaller than `minScale`; then the block keeps its size in the middle of the safe zone. */
+      holds the block whole or `share` of the safe zone, or the block would be smaller than `minScale`; then the block keeps its size in the middle of the safe zone. */
   function freeSpot(slide, boxes, wanted, { margin = 40, gap = 16, cell = 20, share = 0.12, minScale = 0.35 } = {}) {
     const zone = { left: margin, top: margin, width: Math.max(cell, slide.width - margin * 2), height: Math.max(cell, slide.height - margin * 2) };
     const columns = Math.max(1, Math.floor(zone.width / cell)), rows = Math.max(1, Math.floor(zone.height / cell)), cellWidth = zone.width / columns, cellHeight = zone.height / rows;
@@ -39,7 +39,7 @@
         stack.push(column);
       }
     }
-    if (!best || best.area < zone.width * zone.height * share || best.scale < minScale) {
+    if (!best || (best.scale < 1 && best.area < zone.width * zone.height * share) || best.scale < minScale) {   // (round 251: a free part where the shape fits whole is room, however small a share of the slide)
       return { x: Math.round(zone.left + Math.max(0, zone.width - width) / 2), y: Math.round(zone.top + Math.max(0, zone.height - height) / 2), width: Math.round(width), height: Math.round(height), room: false };
     }
     const size = { width: width * best.scale, height: height * best.scale };

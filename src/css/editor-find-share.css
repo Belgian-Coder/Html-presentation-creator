@@ -181,7 +181,7 @@ html.is-reopening { background: var(--color-presenter-background); }
   .editor .starter-langs { flex-wrap: nowrap; overflow-x: auto; } }   /* (a low window, a phone lying down: the themes are one row that scrolls sideways and the languages one row, so the starters show without scrolling) */
 .editor .starter-themes .starter-swatch { display: grid; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-xs); text-align: center; cursor: pointer; }   /* a theme as a mini slide in its colours and font, its name under it */
 .starter-swatch .gallery-demo.gallery-theme { gap: 3px; padding: 0 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); transition: translate var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
-.starter-swatch .gallery-demo.gallery-theme > b { font-size: var(--fs-base); }
+.editor .starter-swatch .gallery-demo.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 11px; line-height: 1; }   /* (round 251: in the tile's grid and small enough for its height; the gallery's centred 16 px box was cut off at its top) */
 .starter-swatch .gallery-theme > span { right: 6px; bottom: 5px; }
 .starter-swatch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor .starter-themes .starter-swatch:hover .gallery-demo { translate: 0 -2px; }
@@ -209,10 +209,10 @@ html.is-reopening { background: var(--color-presenter-background); }
 .new-how-card .ic { width: 26px; height: 26px; color: var(--color-text-muted); }
 .new-how-card b { font-size: var(--fs-base); }
 .new-how-card small { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-text-muted); }
-.editor-template-grid button.new-how-card.is-primary { border: 2px solid var(--chrome-accent, var(--color-accent)); background: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 10%, var(--color-surface)); }
-.new-how-card.is-primary .ic { color: var(--chrome-accent, var(--color-accent)); }
+.editor-template-grid button.new-how-card.is-main { border-width: 2px; border-style: solid; border-color: var(--chrome-accent, var(--color-accent)); background-color: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 10%, var(--color-surface)); }   /* (round 251: its own class, not .is-primary, whose amber hover put light words on amber) */
+.new-how-card.is-main .ic { color: var(--chrome-accent, var(--color-accent)); }
 .editor-template-grid button.new-how-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-text) 30%, var(--color-line)); }
-.editor-template-grid button.new-how-card.is-primary:hover { border-color: var(--chrome-accent, var(--color-accent)); }
+.editor-template-grid button.new-how-card.is-main:hover { border-color: var(--chrome-accent, var(--color-accent)); background-color: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 16%, var(--color-surface)); }
 @media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
