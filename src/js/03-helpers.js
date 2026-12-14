@@ -90,7 +90,7 @@
   /** A short tick of the phone's vibration motor (a swipe, Black, Hold; a pattern of milliseconds for a double pulse), where the device has one and the screen is touched. */
   function hapticTick(pattern) {
     const now = performance.now();
-    if (!navigator.vibrate || !isTouchScreen() || now - (hapticTick.last || -1e3) < 150 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // (one tick per move: a swipe and the slide change it brings are one; none under reduced motion)
+    if (!navigator.vibrate || !isTouchScreen() || now - (hapticTick.last || -1e3) < 150) return;   // (one tick per move: a swipe and the slide change it brings are one; reduced motion keeps it, round 245: it is about motion on the screen, not a touch felt)
     hapticTick.last = now;
     try { navigator.vibrate(pattern || 8); } catch (e) { /* no vibration */ }
   }

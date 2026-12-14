@@ -1,6 +1,6 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
-//@ inside: const phoneView = { ... } (from 16c-phone-view)
-//@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion (from 16c-phone-view, 16c-phone-slide-view and earlier parts)
+//@ inside: const phoneView = { ... } (from 16c-phone-menu)
+//@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop (from 07-fx-what-if,  16c-phone-view, 16c-phone-slide-view and earlier parts)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
@@ -213,7 +213,7 @@
       if (!wi || !wi.describe) return false;
       const part = document.createElement('div'), range = document.createElement('input'), value = document.createElement('p'), first = wi.describe();
       if (this.roomy()) { el.querySelectorAll('.wi-controls, .wi-chips').forEach(box => { box.inert = false; }); return true; }   // (round 244: a tablet upright plays the what-if on its miniature, whose controls are finger-sized there: no copy of them in the words)
-      if (phoneSlideView.lifted !== scene) el.querySelectorAll('.wi-controls, .wi-chips').forEach(box => { box.inert = true; });   // (round 243 final: not while the slide is lifted into the full-screen view, where its own controls are the finger's)   // (the miniature's controls are 9 to 21 px: out of reach of Tab and fingers while the words have the finger-sized ones; a tap on them opens the slide full screen)
+      if (phoneSlideView.lifted !== scene) el.querySelectorAll('.wi-controls, .wi-chips').forEach(box => { box.inert = true; });   // (the miniature's controls are 9 to 21 px: out of reach of Tab and fingers while the words have the finger-sized ones, and a tap on them opens the slide full screen; never while the slide is lifted into the full-screen view, where its own controls are the finger's)
       part.className = 'phone-whatif';
       value.className = 'phone-whatif-value';
       value.setAttribute('aria-hidden', 'true');   // (the slider says its value itself)
@@ -222,18 +222,25 @@
       range.setAttribute('aria-label', first.label);
       const show = () => { const now = wi.describe(); range.setAttribute('aria-valuetext', now.text); value.textContent = (now.label + ': ' + now.text).replace(/^: /, ''); };
       show();
-      range.addEventListener('pointerdown', () => { this.wiHeld = true; });
-      const release = () => { this.wiHeld = false; this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger; a key change redraws at once)
+      let touch = false, chipRow = null;   // (a finger snaps to the presets, ticks and pops the preset it lands on; a mouse and the keys move place by place)
+      range.addEventListener('pointerdown', event => { this.wiHeld = true; touch = event.pointerType === 'touch'; wi.landed = Number(range.value); });
+      const release = () => { this.wiHeld = false; touch = false; this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger; a key change redraws at once)
       range.addEventListener('pointerup', release);
       range.addEventListener('pointercancel', release);
-      range.addEventListener('input', () => { wi.set(range.value); show(); });
+      range.addEventListener('input', () => {
+        if (touch && wi.snap) { const box = range.getBoundingClientRect(), snapped = wi.snap(range.value, box.width); if (String(snapped) !== range.value) range.value = snapped; }
+        wi.set(range.value);
+        const landed = touch && wi.land ? wi.land(range.value) : -1;
+        if (landed >= 0 && chipRow && chipRow.children[landed]) whatIfPop(chipRow.children[landed]);
+        show();
+      });
       range.addEventListener('change', () => { if (this.wiHeld) return; release(); });
       range.addEventListener('keydown', event => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) event.stopPropagation(); });   // (these keys are the slider's, as on the slide: they never move the talk)
       part.append(value, range);
       this.box.querySelectorAll('.rv-table tbody tr').forEach(row => { if (row.firstElementChild && row.firstElementChild.textContent.trim() === first.label) row.remove(); });   // (the slider's own row of the table: its name and value are the line above the slider, said once)
       const chips = wi.presets();
       if (chips.length) {
-        const row = document.createElement('div');
+        const row = chipRow = document.createElement('div');
         row.className = 'phone-whatif-chips';
         chips.forEach(chip => {
           const button = document.createElement('button');

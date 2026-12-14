@@ -1,5 +1,5 @@
 //@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, upright, a swipe down closes it; turned, swipes along the slide move and the Close button, Esc or turning the phone close it).
-//@ uses: deck, stage, state, CONFIG, hapticTick, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText, phoneView, byId (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
+//@ uses: deck, stage, state, CONFIG, hapticTick, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText, phoneView, byId, PHONE_LIVE (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
 //@ where: shared
   /* ---- Phone slide view ----
      In the phone view a tap on the slide's picture never moves the talk: it opens the slide full screen over everything (a still copy
@@ -9,7 +9,7 @@
      the Close button or Esc closes it, and so does a swipe down (fitted) on an upright slide; on a turned slide every swipe goes along the slide (the screen's up and down are on and back),
      so there it never closes (round 242: turning the phone closes it too, as the phone view ends).
      A slide or click the talk moves to by other means closes it. Run-time only, never saved.
-     Round 243: a slide played by touch (PHONE_LIVE: a what-if, a poll, a wheel) opens LIVE: the slide itself moves into the view (no copy), so a finger drags the
+     Round 243: a slide played by touch (PHONE_LIVE, 16c-phone-view: a what-if, a poll, a wheel, and since round 245 a kanban and an applause meter; not a webcam) opens LIVE: the slide itself moves into the view (no copy), so a finger drags the
      what-if's slider and taps a poll's answers on the big slide, and its click state is the talk's own; it goes back into the stage when the view closes or the talk leaves it. */
 
   /** Which edge a tap at `x` (px) on a `width` px wide screen is on: -1 the left (back), 1 the right (on), 0 neither; the one rule of the phone view's picture, words and full-screen slide. */
@@ -49,7 +49,6 @@
   }
 
   const SLIDE_VIEW_GUARD = 24;   // px at each side of the screen where a tap does nothing (the system's back, home and notification gestures start there)
-  const PHONE_LIVE = '.fx-what-if, .fx-poll, .fx-wheel';   // (a slide holding one opens live in the full-screen view: its controls work under a finger there)
 
   const phoneSlideView = {
     layer: null,       // the open layer, or null
@@ -251,6 +250,7 @@
       if (!this.layer) return false;
       document.removeEventListener('keydown', this.keys, true);
       this.keys = null;
+      const touchOpened = this.layer.classList.contains('is-touch-opened');   // (round 245: a finger opened it and no key was pressed since; a turn of the phone that closes it is no key either)
       this.putBack();   // (a live slide goes home first)
       this.layer.remove();
       this.inerted.forEach(part => { part.inert = false; });
@@ -260,7 +260,7 @@
       const region = byId('srAnnouncer');   // (the live region still says the view is open: it says it closed, unless the talk has said something since)
       if (region && [ui('phone.slideViewOpened'), ui('phone.slideViewOpenedTurned')].includes(region.textContent)) announce(ui('phone.slideViewClosed'), true);
       const back = slideViewFocusBack([this.returnTo, document.querySelector('.phone-text'), stage, byId('btnNext')]);   // (opened by a tap, the focus was on the page: it goes to the words; after a turn of the phone they are hidden, so the stage)
-      const byTouch = performance.now() - this.touchedAt < 1000;   // (a finger closed it: the focus moves without a ring)
+      const byTouch = touchOpened || performance.now() - this.touchedAt < 1000;   // (a finger opened or closed it: the focus moves without a ring)
       if (back) { if (back.tabIndex < 0 && !back.hasAttribute('tabindex')) back.tabIndex = -1; back.focus(byTouch ? { preventScroll: true, focusVisible: false } : { preventScroll: true }); }
       this.returnTo = null;
       return true;

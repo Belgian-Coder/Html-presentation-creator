@@ -1,5 +1,5 @@
 //@ Effects: what-if (a safe formula reader, the slider and presets, linked measures and a small chart).
-//@ uses: clamp, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart, slideText, markSlideText (from 03-helpers, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry, 04b-languages)
+//@ uses: clamp, hapticTick, motion, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart, slideText, markSlideText (from 03-helpers, 05-sync, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry, 04b-languages)
 //@ where: shared
   /* ---- Layouts what-if and uncertainty chart: a tiny safe formula reader and two chart effects ----
      The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
@@ -335,6 +335,23 @@
     el.classList.toggle('is-base', at === base);
   }
   const WHAT_IF_SEND_MS = 50;   // the least time between two messages to the other window while the slider is dragged
+  const WHAT_IF_SNAP_PX = 6;   // a finger's slider snaps to a preset within this many screen px of it (never more, so every other place stays in reach)
+  /** Slider place `index` as a finger leaves it: the nearest preset place of `presets` when it is at most `radius` places away, else `index` itself. */
+  function whatIfSnap(index, presets, radius) {
+    let best = index, gap = radius + 1;
+    presets.forEach(place => { const away = Math.abs(place - index); if (place >= 0 && away <= radius && away < gap) { best = place; gap = away; } });
+    return best;
+  }
+  /** How many slider places a finger's snap reaches on a track `trackPx` screen px long with `count` steps: those within WHAT_IF_SNAP_PX (0 when one place is wider than that). */
+  function whatIfSnapRadius(trackPx, count) { return trackPx > 0 && count > 0 ? Math.floor(WHAT_IF_SNAP_PX * count / trackPx) : 0; }
+  /** A short pop of a preset's button as a finger lands on it (none with reduced motion). */
+  function whatIfPop(button) {
+    if (!button || motion.reduced) return;
+    button.classList.remove('is-snap');
+    void button.offsetWidth;
+    button.classList.add('is-snap');
+    setTimeout(() => button.classList.remove('is-snap'), 300);
+  }
   /** Adds the what-if controls: the slider with −, + and Reset after the input row, and one chip per preset; gives { controls, less, more, reset, range, chips, chipBox }. */
   function whatIfControls(el, parts) {
     const slider = parts.model.slider;
@@ -372,6 +389,35 @@
     });
     if (chipBox) (el.querySelector(':scope > ol') || el.lastElementChild).after(chipBox);
     return { controls, less, more, reset, range, chips, chipBox };
+  }
+  /** Takes the focus off a control of the what-if `el` (a click gives the keys back to the slides): inside a modal layer (the phone's full-screen slide) the layer keeps it, never the page behind. */
+  function whatIfLetGo(el) {
+    const active = document.activeElement;
+    if (!active || active === el || !el.contains(active)) return;
+    const layer = el.closest('[aria-modal="true"]');
+    if (layer && layer.hasAttribute('tabindex')) layer.focus({ preventScroll: true, focusVisible: false });
+    if (document.activeElement === active && active.blur) active.blur();
+  }
+  /** A finger on the slider `range` of what-if `wi` (round 245): the slider follows it along its own line, a turned slide's down the screen too (the browser's own drag does
+      not follow a turned slider), snapped to a preset close by; `move(index)` shows each place (the slider already stands there), `done()` ends it. A mouse and the keys keep the slider's own way, place by place. */
+  function whatIfFinger(wi, range, move, done) {
+    const placeAt = touch => {
+      const box = range.getBoundingClientRect(), down = box.height > box.width, length = down ? box.height : box.width;
+      const part = length ? ((down ? touch.clientY - box.top : touch.clientX - box.left) / length) : 0;
+      return wi.snap(Math.round(clamp(part, 0, 1) * wi.slider.count), length);
+    };
+    const follow = event => {
+      if (event.touches.length !== 1 || (event.type === 'touchmove' && !wi.touch)) return;
+      if (event.cancelable) event.preventDefault();   // (the finger is the slider's: no pan, no click after it)
+      if (event.type === 'touchstart') { wi.touch = true; wi.landed = wi.index; }
+      const index = placeAt(event.touches[0]);
+      if (index === wi.index && event.type === 'touchmove') return;
+      range.value = index;
+      move(index);
+    };
+    range.addEventListener('touchstart', follow, { passive: false });
+    range.addEventListener('touchmove', follow, { passive: false });
+    ['touchend', 'touchcancel'].forEach(type => range.addEventListener(type, () => { if (!wi.touch) return; wi.touch = false; done(); range.blur(); }));
   }
   /** Keeps the clicks and the keys of the slider and the buttons in `boxes` from moving the slides (PageDown, PageUp and the others still go to the slides). */
   function whatIfKeys(boxes, range) {
@@ -420,6 +466,17 @@
       wi.describe = () => ({ label: range.getAttribute('aria-label') || '', text: range.getAttribute('aria-valuetext') || '', min: range.min, max: range.max, step: range.step, value: range.value });
       /** Moves the slider to `value` as a finger would (the numbers follow). */
       wi.set = (value, done) => { range.value = value; range.dispatchEvent(new Event('input', { bubbles: true })); if (done) range.dispatchEvent(new Event('change', { bubbles: true })); };
+      /** A finger's slider place, snapped to a preset close by (`trackPx`: the length of that slider on screen). */
+      wi.snap = (index, trackPx) => whatIfSnap(Number(index), chips.map(chip => (chip.button ? chip.index : -1)), whatIfSnapRadius(trackPx, slider.count));
+      /** A finger moved the slider to `index`: landing on a preset ticks and pops its button once; gives that preset's place among presets() (-1 when it landed on none or was there already). */
+      wi.land = index => {
+        const on = chips.filter(chip => chip.button), at = on.findIndex(chip => chip.index === Number(index));
+        if (at < 0 || wi.landed === Number(index)) { if (at < 0) wi.landed = null; return -1; }
+        wi.landed = Number(index);
+        hapticTick();
+        whatIfPop(on[at].button);
+        return at;
+      };
       /** The preset buttons as plain data for another view: each one's words, whether it is on, and how to press it. */
       wi.presets = () => chips.filter(chip => chip.button).map(chip => ({ text: Array.from(chip.button.children, child => child.textContent).join(' '), on: chip.button.getAttribute('aria-pressed') === 'true', press: () => chip.button.click() }));
       // every change tells the other window (at most every WHAT_IF_SEND_MS while dragging, and always at the end)
@@ -430,6 +487,7 @@
       const go = (index, force) => { whatIfShow(el, index); tell(force); };
       range.addEventListener('input', () => go(Number(range.value), false));
       range.addEventListener('change', () => tell(true));
+      whatIfFinger(wi, range, index => { range.dispatchEvent(new Event('input', { bubbles: true })); wi.land(index); }, () => range.dispatchEvent(new Event('change', { bubbles: true })));   // (as the browser's own drag: the words and the other window follow)
       const press = (button, work) => button.addEventListener('click', event => { work(); if (event.detail > 0) button.blur(); });   // (a mouse click gives the keys back to the slides)
       press(less, () => go(wi.index - 1, true));
       press(more, () => go(wi.index + 1, true));
@@ -452,7 +510,7 @@
       let last = -1;
       effectTriggers(el).forEach((marker, at) => { if (revealStepOf(marker) <= step) last = at; });
       whatIfShow(el, last >= 0 && wi.chips[last] && wi.chips[last].index >= 0 ? wi.chips[last].index : wi.slider.baseIndex);
-      if (el.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();   // (the keys belong to the slides again)
+      whatIfLetGo(el);   // (the keys belong to the slides again)
     },
     /** A click: the preset it set and the numbers it gives ("With demos. Seconds per slide: 45 s. Length of the talk: 19.5 min."). */
     spoken(el) {
@@ -480,7 +538,7 @@
     leave(el) {
       el.classList.remove('is-instant');
       if (el._wi) whatIfShow(el, el._wi.slider.baseIndex);
-      if (el.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();
+      whatIfLetGo(el);
     },
   });
 

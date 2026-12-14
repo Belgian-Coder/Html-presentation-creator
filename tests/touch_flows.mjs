@@ -1968,6 +1968,130 @@ try {
   } else problems.push('reading 244: the page did not start');
   });
 
+  await part('phone245', 0, async () => {
+  // ---- Round 245 (phone): PageDown from a live what-if button keeps the focus in the full-screen view (P1), a tablet's miniature what-if has 44 px pads (P2),
+  //      a live poll's rows catch a finger 44 px across at 320 px (P3), the chevrons are 44 px (P4), the reading view's own Next and Previous write the address (P5),
+  //      a kanban and an applause meter open live, a webcam stays a still copy (P6), a turn after a finger's open leaves no focus ring (P7), reduced motion keeps the tick (P8),
+  //      a finger's what-if slider ticks and pops the preset it lands on, the keys do not (feature)
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const press = async (k, code, kc) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: kc, text: k === 'Enter' ? '\r' : k.length === 1 ? k : undefined }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: kc }); await sleep(250); };
+  const spy = `window.__ticks = 0; navigator.vibrate = () => { window.__ticks++; return true; }; window.__pops = 0; new MutationObserver(list => list.forEach(m => { if (m.target.classList && m.target.classList.contains('is-snap')) window.__pops++; })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); 1`;
+  const counts = () => evaluate(`({ ticks: window.__ticks, pops: window.__pops })`);
+  /** A finger drags the slider `css` from where its thumb is to its far end (the track's line, a turned slide's runs down the screen). */
+  const dragToEnd = async css => {
+    const r = await evaluate(`(e => (b => ({ l: b.left, t: b.top, w: b.width, h: b.height, f: (e.value - e.min) / (e.max - e.min), turned: !!e.closest('.phone-slide-view.is-turned') }))(e.getBoundingClientRect()))(document.querySelector(${JSON.stringify(css)}))`);
+    const vertical = r.h > r.w, at = f => vertical ? [r.l + r.w / 2, r.t + r.h * f] : [r.l + r.w * f, r.t + r.h / 2];
+    const [x1, y1] = at(Math.min(0.98, 0.02 + r.f * 0.96)), [x2, y2] = at(0.995);
+    await swipe(x1, y1, x2, y2, 14); await sleep(300);
+  };
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    const label = 'phone 245 ' + w + 'x' + h;
+    if (!await device(w, h, '#what-if')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(600);
+    // P1: a keyboard open, the focus on a live − button, then PageDown and PageUp move the talk's click: the focus stays in the view, never on the page behind
+    await evaluate(`document.querySelector('.phone-open-slide').focus(); 1`);
+    await press('Enter', 'Enter', 13); await sleep(500);
+    await evaluate(`document.querySelector('.psv-stage .fx-what-if .wi-step').focus(); 1`);
+    const c0 = await counter();
+    await press('PageDown', 'PageDown', 34); await sleep(400);
+    const down = await evaluate(`({ open: !!document.querySelector('.phone-slide-view'), inView: !!document.activeElement.closest('.phone-slide-view'), tag: document.activeElement.tagName })`);
+    check(await counter() !== c0 && down.open && down.inView, label + ': PageDown from a live what-if button left the focus outside the full-screen view (WCAG 2.4.3) ' + JSON.stringify({ c0, now: await counter(), down }));
+    await press('PageUp', 'PageUp', 33); await sleep(400);
+    check(await counter() === c0 && await evaluate(`!!document.activeElement.closest('.phone-slide-view')`), label + ': PageUp in the view left the focus outside it');
+    // P4: the chevrons are 44 px, as Turn and Close
+    const chevrons = await evaluate(`[...document.querySelectorAll('.psv-chevron')].map(c => [Math.round(c.offsetWidth), Math.round(c.offsetHeight)])`);
+    check(chevrons.length === 2 && chevrons.every(([cw, ch]) => cw >= 44 && ch >= 44), label + ': the full-screen chevrons are under 44 px ' + JSON.stringify(chevrons));
+    // feature: a finger dragging the live slider ticks and pops the preset it lands on; the keys step place by place, with no tick and no pop
+    await evaluate(spy); await sleep(200);
+    await dragToEnd('.psv-stage .fx-what-if input[type=range]');
+    const dragged = await counts(), end = await evaluate(`document.querySelector('.psv-stage .fx-what-if input[type=range]').value`);
+    check(end === '24' && dragged.ticks >= 1 && dragged.pops >= 1, label + ': a finger\'s drag onto a preset did not tick and pop it ' + JSON.stringify({ end, dragged }));
+    await evaluate(`(i => { i.value = 15; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); })(document.querySelector('.psv-stage .fx-what-if input[type=range]')); 1`); await sleep(200);
+    const before = await counts();
+    for (let i = 0; i < 5; i++) await press('ArrowRight', 'ArrowRight', 39);
+    const keyed = await counts(), keyValue = await evaluate(`document.querySelector('.psv-stage .fx-what-if input[type=range]').value`);
+    check(keyValue === '20' && keyed.ticks === before.ticks && keyed.pops === before.pops, label + ': the keys on the live slider did not step place by place, or ticked or popped ' + JSON.stringify({ keyValue, before, keyed }));
+    await press('Escape', 'Escape', 27); await sleep(300);
+    // P7: a finger opens the view, the phone turns: the view closes and the focus moves without a ring
+    const st = await evaluate(`(r => [r.left + r.width / 2, r.top + 30])(document.getElementById('stage').getBoundingClientRect())`);
+    await tap(st[0], st[1]); await sleep(500);
+    const touchOpened = await evaluate(`!!document.querySelector('.phone-slide-view.is-touch-opened')`);
+    await call('Emulation.setDeviceMetricsOverride', { width: h, height: w, deviceScaleFactor: 2, mobile: true, screenWidth: h, screenHeight: w }); await sleep(900);
+    const turned = await evaluate(`({ open: !!document.querySelector('.phone-slide-view'), seen: document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none', on: String(document.activeElement.id || document.activeElement.className).slice(0, 30) })`);
+    check(touchOpened && !turned.open && !turned.seen, label + ': a turn of the phone after a finger opened the view left a focus ring ' + JSON.stringify({ touchOpened, turned }));
+    // P3: the live poll's rows each catch a finger across 44 px (two points 20 px either side of a row's middle land on it)
+    if (!await device(w, h, '#poll')) { problems.push(label + ': the poll did not start'); continue; }
+    await settle(600);
+    const title = await middle(`document.querySelector('#stage > section.scene.is-active h2')`);
+    await tap(title[0], title[1]); await sleep(600);
+    const rows = await evaluate(`[...document.querySelectorAll('.psv-stage .fx-poll')].map(row => { const r = row.getBoundingClientRect(), across = r.height > r.width ? 'x' : 'y', cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const hits = [-20, 20].map(d => { const t = document.elementFromPoint(across === 'x' ? cx + d : cx, across === 'y' ? cy + d : cy); return !!t && t.closest('.fx-poll') === row; }); return { name: row.querySelector('.poll-label').textContent, hits }; }).filter(s => s.hits.includes(false))`);
+    check(await evaluate(`!!document.querySelector('.phone-slide-view.is-live')`) && rows.length === 0, label + ': a live poll row does not catch a finger 20 px either side of its middle ' + JSON.stringify(rows));
+  }
+  // P8: under reduced motion a tap vote still ticks; the drag still ticks but nothing pops
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  if (await device(390, 844, '#poll')) {
+    await settle(600);
+    await evaluate(spy);
+    const row = await middle(`document.querySelector('#stage .fx-poll:nth-child(3) .poll-track')`);
+    await touch('touchStart', [row], 0); await sleep(40); await touch('touchEnd', [], 0.05); await sleep(400);
+    check((await counts()).ticks >= 1, 'reduced motion 245: a tap vote on the picture did not tick');
+    if (await device(390, 844, '#what-if')) {
+      await settle(600);
+      await evaluate(spy); await sleep(200);
+      await dragToEnd('.phone-text .phone-whatif input[type=range]');
+      const quiet = await counts();
+      check(quiet.ticks >= 1 && quiet.pops === 0, 'reduced motion 245: the words\' what-if slider should tick on a preset with no pop ' + JSON.stringify(quiet));
+    } else problems.push('reduced motion 245: the what-if did not start');
+  } else problems.push('reduced motion 245: the page did not start');
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  // feature, upright: the words' own slider pops the words' preset it lands on
+  if (await device(390, 844, '#what-if')) {
+    await settle(600);
+    await evaluate(spy); await sleep(200);
+    await dragToEnd('.phone-text .phone-whatif input[type=range]');
+    const words = await counts();
+    check(words.ticks >= 1 && words.pops >= 1, 'phone 245: the words\' what-if slider did not tick and pop the preset it landed on ' + JSON.stringify(words));
+  } else problems.push('phone 245: the what-if did not start');
+  // P2: a tablet upright: the miniature's −, +, Reset and preset chips catch a finger 44 screen px across
+  if (await device(768, 1024, '#what-if')) {
+    await settle(800);
+    const pads = await evaluate(`(() => { const s = getComputedStyle(document.getElementById('stage')), sc = (Number(s.getPropertyValue('--stage-scale')) || 1) * (Number(s.getPropertyValue('--bar-shrink')) || 1);
+      return [...document.querySelectorAll('#stage .scene.is-active .fx-what-if :is(.wi-step, .wi-reset, .wi-chips button)')].map(e => { const a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute';
+        const w = Math.max(e.offsetWidth, pad ? parseFloat(a.width) : 0) * sc, h = Math.max(e.offsetHeight, pad ? parseFloat(a.height) : 0) * sc, r = e.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+        let ok = 0; for (const [dx, dy] of [[0, 0], [-18, 0], [18, 0], [0, -18], [0, 18]]) { const t = document.elementFromPoint(cx + dx, cy + dy); if (t && (t === e || e.contains(t))) ok++; }
+        return { name: e.className + ' ' + e.textContent.trim().slice(0, 10), w: Math.round(w), h: Math.round(h), ok }; }).filter(p => p.w < 44 || p.h < 44 || p.ok < 4); })()`);
+    check(pads.length === 0, 'tablet 245: the miniature what-if has controls under a 44 px finger pad ' + JSON.stringify(pads));
+  } else problems.push('tablet 245: the page did not start');
+  // P6: a kanban and an applause meter open live in the full-screen view; a webcam stays a still copy
+  if (await device(390, 844, '?templates=1')) {
+    for (const [name, live] of [['template-kanban', true], ['template-applause', true], ['template-camera', false]]) {
+      await goTo(name, 400);
+      const st = await evaluate(`(r => [r.left + r.width / 2, r.top + 12])(document.getElementById('stage').getBoundingClientRect())`);
+      await tap(st[0], st[1]); await sleep(600);
+      const got = await evaluate(`({ open: !!document.querySelector('.phone-slide-view'), live: !!document.querySelector('.phone-slide-view.is-live'), lifted: !document.querySelector('#stage > section.scene[data-name=${JSON.stringify(name)}]') })`);   // (lifted: the slide itself left the stage for the view; a still copy leaves it there)
+      check(got.open && got.live === live && got.lifted === live, `phone 245: the full-screen view of ${name} should ${live ? '' : 'not '}be live ` + JSON.stringify(got));
+      if (name === 'template-applause') {
+        const retry = await evaluate(`(e => { if (!e || !e.getClientRects().length) return null; const sc = Number(document.querySelector('.psv-stage').style.getPropertyValue('--stage-scale')) || 1, a = getComputedStyle(e, '::after'); return [Math.round(Math.max(e.offsetWidth, parseFloat(a.width) || 0) * sc), Math.round(Math.max(e.offsetHeight, parseFloat(a.height) || 0) * sc)]; })(document.querySelector('.psv-stage .applause-retry'))`);
+        check(!retry || (retry[0] >= 44 && retry[1] >= 44), 'phone 245: the live applause meter\'s microphone button is under 44 px ' + JSON.stringify(retry));
+      }
+      await press('Escape', 'Escape', 27); await sleep(400);
+      check(await evaluate(`!document.querySelector('.phone-slide-view') && !!document.querySelector('#stage > section.scene[data-name=${JSON.stringify(name)}]')`), `phone 245: ${name} did not go back into the stage when the view closed`);
+    }
+  } else problems.push('phone 245: the layouts did not start');
+  // P5: the reading view's own Next and Previous write the slide's name in the address
+  if (await device(390, 844, '?view=reading')) {
+    await waitFor(`!!document.querySelector('.rv-page h1, .rv-page h2')`, 8000); await sleep(600);
+    const names = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].slice(0, 2).map(s => s.dataset.name)`);
+    await evaluate(`document.querySelector('.rv-pause').click(); 1`); await sleep(300);
+    await evaluate(`document.querySelector('.rv-next').click(); 1`); await sleep(500);
+    const next = await evaluate(`location.hash`);
+    await evaluate(`document.querySelector('.rv-previous').click(); 1`); await sleep(500);
+    const back = await evaluate(`location.hash`);
+    check(next === '#' + names[1] && back === '#' + names[0], 'reading 245: the reading view\'s Next and Previous do not write the slide in the address ' + JSON.stringify({ names, next, back }));
+  } else problems.push('reading 245: the page did not start');
+  });
+
   await part('editor234', 3, async () => {
     // ---- round 234 editor on a phone and an upright tablet: ✓ Done clears the Form button, the More sheet's menu holds only items, picture buttons hide their mini slide's words, a long-press menu shows no focus ring, the Slide strip button keeps a gap
     const open = async (w, h, label) => {

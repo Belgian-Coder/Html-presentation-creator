@@ -132,6 +132,8 @@
 .fx-what-if > ol > li span, .fx-what-if .wi-chips span { font-family: var(--font-mono); font-size: var(--label-size); color: var(--color-text-muted); }
 .fx-what-if .wi-chips button.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
 .fx-what-if .wi-chips button.is-on span { color: inherit; }
+.fx-what-if .wi-chips button.is-snap, .phone-whatif-chips button.is-snap { animation-name: wi-snap-pop; animation-duration: .26s; animation-timing-function: var(--ease-pop, ease-out); }   /* (a finger's slider lands on this preset: a short pop, js whatIfPop; none with reduced motion) */
+@keyframes wi-snap-pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.1); } }
 .fx-what-if .wi-chart { grid-area: cht; margin: 0; min-width: 0; }
 .fx-what-if .wi-chart figcaption { font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 4px; }
 .fx-what-if .wi-chart svg { display: block; width: 100%; height: auto; overflow: visible; }

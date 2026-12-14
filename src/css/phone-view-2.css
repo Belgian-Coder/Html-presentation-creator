@@ -27,9 +27,9 @@
   .deck.is-phone-view:not(.is-editing) > .stage .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: -12px; transform: translateY(-50%); }   /* (−: out to the left, +: out to the right, so the two never overlap) */
   .deck.is-phone-view:not(.is-editing) > .stage .fx-adjust button:not([data-fx-change^="-"])::after { left: -12px; transform: translateY(-50%); }
   .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-chips button { position: relative; }
-  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-chips button::after { content: ''; position: absolute; inset: -60px -6px; }
-  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-step::after { width: 64px; height: 180px; }   /* (tall, not wide: the slider next to it keeps its ends) */
-  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-reset::after { width: calc(100% + 24px); height: 180px; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-chips button::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(calc(100% + 12px), calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(calc(100% + 120px), calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translate(-50%, -50%); }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-step::after { width: max(64px, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(180px, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); }   /* (tall, wide only as far as 44 screen px: the slider next to it keeps its ends; round 245: a tablet's miniature, at half size, gets a full finger pad) */
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-what-if .wi-controls .wi-reset::after { width: max(calc(100% + 24px), calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(180px, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); }
   /* a what-if upright (js phoneView.whatIfControls): its slider and presets in the words, finger-sized */
   .phone-text .phone-whatif { margin: .8em 0 1em; }
   .phone-text .phone-whatif-value { margin: 0 0 .2em; font-weight: 600; font-variant-numeric: tabular-nums; }

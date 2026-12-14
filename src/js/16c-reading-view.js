@@ -233,6 +233,8 @@
       this.following = false;
       if (this.pillLive === undefined) this.pillLive = state.currentIndex;
       this.pinned = this.limited(clamp(index, 0, scenes.length - 1));
+      const name = scenes[this.pinned] && scenes[this.pinned].dataset.name;   // (round 245: the address names the slide on show, so a reload or a shared link opens it; replaced, so Back leaves the window)
+      if (name && hashName() !== name) { try { history.replaceState(null, '', '#' + name); } catch (e) { /* a page that cannot change its address */ } }
       this.update();
       this.focusPage();
     },
