@@ -100,6 +100,7 @@
         pin.classList.toggle('is-pinned', on);
       });
       editorTouch.docksChanged();
+      runSafely('tray', () => editorTray.apply());   // (round 246: a small window with a mouse: one row under the top bar holds the chips, the bar and the messages)
       requestAnimationFrame(() => {
         const box = element.querySelector('.editor-canvas').getBoundingClientRect();
         const mid = box.left + box.width / 2 + 'px';   // (messages are centred over the slide area: written on the messages, never on the deck, where it made the whole page lay out its styles again at every step of a resize)

@@ -54,6 +54,12 @@
       selection.removeAllRanges();
       editorCommands.hideTextBar();
     },
+    /** After a press on the selection's grip or handles (which take no focus): when the keyboard is on the page, at once and when the press ends, it goes to the slide area (Delete, the arrows and Ctrl+D act on the selection). */
+    keepKeysOnSlide() {
+      const keep = () => { const active = document.activeElement; if (editor.isOpen() && (!active || active === document.body || !active.isConnected)) editor.focusRegion(0, true); };
+      keep();
+      window.addEventListener('pointerup', () => setTimeout(keep, 0), { once: true });
+    },
     /** A press on the canvas: selects, starts a drag, a resize, a marquee or a body drag, or leaves the press to typing. */
     onPointerDown(event) {
       this.downAt = [event.clientX, event.clientY];   // (a click that moved is a drag, not a choice: onPlaceholderClick)
@@ -64,6 +70,7 @@
       if (editorTools.playStep >= 0 && this.stageElement.contains(event.target) && !editorMotion.recording) { editorTools.stopPlaying(); return; }   // a click on the playing slide stops it (in Record it stays, to move things)
       const handle = event.target.closest('.editor-move, .editor-handle, .editor-rotate');
       if (handle && this.selected) {
+        this.keepKeysOnSlide();   // (round 246: a press on a grip or a handle takes no focus itself: the keyboard goes to the slide area, never the page)
         if (handle.classList.contains('editor-move') && !this.isFree(this.selected) && !this.canMoveAsGroup()) { this.startReorder(event); return; }   // a block in the layout: to another place in it, or out (several selected: they all move)
         this.startDrag(event, handle.classList.contains('editor-handle') ? 'resize' : handle.classList.contains('editor-rotate') ? 'rotate' : 'move', handle.dataset.dir);
         return;

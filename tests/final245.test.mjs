@@ -71,7 +71,7 @@ test('N3: the finger snaps to a preset while it moves, and the code says why', (
 });
 
 test('F6: the fill chip by a ghost at the slide\'s edge slides along the edge (under the ghost), never falls back onto the copy', () => {
-  const { dupFill } = load(['dupFill'], { editorCanvas: { scale: 1 }, CONFIG: { stage: { width: 1600, height: 900 } }, clamp: (v, lo, hi) => Math.min(hi, Math.max(lo, v)) });
+  const { dupFill } = load(['dupFill'], { editorCanvas: { scale: 1, stageElement: { querySelector: () => null, getBoundingClientRect: () => ({ left: 0, top: 0 }) } }, editorTray: { on: false }, CONFIG: { stage: { width: 1600, height: 900 } }, clamp: (v, lo, hi) => Math.min(hi, Math.max(lo, v)) });
   const chip = { offsetWidth: 300, offsetHeight: 60, style: {} };
   dupFill.place(chip, { box: { left: 1450, top: 0, width: 150, height: 150 }, step: { dx: 0, dy: 160 } });   // (a column at the right edge: the ghost under the copy)
   assert.deepEqual([chip.style.left, chip.style.top], ['1300px', '318px'], 'under the ghost, moved left onto the slide');

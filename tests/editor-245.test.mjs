@@ -53,9 +53,9 @@ test('E5: the chooser\'s × is "Close the photo choices", not the tip\'s "Hide t
   assert.match(read('src/data/ui-texts.html'), /"editor\.dropChoiceClose": "Close the photo choices"/);
 });
 
-test('E6: Ctrl+Z or Ctrl+Y while typing on the slide keeps the keyboard on the slide area', () => {
-  assert.match(read('src/js/17-editor-keys.js'), /const onSlide = typing && !!active\.closest\('\.editor-canvas'\);[^\n]*\n\s*if \(key === 'y' \|\| event\.shiftKey\) this\.redo\(\); else this\.undo\(\);\s*if \(onSlide\) this\.keepFocusAfterUndo\(\);/);
-  assert.match(sourceOf('keepFocusAfterUndo', '17-editor-undo.js'), /document\.activeElement === document\.body[^\n]*this\.focusRegion\(0, true\)/);
+test('E6: Ctrl+Z or Ctrl+Y while typing on the slide keeps the keyboard on the slide area (round 246: in the restored text)', () => {
+  assert.match(read('src/js/17-editor-keys.js'), /const onSlide = typing && !!active\.closest\('\.editor-canvas'\)[^\n]*\n[^\n]*\n\s*if \(key === 'y' \|\| event\.shiftKey\) this\.redo\(\); else this\.undo\(\);\s*if \(onSlide\) this\.keepFocusAfterUndo\(place\);/);
+  assert.match(sourceOf('keepFocusAfterUndo', '17-editor-undo.js'), /active !== document\.body[\s\S]*this\.focusRegion\(0, true\)/);
 });
 
 test('E7: the middle handles of a box hanging past an edge sit at the middle of the part on the slide', () => {

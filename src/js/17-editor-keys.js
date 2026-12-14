@@ -51,9 +51,10 @@
       }
       if (withModifier && !event.altKey && (key === 'z' || key === 'y') && !this.fieldUndoesItself(active, typing)) {
         event.preventDefault();
-        const onSlide = typing && !!active.closest('.editor-canvas');   // (asked first: the undo draws the slide again, and the old text box leaves the page)
+        const onSlide = typing && !!active.closest('.editor-canvas') && editorCanvas.scene && editorCanvas.scene.contains(active);   // (asked first: the undo draws the slide again, and the old text box leaves the page)
+        const place = onSlide ? { slide: this.selected && this.selected.getAttribute('data-name'), path: editorCanvas.pathOf(active), offset: textCaretOffset(active) } : null;
         if (key === 'y' || event.shiftKey) this.redo(); else this.undo();
-        if (onSlide) this.keepFocusAfterUndo();   // (an undo while typing on the slide: the keyboard stays on the slide area, never on the page)
+        if (onSlide) this.keepFocusAfterUndo(place);   // (an undo while typing on the slide: the caret goes back into the restored text, else the keyboard stays on the slide area)
         return;
       }
       // (the "press Esc again" question only holds for the very next key: any other key, or an Esc used for something else, ends it)
@@ -199,3 +200,28 @@
     },
   };
 
+
+  /** How many letters come before the caret in the text `host` (0 when the caret is elsewhere). */
+  function textCaretOffset(host) {
+    const selection = window.getSelection();
+    if (!selection.rangeCount || !host.contains(selection.anchorNode)) return 0;
+    const range = document.createRange();
+    range.selectNodeContents(host);
+    range.setEnd(selection.getRangeAt(0).startContainer, selection.getRangeAt(0).startOffset);
+    return range.toString().length;
+  }
+  /** The keyboard into the text `host` with the caret after `offset` letters (its end when the text is shorter now). */
+  function placeTextCaret(host, offset) {
+    host.focus({ preventScroll: true });
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), range = document.createRange();
+    let left = offset, node, placed = false;
+    while ((node = walker.nextNode())) {
+      if (left <= node.nodeValue.length) { range.setStart(node, left); placed = true; break; }
+      left -= node.nodeValue.length;
+    }
+    if (!placed) range.selectNodeContents(host);
+    range.collapse(placed);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
