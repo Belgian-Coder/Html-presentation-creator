@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, englishUi, readRepo, DATA_BLOCK_PIECES } from './helpers.mjs';
 
 // (AI_HELP_WORDS brings AI_HELP_SKIP and aiHelpItems with it: sourceOf reads on to the next closing line)
-const ai = load(['AI_HELP_WORDS', 'aiCheckMenuPaths', 'aiWithMenuPath', 'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'aiTranslateTarget', 'AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'aiValidateActions', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiShortGuide'],
+const ai = load(['AI_HELP_WORDS', 'aiCheckMenuPaths', 'aiWithMenuPath', 'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'aiValidateActions', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiShortGuide'],
   { aiIsQuestion: text => /\?\s*$/.test(text) || /^(how|hoe|comment)\b/i.test(text) });
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const policy = load([...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'COPY_RECEIPT_KEYS', 'COPY_RECEIPT_EDITOR_PARTS', 'copyReceiptKey', 'copyReceiptOut'],
@@ -41,6 +41,8 @@ test('A2 and Show me: a made-up menu path becomes the best real one (once) or go
   assert.equal(check('Use File › Save, then File › Nope.', null).text, 'Use File › Save, then.', 'no best item: the made-up path goes');
   assert.equal(check('Allez dans « Slide › Add a slide ».').text, 'Allez dans « Slide › Add a slide ».');
   assert.deepEqual(check('No path here > really', ITEMS[3]), { text: 'No path here > really', paths: [] }, 'a lower-case word is no menu');
+  assert.deepEqual(check('Keep growth > 5% and costs -> Down', null), { text: 'Keep growth > 5% and costs -> Down', paths: [] }, '">" between words that are not both capitalised stays as written');
+  assert.equal(check('Use File > Share and export... > Print or save as PDF... for a handout.').text, 'Use File › Share and export… › Print or save as PDF… for a handout.', 'a step after an item ending in "…"');
   assert.equal(ai.aiWithMenuPath(fr.text, [ITEMS[3]]), fr.text, 'the best item is not added twice');
 });
 
@@ -57,6 +59,11 @@ test('A3: a request that puts a text in another language is a translation, with 
   assert.equal(target('Make the title shorter and add French notes'), '', 'two requests');
   assert.equal(target('Mets le titre en gras'), '');
   assert.equal(target('How do I translate to French?'), '', 'a question asks for the way');
+  assert.equal(target('Make the title shorter in French'), '', 'a rewrite in that language');
+  assert.equal(target('Make this punchier in Dutch'), '');
+  assert.equal(target('Maak de titel korter in het Nederlands'), '');
+  assert.equal(target('Rends le titre plus court en anglais'), '');
+  assert.equal(target('Put the title in French'), 'fr', 'no rewrite word: still a translation');
 });
 
 test('A15: a setNotes loses the label a model puts in front', () => {
@@ -66,6 +73,10 @@ test('A15: a setNotes loses the label a model puts in front', () => {
   assert.equal(notes('Notes : Commencez ici.'), 'Commencez ici.');
   assert.equal(notes('**Notes:** Start'), 'Start');
   assert.equal(notes('Notes are important here.'), 'Notes are important here.', 'a sentence that starts with the word stays');
+  assert.equal(notes('Note: the figures are from 2023.'), 'Note: the figures are from 2023.', 'a genuine opening "Note:" is the speaker\'s own words');
+  assert.equal(notes('Notitie: de cijfers zijn van 2023.'), 'Notitie: de cijfers zijn van 2023.');
+  assert.equal(notes('Notes for the speaker: Start here.'), 'Start here.');
+  assert.equal(notes('Spreker notities: Begin hier.'), 'Begin hier.');
 });
 
 test('A7: the local model on the processor reads a short guide (under a third of the full one) that still names every action', () => {
@@ -92,4 +103,16 @@ test('A1, A4, A5, A13: the receipt names a language baked in, the other themes, 
   assert.equal(englishUi('copy.receipt.translations', { count: 218, list: 'Nederlands, Français' }), 'translations into Nederlands, Français (218 texts)');
   assert.equal(englishUi('copy.receipt.themes', { count: 8 }), 'other themes (8) and their fonts');
   for (const key of policy.COPY_RECEIPT_EDITOR_PARTS) assert.ok(Object.values(policy.COPY_RECEIPT_KEYS).includes(key), key + ' is a receipt line');
+});
+
+test('the ask code: translate and namedRows each have their own one-line comment above them', () => {
+  const lines = readRepo('src/js/17-editor-ai-assistant-ask-2.js').split('\n');
+  const above = name => lines[lines.findIndex(line => new RegExp('^    (?:async )?' + name + '\\(').test(line)) - 1] || '';
+  assert.match(above('translate'), /^    \/\*\* Translates the texts of the scope/);
+  assert.match(above('namedRows'), /^    \/\*\* Round 250: the rows of a slide's translation/);
+});
+
+test('the copy receipt checking tool works the receipt out once', () => {
+  const line = readRepo('src/js/20e-editor-copy-receipt.js').split('\n').find(text => text.includes('window.__deckCopyReceipt ='));
+  assert.equal((line.match(/editorCopyReceipt\.of\(/g) || []).length, 1, line);
 });

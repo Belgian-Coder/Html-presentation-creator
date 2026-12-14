@@ -130,7 +130,7 @@
         return ok.push(type === 'rewrite' ? { type, target, text: words } : { type, after: target, text: words });
       }
       if (type === 'setNotes') {
-        const words = String(action.text || '').trim().replace(/^(?:\*\*)?(?:speaker\s*notes?|notes?(?:\s+(?:de\s+l['’]orateur|du\s+présentateur|for\s+the\s+speaker))?|sprekers?notities?|sprekers?notitie|notities?)(?:\*\*)?\s*:\s*(?:\*\*)?\s*/iu, '').trim().slice(0, 3000);   // (round 250: without a label the model put in front: "Speaker notes:", "Sprekersnotities:", "Notes :")
+        const words = String(action.text || '').trim().replace(/^(?:\*\*)?(?:speaker\s*notes?|notes?\s+(?:de\s+l['’]orateur|du\s+présentateur|for\s+the\s+speaker)|notes|sprekers?\s*notities?|notities)(?:\*\*)?\s*:\s*(?:\*\*)?\s*/iu, '').trim().slice(0, 3000);   // (round 250: without a label the model put in front: "Speaker notes:", "Sprekersnotities:", "Notes :"; a note that starts "Note: …" or "Notitie: …" keeps it)
         if (!words) return reject('ai.rejectEmpty');
         return ok.some(item => item.type === 'setNotes') ? reject('ai.rejectTwice') : ok.push({ type, text: words });
       }
@@ -204,6 +204,8 @@
     const target = found.filter(item => item.target).pop() || found.pop();
     return target ? target.code : '';
   }
+  /** Words that ask for other words, not the same words in another language (aiTranslateTarget): shorter, punchier, korter, plus court… */
+  const AI_REWRITE_WORDS = /(?<![\p{L}])(?:short(?:er)?|long(?:er)?|simpler|simple|clearer|punchier|catchier|crisper|snappier|tighter|friendlier|formal(?:ly)?|informal|concise|bolder|kort(?:er)?|lang(?:er)?|eenvoudiger|simpeler|duidelijker|krachtiger|pakkender|beknopter|vlotter|court(?:e|es|s)?|long(?:ue|ues|s)?|clair(?:e|es|s)?|percutant(?:e|es|s)?|concis(?:e|es)?|accrocheu(?:r|se|rs|ses))(?![\p{L}])/u;
   /** The language to translate into when the request asks for a translation ("translate to Dutch", "make this Dutch", "vertaal naar het Frans", "Zet de titel van deze dia in het Frans", "Mets ce titre en anglais"), else ''. */
   function aiTranslateTarget(request) {
     const text = String(request || '').toLowerCase(), code = aiLanguageIn(text);
@@ -213,6 +215,7 @@
     const verb = '(?:make|turn|put|convert|change|set|maak|zet|mets|mettez|met|rends|passe|schrijf|write|écris|ecris)', words5 = '(?:\\s+[\\p{L}\\p{N}’\'-]+){0,5}?';   // (round 250: up to five words between, "Zet de titel van deze dia in het Frans")
     const found = new RegExp('(?<![\\p{L}])' + verb + '(' + words5 + ')\\s+(?:(?:in|into|to|naar|en|op)\\s+)?(?:the\\s+|het\\s+|l[\'’])?(?:' + words + ')(?![\\p{L}])', 'u').exec(text);
     if (!found || /(?<![\p{L}])(?:and|then|et|puis|dan|add|voeg|ajoute)(?![\p{L}])/u.test(found[1])) return '';   // ("make the title shorter and add French notes": two requests, no translation)
+    if (AI_REWRITE_WORDS.test(found[1])) return '';   // ("make the title shorter in French", "rends le titre plus court en anglais": a rewrite in that language, no translation)
     return /^\s*(?:schrijf|write|écris|ecris)/u.test(found[0]) && /(?<![\p{L}])(?:notes?|notities|sprekersnotities|new|nieuwe?|nouvelle|nouveau|a|an|een|une?|more|meer|plus)(?![\p{L}])/u.test(found[1]) ? '' : code;   // ("write notes in French", "schrijf een nieuwe titel in het Frans": new words, not a translation)
   }
   /** The scope a request works on: the one the person chose, else the selection when there is one, "all slides" when the words say so, else the slide. */

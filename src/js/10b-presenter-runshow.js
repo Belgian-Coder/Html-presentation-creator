@@ -38,6 +38,15 @@
     return Math.min(1, click / (steps + 1));
   }
 
+  /** The slides the strip shows, as indexes: the slides of the talk (`names`, in file order) or of the talk version `route` ({ slides, order }), without those marked Skip in the file (`fileSkip[index]`);
+      a slide left out for this run only stays, so its chapter keeps its place, hatched, with Put back. */
+  function runShowOrder(names, fileSkip, route) {
+    if (!route) return names.map((name, index) => index).filter(index => !fileSkip[index]);
+    const byName = new Map(names.map((name, index) => [name, index]).filter(([, index]) => !fileSkip[index])), indexes = [];
+    (route.slides || []).forEach(name => { if (byName.has(name) && !indexes.includes(byName.get(name))) indexes.push(byName.get(name)); });
+    return route.order ? indexes : indexes.sort((x, y) => x - y);
+  }
+
   const runShow = {
     SPEAKER_COLOURS: 6,   // (css: --runshow-speaker-0 to 5, then again)
     key: '',
@@ -47,7 +56,7 @@
 
     /** The chapters of the talk being presented (the slides left out for this run keep their place): [{ key, title, indexes, plannedMs, speaker, optional, out, ahead, cues }]. */
     collect() {
-      const order = talkRoutes.sequence ? talkRoutes.sequence.slice() : scenes.slice(0, mainSlideCount).map((scene, index) => index).filter(index => !scenes[index].hasAttribute('data-skip'));
+      const main = scenes.slice(0, mainSlideCount), order = runShowOrder(main.map(scene => scene.dataset.name), main.map(scene => scene.hasAttribute('data-skip')), talkRoutes.active);
       const chapters = [], here = order.indexOf(state.currentIndex);
       order.forEach((index, at) => {
         const scene = scenes[index], title = scene.getAttribute('data-title') || scene.dataset.name, last = chapters[chapters.length - 1];

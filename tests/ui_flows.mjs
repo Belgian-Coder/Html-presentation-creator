@@ -77,6 +77,8 @@ const KEYS = { Escape: 27, ArrowDown: 40, End: 35, Home: 36, PageDown: 34, Enter
 
 const { call, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: 10 });
 const problems = [];
+/** A touch screen with five touch points (true) or none (false). Never { enabled: false, maxTouchPoints: 0 }: Chrome refuses a count of 0, and the touch screen stayed on for the parts after (round 250). */
+const touchScreen = on => call('Emulation.setTouchEmulationEnabled', on ? { enabled: true, maxTouchPoints: 5 } : { enabled: false }).then(r => { if (r && r.error) throw new Error('touch emulation: ' + r.error.message); return r; });
 /** Emulates a desktop screen of width x height (one device pixel a CSS pixel, no touch). */
 const viewport = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
 /** Presses one key (a letter, or a name in KEYS). */
@@ -115,13 +117,18 @@ const dropDrafts = () => evaluate(`(async () => {
   for (const name of await drafts()) await new Promise(done => { const r = indexedDB.deleteDatabase(name); r.onsuccess = r.onerror = r.onblocked = () => done(); });
   return !(await drafts()).length;
 })()`);
-/** One fresh start for a part (round 250, LEAK1 and LEAK2): clears this page's storage, also what it writes as it goes (talkResume keeps the place, the presenter view open, on pagehide), opens `url` and deletes the editor's drafts, so no part meets what a part before it left. False when the page did not start or a draft stayed. */
-async function freshPage(url = pathToFileURL(page).href) {
+/** Leaves the page for `url` (about:blank by default) with nothing kept: this page's storage is cleared now and again as it goes (what it writes on pagehide).
+    A plain Page.navigate to about:blank left the editor's session keys behind: the tab keeps them for the file's next visit (round 250). */
+async function leavePage(url = 'about:blank') {
   await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`).catch(() => {});
   await call('Page.navigate', { url });
+}
+/** One fresh start for a part (round 250, LEAK1 and LEAK2): clears this page's storage, also what it writes as it goes (talkResume keeps the place, the presenter view open, on pagehide), opens `url` and deletes the editor's drafts, so no part meets what a part before it left. False when the page did not start or a draft stayed. */
+async function freshPage(url = pathToFileURL(page).href) {
+  await leavePage(url);
   if (!await waitFor(PAGE_STARTED, 60000)) return false;
-  const clean = await dropDrafts() && await evaluate(`sessionStorage.length === 0`);
-  if (!clean) problems.push('fresh page: a draft or a kept place of the part before is still there');
+  const drafts = await dropDrafts(), kept = await evaluate(`Object.keys(sessionStorage)`), clean = drafts && !kept.length;
+  if (!clean) problems.push('fresh page: a draft or a kept place of the part before is still there ' + JSON.stringify({ draftLeft: !drafts, session: kept }));
   return clean;
 }
 // The AI assistant parts' helpers: the editor opened at a size (touch or not), the panel opened, an element's box, a request asked (true when a proposal came).
@@ -1814,7 +1821,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);
     { const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
       for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); }
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(300);
+    await leavePage(); await sleep(300);
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
@@ -1931,7 +1938,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     })()`;
     const startAt = async (query, width = 1366, height = 768, touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: touch ? 2 : 1, mobile: touch });
-      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
+      await touchScreen(touch);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       const started = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active, .reading-view')`, 60000);
       await sleep(1800);
@@ -2180,7 +2187,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- Round 232 local AI model: AI > On-device AI offers the local model beside Chrome's own; with no files kept it says "Not set up" and what to pick, and Chrome's model stays the choice until the person picks
     const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});   // (an earlier part may leave an audience or extra window open: the editor rightly will not open while one is)
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await leavePage(); await sleep(200);
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('local 232: the presentation did not start'); return; }
     await evaluate(`localStorage.clear(); sessionStorage.clear(); addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);   // (a part before may have presented in this tab, and a reloaded presenting window opens its presenter view again on purpose)
@@ -2227,7 +2234,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- Round 233: the chapter bar's ticks have a 24 px square of their own (2.5.8); at 683x384 (1366x768 at 200% zoom) the editor's top and status bars fit the width (1.4.10); a section heading's button is 24 px high
     const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await leavePage(); await sleep(200);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('layout 233: the presentation did not start'); return; }
     await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('layout 233: the presentation did not start again'); return; }
@@ -2259,7 +2266,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId });
     await call('Emulation.clearDeviceMetricsOverride'); await call('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await leavePage(); await sleep(200);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('goto 234: the presentation did not start'); return; }
     await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);
     if (!await openDeck({ call, waitFor }, page)) { problems.push('goto 234: the presentation did not start again'); return; }
@@ -2327,7 +2334,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- Round 234 viewer: the keys sheet is modal and gives the keyboard back; no key hint over it; the slide list as a grid (filter, arrow keys, type-ahead); a touch screen shows gesture chips; a phone's progress bar is one slider
     const load = async (width, height, extra = {}, touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch, ...extra });
-      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 0 });
+      await touchScreen(touch);
       await call('Page.navigate', { url: pathToFileURL(page).href + '?viewer=1' });
       const ok = await waitFor(PAGE_STARTED, 60000);
       await sleep(1500); await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} document.body.focus(); 1`);
@@ -3607,7 +3614,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- Round 243 presenting: the live frame (LIVE / HELD), a recorded run's state, the quiet Live line, Esc after a drawer, the backup layout, Tab order, the edge tab, Coming up on a tablet, the chapter bar's hit, the punchline
     const openAt = async (width, height, query = '', hash = '') => {
       await viewport(width, height);
-      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await touchScreen(false);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
@@ -3970,7 +3977,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       async saveSlotState() { return new Uint8Array([1]); } async restoreSlotState() { return 1; }
       async *createChatCompletion(options) { const last = options.messages[options.messages.length - 1].content; if (/slow241/.test(last)) { yield { prompt_progress: { processed: 1, total: 2 } }; await new Promise(done => setTimeout(done, 7000)); } yield { choices: [{ delta: { content: JSON.stringify({ message: '', answer: '', actions: [] }) } }] }; }
     } };`);
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await leavePage(); await sleep(200);
     if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai241: the editor did not open for the local model'); return; }
     await evaluate(`indexedDB.deleteDatabase('deck-local-ai'); 1`); await sleep(300);
     await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(300);
@@ -4109,7 +4116,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(after.h1 === 'Retry title words' && after.eyebrow !== 'Studio demo', 'ai242: Apply after Try again should write the new title and leave the unticked eyebrow: ' + JSON.stringify(after));
       await press('Escape'); await sleep(300);
       // point and ask: the selected text, whatever the scope chip says
-      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      await leavePage(); await sleep(200);
       if (!await startEditor(1366, 768, false, page, 'title') || !await openPanel()) { problems.push('ai242: the editor did not open again'); return; }
       check(await evaluate(`document.querySelector('.ai-point').hidden`), 'ai242: the point-and-ask bar shows with nothing selected');
       await evaluate(`(s => { s.value = 'slide'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.ai-scope-select')); 1`);
@@ -4142,7 +4149,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const head = Buffer.alloc(24); head.write('GGUF'); head.writeUInt32LE(3, 4); head.writeBigUInt64LE(0n, 8); head.writeBigUInt64LE(2n, 16);
     writeFileSync(model, Buffer.concat([head, pair('general.architecture', 'granite'), pair('general.name', 'Stand-in 242')]));
     writeFileSync(runtime, `self.LocalAiRuntime = { wasm: async () => new Uint8Array([0, 97, 115, 109]), Wllama: class { async loadModel() {} exit() { return Promise.resolve(); } getLoadedContextInfo() { return { metadata: { 'general.name': 'Stand-in 242' } }; } async saveSlotState() { return new Uint8Array([1]); } async restoreSlotState() { return 1; } async *createChatCompletion() { yield { choices: [{ delta: { content: '{"message":"","answer":"","actions":[]}' } }] }; } } };`);
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await leavePage(); await sleep(200);
     if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai242: the editor did not open for the window'); return; }
     await evaluate(`indexedDB.deleteDatabase('deck-local-ai'); 1`); await sleep(300);
     const openWindow = async () => { await evaluate(`document.querySelector('#editorMenu-ai').click(); 1`); await sleep(300); await evaluate(`(b => b && b.click())(document.querySelector('.editor-menubar-menu [data-command="ai-status"]')); 1`); await sleep(500); };
@@ -4224,7 +4231,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(rows.length === 1 && rows[0].checked && /6 → 1 word$/.test(rows[0].sum), 'ai243: one word should be said as "6 → 1 word": ' + JSON.stringify(rows));
       await press('Escape'); await sleep(300);
       // A3 + A5: the Dutch view: Translate says it starts again from English; the row shows the original, the Dutch it replaces and the new Dutch; Keep mine keeps it
-      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      await leavePage(); await sleep(200);
       if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai243: the editor did not open for the translated view'); return; }
       await evaluate(`document.querySelector('.editor-slide-list li')?.click(); 1`); await sleep(400);
       await findAction('Show the next language of the slides');
@@ -4246,7 +4253,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
     // A12 + A11: the On-device AI window opened from Find an action: Esc gives the keyboard to the AI menu (or the menu bar), never to the page; "Forget both files"
     for (const [width, height] of [[683, 384], [768, 1024]]) {
-      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      await leavePage(); await sleep(200);
       if (!await startEditor(width, height, false, page, 'title')) { problems.push('ai243: the editor did not open at ' + width + 'x' + height); continue; }
       await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
       await findAction('On-device AI');
@@ -4326,7 +4333,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(/Make it your own talk/.test(changes) && !/Share it/.test(changes), 'ai244: the list of changes should name the slide by its heading: ' + changes.slice(0, 200));
       await press('Escape'); await sleep(300);
       // A3: the French view: notes given back with ' for ’ are the same words: not added after the old ones, unticked
-      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      await leavePage(); await sleep(200);
       if (!await startEditor(1366, 768, false, page, 'next')) { problems.push('ai244: the editor did not open for the French view'); return; }
       const findAction = async words => {
         await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500);
@@ -4339,7 +4346,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(rows.length === 1 && rows[0].name === 'Speaker notes' && !rows[0].checked && (rows[0].body.match(/votre tour/g) || []).length === 1, 'ai244: French notes given back with \' for ’ should be the same words, said once and unticked: ' + JSON.stringify(rows));
       await press('Escape'); await sleep(300);
       // A1: 1366x768 at 200% (683x384): a proposal folds the ask field, Apply is in view and takes the click, the keyboard is on the proposal; New question brings the field back
-      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      await leavePage(); await sleep(200);
       if (!await startEditor(683, 384, false, page, 'next') || !await openPanel()) { problems.push('ai244: the panel did not open at 683x384'); return; }
       await click(`document.querySelector('.editor-stage li.on-keys span')`); await sleep(500);
       await evaluate(`(b => b && b.focus())(document.querySelector('[data-ai-point="shorter"]')); (b => b && b.click())(document.querySelector('[data-ai-point="shorter"]')); 1`);
@@ -4354,7 +4361,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await press('Escape'); await sleep(300);
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
     // A7: Send to the audience opens on Slides only, also after "For presenters: with notes" was chosen and saved
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await leavePage(); await sleep(200);
     if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai244: the editor did not open for Share and export'); return; }
     const openShare = async () => { await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(300); await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); await sleep(800); };
     const pressed = () => evaluate(`(b => b ? b.dataset.choice : '')(document.querySelector('.share-card[data-card=audience] [data-choice][aria-pressed="true"]'))`);
@@ -4369,7 +4376,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const NANO_LATER = `window.LanguageModel = { availability: async () => 'downloadable', create: async () => { throw new Error('no'); }, params: async () => ({}) }; 1`;
     const { result: { identifier: later } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: NANO_LATER });
     try {
-      await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+      await leavePage(); await sleep(200);
       if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai244: the editor did not open for the On-device AI window'); return; }
       await evaluate(`(b => b && b.click())(document.querySelector('[data-menu-id="ai"]')); 1`); await sleep(300);
       await evaluate(`(b => b && b.click())(document.querySelector('[data-command="ai-status"]')); 1`); await sleep(1500);
@@ -4513,7 +4520,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
 
     // A5: Send to the audience made with notes: the line names it; reopened on Slides only, Make it again says and makes Slides only (no speaker notes in the file)
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await leavePage(); await sleep(200);
     if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai245 A5: the editor did not open for Share and export'); return; }
     await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
       const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; 1`);
@@ -5494,6 +5501,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(lit.length === 1 && lit[0] === '2', 'editor250: ▶ Play at click 2 does not light the line of click 2 ' + JSON.stringify(lit));
       const kept = await evaluate(`localStorage.getItem('presentation-editor.notes-pane')`);
       check(/"open":true/.test(kept || ''), 'editor250: the notes under the slide are not kept open in this browser ' + JSON.stringify(kept));
+      // the lines speak the slides' language and are plain text where the browser has it; the resize edge keeps a focus ring in forced colours
+      const lines = await evaluate(`(t => ({ lang: t.lang, slides: document.querySelector('.editor-canvas section.scene')?.closest('[lang]')?.lang || document.documentElement.lang, editable: t.getAttribute('contenteditable') }))(document.querySelector('.editor-notes-pane .notes-text'))`);
+      check(lines.lang && lines.lang === lines.slides && lines.editable === 'plaintext-only', 'editor250: the notes lines do not carry the slides\' language, or are not plain text in Chrome ' + JSON.stringify(lines));
+      await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] }); await sleep(300);
+      await evaluate(`document.querySelector('.notes-pane-resize').focus({ focusVisible: true }); 1`);
+      const edge = await evaluate(`(e => ({ focused: document.activeElement === e, style: getComputedStyle(e).outlineStyle, width: parseFloat(getComputedStyle(e).outlineWidth), color: getComputedStyle(e).outlineColor }))(document.querySelector('.notes-pane-resize'))`);
+      check(edge.focused && edge.style === 'solid' && edge.width >= 2 && !/rgba\(0, 0, 0, 0\)|transparent/.test(edge.color), 'editor250: the notes resize edge has no focus ring in forced colours ' + JSON.stringify(edge));
+      await emulateScheme('');
     } else problems.push('editor250: the editor did not open for All slides and the notes');
     // 12. E7: a tablet at 1024x768: the + New slide chips in one row that scrolls
     if (await startEditor(1024, 768, true, deckFile, 'e250-a')) {
@@ -5515,7 +5530,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)
     const openAt = async (width, height, query = '', before = '') => {
       await viewport(width, height);
-      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await touchScreen(false);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); ${before} } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
@@ -5606,7 +5621,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     //      readable at 768 x 1024 and 683 x 384), no HELD without an audience window (S3), "After this slide" (S6), the private search's notes outside its listbox and its English labels (S8, S9), the rehearsal ghost
     const openAt = async (width, height, query = '', before = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
-      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await touchScreen(false);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); ${before} } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
@@ -5718,7 +5733,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     //      the strip watched again after a reopen (S7), the notes' room at 768 x 1024 (S9), the bridge line lit at the last click
     const openAt = async (width, height, query = '', before = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
-      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await touchScreen(false);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
@@ -5814,7 +5829,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     //      the rehearsal legend (S9) and the bridge coach
     const openAt = async (width, height, query = '', before = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
-      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await touchScreen(false);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
@@ -5946,7 +5961,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const present249 = async half => {
     const openAt = async (width, height, query = '', touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
-      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 0 });
+      await touchScreen(touch);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
@@ -5962,7 +5977,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const pauseButton = word => evaluate(`(b => b.textContent.includes(${JSON.stringify(word)}) && (b.click(), true))(document.querySelector('.presenter-pause'))`);
     const closeAudience = async known => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
     const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
-    const reset = async () => { await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 }); await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`); await viewport(1366, 768); };
+    const reset = async () => { await touchScreen(false); await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`); await viewport(1366, 768); };
     if (half === 1) {
     // the hard rule: Hold, Release, Start, Black, White, Pause, Resume and Next move or resize nothing, at 1280 x 720, 1920 x 1080, 2560 x 1440, 768 x 1024 and 390 x 844 (the phone's thumb bar with Hold)
     for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1440], [768, 1024], [390, 844]]) {
@@ -6088,7 +6103,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('present250', 4, async () => {
       const openAt = async (width, height, query = '', touch = false) => {
         await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
-        await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 0 });
+        await touchScreen(touch);
         await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
         await call('Page.navigate', { url: pathToFileURL(page).href + query });
         if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
@@ -6146,14 +6161,15 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const end = await side();
         check(first.extra <= 0 && end.extra <= 0 && end.lines.length === 1 && end.lines.every(Boolean), 'present 250 S9 390x844: the side column scrolls, or the speaker box shows an empty line ' + JSON.stringify({ first, end }));
       } else problems.push('present 250 S9: the presenter view did not open at 390x844');
-      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await touchScreen(false);
       await closeOthers();
-      // Run of show at 1280 x 720: one segment per chapter in one 20 px strip above the status strip and the slide; a press goes to the chapter; a hatched chapter ahead asks first, leaves it out and puts it back
+      // Run of show at 1280 x 720: one segment per chapter in one 24 px strip (each a 24 px target, its bar drawn inside) above the status strip and the slide; a press goes to the chapter; a hatched chapter ahead asks first, leaves it out and puts it back
       if (await presenterAt(1280, 720)) {
         const strip = await evaluate(`(s => { const r = s.getBoundingClientRect(), room = document.querySelector('.presenter-room').getBoundingClientRect(), slide = document.querySelector('.presenter-main').getBoundingClientRect(), segs = [...s.querySelectorAll('.runshow-seg')];
           return { h: Math.round(r.height), above: r.bottom <= room.top + .5 && r.bottom <= slide.top, left: Math.round(r.left - slide.left), width: Math.round(r.width - slide.width), segs: segs.length, hatched: segs.filter(e => e.classList.contains('is-optional')).length,
-            names: segs.map(e => e.getAttribute('aria-label') || '').filter(n => !/\\d:\\d\\d/.test(n)), tabs: segs.filter(e => e.tabIndex === 0).length, role: s.getAttribute('role'), label: s.getAttribute('aria-label') }; })(document.querySelector('.presenter-runshow'))`);
-        check(strip.h === 20 && strip.above && strip.left === 0 && strip.width === 0 && strip.segs >= 5 && strip.hatched === 2 && !strip.names.length && strip.tabs === 1 && strip.role === 'group' && /Run of show/.test(strip.label), 'present 250 run of show 1280x720: the strip is not one 20 px row of chapters above the slide ' + JSON.stringify(strip));
+            names: segs.map(e => e.getAttribute('aria-label') || '').filter(n => !/\\d:\\d\\d/.test(n)), tabs: segs.filter(e => e.tabIndex === 0).length, role: s.getAttribute('role'), label: s.getAttribute('aria-label'),
+            targets: segs.map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h < 24).length, barsInside: segs.every(e => (b => parseFloat(b.top) >= 0 && parseFloat(b.top) + parseFloat(b.height) <= e.getBoundingClientRect().height)(getComputedStyle(e, '::before'))) }; })(document.querySelector('.presenter-runshow'))`);
+        check(strip.h === 24 && !strip.targets && strip.barsInside && strip.above && strip.left === 0 && strip.width === 0 && strip.segs >= 5 && strip.hatched === 2 && !strip.names.length && strip.tabs === 1 && strip.role === 'group' && /Run of show/.test(strip.label), 'present 250 run of show 1280x720: the strip is not one 24 px row of chapters (24 px targets, the bars inside) above the slide ' + JSON.stringify(strip));
         const segAt = at => `document.querySelectorAll('.runshow-seg')[${at}]`;
         const plainAt = await evaluate(`[...document.querySelectorAll('.runshow-seg')].findIndex((e, k) => k > 0 && !e.classList.contains('is-optional'))`);
         await click(segAt(plainAt)); await sleep(1200);
@@ -6172,7 +6188,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(ask.open && /^Leave out \(saves \d+:\d\d\)$/.test(ask.words[0]) && ask.words.includes('Go there') && ask.focused && ask.inside, 'present 250 run of show: a press on a hatched chapter does not ask first ' + JSON.stringify(ask));
         await evaluate(`document.activeElement.click(); 1`); await sleep(1200);
         const out = await evaluate(`({ out: document.querySelectorAll('.runshow-seg')[${hatchedAt}].classList.contains('is-out'), count: ${left}, h: Math.round(document.querySelector('.presenter-runshow').getBoundingClientRect().height) })`);
-        check(out.out && total - out.count >= 100 && out.h === 20, 'present 250 run of show: Leave out did not leave the chapter out for this run ' + JSON.stringify({ total, out }));
+        check(out.out && total - out.count >= 100 && out.h === 24, 'present 250 run of show: Leave out did not leave the chapter out for this run ' + JSON.stringify({ total, out }));
         await click(segAt(hatchedAt)); await sleep(600);
         const back = await evaluate(`[...document.querySelectorAll('.runshow-ask button')].map(x => x.textContent)`);
         await evaluate(`document.activeElement.click(); 1`); await sleep(1200);
@@ -6182,12 +6198,29 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(await evaluate(`document.querySelector('.runshow-ask').hidden && document.activeElement === document.querySelectorAll('.runshow-seg')[${hatchedAt}]`), 'present 250 run of show: Esc does not close the question and give the keyboard back to its chapter');
       } else problems.push('present 250 run of show: the presenter view did not open at 1280x720');
       await closeOthers();
+      // Run of show in the slides' colours with a light theme: every speaker colour keeps 3:1 on the background behind the strip
+      if (await openAt(1280, 720)) {
+        await evaluate(`localStorage.setItem('presentation-deck.theme', JSON.stringify('Light')); localStorage.setItem('presentation-deck.presenterLook', 'true'); 1`);
+        await call('Page.navigate', { url: pathToFileURL(page).href });
+        if (await waitFor(PAGE_STARTED, 60000)) { await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(2000); }
+        const look = await evaluate(`(() => { const strip = document.querySelector('.presenter-runshow'); if (!strip || !strip.getClientRects().length) return null;
+          const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+          const rgb = c => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+          const lum = ([r, g, b]) => [r, g, b].map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, k) => sum + v * [.2126, .7152, .0722][k], 0);
+          let back = strip; while (back && rgb(getComputedStyle(back).backgroundColor)[3] < 255) back = back.parentElement;
+          const ground = rgb(back ? getComputedStyle(back).backgroundColor : '#fff'), lg = lum(ground);
+          const ratios = [0, 1, 2, 3, 4, 5].map(k => { const probe = document.createElement('i'); probe.style.backgroundColor = 'var(--runshow-speaker-' + k + ')'; strip.appendChild(probe); const c = rgb(getComputedStyle(probe).backgroundColor); probe.remove(); const l = lum(c); return Math.round((Math.max(l, lg) + .05) / (Math.min(l, lg) + .05) * 100) / 100; });
+          return { match: document.getElementById('deck').dataset.presenterLook, light: lg > .5, ratios }; })()`);
+        check(look && look.match === 'match' && look.light && look.ratios.every(r => r >= 3), 'present 250 run of show: in the slides\' colours with the Light theme a speaker colour is under 3:1 ' + JSON.stringify(look));
+        await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+      } else problems.push('present 250 run of show: the page did not open for the slides\' colours');
+      await closeOthers();
       for (const [width, height, touch] of [[768, 1024, false], [390, 844, true]]) {
         if (!await presenterAt(width, height, '', touch)) { problems.push(`present 250 run of show: the presenter view did not open at ${width}x${height}`); continue; }
         check(await evaluate(`!document.querySelector('.presenter-runshow').getClientRects().length`), `present 250 run of show ${width}x${height}: the strip shows in a narrow window`);
         await closeOthers();
       }
-      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await touchScreen(false);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await viewport(1366, 768);
     });
@@ -6324,7 +6357,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;
     //      never in the presenter view, the editor or a narrated copy; Settings › Reading turns it off; 1366 is the normal page. Also P1 (the settings fields' ring in forced colours) and P4 (the search).
-    const at = async (width, height, scale = 1) => { await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false }); await sleep(700); };
+    const at = async (width, height, scale = 1) => { await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false }); await touchScreen(false); await sleep(700); };   // (a laptop with a mouse: no touch left by a part before)
     const state = () => evaluate(`(() => { const d = document.getElementById('deck'), t = document.querySelector('.phone-text'), s = document.getElementById('stage').getBoundingClientRect(), r = t && t.getClientRects().length ? t.getBoundingClientRect() : null;
       return { zoom: d.classList.contains('is-zoom-reading'), beside: d.classList.contains('is-zoom-beside'), phone: d.classList.contains('is-phone-view'), stage: [Math.round(s.left), Math.round(s.width)], words: r ? [Math.round(r.left), Math.round(r.width)] : null, size: t ? parseFloat(getComputedStyle(t.querySelector('p, h2') || t).fontSize) : 0 }; })()`);
     await at(342, 192, 4);
@@ -6332,14 +6365,15 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await sleep(1200);
     let now = await state();
     check(now.zoom && now.beside && now.phone && now.words && now.stage[1] <= 342 * .42 && now.words[0] >= now.stage[1] - 1 && now.size * 4 >= 48, 'zoom 250: at 342x192 (400%) the words are not beside a small slide, or under 48 device px ' + JSON.stringify(now));
+    if (!now.words) { problems.push('zoom 250: no words beside the slide at 342x192, so the rest of the part cannot run'); return; }
     check(await evaluate(`/Words beside the slide/.test((document.querySelector('.toast') || {}).textContent || '')`), 'zoom 250: the one-time tip did not say what happened');
     // the words follow Next, and a click's lines light up
     const stepped = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].find(s => s.querySelectorAll('li[data-reveal-step]').length >= 2 && !s.querySelector('.fx-quiz, .fx-poll'))?.dataset.name || ''`);
     await evaluate(`location.hash = ${JSON.stringify('#')} + ${JSON.stringify(stepped)}; 1`); await sleep(1200);
-    const before = await evaluate(`document.querySelector('.phone-text').textContent.length`);
+    const wordsLength = `(t => t ? t.textContent.length : -1)(document.querySelector('.phone-text'))`, before = await evaluate(wordsLength);   // (-1: no words box, which the checks below report)
     await evaluate(`document.body.focus(); 1`); await press('ArrowRight'); await sleep(900);
     const lit = await evaluate(`[...document.querySelectorAll('.phone-text .phone-now')].map(e => e.textContent.trim().slice(0, 30))`);
-    check(stepped && lit.length >= 1 && await evaluate(`document.querySelector('.phone-text').textContent.length`) > before, 'zoom 250: the words did not follow a click on ' + stepped + ' or did not light up its lines ' + JSON.stringify(lit));
+    check(stepped && before >= 0 && lit.length >= 1 && await evaluate(wordsLength) > before, 'zoom 250: the words did not follow a click on ' + stepped + ' or did not light up its lines ' + JSON.stringify(lit));
     check(await evaluate(`(e => getComputedStyle(e).borderLeftStyle === 'solid' && parseFloat(getComputedStyle(e).borderLeftWidth) >= 3)(document.querySelector('.phone-text .phone-now'))`), 'zoom 250: a lit line has no mark at its side');
     // Tab order: the slide (its picture button), then the words, then the bar
     await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
@@ -6366,6 +6400,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(!(await state()).zoom, 'zoom 250: a narrated copy shows the words beside the slide');
     await evaluate(`document.getElementById('deck').removeAttribute('data-narrated'); dispatchEvent(new Event('resize')); 1`); await sleep(600);
     check((await state()).zoom, 'zoom 250: 640x360 (200% of 1280x720) does not show the words beside the slide');
+    // a narrow window at 100 % (its outer width the same as its inner width) is no zoom: the normal page
+    await evaluate(`window.__outer = Object.getOwnPropertyDescriptor(window, 'outerWidth'); Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => innerWidth }); dispatchEvent(new Event('resize')); 1`); await sleep(600);
+    check(!(await state()).zoom, 'zoom 250: a narrow window at 100 % (outer width = inner width) shows the words beside the slide');
+    await evaluate(`if (window.__outer) Object.defineProperty(window, 'outerWidth', window.__outer); else delete window.outerWidth; dispatchEvent(new Event('resize')); 1`); await sleep(600);
+    check((await state()).zoom && await evaluate(`outerWidth > innerWidth`), 'zoom 250: back at 200 % the words beside the slide did not come back');
     const bar = await evaluate(`(([b, c, p]) => ({ bar: [Math.round(b.left), Math.round(b.right)], counter: Math.round(c.left), back: Math.round(p.right) }))(['chapterBar', 'slideCounter', 'btnPrevious'].map(id => document.getElementById(id).getBoundingClientRect()))`);
     check(bar.bar[0] >= bar.back && bar.bar[1] <= bar.counter, 'zoom 250: the progress strip runs under Back or the slide number in the slim bar ' + JSON.stringify(bar));
     // Settings › Reading: the switch (found by "text size"), off turns the layout off at once, on again brings it back; P4: colour and color find the same

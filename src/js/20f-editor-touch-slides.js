@@ -181,7 +181,7 @@
         const item = event.pointerType === 'touch' && event.target.closest(slideItem);
         clear();
         if (!item) return;
-        const current = hold = { item, x: event.clientX, y: event.clientY, pos: point(event), lifted: false, moved: false, before: undefined, from: point(event), scrolled: 0 };
+        const current = hold = { item, x: event.clientX, y: event.clientY, at: event.timeStamp, pos: point(event), lifted: false, moved: false, before: undefined, from: point(event), scrolled: 0 };
         current.timer = setTimeout(() => {
           if (hold !== current) return;
           current.lifted = true;
@@ -206,8 +206,9 @@
         markDrop(hold);
       });
       list.addEventListener('touchmove', event => { if (hold && hold.lifted) event.preventDefault(); }, { passive: false });   // (the list does not scroll under a lifted slide)
-      list.addEventListener('pointerup', () => {
+      list.addEventListener('pointerup', event => {
         if (!hold) return;
+        if (!hold.lifted && openMenu && event.timeStamp - hold.at >= this.holdMs) { hold.lifted = true; hold.from = hold.pos; }   // (held long enough but the lift's timer has not run yet, on a busy page: still a hold, so still the menu)
         const { lifted, moved, item, before } = hold;
         clear();
         if (!lifted) return;

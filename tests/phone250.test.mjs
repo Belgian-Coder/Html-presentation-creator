@@ -36,12 +36,15 @@ test('the settings search finds Reading by text size, font size, larger and zoom
   for (const query of ['text size', 'font size', 'larger', 'zoom', 'low vision']) assert.ok(pure.settingsMatch(query, words), query);
 });
 
-test('zoomReadingApplies: a mouse window at most 640 px wide with the switch on, never a finger, the presenter view, the editor, a narrated, review or extra window', () => {
-  const view = extra => Object.assign({ on: true, fine: true, coarse: false, width: 640, follows: false, presenter: false, narrated: false, review: false, editing: false }, extra);
-  assert.equal(pure.zoomReadingApplies(view(), 640), true);
-  assert.equal(pure.zoomReadingApplies(view({ width: 341 }), 640), true, '400% on a 1366 laptop');
-  assert.equal(pure.zoomReadingApplies(view({ width: 683 }), 640), false, '200% on a 1366 laptop is wide enough');
-  for (const off of [{ on: false }, { fine: false }, { coarse: true }, { follows: true }, { presenter: true }, { narrated: true }, { review: true }, { editing: true }]) assert.equal(pure.zoomReadingApplies(view(off), 640), false, JSON.stringify(off));
+test('zoomReadingApplies: a zoomed-in mouse window at most 640 px wide with the switch on, never a narrow window at 100 %, a frame, a finger, the presenter view, the editor, a narrated, review or extra window', () => {
+  const view = extra => Object.assign({ on: true, fine: true, coarse: false, width: 640, zoom: 2.13, framed: false, follows: false, presenter: false, narrated: false, review: false, editing: false }, extra);
+  assert.equal(pure.zoomReadingApplies(view(), 640, 1.75), true);
+  assert.equal(pure.zoomReadingApplies(view({ width: 341, zoom: 4 }), 640, 1.75), true, '400% on a 1366 laptop');
+  assert.equal(pure.zoomReadingApplies(view({ width: 683, zoom: 2 }), 640, 1.75), false, '200% on a 1366 laptop is wide enough');
+  assert.equal(pure.zoomReadingApplies(view({ width: 500, zoom: 1.02 }), 640, 1.75), false, 'a narrow window at 100 % is no zoom');
+  assert.equal(pure.zoomReadingApplies(view({ width: 500, zoom: 1.5 }), 640, 1.75), false, '150 % is not enough');
+  assert.equal(pure.zoomReadingApplies(view({ zoom: undefined }), 640, 1.75), false, 'no zoom signal: off');
+  for (const off of [{ on: false }, { fine: false }, { coarse: true }, { framed: true }, { follows: true }, { presenter: true }, { narrated: true }, { review: true }, { editing: true }]) assert.equal(pure.zoomReadingApplies(view(off), 640, 1.75), false, JSON.stringify(off));
   assert.equal(pure.zoomReadingPlace(342, 192), 'beside');
   assert.equal(pure.zoomReadingPlace(400, 700), 'under');
   assert.equal(pure.zoomReadingPlace(500, 500), 'under');

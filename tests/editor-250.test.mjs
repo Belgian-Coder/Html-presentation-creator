@@ -65,3 +65,13 @@ test('F1 and the room command: no 20 s timer on the Make room chip; Arrange › 
   assert.match(table, /'free', 'make-room', 'lock'/);
   assert.match(palette, /needs === 'room' && !smartPlace\.overText\(element\)/);
 });
+
+test('plainTextEditable: plaintext-only where the browser keeps it, else true (Firefox before 136); the notes lines, the Form and the Outline views ask it', () => {
+  const browser = keeps => ({ document: { createElement: () => { let value = 'inherit'; return { get contentEditable() { return value; }, set contentEditable(v) { if (keeps || v !== 'plaintext-only') value = v; else throw new SyntaxError('bad value'); } }; } } });
+  assert.equal(load([['plainTextEditable', '17-editor-outline-view.js']], browser(true)).plainTextEditable(), 'plaintext-only');
+  assert.equal(load([['plainTextEditable', '17-editor-outline-view.js']], browser(false)).plainTextEditable(), 'true');
+  const pane = read('src/js/20f-editor-notes-pane.js');
+  assert.ok(!/contenteditable="plaintext-only"/.test(pane) && /contenteditable="' \+ this\.editable \+ '"/.test(pane) && /this\.editable = plainTextEditable\(\)/.test(pane), 'the notes lines ask plainTextEditable');
+  assert.ok(/this\.langAttribute\(\)/.test(pane), 'the notes lines carry the language of the slides');
+  assert.ok(/plainTextEditable\(\)/.test(read('src/js/20g-editor-form.js')) && /this\.editable = plainTextEditable\(\)/.test(read('src/js/17-editor-outline-view.js')));
+});

@@ -11,7 +11,8 @@
 .notes-pane-resize { position: absolute; left: 0; right: 0; top: -5px; height: 10px; z-index: 2; cursor: ns-resize; touch-action: none; }
 .notes-pane-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background-color: var(--color-accent); opacity: 0; transition-property: opacity; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
 .notes-pane-resize:is(:hover, :focus-visible)::after { opacity: .8; }
-.notes-pane-resize:focus-visible { outline-style: none; }   /* (the accent line under the pointer and the keyboard says it has the focus) */
+.notes-pane-resize:focus-visible { outline-width: 2px; outline-style: solid; outline-color: transparent; outline-offset: -2px; }   /* (the accent line says it has the focus; the see-through ring shows in forced colours, where the line's background is dropped) */
+@media (forced-colors: active) { .notes-pane-resize:focus-visible { outline-color: Highlight; } }
 .notes-pane-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 4px 8px 2px 14px; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .notes-pane-head > b { font-weight: 600; color: var(--color-text); }
 .notes-pane-time { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -6,19 +6,21 @@
    ========================================================================== */
 .presenter-runshow { display: none; }
 @media (min-width: 1101px) and (min-height: 640px) {
-  .deck.is-presenter.has-runshow { --pv-show: 20px; --pv-show-row: max(0px, calc(var(--pv-show) + 4px - var(--pv-gap))); --pv-show-total: calc(var(--pv-show-row) + var(--pv-gap)); }   /* (like the status strip: a short row, the strip runs into the gap under it) */
+  .deck.is-presenter.has-runshow { --pv-show: 24px; --pv-show-row: max(0px, calc(var(--pv-show) + 4px - var(--pv-gap))); --pv-show-total: calc(var(--pv-show-row) + var(--pv-gap)); }   /* (like the status strip: a short row, the strip runs into the gap under it; 24 px high, so a chapter is a 24 px target with its bar drawn inside) */
   .deck.is-presenter.has-runshow .presenter-view { grid-template-rows: var(--pv-show-row) var(--pv-strip-row) var(--pv-slide-h) minmax(0, 1fr); grid-template-areas: "show side" "room side" "slide side" "notes side"; }
   .deck.is-presenter.has-runshow .presenter-runshow:not([hidden]) { display: block; }
 }
-.presenter-runshow { grid-area: show; align-self: start; position: relative; z-index: 7; height: var(--pv-show, 20px); min-width: 0;
+.presenter-runshow { grid-area: show; align-self: start; position: relative; z-index: 7; height: var(--pv-show, 24px); min-width: 0;
   --runshow-speaker-0: #45c1b6; --runshow-speaker-1: #a493f2; --runshow-speaker-2: #ef7d6d; --runshow-speaker-3: #6aa8f0; --runshow-speaker-4: #9ccc65; --runshow-speaker-5: #e37fbd; --runshow-none: color-mix(in srgb, var(--color-text) 42%, transparent); }
+.deck.is-presenter[data-presenter-look="match"] .presenter-runshow { --runshow-speaker-0: color-mix(in srgb, #45c1b6 55%, var(--color-text)); --runshow-speaker-1: color-mix(in srgb, #a493f2 55%, var(--color-text)); --runshow-speaker-2: color-mix(in srgb, #ef7d6d 55%, var(--color-text));
+  --runshow-speaker-3: color-mix(in srgb, #6aa8f0 55%, var(--color-text)); --runshow-speaker-4: color-mix(in srgb, #9ccc65 55%, var(--color-text)); --runshow-speaker-5: color-mix(in srgb, #e37fbd 55%, var(--color-text)); }   /* (in the slides' colours: each speaker's colour taken toward the theme's text, so it keeps 3:1 on a light background as on a dark one) */
 .runshow-track { position: absolute; inset: 0; }
 .runshow-seg { all: unset; position: absolute; top: 0; bottom: 0; box-sizing: border-box; cursor: pointer; --seg: var(--runshow-none); }
-.runshow-seg::before { content: ""; position: absolute; left: 1px; right: 1px; top: 8px; height: 5px; border-radius: 3px; background-color: var(--seg); transition-property: top, height; transition-duration: var(--duration-fast); transition-timing-function: var(--ease-out); }   /* (the bar; a 1 px gap on each side parts the chapters) */
+.runshow-seg::before { content: ""; position: absolute; left: 1px; right: 1px; top: 10px; height: 5px; border-radius: 3px; background-color: var(--seg); transition-property: top, height; transition-duration: var(--duration-fast); transition-timing-function: var(--ease-out); }   /* (the bar; a 1 px gap on each side parts the chapters) */
 .runshow-seg[data-speaker="0"] { --seg: var(--runshow-speaker-0); } .runshow-seg[data-speaker="1"] { --seg: var(--runshow-speaker-1); } .runshow-seg[data-speaker="2"] { --seg: var(--runshow-speaker-2); }
 .runshow-seg[data-speaker="3"] { --seg: var(--runshow-speaker-3); } .runshow-seg[data-speaker="4"] { --seg: var(--runshow-speaker-4); } .runshow-seg[data-speaker="5"] { --seg: var(--runshow-speaker-5); }
 .runshow-seg.is-past::before { opacity: .5; }
-.runshow-seg.is-current::before { top: 6px; height: 9px; }   /* (the chapter on show: a little taller, in its own place: nothing else moves) */
+.runshow-seg.is-current::before { top: 8px; height: 9px; }   /* (the chapter on show: a little taller, in its own place: nothing else moves) */
 .runshow-seg.is-optional::before { background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(0 0 0 / .45) 3px 5px); }   /* (can be left out: hatched) */
 .runshow-seg.is-out::before { opacity: .28; background-color: transparent; border-width: 1px; border-style: dashed; border-color: var(--seg); }   /* (left out for this run) */
 .runshow-seg:hover::before { filter: brightness(1.25); }

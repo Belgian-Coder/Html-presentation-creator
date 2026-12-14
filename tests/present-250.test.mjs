@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, sourceOf, uiText } from './helpers.mjs';
 
-const { longestText, shownPageTitle, runShowLayout, runShowPlace, cueSpotInSlide, heroTitleGuess } = load(['longestText', 'outputTitle', 'shownPageTitle', 'runShowLayout', 'runShowPlace', 'cueSpotInSlide', 'heroTitleGuess']);
+const { longestText, shownPageTitle, runShowLayout, runShowPlace, cueSpotInSlide, runShowOrder, heroTitleGuess } = load(['longestText', 'outputTitle', 'shownPageTitle', 'runShowLayout', 'runShowPlace', 'cueSpotInSlide', 'runShowOrder', 'heroTitleGuess']);
 
 test('longestText: the counter keeps the room of its longest text, so 9 to 10 moves nothing', () => {
   assert.equal(longestText(['1 / 26', '9 / 26', '10 / 26', '26 / 26']), 7);
@@ -98,4 +98,13 @@ test('round 250 interface texts: the last Next says Show all slides; the rehears
   assert.equal(uiText('presenter.clicksEnd'), null, 'the chip says Show all slides, not End');
   assert.doesNotMatch(uiText('rehearse.sheetPartial'), /too short/);
   assert.match(uiText('runshow.leaveOut'), /\{time\}/);
+});
+
+test('runShowOrder: a chapter left out for this run keeps its place in a talk version too (only Skip in the file drops a slide)', () => {
+  const names = ['a', 'b', 'c', 'd', 'e'], skip = [false, false, true, false, false];
+  assert.deepEqual(plain(runShowOrder(names, skip, null)), [0, 1, 3, 4], 'the full talk without the slide marked Skip');
+  assert.deepEqual(plain(runShowOrder(names, skip, { slides: ['e', 'a', 'c', 'd', 'a', 'gone'] })), [0, 3, 4], 'a version in file order: no Skip slide, no unknown name, each once');
+  assert.deepEqual(plain(runShowOrder(names, skip, { slides: ['e', 'a', 'd'], order: true })), [4, 0, 3], 'a version with its own order');
+  assert.match(sourceOf('collect', '10b-presenter-runshow.js'), /runShowOrder\(.*talkRoutes\.active\);/, 'the strip reads the version, not talkRoutes.sequence (which drops the run\'s skips)');
+  assert.doesNotMatch(sourceOf('collect', '10b-presenter-runshow.js'), /talkRoutes\.sequence/);
 });

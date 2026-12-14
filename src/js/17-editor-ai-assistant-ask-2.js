@@ -125,7 +125,6 @@
       if (typed && answer.message && aiRequestLanguage(answer.message) && aiRequestLanguage(answer.message) !== typed) answer.message = '';   // (a reply in another language than the request's: the panel's own words instead)
       return answer;
     },
-    /** Translates the texts of the scope, the app driving it: one text a request, placeholders and file names masked and put back, the result a change per slide (nothing is written until Apply). */
     /** Round 250: the rows of a slide's translation that a request names (the title, point 2, the notes); all of `rows` when it names none. */
     namedRows(rows, ctx, request) {
       const notes = /(?<![\p{L}])(?:notes?|notities|sprekersnotities)(?![\p{L}])/iu.test(String(request || '')), ids = this.namedIds(Object.assign({}, ctx, { request, scope: 'slide' }));
@@ -133,6 +132,7 @@
       const elements = ids.map(id => ctx.elements[Number(id.slice(1))]).filter(Boolean);
       return rows.filter(row => (notes && row.kind === 'notes') || elements.some(element => element === row.element || element.contains(row.element)));
     },
+    /** Translates the texts of the scope, the app driving it: one text a request, placeholders and file names masked and put back, the result a change per slide (nothing is written until Apply). */
     async translate(target, scope, run) {
       const { say, signal } = run, source = editorLanguages.originalCode().split('-')[0], name = AI_LANGUAGE_ENGLISH[target] || LANGUAGE_NAMES[target] || target;
       if (target === source) { say(ui('ai.translateSame', { language: name })); return; }

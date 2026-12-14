@@ -1,5 +1,5 @@
 //@ Section 20f: editorNotesPane, the speaker notes under the slide (round 250): a row under the slide (View › Notes under the slide, Ctrl+Alt+N) with the notes as lines, "At click N" chips, and the time to say them against the slide's planned time; the pure helpers notesPaneLinesOf, notesPaneTextOf and notesPaneSaySeconds.
-//@ uses: editor, editorCanvas, editorTools, editorTimeline, ui, escapeHtml, uiIcon, clamp, plannedSeconds, formatMinutesSeconds, placeTextCaret, textCaretOffset, runSafely, showToast (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 20d-editor-timeline, 04-texts, 03-helpers, 03b-icons, 17-editor-keys, 03c-interface)
+//@ uses: editor, editorCanvas, editorLanguages, plainTextEditable, editorTools, editorTimeline, ui, escapeHtml, uiIcon, clamp, plannedSeconds, formatMinutesSeconds, placeTextCaret, textCaretOffset, runSafely, showToast (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 20d-editor-timeline, 17-editor-languages, 17-editor-outline-view, 04-texts, 03-helpers, 03b-icons, 17-editor-keys, 03c-interface)
 //@ where: editor-only
   /* ---- Notes under the slide (round 250) ----
      A row under the slide, as in PowerPoint, for the speaker notes of the open slide. Each paragraph is a line; a line for a click step
@@ -30,9 +30,11 @@
     height: 120,
     element: null,
     shownFor: null,   // the slide whose notes are drawn
+    editable: 'true', // the lines' contenteditable: 'plaintext-only' where the browser has it (plainTextEditable)
     /** Reads the open state and height kept in this browser and builds the row in the editor `editorElement` (each time the editor is built). */
     setUp(editorElement) {
       try { const kept = JSON.parse(localStorage.getItem(NOTES_PANE_KEY) || '{}'); this.open = !!kept.open; if (Number(kept.height) > 0) this.height = Number(kept.height); } catch (e) { /* the defaults */ }
+      this.editable = plainTextEditable();
       const pane = this.element = document.createElement('section');
       pane.className = 'editor-notes-pane';
       pane.setAttribute('aria-label', ui('editor.slideNotes'));
@@ -45,6 +47,7 @@
       const lines = pane.querySelector('.notes-pane-lines');
       lines.addEventListener('input', event => this.onInput(event));
       lines.addEventListener('keydown', event => this.onKey(event));
+      lines.addEventListener('paste', event => this.onPaste(event));
       lines.addEventListener('click', event => { if (event.target === lines) { const all = lines.querySelectorAll('.notes-text'); if (all.length) placeTextCaret(all[all.length - 1], Infinity); } });   // (a click under the last line: at its end)
       pane.addEventListener('focusout', event => { if (!pane.contains(event.relatedTarget)) runSafely('notes typing', () => editorCanvas.finishTyping()); });   // (the words go in when the keyboard leaves the notes)
       this.listenToResize(pane.querySelector('.notes-pane-resize'));
@@ -105,8 +108,27 @@
     /** One line: its "At click N" chip (when it has a step) and its words, editable as plain text. */
     lineHtml(line, index) {
       const chip = line.step ? '<span class="notes-chip" aria-hidden="true">' + escapeHtml(ui('notesPane.atClick', { step: line.step })) + '</span>' : '';
-      return '<div class="notes-line" data-step="' + (line.step || 0) + '">' + chip + '<span class="notes-text" contenteditable="plaintext-only" role="textbox" spellcheck="true" aria-label="' + escapeHtml(this.lineLabel(index, line.step)) + '"' +
+      return '<div class="notes-line" data-step="' + (line.step || 0) + '">' + chip + '<span class="notes-text" contenteditable="' + this.editable + '" role="textbox" spellcheck="true"' + this.langAttribute() + ' aria-label="' + escapeHtml(this.lineLabel(index, line.step)) + '"' +
         (index ? '' : ' data-placeholder="' + escapeHtml(ui('notesPane.placeholder')) + '"') + '>' + escapeHtml(line.text) + '</span></div>';
+    },
+    /** The lang attribute of a line: the language the slides are shown in (spelling and a screen reader follow it), as the Form view's fields. */
+    langAttribute() {
+      const code = editorLanguages.code() || (editor.model && editor.model.documentElement.getAttribute('lang')) || '';
+      return code ? ' lang="' + escapeHtml(code) + '"' : '';
+    },
+    /** A paste where the lines are not plain-text only (Firefox before 136): plain words only, and several lines become several lines. */
+    onPaste(event) {
+      const text = event.target.closest && event.target.closest('.notes-text');
+      if (!text || this.editable === 'plaintext-only') return;
+      event.preventDefault();
+      const words = ((event.clipboardData && event.clipboardData.getData('text/plain')) || '').replace(/\r\n?/g, '\n');
+      if (!words.includes('\n')) { document.execCommand('insertText', false, words); return; }
+      const selection = window.getSelection(), caret = textCaretOffset(text), end = selection.isCollapsed ? caret : caret + selection.toString().length;
+      const before = text.textContent.slice(0, caret), after = text.textContent.slice(end), row = text.parentElement;
+      const pasted = notesPaneLinesOf(words), last = pasted[pasted.length - 1], lastLength = last.text.length;
+      pasted[0] = { step: Number(row.dataset.step) || pasted[0].step, text: before + pasted[0].text };   // (two lines at least: the first joins the words before the caret, the last those after it)
+      last.text += after;
+      this.replaceLines(row, pasted, lastLength);
     },
     /** What a screen reader hears for line `index`: its number and, with a step, its click. */
     lineLabel(index, step) { return ui(step ? 'notesPane.lineAtClick' : 'notesPane.line', { number: index + 1, step }); },
@@ -152,7 +174,7 @@
       const row = text.parentElement, rows = Array.from(row.parentElement.children), index = rows.indexOf(row), all = this.collect();
       const selection = window.getSelection(), collapsed = selection.isCollapsed, caret = textCaretOffset(text), length = text.textContent.length;
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); runSafely('notes typing', () => editorCanvas.finishTyping()); editor.focusRegion(0, true); return; }
-      if (event.key === 'Enter' && !event.shiftKey) {
+      if (event.key === 'Enter' && (!event.shiftKey || this.editable !== 'plaintext-only')) {   // (Shift+Enter too where the lines are not plain-text only: no line break inside a line)
         event.preventDefault();
         const end = collapsed ? caret : caret + selection.toString().length;
         all.splice(index, 1, { step: all[index].step, text: text.textContent.slice(0, caret) }, { step: 0, text: text.textContent.slice(end) });

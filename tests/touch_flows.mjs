@@ -693,10 +693,10 @@ try {
   }
   if (!await openPresenter(844, 390)) problems.push('landscape presenter: the presenter view did not open');
   else {
-    const row = await evaluate(`(c => { const n = c.querySelector('.presenter-nav').getBoundingClientRect(), t = c.querySelector('.presenter-tools').getBoundingClientRect(), side = document.querySelector('.presenter-side'); return { dy: Math.abs(n.top - t.top), right: t.right, sideRight: side.getBoundingClientRect().right, framed: [...c.querySelectorAll('.presenter-tools > button')].every(b => parseFloat(getComputedStyle(b).borderTopWidth) > 0), scrolls: side.scrollHeight > side.clientHeight + 1 }; })(document.querySelector('.presenter-controls'))`);
+    const row = await evaluate(`(c => { const n = c.querySelector('.presenter-nav').getBoundingClientRect(), t = c.querySelector('.presenter-tools').getBoundingClientRect(), side = document.querySelector('.presenter-side'); return { dy: Math.abs(n.top - t.top), right: t.right, sideRight: side.getBoundingClientRect().right, framed: [...c.querySelectorAll('.presenter-tools > button')].every(b => parseFloat(getComputedStyle(b).borderTopWidth) > 0), scrolls: side.scrollHeight > side.clientHeight + 1, sizes: [side.scrollHeight, side.clientHeight], tall: [...side.children].filter(e => e.getClientRects().length).map(e => (e.className || e.tagName).toString().split(' ')[0] + ':' + Math.round(e.getBoundingClientRect().top) + '+' + Math.round(e.getBoundingClientRect().height)) }; })(document.querySelector('.presenter-controls'))`);
     check(row.dy < 12 && row.right <= row.sideRight + 1, 'landscape presenter: the tools do not share the Back / Next row (' + JSON.stringify(row) + ')');
     check(row.framed, 'landscape presenter: the tool buttons have no frame');
-    check(!row.scrolls, 'landscape presenter: the right column scrolls');
+    check(!row.scrolls, 'landscape presenter: the right column scrolls ' + JSON.stringify({ sizes: row.sizes, parts: row.tall }));
     await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(700);
     const more = await lastMoreRow();
     check(more && ['Find', 'White screen', 'Zoom'].every(n => more.names.some(x => x.startsWith(n))), 'landscape presenter: the More list lacks Find, White screen or Zoom (' + (more && more.names.join(', ')) + ')');

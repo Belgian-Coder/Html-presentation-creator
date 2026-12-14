@@ -77,6 +77,9 @@ function seedPasswordCheck(profile, browser) {
 // older than 20 minutes) is closed and its folder removed. Windows only (elsewhere the process group kill suffices).
 function sweepStaleBrowsers() {
   if (platform() !== 'win32') return;
+  const stamp = join(tmpdir(), 'deck-test-sweep.stamp');   // (one sweep a minute: twenty browsers of one test run start side by side, and twenty process lists at once slowed their start)
+  try { if (Date.now() - statSync(stamp).mtimeMs < 60000) return; } catch { /* no sweep yet */ }
+  try { writeFileSync(stamp, String(process.pid)); } catch { /* sweep anyway */ }
   let list = [];
   try {
     const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
@@ -140,9 +143,11 @@ const timer = setInterval(() => {
   // A run never takes longer than `minutes`: a hung page must not keep a browser open.
   setTimeout(() => { console.error(`Stopped: the check took longer than ${minutes} minutes.`); process.exit(2); }, minutes * 60000).unref();
 
+  // (up to a minute: with twenty test browsers starting side by side on a busy machine, one took longer than the 15 s this waited before round 250)
   let port = null, wsPath = null;
-  for (let i = 0; i < 150 && !port; i++) { await sleep(100); try { [port, wsPath] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); } catch { /* not yet */ } }
-  if (!port) { console.error('The browser did not start.'); process.exit(2); }
+  const waitFrom = Date.now();
+  while (!port && Date.now() - waitFrom < START_MS) { await sleep(100); try { [port, wsPath] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); } catch { /* not yet */ } }
+  if (!port) { console.error(`The browser did not start (no debugging port after ${Math.round((Date.now() - waitFrom) / 1000)} s; ${Math.round(process.uptime())} s since this script started).`); process.exit(2); }
   const socket = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
   await new Promise((ok, fail) => { socket.onopen = ok; socket.onerror = fail; });
   let id = 0; const pending = new Map(), listeners = [];

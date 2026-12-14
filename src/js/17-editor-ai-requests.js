@@ -168,7 +168,8 @@
       A real path stays and is listed; a path the menus do not have ("File › Add Slide") becomes `best` (once) or is taken out. Gives { text, paths: [items, in the order named] }. */
   function aiCheckMenuPaths(answer, items, best) {
     const low = text => String(text).toLowerCase(), paths = [], spans = [];
-    const text = String(answer || '').replace(/\.\.\./g, '…').replace(/[ \t]*(?:›|->|>)[ \t]*/g, ' › ');
+    const text = String(answer || '').replace(/\.\.\./g, '…').replace(/[ \t]*›[ \t]*/g, ' › ')
+      .replace(/(?<=(?<![^\s"“«(])(?:[\p{Lu}][^\s›>]*|[^\s›>]*…))[ \t]*(?:->|>)[ \t]*(?=[\p{Lu}])/gu, ' › ');   // (">" or "->" is a menu step only between two capitalised words, or after an item ending in "…": "growth > 5%" stays)
     const known = (items || []).map(item => ({ item, segs: low(item.path).split(' › ') })).sort((x, y) => y.item.path.length - x.item.path.length);
     const lastEnd = at => {
       const whole = /^[^.;!?,:()"“”«»›\n]+?(?=[ \t]*(?:[.;!?,:()"“”«»\n]|$))/u.exec(text.slice(at));   // (a short item up to the sentence's end: "Ajouter une diapositive.")

@@ -1,5 +1,5 @@
 //@ Section 20g: editorForm, the form view: the start of the object (set-up, views, the cards). Continues in 20g-editor-form-fields.
-//@ uses: ui, editor, uiIcon, applyInterfaceTexts, scaleThumbnails, isTouchScreen, editorOutline, editorCanvas, editorTouch, playAgain, runSafely, editorLanguages, escapeHtml, scaleThumbnailsNow, editorFind, motion (from 04-texts, 17-editor-core-editor, 03b-icons, 17-editor-layouts, 03-helpers, 17-editor-outline-view, 18-editor-canvas, 20f-editor-touch-start, 03c-interface, 17-editor-languages, 20-editor-find, 05-sync)
+//@ uses: ui, editor, uiIcon, applyInterfaceTexts, scaleThumbnails, isTouchScreen, editorOutline, plainTextEditable, editorCanvas, editorTouch, playAgain, runSafely, editorLanguages, escapeHtml, scaleThumbnailsNow, editorFind, motion (from 04-texts, 17-editor-core-editor, 03b-icons, 17-editor-layouts, 03-helpers, 17-editor-outline-view, 18-editor-canvas, 20f-editor-touch-start, 03c-interface, 17-editor-languages, 20-editor-find, 05-sync)
 //@ where: editor-only
   /* ===========================================================================
      20g. FORM VIEW (editorForm; css/13 "Form view")
@@ -59,7 +59,7 @@
       Object.assign(this, { cards: [], names: '', currentName: '' });
       this.watcher = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => entries.forEach(entry => this.onSeen(entry)), { root: element, rootMargin: '600px 0px' }) : null;
       editor.element.querySelector('.editor-canvas').after(element);
-      try { const probe = document.createElement('div'); probe.contentEditable = 'plaintext-only'; this.plainEditing = probe.contentEditable === 'plaintext-only'; } catch (error) { this.plainEditing = false; }
+      this.plainEditing = plainTextEditable() === 'plaintext-only';
       editor.element.addEventListener('click', event => {
         const button = event.target.closest('[data-form]');
         if (button && editor.element.contains(button) && !button.disabled) this.onButton(button);

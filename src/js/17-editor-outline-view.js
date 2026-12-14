@@ -72,6 +72,10 @@
     return { fresh, lines: lines.map(({ indent, title, point, text }) => ({ text, title, point, deeper: point && indent > base })) };
   }
 
+  /** The contenteditable value for a plain-text field: 'plaintext-only' where the browser has it (Firefox before 136 does not: there 'true', and a paste is made plain). */
+  function plainTextEditable() {
+    try { const probe = document.createElement('div'); probe.contentEditable = 'plaintext-only'; return probe.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true'; } catch (error) { return 'true'; }
+  }
   const editorOutline = {
     on: false,
     element: null,
@@ -109,7 +113,7 @@
       doc.addEventListener('focusin', event => this.followCaret(event.target));
       element.addEventListener('focusout', () => setTimeout(() => { if (this.on && !element.contains(document.activeElement)) this.commit(); }, 0));   // (the words go in when the keyboard leaves the outline)
       editor.element.querySelector('.editor-canvas').after(element);
-      try { const probe = document.createElement('div'); probe.contentEditable = 'plaintext-only'; if (probe.contentEditable === 'plaintext-only') this.editable = 'plaintext-only'; } catch (error) { this.editable = 'true'; }
+      this.editable = plainTextEditable();
     },
     /** Switches between the Outline view and the Slide view. */
     toggle() { this.setView(!this.on); },
