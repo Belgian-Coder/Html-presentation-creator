@@ -283,6 +283,7 @@ js/17-editor-shrink.js
 js/17-editor-picture-optimise.js
 js/17-editor-file-shrink.js
 js/17-editor-ai.js
+js/17-editor-ai-window.js
 js/17-editor-ai-preview.js
 js/17-editor-ai-local.js
 js/17-editor-ai-local-panel.js
@@ -315,6 +316,7 @@ js/18-canvas-outline.js
 js/18-canvas-select-2.js
 js/18-canvas-drag.js
 js/18-canvas-element.js
+js/18-canvas-element-kinds.js
 js/18-canvas-element-sections.js
 js/18-canvas-element-2.js
 js/18-canvas-element-animations.js
@@ -355,6 +357,7 @@ js/19-tools-clipboard-2.js
 js/19-tools-groups.js
 js/19-tools-menu.js
 js/20-editor-extras.js
+js/20-extras-layers.js
 js/20-extras-style-appearance.js
 js/20-extras-canvas-slides.js
 js/20-extras-logo-history.js
@@ -391,11 +394,13 @@ js/20e-editor-take.js
 js/20e-editor-transcript.js
 js/20f-editor-touch.js
 js/20f-editor-touch-start.js
+js/20f-editor-touch-typing.js
 js/20f-editor-touch-2.js
 js/20f-editor-focus.js
 js/20h-brand-kit.js
 js/20h-brand-kit-window.js
 js/20g-editor-form.js
+js/20g-editor-form-fields.js
 js/20g-editor-form-2.js
 js/21-audience-window.js
 js/21b-viewer-keys.js

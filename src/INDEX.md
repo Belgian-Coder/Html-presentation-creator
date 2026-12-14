@@ -309,7 +309,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-shrink.js [editor], 228 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
 - js/17-editor-picture-optimise.js [editor], 260 lines: Section 17: pictureOptimiser, a picture chosen for the deck is shrunk to what a slide can show (at most 2560 px, 3840 when it fills the slide, a screenshot by whole steps only; never enlarged) and saved as WebP, AVIF or PNG, or the original when that is not smaller; SVG is cleaned; wide colours (Display P3) are kept
 - js/17-editor-file-shrink.js [editor], 272 lines: Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, the video and sound that stay and the fonts, sizes before and after, one undo step; copyThemeOnly and packedTextsOf (lean copies for others)
-- js/17-editor-ai.js [editor], 425 lines: Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming and the On-device AI window
+- js/17-editor-ai.js [editor], 336 lines: Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions and streaming. Continues in 17-editor-ai-window
+- js/17-editor-ai-window.js [editor], 100 lines: Section 17: onDeviceAI, the On-device AI window (AI › On-device AI…): each API's state and Download button, the language, the local model's panel. Closes `onDeviceAI`
 - js/17-editor-ai-preview.js [editor], 98 lines: Section 17: aiPreview, a result to accept, try again or cancel
 - js/17-editor-ai-local.js [editor], 462 lines: Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, the guide warmed in the background, a Prompt-API-like session; the model panel of the On-device AI window is in 17-editor-ai-local-panel
 - js/17-editor-ai-local-panel.js [editor], 87 lines: Section 17: aiLocal continued: the model part of the On-device AI window: the choice of model, its facts (its own name before it loads), the kept files and the picker ("Choose other files…"), CPU only, Forget, and its one listener on the page
@@ -342,7 +343,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-canvas-select-2.js [editor], 157 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout, reordering by a drag), second half of 18-canvas-select
 - js/18-canvas-drag.js [editor], 350 lines: Section 18: editorCanvas methods for dragging a free element (move, resize, rotate) and snapping it to guides and equal gaps
 - js/18-canvas-element.js [editor], 250 lines: Section 18: editorCanvas methods for your own guides, moves by keys, and the top of the Element tab (kind, path, panel builders)
-- js/18-canvas-element-sections.js [editor], 281 lines: Section 18: editorCanvas methods for the Element tab's sections (kind, number, chart, quiz, table, link, list, layout, appears, advanced, keyframes)
+- js/18-canvas-element-kinds.js [editor], 138 lines: Section 18: editorCanvas methods for the Element tab's sections by kind of element (picture, video, sound, number, progress, chart, QR code, break, agenda item, quiz answer, table, link, cards per row, list)
+- js/18-canvas-element-sections.js [editor], 142 lines: Section 18: editorCanvas methods for the Element tab's general sections (layout, appears, advanced, keyframes)
 - js/18-canvas-element-2.js [editor], 368 lines: Section 18: editorCanvas methods for element changes from the Element tab, and chart rows and series
 - js/18-canvas-element-animations.js [editor], 119 lines: Section 18: editorCanvas methods for own animations (choose, change, set the trigger, preview)
 - js/18-canvas-buttons.js [editor], 310 lines: Section 18: editorCanvas methods for the Element tab's buttons (runAction), chart colours, keyframes and text formatting
@@ -381,7 +383,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-clipboard-2.js [editor], 393 lines: Section 19: editorTools methods for select all, the group box and several elements (align, spread, move), second half of 19-tools-clipboard
 - js/19-tools-groups.js [editor], 418 lines: Section 19: editorTools methods for groups, stagger, zoom, the colour picker, timeline drag and dragging list rows
 - js/19-tools-menu.js [editor], 145 lines: Section 19: editorTools methods for the right-click menu on the slide and the Find and replace button
-- js/20-editor-extras.js [editor], 511 lines: Section 20: constants and the start of `editorLayers`: buttons and keys, Layers tab, names
+- js/20-editor-extras.js [editor], 259 lines: Section 20: constants and the start of `editorLayers`: set-up, buttons and keys. Continues in 20-extras-layers
+- js/20-extras-layers.js [editor], 255 lines: Section 20: editorLayers methods for the Layers tab (locks, hidden elements, rows, drags) and element names
 - js/20-extras-style-appearance.js [editor], 380 lines: Section 20: editorLayers methods for copy style, text styles, text size keys, speed, easing and preview of appearing
 - js/20-extras-canvas-slides.js [editor], 373 lines: Section 20: editorLayers methods for grid, snap, pan, distances, copies left by a drag, every slide, overview and transition preview; continues in 20-extras-logo-history
 - js/20-extras-logo-history.js [editor], 160 lines: Section 20: editorLayers methods for the logo, the undo history and the pop-up list, end of editorLayers
@@ -417,13 +420,15 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-take.js [editor], 495 lines: Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole
 - js/20e-editor-transcript.js [editor], 70 lines: Section 20e: editorTranscripts, the editor's part of Keep a transcript: Keep in the file (data-transcripts on #deck, one undo step) and Captions for the narration (each narrated slide's captions from its lines, one undo step); commands transcripts and export-transcript
 - js/20f-editor-touch.js [editor], 161 lines: Section 20f: editorFilmstrip, the slide strip for tablets and phones
-- js/20f-editor-touch-start.js [editor], 423 lines: Section 20f: editorTouch, tablets and phones, first half (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-2
-- js/20f-editor-touch-2.js [editor], 515 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
+- js/20f-editor-touch-start.js [editor], 423 lines: Section 20f: editorTouch, tablets and phones, first part (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-typing
+- js/20f-editor-touch-typing.js [editor], 264 lines: Section 20f: editorTouch methods for fingers on the canvas (pinch, tap, hold), typing with the on-screen keyboard and numbers typed in panel fields
+- js/20f-editor-touch-2.js [editor], 265 lines: Section 20f: editorTouch, tablets and phones, last part (✓ Done, pan mode, Move to…, Download, the slide menu and holding slides in the slide list). Closes `editorTouch`
 - js/20f-editor-focus.js [editor], 61 lines: Section 20f: editorFocus, Focus mode (View › Focus mode, Ctrl+Shift+F): only the slide and a small floating bar; Esc brings everything back
 - js/20h-brand-kit.js [editor], 195 lines: Section 20h: the brand kit's pure helpers: the main colours of a logo (brandColours, median cut), the theme it is shown in first (brandLookOf), a brand's name from a logo's file name (brandNameOf), the brand read from them (brandOfColours), three themes from a brand (brandThemes: light, dark, bold), an Office theme read from theme1.xml (officeThemeOf), fonts for it (brandFontStack), and a small zip reader (zipEntriesOf, zipEntryText)
 - js/20h-brand-kit-window.js [editor], 298 lines: Section 20h: brandKit, the Theme from a brand window (a logo or a PowerPoint theme: three themes to choose from, used as one undo step) and Make it mine (your logo: its theme, the logo in the corner, your name and today's date on the title slide, one undo step, a calm reveal)
-- js/20g-editor-form.js [editor], 474 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)
-- js/20g-editor-form-2.js [editor], 374 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
+- js/20g-editor-form.js [editor], 259 lines: Section 20g: editorForm, the form view: the start of the object (set-up, views, the cards). Continues in 20g-editor-form-fields
+- js/20g-editor-form-fields.js [editor], 220 lines: Section 20g: editorForm methods for what a card shows: the plan of a slide's texts in reading order and the fields' HTML (lists, tables, items, notes)
+- js/20g-editor-form-2.js [editor], 374 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, last part of editorForm (after 20g-editor-form-fields)
 - js/21-audience-window.js, 185 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 178 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/21c-goto.js, 184 lines: Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key

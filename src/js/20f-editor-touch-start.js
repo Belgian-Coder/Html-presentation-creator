@@ -1,4 +1,4 @@
-//@ Section 20f: editorTouch, tablets and phones, first half (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-2.
+//@ Section 20f: editorTouch, tablets and phones, first part (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-typing.
 //@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName, editorWelcome (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts, 20e-editor-welcome)
 //@ where: editor-only
   /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
