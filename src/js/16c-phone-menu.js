@@ -1,6 +1,6 @@
 //@ Section 16c (part 1b): phoneView's ⋯ sheet (toggleMenu to closeMenu) and the answer strip of a screen lying down (paintStrip to turn).
 //@ inside: const phoneView = { ... } (from 16c-phone-view)
-//@ uses: phoneView, deck, stage, state, sync, scenes, byId, ui, uiIcon, escapeHtml, markInterface, dropToasts, showToast, hasEditor, hasPresenterView, audienceNotebook, slideJump, viewerKeys, phoneSlideView, chapterBarButtons, currentScene, isTouchScreen, answerStripApplies, narratedLesson, cueAccess, readingText (from 16c-phone-view and earlier parts, 16c-phone-view, 02-state, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 16c-notebook, 09-controls-modal, 21b-viewer-keys, 16c-phone-slide-view, 09-controls-bar, 16-lesson-paths, 06-behaviours, 16c-reading-text)
+//@ uses: phoneView, deck, stage, state, sync, scenes, byId, ui, uiIcon, escapeHtml, markInterface, dropToasts, showToast, hasEditor, hasPresenterView, audienceNotebook, slideJump, viewerKeys, phoneSlideView, chapterBarButtons, currentScene, isTouchScreen, answerStripApplies, narratedLesson, cueAccess, readingText, colorSettings, themeLibrary, isDarkColor, storage, clamp, glide, root, announce, CONFIG, phoneTextScaleAfter, comfortTheme (from 16c-phone-view and earlier parts, 16c-phone-view, 02-state, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 16c-notebook, 09-controls-modal, 21b-viewer-keys, 16c-phone-slide-view, 09-controls-bar, 16-lesson-paths, 06-behaviours, 16c-reading-text, 13-themes, 03-helpers, 03c-interface, 01-config)
 //@ where: shared
     /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides). */
     toggleMenu() {
@@ -12,6 +12,8 @@
         menu.setAttribute('role', 'menu');
         menu.setAttribute('aria-labelledby', 'btnPhoneMore');   // (round 246: the menu has the name of its button, More)
         menu.addEventListener('click', event => {
+          const comfort = event.target.closest('[data-comfort], [data-comfort-size]');
+          if (comfort) { this.comfortPress(comfort, event); return; }   // (round 249: the Reading comfort row acts at once and the sheet stays open, so the change shows)
           const item = event.target.closest('[data-opens], [data-do]');
           if (!item) return;
           const byKeys = item.matches(':focus-visible');   // (pressed with the keyboard: closing what it opens gives the keyboard back to ⋯)
@@ -23,6 +25,11 @@
         menu.addEventListener('keydown', event => {
           if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); }
           else if (event.key === 'Tab') { this.closeMenu(); byId('btnPhoneMore').focus({ preventScroll: true }); }   // (round 246: Tab leaves the menu and closes it; the browser's Tab then goes on from ⋯, as from any menu button)
+          else if (['ArrowLeft', 'ArrowRight'].includes(event.key) && document.activeElement.closest('.phone-comfort')) {   // (round 249: the Reading comfort row is a row: left and right go along it too)
+            const row = [...menu.querySelectorAll('.phone-comfort button')], at = row.indexOf(document.activeElement);
+            event.preventDefault(); event.stopPropagation();
+            row[(at + (event.key === 'ArrowRight' ? 1 : -1) + row.length) % row.length].focus();
+          }
           else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {   // (the menu's items: the arrows go along them, round the ends)
             const items = [...menu.querySelectorAll('button')], at = items.indexOf(document.activeElement);
             event.preventDefault(); event.stopPropagation();
@@ -45,12 +52,71 @@
       this.notebookItems(items);
       items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
-      this.menu.innerHTML = items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" tabindex="-1" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
+      this.menu.innerHTML = this.comfortHtml() + items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" tabindex="-1" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
       this.menu.hidden = false;
       this.scrim.hidden = false;
       dropToasts();   // (a tip just above the bar would cover the menu)
       byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
       this.menu.querySelector('button').focus({ preventScroll: true });
+    },
+    /** The Reading comfort row at the top of the ⋯ sheet (round 249): Auto, Light or Dark for the colours, and A− / A+ for the size of the words under the slide; both kept in this browser. */
+    comfortHtml() {
+      const mode = this.comfortMode(), scale = this.textScale(), limits = CONFIG.phoneText;
+      const look = [['auto', 'phone.comfortAuto', ''], ['light', 'phone.comfortLight', 'sun'], ['dark', 'phone.comfortDark', 'moon']].map(([name, key, icon]) =>
+        '<button type="button" role="menuitemradio" tabindex="-1" data-comfort="' + name + '" aria-checked="' + (mode === name) + '">' + (icon ? uiIcon(icon) : '') + '<span>' + escapeHtml(ui(key)) + '</span></button>').join('');
+      const size = (way, text, key, off) => '<button type="button" role="menuitem" tabindex="-1" data-comfort-size="' + way + '" aria-label="' + escapeHtml(ui(key)) + '"' + (off ? ' aria-disabled="true"' : '') + '><span aria-hidden="true">' + text + '</span></button>';
+      return '<div class="phone-comfort" role="none"><div class="phone-comfort-look" role="group" aria-label="' + escapeHtml(ui('phone.comfortLook')) + '">' + look + '</div>' +
+        '<div class="phone-comfort-size" role="group" aria-label="' + escapeHtml(ui('phone.comfortSize')) + '">' + size(-1, 'A\u2212', 'phone.textSmaller', scale <= limits.minScale) + size(1, 'A+', 'phone.textBigger', scale >= limits.maxScale) + '</div></div>' +
+        '<div class="phone-menu-rule" role="separator"></div>';
+    },
+    /** Which of Auto, Light or Dark the colours are now: Match the system on, else the kind of background on screen. */
+    comfortMode() { return colorSettings.auto() ? 'auto' : isDarkColor(colorSettings.valueOf('--color-background')) ? 'dark' : 'light'; },
+    /** The size of the words under the slide kept in this browser (1 = as made). */
+    textScale() {
+      const saved = Number(storage.read(CONFIG.storageKeys.phoneTextScale));
+      return saved > 0 ? clamp(saved, CONFIG.phoneText.minScale, CONFIG.phoneText.maxScale) : 1;
+    },
+    /** Puts the kept size on the words under the slide (css phone-view: --phone-text-scale) and measures their stats' column again. */
+    applyTextScale() {
+      const scale = this.textScale();
+      if (scale === 1) deck.style.removeProperty('--phone-text-scale'); else deck.style.setProperty('--phone-text-scale', String(scale));
+      if (this.box && this.box.isConnected) this.measureStats();
+    },
+    /** A press in the comfort row: Auto, Light or Dark changes the colours (the new ones open as a circle from the press), A− / A+ make the words smaller or larger; the row then shows the new state. */
+    comfortPress(button, event) {
+      if (button.dataset.comfortSize) {
+        if (button.getAttribute('aria-disabled') === 'true') return;
+        const scale = phoneTextScaleAfter(this.textScale(), Number(button.dataset.comfortSize), CONFIG.phoneText);
+        storage.write(CONFIG.storageKeys.phoneTextScale, scale === 1 ? null : scale);
+        this.applyTextScale();
+        announce(ui('phone.textSizeNow', { n: Math.round(scale * 100) }), true);
+      } else if (button.dataset.comfort !== this.comfortMode()) {
+        const box = button.getBoundingClientRect(), x = event.detail ? event.clientX : box.left + box.width / 2, y = event.detail ? event.clientY : box.top + box.height / 2;   // (a key's click has no place: the button's middle)
+        this.comfortReveal(() => this.useComfort(button.dataset.comfort), x, y).then(() => this.paintComfort());   // (the change runs inside the fade's own moment: the row shows it after)
+        return;
+      }
+      this.paintComfort();
+    },
+    /** Auto follows the device's light or dark mode (Match the system); Light or Dark puts one theme of that kind on (comfortTheme). */
+    useComfort(want) {
+      if (want === 'auto') { colorSettings.setAuto(true); return; }
+      const name = comfortTheme(want, { auto: colorSettings.auto(), active: colorSettings.activeThemeName(), usable: themeLibrary.usableNames(), dark: theme => isDarkColor((themeLibrary.colorsOf(theme) || {})['--color-background']) });
+      if (name) colorSettings.useTheme(name);
+    },
+    /** Runs the colour change in glide()'s fade, shaped as a circle that opens from (x, y) (css phone-view-2: html.is-comfort-reveal); at once under reduced motion. Returns a promise that settles when the change is made. */
+    comfortReveal(change, x, y) {
+      root.style.setProperty('--reveal-x', Math.round(x) + 'px');
+      root.style.setProperty('--reveal-y', Math.round(y) + 'px');
+      root.classList.add('is-comfort-reveal');
+      clearTimeout(this.revealTimer);
+      return glide(change).then(() => { this.revealTimer = setTimeout(() => root.classList.remove('is-comfort-reveal'), 700); });   // (the circle runs 450 ms after the change: css)
+    },
+    /** The comfort row shows the state now: the checked colour choice, and A− / A+ off at the smallest and largest size. */
+    paintComfort() {
+      if (!this.menu) return;
+      const mode = this.comfortMode(), scale = this.textScale();
+      this.menu.querySelectorAll('[data-comfort]').forEach(button => button.setAttribute('aria-checked', String(button.dataset.comfort === mode)));
+      this.menu.querySelectorAll('[data-comfort-size]').forEach(button => { const off = button.dataset.comfortSize === '1' ? scale >= CONFIG.phoneText.maxScale : scale <= CONFIG.phoneText.minScale; if (off) button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled'); });
     },
     /** A press outside the open ⋯ sheet (on its scrim) closes it; the focus, if it was in the menu, goes back to ⋯. */
     leaveMenu() {

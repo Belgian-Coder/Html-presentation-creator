@@ -12,6 +12,20 @@
     return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
   }
 
+  /** "Label: value" as the slides' language `lang` writes it (round 249: French puts a no-break space before the colon, "Secondes par diapositive : 35 s"); no label gives the value alone. */
+  function labelledValue(label, text, lang) { return label ? label + (String(lang || '').toLowerCase().split('-')[0] === 'fr' ? '\u00a0: ' : ': ') + text : String(text); }
+  /** The size of the words under the slide after one A− (way -1) or A+ (way 1) from `scale`, kept within `limits` ({ minScale, maxScale, scaleStep }) and rounded to 0.01. */
+  function phoneTextScaleAfter(scale, way, limits) {
+    const now = Number.isFinite(scale) ? scale : 1;
+    return Math.round(Math.min(limits.maxScale, Math.max(limits.minScale, now + way * limits.scaleStep)) * 100) / 100;
+  }
+  /** The theme the ⋯ sheet's Light or Dark puts on (`want`), from `now` ({ auto: { light, dark } or null, active: the theme on screen, usable: theme names, dark: name => true for a dark theme }): the side Match the system had, else the theme on screen when it is already that kind, else the built-in Light or Dark, else the first of that kind. */
+  function comfortTheme(want, now) {
+    const dark = want === 'dark';
+    if (now.auto) return now.auto[dark ? 'dark' : 'light'];
+    if (now.active && now.dark(now.active) === dark) return now.active;
+    return now.usable.find(name => name === (dark ? 'Dark' : 'Light')) || now.usable.find(name => now.dark(name) === dark) || now.active;
+  }
   /** A number and the word after it (its unit) stay on one line: a no-break space replaces the space ("26 slides", "35 s", "5 min"). */
   function bindNumber(text) { return String(text).replace(/(\d)[ \t]+(?=[\p{L}%\u00b0\u20ac$\u00a3])/gu, '$1\u00a0'); }
 
@@ -65,6 +79,7 @@
       deck.classList.toggle('is-phone-view', on);
       if (on && !this.menuWired) {   // (the ⋯ button of the slim bar, wired the first time it shows)
         this.menuWired = true;
+        this.applyTextScale();   // (round 249: the size of the words this browser keeps, ⋯ › A− / A+)
         byId('btnPhoneMore').insertAdjacentHTML('afterbegin', uiIcon('more'));
         byId('btnPhoneMore').addEventListener('click', () => this.toggleMenu());
         const redraw = () => { clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 120); };   // (a slider or a − / + on the slide changes its numbers: the words follow)

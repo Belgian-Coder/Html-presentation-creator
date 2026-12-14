@@ -161,6 +161,7 @@
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
+    phoneText: { minScale: .85, maxScale: 1.6, scaleStep: .15 },   // text size of the words under the slide on a phone (⋯ › A− / A+)
     print: { slidePageWidthMm: 338, portraitWidthMm: 160, linesWidthMm: 116, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); linesWidthMm: a slide of the handout with writing lines (two with their lines fit an A4 page); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
     toastPhoneMs: 3000,                             // a plain message over the phone view's words stays this long
@@ -177,6 +178,7 @@
       estimates: 'estimates',
       talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Talk › Talk length (data-talk-minutes of the file otherwise)
       notesScale: 'notesScale',
+      phoneTextScale: 'phoneTextScale',               // the size of the words under the slide on a phone (⋯ › A− / A+), 1 = as made
       presenterLook: 'presenterLook',                  // the presenter view in the slides' colours (true) or its own dark look
       previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview
       spotlight: 'spotlight',

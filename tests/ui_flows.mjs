@@ -79,7 +79,7 @@ const viewport = (width, height) => call('Emulation.setDeviceMetricsOverride', {
 /** Presses one key (a letter, or a name in KEYS). */
 const press = async k => { const code = KEYS[k] ? k : 'Key' + k.toUpperCase(); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await sleep(120); };
 /** The middle of the element `selector` finds (a JS expression), or null. */
-const middle = selector => evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.height]; })(${selector})`);
+const middle = selector => evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.height]; })(${selector})`);
 /** A mouse event at x, y. */
 const mouse = (type, x, y, extra = {}) => call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
 /** A real mouse click on what `selector` finds; false when nothing is there. */
@@ -763,12 +763,22 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await emulateScheme('dark'); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await sleep(400);   // (the page's media query follows the emulation on a rendering frame, which a busy shard can delay)
     await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(400);
     await click(`document.getElementById('themeAuto')`); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000); await sleep(400);
+    check(await evaluate(`document.getElementById('themeAuto').checked`) === true, 'match the system: the switch is not on after a click on it');
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark' && await evaluate(`document.querySelectorAll('#themePane .theme-side').length`) === 2, 'match the system: not on in a dark device (a moon and a sun on two tiles)');
     await emulateScheme('light'); await waitFor(`!matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Light'`, 10000);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Light', 'match the system: the theme did not follow a light device: ' + await evaluate(`document.documentElement.dataset.theme`));
-    await click(`document.querySelector('#themePane [data-name="Swiss"]')`); await waitFor(`document.documentElement.dataset.theme === 'Swiss'`, 10000); await sleep(300);
+    const savedLight = `(() => { const key = ((document.getElementById('deck').dataset.deckId || 'deck').replace(/[^\\w-]/g, '') || 'deck') + '-deck.themeAuto'; try { return (JSON.parse(localStorage.getItem(key)) || {}).light; } catch (e) { return null; } })()`;   // (the saved choice under this deck's key (02-state DECK_ID), not the hover try-out: a try-out also sets the theme)
+    await click(`document.querySelector('#themePane [data-name="Swiss"]')`);
+    const swissAt = await middle(`document.querySelector('#themePane [data-name="Swiss"]')`);
+    for (let i = 0; i < 20 && await evaluate(savedLight) !== 'Swiss'; i++) {   // (the pointer leaves the tiles: the try-out of the tile under it (drawn again after the pick) ends, so storage holds the choice itself; a leave while the fade runs is ignored, so it comes back and leaves again)
+      if (i && swissAt) { await mouse('mouseMoved', swissAt[0], swissAt[1], { button: 'none' }); await sleep(150); }
+      await mouse('mouseMoved', 4, 4, { button: 'none' }); await sleep(350);
+    }
+    await sleep(300);
+    check(await evaluate(savedLight) === 'Swiss', 'match the system: a click on the Swiss tile did not save it as the light side (saved: ' + await evaluate(savedLight) + ')');
     await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
-    check(await evaluate(`document.documentElement.dataset.theme`) === 'Swiss', 'match the system: a light tile did not become the light side');
+    const shown = await evaluate(`document.documentElement.dataset.theme`);
+    check(shown === 'Swiss', 'match the system: a light tile did not become the light side (shown: ' + shown + ')');
     await emulateScheme('dark'); await waitFor(`matchMedia('(prefers-color-scheme: dark)').matches`, 10000); await waitFor(`document.documentElement.dataset.theme === 'Dark'`, 10000);
     check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark', 'match the system: the dark side was lost after picking the light side');
     // round 238: Enter on a tile, then Tab to the next one before the fade's change ran: the next tile's try-out never turns Match the system off
@@ -2115,7 +2125,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const grown = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`);
         check(grown > slides, 'assistant233: Apply did not add the new slide');
         await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Made by the assistant/.test(li.textContent))?.querySelector('[data-ai-show]')?.click(); 1`); await sleep(800);   // (Show opens the new slide)
-        const title = await evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })(document.querySelector('.editor-stage h1, .editor-stage h2'))`);
+        const title = await evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })(document.querySelector('.editor-stage h1, .editor-stage h2'))`);
         if (title) {
           await mouse('mousePressed', title[0], title[1], { clickCount: 2 }); await mouse('mouseReleased', title[0], title[1], { clickCount: 2 }); await sleep(400);
           await press('End'); await call('Input.insertText', { text: ' by hand' }); await sleep(300);

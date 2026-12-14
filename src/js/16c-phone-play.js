@@ -1,6 +1,6 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
 //@ inside: const phoneView = { ... } (from 16c-phone-menu)
-//@ uses: phoneView, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare, WHAT_IF_THUMB_PX (from 07-fx-what-if-touch, 16c-phone-view, 16c-phone-slide-view and earlier parts, 04-texts, 03c-interface, 03-helpers, 05-sync, 02-state, 16c-phone-slide-view, 06-behaviours, 16c-reading-text)
+//@ uses: phoneView, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare, WHAT_IF_THUMB_PX, labelledValue, numberLanguage (from 16c-phone-view, 05b-numbers, 07-fx-what-if-touch, 16c-phone-view, 16c-phone-slide-view and earlier parts, 04-texts, 03c-interface, 03-helpers, 05-sync, 02-state, 16c-phone-slide-view, 06-behaviours, 16c-reading-text)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
@@ -222,7 +222,7 @@
       range.type = 'range';
       ['min', 'max', 'step', 'value'].forEach(name => { range[name] = first[name]; });
       range.setAttribute('aria-label', first.label);
-      const show = () => { const now = wi.describe(); range.setAttribute('aria-valuetext', now.text); range.style.setProperty('--wi-fill', (Number(now.max) > Number(now.min) ? (Number(now.value) - Number(now.min)) / (Number(now.max) - Number(now.min)) * 100 : 0) + '%'); value.textContent = (now.label + ': ' + now.text).replace(/^: /, ''); };
+      const show = () => { const now = wi.describe(); range.setAttribute('aria-valuetext', now.text); range.style.setProperty('--wi-fill', (Number(now.max) > Number(now.min) ? (Number(now.value) - Number(now.min)) / (Number(now.max) - Number(now.min)) * 100 : 0) + '%'); value.textContent = labelledValue(now.label, now.text, numberLanguage()); };
       show();
       let touch = false, finger = null, chipRow = null, pointer = null;   // (a finger is pulled to the presets (a magnet, with the preset's name over it), ticks and pops the preset it lands on; a mouse and the keys move place by place; round 247: only the first pointer moves it)
       range.addEventListener('pointerdown', event => { if (pointer !== null && pointer !== event.pointerId) return; pointer = event.pointerId; this.wiHeld = true; touch = event.pointerType === 'touch'; finger = touch ? { clientX: event.clientX, clientY: event.clientY } : null; wi.landed = Number(range.value); wi.held = null; });
