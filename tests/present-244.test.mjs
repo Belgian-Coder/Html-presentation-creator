@@ -79,3 +79,7 @@ test('every style sheet part stays under 38 KB', () => {
   const dir = new URL('../src/css/', import.meta.url);
   for (const name of readdirSync(dir)) assert.ok(statSync(new URL(name, dir)).size < 38000, name + ' is ' + statSync(new URL(name, dir)).size + ' bytes');
 });
+
+test('N2 (final review 245): the unpacked main script carries its sourceURL, so the developer tools name it', () => {
+  assert.match(read('src/shell/unpack.js'), /run\(done\[0\]\.join\(''\) \+ '\\n\/\/# sourceURL=presentation-main\.js\\n', unpacked, jsPieces\[jsPieces\.length - 1\]\);/);
+});
