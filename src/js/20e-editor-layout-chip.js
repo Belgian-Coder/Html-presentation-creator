@@ -1,5 +1,5 @@
 //@ Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost.
-//@ uses: editor, editorCanvas, editorTools, editorCommands, editorLayers, ui, escapeHtml, uiIcon, INLINE_TAGS, isTouchScreen, announce, runSafely, deck, toastCentre, CONFIG, clamp (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 20c-commands-menus, 03c-interface, 03-helpers, 03b-icons, 01-config, 02-state)
+//@ uses: editor, editorCanvas, editorTools, editorCommands, editorLayers, ui, escapeHtml, uiIcon, INLINE_TAGS, isTouchScreen, announce, runSafely, deck, toastCentre, CONFIG, clamp, countText (from 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 20c-commands-menus, 03c-interface, 03-helpers, 03b-icons, 01-config, 02-state)
 //@ where: editor-only
   /* ---- Layout tip ----
      After + New slide with a layout that has repeated items (points, cards, numbers, steps) a chip at the top of the canvas says what works there: Enter adds a point,
@@ -54,6 +54,15 @@
      step back and places them that way, so each choice is one undo step. Alt+T reaches it (← → move between the choices), Esc or × closes it; the next
      change, or a slide the drop did not make, takes it away. It lives in the editor's canvas, so no copy of the talk holds it. */
   const GALLERY_PLACES = [['here', 'editor.dropHere'], ['slide', 'editor.dropNewSlide'], ['each', 'editor.dropEachSlide']];
+  /** Round 245: the keys on a chip of buttons (the photo chooser, the Ctrl+D fill chip) stay on it: ← → ↑ ↓ go between `buttons`, Esc runs `close`, and no plain key
+      (Delete, Backspace, the arrows, Enter) reaches the slide and its selected element; Ctrl, Cmd and Alt shortcuts still go on. */
+  function chipKeys(event, buttons, close) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const at = buttons.indexOf(document.activeElement), back = event.key === 'ArrowLeft' || event.key === 'ArrowUp';
+    event.stopPropagation();
+    if (event.key === 'Escape') { event.preventDefault(); close(); }
+    else if ((back || event.key === 'ArrowRight' || event.key === 'ArrowDown') && at >= 0) { event.preventDefault(); buttons[(at + (back ? buttons.length - 1 : 1)) % buttons.length].focus(); }
+  }
   const galleryChoice = {
     chip: null,
     /** The default place for a drop whose gallery plan is `plan`: on this slide when it fits off the words, else a slide of its own. */
@@ -103,12 +112,7 @@
         if (button.hasAttribute('data-place-close')) { this.hide(true); return; }
         this.choose(button.dataset.place);
       });
-      chip.addEventListener('keydown', event => {
-        const places = Array.from(chip.querySelectorAll('[data-place]')), at = places.indexOf(document.activeElement);
-        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.hide(true); }
-        else if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && at >= 0) { event.preventDefault(); event.stopPropagation(); places[(at + (event.key === 'ArrowRight' ? 1 : places.length - 1)) % places.length].focus(); }
-        else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Tab') event.stopPropagation();   // (the button's own keys: never the slide's)
-      });
+      chip.addEventListener('keydown', event => chipKeys(event, Array.from(chip.querySelectorAll('[data-place]')), () => this.hide(true)));
       this.reach = event => {   // Alt+T: the keyboard goes to the chooser (a message with a button of its own takes Alt+T first)
         if (!editor.isOpen()) { this.hide(); return; }
         if (!event.altKey || event.ctrlKey || event.metaKey || event.key.toLowerCase() !== 't' || !this.chip || document.querySelector('.toast.has-action')) return;
@@ -270,34 +274,33 @@
           if (button.hasAttribute('data-fill-close')) { this.dismiss(); return; }
           this.run(button.dataset.fill === 'grid');
         });
-        chip.addEventListener('keydown', event => {
-          const buttons = Array.from(chip.querySelectorAll('button:not([hidden])')), at = buttons.indexOf(document.activeElement);
-          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.dismiss(); }
-          else if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && at >= 0) { event.preventDefault(); event.stopPropagation(); buttons[(at + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length].focus(); }
-          else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Tab') event.stopPropagation();   // (the button's own keys: never the slide's)
-        });
+        chip.addEventListener('keydown', event => chipKeys(event, Array.from(chip.querySelectorAll('button:not([hidden])')), () => this.dismiss()));
         overlay.appendChild(chip);
       }
       chip.hidden = false;
       const [rowButton, gridButton] = chip.querySelectorAll('[data-fill]');
+      const line = row.down ? 'Column' : 'Row', size = this.gridSize(grid);   // (round 245: a vertical step fills the column, and its grid is as wide as its rows go)
       rowButton.hidden = !row.places.length;
-      rowButton.textContent = ui('editor.fillRow', { count: row.places.length });
-      rowButton.title = ui('editor.fillRowTip', { count: row.places.length });
+      rowButton.textContent = ui('editor.fill' + line, { count: row.places.length });
+      rowButton.title = countText(row.places.length, 'editor.fill' + line + 'TipOne', 'editor.fill' + line + 'Tip');
       gridButton.hidden = !grid.places.length;
-      gridButton.textContent = ui('editor.fillGrid', { columns: grid.columns, rows: grid.rows });
-      gridButton.title = ui('editor.fillGridTip', { columns: grid.columns, rows: grid.rows, count: grid.places.length });
+      gridButton.textContent = ui('editor.fillGrid', size);
+      gridButton.title = ui('editor.fillGridTip', Object.assign({ count: grid.places.length }, size));
       this.place(chip, info);
       if (!this.said) { this.said = true; announce(ui('editor.fillSaid'), true); }
     },
+    /** A grid plan's size as a person sees it: { columns, rows } across and down (a column's plan counts down its step first). */
+    gridSize(plan) { return plan.down ? { columns: plan.rows, rows: plan.columns } : { columns: plan.columns, rows: plan.rows }; },
     /** Puts the chip beside the ghost: under it, above it, right or left of it, the first place wholly on the slide and off the copy; else inside the ghost. */
     place(chip, info) {
       const scale = editorCanvas.scale, width = chip.offsetWidth / scale, height = chip.offsetHeight / scale, gap = 8 / scale;
       const ghost = { left: info.box.left + info.step.dx, top: info.box.top + info.step.dy, width: info.box.width, height: info.box.height }, own = info.box;
       const middle = { x: ghost.left + ghost.width / 2 - width / 2, y: ghost.top + ghost.height / 2 - height / 2 };
-      const spots = [[middle.x, ghost.top + ghost.height + gap], [middle.x, ghost.top - height - gap], [ghost.left + ghost.width + gap, middle.y], [ghost.left - width - gap, middle.y]];
+      const x = clamp(middle.x, 0, Math.max(0, CONFIG.stage.width - width)), y = clamp(middle.y, 0, Math.max(0, CONFIG.stage.height - height));   // (round 245: a ghost at an edge: the chip slides along it, never over the copy)
+      const spots = [[x, ghost.top + ghost.height + gap], [x, ghost.top - height - gap], [ghost.left + ghost.width + gap, y], [ghost.left - width - gap, y]];
       const onSlide = ([left, top]) => left >= 0 && top >= 0 && left + width <= CONFIG.stage.width && top + height <= CONFIG.stage.height;
       const offCopy = ([left, top]) => left >= own.left + own.width || left + width <= own.left || top >= own.top + own.height || top + height <= own.top;
-      const spot = spots.find(one => onSlide(one) && offCopy(one)) || [clamp(middle.x, 0, Math.max(0, CONFIG.stage.width - width)), clamp(middle.y, 0, Math.max(0, CONFIG.stage.height - height))];
+      const spot = spots.find(one => onSlide(one) && offCopy(one)) || [x, y];
       chip.style.left = Math.round(spot[0]) + 'px';
       chip.style.top = Math.round(spot[1]) + 'px';
     },
@@ -311,7 +314,7 @@
       const row = this.rowBefore(element, step), plan = editorCanvas.duplicateFillPlan(box, step, row.length, grid);
       if (!plan.places.length || editorLayers.refusesInto(element)) return;
       const focused = !!this.chip && this.chip.contains(document.activeElement);
-      editor.nextLabel = grid ? ui('editor.historyFillGrid', { columns: plan.columns, rows: plan.rows }) : ui('editor.historyFillRow', { count: plan.places.length });
+      editor.nextLabel = grid ? ui('editor.historyFillGrid', this.gridSize(plan)) : countText(plan.places.length, 'editor.historyFill' + (plan.down ? 'Column' : 'Row') + 'One', 'editor.historyFill' + (plan.down ? 'Column' : 'Row'));
       try {
         editorCanvas.change(() => {
           const made = [];
@@ -330,7 +333,7 @@
       } finally { editor.nextLabel = null; }
       editorCanvas.lastDuplicate = null;
       this.hide();
-      editor.undoToast(ui('editor.fillDone', { count: plan.places.length }));
+      editor.undoToast(countText(plan.places.length, 'editor.fillDoneOne', 'editor.fillDone'));
       if (focused && editor.isOpen()) editor.focusRegion(0, true);   // (the chip is gone: the keyboard goes back to the slide)
     },
     /** × or Esc: the chip goes until the next copy (the ghost stays). */

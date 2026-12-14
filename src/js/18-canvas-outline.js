@@ -74,24 +74,25 @@
     /** The places of the copies that Fill the row (`grid` false) or Make a grid (true) add from the copy whose box is `box` (slide pixels), at the step `step` ({ dx, dy, gap }),
         with `before` copies of the row before it: [{ dx, dy, column }] from that copy (`column`: the copy of the row it repeats, 0 = this one, -1 the one before), every one wholly
         on the slide, at most CONFIG.editor.fillMax; copies that would lie over each other give none. The row goes on while it fits; a grid (a straight step) adds the whole row again under it
-        (beside it for a column), else above (left of) it. { places, columns, rows }; no places: nothing to add. */
+        (beside it for a column), else above (left of) it. { places, columns, rows, down }: columns along the step, rows across it, down for a vertical step; no places: nothing to add. */
     duplicateFillPlan(box, rawStep, before, grid) {
       const step = { dx: Math.round(rawStep.dx), dy: Math.round(rawStep.dy), gap: Math.round(rawStep.gap) };   // (whole pixels: the copies line up)
       const fits = (dx, dy) => box.left + dx >= 0 && box.top + dy >= 0 && box.left + dx + box.width <= CONFIG.stage.width && box.top + dy + box.height <= CONFIG.stage.height;
       const most = CONFIG.editor.fillMax, places = [];
-      if (step.gap < 0) return { places, columns: before + 1, rows: 1 };   // (copies over each other, as the first Ctrl+D cascades: no row to fill)
+      const down = !step.dx;   // (a vertical step: the "row" is a column, say so: { down })
+      if (step.gap < 0) return { places, columns: before + 1, rows: 1, down };   // (copies over each other, as the first Ctrl+D cascades: no row to fill)
       let after = 0;
       while (after < most && fits((after + 1) * step.dx, (after + 1) * step.dy)) { after++; places.push({ dx: after * step.dx, dy: after * step.dy, column: 0 }); }
       const columns = before + 1 + after;
-      if (!grid) return { places, columns, rows: 1 };
-      if (step.dx && step.dy) return { places: [], columns, rows: 1 };   // (a slanted step: no grid)
+      if (!grid) return { places, columns, rows: 1, down };
+      if (step.dx && step.dy) return { places: [], columns, rows: 1, down };   // (a slanted step: no grid)
       const across = step.dx ? { dx: 0, dy: Math.round(box.height) + step.gap } : { dx: Math.round(box.width) + step.gap, dy: 0 };
       const row = Array.from({ length: columns }, (unused, index) => index - before);
       const rowFits = sign => n => row.every(k => fits(k * step.dx + sign * n * across.dx, k * step.dy + sign * n * across.dy));
       const sign = rowFits(1)(1) ? 1 : -1, more = rowFits(sign);
       let rows = 1;
       while (more(rows) && places.length + columns <= most) { row.forEach(k => places.push({ dx: k * step.dx + sign * rows * across.dx, dy: k * step.dy + sign * rows * across.dy, column: Math.min(k, 0) })); rows++; }
-      return rows > 1 ? { places, columns, rows } : { places: [], columns, rows: 1 };
+      return rows > 1 ? { places, columns, rows, down } : { places: [], columns, rows: 1, down };
     },
     /** Where the next Ctrl+D puts a copy of the element now at `here` ({x, y}: its --x, --y) that was copied from `last` ({x, y}), its box `box` (slide pixels): { dx, dy, gap } (the step, and the room between the two boxes), or null (no step, or the copy would leave the slide). */
     duplicateGhostStep(last, here, box) {

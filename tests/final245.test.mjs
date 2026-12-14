@@ -69,3 +69,47 @@ test('F5: a finger on the what-if slider maps to the knob\'s middle (half a knob
 test('N3: the finger snaps to a preset while it moves, and the code says why', () => {
   assert.match(read('src/js/07-fx-what-if.js'), /snapped to a preset close by while it moves \(so the preset ticks as the finger reaches it/);
 });
+
+test('F6: the fill chip by a ghost at the slide\'s edge slides along the edge (under the ghost), never falls back onto the copy', () => {
+  const { dupFill } = load(['dupFill'], { editorCanvas: { scale: 1 }, CONFIG: { stage: { width: 1600, height: 900 } }, clamp: (v, lo, hi) => Math.min(hi, Math.max(lo, v)) });
+  const chip = { offsetWidth: 300, offsetHeight: 60, style: {} };
+  dupFill.place(chip, { box: { left: 1450, top: 0, width: 150, height: 150 }, step: { dx: 0, dy: 160 } });   // (a column at the right edge: the ghost under the copy)
+  assert.deepEqual([chip.style.left, chip.style.top], ['1300px', '318px'], 'under the ghost, moved left onto the slide');
+  dupFill.place(chip, { box: { left: 1450, top: 840, width: 150, height: 60 }, step: { dx: -200, dy: 0 } });   // (a row going left along the bottom edge)
+  const left = parseFloat(chip.style.left), top = parseFloat(chip.style.top);
+  assert.ok(left >= 0 && left + 300 <= 1600 && top >= 0 && top + 60 <= 900, 'on the slide');
+  assert.ok(left + 300 <= 1450 || top + 60 <= 840, 'off the copy: ' + [left, top]);
+});
+
+test('F7, F8: a vertical step fills the column and its grid says columns × rows as seen; one copy is said in the singular', () => {
+  const CONFIG = { stage: { width: 1600, height: 900 }, editor: { fillMax: 40 } };
+  const { duplicateFillPlan } = load([['duplicateFillPlan', '18-canvas-outline.js']], { CONFIG });
+  const column = JSON.parse(JSON.stringify(duplicateFillPlan({ left: 100, top: 100, width: 300, height: 150 }, { dx: 0, dy: 200, gap: 50 }, 0, true)));
+  assert.equal(column.down, true);
+  assert.equal(duplicateFillPlan({ left: 100, top: 100, width: 300, height: 150 }, { dx: 400, dy: 0, gap: 100 }, 0, true).down, false);
+  const { dupFill } = load(['dupFill']);
+  assert.deepEqual(JSON.parse(JSON.stringify(dupFill.gridSize(column))), { columns: column.rows, rows: column.columns }, 'a column: as wide as its rows go');
+  assert.deepEqual(JSON.parse(JSON.stringify(dupFill.gridSize({ columns: 4, rows: 2, down: false }))), { columns: 4, rows: 2 });
+  const texts = read('src/data/ui-texts.html');
+  ['"editor.fillColumn": "Fill the column +{count}"', '"editor.fillRowTipOne": "Fill the row: 1 more copy', '"editor.fillColumnTipOne": "Fill the column: 1 more copy', '"editor.fillDoneOne": "1 copy added, as one step."',
+    '"editor.historyFillRowOne": "Filled the row with 1 copy"', '"editor.historyFillColumn": "Filled the column with {count} copies"', '"editor.historyFillColumnOne": "Filled the column with 1 copy"'].forEach(line => assert.ok(texts.includes(line), line));
+  const chip = read('src/js/20e-editor-layout-chip.js');
+  assert.match(chip, /countText\(plan\.places\.length, 'editor\.fillDoneOne', 'editor\.fillDone'\)/);
+  assert.match(chip, /rowButton\.title = countText\(row\.places\.length, 'editor\.fill' \+ line \+ 'TipOne', 'editor\.fill' \+ line \+ 'Tip'\);/);
+});
+
+test('N4: the keys on the fill chip and the photo chooser stay on the chip (Delete and the arrows never reach the selected copy); Esc closes; Ctrl shortcuts go on', () => {
+  const buttons = [0, 1, 2].map(n => ({ n, focus() { document.activeElement = this; } }));
+  const document = { activeElement: buttons[0] };
+  const { chipKeys } = load(['chipKeys'], { document });
+  const press = (key, extra = {}) => { const event = Object.assign({ key, stopped: false, prevented: false, stopPropagation() { this.stopped = true; }, preventDefault() { this.prevented = true; } }, extra); let closed = false; chipKeys(event, buttons, () => { closed = true; }); return Object.assign(event, { closed }); };
+  for (const key of ['Delete', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' ', 'Tab', 'Home', 'd']) assert.ok(press(key).stopped, key + ' stays on the chip');
+  document.activeElement = buttons[0];
+  press('ArrowDown'); assert.equal(document.activeElement.n, 1, '↓ goes to the next button');
+  press('ArrowUp'); press('ArrowUp'); assert.equal(document.activeElement.n, 2, '↑ goes back, round to the last');
+  assert.ok(press('Escape').closed);
+  const undo = press('z', { ctrlKey: true });
+  assert.ok(!undo.stopped && !undo.prevented, 'Ctrl+Z still goes to the editor');
+  const chip = read('src/js/20e-editor-layout-chip.js');
+  assert.equal((chip.match(/addEventListener\('keydown', event => chipKeys\(/g) || []).length, 2, 'both chips use it');
+});
