@@ -1,5 +1,5 @@
 //@ Section 17: translationReview continued: the glossary under the Translations window's bar (words never translated, "from = to" pairs, je or u, tu or vous), one undo step per change.
-//@ inside: const translationReview = { ... } (from 17-editor-translate-review; the object ends here)
+//@ inside: const translationReview = { ... } (from 17-editor-translate-all; the object ends here)
 //@ uses: editorLanguages, machineTranslation, glossaryLines, glossaryFromLines, registerCount, deckLanguages, ui (from 17-editor-languages, 17-editor-translate-run, 17-editor-translate-text, 04b-languages, 04-texts)
 //@ where: editor-only
     /* ---- The glossary ---- */

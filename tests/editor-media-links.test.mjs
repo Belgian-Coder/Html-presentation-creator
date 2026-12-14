@@ -1,5 +1,5 @@
 // Unit tests of the editor's pure helpers for links, media and narration: historyLabel (17-editor-layouts.js),
-// mediaInventory (kindOf, sizes, unused and duplicate files) and linkMap.judge (17-editor-links-media.js),
+// mediaInventory (kindOf, sizes, unused and duplicate files, 17-editor-links-media.js) and linkMap.judge (17-editor-link-map.js),
 // editorNarration.normalized (17-editor-narration-record.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { load, plain, sourceOf, jsParts } from './helpers.mjs';
 const objectOf = (file, names, extra = '') => vm.runInNewContext('({ ' + extra + names.map(name => sourceOf(name, file).trim().replace(/,$/, '')).join(',\n') + ' })', { fileSizeText: load(['fileSizeText']).fileSizeText });
 
 const media = objectOf('17-editor-links-media.js', ['kilobytes', 'megabytes', 'kindOf', 'missingNames', 'isUnused', 'mergeable', 'keeperOf']);
-const { linkMap } = load([['linkMap', '17-editor-links-media.js']]);
+const { linkMap } = load([['linkMap', '17-editor-link-map.js']]);
 const allowed = jsParts.find(part => part.name === '17-editor-narration.js').text.split('\n').find(line => /^ {4}ALLOWED: \{/.test(line));
 const narration = objectOf('17-editor-narration-record.js', ['normalized'], allowed.trim() + '\n');
 const { historyLabel } = load(['historyLabel']);

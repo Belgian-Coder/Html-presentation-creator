@@ -36,7 +36,7 @@ test('A1: a good German, Dutch, French, Spanish or Italian translation is never 
 });
 
 test('A1, A9: a flagged row offers Keep, Edit, Use the original and Try again; Try again with the same words stores nothing and says so', () => {
-  const review = read('src/js/17-editor-translate-review.js');
+  const review = (read('src/js/17-editor-translate-review.js') + read('src/js/17-editor-translate-all.js'));
   assert.match(review, /edit\.hidden = !look;/);
   assert.match(review, /copy\.textContent = ui\(look \? 'editor\.transUseOriginal' : 'editor\.transCopy'\)/);
   assert.match(review, /else if \(name === 'use-original' && row\) this\.useOriginal\(editorLanguages\.withTwins\(row\), line\);/);
@@ -65,7 +65,7 @@ test('A2, A4, A5: one count everywhere: a group of the same words counts once, f
   const alone = elements(c.withTwins.call(self, { element: d }));
   assert.ok(alone.length === 1 && alone[0] === d);
   assert.equal(c.once.call({}, self.rowList).length, 3, 'no window drawn yet: every row');
-  const three = read('src/js/17-editor-languages-3.js'), review = read('src/js/17-editor-translate-review.js'), run = read('src/js/17-editor-translate-run.js');
+  const three = read('src/js/17-editor-languages-3.js'), review = (read('src/js/17-editor-translate-review.js') + read('src/js/17-editor-translate-all.js')), run = read('src/js/17-editor-translate-run.js');
   assert.match(three, /const shown = this\.once\(rows\), \{ done, total \} = this\.progress\(code, shown\)/, 'the cards count once');
   assert.match(three, /translationReview\.lookRows\(shown\)\.length/, 'A2: Look at N counts the rows Show lists');
   assert.match(review, /editorLanguages\.once\(this\.openRows\(\)\)\.length/, 'A4: the texts to translate count once');
@@ -91,7 +91,7 @@ test('review 3: a run step that holds only twin rows (0 texts) is never "the las
   assert.deepEqual(plain(r.runStepCounts([0, 185])), [185], 'a first step of twins only: merged into the next');
   assert.deepEqual(plain(r.runStepCounts([32, 0, 185])), [32, 185]);
   assert.deepEqual(plain(r.runStepCounts(undefined)), []);
-  assert.match(read('src/js/17-editor-translate-review.js'), /const steps = runStepCounts\(job\.steps\);/, 'the end line counts the steps through it');
+  assert.match(read('src/js/17-editor-translate-all.js'), /const steps = runStepCounts\(job\.steps\);/, 'the end line counts the steps through it');
 });
 
 test('A6: the same words: letter case kept, one or two words left alone', () => {
@@ -158,7 +158,7 @@ test('A11, A12: back from Set up… the keyboard is on the main button; the intr
 });
 
 test('A13: the status line is read without side effects; Undo and Redo work out the end line', () => {
-  const review = read('src/js/17-editor-translate-review.js');
+  const review = (read('src/js/17-editor-translate-review.js') + read('src/js/17-editor-translate-all.js'));
   assert.doesNotMatch(review, /statusWords|historyMark/);
   assert.match(read('src/js/17-editor-languages-3.js'), /this\.say\(translationReview\.message \|\| /);
 });

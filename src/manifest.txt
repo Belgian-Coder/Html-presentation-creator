@@ -105,6 +105,8 @@ js/01-config.js
 js/01b-data-blocks.js
 js/02-state.js
 js/03-helpers.js
+js/03-helpers-data.js
+js/03-helpers-slide-refs.js
 js/03b-icons.js
 js/03c-interface.js
 js/03d-zip.js
@@ -181,6 +183,7 @@ js/10b-presenter-upnext.js
 js/11-presenter-drawers.js
 js/11b-private-preview.js
 js/12-checks.js
+js/12-tech-check.js
 js/12b-hold-log.js
 js/12c-extra-windows.js
 js/12c-confidence-prompter.js
@@ -270,6 +273,7 @@ js/17-editor-captions.js
 js/17-editor-languages.js
 js/17-editor-languages-2.js
 js/17-editor-languages-3.js
+js/17-editor-link-map.js
 js/17-editor-links-media.js
 js/17-editor-review.js
 js/17-editor-ink.js
@@ -299,6 +303,7 @@ js/17-editor-ai-requests.js
 js/17-editor-translate-text.js
 js/17-editor-translate-run.js
 js/17-editor-translate-review.js
+js/17-editor-translate-all.js
 js/17-editor-translate-glossary.js
 js/18-editor-canvas.js
 js/18-editor-canvas-show.js
@@ -320,10 +325,12 @@ js/18-canvas-effects.js
 js/18-canvas-controls.js
 js/18-canvas-video-trim.js
 js/19c-tables.js
+js/19c-tables-changes.js
 js/19c-tables-window.js
 js/19c-grid-data.js
 js/19c-grid.js
 js/19c-grid-window.js
+js/19c-grid-window-show.js
 js/19c-grid-keys.js
 js/19c-grid-tools.js
 js/19c-blocks.js

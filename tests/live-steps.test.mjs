@@ -1,4 +1,4 @@
-// The small steps of captionMode (js/16-caption-helpers.js) and the shared gunzipText (js/03-helpers.js).
+// The small steps of captionMode (js/16-caption-helpers.js) and the shared gunzipText (js/03-helpers-data.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';

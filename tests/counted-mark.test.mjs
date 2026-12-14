@@ -1,9 +1,9 @@
-// The quiz letter and agenda number the style sheet counts (countedMark, src/js/03-helpers.js), read by the lesson buttons and the reading text.
+// The quiz letter and agenda number the style sheet counts (countedMark, src/js/03-helpers-slide-refs.js), read by the lesson buttons and the reading text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const { countedMarkText, countedMark } = load([['countedMarkText', '03-helpers.js'], ['countedMark', '03-helpers.js']]);
+const { countedMarkText, countedMark } = load([['countedMarkText', '03-helpers-slide-refs.js'], ['countedMark', '03-helpers-slide-refs.js']]);
 
 /** A stub element: its text, which selectors it matches, its host and the host's siblings. */
 function mark(text, selectors, host, siblings) {

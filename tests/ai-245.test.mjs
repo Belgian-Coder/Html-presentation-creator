@@ -54,7 +54,7 @@ test('A8: one word of notes and one text translated are said in the singular', (
   assert.equal(r.aiRowSummary('notes', '', 'Smile.', {}).got[0], 'ai.gotNotesOne');
   for (const key of ['ai.gotNotesOne', 'ai.gotNotesMoreOne', 'ai.gotNotesRewordedOne', 'editor.aiTranslateDoneOne', 'editor.aiTranslateStoppedOne', 'editor.transMachineDoneOne', 'editor.transMachineStoppedOne', 'editor.transMachineFailedOne']) assert.ok(hasKey(key), key);
   assert.match(read('src/js/17-editor-ai-deck.js'), /countText\(count, stopped \? 'editor\.aiTranslateStoppedOne' : 'editor\.aiTranslateDoneOne'/);
-  assert.match(read('src/js/17-editor-translate-review.js'), /countText\(count, result\.stopped \? 'editor\.transMachineStoppedOne' : 'editor\.transMachineDoneOne'/);
+  assert.match(read('src/js/17-editor-translate-all.js'), /countText\(count, result\.stopped \? 'editor\.transMachineStoppedOne' : 'editor\.transMachineDoneOne'/);
 });
 
 test('A9: the word diff reads C’est and C\'est as the same word, as the summary does', () => {
