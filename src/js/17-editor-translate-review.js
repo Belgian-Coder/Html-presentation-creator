@@ -1,5 +1,5 @@
 //@ Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate everything (in the bar with its time, each text in its row as it is done, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter.
-//@ uses: countText, translateEtaOf, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, editor, editorLanguages, editorCanvas, deckLanguages, translationMarks, machineTranslation, glossaryLines, glossaryFromLines, registerMismatch, registerCount, translationHash, aiBaseLanguage, aiFailedText, downloadWatch, CONFIG, ui, onDeviceAI, modelStateView, modelSaysText (from 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 04b-languages, 17-editor-translate-run, 17-editor-translate-text, 17-editor-ai, 16-caption-translation, 01-config, 04-texts, 16-model-helpers, 16-on-device-models)
+//@ uses: countText, translateEtaOf, translatePaceOf, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, editor, editorLanguages, editorCanvas, deckLanguages, translationMarks, machineTranslation, glossaryLines, glossaryFromLines, registerMismatch, registerCount, translationHash, aiBaseLanguage, aiFailedText, downloadWatch, CONFIG, ui, onDeviceAI, modelStateView, modelSaysText (from 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 04b-languages, 17-editor-translate-run, 17-editor-translate-text, 17-editor-ai, 16-caption-translation, 01-config, 04-texts, 16-model-helpers, 16-on-device-models)
 //@ where: editor-only
   /* ---- Reviewing translations (the Translations window, editorLanguages.openWindow) ----
      Each row shows its state: To do (no translation), To check (a machine translation nobody checked: translationMarks),
@@ -70,8 +70,8 @@
         model = ui('editor.transModel', { pair, state: words });
         tip = state ? modelSaysText(onDeviceAI.browser().name || ui('models.theBrowser'), [{ subject: '', raw: onDeviceAI.raws[onDeviceAI.keyOf('translator', source, want)] }]) : '';
       }
-      const run = this.run && machineTranslation.job && this.run.live ? this.run.live : null, left = editorLanguages.rowList.length ? this.openRows().length : 0;
-      const each = run && run.done >= 3 ? (Date.now() - run.began) / run.done : CONFIG.models[local ? 'translateLocalMs' : 'translateBrowserMs'];   // (a run measures its own pace after a few texts)
+      const run = this.run && machineTranslation.job && this.run.live ? this.run.live : null, left = !run && editorLanguages.rowList.length ? this.openRows().length : 0;   // (while a run goes, not every row is asked at each text)
+      const each = translatePaceOf(run, Date.now(), CONFIG.models[local ? 'translateLocalMs' : 'translateBrowserMs']);   // (a run measures its own pace after a few texts, from the first text done)
       const eta = translateEtaOf(run ? run.total - run.done : left, each);
       const lead = run ? ui('editor.transRunLeft', { done: run.done, total: run.total, eta: ui(eta[0], eta[1]) }) : left ? countText(left, 'editor.transLeftOne', 'editor.transLeft', { eta: ui(eta[0], eta[1]) }) : ui('editor.transNoneToDo');
       chip.hidden = false;
@@ -214,7 +214,8 @@
       if (aiBaseLanguage(code) === aiBaseLanguage(editorLanguages.originalCode())) { this.tell(ui('editor.aiSameLanguage')); return; }
       if (!rows.length) { this.tell(ui('editor.transMachineNothing')); return; }
       const bar = box.querySelector('.trans-run-bar'), name = editorLanguages.nameOf(code), id = 'tr-edit-' + code, run = this.run = { rows, all };   // (Try again starts a new run: this one then ends quietly)
-      const progress = (words, share) => { if (!this.box) return; this.tell(words); bar.hidden = share === undefined; if (share === null) bar.removeAttribute('value'); else if (share !== undefined) bar.value = share; };
+      let said = 0;   // (when the status line last spoke: a run says how far it is at most every few seconds, CONFIG.models.translateSayMs)
+      const progress = (words, share, often) => { if (!this.box) return; if (!often || Date.now() - said >= CONFIG.models.translateSayMs) { said = Date.now(); this.tell(words); } bar.hidden = share === undefined; if (share === null) bar.removeAttribute('value'); else if (share !== undefined) bar.value = share; };
       let watch = null;   // (the language pair's download, followed once it starts: a stall or a failure is said in plain words, with Try again)
       const job = machineTranslation.start(code, share => {   // (first: a download needs this click)
         if (!watch) watch = downloadWatch.begin(id, () => this.downloadChanged(id, run));
@@ -225,19 +226,28 @@
       this.downloadChanged(id, run);
       this.failed = new Set();
       if (all && editorLanguages.filter === 'missing') { editorLanguages.filter = 'open'; box.querySelector('.trans-filter').value = 'open'; editorLanguages.filterRows(); }   // (round 245: the texts stay in view as they turn To check)
-      run.live = { done: 0, total: rows.length, began: Date.now() };
+      run.live = { done: 0, total: rows.length, first: 0, refreshed: 0 };
       this.renderTools();
       box.querySelectorAll('[data-trans="row-machine"]').forEach(button => { button.disabled = true; });
       const slides = Array.from(new Set(rows.map(row => row.scene))), label = ui('editor.transMachineHistory', { name });
       const working = row => { box.querySelectorAll('.trans-row.is-translating').forEach(line => { line.classList.remove('is-translating'); line.removeAttribute('aria-busy'); }); const line = row && this.lineOf(row); if (line) { line.classList.add('is-translating'); line.setAttribute('aria-busy', 'true'); } };
       progress(ui('editor.transMachineStarting', { name }), null);
+      const showStored = row => {   // (round 245: the stored text's own row at once; the whole table, its counts and cards at most once a second (CONFIG.models.translateRefreshMs) and at the end: a long deck stays fast)
+        if (!this.box || this.run !== run) return;
+        if (Date.now() - run.live.refreshed >= CONFIG.models.translateRefreshMs) { run.live.refreshed = Date.now(); editorLanguages.refresh(true); return; }
+        const line = this.lineOf(row), item = line && editorLanguages.rowList[Number(line.dataset.row)];
+        if (!item) return;
+        editorLanguages.fillRow(line, item);
+        editorLanguages.filterRows([line.closest('.trans-slide')], true);
+      };
       let count = 0;
       const result = await machineTranslation.run(job, rows, ({ at, total, row }) => {
-        if (this.run === run) { working(row); progress(ui('editor.transMachineProgress', { slide: slides.indexOf(row.scene) + 1, slides: slides.length, at: at + 1, total, title: editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name') }), at / total); }
+        if (this.run === run) { working(row); progress(ui('editor.transMachineProgress', { slide: slides.indexOf(row.scene) + 1, slides: slides.length, at: at + 1, total, title: editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name') }), at / total, true); }
       }, (row, value, original) => {   // (round 245: each text goes into its row as it is done, To check: read it or change it while the rest goes on; the run stays ONE undo step)
         if (machineTranslation.storeLive(job, row, value, original, label)) count++;
+        if (!run.live.first) run.live.first = Date.now();
         run.live.done++;
-        if (this.box && this.run === run) editorLanguages.refresh();
+        showStored(row);
       });
       result.failed.forEach(row => this.failed.add(row.element));   // (marked in the rows until the next run)
       if (count) editor.renderAll();   // (the canvas once at the end: it may show the language being translated)
@@ -249,7 +259,8 @@
       if (result.error && downloadWatch.needsRetry(id)) words = downloadWatch.note(id);   // (the download failed: what to try, beside Try again)
       else if (result.error) words = result.error.name === 'AbortError' ? ui('ai.stopped') : /create translator|not supported|unavailable/i.test(String(result.error.message)) ? ui('editor.aiPairUnavailable', { from: editorLanguages.originalName(), to: name }) : aiFailedText(result.error);
       else {
-        words = countText(count, result.stopped ? 'editor.transMachineStoppedOne' : 'editor.transMachineDoneOne', result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { name });
+        const kept = machineTranslation.keptOf(job);   // (round 245: counted in the deck: an Undo during the run took its texts back and stopped it)
+        words = result.stopped && job.undone ? ui('editor.transMachineUndone', { count: kept }) : result.stopped && !kept ? ui('editor.transMachineStoppedNone') : countText(kept, result.stopped ? 'editor.transMachineStoppedOne' : 'editor.transMachineDoneOne', result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { name });
         if (result.failed.length) words += ' ' + countText(result.failed.length, 'editor.transMachineFailedOne', 'editor.transMachineFailed', { slides: Array.from(new Set(result.failed.map(row => editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name')))).slice(0, 4).join(', ') });
       }
       this.tell(words);

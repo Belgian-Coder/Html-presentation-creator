@@ -327,3 +327,7 @@
     if (seconds < 60) return ['editor.transEtaSeconds', { seconds: Math.round(seconds / 5) * 5 }];
     return ['editor.transEtaMinutes', { minutes: Math.round(seconds / 60) }];
   }
+  /** Round 245: the time one text of a run takes, in ms: once three are done, measured from the first text done (the model's start is no text's time); before that the guess. */
+  function translatePaceOf(live, now, guess) {
+    return live && live.done >= 3 && live.first ? (now - live.first) / (live.done - 1) : guess;
+  }

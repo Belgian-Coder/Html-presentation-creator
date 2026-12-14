@@ -4421,6 +4421,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         'ai245 A6: Translate everything should be in the bar beside Show, with the texts left, the time and the language names next to it: ' + JSON.stringify(bar));
       const machineNow = () => evaluate(`document.querySelectorAll('.trans-row[data-status="machine"]').length`);
       const before = await machineNow();
+      await evaluate(`(() => { const w = window.__run245 = { said: 0, cards: 0, began: Date.now() };   // (F10, F13: what the status line says and how often the whole table is drawn again during the run)
+        new MutationObserver(() => { w.said++; }).observe(document.querySelector('.trans-status'), { childList: true, characterData: true, subtree: true });
+        new MutationObserver(() => { w.cards++; }).observe(document.querySelector('.trans-progress'), { childList: true }); })(); 1`);
       await evaluate(`document.querySelector('[data-trans="machine"]').click(); 1`);
       await waitFor(`document.querySelectorAll('.trans-row[data-status="machine"]').length >= ${before + 3}`, 10000);
       const mid = JSON.parse(await evaluate(`JSON.stringify({ running: document.querySelector('[data-trans="machine"]').textContent, machine: document.querySelectorAll('.trans-row[data-status="machine"]').length, card: document.querySelector('.trans-progress [aria-pressed="true"] span').textContent, chip: document.querySelector('.trans-model').textContent, working: document.querySelectorAll('.trans-row.is-translating').length })`));
@@ -4428,6 +4431,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 60000); await sleep(500);
       const done = JSON.parse(await evaluate(`JSON.stringify({ machine: document.querySelectorAll('.trans-row[data-status="machine"]').length, status: document.querySelector('.trans-status').textContent, working: document.querySelectorAll('.trans-row.is-translating').length })`));
       check(done.machine > mid.machine && /texts translated into Deutsch, marked To check/.test(done.status) && done.working === 0, 'ai245 A6: Translate everything should end with every text To check and say so: ' + JSON.stringify(done));
+      const pace = JSON.parse(await evaluate(`JSON.stringify({ said: __run245.said, cards: __run245.cards, seconds: (Date.now() - __run245.began) / 1000, texts: document.querySelectorAll('.trans-row[data-status="machine"]').length })`));
+      check(pace.texts >= 40 && pace.said <= 4 + pace.seconds / 2 && pace.cards <= 4 + pace.seconds * 1.5 && pace.cards < pace.texts / 4,
+        'ai245 F10/F13: during Translate everything the status line should speak at most every few seconds (not twice a text) and the whole table be drawn again about once a second, not at every text: ' + JSON.stringify(pace));
       await press('Escape'); await sleep(400);
       await evaluate(`document.body.focus(); 1`);
       await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await sleep(800);
@@ -4435,6 +4441,28 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await waitFor(`document.querySelectorAll('.trans-progress button').length >= 2`, 15000); await sleep(600);
       await evaluate(`(b => b && b.click())([...document.querySelectorAll('.trans-progress button')].find(b => b.dataset.code === 'de')); 1`); await sleep(800);
       check(await machineNow() === before, 'ai245 A6: one Ctrl+Z should take back the whole run of Translate everything (' + await machineNow() + ' texts To check left, ' + before + ' before)');
+      await press('Escape'); await sleep(400);
+
+      // F1 (final review 245): Ctrl+Z while Translate everything runs stops the run: nothing is stored after it (Redo stays), the end line counts the texts in the slides, Ctrl+Y brings the run's texts back
+      const ctrlKey = async (key, code) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key, code, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key, code, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) }); };
+      await palette('translations');
+      await waitFor(`document.querySelectorAll('.trans-progress button').length >= 2`, 15000); await sleep(600);
+      await evaluate(`(b => b && b.click())([...document.querySelectorAll('.trans-progress button')].find(b => b.dataset.code === 'de')); 1`); await sleep(800);
+      await evaluate(`document.querySelector('[data-trans="machine"]').click(); 1`);
+      await waitFor(`document.querySelectorAll('.trans-row[data-status="machine"]').length >= ${before + 3}`, 10000);
+      const midRun = await evaluate(`document.querySelector('[data-trans="machine"]').textContent`);
+      await evaluate(`document.querySelector('[data-trans="machine"]').focus(); 1`);
+      await ctrlKey('z', 'KeyZ');
+      await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 10000); await sleep(1500);   // (a run that went on would store more texts in this time)
+      const undoneRun = JSON.parse(await evaluate(`JSON.stringify({ machine: document.querySelectorAll('.trans-row[data-status="machine"]').length, status: document.querySelector('.trans-status').textContent, running: document.querySelector('[data-trans="machine"]').textContent })`));
+      check(midRun !== 'Translate everything' && undoneRun.machine === before && /^Stopped, because Undo or Redo changed the slides\. Texts of this run still in the slides: 0\./.test(undoneRun.status),
+        'ai245 F1: Ctrl+Z during Translate everything should stop the run, store nothing after it and count the texts in the slides (0): ' + JSON.stringify(Object.assign({ before, midRun }, undoneRun)));
+      await evaluate(`document.querySelector('[data-trans="machine"]').focus(); 1`);
+      await ctrlKey('y', 'KeyY'); await sleep(1000);
+      const redoneRun = await machineNow();
+      check(redoneRun >= before + 3, 'ai245 F1: Ctrl+Y after the Ctrl+Z mid-run should bring the run\'s texts back (Redo kept): ' + JSON.stringify({ before, redoneRun }));
+      await evaluate(`document.querySelector('[data-trans="machine"]').focus(); 1`);
+      await ctrlKey('z', 'KeyZ'); await sleep(800);
       await press('Escape'); await sleep(400);
 
       // A1 + A7: the local model chosen, no files kept: no Translate everything but Set up…, and Translate the whole deck says what is missing (its Translate off)

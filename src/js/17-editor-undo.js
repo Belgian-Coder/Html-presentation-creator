@@ -1,6 +1,6 @@
 //@ Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle).
 //@ inside: const editor = { ... } (from 17-editor-core-editor)
-//@ uses: stepMessageText, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core)
+//@ uses: stepMessageText, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run)
 //@ where: editor-only
     /* ---- Changes, undo and redo ---- */
     htmlOf(node) {
@@ -45,6 +45,7 @@
     },
     /** Puts a snapshot back: slides, title, deck attributes, data blocks, theme; then draws everything again. */
     restore(snapshot) {
+      machineTranslation.stop(true);   // (round 245: a run of Translate everything holds the slides undo replaces: it stops, what it stored stays as undo left it)
       this.restoreStage(snapshot.children);
       this.model.title = snapshot.title;
       const title = this.model.querySelector('title');   // (made by the line above when the file had none)

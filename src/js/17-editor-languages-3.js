@@ -2,8 +2,8 @@
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages-2; the object ends here)
 //@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, currentFileName, scenes, translationMarks, translationReview, machineTranslation, splitFormatting, formattingChipLabels, joinFormatting (from 17-editor-core-editor, 17-editor-core, 04b-languages, 03c-interface, 02-state, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text)
 //@ where: editor-only
-    /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
-    refresh() {
+    /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. `quiet`: the status line is left alone (a run of Translate everything). */
+    refresh(quiet) {
       if (!this.isOpen()) return;
       const rows = this.rows();
       if (this.signatureOf(rows) !== this.signature) { this.render(); return; }
@@ -11,7 +11,7 @@
       const changed = new Set();   // (only the rows whose words, translation or state changed are drawn again: one typed text is one row and its twins)
       this.box.querySelectorAll('.trans-row').forEach(line => { const row = rows[Number(line.dataset.row)]; if (line.dataset.stamp !== this.rowStamp(row)) { this.fillRow(line, row); changed.add(line.closest('.trans-slide')); } });
       this.renderProgress(rows);
-      this.filterRows(changed);
+      this.filterRows(changed, quiet);
     },
     /** A short text of what a row shows (its words, translation, state, register and failure): the same stamp needs no redraw. */
     rowStamp(row) {

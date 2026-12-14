@@ -143,8 +143,8 @@
       this.job = { controller, code, source, target, translator, stepId: 0, before: new Map() };
       return this.job;
     },
-    /** Stops the run in progress (what is done is kept). */
-    stop() { if (this.job) this.job.controller.abort(); },
+    /** Stops the run in progress (what is done is kept). `undone`: Undo or Redo stopped it (the end line says so). */
+    stop(undone) { if (this.job) { if (undone) this.job.undone = true; this.job.controller.abort(); } },
     /** Translates the rows: { done: [[row, value, original]], failed: [row], stopped, error } (error: the translator could not start).
         report({ at, total, row }) before each text; finished(row, value, original) after each text that came back (round 245: the caller may store it at once, storeLive). The model is not changed here. */
     async run(job, rows, report, finished) {
@@ -181,7 +181,7 @@
         translation was typed since the run began, is left out. */
     storeLive(job, row, value, original, label) {
       const element = row.element;
-      if (!editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original) return false;
+      if (job.controller.signal.aborted || !editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original) return false;   // (round 245: Undo or Redo stops the run, editor.restore; a text that came back just then is not stored)
       if (job.before.has(element) && deckLanguages.translationOf(element, job.code) !== job.before.get(element)) return false;
       let stored = false;
       const change = () => { stored = editorLanguages.store(element, job.code, value, 'machine'); if (stored) editor.changedNodes.add(row.scene); };
@@ -193,7 +193,13 @@
         try { editor.edit(change, { render: false }); } finally { editor.nextLabel = null; }
         job.stepId = (editor.history[editor.history.length - 1] || {}).id || 0;
       }
-      if (stored) job.before.set(element, deckLanguages.translationOf(element, job.code));
+      if (stored) { const now = deckLanguages.translationOf(element, job.code); job.before.set(element, now); (job.stored = job.stored || []).push([row.id + '|' + row.kind, now]); }
       return stored;
+    },
+    /** How many texts the run stored are still in the deck as it stored them (Undo may have taken them back): counted from the model, not from the run. */
+    keptOf(job) {
+      if (!job.stored || !job.stored.length) return 0;
+      const now = new Map(editorLanguages.rows().map(row => [row.id + '|' + row.kind, row.element]));
+      return job.stored.filter(([key, value]) => { const element = now.get(key); return !!element && deckLanguages.translationOf(element, job.code) === value; }).length;
     },
   };
