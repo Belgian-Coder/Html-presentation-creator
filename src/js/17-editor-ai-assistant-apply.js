@@ -2,12 +2,19 @@
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-point; the object ends here)
 //@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiProblemsPrompt, aiRedoTargets, aiMergeRewrites, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 17-editor-ai-assistant, 01-config)
 //@ where: editor-only
-    /** The model's answer to a question (or its ideas) in the panel, a paragraph a line; its words in the request's language. */
-    showAnswer(text, language) {
+    /** The model's answer to a question (or its ideas) in the panel, a paragraph a line; its words in the request's language; a Show me button for each menu item it names (`paths`: helpIndex items). */
+    showAnswer(text, language, paths) {
       const box = document.createElement('li');
       box.className = 'ai-answer';
       if (language) box.lang = language;
       aiAnswerLines(text).slice(0, 30).forEach(line => { const paragraph = document.createElement('p'); paragraph.textContent = line; box.appendChild(paragraph); });
+      (paths || []).slice(0, 3).forEach(item => {   // (round 250: Show me: each real menu path of the answer opens its menu at the item)
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'ai-show-me'; button.lang = 'en'; button.dataset.aiShowMe = item.id;
+        button.textContent = ui('ai.showMe', { path: item.path });
+        button.addEventListener('click', () => this.showMe(item.id));
+        box.appendChild(button);
+      });
       this.panel.querySelector('.ai-log').appendChild(box);
     },
     /** Hands the answer's problems back to the model, at most twice, until a check finds none; gives the final answer, the problems that were fixed and `failing` (each action that still fails the check -> the problem). */

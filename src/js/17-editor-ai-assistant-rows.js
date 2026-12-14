@@ -84,7 +84,7 @@
       this.outlineRow(null);
       if (!result) { list.innerHTML = ''; this.rows = []; this.drawApply(false); this.drawRetryNamed(); return; }
       const rows = this.rows = this.rowsOf(result), id = 'aiRow' + this.askId + '-';
-      const sums = rows.map(row => this.summaryOf(row)), off = rows.map((row, at) => !row.reason && row.asked && !!sums[at] && !sums[at].ok && AI_UNTICK_GOT.includes(sums[at].got[0]));   // (a language problem alone never unticks a row: the detector misreads short texts; nor do notes that are shorter or reworded: said, still ticked)
+      const sums = rows.map(row => this.summaryOf(row)), off = rows.map((row, at) => !row.reason && row.asked && !!sums[at] && !sums[at].ok && (AI_UNTICK_GOT.includes(sums[at].got[0]) || (sums[at].named && sums[at].got[0] === 'ai.gotLanguage')));   // (a language problem alone never unticks a row, unless the request named the language (round 250): the detector misreads short texts; nor do notes that are shorter or reworded: said, still ticked)
       const failed = rows.filter(row => row.reason).length, extra = rows.filter(row => !row.reason && !row.asked).length, offCount = off.filter(Boolean).length;
       const noteOf = (row, at) => row.reason ? ui('ai.rowFailed', { reason: row.reason }) + (row.asked ? '' : ' ' + ui('ai.notAskedNote')) : !row.asked ? ui('ai.notAskedUnticked') : off[at] ? ui('ai.offUnticked') : '';
       list.innerHTML = '<h3 class="ai-heading">' + escapeHtml(ui('ai.proposal')) + '</h3>' + (rows.length ? '<ul class="ai-action-list ai-rows">' + rows.map((row, at) => {

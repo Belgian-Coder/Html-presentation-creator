@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued: asking the model, schema, answers, translation, blocks, timing plans.
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask)
-//@ uses: aiNamedIndexes, aiNamedTargets, aiAbsentTargets, aiAbsentName, aiTargetFacts, aiTargetName, aiTrimToAsked, aiWithMenuPath, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 17-editor-ai-rows, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 17-editor-ai-assistant, 01-config)
+//@ uses: aiNamedIndexes, aiNamedTargets, aiAbsentTargets, aiAbsentName, aiTargetFacts, aiTargetName, aiTrimToAsked, aiWithMenuPath, aiCheckMenuPaths, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 17-editor-ai-rows, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 17-editor-ai-assistant, 01-config)
 //@ where: editor-only
     /** The model asked for the request: the session ready, the answer checked and fixed, then the proposal listed. */
     async askModelFor(request, run) {
@@ -36,17 +36,21 @@
         if (again.answer && saidIn(again.answer) !== said) answer = again;
       }
       if (question) { answer.ok = []; answer.rejected = []; }   // (a question changes nothing)
-      if (aiIsQuestion(request) && answer.answer) answer.answer = aiWithMenuPath(answer.answer, aiHelpItems(this.helpIndex(), request, 1));   // (round 242: an answer that names none of the fitting menu items gets the best one)
+      if (aiIsQuestion(request) && answer.answer) {   // (round 242: an answer that names none of the fitting menu items gets the best one; round 250: a path the menus do not have becomes that one, or goes)
+        const best = aiHelpItems(this.helpIndex(), request, 1), checked = aiCheckMenuPaths(answer.answer, this.helpIndex(), best[0] || null);
+        answer.answer = aiWithMenuPath(checked.text, best);
+        answer.paths = aiCheckMenuPaths(answer.answer, this.helpIndex(), null).paths;   // (the real paths of the final words: each gets Show me)
+      }
       answer.ok = this.fitLayouts(answer.ok, ctx);   // (a layout with more or fewer places than the texts: one of the offered layouts that fits them, before any fix round)
       const checked = await this.checkAndFix(answer, askAgain, { ctx, language, signal, say, note, provider: base.provider });
       answer = this.finishAnswer(checked.answer, kinds, ctx, typed);
       if (checked.fixed.length) note(countText(new Set(checked.fixed).size, 'ai.assistantFixedOne', 'ai.assistantFixed'));   // (how many, never the check's own words to the model)
       if (run.point === 'notes') this.keepOldNotes(answer.ok, ctx);
-      if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed);
+      if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed, answer.paths);
       else answer.answer = '';
       this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx, failing: checked.failing, asked: aiAskedOf(request, run.point) };
       this.drawActions();
-      say(answer.ok.length ? this.doneLine(answer.message, request) : answer.answer ? answer.message || ui('ai.answerShown') : asker.timedOut() ? ui('ai.assistantTimedOut') : ui('ai.assistantNothing'));   // (the status line is the live region: it says an answer is there)
+      say(answer.ok.length ? this.doneLine(answer.message, request) : answer.answer ? (base.provider === 'local' ? ui('ai.answerShown') : answer.message || ui('ai.answerShown')) : asker.timedOut() ? (base.provider === 'local' ? ui('ai.localTimedOut', { seconds: Math.round((Date.now() - (run.began || Date.now())) / 1000) }) : ui('ai.assistantTimedOut')) : ui('ai.assistantNothing'));   // (round 250: the local model has no 90 s deadline: the seconds it really took; its own message is often a broken echo, "Answer the question in English.": the plain line)   // (the status line is the live region: it says an answer is there)
     },
     /** The guide session (a download only when the person says yes) and this question's copy of it in `run.session`; null when the person said no. */
     async readySession(language, run) {
@@ -122,6 +126,13 @@
       return answer;
     },
     /** Translates the texts of the scope, the app driving it: one text a request, placeholders and file names masked and put back, the result a change per slide (nothing is written until Apply). */
+    /** Round 250: the rows of a slide's translation that a request names (the title, point 2, the notes); all of `rows` when it names none. */
+    namedRows(rows, ctx, request) {
+      const notes = /(?<![\p{L}])(?:notes?|notities|sprekersnotities)(?![\p{L}])/iu.test(String(request || '')), ids = this.namedIds(Object.assign({}, ctx, { request, scope: 'slide' }));
+      if (!ids.length && !notes) return rows;
+      const elements = ids.map(id => ctx.elements[Number(id.slice(1))]).filter(Boolean);
+      return rows.filter(row => (notes && row.kind === 'notes') || elements.some(element => element === row.element || element.contains(row.element)));
+    },
     async translate(target, scope, run) {
       const { say, signal } = run, source = editorLanguages.originalCode().split('-')[0], name = AI_LANGUAGE_ENGLISH[target] || LANGUAGE_NAMES[target] || target;
       if (target === source) { say(ui('ai.translateSame', { language: name })); return; }
@@ -130,6 +141,7 @@
       if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }
       const ctx = this.context(scope, '', run.pick);
       let rows = aiPickRows(editorLanguages.rows().filter(row => !row.wordless), scope, ctx.scene, ctx.picked);
+      if (scope === 'slide' && !ctx.picked) rows = this.namedRows(rows, ctx, run.request);   // (round 250: "Zet de titel in het Frans": the title only)
       if (scope !== 'selection') rows = rows.filter(row => /^(missing|outdated)$/.test(translationMarks.status(row.element, target)));   // (what is translated, and unchanged since, stays)
       if (!rows.length) { say(ui('ai.translateNothing', { language: name })); return; }
       const known = new Map();

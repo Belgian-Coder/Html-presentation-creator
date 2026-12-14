@@ -301,6 +301,20 @@
         yes.focus({ preventScroll: true });
       });
     },
+    /** Show me (round 250): opens the menu that holds the command `id` (its submenu too), puts the keyboard on the item and marks it for 2 s; Enter runs it. A command only Share and export reaches shows Share and export. */
+    showMe(id) {
+      const holds = (rows, wanted) => rows.some(row => (Array.isArray(row) ? holds(row[1], wanted) : row === wanted));
+      const command = MENUS.some(menu => holds(menu[2], id)) ? id : 'share-export', menu = MENUS.find(entry => holds(entry[2], command));
+      const box = menu && editorCommands.openMenu(menu[0]), row = box && box.querySelector('[data-command="' + command + '"]');
+      if (!row) return false;
+      const sub = row.closest('.menu-sub');
+      if (sub) editorCommands.toggleSubmenu(sub.querySelector('.menu-sub-head'), true);
+      row.focus();
+      row.scrollIntoView({ block: 'nearest' });
+      row.classList.add('is-shown-me');
+      setTimeout(() => row.classList.remove('is-shown-me'), 2000);
+      return true;
+    },
     /** Stops the question on its way to the model. */
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
     /** While a question runs: the seconds it has taken and, for the local model, what it is doing (loading, reading, writing), beside the status line (not spoken each second). */

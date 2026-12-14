@@ -61,7 +61,7 @@
     },
 
     /* ---- What was asked against what came back ---- */
-    /** A row summed up: { asked: [key, values], got: [key, values], ok }, or null for a row that is not new words (a click step, a time, a new slide). */
+    /** A row summed up: { asked: [key, values], got: [key, values], ok, named (the request names a language) }, or null for a row that is not new words (a click step, a time, a new slide). */
     summaryOf(row) {
       const result = this.result;
       if (!result || !row) return null;
@@ -72,11 +72,11 @@
         return { asked: ['ai.askTranslate', { language: name }], got: off ? ['ai.gotLanguage', { found: AI_LANGUAGE_ENGLISH[found] || found, want: name }] : [action.items.length === 1 ? 'ai.gotTranslatedOne' : 'ai.gotTranslated', { count: action.items.length, language: name }], ok: !off };
       }
       if (!AI_RETRY_KINDS.includes(row.type)) return null;
-      const want = aiBaseLanguage(result.ctx.code || editorLanguages.originalCode()), found = aiTextLanguage(row.after, 4);
+      const named = aiLanguageIn(result.ctx.request || ''), want = aiBaseLanguage(named || result.ctx.code || editorLanguages.originalCode()), found = aiTextLanguage(row.after, named ? 2 : 4);   // (round 250: "… in het Frans": the new words must be French)
       const asked = row.type === 'addPoint' ? 'point' : row.type === 'setNotes' ? (['shorter', 'longer'].includes(result.asked) ? result.asked : 'notes') : result.asked === 'notes' || !result.asked ? 'rewrite' : result.asked;
       const ctx = result.ctx, others = row.type === 'rewrite' ? [this.chapterOf(ctx)].concat((ctx.texts || []).filter(text => text !== row.before)) : [];   // (round 243: the chapter title or another text of the slide written back)
       const sum = aiRowSummary(asked, row.before, row.after, { found: found ? AI_LANGUAGE_ENGLISH[found] || found : '', want: AI_LANGUAGE_ENGLISH[want] || '', others, request: ctx.request || '' });
-      return { asked: [sum.asked, {}], got: sum.got, ok: sum.ok };
+      return { asked: [sum.asked, {}], got: sum.got, ok: sum.ok, named: !!named };
     },
     /** A row's summary as a line under its words ('' when it has none): "Asked: shorter · Came back: 12 → 7 words", marked when it is not what was asked. */
     summaryHtml(row, id) {
@@ -101,7 +101,7 @@
     doneLine(message, request) {
       const rows = this.rows || [], missed = aiMissedTargets(aiNamedTargets(request), rows);
       const kinds = rows.map(row => row.facts && row.facts.kind).filter(Boolean), offTopic = aiMessageNamesOther(message, this.chapterOf(this.result && this.result.ctx), kinds);
-      const pointed = !!(this.result && this.result.ctx && this.result.ctx.point);   // (round 245: point and ask: the model's message only says the English request again, in other words: the done line)
+      const pointed = !!(this.result && this.result.ctx && this.result.ctx.point) || !!(this.base && this.base.provider === 'local');   // (round 250: the small local model's own sentence is often broken ("Kortere titel en toevoeg …"): the done line)   // (round 245: point and ask: the model's message only says the English request again, in other words: the done line)
       if (!missed.length) return message && !pointed && !aiEchoes(message, request) && !offTopic && !aiHasIds(message) ? message : ui('ai.assistantDone');   // (round 246: never a text's id such as t0)
       const others = rows.filter(row => !row.asked).length;
       return ui('ai.noChangeTo', { name: missed.map(aiNamedName).join(', ') }) + ' ' + (others === rows.length ? countText(others, 'ai.otherChangeOne', 'ai.otherChanges') : ui('ai.assistantDone'));

@@ -20,6 +20,7 @@
 
   /** The system prompt. `info`: { language (a name), layouts: [{ name, category, keywords }], themes: [names] }. It never names what changes as the deck is edited (the number of slides comes with each request), so the local model can keep what it read of it. */
   function aiAssistantGuide(info) {
+    if (info.short) return aiShortGuide(info);
     const layouts = (info.layouts || []).map(item => '- ' + item.name + (item.category ? ' (' + item.category + ')' : '') + (item.keywords ? ': ' + item.keywords : '')).join('\n');
     return [
       'You are the assistant inside a presentation editor. A slide has a name, a title, texts (ids t0, t1, …), speaker notes, a planned time in seconds and click steps (a text appears on click N, with a click effect).',
@@ -51,6 +52,18 @@
       'Example. Request (in Dutch): Hoe deel ik mijn dia\'s? Menu items: File › Share and export…',
       'Answer: {"message":"Zo deel je je dia\'s.","answer":"Kies File › Share and export… en kies daar hoe je deelt.","actions":[]}',
     ].filter(Boolean).join('\n');
+  }
+  /** Round 250: the guide for the local model on the processor (CPU, one thread: every word of the guide costs time): the answer's form, the actions in a few words, the rules and one example. `info` as aiAssistantGuide's. */
+  function aiShortGuide(info) {
+    return [
+      'You are the assistant of a presentation editor. A slide has texts t0, t1, … (on click N or with the slide), speaker notes and a planned time.',
+      'Answer only JSON on one line: {"message": short sentence, "answer": text or "", "actions": [...]}. "message" and "answer" in the language of the request; slide texts in ' + (info.language || 'English') + ' unless a translation is asked.',
+      'Do only what is asked. A question: the answer in "answer", no actions.',
+      'Actions: rewrite {target, text}; addPoint {after, text}; setNotes {text}; setTime {seconds, slide}; setClick {target (a text or block b1), step, effect}; addSlide {layout, title, texts, notes}; reorder {slide, position}; splitSlide; suggestChart {title, data [{label, value}]}; translate {language}.',
+      'Titles at most 8 words, other texts at most 20. No made-up numbers. Shorter means fewer letters.',
+      'Example. Texts t0 "Why now", t1 "Costs rise every year and the old system is slow". Request: punchier, and notes.',
+      'Answer: {"message":"Shorter point and notes.","answer":"","actions":[{"type":"rewrite","target":"t1","text":"Costs rise. The old system holds us back."},{"type":"setNotes","text":"Start with last year\'s bill."}]}',
+    ].join('\n');
   }
   /** The JSON schema the answer must follow: `layouts` the names an addSlide may use, `kinds` the only types of action allowed (the request's), `targets` the only ids a text or block may have. */
   function aiAssistantSchema(layouts, kinds, targets) {
@@ -117,7 +130,7 @@
         return ok.push(type === 'rewrite' ? { type, target, text: words } : { type, after: target, text: words });
       }
       if (type === 'setNotes') {
-        const words = String(action.text || '').trim().slice(0, 3000);
+        const words = String(action.text || '').trim().replace(/^(?:\*\*)?(?:speaker\s*notes?|notes?(?:\s+(?:de\s+l['’]orateur|du\s+présentateur|for\s+the\s+speaker))?|sprekers?notities?|sprekers?notitie|notities?)(?:\*\*)?\s*:\s*(?:\*\*)?\s*/iu, '').trim().slice(0, 3000);   // (round 250: without a label the model put in front: "Speaker notes:", "Sprekersnotities:", "Notes :")
         if (!words) return reject('ai.rejectEmpty');
         return ok.some(item => item.type === 'setNotes') ? reject('ai.rejectTwice') : ok.push({ type, text: words });
       }
@@ -191,13 +204,16 @@
     const target = found.filter(item => item.target).pop() || found.pop();
     return target ? target.code : '';
   }
-  /** The language to translate into when the request asks for a translation ("translate to Dutch", "make this Dutch", "vertaal naar het Frans"), else ''. */
+  /** The language to translate into when the request asks for a translation ("translate to Dutch", "make this Dutch", "vertaal naar het Frans", "Zet de titel van deze dia in het Frans", "Mets ce titre en anglais"), else ''. */
   function aiTranslateTarget(request) {
     const text = String(request || '').toLowerCase(), code = aiLanguageIn(text);
     if (!code || aiIsQuestion(text)) return '';   // ("how do I translate …?" asks for the way, not for a translation)
     if (/(?<![\p{L}])(?:translat\p{L}*|vertaal\p{L}*|vertalen|traduis\p{L}*|traduire|traduction|übersetz\p{L}*)(?![\p{L}])/u.test(text)) return code;
     const words = AI_LANGUAGE_WORDS[code].join('|');
-    return new RegExp('(?<![\\p{L}])(?:make|turn|put|convert|change|maak|zet|mets|rends)\\s+(?:this|it|these|them|that|all|everything|dit|dat|deze|alles)?\\s*(?:(?:slide|text|deck|selection|presentation|dia|tekst)\\s+)?(?:in|into|to|naar|en|op)?\\s*(?:the\\s+|het\\s+)?(?:' + words + ')(?![\\p{L}])', 'u').test(text) ? code : '';
+    const verb = '(?:make|turn|put|convert|change|set|maak|zet|mets|mettez|met|rends|passe|schrijf|write|écris|ecris)', words5 = '(?:\\s+[\\p{L}\\p{N}’\'-]+){0,5}?';   // (round 250: up to five words between, "Zet de titel van deze dia in het Frans")
+    const found = new RegExp('(?<![\\p{L}])' + verb + '(' + words5 + ')\\s+(?:(?:in|into|to|naar|en|op)\\s+)?(?:the\\s+|het\\s+|l[\'’])?(?:' + words + ')(?![\\p{L}])', 'u').exec(text);
+    if (!found || /(?<![\p{L}])(?:and|then|et|puis|dan|add|voeg|ajoute)(?![\p{L}])/u.test(found[1])) return '';   // ("make the title shorter and add French notes": two requests, no translation)
+    return /^\s*(?:schrijf|write|écris|ecris)/u.test(found[0]) && /(?<![\p{L}])(?:notes?|notities|sprekersnotities|new|nieuwe?|nouvelle|nouveau|a|an|een|une?|more|meer|plus)(?![\p{L}])/u.test(found[1]) ? '' : code;   // ("write notes in French", "schrijf een nieuwe titel in het Frans": new words, not a translation)
   }
   /** The scope a request works on: the one the person chose, else the selection when there is one, "all slides" when the words say so, else the slide. */
   function aiChooseScope(chosen, hasSelection, request) {

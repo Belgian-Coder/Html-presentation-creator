@@ -30,6 +30,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { sourceOf } from './helpers.mjs';
+import { ai250 } from './ui_flows_ai250.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -5965,7 +5966,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const only = await receipt('.share-card[data-card="audience"]');
         await evaluate(`document.querySelector('.share-card[data-card="audience"] [data-choice="notes"]').click(); 1`); await sleep(1500);
         const notes = await receipt('.share-card[data-card="audience"]');
-        check(/speaker notes \(\d+ slides\)/.test(only) && !/speaker notes \(/.test(notes) && /the editor's interface texts/.test(notes), 'fixes249 feature: the audience card\'s receipt should drop the notes for Slides only and keep them with notes: ' + JSON.stringify({ only, notes }));
+        check(/speaker notes \(\d+ slides\)/.test(only) && !/speaker notes \(/.test(notes) && /the editor's own parts/.test(notes), 'fixes249 feature: the audience card\'s receipt should drop the notes for Slides only and keep them with notes: ' + JSON.stringify({ only, notes }));
         check(await evaluate(`!document.querySelector('.share-card[data-card="print"] details.copy-receipt') && !!document.querySelector('.share-card[data-card="colleague"] details.copy-receipt')`), 'fixes249 feature: a print card should have no receipt, a page card should');
         const size = await evaluate(`(s => s.getBoundingClientRect().height)(document.querySelector('.share-card[data-card="audience"] details.copy-receipt > summary'))`);
         check(size >= 24, 'fixes249 feature: the receipt\'s summary should be at least 24 px high: ' + size);
@@ -6023,6 +6024,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await viewport(1366, 768);
     });
+    await part('ai250', 5, () => ai250({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, folder, page }));   // (round 250: the receipt against the written file, Show me, the AI fixes; tests/ui_flows_ai250.mjs)
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

@@ -133,6 +133,8 @@
       }
       return this.restoring;
     },
+    /** True when the model runs (or will run) on the processor: loaded there, CPU only chosen, a GPU run failed, or no GPU (round 250: the assistant then uses a short guide). */
+    async onCpu() { return this.device ? this.device === 'cpu' : this.cpuOnly() || this.cpuForced || !(await this.hasGpu()); },
     /** True when the person asked for the CPU only. */
     cpuOnly() { return aiLocalSetting(AI_LOCAL.cpuKey) === '1'; },
     /** Sets or clears "CPU only": a loaded model is let go, so the next request loads it the new way. */

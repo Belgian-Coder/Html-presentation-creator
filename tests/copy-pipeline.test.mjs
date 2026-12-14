@@ -9,7 +9,7 @@ import { parseDocument } from './minidom.mjs';
 const base = load(['parseJsonOr', 'hasOwn']);
 const context = load(
   ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
-    ...DATA_BLOCK_PIECES, 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'serialize'],
+    ...DATA_BLOCK_PIECES, 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'],
   {
     parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
     rehearsalAudio: { keptNamesOf: () => [] },
@@ -27,7 +27,7 @@ const FIXTURE = `
   <script type="text/plain" id="deckCustomJs">CUSTOMJS-private</script>
 </div>`;
 
-const written = options => context.serialize.call({ model: parseDocument(FIXTURE), buildCopy: context.buildCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, options);
+const written = options => context.serialize.call({ model: parseDocument(FIXTURE), buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, options);
 
 test('save keeps the picture only a big reusable master uses, and drops the unused one', () => {
   const html = written({});

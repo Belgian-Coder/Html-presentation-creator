@@ -6,7 +6,7 @@ import { load, plain, uiText, englishUi, readRepo, DATA_BLOCK_PIECES } from './h
 import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
-const policy = load([...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'COPY_RECEIPT_KEYS', 'copyReceiptKey', 'copyReceiptOut'],
+const policy = load([...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'COPY_RECEIPT_KEYS', 'COPY_RECEIPT_EDITOR_PARTS', 'copyReceiptKey', 'copyReceiptOut'],
   { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
 
 const FIXTURE = `
@@ -37,7 +37,7 @@ test('copy receipt: every COPY_POLICY row a file copy reaches has its own interf
 });
 
 test('copy receipt: applyCopyPolicy says what each row took out of the copy itself, not out of the layouts it keeps', () => {
-  assert.deepEqual(out({ withoutNotes: true }), [{ key: 'copy.receipt.routes', count: 1 }, { key: 'copy.receipt.sampleMarks', count: 1 }, { key: 'copy.receipt.speakers', count: 1 }, { key: 'copy.receipt.notes', count: 2 }]);
+  assert.deepEqual(out({ withoutNotes: true }), [{ key: 'copy.receipt.routes', count: 1, own: true }, { key: 'copy.receipt.sampleMarks', count: 1, own: false }, { key: 'copy.receipt.speakers', count: 1, own: false }, { key: 'copy.receipt.notes', count: 2, own: true }]);
   const view = out({ withoutEditor: true });
   assert.deepEqual(view.map(item => item.key), ['copy.receipt.glossary', 'copy.receipt.sampleMarks', 'copy.receipt.tables', 'copy.receipt.layouts', 'copy.receipt.editorHints', 'copy.receipt.editorTexts']);
   assert.equal(view.find(item => item.key === 'copy.receipt.tables').count, 1, 'an empty block ({}) is not counted');
@@ -72,7 +72,7 @@ test('serialize and the receipt share one rule for the language a copy opens in 
   assert.equal(editor.bakedLanguageOf({ previewCopy: true }), 'nl', 'a preview, a PDF: the language shown');
   assert.equal(editor.bakedLanguageOf({ withoutEditor: true }), '');
   const save = readRepo('src/js/17-editor-save.js');
-  assert.ok(/this\.bakedLanguageOf\(options\)[^\n]*\n[^]*this\.openLanguageOf\(options, destinations\)/.test(save.slice(save.indexOf('serialize(options) {'))), 'serialize uses the shared rule');
+  assert.ok(/this\.bakedLanguageOf\(options\)[^\n]*\n[^]*this\.openLanguageOf\(options, destinations\)/.test(save.slice(save.indexOf('finishCopy(options) {'))), 'serialize uses the shared rule');
 });
 
 test('A1: the chapter bar reads every slide name before it writes one, and at start-up waits for the first slide', () => {

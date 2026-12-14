@@ -24,16 +24,16 @@
     },
     /** The session with the guide (made once per language; its layouts are all the names an addSlide may use). Needs a click for a download. */
     async baseSession(language, hooks) {
-      const provider = onDeviceAI.usingLocal() ? 'local' : 'builtin';
-      const key = provider + ' ' + language.ask + ' ' + language.name;
+      const provider = onDeviceAI.usingLocal() ? 'local' : 'builtin', short = provider === 'local' && await localAI.onCpu();   // (round 250: on the processor, a short guide)
+      const key = provider + ' ' + language.ask + ' ' + language.name + (short ? ' short' : '');
       if (this.base && this.base.key === key) return this.base;
       if (this.base) runSafely('ai session', () => this.base.session.destroy());
       this.base = null;
       const options = aiOptionsFor('prompt', language.ask);
       const layouts = this.layoutInfo();
-      const info = () => ({ language: language.name, layouts: [], themes: themeLibrary.names().slice(0, 12) });   // (the layouts that fit come with each request: layoutsFor)
+      const info = () => ({ language: language.name, layouts: [], themes: themeLibrary.names().slice(0, 12), short });   // (the layouts that fit come with each request: layoutsFor)
       const session = await onDeviceAI.create('prompt', Object.assign({}, options, { onProgress: hooks.onProgress, initialPrompts: [{ role: 'system', content: aiAssistantGuide(info()) }] }));
-      this.base = { key, provider, session, layouts: layouts.map(item => item.name) };
+      this.base = { key, provider, session, short, layouts: layouts.map(item => item.name) };
       return this.base;
     },
     /** Lets go of the guide session when the other model (Chrome's or the local one) is chosen now. */
@@ -83,7 +83,7 @@
       if (kinds.includes('addSlide')) text += '\nLayouts for a new slide:\n' + this.layoutsFor(request);
       if (kinds.includes('setClick') && blocks.length) text += '\nTo show a whole block (' + blocks.map((block, at) => 'b' + (at + 1)).join(', ') + ') on one click, give the block as the target of one setClick.';
       if (aiIsQuestion(request)) {
-        const items = aiHelpItems(this.helpIndex(), request, 12);
+        const items = aiHelpItems(this.helpIndex(), request, this.base && this.base.short ? 5 : 12);   // (round 250: fewer on the processor)
         if (items.length) text += '\nMenu items of the editor that may answer the question:\n' + items.map(item => '- ' + item.path).join('\n');
       }
       return { text, scene, code, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: slide.texts.map(item => item.text), steps: slide.texts.map(item => item.step), known: { translated: !!code, layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), titles: targets.filter((id, at) => (elements[at].matches('h1, h2') && !elements[at].closest('li')) || !!elements[at].closest('.eyebrow')), lastPoint: targets.filter((id, at) => !!elements[at].closest('li')).pop() || '', blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };

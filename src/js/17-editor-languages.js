@@ -354,15 +354,15 @@
     },
 
     /* ---- The slide's title and notes (Slide tab), in the language shown ---- */
-    titleOf(scene) {
-      const code = this.code(), translation = code ? deckLanguages.translationOf(scene, code) : null;
+    titleOf(scene, code = this.code()) {
+      const translation = code ? deckLanguages.translationOf(scene, code) : null;
       return translation !== null ? translation : (scene.getAttribute('data-title') || '');
     },
-    /** The slide list's caption: the slide's own heading in the language the canvas shows, else its title there, else its name. */
-    headingOf(scene) {
-      const heading = slideHeadingOf(scene, this.code());
+    /** The slide list's caption: the slide's own heading in the language the canvas shows (or `code`: '' the original), else its title there, else its name. */
+    headingOf(scene, code = this.code()) {
+      const heading = slideHeadingOf(scene, code);
       if (heading !== titleOf(scene)) return heading;
-      return this.firstTextOf(scene) || this.titleOf(scene) || scene.getAttribute('data-name');   // (a slide without a heading of its own: its first words, not the chapter's name, so two slides of a chapter differ)
+      return this.firstTextOf(scene) || this.titleOf(scene, code) || scene.getAttribute('data-name');   // (a slide without a heading of its own: its first words, not the chapter's name, so two slides of a chapter differ)
     },
     /** The first words of a slide that has no heading (a line of text, not its notes, charts or run-time parts), cut at 60 characters; '' when it has none. */
     firstTextOf(scene) {

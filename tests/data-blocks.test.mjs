@@ -81,7 +81,7 @@ function pipeline() {
   const blocks = load([...DATA_BLOCK_PIECES], { parseJsonOr: base.parseJsonOr, document: parseDocument('') });
   return load(
     ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
-      'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'applyGlobalSettingsTo', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'serialize', 'buildPresentationCopy', 'keepActiveThemeOnly'],
+      'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'applyGlobalSettingsTo', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize', 'buildPresentationCopy', 'keepActiveThemeOnly'],
     {
       parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks: blocks.dataBlocks, Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math, JSON,
       rehearsalAudio: { keptNamesOf: () => [] }, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
@@ -96,7 +96,7 @@ for (const big of [false, true]) {
     test('a broken ' + id + ' block is saved byte for byte' + (big ? ' (big blocks held as markers)' : ''), () => {
       const context = pipeline(), file = broken(id, big), original = textOf(file, id);
       const model = parseDocument(file);
-      const editor = { model, buildCopy: context.buildCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf };
+      const editor = { model, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf };
       context.dataBlocks.remember(model);
       for (const options of [{}, { savedAt: 'now' }, { newFile: true }, { withoutPresenter: true }]) {
         assert.equal(textOf(context.serialize.call(editor, options), id), original, id + ' with ' + JSON.stringify(options));
@@ -110,7 +110,7 @@ for (const big of [false, true]) {
 test('a block that can be read is written as before (themes and interface texts from the page, unused pictures dropped)', () => {
   const context = pipeline(), model = parseDocument(fixture(false));
   context.dataBlocks.remember(model);
-  const html = context.serialize.call({ model, buildCopy: context.buildCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, {});
+  const html = context.serialize.call({ model, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, {});
   assert.ok(!html.includes('img/unused.png'));
   assert.ok(html.includes('"img/master.png"'));
   assert.equal(textOf(html, 'deckUiTexts'), '\n{}\n');   // (what interfaceTexts.merged gives here)
@@ -119,13 +119,13 @@ test('a block that can be read is written as before (themes and interface texts 
 test('a shared copy still leaves out a private block that cannot be read', () => {
   const context = pipeline(), model = parseDocument(broken('deckTables'));
   context.dataBlocks.remember(model);
-  assert.equal(textOf(context.serialize.call({ model, buildCopy: context.buildCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, { withoutEditor: true }), 'deckTables'), '\n{}\n');
+  assert.equal(textOf(context.serialize.call({ model, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, { withoutEditor: true }), 'deckTables'), '\n{}\n');
 });
 
 test('a broken deckBlocks block keeps every picture (what its masters use cannot be known)', () => {
   const context = pipeline(), model = parseDocument(broken('deckBlocks'));
   context.dataBlocks.remember(model);
-  assert.ok(context.serialize.call({ model, buildCopy: context.buildCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, {}).includes('img/unused.png'));
+  assert.ok(context.serialize.call({ model, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, {}).includes('img/unused.png'));
 });
 
 test('Save a copy without the editor (buildPresentationCopy) keeps a broken block byte for byte', () => {

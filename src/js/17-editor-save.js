@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: dataBlocks, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
+//@ uses: dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -41,44 +41,57 @@
       const copyMade = !!options && !options.newDeck && !savedAt && !this.bakedLanguageOf(options) && !!(view || noPresenter || options.review || options.narrated);   // (a copy without the editor, for someone else)
       return copyMade ? editorLanguages.code() : '';
     },
-    /** The model as an HTML file for a destination (buildCopy), unused files dropped. */
-    serialize(options) {
+    /** The copy for `options` as serialize writes it, before it becomes text: buildCopy, then the language baked in, the unused files, the marks of the destination, the other themes and fonts.
+        Gives buildCopy's answer plus `assets` (the files kept; null: an ASSETS block that could not be read keeps them all) and `left` (what these steps took out: { translations, languages, themes, faces, transcripts }); the receipt reads it (editorCopyReceipt). */
+    finishCopy(options) {
       const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
-      const { copy, held, parts, destinations, broken } = this.buildCopy(options);
-      const bakedLanguage = this.bakedLanguageOf(options);
+      const built = this.buildCopy(options), { copy, held, parts, destinations, broken } = built;
+      const bakedLanguage = this.bakedLanguageOf(options), left = { translations: 0, languages: [], themes: 0, faces: 0, transcripts: 0 };
+      if (narrated && options.notesTranscript) left.transcripts = copy.querySelectorAll('#stage > section.scene[data-transcript]').length - this.model.querySelectorAll('#stage > section.scene[data-transcript]').length;   // (notes kept as the transcript of a narration without captions)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
       copyDeck.removeAttribute('data-open-language');   // (an author's file never keeps it: only the copy made now may carry it)
       const openLanguage = this.openLanguageOf(options, destinations);
       if (openLanguage) copyDeck.setAttribute('data-open-language', openLanguage);   // (a show pack or any copy: all translations stay, the talk opens in the language shown when it was saved until a viewer picks another)
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
-      if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)
+      if (bakedLanguage) {   // one language written into the slides, the others and the list taken out (before the unused files go)
+        const original = (copy.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase();
+        left.translations = Array.from(copy.getElementById('stage').querySelectorAll('*')).filter(element => Array.from(element.attributes).some(attribute => /^data-tr-/.test(attribute.name))).length;
+        left.languages = [original].concat(deckLanguages.parse(copyDeck).map(entry => entry.code)).filter((code, at, all) => code !== bakedLanguage && all.indexOf(code) === at);
+        editorLanguages.bake(copy, bakedLanguage);
+      }
       const assetsBlock = copy.getElementById('deckAssets'), heldAssets = held.find(item => item.element.id === 'deckAssets');
+      let assets;
       if (assetsBlock && broken.has('deckAssets')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept)
         if (heldAssets) parts.push([heldAssets.marker, broken.get('deckAssets')]); else assetsBlock.textContent = broken.get('deckAssets');
-      } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);   // (unused files dropped; the text is built from the saved lines)
-      else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
+      } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(assets = pruneAssetsOf(copy, readAssetsOf(this.model)))]);   // (unused files dropped; the text is built from the saved lines)
+      else writeAssetsOf(copy, assets = pruneAssetsOf(copy, readAssetsOf(copy)));
       if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy, destinations.has('new'));
       if (narrated) {   // (a narrated copy plays by itself after a Start click)
         copyDeck.setAttribute('data-narrated', '');
         copyDeck.setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
       }
       if (review) { copyDeck.setAttribute('data-review', ''); copyDeck.setAttribute('data-review-of', DECK_ID.replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review)
-      // a copy to share without the editor and/or the presenter view: the code between their marks goes (EDITOR-ONLY,
-      // PRESENTER-ONLY; build.py --without does the same)
       if (view) copyDeck.setAttribute('data-no-editor', '');
       if (view && showPack) copyDeck.setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
       if (noPresenter) copyDeck.setAttribute('data-no-presenter', '');
-      if (view && copyThemeOnly.on()) keepActiveThemeOnly(copy);   // (a copy for others: Look offers the theme it was made with, and only that theme's fonts go with it)
+      if (view && copyThemeOnly.on()) left.themes = keepActiveThemeOnly(copy);   // (a copy for others: Look offers the theme it was made with, and only that theme's fonts go with it)
+      const faces = text => (text.match(/@font-face\s*\{/g) || []).length;
+      if (view) parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) { const all = faces(part[1]); part[1] = usedFontFaces(part[1], copy); left.faces = all - faces(part[1]); } });   // (only the fonts it uses; the icons go with the editor)
+      return Object.assign(built, { assets: assets || null, left });
+    },
+    /** The model as an HTML file for a destination (finishCopy), unused files dropped. */
+    serialize(options) {
+      const { copy, parts, destinations } = this.finishCopy(options);
       let html = serializeDocument(copy);
-      if (view) parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) part[1] = usedFontFaces(part[1], copy); });   // (only the fonts it uses; the icons go with the editor)
       if (parts.length) {   // the big texts go back in (one pass, joined as they are used)
         let joined = '', from = 0;
         parts.map(([marker, text]) => [html.indexOf(marker), marker, text]).filter(item => item[0] >= 0).sort((a, b) => a[0] - b[0]).forEach(([at, marker, text]) => { joined += html.slice(from, at) + text; from = at + marker.length; });
         html = joined + html.slice(from);
       }
-      if (view) html = html.replace(markedPart('EDITOR'), '');
-      if (noPresenter) html = html.replace(markedPart('PRESENTER'), '');
+      // a copy to share without the editor and/or the presenter view: the code between their marks goes (EDITOR-ONLY, PRESENTER-ONLY; build.py --without does the same)
+      if (destinations.has('view')) html = html.replace(markedPart('EDITOR'), '');
+      if (destinations.has('noPresenter')) html = html.replace(markedPart('PRESENTER'), '');
       return html;
     },
     /** True when this browser can write into a file on disk (and the page is not in a frame). */
