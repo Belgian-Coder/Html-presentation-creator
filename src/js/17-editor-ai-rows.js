@@ -64,6 +64,11 @@
     if (kinds.length === 1) text.replace(new RegExp('(?<![\\p{L}])(?:and|or|en|of|et|ou|the|de|het|le|la|l[\'’])\\s*(' + ordinals + ')(?![\\p{L}])', 'gu'), (whole, ordinal) => { found.push({ kind: kinds[0], number: AI_ORDINALS[ordinal] }); return whole; });   // ("the first point … and the second": the second point too; round 242: only after and / the, so "…and put it first" names no text)
     return found;
   }
+  /** Round 244: the places in `facts` (aiTargetFacts of each text, in order) of the texts the request named (`named`: aiNamedTargets); [] when it named none, or one it named is not on the slide (then the model sees every text). */
+  function aiNamedIndexes(named, facts) {
+    if (!named.length || named.some(item => !facts.some(each => each && aiRowAsked([item], each)))) return [];
+    return facts.map((each, at) => (each && aiRowAsked(named, each) ? at : -1)).filter(at => at >= 0);
+  }
   /** True when a row's target (its facts) is one the request named, or when the request named none (or the row has no text of its own). */
   function aiRowAsked(named, facts) {
     if (!named.length || !facts) return true;
@@ -74,6 +79,13 @@
     const said = String(text || '').split(':')[0].replace(/(?<![\p{L}\d])[tb]\d+(?![\p{L}\d])/gu, ui('ai.thisText')).trim();
     return said ? said[0].toUpperCase() + said.slice(1) : '';
   }
+  /** Round 244: the other version of a keys-and-touch pair that `element` is in (the .on-touch beside an .on-keys, or the other way round), or null. */
+  function aiPairMate(element, scene) {
+    const pair = element && element.closest ? element.closest('.on-keys, .on-touch') : null;
+    if (!pair || pair === scene || !scene || !scene.contains(pair)) return null;
+    const want = pair.matches('.on-keys') ? '.on-touch' : '.on-keys';
+    return [pair.previousElementSibling, pair.nextElementSibling].find(node => node && node.tagName === pair.tagName && node.matches(want)) || null;
+  }
   /** The facts of the text `element` of slide `scene` that name it (aiTargetName): { kind, number, part, last, twin (the .on-keys part of a keys-and-touch pair, or null), side }; `texts`: the slide's texts in order. */
   function aiTargetFacts(element, scene, texts) {
     if (!element || !scene) return null;
@@ -82,7 +94,7 @@
     const pair = element.closest('.on-keys, .on-touch');
     if (inside(pair)) {   // (a text in two versions, one for keys, one for touch: the pair is one row)
       facts.side = pair.matches('.on-keys') ? 'keys' : 'touch';
-      const other = [pair.previousElementSibling, pair.nextElementSibling].find(node => node && node.tagName === pair.tagName && node.matches(facts.side === 'keys' ? '.on-touch' : '.on-keys'));
+      const other = aiPairMate(element, scene);
       if (other) facts.twin = facts.side === 'keys' ? pair : other;
     }
     const place = (node, same) => { const all = Array.from(node.parentElement.children).filter(same), at = all.indexOf(node); return { number: at + 1, last: at === all.length - 1 }; };
@@ -112,7 +124,7 @@
   /** The kinds of change whose words the model wrote: their rows sum up what came back and offer Try again. */
   const AI_RETRY_KINDS = ['rewrite', 'addPoint', 'setNotes'];
   /** Round 243: what came back (aiRowSummary's got key) that starts a row unticked: no words, the same words, a copy of another text, not shorter or longer as asked, punchier but longer. */
-  const AI_UNTICK_GOT = ['ai.gotNothing', 'ai.gotSame', 'ai.gotCopied', 'ai.gotNotShorter', 'ai.gotNotShorterOne', 'ai.gotNotLonger', 'ai.gotNotLongerOne', 'ai.gotLonger', 'ai.gotLongerOne'];
+  const AI_UNTICK_GOT = ['ai.gotNothing', 'ai.gotSame', 'ai.gotCopied', 'ai.gotCutTooMuch', 'ai.gotCutTooMuchOne', 'ai.gotNotesRepeated', 'ai.gotNotShorter', 'ai.gotNotShorterOne', 'ai.gotNotLonger', 'ai.gotNotLongerOne', 'ai.gotLonger', 'ai.gotLongerOne'];
   /** What a request asks of a text, in one word: 'shorter', 'longer', 'punchier', 'notes' or 'rewrite'; `point`: the point-and-ask button pressed, which says it. */
   function aiAskedOf(request, point) {
     if (point && point !== 'translate') return point;
@@ -126,9 +138,9 @@
   /** One proposed text summed up for a person: { asked (interface key of what was asked), got: [key, values] (what came back), ok (false: it is not what was asked) }.
       `asked`: aiAskedOf; `before`, `after`: the old and new words; `languages`: { found, want } names of the language the new words read as and of the slide ('' when unknown). */
   function aiRowSummary(asked, before, after, languages) {
-    const plainText = text => String(text || '').replace(/\s+/g, ' ').trim(), from = aiWordCount(before), to = aiWordCount(after);
+    const plainText = aiPlainWords, from = aiWordCount(before), to = aiWordCount(after);   // (round 244: ' and ’ are the same words)
     const askedKey = 'ai.ask' + asked[0].toUpperCase() + asked.slice(1), found = languages && languages.found, want = languages && languages.want;
-    const one = { 'ai.gotWords': 'ai.gotWordsOne', 'ai.gotNotShorter': 'ai.gotNotShorterOne', 'ai.gotNotLonger': 'ai.gotNotLongerOne', 'ai.gotLonger': 'ai.gotLongerOne', 'ai.gotNew': 'ai.gotNewOne' };   // (round 243: "6 → 1 word")
+    const one = { 'ai.gotWords': 'ai.gotWordsOne', 'ai.gotNotShorter': 'ai.gotNotShorterOne', 'ai.gotNotLonger': 'ai.gotNotLongerOne', 'ai.gotLonger': 'ai.gotLongerOne', 'ai.gotNew': 'ai.gotNewOne', 'ai.gotCutTooMuch': 'ai.gotCutTooMuchOne' };   // (round 243: "6 → 1 word")
     const out = (key, values, ok) => ({ asked: askedKey, got: [one[key] && (values.to === 1 || values.count === 1) ? one[key] : key, values || {}], ok });
     if (!to) return out('ai.gotNothing', {}, false);
     if (plainText(before) === plainText(after)) return out('ai.gotSame', {}, false);
@@ -136,6 +148,7 @@
     if (asked !== 'notes' && aiCopiedText(before, after, languages && languages.others)) return out('ai.gotCopied', {}, false);   // (round 243: the chapter title or another text of the slide written back is not a rewrite)
     if (asked === 'notes') {
       const added = Math.max(0, to - from), values = { count: to, added, seconds: Math.max(5, Math.round(to * 60 / 130 / 5) * 5) };
+      if (from && to > from && aiNotesRepeated(before, after)) return out('ai.gotNotesRepeated', values, false);   // (round 244: the old notes given back once more: nothing new to say, unticked)
       if (from && to > from && aiMostlyReworded(before, after)) return out('ai.gotNotesReworded', values, false);   // (round 243: notes that say the old ones again in other words add little)
       return out(from ? 'ai.gotNotesMore' : 'ai.gotNotes', values, !from || to > from);   // (notes that only say the old ones again add nothing)
     }
@@ -143,15 +156,20 @@
     if (asked === 'shorter') return to < from ? out('ai.gotWords', { from, to }, true) : out('ai.gotNotShorter', { from, to }, false);
     if (asked === 'longer') return to > from ? out('ai.gotWords', { from, to }, true) : out('ai.gotNotLonger', { from, to }, false);
     if (asked === 'punchier' && to > Math.ceil(from * 1.2)) return out('ai.gotLonger', { from, to }, false);   // (punchier is seldom longer: said, so the person can choose Try again)
+    if (asked === 'punchier' && from >= 4 && to < from * 0.4) return out('ai.gotCutTooMuch', { from, to }, false);   // (round 244: "Sla" for "Opslaan bewaart in hetzelfde bestand": under 4 in 10 of the words are left)
     const diff = aiDiffParts(before, after), changed = diff.inline ? diff.parts.filter(part => part.kind === 'del').reduce((sum, part) => sum + aiWordCount(part.text), 0) : from;
     return out(asked === 'punchier' && to < from ? 'ai.gotWords' : 'ai.gotChanged', { changed: Math.max(1, changed), from, to }, true);
   }
-  /** Round 243: true when `after` is word for word one of `others` (the chapter title, another text of the slide) and `before` was not: a copy, not a rewrite. */
+  /** Round 243: true when `after` is word for word one of `others` (the chapter title, another text of the slide) and `before` was not: a copy, not a rewrite; round 244: also the start of another text (2 words or more) that `before` did not start with. */
   function aiCopiedText(before, after, others) {
     const key = text => (String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
-    const now = key(after);
-    return !!now && now !== key(before) && (others || []).some(other => key(other) === now);
+    const now = key(after), old = key(before);
+    if (!now || now === old) return false;
+    const start = now.includes(' ') && !(old + ' ').startsWith(now + ' ');
+    return (others || []).some(other => key(other) === now || (start && (key(other) + ' ').startsWith(now + ' ')));
   }
+  /** Round 244: a text's words as they compare: spaces made one, curly and straight quotes the same. */
+  function aiPlainWords(text) { return String(text || '').replace(/[\u2018\u2019\u201a\u201b\u2032`]/g, "'").replace(/[\u201c\u201d\u201e\u201f\u2033]/g, '"').replace(/\s+/g, ' ').trim(); }
   /** Round 243: true when the words `after` adds to the notes `before` are mostly words the old notes already had (fewer than 4 in 10 new ones): the old notes said again. */
   function aiMostlyReworded(before, after) {
     const stems = text => (String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => word.length > 3).map(word => word.slice(0, 5));
@@ -159,6 +177,15 @@
     if (added.length < 4) return false;
     const old = new Set(stems(before));
     return added.filter(stem => !old.has(stem)).length < added.length * 0.4;
+  }
+  /** Round 244: true when the words `after` adds to the notes `before` hold the old notes once more (8 in 10 of their words, in order): the old notes given back again, nothing new. */
+  function aiNotesRepeated(before, after) {
+    const words = text => (aiPlainWords(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
+    const old = words(before), diff = aiDiffParts(old, words(after)), added = diff.inline ? diff.parts.filter(part => part.kind === 'ins').map(part => part.text).join(' ') : '';
+    const count = old ? old.split(' ').length : 0;
+    if (count < 4 || !added) return false;
+    const again = aiDiffParts(old, added);
+    return again.inline && again.parts.filter(part => part.kind === 'same').reduce((sum, part) => sum + part.text.split(' ').length, 0) >= count * 0.8;
   }
   /** Round 243: true when the model's message names something no row changes: the chapter title `chapter`, or a kind of text (aiNamedTargets) none of `kinds` is; the status line then says the usual done line. */
   function aiMessageNamesOther(message, chapter, kinds) {

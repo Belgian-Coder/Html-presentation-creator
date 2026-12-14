@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued (round 242): point and ask (with a text selected: Shorter, Punchier, Translate and Notes for exactly that text), the summary of each proposal row (what was asked against what came back), Try again on one row, and the status line after a proposal (a text the request named that no row changes, a message that only repeats the request).
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-rows)
-//@ uses: aiRowSummary, aiEchoes, aiMessageNamesOther, aiMissedTargets, aiNamedName, aiNamedTargets, aiTextLanguage, aiBaseLanguage, aiRewriteTuple, aiFailedText, AI_LANGUAGE_ENGLISH, AI_RETRY_KINDS, editor, editorLanguages, machineTranslation, uiIcon, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-assistant, 17-editor-core, 17-editor-languages, 04-texts, 03b-icons, 03-helpers)
+//@ uses: aiPairMate, aiPlainWords, aiRowAsked, aiRowSummary, aiEchoes, aiMessageNamesOther, aiMissedTargets, aiNamedName, aiNamedTargets, aiTextLanguage, aiBaseLanguage, aiRewriteTuple, aiFailedText, AI_LANGUAGE_ENGLISH, AI_RETRY_KINDS, editor, editorLanguages, machineTranslation, uiIcon, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-assistant, 17-editor-core, 17-editor-languages, 04-texts, 03b-icons, 03-helpers)
 //@ where: editor-only
     /* ---- Point and ask ---- */
     /** The language the Translate button puts a selected text into: the translation the canvas shows, else the first other language of the talk, else Dutch, French or English (not the slides' own). */
@@ -43,8 +43,10 @@
     },
     /** Asks for one point-and-ask button: the request goes in the ask field and is asked about exactly the selected text, whatever the scope chip says. */
     askPoint(kind) {
-      const asks = this.pointAsks(), pick = this.pick && this.pick.scene === editor.selected ? this.pick : null;
-      if (!asks[kind] || !pick || this.controller || this.stopping) return;
+      const asks = this.pointAsks(), chosen = this.pick && this.pick.scene === editor.selected ? this.pick : null;
+      if (!asks[kind] || !chosen || this.controller || this.stopping) return;
+      const mates = chosen.elements.map(element => aiPairMate(element, chosen.scene)).filter(mate => mate && !chosen.elements.includes(mate));
+      const pick = mates.length ? Object.assign({}, chosen, { elements: chosen.elements.concat(mates) }) : chosen;   // (round 244: the keys text of a keys-and-touch pair brings its touch twin, as "every text" does: phone viewers see the same change)
       const textarea = this.panel.querySelector('textarea');
       textarea.value = this.request = asks[kind][1];
       this.ask(textarea.value, { point: kind, pick });
@@ -54,7 +56,8 @@
       const aside = !ctx.code && ctx.scene ? ctx.scene.querySelector(':scope > aside.speaker-notes') : null;
       const old = (aside ? Array.from(aside.children, part => part.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n') : String(ctx.notes || '')).trim();   // (one line a part: a list or a line break in a part never splits it)
       if (!old) return;
-      actions.forEach(action => { if (action && action.type === 'setNotes' && !action.text.includes(old.slice(0, 40))) action.text = old + '\n' + action.text.trim(); });
+      const same = text => aiPlainWords(text).toLowerCase();   // (round 244: the old notes given back with ' for ’ are still the old notes)
+      actions.forEach(action => { if (action && action.type === 'setNotes' && !same(action.text).includes(same(old.slice(0, 40)))) action.text = old + '\n' + action.text.trim(); });
     },
 
     /* ---- What was asked against what came back ---- */
@@ -101,6 +104,31 @@
       if (!missed.length) return message && !aiEchoes(message, request) && !offTopic ? message : ui('ai.assistantDone');
       const others = rows.filter(row => !row.asked).length;
       return ui('ai.noChangeTo', { name: missed.map(aiNamedName).join(', ') }) + ' ' + (others === rows.length ? countText(others, 'ai.otherChangeOne', 'ai.otherChanges') : ui('ai.assistantDone'));
+    },
+
+    /** Round 244: "Try the title again" beside the status line, when a text the request named got no change or came back with the same words ('' otherwise). */
+    drawRetryNamed() {
+      const holder = this.panel && this.panel.querySelector('.ai-retry-named');
+      if (!holder) return;
+      const result = this.result, rows = this.rows || [], named = result && !result.ctx.picked ? aiNamedTargets(result.ctx.request || '') : [];
+      let item = named.length ? aiMissedTargets(named, rows)[0] || null : null, at = -1;
+      if (!item && named.length) {
+        at = rows.findIndex(row => row.retry && row.asked && row.facts && aiRowAsked(named, row.facts) && (sum => !!sum && sum.got[0] === 'ai.gotSame')(this.summaryOf(row)));
+        if (at >= 0) item = named.find(each => aiRowAsked([each], rows[at].facts));
+      }
+      holder.hidden = !item;
+      if (!item) { holder.innerHTML = ''; return; }
+      const name = aiNamedName(item), bare = /\d/.test(name) || /^a /i.test(name);   // ("Try point 2 again", "Try a point again", "Try the title again")
+      holder.innerHTML = '<button type="button" class="ai-row-retry" data-ai="retry-named" data-ai-row-at="' + at + '">' + uiIcon('rotateCcw') + '<span>' + escapeHtml(ui(bare ? 'ai.retryNamed' : 'ai.retryNamedThe', { name: name[0].toLowerCase() + name.slice(1) })) + '</span></button>';
+    },
+    /** Round 244: Try again for the named text: the row that came back with the same words, else (no row) the request asked once more. */
+    retryNamed(at) {
+      const result = this.result;
+      if (!result || this.controller || this.stopping) return;
+      if (at >= 0 && this.rows && this.rows[at]) { this.retryRow(at); return; }
+      const textarea = this.panel.querySelector('textarea');
+      textarea.value = this.request = result.ctx.request;
+      this.ask(result.ctx.request);
     },
 
     /* ---- Try again on one row ---- */

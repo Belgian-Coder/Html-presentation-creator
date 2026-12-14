@@ -1,5 +1,5 @@
 //@ Section 17: outlineLayouts (the extra layouts of Slides from an outline) and aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI).
-//@ uses: aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
+//@ uses: onDeviceAI, aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
 //@ where: editor-only
   /* ---- The layouts a "layout:" line of an outline asks for ----
      Slides from an outline makes chapters, points, cards, numbers and quotes by itself; a "layout: timeline" line under a slide's
@@ -466,7 +466,7 @@
         if (code !== original) { from.value = code; fillTargets(); }
         this.showLanguage(box.querySelector('.ai-deck-lang'), code, 'editor.aiDeckDiffers');
       });
-      if (!aiDeckEngine.has('translator')) { view.say(ui('editor.aiNoApi')); box.querySelector('.ai-deck-go').disabled = true; }
+      if (!onDeviceAI.canTranslate()) { view.say(ui('editor.aiNoApi')); box.querySelector('.ai-deck-go').disabled = true; }
     },
     /** The translation of one part into `target`, as the model stores it, or '' when there is none (machineTranslation.part: formatting, names and the glossary kept). */
     async translatePart(row, translate, target) { return machineTranslation.part(row, translate, target); },
@@ -474,7 +474,7 @@
     async translateDeck(source, target, keep, view, box) {
       if (!source || !target || source === target) { view.say(ui('editor.aiSameLanguage')); return; }
       const pair = { sourceLanguage: source, targetLanguage: target };
-      if (!(await this.ready('translator', pair, view))) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
+      if (!onDeviceAI.usingLocal() && !(await this.ready('translator', pair, view))) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
       const rows = editorLanguages.rows();
       const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, target)) })), keep);   // (kept: translated and its original unchanged since)
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
@@ -482,7 +482,7 @@
       view.busy(true);
       box.querySelector('.ai-deck-show').hidden = true;
       try {
-        translator = await aiDeckEngine.create('translator', Object.assign({}, pair, { signal, onProgress: fraction => view.say(ui('editor.aiDownloading', { percent: Math.round(fraction * 100) }), fraction) }));
+        translator = await onDeviceAI.translatorFor(Object.assign({}, pair, { signal, onProgress: fraction => view.say(ui('editor.aiDownloading', { percent: Math.round(fraction * 100) }), fraction) }));
         const translate = async text => {
           if (!known.has(text)) known.set(text, String(await translator.translate(text, { signal })).trim());
           if (!view.alive()) controller.abort();

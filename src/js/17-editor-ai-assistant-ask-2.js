@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued: asking the model, schema, answers, translation, blocks, timing plans.
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask)
-//@ uses: aiTrimToAsked, aiWithMenuPath, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: aiNamedIndexes, aiNamedTargets, aiTargetFacts, aiTargetName, aiTrimToAsked, aiWithMenuPath, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /** The model asked for the request: the session ready, the answer checked and fixed, then the proposal listed. */
     async askModelFor(request, run) {
@@ -15,6 +15,8 @@
       if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask works on the text selected then: another slide now is never asked about instead)
       const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: aiWantsShorter(request) || run.point === 'shorter', keepLength: aiKeepsLength(request) });   // (read after the download question: the slide may have changed while it waited)
       ctx.known.layouts = base.layouts;
+      ctx.named = kinds.length === 1 && kinds[0] === 'rewrite' ? this.namedIds(ctx) : [];   // (round 244: "make the title shorter": only the title is offered, as for a selection)
+      if (ctx.named.length) ctx.text += '\nNamed: ' + ctx.named.join(', ') + ' (the request names ' + (ctx.named.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (ctx.named.length === 1 ? 'it' : 'them') + '.';
       const asker = this.modelAsker(run.session, this.schemaFor(base, kinds, ctx), ctx, base.provider, signal);
       const askAgain = (text, redo) => asker.ask(text, redo.length && base.provider === 'local' ? aiRewriteTuple(this.schemaFor(base, ['rewrite'], ctx), redo) : null);   // (a fix of a few texts: the local model writes only their rewrites)
       say(ui('ai.assistantThinking'));
@@ -61,7 +63,8 @@
     },
     /** The answer's JSON schema: only the kinds the request asks for, only the ids on the slide, lengths capped for the browser's model; for the local model, a rewrite of the selection or of every text is one fixed rewrite per text. */
     schemaFor(base, kinds, ctx) {
-      const schema = aiAssistantSchema(base.layouts, kinds.length ? kinds : ['rewrite'], ctx.known.targets.concat(ctx.known.blocks || []));
+      const named = ctx.named && ctx.named.length && kinds.length === 1 && kinds[0] === 'rewrite' ? ctx.named : null;   // (round 244: the texts the request names, the only targets)
+      const schema = aiAssistantSchema(base.layouts, kinds.length ? kinds : ['rewrite'], named || ctx.known.targets.concat(ctx.known.blocks || []));
       if (base.provider === 'builtin') aiCapLengths(schema);   // (the browser's model has no answer limit: caps on each text keep it from running on until its quota is gone)
       if (!kinds.length) schema.properties.actions.maxItems = 0;   // (a question or ideas: an answer, no change)
       else {
@@ -69,8 +72,16 @@
         if (base.provider === 'local') schema.properties.answer = { type: 'string', enum: [''] };   // (a change has no answer: the local model wrote the slide out again there, which doubled its time)
         if (ctx.picked && ctx.known.targets.length === 1 && kinds.length === 1) schema.properties.actions.maxItems = 1;   // (one selected text, new words for it: one answer, not a list of tries)
         if (base.provider === 'local' && kinds.length === 1 && kinds[0] === 'rewrite' && (ctx.picked || aiWantsEvery(ctx.request)) && ctx.known.targets.length && ctx.known.targets.length <= 8) aiRewriteTuple(schema, ctx.known.targets);   // (new words for the selection or for every text: one rewrite each, in order, nothing left out; the local model's grammar takes a tuple)
+        else if (named && base.provider === 'local' && named.length <= 8) aiRewriteTuple(schema, named);   // (round 244: one rewrite for each named text, nothing else)
+        else if (named) schema.properties.actions.maxItems = named.length;
       }
       return schema;
+    },
+    /** Round 244: the ids (t0, t1…) of the texts a request names ("the title", "point 2", in English, Dutch or French), for a request about the slide without a selection; [] when it names none, every text, or a text the slide does not have. */
+    namedIds(ctx) {
+      if (ctx.picked || ctx.scope === 'deck' || !ctx.scene || aiWantsEvery(ctx.request)) return [];
+      const all = this.textsOf(ctx.scene), facts = ctx.elements.map(element => aiTargetFacts(element, ctx.scene, all));
+      return aiNamedIndexes(aiNamedTargets(ctx.request), facts).map(at => ctx.known.targets[at]).filter(Boolean);
     },
     /** Asks the session with the schema `whole` (or the one given to that ask) and checks each answer: { ask(text, schema?) -> { ok, rejected, message, answer }, timedOut() }; the browser's model gets one deadline of 90 s for the whole question, the local model stops when it goes quiet (localAI.answer). */
     modelAsker(session, whole, ctx, provider, signal) {
@@ -147,7 +158,8 @@
         }
       }
       if (!done && firstError) { say(aiFailedText(firstError)); return; }   // (nothing came back: the first reason, not "nothing to do")
-      const actions = Array.from(slides.entries()).map(([scene, items]) => ({ type: 'translateSlide', language: target, name, slide: scene.getAttribute('data-name'), title: editorLanguages.titleOf(scene) || scene.getAttribute('data-name'), items }));
+      const what = scope === 'selection' && ctx.scene ? Array.from(new Set(rows.map(row => aiTargetName(aiTargetFacts(row.element, ctx.scene, this.textsOf(ctx.scene)))).filter(Boolean))) : [];   // (round 244: a selected text is named, "Point 1", not the chapter)
+      const actions = Array.from(slides.entries()).map(([scene, items]) => Object.assign({ type: 'translateSlide', language: target, name, slide: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || scene.getAttribute('data-name'), items }, what.length && what.length <= 2 ? { what: what.join(', ') } : {}));   // (the slide by its own heading: the slides of a chapter share a title)
       this.result = { actions, rejected: [], message: '', ctx, source };
       say(done ? countText(done, 'ai.translateDoneOne', 'ai.translateDone', { language: name }) + (failed ? ' ' + countText(failed, 'ai.translateFailedOne', 'ai.translateFailed') : '') : ui('ai.assistantNothing'));
       this.drawActions();
