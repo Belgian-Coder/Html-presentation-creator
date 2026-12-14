@@ -198,7 +198,7 @@
     }
     const plan = chapterPlanFrom(index, next);
     const time = plan.ms >= 1000 ? (plan.same ? ui('presenter.chapterLeft', { time: formatMinutesSeconds(plan.ms / 1000) }) : ui('presenter.nextChapter', { title: plan.title, time: formatMinutesSeconds(plan.ms / 1000) })) : '';
-    const html = (time ? '<span class="presenter-next-plan">' + escapeHtml(time) + '</span>' : '') + (words ? '<q>' + slideWordsHtml(words, slideLangOf(scene)) + '</q>' : '');   // (the time first: a long sentence ends in … and never hides it)
+    const html = (time ? '<span class="presenter-next-plan">' + escapeHtml(time) + '</span>' : '') + (words ? '<q>' + slideWordsHtml(words, slideLangOf(notes)) + '</q>' : '');   // (the time first: a long sentence ends in … and never hides it; the notes say their own language, a translated note its translation's)
     if (line.innerHTML !== html) { line.innerHTML = html; line.title = line.textContent; }
     line.hidden = !html;
   }

@@ -14,14 +14,14 @@
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
-//   node tests/touch_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
+//   node tests/touch_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs six side by side)   exit 1 when a flow fails, 2 when the check could not run
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
-const { call, evaluate, waitFor, errors, close, key, send } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 minutes in four shards, about 7 alone, more under load)
+const { call, evaluate, waitFor, errors, close, key, send } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 to 4 minutes in six shards, about 12 alone, more under load)
 const problems = [], warnings = new Map();
 const CLOSE = '#btnCloseSettings';
 const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
@@ -441,7 +441,7 @@ try {
     }
   }
   });
-  await part('effect-words', 1, async () => {
+  await part('effect-words', 4, async () => {
   // ---- 8c. Round 212: the phone words of the effects (what readingText says): the counted number, the cards under their lanes, the labels of the values, no stray glyphs
   if (await device(390, 844, '?templates=1')) {
     const WORDS = {
@@ -504,8 +504,11 @@ try {
     await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
     await tapOn(CLOSE); await sleep(500);
     for (let i = 0; i < 4; i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: ']', code: 'BracketRight', keyCode: 221, bubbles: true })); 1`); await sleep(200); }
-    await evaluate(`window.__say('Today we want to talk about how the numbers changed over the last quarter and what that means for the team going forward'); 1`); await sleep(1200);
+    const LONG_LINE = `window.__say('Today we want to talk about how the numbers changed over the last quarter and what that means for the team going forward')`;
+    await waitFor(`!!(window.__recognition && window.__recognition.started)`, 15000);   // (round 243: a start waits for the check of this computer; a loaded run listens later)
+    await evaluate(LONG_LINE + `; 1`); await waitFor(`!!document.querySelector('.live-captions.is-shown')`, 8000);
     await tapOn('.live-captions'); await sleep(400);
+    await evaluate(LONG_LINE + `; 1`); await sleep(150);   // (the line again: a loaded run may pass the 4 s silence that hides the box)
     const chips = await evaluate(`(c => { if (!c) return null; const t = [...c.querySelectorAll('.cap-tools button')].map(b => b.getBoundingClientRect()), r = c.getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(); return { n: t.length, on: t.every(q => q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth), share: r.height / s.height }; })(document.querySelector('.live-captions.is-shown'))`);
     if (!chips) problems.push('landscape captions: no caption box shown at the largest size');
     else {
@@ -935,7 +938,7 @@ try {
   });
 
   // round 222: in the phone view the words panel is the one reading: no text of the stage is left for a screen reader, no control of it is a Tab stop; nothing scrolls for the swipe pill; numbers keep their unit; a tap on the slide goes on
-  await part('phone-aria', 1, async () => {
+  await part('phone-aria', 5, async () => {
     if (!await device(390, 844)) { problems.push('phone-aria: the page did not open'); return; }
     const names = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].filter(s => !/template/i.test(s.className) && !s.closest('[hidden]')).map(s => s.dataset.name)`);
     const WALK = `(() => { const scene = document.querySelector('#stage > .scene.is-active'); if (!scene) return { text: ['no active slide'], stops: [] };
@@ -1332,7 +1335,7 @@ try {
   check(!/Bienvenue|Welkom/.test(before), 'phone final 229: a chat bubble held back for click 3 is already in the phone words');
   });
 
-  await part('presenter230', 1, async () => {
+  await part('presenter230', 5, async () => {
   // ---- Round 230 deferred: on a phone (390x844, 844x390) and a tablet (768x1024) a tap on Next, Start and opening an extra window move and resize nothing in the presenter view;
   //      the Extra windows chip is in the kept row and its Controls panel opens inside the screen over the column
   const frameNames = ['.presenter-view', '.presenter-main', '.presenter-notes-pane', '.presenter-notes', '.presenter-side', '.presenter-head', '.presenter-next-row', '.presenter-next-head', '.presenter-top', '.presenter-setup-slot', '.presenter-speaker', '.presenter-controls', '.presenter-tools'];
@@ -1575,7 +1578,7 @@ try {
   } else problems.push('phone 237: the reading view did not start');
   });
 
-  await part('phone241', 1, async () => {
+  await part('phone241', 5, async () => {
   // ---- Round 241 (SH1): the full-screen slide of a phone and a tablet: end zones of a quarter of the visible slide (at least 64 px) through the margins, never the outer 24 px,
   //      a chevron in each zone clear of the hint, a swipe sideways on the screen goes on or back, a click step says its new words in the slides' language, Esc closes
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
@@ -1670,7 +1673,7 @@ try {
   } else problems.push('what-if 241: no preset to tap');
   });
 
-  await part('phone242', 1, async () => {
+  await part('phone242', 5, async () => {
   // ---- Round 242 (phone): the what-if in the words keeps its arrow keys and says things once; the full-screen slide reads swipes along its own line, keeps its chevrons off the words, gives the focus back,
   //      keeps its arrow keys; the miniature's what-if controls are out of reach; a tap on the rest of a touch-played slide opens it
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
@@ -1743,7 +1746,7 @@ try {
   }
   });
 
-  await part('phone243', 1, async () => {
+  await part('phone243', 4, async () => {
   // ---- Round 243 (phone): a what-if, poll or wheel opens LIVE in the full-screen slide (a finger drags the slider and taps a poll row on the big slide; the click state is the talk's),
   //      chevrons in the margin beyond the turned slide (P1), the hint a dark pill that fits (P2), the focus after a turn of the phone (P3) and after a finger's Close (P4),
   //      the ⋯ item and Enter on the picture (P5), one counter wording (P6), Turn before Close (P7), the live region after Close (P8)
@@ -1850,7 +1853,7 @@ try {
   }
   });
 
-  await part('phone244', 1, async () => {
+  await part('phone244', 4, async () => {
   // ---- Round 244 (phone): PageUp/PageDown on the live slider stay its own (P1), a keyboard open shows the focus ring (P2), Tab reaches the live slide's controls (P3),
   //      a tap on a poll row of the picture votes at once with a ripple and a tick, other taps open the slide (P4), 44 px finger pads and a tall slider on the full-screen slide (P5),
   //      a preset chip keeps the focus (P6), a tap on a live poll row keeps the focus in the view (P7), Esc on All slides from ⋯ goes back to ⋯ (P8), no 15 px strip at 320 px (P9),
