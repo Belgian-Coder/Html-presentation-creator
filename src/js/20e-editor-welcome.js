@@ -49,7 +49,7 @@
       layer.className = 'editor-tour editor-welcome';
       const title = editor.model && editor.model.title || '', sample = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-sample-deck');
       const own = editor.dirty ? 'draft' : sample ? 'example' : 'continue';   // (the third tile: unsaved changes, the example as it came (data-sample-deck, which every written file drops), or your own file)
-      layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" aria-labelledby="welcomeTitle">' + TOUR_ART +
+      layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">' + TOUR_ART +
         '<button type="button" class="welcome-close" data-welcome-close aria-label="' + escapeHtml(ui('dialog.close')) + '" title="' + escapeHtml(ui('dialog.close')) + '">' + uiIcon('close') + '</button><h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
         WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' ? 'welcome.' + own + 'Title' : key)) + '</b><small>' +
           escapeHtml(ui('welcome.' + (id === 'continue' ? own : id) + 'Hint', { title })) + '</small></button>').join('') + '</div>' +

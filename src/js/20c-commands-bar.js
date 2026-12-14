@@ -301,7 +301,7 @@
         if (holder) editorCanvas.fillPlaceholder(holder, images.shift());
         const box = editorCanvas.scene && editorCanvas.scene.getBoundingClientRect(), scale = editorCanvas.scale || 1;
         const at = box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom ? { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale } : null;   // (the drop point in slide pixels; off the slide: none)
-        if (images.length > 1) editorTools.pasteGallery(images, at); else images.forEach(file => editorTools.pasteImage(file, at));   // (2 or more together: a tidy gallery, one undo step)
+        if (images.length > 1) editorTools.pasteGallery(images, at); else images.forEach(file => editorTools.pasteImage(file, at, true));   // (2 or more together: a tidy gallery, one undo step, and a chooser of where they go; one: "Add picture")
       });
     },
     /** Selects the first block of the slide's content that reaches below its bottom edge, and says what to do with it. */
@@ -346,9 +346,17 @@
       if (!Array.isArray(seen) || seen.includes(tip[1])) return;
       seen.push(tip[1]);
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
-      showToast(keyWords(ui(tip[1])), 'info');
+      const words = keyWords(ui(tip[1])), short = this.shortTip(words, window.innerWidth, window.innerHeight);
+      showToast(short, 'info');
       this.tipToast = deck.querySelector('.toast');
+      if (short !== words) { if (this.tipToast) this.tipToast.classList.add('is-tip'); announce(words, true); }   // (a short window: one line over the slide; a screen reader hears it all)
       this.tipWhere = where;
+    },
+    /** The tip `words` for a window of `width` x `height`: on a short or narrow one (200 % zoom, a tablet held upright) only its first sentence, so it stays one line and leaves the slide free. */
+    shortTip(words, width, height) {
+      if (width >= 1000 && height >= 600) return words;
+      const first = /^.*?[.!?](?=\s|$)/.exec(words);
+      return first ? first[0] : words;
     },
     /** Shows the tips that were already seen again. */
     resetTips() {

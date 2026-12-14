@@ -160,19 +160,20 @@
       const made = editorCanvas.selected;
       requestAnimationFrame(() => requestAnimationFrame(() => runSafely('room', () => editorCanvas.offerRoom(made, notes.join(' '), true))));   // (a slide with no room left made it a thin strip: the message offers a slide of its own)
     },
-    pasteChange(work) {
-      editor.nextLabel = ui('cmd.paste');
+    /** A paste as one undo step, named `label` (default: Paste). */
+    pasteChange(work, label) {
+      editor.nextLabel = label || ui('cmd.paste');
       try {
         editorCanvas.change(() => { work(); if (editorCanvas.selected && editor.panelTab !== 'code') editor.panelTab = 'element'; }, { rerender: true });
       } finally { editor.nextLabel = null; }
     },
     /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new picture placed freely; a dropped one goes near `at` (slide pixels, the drop point). */
-    pasteImage(file, at = null) {
+    pasteImage(file, at = null, dropped = false) {
       if (editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
-      editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl, at), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
+      editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl, at, dropped), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
     },
-    /** The pasted picture becomes a new image block (one undo step "Paste"); a dropped one (`at`, slide pixels) after the block above the drop point, or placed freely at it. */
-    pasteImageData(file, dataUrl, at = null) {
+    /** The pasted picture becomes a new image block (one undo step "Paste"; `dropped`: "Add picture"); a dropped one (`at`, slide pixels) after the block above the drop point, or placed freely at it. */
+    pasteImageData(file, dataUrl, at = null, dropped = false) {
       editorCanvas.decodePicture(dataUrl).then(shown => shown && this.pasteChange(() => {   // (decoded first: its size is known when it is fitted on the slide; one it cannot show is not pasted)
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));   // (a dropped file keeps its name; a clipboard "image.png" stays "pasted")
@@ -191,22 +192,27 @@
         editorCanvas.selected = frame;
         editorCanvas.placeNear = at;   // (placed freely: at the drop point when that leaves the words free)
         try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.naturalWidthOf(frame) * 1.5))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
-      })).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
+      }, dropped ? ui('editor.historyAddPicture') : null)).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
     },
-    /** Several pictures dropped together (any number from 2): read first, then laid out as a tidy gallery in the empty part of the slide (near `at`,
-        the drop point), selected together, one undo step. Seven or more that find no room off the slide's words go on a new slide right after it. */
+    /** Several pictures dropped together (any number from 2): read first, then put where they fit best (galleryChoice.placeFor): a tidy gallery in the
+        empty part of the slide (near `at`, the drop point), or, when it has no room off the words, a new slide right after it; one undo step.
+        A small chooser over the slide then offers the other places: On this slide, New slide, One slide per photo (galleryChoice, js 20e). */
     pasteGallery(files, at = null) {
-      if (files.length < 2) { files.forEach(file => this.pasteImage(file, at)); return; }
+      if (files.length < 2) { files.forEach(file => this.pasteImage(file, at, true)); return; }
       if (editorLayers.refusesInto(null, true)) return;
       const slide = editor.selected.getAttribute('data-name');
       Promise.all(files.map(file => new Promise(done => editorCanvas.readFile(file, dataUrl => done({ file, dataUrl }), { kind: 'paste', slide }, () => done(null))))).then(read => {
         const pictures = read.filter(Boolean);
-        if (pictures.length === 1) { this.pasteImageData(pictures[0].file, pictures[0].dataUrl, at); return; }
+        if (pictures.length === 1) { this.pasteImageData(pictures[0].file, pictures[0].dataUrl, at, true); return; }
         if (!pictures.length || !editorCanvas.scene || editor.selected.getAttribute('data-name') !== slide) return;   // (another slide is open now: nothing lands on the wrong one)
-        const plan = this.galleryHere(pictures.length, at);
-        if (plan.crowded && pictures.length > 6) { this.gallerySlide(pictures, slide); return; }   // (many pictures, no room: never a pile over the words)
-        this.placeGallery(pictures, plan, slide, false);
+        galleryChoice.start(pictures, slide, at, this.galleryHere(pictures.length, at));
       });
+    },
+    /** Puts the read `pictures` where `where` says: 'here' (a gallery on the slide `slide`, as `plan` says or worked out now), 'slide' (a new slide of their own) or 'each' (one new slide per photo); one undo step each way. A promise: done when all are placed. */
+    placePhotos(pictures, slide, where, at, plan) {
+      if (where !== 'here') return this.gallerySlide(pictures, slide, where === 'each');
+      this.placeGallery(pictures, plan || this.galleryHere(pictures.length, at), slide, false);
+      return Promise.resolve();
     },
     /** The gallery plan for `count` pictures on the open slide (galleryPlan with its obstacles), near `at` (slide pixels, or null). */
     galleryHere(count, at) {
@@ -215,8 +221,8 @@
       plan.slideBox = slideBox;
       return plan;
     },
-    /** Puts the read `pictures` ({file, dataUrl}) on the open slide as `plan` says, selected together; one undo step (`joined`: part of the step just recorded). */
-    placeGallery(pictures, plan, slide, joined) {
+    /** Puts the read `pictures` ({file, dataUrl}) on the open slide as `plan` says, selected together; one undo step (`joined`: part of the step just recorded; `quiet`: no messages, a later slide of the same step says them). */
+    placeGallery(pictures, plan, slide, joined, quiet) {
       const slideBox = plan.slideBox;
       editor.nextLabel = ui('editor.historyGallery', { count: pictures.length });
       if (joined) editor.oneStep = { recorded: true };
@@ -247,38 +253,56 @@
           if (editor.panelTab !== 'code') editor.panelTab = 'element';
         }, { rerender: true, appear: true });
       } finally { editor.nextLabel = null; if (joined) editor.oneStep = null; }
+      if (quiet) return;
       if (plan.crowded) showToast(ui('editor.galleryCrowded'));   // (round 242: no free room for the gallery; it never lands on the words without a word)
       mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);   // (one message, for the biggest)
     },
-    /** A copied slide for a gallery (round 243 final): takes off what belonged to the slide it came from, on it and every part: narration, production cues, speaker, editor and review notes, review ids, auto-advance and lesson branches, and the notes' translations. */
+    /** A copied slide for a gallery: takes off what belonged to the slide it came from, on it and every part, as the copy policy's slideCopy rows say (narration and transcript, cues, speaker, editor and review notes, review ids, kept drawings, auto-advance, branches, planned time, the notes' translations). */
     cleanCopiedSlide(scene) {
-      const owned = /^data-(narration(-.*)?|cues|speaker|editor-note(-done)?|review-ids|rid|advance|branch|rejoin|trans-state)$/;
-      [scene, ...scene.querySelectorAll('*')].forEach(element => [...element.attributes].map(attribute => attribute.name).filter(name => owned.test(name)).forEach(name => element.removeAttribute(name)));
-      scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => [...notes.attributes].map(attribute => attribute.name).filter(name => name.startsWith('data-tr-')).forEach(name => notes.removeAttribute(name)));
+      applyCopyPolicy(scene, new Set(['slideCopy']));
     },
-    /** Many pictures and a full slide: a copy of the slide right after it keeps only its heading, opens, and takes the gallery; one undo step with the pictures. */
-    gallerySlide(pictures, slide) {
+    /** The photos on a slide of their own (`each`: one new slide per photo): copies of the slide right after it that keep only its heading take them, as a gallery; one undo step with the pictures. A promise: done when all are placed (or stopped). */
+    gallerySlide(pictures, slide, each) {
       editorCanvas.finishTyping();
-      editor.nextLabel = ui('editor.historyGallery', { count: pictures.length });
-      let second = null;
+      const groups = each ? pictures.map(picture => [picture]) : [pictures];
+      editor.nextLabel = ui(each ? 'editor.historyPhotoSlides' : 'editor.historyGallery', { count: pictures.length });
+      const made = [];
       try {
         editor.edit(() => {
           const first = editor.selected;
-          second = editor.insertSlide(first, first);
-          second.querySelectorAll(':scope > .content > *, :scope > .is-free').forEach(child => { if (!child.matches('h1, h2, style, script, template') && !child.querySelector('h1, h2')) child.remove(); });
-          second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
-          this.cleanCopiedSlide(second);
-          this.closeClickGaps(second);
-          editor.changed(second);
+          groups.forEach(() => {
+            const second = editor.insertSlide(first, made[made.length - 1] || first);
+            second.querySelectorAll(':scope > .content > *, :scope > .is-free').forEach(child => { if (!child.matches('h1, h2, style, script, template') && !child.querySelector('h1, h2')) child.remove(); });
+            second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
+            this.cleanCopiedSlide(second);
+            this.closeClickGaps(second);
+            editor.changed(second);
+            made.push(second);
+          });
         }, { render: false });
       } finally { editor.nextLabel = null; }
-      editor.select(second);
-      const name = second.getAttribute('data-name');
-      requestAnimationFrame(() => requestAnimationFrame(() => runSafely('gallery slide', () => {
-        if (!editorCanvas.scene || editorCanvas.scene.dataset.name !== name) { showToast(ui('editor.galleryNotPlaced', { count: pictures.length })); return; }   // (another slide opened meanwhile: said, never dropped silently; Undo takes the empty copy away)
-        this.placeGallery(pictures, this.galleryHere(pictures.length, null), name, true);
-        showToast(ui('editor.galleryOwnSlide', { count: pictures.length }));
-      })));
+      const names = made.map(copy => copy.getAttribute('data-name'));
+      // each slide in turn opens and takes its photos (the canvas measures where they fit); the first opens again at the end
+      let finished = null;
+      const fill = index => {
+        if (index >= names.length) {
+          if (each) { const firstCopy = editor.modelScenes().find(scene => scene.getAttribute('data-name') === names[0]); if (firstCopy) editor.select(firstCopy); }
+          showToast(ui(each ? 'editor.galleryEachSlide' : 'editor.galleryOwnSlide', { count: pictures.length }));
+          mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);
+          finished();
+          return;
+        }
+        const scene = editor.modelScenes().find(candidate => candidate.getAttribute('data-name') === names[index]);
+        if (!scene) { finished(); return; }
+        editor.select(scene);
+        requestAnimationFrame(() => requestAnimationFrame(() => runSafely('gallery slide', () => {   // (a failure ends the promise too: the chooser is free again)
+          if (!editorCanvas.scene || editorCanvas.scene.dataset.name !== names[index]) { showToast(ui('editor.galleryNotPlaced', { count: pictures.length })); finished(); return; }   // (another slide opened meanwhile: said, never dropped silently; Undo takes the empty copies away)
+          this.placeGallery(groups[index], this.galleryHere(groups[index].length, null), names[index], true, true);
+          fill(index + 1);
+          return true;
+        }, false) || finished()));
+      };
+      return new Promise(resolve => { finished = resolve; fill(0); });
     },
     /** All elements Tab walks through, in the order they are in the slide. */
     selectableElements() {

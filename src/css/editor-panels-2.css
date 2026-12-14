@@ -58,6 +58,7 @@
 /* messages in the editor stay over the slide area (left of the settings panel) and never cover the status bar */
 .deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: var(--canvas-mid, calc(50% - 160px)); bottom: 56px; }
 @media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: var(--canvas-mid, calc(50% - 150px)); } }   /* (still left of the narrower panel) */
+.deck.is-editing .toast.is-tip { padding-top: 6px; padding-bottom: 6px; font-size: var(--fs-sm); }   /* (round 244: a first-use tip on a short or narrow window: its first sentence, small, so it stays one line) */
 /* ==== Slide, All slides and Layers tabs: cards, hints, switches, steppers, layer rows ==== */
 /* a section of the Slide and All slides tabs is a card: an icon, the heading that folds it, its fields */
 .editor-panel-body.is-cards { gap: 12px; }

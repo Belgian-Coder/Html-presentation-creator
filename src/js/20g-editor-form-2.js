@@ -108,18 +108,12 @@
       clearTimeout(this.thumbTimer);
       this.thumbTimer = setTimeout(() => this.drawThumb(), ms);
     },
-    /** Draws the small picture of the slide in the open card. */
+    /** Draws the small picture of the slide in the open card: the canvas slide as the file would hold it (cleanCopy), drawn as the slide list draws its pictures (stillCopyOf), so it has the slide's own layout. */
     drawThumb() {
       clearTimeout(this.thumbTimer);
       const card = this.currentCard();
       if (!card || !editorCanvas.scene) return;
-      const copy = editorCanvas.scene.cloneNode(true);
-      copy.querySelectorAll('[contenteditable]').forEach(element => element.removeAttribute('contenteditable'));
-      copy.querySelectorAll('[data-editor-empty]').forEach(element => element.removeAttribute('data-editor-empty'));
-      copy.querySelectorAll('.is-editor-selected').forEach(element => element.classList.remove('is-editor-selected'));
-      copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
-      copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
-      copy.inert = true;
+      const copy = editorCanvas.stillCopyOf(editorCanvas.cleanCopy(), editor.modelAssets());
       card.element.querySelector('.editor-thumb-stage').replaceChildren(copy);
       scaleThumbnailsNow(card.element);
     },
