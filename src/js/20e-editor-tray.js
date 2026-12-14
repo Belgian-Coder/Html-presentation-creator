@@ -78,7 +78,7 @@
       if (!toast) { room.style.width = ''; cues(); return; }
       toast.classList.add('in-tray');
       const box = this.element.getBoundingClientRect();
-      toast.style.maxWidth = Math.max(120, Math.floor(box.width * 0.45)) + 'px';   // (round 246: at most about half the row, so the chips and the bar keep the rest)
+      toast.style.maxWidth = Math.max(120, Math.floor(box.width * 0.45), Math.floor(box.width - 252)) + 'px';   // (round 246: about half a narrow row, so the chips and the bar keep the rest; a wide row keeps 252 px for them and a tip stays one line)
       const width = Math.min(toast.offsetWidth, Math.max(0, box.width - 12)), height = toast.offsetHeight;
       room.style.width = width + 8 + 'px';
       toast.style.left = Math.round(Math.max(box.left + 6, box.right - width - 6)) + 'px';
