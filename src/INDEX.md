@@ -125,7 +125,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/01-config.js, 230 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/01b-data-blocks.js, 89 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
 - js/02-state.js, 160 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
-- js/03-helpers.js, 580 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
+- js/03-helpers.js, 366 lines: Section 3: small helpers, first part: safe calls, slide timeouts, the click steps of a slide, shown text, times and dates, file names, storage, picture credits, escapeHtml, hasEditor and hasPresenterView
+- js/03-helpers-data.js, 135 lines: Section 3: small helpers for data and sound: packed JSON blocks, the browser database (IndexedDB), the microphone and the sound recorder, speech language codes, file sizes
+- js/03-helpers-slide-refs.js, 84 lines: Section 3: everything that names a slide (SLIDE_REFS, slideRefs, remapSlideRefs), the counted quiz letters and agenda numbers, the bridge lines of the notes
 - js/03b-icons.js, 147 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 365 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark)
 - js/03d-zip.js, 107 lines: Section 3d: zipWriter, the one store-only zip writer (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles
@@ -201,7 +203,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10b-presenter-upnext.js [presenter], 290 lines: Section 10b: the Coming up filmstrip (upNextStrip) and the talk summary (talkSummary, Save report)
 - js/11-presenter-drawers.js [presenter], 249 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
 - js/11b-private-preview.js [presenter], 362 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
-- js/12-checks.js [presenter], 549 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
+- js/12-checks.js [presenter], 207 lines: Section 12: the audience window's connection (audienceConnection: ping, answer, reload, resync), the row of checks at the bottom of the presenter view, playTone
+- js/12-tech-check.js [presenter], 345 lines: Section 12: techCheck, the tech check (Settings › Tech check, presenter view › More › Tech check): clicker, audience window, cue, sound, microphone, captions, projector
 - js/12b-hold-log.js [presenter], 271 lines: Section 12b: hold screen and event log
 - js/12c-extra-windows.js [presenter], 429 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 439 lines: Section 12c: confidence monitor and teleprompter windows
@@ -291,7 +294,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-languages.js [editor], 434 lines: Section 17: editorLanguages (translations, the Slide tab's fields)
 - js/17-editor-languages-2.js [editor], 388 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
 - js/17-editor-languages-3.js [editor], 268 lines: Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages
-- js/17-editor-links-media.js [editor], 483 lines: Section 17: linkMap, mediaInventory (links between slides, pictures and media)
+- js/17-editor-link-map.js [editor], 146 lines: Section 17: linkMap, the Links between slides window (every link that jumps to a slide, and whether it still lands there)
+- js/17-editor-links-media.js [editor], 340 lines: Section 17: mediaInventory, the Pictures and media window (the files in ASSETS with their size and uses, Merge duplicates, Remove unused, Replace everywhere, Relink)
 - js/17-editor-review.js [editor], 133 lines: Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments
 - js/17-editor-ink.js [editor], 61 lines: Section 17: editorInk, Keep drawings in the file: the lines drawn in the talk become an SVG layer in their slides (data-ink)
 - js/17-editor-narration.js [editor], 388 lines: Section 17: editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record)
@@ -319,7 +323,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-ai-requests.js [editor], 220 lines: Section 17: the AI assistant's request helpers (round 233): what a request asks for (the kinds of change, its language, a question, ideas, shorter, every text, the length kept, a timing plan's total), the planned times made to add up, an answer as lines, and the menu items that may answer a question
 - js/17-editor-translate-text.js [editor], 372 lines: Section 17: machine translation's pure helpers: formatting and names kept safe as placeholders (protectForTranslation, restoreTranslation), the per-deck glossary, the outdated check (translationHash, translationStates), first-letter case, French spacing in HTML, the je/u and tu/vous count
 - js/17-editor-translate-run.js [editor], 211 lines: Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors)
-- js/17-editor-translate-review.js [editor], 393 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate everything (in the bar with its time, each text in its row as it is done, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter
+- js/17-editor-translate-review.js [editor], 296 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, the model line, Alt+arrows and Ctrl+Enter
+- js/17-editor-translate-all.js [editor], 101 lines: Section 17: translationReview continued: Translate everything with the browser's translator (in the bar with its time, each text in its row as it is done, Stop, per-text errors, one undo step)
 - js/17-editor-translate-glossary.js [editor], 39 lines: Section 17: translationReview continued: the glossary under the Translations window's bar (words never translated, "from = to" pairs, je or u, tu or vous), one undo step per change
 - js/18-editor-canvas.js [editor], 306 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show
 - js/18-editor-canvas-show.js [editor], 106 lines: Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas
@@ -340,11 +345,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-canvas-effects.js [editor], 213 lines: Section 18: editorEffects, the Effect fields of the Element tab (an effect's declared settings)
 - js/18-canvas-controls.js [editor], 227 lines: Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups
 - js/18-canvas-video-trim.js [editor], 178 lines: Section 18: videoTrim, the Element tab's Trim of a video: Start at and End at fields and a strip of frames with two handles (mouse, touch and keys) and a live preview
-- js/19c-tables.js [editor], 503 lines: Section 19c: data table helpers, DATA_KINDS and editorTables (read, write, the Element tab, changes that follow every use)
+- js/19c-tables.js [editor], 331 lines: Section 19c: data table helpers, DATA_KINDS and editorTables (read, write, the Element tab's Data table section)
+- js/19c-tables-changes.js [editor], 176 lines: Section 19c: editorTables continued: a change to a table as one undo step that every use follows (renames, lost rows), clean and unique names, the tables that come along with imported slides
 - js/19c-tables-window.js [editor], 224 lines: Section 19c: editorTables methods for the Data tables window (draw, click, change, paste)
 - js/19c-grid-data.js [editor], 205 lines: Section 19c: the text side of the data grid (read pasted cells from Excel, CSV and TSV, numbers with local marks and units, a header row, text back out as TSV and CSV)
 - js/19c-grid.js [editor], 211 lines: Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table)
-- js/19c-grid-window.js [editor], 370 lines: Section 19c: the "Edit as a grid" window of editorGrid (opening it, filling cells from a paste, checks, notes, undo inside the window, live preview, drawing the cells)
+- js/19c-grid-window.js [editor], 209 lines: Section 19c: the "Edit as a grid" window of editorGrid, first part: opening it, filling cells from a paste or a file, the notes on kept and dropped values
+- js/19c-grid-window-show.js [editor], 165 lines: Section 19c: the "Edit as a grid" window of editorGrid, second part: undo inside the window, names and focus, writing back, the live preview, drawing the cells
 - js/19c-grid-keys.js [editor], 260 lines: Section 19c: the keys and events of the grid window (typing, arrows, Tab, Enter, ranges, Delete, Insert, copy, paste, drop of a file)
 - js/19c-grid-tools.js [editor], 365 lines: Section 19c: the spreadsheet tools of the grid window (fill down and the fill handle, sort by a column, a sparkline per row, the Total row; row, column and series tools; Paste, import and export)
 - js/19c-blocks.js [editor], 461 lines: Section 19c: editorBlocks (reusable blocks)

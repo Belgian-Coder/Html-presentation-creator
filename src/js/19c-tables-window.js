@@ -1,5 +1,5 @@
 //@ Section 19c: editorTables methods for the Data tables window (draw, click, change, paste).
-//@ inside: const editorTables = { ... } (from 19c-tables; the object ends here)
+//@ inside: const editorTables = { ... } (from 19c-tables-changes; the object ends here)
 //@ uses: editor, editorCanvas, ui, escapeHtml, emptyState, runSafely, editorGrid, dataIsNumber, askToConfirm, showToast (from 17-editor-core-editor, 18-editor-canvas, 04-texts, 03-helpers, 20-editor-gallery, 19c-grid, 19c-tables, 03c-interface)
 //@ where: editor-only
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .data-box:not(.is-grid-window)'); },   // (the Edit as a grid window has the same look but is not this one)

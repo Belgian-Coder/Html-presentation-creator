@@ -1,4 +1,4 @@
-// Unit tests of outputTitle, fileStem, outputStem, dataUrlBytes and captionLanguageLabel (03-helpers.js): the one title and the one file-name rule every output uses, the size the show pack counts, and a speech language's label.
+// Unit tests of outputTitle, fileStem, outputStem, dataUrlBytes and captionLanguageLabel (03-helpers.js, 03-helpers-data.js): the one title and the one file-name rule every output uses, the size the show pack counts, and a speech language's label.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';

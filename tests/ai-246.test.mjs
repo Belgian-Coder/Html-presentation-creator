@@ -58,7 +58,7 @@ test('A14: the translation check: a code, the same words, still the original lan
 });
 
 test('A14: Translations: a machine translation that seems off is marked, Show lists those first after a run, Ctrl+Shift+Enter tries it again', () => {
-  const review = read('src/js/17-editor-translate-review.js');
+  const review = (read('src/js/17-editor-translate-review.js') + read('src/js/17-editor-translate-all.js'));
   assert.match(review, /FILTERS: \['all', 'open', 'look', 'missing', 'machine', 'outdated'\]/);
   assert.match(review, /if \(filter === 'look'\) return status === 'machine' && !!line\.dataset\.look;/);
   assert.match(review, /if \(looks\) \{ words \+= ' ' \+ countText\(looks, 'editor\.transLookFirstOne', 'editor\.transLookFirst'\); editorLanguages\.filter = 'look';/);
@@ -80,7 +80,7 @@ test('A8: the pace of a run: per letter of the texts left, blended with the gues
   const early = { done: 3, total: 30, first: 1000, charsSince: 200, charsLeft: 2700 };   // (2 texts of 100 letters in 4 s; the 27 left are 100 letters each)
   const pace = r.translatePaceOf(early, 5000, 800);
   assert.ok(pace > 800 && pace < 2000, 'two texts measured move the guess a little: ' + pace);
-  assert.match(read('src/js/17-editor-translate-review.js'), /if \(!run\.live\.first\) run\.live\.first = Date\.now\(\); else run\.live\.charsSince \+= letters;/);
+  assert.match(read('src/js/17-editor-translate-all.js'), /if \(!run\.live\.first\) run\.live\.first = Date\.now\(\); else run\.live\.charsSince \+= letters;/);
 });
 
 test('A2: a run split into several undo steps by a change during it says so and how many texts the last Ctrl+Z takes back', () => {
@@ -95,8 +95,8 @@ test('A2: a run split into several undo steps by a change during it says so and 
   rows.slice(3).forEach((row, at) => c.storeLive(job, row, 'fr' + at, row.element.words, 'label'));
   assert.deepEqual(job.steps, [3, 2]);
   assert.equal(textOf('editor.transMachineDoneSteps'), '{count} texts translated into {name}, marked To check. Your changes during the run split them into {steps} undo steps: the first Ctrl+Z takes back {last}, the next one your own change before it.');   // (round 247 A7: the noun and the order of the steps)
-  assert.match(read('src/js/17-editor-translate-review.js'), /const last = countText\(steps\[steps\.length - 1\], 'editor\.transLastOne', 'editor\.transLast'\);/);
-  assert.match(read('src/js/17-editor-translate-review.js'), /ui\('editor\.transMachineDoneSteps', \{ count, name, steps: steps\.length, last \}\)/);
+  assert.match(read('src/js/17-editor-translate-all.js'), /const last = countText\(steps\[steps\.length - 1\], 'editor\.transLastOne', 'editor\.transLast'\);/);
+  assert.match(read('src/js/17-editor-translate-all.js'), /ui\('editor\.transMachineDoneSteps', \{ count, name, steps: steps\.length, last \}\)/);
 });
 
 test('A6: after a run\'s end line, an Undo or Redo makes the status line count the run\'s texts in the slides again', () => {
@@ -125,7 +125,7 @@ test('A6: after a run\'s end line, an Undo or Redo makes the status line count t
 
 test('A7, A9, A10: one count of texts; the status line quiet while a run goes; the slide named in the original language', () => {
   assert.equal(textOf('editor.transMachineProgress'), 'Slide {slide} of {slides}: {title}', 'no second count in the status line');
-  const review = read('src/js/17-editor-translate-review.js'), three = read('src/js/17-editor-languages-3.js');
+  const review = (read('src/js/17-editor-translate-review.js') + read('src/js/17-editor-translate-all.js')), three = read('src/js/17-editor-languages-3.js');
   assert.match(review, /const counted = run \? editorLanguages\.progress\(this\.target\(\), editorLanguages\.once\(editorLanguages\.rowList\)\) : null;/, 'the chip counts as the language card does');
   assert.match(three, /if \(machineTranslation\.job\) quiet = true;/);
   assert.match(three, /this\.say\(translationReview\.message \|\| ui\('editor\.transShown'/, 'a message alone, without "N texts shown"');
@@ -137,7 +137,7 @@ test('A3, A5, A11, A12: Make names what it makes; the local model in the undo hi
   assert.equal(textOf('share.againAs'), 'Make: {name}');
   assert.equal(textOf('share.again'), 'Make it again');
   assert.equal(textOf('editor.transMachineHistoryLocal'), 'Translate into {name} with {model}');
-  const review = read('src/js/17-editor-translate-review.js');
+  const review = (read('src/js/17-editor-translate-review.js') + read('src/js/17-editor-translate-all.js'));
   assert.match(review, /local \? ui\('editor\.transMachineHistoryLocal', \{ name, model: onDeviceAI\.modelInfo\(\)\.name \|\| ui\('ai\.theLocalModel'\) \}\)/);
   assert.doesNotMatch(review + read('src/js/17-editor-ai-deck.js'), /\|\| ui\('ai\.providerLocal'\)/);
   assert.match(textOf('editor.aiTranslateIntroLocalNoName'), /^The local model writes/);

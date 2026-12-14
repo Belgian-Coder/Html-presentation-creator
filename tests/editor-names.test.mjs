@@ -1,4 +1,4 @@
-// Unit test of the names the editor makes: slide names (slugOf, freeSlideName, 17-editor-core.js) and data table and column names (editorTables, 19c-tables.js).
+// Unit test of the names the editor makes: slide names (slugOf, freeSlideName, 17-editor-core.js) and data table and column names (editorTables, 19c-tables-changes.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
@@ -22,7 +22,7 @@ test('freeSlideName: a name no slide has; a copy counts on instead of adding a s
   assert.equal(core.freeSlideName('', modelWith('slide', 'slide-2')), 'slide-3');
 });
 
-const PART = '19c-tables.js';
+const PART = '19c-tables-changes.js';
 const texts = { 'data.newName': 'Table', 'data.columnName': 'Column {number}' };
 const ui = (key, values = {}) => (texts[key] || key).replace(/\{(\w+)\}/g, (whole, name) => values[name]);
 const tables = load([['cleanName', PART], ['freshName', PART], ['uniqueColumns', PART], ['diffRenames', PART]], { ui });
