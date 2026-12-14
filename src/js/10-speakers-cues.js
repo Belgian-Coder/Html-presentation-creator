@@ -165,13 +165,13 @@
   /** The table of a cue sheet, the printout and the show pack alike. rows: [{ number, title, chapter (on a chapter's first row), speaker, clicks: [words], cues (production cues), notes (HTML), seconds, by (words) }];
       `thumbs` adds an empty picture cell to each row (the printout fills it). */
   function cueTableHtml(rows, thumbs) {
-    const withSpeakers = rows.some(row => row.speaker);   // (a column only when a chapter has a speaker)
     const none = key => '<span class="cue-none">' + escapeHtml(ui(key)) + '</span>';
-    const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], withSpeakers ? ['cue-speaker', ui('cuesheet.speaker')] : null, ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
-    const body = rows.map(row => {
+    const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
+    const body = rows.map((row, at) => {
+      const speaker = row.speaker && (at === 0 || rows[at - 1].speaker !== row.speaker) ? '<small class="cue-speaker">' + escapeHtml(row.speaker) + '</small>' : '';   // (round 251 S2: who speaks is a line under the heading where it changes, no column of its own: the notes get the room)
       const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : none('cuesheet.noClicks');
-      return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + slideWordsHtml(row.title) + (row.chapter ? '<small class="cue-chapter">' + slideWordsHtml(row.chapter) + '</small>' : '') + '</td>' +
-        (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks" data-label="' + escapeHtml(ui('cuesheet.clicks')) + '">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +
+      return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + slideWordsHtml(row.title) + (row.chapter ? '<small class="cue-chapter">' + slideWordsHtml(row.chapter) + '</small>' : '') + speaker + '</td>' +
+        '<td class="cue-clicks" data-label="' + escapeHtml(ui('cuesheet.clicks')) + '">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +
         '<td class="cue-notes" data-label="' + escapeHtml(ui('cuesheet.notes')) + '">' + (row.notes ? (slidesNotEnglish() ? '<div lang="' + escapeHtml(shownLanguage()) + '">' + row.notes + '</div>' : row.notes) : none('print.noNotes')) + '</td>' +
         '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: row.by })) + '</span></td></tr>';
     }).join('');

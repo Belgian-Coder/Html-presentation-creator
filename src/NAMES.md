@@ -82,7 +82,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/01b-data-blocks.js: DATA_BLOCK_IDS, DATA_BLOCK_NAMES, DATA_BLOCK_LINES, salvageJsonLines, dataBlocks
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +14 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, longestText, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, +43 more
-- js/03-helpers-data.js: packedJsonCache, isPackedJsonText, gunzipText, unpackGzipBase64, readPackedJson, packedJsonNow, openIdb, idbRun, canRecordSound, releaseMicrophone, makeRecorder, stopRecorder, audioContextClass, listenToLevel, +4 more
+- js/03-helpers-data.js: packedJsonCache, isPackedJsonText, gunzipText, unpackGzipBase64, fromBase85, readPackedJson, packedJsonNow, openIdb, idbRun, canRecordSound, releaseMicrophone, makeRecorder, stopRecorder, audioContextClass, +5 more
 - js/03-helpers-slide-refs.js: SLIDE_REFS, slideNameOf, slideRefs, countedMarkText, countedMark, remapSlideRefs, isBridgeLine, dropBridgeLines, ownNoteText
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, markInterface, toastButtonText, presenterHint, dropToasts, dropToast, +22 more
@@ -149,14 +149,14 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, buildPrintPages
 - js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, +27 more
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
-- js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, drawAllSlidesPreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, +23 more
+- js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, drawAllSlidesPreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, +25 more
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterHeadHtml, presenterNextHtml, presenterTopHtml, presenterRoomHtml, presenterStatesHtml, presenterSetupHtml, presenterRowsHtml, presenterWindowPopHtml, presenterInfoHtml, presenterToolHtml, presenterControlsHtml, presenterMoreHtml, +4 more
 - js/10b-presenter-view-3.js: fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/10b-presenter-states.js: presenterStates, foldLevels, PHONE_PRESENTER_QUERY, presenterSetup, closeSetUpBox, presenterLook
 - js/10b-presenter-live.js: breakControl, audienceView
 - js/10b-presenter-glance.js: chapterRuns, chapterSegment, paceTickOf, ghostPositionOf, chapterOffWords, chapterTimeWords, chapterShown, shownPlanOf, plannedChapters, chapterTimeBar, ghostArrivalMs, ghostDeltaText, ghostRunName, rehearsalGhost
-- js/10b-presenter-runshow.js: runShowLayout, runShowPlace, cueSpotInSlide, runShowOrder, runShow
+- js/10b-presenter-runshow.js: runShowLayout, runShowPlace, cueSpotInSlide, runShowGap, runShowOrder, runShow
 - js/10b-presenter-upnext.js: upNextStrip, talkSummary
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, drawerAccess, chapterDrawer, keysDrawer, KEY_HELP, PRESENTER_KEYLESS, showLastKey, keyListHtml, textsDrawer, slidesDrawer
 - js/11b-private-preview.js: foldForSearch, qaPreview. Methods: qaPreview.element, qaPreview.isOpen, qaPreview.setUp, qaPreview.openSearch, qaPreview.closeAll, qaPreview.buildEntries, qaPreview.textsOf, qaPreview.runSearch, qaPreview.renderResults, qaPreview.renderAll, qaPreview.snippetHtml, qaPreview.highlight, qaPreview.stillOf, qaPreview.openPreview, qaPreview.renderPreviewLabel, qaPreview.scale, qaPreview.backToResults, qaPreview.showToAudience, qaPreview.goBack, qaPreview.render, qaPreview.onKey

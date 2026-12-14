@@ -77,7 +77,7 @@ test('stopRecorder stops a recording recorder once and leaves a stopped one alon
   assert.equal(stops, 1);
 });
 
-test('cueTableHtml: one table for the printout and the show pack, a speaker column only when someone speaks, a picture cell on request', () => {
+test('cueTableHtml: one table for the printout and the show pack, the speaker as a line under the heading where it changes (round 251 S2), a picture cell on request', () => {
   const ui = (key, values) => key + (values ? JSON.stringify(values) : '');
   const { cueTableHtml } = load(['cueTableHtml'], {
     ui, escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'), slidesNotEnglish: () => false, shownLanguage: () => 'en',
@@ -93,10 +93,13 @@ test('cueTableHtml: one table for the printout and the show pack, a speaker colu
   assert.match(plain, /print\.noNotes/);
   assert.match(plain, /<b>1:15<\/b><span>cuesheet\.by\{"time":"1:15"\}<\/span>/);
   assert.doesNotMatch(plain, /cue-speaker|cue-thumb-cell/);
-  const full = cueTableHtml([{ ...row, speaker: 'Ana' }], true);
-  assert.match(full, /<td class="cue-speaker">Ana<\/td>/);
+  const full = cueTableHtml([{ ...row, speaker: 'Ana' }, { ...row, number: '2', speaker: 'Ana' }, { ...row, number: '3', speaker: 'Bo' }], true);
+  assert.match(full, /<td class="cue-title">A &amp; B<small class="cue-speaker">Ana<\/small><\/td>/);
+  assert.equal((full.match(/class="cue-speaker">Ana</g) || []).length, 1, 'once, where Ana starts');
+  assert.match(full, /<small class="cue-speaker">Bo<\/small>/);
+  assert.doesNotMatch(full, /<t[dh] class="cue-speaker"|cue-speaker-col/, 'no speaker column: the notes get the room');
   assert.match(full, /<td class="cue-thumb-cell"><\/td>/);
-  assert.equal((full.match(/<col /g) || []).length, 7);
+  assert.equal((full.match(/<col /g) || []).length, 6);
 });
 
 test('the Needs internet mark: words and tooltip per kind, the globe only when compact, nothing for another kind', () => {

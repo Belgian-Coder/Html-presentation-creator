@@ -19,10 +19,12 @@
 .runshow-seg::before { content: ""; position: absolute; left: 1px; right: 1px; top: 10px; height: 5px; border-radius: 3px; background-color: var(--seg); transition-property: top, height; transition-duration: var(--duration-fast); transition-timing-function: var(--ease-out); }   /* (the bar; a 1 px gap on each side parts the chapters) */
 .runshow-seg[data-speaker="0"] { --seg: var(--runshow-speaker-0); } .runshow-seg[data-speaker="1"] { --seg: var(--runshow-speaker-1); } .runshow-seg[data-speaker="2"] { --seg: var(--runshow-speaker-2); }
 .runshow-seg[data-speaker="3"] { --seg: var(--runshow-speaker-3); } .runshow-seg[data-speaker="4"] { --seg: var(--runshow-speaker-4); } .runshow-seg[data-speaker="5"] { --seg: var(--runshow-speaker-5); }
-.runshow-seg.is-past::before { opacity: .5; }
+.runshow-seg.is-past::before { background-color: color-mix(in srgb, var(--seg) 60%, var(--color-presenter-background)); }   /* (round 251 S3: done, quieter, still 3:1 on the background: a mix, no opacity) */
+.deck[data-presenter-look="match"] .runshow-seg.is-past::before { background-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); }   /* (in the slides' colours a speaker colour is near 3:1 already: done goes toward the muted text, greyer, still 3:1) */
 .runshow-seg.is-current::before { top: 8px; height: 9px; }   /* (the chapter on show: a little taller, in its own place: nothing else moves) */
 .runshow-seg.is-optional::before { background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(0 0 0 / .45) 3px 5px); }   /* (can be left out: hatched) */
-.runshow-seg.is-out::before { opacity: .28; background-color: transparent; border-width: 1px; border-style: dashed; border-color: var(--seg); }   /* (left out for this run) */
+.runshow-seg.is-out::before { background-color: transparent; border-width: 1px; border-style: dashed; border-top-color: color-mix(in srgb, var(--seg) 70%, var(--color-presenter-background)); border-right-color: color-mix(in srgb, var(--seg) 70%, var(--color-presenter-background)); border-bottom-color: color-mix(in srgb, var(--seg) 70%, var(--color-presenter-background)); border-left-color: color-mix(in srgb, var(--seg) 70%, var(--color-presenter-background)); }   /* (left out for this run: a dashed outline, 3:1 on the background, round 251 S3) */
+.deck[data-presenter-look="match"] .runshow-seg.is-out::before { border-top-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); border-right-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); border-bottom-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); border-left-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); }
 .runshow-seg:hover::before { filter: brightness(1.25); }
 .runshow-seg:focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: 3px; }
 .runshow-cue { position: absolute; top: 0; width: 6px; height: 6px; margin-left: -3px; background-color: var(--color-accent); transform: rotate(45deg); pointer-events: none; }   /* (a production cue: a small diamond over its place) */
@@ -34,7 +36,13 @@
 .presenter-runshow::after { left: calc(var(--now, 0) * 100%); background-color: var(--color-text); }   /* (where the talk is) */
 .presenter-runshow::before { left: calc(var(--plan, 0) * 100%); border-left-width: 2px; border-left-style: dotted; border-left-color: var(--color-text-muted); }   /* (where the plan says the talk is by now) */
 .presenter-runshow:not(.has-plan)::before { display: none; }
-@media (prefers-reduced-motion: no-preference) { .presenter-runshow::before, .presenter-runshow::after { transition: left .6s linear; } }
+@media (prefers-reduced-motion: no-preference) { .presenter-runshow::before, .presenter-runshow::after { transition: left .6s linear; } .runshow-track::after { transition-property: left, width; transition-duration: .6s; transition-timing-function: linear; } }
+/* the ahead/behind band between the two needles (round 251): drawn over the track, never a box, so the strip keeps its height and nothing moves; its time from 15 s on. Screen readers hear the pace line */
+.runshow-track::after { content: attr(data-gap); content: attr(data-gap) / ""; position: absolute; top: 0; bottom: 0; left: calc(var(--gap-from, 0) * 100%); width: calc((var(--gap-to, 0) - var(--gap-from, 0)) * 100%); display: none; align-items: flex-end; justify-content: center;
+  box-sizing: border-box; border-radius: 2px; pointer-events: none; white-space: nowrap; font-family: var(--font-mono); font-size: 9px; font-weight: 600; line-height: 9px; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.presenter-runshow.has-plan .runshow-track.is-ahead::after, .presenter-runshow.has-plan .runshow-track.is-behind::after { display: flex; }
+.runshow-track.is-ahead::after { background-color: color-mix(in srgb, var(--color-teal) 30%, transparent); }   /* (ahead of the plan: teal, as the pace line) */
+.runshow-track.is-behind::after { background-color: color-mix(in srgb, var(--color-accent) 30%, transparent); }   /* (behind it: amber) */
 /* the question of a hatched or left-out chapter: under the strip, over the status strip and the slide */
 .runshow-ask { position: absolute; top: calc(100% + 6px); z-index: 60; width: max-content; max-width: min(420px, 100%); box-sizing: border-box; display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-lg);
   border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); color: var(--color-text); font-size: var(--fs-md); }
@@ -44,4 +52,4 @@
 .runshow-ask button { font: inherit; min-height: 32px; padding: 4px 12px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }
 .runshow-ask button.is-primary { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); font-weight: 600; }
 .runshow-ask button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-@media (forced-colors: active) { .runshow-seg::before { background: CanvasText; } .runshow-seg.is-current::before { background: Highlight; } .presenter-runshow::after { background: Highlight; } }
+@media (forced-colors: active) { .runshow-track::after { background: transparent; border: 1px dashed CanvasText; } .runshow-seg::before { background: CanvasText; } .runshow-seg.is-current::before { background: Highlight; } .presenter-runshow::after { background: Highlight; } }

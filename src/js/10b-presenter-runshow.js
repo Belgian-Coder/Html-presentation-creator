@@ -38,6 +38,15 @@
     return Math.min(1, click / (steps + 1));
   }
 
+  /** The ahead/behind band between the two needles (round 251): `nowMs` where the talk is and `planMs` where the plan puts it (planned ms; null before the timer runs).
+      { kind: 'ahead' | 'behind' | '', label: '+0:42' or '−1:10' when the gap is at least `least` ms, else '' }. */
+  function runShowGap(nowMs, planMs, least = 15000) {
+    if (planMs === null || planMs === undefined) return { kind: '', label: '' };
+    const gap = Math.round((nowMs - planMs) / 1000);
+    if (!gap) return { kind: '', label: '' };
+    return { kind: gap > 0 ? 'ahead' : 'behind', label: Math.abs(gap) * 1000 >= least ? (gap > 0 ? '+' : '\u2212') + formatMinutesSeconds(Math.abs(gap)) : '' };
+  }
+
   /** The slides the strip shows, as indexes: the slides of the talk (`names`, in file order) or of the talk version `route` ({ slides, order }), without those marked Skip in the file (`fileSkip[index]`);
       a slide left out for this run only stays, so its chapter keeps its place, hatched, with Put back. */
   function runShowOrder(names, fileSkip, route) {
@@ -146,11 +155,22 @@
         if (cue.dataset.phase !== phase) cue.dataset.phase = phase;
       });
       const planned = chapters.map(chapter => chapter.plannedMs), out = chapters.map(chapter => chapter.out);
-      const now = String(Math.round(runShowPlace(this.places, planned, out, this.nowMs(chapters)) * 1000) / 1000);
+      const nowAt = this.nowMs(chapters), now = String(Math.round(runShowPlace(this.places, planned, out, nowAt) * 1000) / 1000);
       if (strip.style.getPropertyValue('--now') !== now) strip.style.setProperty('--now', now);
       const planAt = this.planMs(chapters), plan = planAt === null ? '' : String(Math.round(runShowPlace(this.places, planned, out, planAt) * 1000) / 1000);
       if (strip.style.getPropertyValue('--plan') !== plan) { if (plan) strip.style.setProperty('--plan', plan); else strip.style.removeProperty('--plan'); }
       strip.classList.toggle('has-plan', !!plan);
+      this.drawGap(strip, runShowGap(nowAt, planAt), now, plan);
+    },
+    /** The ahead/behind band between the needles (the track's ::after, css presenter-runshow): teal when ahead, amber when behind, its time from 15 s on.
+        Screen readers hear the pace line instead, so the band says nothing to them. Written only when it changes; no box moves. */
+    drawGap(strip, gap, now, plan) {
+      const track = strip.querySelector('.runshow-track'), from = gap.kind ? String(Math.min(Number(now), Number(plan))) : '0', to = gap.kind ? String(Math.max(Number(now), Number(plan))) : '0';
+      if (strip.style.getPropertyValue('--gap-from') !== from) strip.style.setProperty('--gap-from', from);
+      if (strip.style.getPropertyValue('--gap-to') !== to) strip.style.setProperty('--gap-to', to);
+      track.classList.toggle('is-ahead', gap.kind === 'ahead');
+      track.classList.toggle('is-behind', gap.kind === 'behind');
+      if ((track.getAttribute('data-gap') || '') !== gap.label) { if (gap.label) track.setAttribute('data-gap', gap.label); else track.removeAttribute('data-gap'); }
     },
     /** A press on chapter `at`: goes to its first slide; a chapter that can be left out, still ahead, or one left out asks first. */
     press(panel, at) {

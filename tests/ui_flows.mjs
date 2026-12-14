@@ -23,6 +23,7 @@
 //  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //  20. Round 251 Download a model (aidownload251, tests/ui_flows_aidownload251.mjs): a stand-in fetch; no request before the press, progress, Stop, resume after a reload, the kept file loads.
 //  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
+//  19. Round 251 presenting (present251): Next after the talk ended, one wording on the last Next, the cue sheet's notes, the Run of show at 3:1 and its ahead/behind band, the hint over Set up, Coming up's captions.
 //  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
 //      Round 251 adds: 200% on a 1366 laptop, docked developer tools and Firefox, the start line and the tip at 400%, Read aloud of the words, the screen reader's languages,
 //      reduced transparency, the settings search for plurals, Settings' Tab order and the chapter tip at a window's edge.
@@ -6003,6 +6004,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const moved = changes(first, JSON.parse(await evaluate(frame)));
         check(!moved.length, `present 249 hard rule ${width}x${height}: Next ${k + 1} moved or resized ` + moved.slice(0, 4).join(' | '));
       }
+      // round 251: the Run of show's ahead/behind band (a wide window) stays inside the 24 px strip; three quick Nexts put the talk ahead
+      const band = await evaluate(`(t => !t || !t.getClientRects().length ? null : (a => ({ kind: t.classList.contains('is-ahead') ? 'ahead' : t.classList.contains('is-behind') ? 'behind' : '', shown: a.display === 'flex', strip: Math.round(t.parentElement.getBoundingClientRect().height), top: a.top, bottom: a.bottom }))(getComputedStyle(t, '::after')))(document.querySelector('.runshow-track'))`);
+      if (width >= 1280) check(band && band.kind === 'ahead' && band.shown && band.strip === 24 && band.top === '0px' && band.bottom === '0px', `present 249 hard rule ${width}x${height}: the ahead band is not drawn inside the 24 px Run of show strip ` + JSON.stringify(band));
       await closeAudience(own);
     }
     await reset();
@@ -6031,6 +6035,17 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await act(); await sleep(900);
         const moved = changes(rest, await rects()), now = await roomRect();
         check(!moved.length && now === room, `present 249 hard rule 1280x720 ${query || 'en'} on slide 10+: ${name} moved or resized something ` + moved.slice(0, 4).join(' | ') + ' ' + room + ' -> ' + now);
+      }
+      // round 251: the ahead/behind band of the Run of show: Next twice (ahead, teal, "+m:ss") and Back four times (behind, amber, "−m:ss") move nothing, the strip stays 24 px high, the band says nothing to a screen reader
+      const band = `(t => { const a = getComputedStyle(t, '::after'), s = t.parentElement; return { kind: t.classList.contains('is-ahead') ? 'ahead' : t.classList.contains('is-behind') ? 'behind' : '', shown: a.display === 'flex', label: t.getAttribute('data-gap') || '', strip: Math.round(s.getBoundingClientRect().height),
+        inside: (r => (b => r.left >= b.left - 1 && r.right <= b.right + 1)(s.getBoundingClientRect()))(t.getBoundingClientRect()), from: +s.style.getPropertyValue('--gap-from'), to: +s.style.getPropertyValue('--gap-to'), now: +s.style.getPropertyValue('--now'), plan: +s.style.getPropertyValue('--plan') }; })(document.querySelector('.runshow-track'))`;
+      const bandRest = JSON.parse(await evaluate(steady));
+      for (const [key, kind, sign] of [['ArrowRight', 'ahead', '+'], ['ArrowLeft', 'behind', '\u2212']]) {
+        const trail = [];
+        for (let k = 0; k < 16; k++) { await press(key); await sleep(1100); const now = await evaluate(band); trail.push(await evaluate(`document.querySelector('.presenter-nav-count').textContent`) + ' ' + now.now + '/' + now.plan); if (now.kind === kind && now.label) break; }   // (a slide with clicks takes more than one press; behind: back past the slide the timer started on)
+        const seen = await evaluate(band), moved = changes(bandRest, JSON.parse(await evaluate(steady)));
+        check(seen.kind === kind && seen.shown && seen.label.startsWith(sign) && /\d+:\d\d$/.test(seen.label) && seen.strip === 24 && Math.abs(seen.from - Math.min(seen.now, seen.plan)) < .002 && Math.abs(seen.to - Math.max(seen.now, seen.plan)) < .002 && !moved.length,
+          `present 249 hard rule 1280x720 ${query || 'en'}: the ${kind} band is wrong, the strip changed height, or it moved something ` + JSON.stringify(seen) + ' ' + trail.join(', ') + ' ' + moved.slice(0, 3).join(' | '));
       }
       await closeAudience(own);
     }
@@ -6127,7 +6142,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const last = await evaluate(`({ chip: document.querySelector('.presenter-clicks-count').textContent, chipShown: !document.querySelector('.presenter-clicks').hidden, next: document.querySelector('.presenter-nav-next').getAttribute('aria-label'),
           tip: document.querySelector('.presenter-nav-next').title, cue: document.querySelector('.presenter-cue').textContent, tiles: document.querySelectorAll('.presenter-preview-all i').length, lit: document.querySelectorAll('.presenter-preview-all i.is-last').length,
           gridName: (g => g && g.getAttribute('aria-label'))(document.querySelector('.presenter-preview-all')), fits: (c => c.scrollWidth <= c.clientWidth + 1)(document.querySelector('.presenter-clicks')) })`);
-        check(last.chipShown && last.chip === 'Show all slides' && last.next === 'Next: show all slides' && last.tip === last.next && !/zoom/i.test(last.cue) && last.tiles === 26 && last.lit === 1 && last.gridName === 'Show all slides' && last.fits,
+        check(last.chipShown && last.chip === 'Show all slides' && last.next === 'Next: show all slides' && last.tip === 'Show all slides' && !/zoom/i.test(last.cue) && last.tiles === 26 && last.lit === 1 && last.gridName === 'Show all slides' && last.fits,
           'present 250 S4 1280x720: the last slide does not say Show all slides everywhere ' + JSON.stringify(last));
         await press('ArrowLeft'); await sleep(900);
         check(await evaluate(`document.querySelector('.presenter-nav-next').getAttribute('aria-label')`) === 'Next', 'present 250 S4: back on the slide before, Next is not called Next again');
@@ -6222,6 +6237,109 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await closeOthers();
       }
       await touchScreen(false);
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await viewport(1366, 768);
+    });
+
+    /** Round 251 slides and presenting: Next after the talk ended (S1) and the one wording on the last Next (S5), the cue sheet's notes column (S2), the Run of show's past and left-out
+        chapters at 3:1 (S3, both looks), the no-audience hint over Set up (S4), Coming up's two-line captions at 1280 x 720 (S6), and the ahead/behind band without motion when less motion is asked. */
+    await part('present251', 6, async () => {
+      const openAt = async (width, height, query = '', screen = null) => {
+        await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: screen ? screen[0] : Math.max(width, 1920), screenHeight: screen ? screen[1] : Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });
+        await touchScreen(false);
+        await leavePage(pathToFileURL(page).href + query);
+        if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
+        await sleep(1500); await evaluate(`document.body.focus(); 1`);
+        return true;
+      };
+      const presenterAt = async (width, height, query = '', screen = null) => { if (!await openAt(width, height, query, screen)) return false; await press('p'); await sleep(2000); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+      const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+      const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
+      // a colour's contrast against the first solid background behind `element` (colour-mix and color() values read through a canvas)
+      const CONTRAST = `const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+        const rgb = c => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+        const lum = ([r, g, b]) => [r, g, b].map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, k) => sum + v * [.2126, .7152, .0722][k], 0);
+        const ground = element => { let back = element; while (back && rgb(getComputedStyle(back).backgroundColor)[3] < 255) back = back.parentElement; return lum(rgb(back ? getComputedStyle(back).backgroundColor : '#fff')); };
+        const ratio = (colour, element) => { const a = lum(rgb(colour)), b = ground(element); return Math.round((Math.max(a, b) + .05) / (Math.min(a, b) + .05) * 100) / 100; };`;
+      // S5 and S1: the last slide's Next is named "Next: show all slides" with the tip "Show all slides"; after the talk ended it is muted, the same size, "Talk ended: Esc goes back to the last slide"
+      if (await presenterAt(1280, 720, '#thanks')) {
+        await sleep(800);
+        const next = () => evaluate(`(b => ({ box: (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(b.getBoundingClientRect()), disabled: b.getAttribute('aria-disabled'), name: b.getAttribute('aria-label'), tip: b.title,
+          bg: getComputedStyle(b).backgroundColor, chipTip: document.querySelector('.presenter-clicks').title }))(document.querySelector('.presenter-nav-next'))`);
+        const last = await next();
+        check(last.name === 'Next: show all slides' && last.tip === 'Show all slides' && !last.chipTip && last.disabled === null, 'present 251 S5: the last Next does not show one wording, Show all slides ' + JSON.stringify(last));
+        await press('ArrowRight'); await sleep(1800);
+        const ended = await next();
+        check(ended.disabled === 'true' && ended.name === 'Talk ended: Esc goes back to the last slide' && ended.tip === ended.name && ended.box === last.box && ended.bg !== last.bg,
+          'present 251 S1: after the talk ended Next is not muted, named for Esc, or changed size ' + JSON.stringify({ last, ended }));
+        await press('Escape'); await sleep(1500);
+        const back = await next();
+        check(back.disabled === null && back.name === 'Next: show all slides' && back.box === last.box, 'present 251 S1: back on the last slide Next is not Next again ' + JSON.stringify(back));
+        // S2: the cue sheet's columns on an A4 page with pictures: the notes get 74 mm and more
+        const notes = await evaluate(`(() => { const sheet = document.createElement('section'); sheet.className = 'cue-sheet'; sheet.style.cssText = 'position:absolute;left:0;top:0;width:190mm;visibility:hidden';
+          sheet.innerHTML = '<table class="cue-table"><colgroup>' + ['cue-number', 'cue-thumb-cell', 'cue-title', 'cue-clicks', 'cue-notes', 'cue-time'].map(n => '<col class="' + n + '-col">').join('') + '</colgroup><tbody><tr>' + '<td>x</td>'.repeat(6) + '</tr></tbody></table>';
+          document.querySelector('.presenter-view').appendChild(sheet); const mm = Math.round(sheet.querySelectorAll('td')[4].getBoundingClientRect().width * 25.4 / 96); sheet.remove(); return mm; })()`);
+        check(notes >= 74, 'present 251 S2: the cue sheet\'s notes column is narrower than 74 mm ' + notes);
+      } else problems.push('present 251 S1: the presenter view did not open at 1280x720');
+      await closeOthers();
+      // S3: past chapters and a chapter left out keep 3:1 on the view's background, without opacity, in the presenter's own colours and in the slides' colours with the Light theme
+      for (const look of ['own', 'match']) {
+        if (!await openAt(1280, 720)) { problems.push('present 251 S3: the page did not open'); continue; }
+        if (look === 'match') {
+          await evaluate(`localStorage.setItem('presentation-deck.theme', JSON.stringify('Light')); localStorage.setItem('presentation-deck.presenterLook', 'true'); 1`);
+          await call('Page.navigate', { url: pathToFileURL(page).href });
+          if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('present 251 S3: the page did not reopen'); continue; }
+          await sleep(1500); await evaluate(`document.body.focus(); 1`);
+        }
+        await press('p'); await sleep(2000);
+        const hatchedAt = await evaluate(`[...document.querySelectorAll('.runshow-seg')].findIndex(e => e.classList.contains('is-optional'))`);
+        await click(`document.querySelectorAll('.runshow-seg')[${hatchedAt}]`); await sleep(600);
+        await evaluate(`(b => b && b.click())(document.querySelector('.runshow-ask button[data-do="out"]')); 1`); await sleep(1200);
+        await evaluate(`location.hash = '#thanks'; 1`); await sleep(1800);
+        const seen = await evaluate(`(() => { ${CONTRAST}
+          const segs = [...document.querySelectorAll('.runshow-seg')], strip = document.querySelector('.presenter-runshow'), out = segs.find(e => e.classList.contains('is-out')), past = segs.filter(e => e.classList.contains('is-past') && !e.classList.contains('is-out'));
+          const before = e => getComputedStyle(e, '::before');
+          return { look: document.getElementById('deck').dataset.presenterLook || 'own', past: past.map(e => ratio(before(e).backgroundColor, strip)), pastOpacity: past.map(e => before(e).opacity), out: out ? ratio(before(out).borderTopColor, strip) : 0, outOpacity: out ? before(out).opacity : '', outDashed: out ? before(out).borderTopStyle : '' }; })()`);
+        check(seen.past.length >= 3 && seen.past.every(r => r >= 3) && seen.pastOpacity.every(o => o === '1') && seen.out >= 3 && seen.outOpacity === '1' && seen.outDashed === 'dashed',
+          `present 251 S3 ${look}: a past or left-out chapter of the Run of show is under 3:1 or faded with opacity ` + JSON.stringify(seen));
+        await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+        await closeOthers();
+      }
+      // S4: the no-audience hint (a small screen with a mouse) makes the Set up box under it inert; the box takes the keyboard again when the hint goes
+      if (await presenterAt(1000, 700, '', [600, 800])) {
+        await sleep(600);
+        const hint = await evaluate(`(h => h ? { inSlot: h.parentElement.classList.contains('presenter-setup-slot'), setupInert: (s => s ? s.inert : null)(h.parentElement.querySelector(':scope > .presenter-setup')), focusInSetup: !!document.activeElement.closest('.presenter-setup') } : null)(document.querySelector('.presenter-solo-hint'))`);
+        check(hint && (!hint.inSlot || hint.setupInert === true) && !hint.focusInSetup, 'present 251 S4: the hint covers a Set up box that still takes presses or the keyboard ' + JSON.stringify(hint));
+        await evaluate(`document.querySelector('.presenter-solo-hint button').click(); 1`); await sleep(1500);
+        const after = await evaluate(`({ hint: !!document.querySelector('.presenter-solo-hint'), inert: [...document.querySelectorAll('.presenter-setup')].some(s => s.inert) })`);
+        check(!after.hint && !after.inert, 'present 251 S4: the Set up box stays inert after the hint went ' + JSON.stringify(after));
+      } else problems.push('present 251 S4: the presenter view did not open on a small screen');
+      await closeOthers();
+      // S6: Coming up at 1280 x 720: every caption two lines high, a long title on two lines (not cut after one), the tiles stay put along the talk
+      if (await presenterAt(1280, 720, '#title')) {
+        await sleep(1500);
+        const tiles = () => evaluate(`(() => { const caps = [...document.querySelectorAll('.presenter-upnext-caption')].filter(c => c.getClientRects().length); return { room: document.querySelector('.presenter-upnext').classList.contains('has-room'),
+          heights: caps.map(c => Math.round(c.getBoundingClientRect().height)), line: caps.length ? parseFloat(getComputedStyle(caps[0]).lineHeight) : 0, twoLines: caps.some(c => (s => s && s.getBoundingClientRect().height > parseFloat(getComputedStyle(c).lineHeight) * 1.5)(c.querySelector(':scope > :not(b)'))),
+          boxes: [...document.querySelectorAll('.presenter-upnext-tile')].filter(t => t.getClientRects().length).map(t => (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(t.getBoundingClientRect())).join(' ') }; })()`);
+        let twoLines = false, uneven = [], moved = [];
+        const first = await tiles();
+        for (let k = 0; k < 10; k++) {
+          const now = await tiles();
+          twoLines = twoLines || now.twoLines;
+          if (new Set(now.heights).size > 1 || now.heights.some(h => Math.abs(h - now.line * 2) > 1)) uneven.push(now.heights.join(','));
+          if (now.boxes !== first.boxes) moved.push(now.boxes);
+          await press('ArrowRight'); await sleep(900);
+        }
+        check(first.heights.length >= 3 && twoLines && !uneven.length && !moved.length, 'present 251 S6 1280x720: Coming up\'s captions are not two lines high, no long title wraps, or the tiles moved ' + JSON.stringify({ first, uneven: uneven.slice(0, 2), moved: moved.slice(0, 2) }));
+        // the ahead/behind band: no transition when less motion is asked, 0.6 s otherwise
+        const motion = () => evaluate(`getComputedStyle(document.querySelector('.runshow-track'), '::after').transitionDuration`);
+        const normal = await motion();
+        await emulateMedia('', 'reduce'); await sleep(300);
+        const reduced = await motion();
+        await emulateMedia('', 'no-preference');
+        check(normal === '0.6s' && reduced === '0s', 'present 251 band: the band moves with less motion asked, or not at all without ' + JSON.stringify({ normal, reduced }));
+      } else problems.push('present 251 S6: the presenter view did not open at 1280x720');
+      await closeOthers();
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       await viewport(1366, 768);
     });

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const { fromBase85 } = load(['fromBase85']);
 const SKILL = join(ROOT, '.claude', 'skills', 'animated-presentation');
 const ctx = load(['SKILL_NAME', 'skillZipFiles', 'zipWriter', 'zipTextFiles'], { ui: key => key, TextEncoder, Blob, Response, DataView, ArrayBuffer, Uint8Array, setTimeout });
 const crcOf = text => (ctx.zipWriter.crcStep(0xFFFFFFFF, new TextEncoder().encode(text)) ^ 0xFFFFFFFF) >>> 0;
@@ -45,9 +46,9 @@ test('skillZipFiles: a leading \\ or / and a drive letter go, \\ becomes /, and 
 
 test('the built file\'s skill, zipped, is the skill folder (read back by Python\'s zipfile, CRCs checked)', async () => {
   const html = readFileSync(join(ROOT, 'Presentation.html'), 'utf8');
-  const packed = html.match(/<script type="application\/x-gzip-base64" id="deckAiSkill">([A-Za-z0-9+/=\s]*)<\/script>/);
-  assert.ok(packed, 'the deckAiSkill block is in Presentation.html');
-  const pack = JSON.parse(gunzipSync(Buffer.from(packed[1].replace(/\s+/g, ''), 'base64')).toString('utf8'));
+  const packed = html.match(/<script type="application\/x-gzip-base85" id="deckAiSkill">([^<]*)<\/script>/);
+  assert.ok(packed, 'the deckAiSkill block is in Presentation.html, packed in base85 (round 251 L7)');
+  const pack = JSON.parse(gunzipSync(Buffer.from(fromBase85(packed[1]))).toString('utf8'));   // (the page's own reader, readPackedJson's fromBase85)
   const blob = ctx.zipTextFiles(ctx.skillZipFiles(pack));
   const dir = mkdtempSync(join(tmpdir(), 'skill-zip-')), file = join(dir, 'animated-presentation-skill.zip');
   try {

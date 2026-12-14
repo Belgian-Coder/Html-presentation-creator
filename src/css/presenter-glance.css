@@ -46,9 +46,11 @@
 .presenter-upnext-tile.is-chapter-start .presenter-upnext-picture::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; z-index: 1; width: 3px; background: var(--color-accent); }
 .presenter-upnext-tile:hover .presenter-upnext-picture { box-shadow: 0 0 0 1px var(--color-text), var(--shadow-pop); }
 .presenter-upnext-tile:active .presenter-upnext-picture { scale: var(--press-scale); }
-.presenter-upnext-caption { display: flex; gap: 6px; min-width: 0; font-size: var(--fs-sm); line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; }
-.presenter-upnext-caption b { flex: none; font-family: var(--font-mono); font-weight: 500; }
-.presenter-upnext-caption span { overflow: hidden; text-overflow: ellipsis; }
+.presenter-upnext-caption { display: flex; align-items: flex-start; gap: 6px; min-width: 0; height: 2.4em; font-size: var(--fs-sm); line-height: 1.2; color: var(--color-text-muted); }   /* (round 251 S6: always two lines high, so a long title never moves the tiles; textHeights measures it) */
+.presenter-upnext-caption b { flex: none; font-family: var(--font-mono); font-weight: 500; white-space: nowrap; }
+.presenter-upnext-caption > :not(b) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; }
+.presenter-upnext.is-one-line .presenter-upnext-caption { height: auto; }
+.presenter-upnext.is-one-line .presenter-upnext-caption > :not(b) { -webkit-line-clamp: 1; line-clamp: 1; }   /* (titles only in a low room: one line each) */
 .presenter-upnext-tile.is-chapter-start .presenter-upnext-caption { color: var(--color-text); }
 .presenter-upnext-tile.is-chapter-start .presenter-upnext-caption b { color: var(--color-accent-text, var(--color-accent)); }
 .deck.is-presenter:not([data-presenter-look="match"]) .presenter-upnext-picture { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line);
