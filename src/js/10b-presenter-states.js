@@ -1,27 +1,41 @@
-//@ Section 10b: the presenter view's live states (presenterStates: the strip in the time card), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides').
-//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, audienceConnection, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, updatePresenterView (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 12-checks, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges)
+//@ Section 10b: the presenter view's status strip for the room (presenterStates: LIVE / HELD and the live states above the slide), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides').
+//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, audienceConnection, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, updatePresenterView, isBlank, isWhite, isTouchScreen, qaPreview (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 12-checks, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges, 09-controls-bar, 11b-private-preview)
 //@ where: presenter-only
-  /* ---- Live states (the strip in the time card) ----
-     One line for whatever runs now and matters mid-talk: the audience held, a rehearsal (with REC and its time while the voice
-     is recorded), a plain run being recorded (Set up › Yes, record: quiet, no Stop), the coach listening (with its pace hint), the camera, live captions, no internet. Each has a dot and a word,
-     and Stop when it can be stopped here. A screen reader hears a state when it starts or ends, never the running time. */
+  /* ---- The status strip for the room (round 245) ----
+     ONE slim strip above the presenter's slide, its room always kept (Hold, Start, Black and the first Next move nothing): the room
+     tag (LIVE while an audience window answers, HELD while it shows the hold screen), then one chip for whatever runs now and matters
+     mid-talk: the hold with its message (once), a black or white screen, a rehearsal (with REC and its time while the voice is recorded), a plain
+     run being recorded (Set up › Yes, record: quiet, no Stop), the coach listening (with its pace hint), the camera, live captions, extra windows,
+     no internet. Each chip has a dot and its words, and Stop when it can be stopped here; "Esc again" shows at the strip's end.
+     A screen reader hears a state when it starts or ends, never the running time. Nothing is laid over the slide or the Next picture. */
   const presenterStates = {
     lastKey: null,
-    lastSolo: false,
 
-    /** Which states are on now: { name: true }; `panel` given, also the quiet Live line (round 243) when nothing else is on. */
-    current(panel) {
-      const on = {
-        hold: audienceHold.on, rehearse: rehearsals.rehearsing || !!rehearsalAudio.current, recording: !!rehearsals.run && !rehearsals.rehearsing && !rehearsalAudio.current, coach: !!rehearsalCoach.listening,
+    /** Which states are on now: { name: true }. */
+    current() {
+      return {
+        hold: audienceHold.on, blank: isBlank(), rehearse: rehearsals.rehearsing || !!rehearsalAudio.current, recording: !!rehearsals.run && !rehearsals.rehearsing && !rehearsalAudio.current, coach: !!rehearsalCoach.listening,
         camera: !!liveCamera.state().on, captions: !!liveCaptions.on, windows: this.windowsOpen(), offline: isOffline(),
       };
-      on.live = !!panel && !Object.values(on).some(Boolean) && audienceConnection.status() === 'connected' && this.slotIsFree(panel);   // (the kept Set up row would be an empty band: it says the room sees this slide; Hold takes its place, nothing moves)
-      return on;
     },
-    /** True when the strip would sit in the kept Set up row (the talk runs, the box is away, a layout with that row). */
-    slotIsFree(panel) {
-      const slot = panel.querySelector('.presenter-setup-slot'), box = panel.querySelector('.presenter-setup');
-      return !!slot && !!box && box.hidden && !box.classList.contains('is-open') && !matchMedia('(max-height: 520px) and (orientation: landscape)').matches && getComputedStyle(slot).display !== 'contents';
+    /** The room tag: 'live' while an audience window answers (never on a mirrored phone or tablet), 'held' while an open audience window shows the hold screen, else '' (S3: no HELD without an audience window). */
+    room() {
+      if (qaPreview.isOpen()) return '';   // (the private Q&A preview covers the slide: it has its own dashed frame)
+      const status = audienceConnection.status();
+      if (audienceHold.on) return status !== 'closed' && !soloMirror() ? 'held' : '';
+      return status === 'connected' && !soloMirror() ? 'live' : '';
+    },
+    /** The words of the hold chip: the hold screen's message once (round 245: no second copy over the slide), or that no audience window shows it. */
+    holdWords() {
+      if (soloMirror()) return ui('states.holdSolo');
+      if (audienceConnection.status() === 'closed') return ui('states.holdNoWindow');
+      return audienceHold.message ? ui('presenter.heldSays', { message: audienceHold.message }) : ui('presenter.heldNoMessage');
+    },
+    /** The words of the black or white chip (a mirrored screen says "Screen", not "Audience screen"). */
+    blankWords() {
+      const solo = soloMirror();
+      if (isWhite()) return ui(solo ? 'presenter.whiteScreenSolo' : 'presenter.whiteScreen');
+      return ui(solo ? (isTouchScreen() ? 'presenter.blankScreenSoloTouch' : 'presenter.blankScreenSolo') : (isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen'));
     },
     /** True while an extra window has controls (the message to the speaker, the teleprompter, the overlay): the chip "Extra windows" opens them in a panel. */
     windowsOpen() { return !!presenter.panel && !!presenter.panel.querySelector('.presenter-window-pop > .presenter-stage-row:not([hidden])'); },
@@ -37,6 +51,8 @@
       if (show) {
         const chip = button.closest('.presenter-state') || button, box = chip.getBoundingClientRect();   // (the panel opens just under its chip, and closes when the keyboard or a press goes elsewhere)
         pop.style.top = Math.round(box.bottom + 6) + 'px'; pop.style.bottom = 'auto'; pop.style.maxHeight = Math.max(120, Math.floor(innerHeight - box.bottom - 14)) + 'px';
+        if (matchMedia(PHONE_PRESENTER_QUERY).matches) { pop.style.left = ''; pop.style.right = ''; }   // (a phone: the panel keeps the screen's width)
+        else { pop.style.left = Math.round(Math.max(8, Math.min(box.left, innerWidth - pop.offsetWidth - 8))) + 'px'; pop.style.right = 'auto'; }   // (round 245: the chip is in the strip above the slide: the panel opens right under it)
         const away = target => { if (pop.contains(target) || button.contains(target)) return; this.togglePop(panel, false); };
         const press = event => away(event.target), leave = event => { if (event.relatedTarget) away(event.relatedTarget); };
         document.addEventListener('pointerdown', press, true);
@@ -68,15 +84,6 @@
         updatePresenterView();
       });
     },
-    /** Where the strip sits: in the kept, empty row of the set-up box once the talk runs (nothing is covered, nothing moves), else over the Next row. */
-    place(panel) {
-      const strip = panel.querySelector('.presenter-states'), slot = panel.querySelector('.presenter-setup-slot'), box = panel.querySelector('.presenter-setup'), home = panel.querySelector('.presenter-next-row');
-      if (!strip || !slot || !home) return;
-      const free = !strip.hidden && this.slotIsFree(panel);
-      if (free && strip.parentElement !== slot) slot.appendChild(strip);
-      else if (!free && strip.parentElement !== home) home.insertBefore(strip, home.querySelector('.presenter-audience-inset'));
-      home.classList.toggle('has-states', !strip.hidden && strip.parentElement === home);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
-    },
     /** Every layout with a kept Set up row keeps one room: the Set up box, then the production cue light (it sits in that row; its own idle line would be an empty band, round 241 also on a wide window); without one the light stays in the rows. */
     placeLight(panel) {
       const light = panel.querySelector('.presenter-cue-light'), slot = panel.querySelector('.presenter-setup-slot'), rows = panel.querySelector('.presenter-rows');
@@ -84,43 +91,45 @@
       const key = innerWidth + 'x' + innerHeight + ' ' + slot.className;   // (the layout is asked again only when the window or the box changed, never on every render)
       if (panel.lightKey === key) return;
       panel.lightKey = key;
-      const inSlot = getComputedStyle(slot).display !== 'contents';
+      const inSlot = panel.slotKept = getComputedStyle(slot).display !== 'contents';
       if (inSlot && light.parentElement !== slot) slot.appendChild(light);
       else if (!inSlot && light.parentElement !== rows) rows.appendChild(light);
     },
-    /** Shows the states that are on (only touches the page when one starts or ends). */
+    /** Shows the room tag and the states that are on (only touches the page when one starts or ends, or its words change). */
     render(panel) {
-      const on = this.current(panel), key = Object.keys(on).filter(name => on[name]).join(' '), solo = soloMirror();
+      const on = this.current(), room = this.room(), names = Object.keys(on).filter(name => on[name]);
+      const words = { hold: on.hold ? this.holdWords() : '', blank: on.blank ? this.blankWords() : '' };
+      const key = room + '|' + names.join(' ') + '|' + words.hold + '|' + words.blank;
       this.placeLight(panel);
-      presenterBlankLabels(panel);
-      if (key === this.lastKey && solo === this.lastSolo) return;   // (the audience window opening changes the words)
-      const first = this.lastKey === null, was = first ? [] : this.lastKey.split(' ');
+      if (key === this.lastKey) return;
+      const first = this.lastKey === null, was = first ? [] : this.lastKey.split('|')[1].split(' ');
       this.lastKey = key;
-      this.lastSolo = solo;
       if (!on.windows) this.togglePop(panel, false);
+      const tag = panel.querySelector('.presenter-room-tag');
+      tag.hidden = !room;
+      tag.dataset.room = room;
+      tag.textContent = room ? ui(room === 'held' ? 'presenter.roomHeld' : 'presenter.roomLive') : '';
+      tag.title = room ? ui(room === 'held' ? 'presenter.roomHeldTip' : 'presenter.roomLiveTip') : '';
       const strip = panel.querySelector('.presenter-states');
-      strip.hidden = !key;
-      this.place(panel);
+      strip.hidden = !names.length;
       strip.querySelectorAll('.presenter-state').forEach(item => {
-        const name = item.dataset.state;
+        const name = item.dataset.state, word = item.querySelector('.presenter-state-word');
         item.hidden = !on[name];
-        if (name === 'hold') {   // (no audience window: the screen itself is held)
-          const word = item.querySelector('.presenter-state-word'), wordKey = soloMirror() ? 'states.holdSolo' : 'states.hold';
-          if (word.getAttribute('data-ui') !== wordKey) { word.setAttribute('data-ui', wordKey); word.textContent = ui(wordKey); }
-        }
+        if (name in words && on[name] && word.textContent !== words[name]) { word.textContent = words[name]; word.title = words[name]; }   // (the hold message and the black screen's words: the whole of them on hover when cut)
         const stop = item.querySelector('.presenter-state-stop[data-stop]');
         if (stop) {
           stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : 'states.stop');
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
         }
-        if (on[name] && !first && !was.includes(name) && name !== 'live') announce(ui('states.' + name), true);   // (Live is the quiet rest state: not said each time a hold ends)
+        if (on[name] && !first && !was.includes(name) && name !== 'blank') announce(name === 'hold' ? words.hold : ui('states.' + name), true);   // (black and white are said by setBlank already)
       });
     },
   };
 
   /* ---- The set-up box: the talk version, the camera and the record question ----
-     They matter before the talk, not in it: the box shows until the first Next (while the timer waits for it), then hides.
-     More › Set up shows it again (Done or the same item hides it). */
+     They matter before the talk, not in it: the box shows until the first Next (while the timer waits for it); where the layout keeps its row
+     (round 245: the LIVE line moved to the status strip) its closed "Set up ›" line stays, so the row is never an empty band. Elsewhere it hides,
+     and More › Set up shows it again (Done or the same item hides it). */
   const PHONE_PRESENTER_QUERY = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px), (max-height: 520px) and (orientation: landscape) and (pointer: coarse)';   // (a phone: the one-column presenter view of css/presenter-phone-qa.css, or lying down)
   const presenterSetup = {
     open: false,
@@ -132,7 +141,8 @@
     },
     /** Shows the box while the talk has not started or while it is asked for. */
     render(panel) {
-      const box = panel.querySelector('.presenter-setup'), shown = this.open || (presenterTimer.waitingForFirstAdvance && !(liveCaptions.on && matchMedia(PHONE_PRESENTER_QUERY).matches));   // (a phone with live captions running: the box makes room for the captions row; More › Set up opens it)
+      if (panel.slotKept === undefined) presenterStates.placeLight(panel);
+      const box = panel.querySelector('.presenter-setup'), shown = this.open || ((presenterTimer.waitingForFirstAdvance || panel.slotKept) && !(liveCaptions.on && matchMedia(PHONE_PRESENTER_QUERY).matches));   // (a phone with live captions running: the box makes room for the captions row; More › Set up opens it)
       if (box.hidden !== !shown) box.hidden = !shown;
       box.classList.toggle('is-open', this.open);   // (a phone: open is a sheet, else one line)
       const slot = box.parentElement;
@@ -152,7 +162,6 @@
       const asking = rehearsals.recordAlways() === null;   // (the record question waits in the box: a dot on the closed line says so)
       panel.querySelector('.rehearse-ask').hidden = !asking;
       panel.querySelector('.presenter-setup-dot').hidden = !asking || this.open;
-      presenterStates.place(panel);   // (the strip lives in this row's room only while the box is away)
     },
   };
 

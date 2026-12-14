@@ -19,8 +19,11 @@ test('the pen lines glide with the slide in a zoom, in both directions', () => {
   assert.match(css, /\.stage \.ink-layer \{[^}]*scale: var\(--zoom-level, 1\);[^}]*transition: scale \.35s/);
 });
 
-test('the state pills sit on the bottom edge of the Next picture', () => {
-  assert.match(read('src/css/presenter.css'), /\.presenter-next-row > \.presenter-states \{[^}]*inset: auto 6px 6px 6px/);
+test('the state pills sit in the status strip above the slide (round 245: never over the Next picture)', () => {
+  const css = read('src/css/presenter.css');
+  assert.match(css, /grid-template-rows: var\(--pv-strip-row\) var\(--pv-slide-h\) minmax\(0, 1fr\); grid-template-areas: "room side" "slide side" "notes side";/);
+  assert.match(css, /\.presenter-room \{ grid-area: room; align-self: start;[^}]*height: var\(--pv-strip\);[^}]*overflow: hidden;/);
+  assert.doesNotMatch(css, /\.presenter-next-row > \.presenter-states/);
 });
 
 test('the First steps pill hides under 1300 px and the form switch never shrinks', () => {

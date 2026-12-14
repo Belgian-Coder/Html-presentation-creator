@@ -28,11 +28,11 @@ test('a gallery slide copied from a full slide keeps none of its narration, cues
   assert.match(sourceOf('gallerySlide', '19-tools-clipboard.js'), /this\.cleanCopiedSlide\(second\);[\s\S]*editor\.galleryNotPlaced/);
 });
 
-test('the presenter\'s slide is ringed LIVE only while an audience window answers, never on a mirrored phone; HELD while held', () => {
-  const frame = () => { const tag = { textContent: '' }, held = { innerHTML: '', replaceChildren() { this.innerHTML = ''; } }; return { dataset: {}, hidden: true, querySelector: s => (s === '.presenter-live-tag' ? tag : held), tag }; };
+test('the presenter\'s slide is ringed LIVE only while an audience window answers, never on a mirrored phone; HELD while held (round 245: only with an audience window)', () => {
   const run = ({ status, solo = false, hold = false, qa = false }) => {
-    const f = frame();
-    const { audienceView } = load([['audienceView', '10b-presenter-live.js']], { qaPreview: { isOpen: () => qa }, audienceHold: { on: hold, message: '', screenHtml: () => '' }, audienceConnection: { status: () => status }, soloMirror: () => solo, formatClockTime: () => '', ui: key => key });
+    const f = { dataset: {}, hidden: true };
+    const { presenterStates } = load([['presenterStates', '10b-presenter-states.js']], { qaPreview: { isOpen: () => qa }, audienceHold: { on: hold, message: '' }, audienceConnection: { status: () => status }, soloMirror: () => solo, ui: key => key });
+    const { audienceView } = load([['audienceView', '10b-presenter-live.js']], { presenterStates });
     audienceView.renderFrame({ querySelector: () => f });
     return f.hidden ? '' : f.dataset.room;
   };
@@ -40,7 +40,9 @@ test('the presenter\'s slide is ringed LIVE only while an audience window answer
   assert.equal(run({ status: 'closed' }), '');
   assert.equal(run({ status: 'connecting' }), '');
   assert.equal(run({ status: 'connected', solo: true }), '');
-  assert.equal(run({ status: 'closed', hold: true }), 'held');
+  assert.equal(run({ status: 'closed', hold: true }), '');   // (S3: no audience window, no HELD frame: the strip says "no audience window")
+  assert.equal(run({ status: 'connected', hold: true }), 'held');
+  assert.equal(run({ status: 'not-responding', hold: true }), 'held');
   assert.equal(run({ status: 'connected', qa: true }), '');
 });
 

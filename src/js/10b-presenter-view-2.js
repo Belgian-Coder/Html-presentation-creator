@@ -10,7 +10,7 @@
     panel.className = 'presenter-view';
     markInterface(panel);   // (English; the slide words in it say their own language)
     panel.innerHTML = presenterPanelHtml();
-    if (slidesNotEnglish()) { panel.querySelector('.presenter-main').setAttribute('lang', shownLanguage()); markInterface(panel.querySelector('.presenter-tool-chip')); markInterface(panel.querySelector('.presenter-live-frame')); }   // (the slide it holds speaks the slides' language; its tool note is English)
+    if (slidesNotEnglish()) { panel.querySelector('.presenter-main').setAttribute('lang', shownLanguage()); markInterface(panel.querySelector('.presenter-tool-chip')); }   // (the slide it holds speaks the slides' language; its tool note is English)
     deck.insertBefore(panel, deck.querySelector('.controls'));
     moveStage(panel.querySelector('.presenter-main'));
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
@@ -49,7 +49,7 @@
     return '<div class="presenter-main"><div class="presenter-tool-chip" role="status" hidden></div>' + audienceView.frameHtml() + '</div>' +
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
-      '</aside>' + presenterNotesHtml() +   // (round 243: after the side column, so Tab meets the top bar (Slides, Keys, Full screen, Exit) first, as the eye does; the grid areas place it, nothing moves)
+      '</aside>' + presenterRoomHtml() + presenterNotesHtml() +   // (round 245: the status strip sits above the slide by its grid area; after the side column for Tab)   // (round 243: after the side column, so Tab meets the top bar (Slides, Keys, Full screen, Exit) first, as the eye does; the grid areas place it, nothing moves)
       presenterPhoneNavHtml() + presenterWindowPopHtml() + presenterDrawersHtml();
   }
 
@@ -78,11 +78,11 @@
         '</div>' +
         '<div class="presenter-preview-caption" aria-hidden="true" data-ui="presenter.afterClick"></div>' +   // (a tablet lying down only: names the picture)
         '<div class="presenter-preview-box"><div class="presenter-preview still-slide"></div></div>' +   // (the box is the room; the picture fits it at 16:9, centred)
-        presenterStatesHtml() + audienceView.html() +   // (the live states and the audience picture float over the picture's corners: a state coming or going moves nothing)
+        audienceView.html() +   // (the audience picture floats over the picture's corner while the private Q&A preview is open)
       '</div>');
   }
 
-  /** The time card: the planned time left in large type, the time since the start, the pace, the clock, and the states that are live now. */
+  /** The time card: the planned time left in large type, the time since the start, the pace, the clock, and the rehearsal ghost line. */
   function presenterTopHtml() {
     return (
       '<div class="presenter-top" role="group" data-ui-aria-label="presenter.timeLabel">' +
@@ -91,17 +91,23 @@
           '<button type="button" class="presenter-pause" data-ui="presenter.pause"></button></div>' +   // the timer's Start / Pause
         '<div class="presenter-time-sub"><span class="presenter-elapsed">' + uiIcon('timer') + '<span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span></span>' +
           '<span class="presenter-pace"></span></div>' +
+        '<div class="presenter-ghost" hidden></div>' +   // (round 245: where the last kept run was at this slide; rehearsalGhost)
         '<div class="presenter-time-bar" role="group" data-ui-aria-label="timebar.label"></div><div class="presenter-time-tip" role="tooltip" hidden></div>' +   // one segment per chapter, filling in its pace colour (chapterTimeBar)
       '</div>');
   }
 
-  /** The strip of live states over the next slide's picture (presenterStates): a dot, a word and Stop for each one that is on. */
+  /** The status strip for the room above the slide (round 245, presenterStates): the LIVE / HELD tag and the live states; its room is always kept. */
+  function presenterRoomHtml() {
+    return '<div class="presenter-room"><span class="presenter-room-tag" hidden></span>' + presenterStatesHtml() + '</div>';
+  }
+
+  /** The live states of the status strip: a dot, the words and Stop for each one that is on. */
   function presenterStatesHtml() {
-    const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word" data-ui="states.' + name + '"></span>' +
+    const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word"' + (name === 'hold' || name === 'blank' ? '' : ' data-ui="states.' + name + '"') + '></span>' +   // (the hold and black screen words are written by presenterStates.render)
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
     return '<div class="presenter-states" role="group" data-ui-aria-label="states.label" hidden>' +
-      item('hold', '<span class="presenter-hold-said" hidden></span><button type="button" class="presenter-state-stop presenter-hold-edit" data-ui="hold.messageShort" data-ui-title="hold.note"></button>', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('recording') + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
-      item('camera', '', true) + item('captions') + item('windows', '<button type="button" class="presenter-state-stop presenter-windows-toggle" aria-expanded="false" aria-controls="presenterWindowPop" data-ui="states.windowsControls"></button>') + item('offline') + item('live') + '</div>';
+      item('hold', '<button type="button" class="presenter-state-stop presenter-hold-edit" data-ui="hold.messageShort" data-ui-title="hold.note"></button>', true) + item('blank') + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('recording') + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
+      item('camera', '', true) + item('captions') + item('windows', '<button type="button" class="presenter-state-stop presenter-windows-toggle" aria-expanded="false" aria-controls="presenterWindowPop" data-ui="states.windowsControls"></button>') + item('offline') + '</div>';
   }
 
   /** What is set before the talk (the talk version, the camera, the record question): shown until the first Next, then under More › Set up. */

@@ -118,7 +118,7 @@
     onToolClick('.presenter-setup-toggle', () => presenterSetup.toggle());
     onToolClick('.presenter-setup-done', () => presenterSetup.toggle());
     onToolClick('.presenter-setup-open', () => presenterSetup.toggle());
-    presenterStates.setUp(panel);   // the Stop buttons of the live states in the time card
+    presenterStates.setUp(panel);   // the Stop buttons of the status strip above the slide
     panel.querySelectorAll('.presenter-head [data-drawer]').forEach(button => button.addEventListener('click', event => {   // Slides (G) and Keys (?) of the top bar
       drawerAccess.toggle(panel.querySelector('.' + button.dataset.drawer), event.detail === 0);
     }));
@@ -133,21 +133,12 @@
     presenterSetup.render(panel);
   }
 
-  /** The words over the slide while the audience screen is black or white; with no audience window (a phone or tablet that mirrors its own screen) they say "Screen", not "Audience screen". */
-  function presenterBlankLabels(panel) {
-    const solo = soloMirror(), main = panel.querySelector('.presenter-main');
-    const black = ui(solo ? (isTouchScreen() ? 'presenter.blankScreenSoloTouch' : 'presenter.blankScreenSolo') : (isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen'));   // (one calm line at the bottom of the slide area)
-    const white = ui(solo ? 'presenter.whiteScreenSolo' : 'presenter.whiteScreen');
-    if (main.dataset.blankLabel !== black) main.dataset.blankLabel = black;
-    if (main.dataset.whiteLabel !== white) main.dataset.whiteLabel = white;
-  }
-
   /** Every interface text of the presenter view (again after a text was changed in the Texts drawer). */
   function translatePresenterView() {
     const panel = presenter.panel;
     if (!panel) return;
     applyInterfaceTexts(panel);
-    presenterBlankLabels(panel);
+    presenterStates.lastKey = null;   // (the status strip's words are written again)
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');

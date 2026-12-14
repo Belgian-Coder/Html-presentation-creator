@@ -30,9 +30,10 @@ test('the Esc that closes a box or drawer while the talk runs shows the chip (tw
 test('the live states know a recorded run and the quiet Live line', () => {
   const states = sourceOf('presenterStates');
   assert.match(states, /recording: !!rehearsals\.run && !rehearsals\.rehearsing/);
-  assert.match(states, /on\.live = !!panel && !Object\.values\(on\)\.some\(Boolean\) && audienceConnection\.status\(\) === 'connected'/);
+  assert.match(states, /room\(\) \{[\s\S]*return status === 'connected' && !soloMirror\(\) \? 'live' : '';/);   // (round 245: Live is the strip's room tag, not a state line in the Set up row)
+  assert.doesNotMatch(states, /on\.live =/);
   const texts = read('src/data/ui-texts.html');
-  for (const key of ['states.recording', 'states.live', 'presenter.roomLive', 'presenter.roomHeld']) assert.ok(texts.includes('"' + key + '"'), key);
+  for (const key of ['states.recording', 'states.holdNoWindow', 'presenter.roomLive', 'presenter.roomHeld']) assert.ok(texts.includes('"' + key + '"'), key);
 });
 
 test('the presenter view: the top bar comes before the notes in the keyboard order', () => {

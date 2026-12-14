@@ -1,5 +1,5 @@
 //@ Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works.
-//@ uses: readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices)
+//@ uses: readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices, audienceConnection (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices, 12-checks)
 //@ where: shared
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
@@ -47,8 +47,8 @@
   function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
   /** True while the presenter holds the audience (the hold screen is up in their window). */
   function presenterHoldOn() { return hasPresenterView() && audienceHold.on; }
-  /** True while an audience window answers the presenter view (the LIVE ring is on). */
-  function audienceIsConnected() { return hasPresenterView() && audienceConnection.status() === 'connected'; }
+  /** True while an audience window is open, answering or not yet (connecting, not responding, on another slide): Esc then asks twice (round 245). */
+  function audienceWindowOpen() { return hasPresenterView() && audienceConnection.status() !== 'closed'; }
   /** Esc in the presenter view while the audience is held: a hint how to end the hold instead of closing (closing would show them the slide). True when held. */
   function escapeKeepsHold() { if (!hasPresenterView() || !audienceHold.on) return false; showToast(ui('hold.escHint')); return true; }
   /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */
