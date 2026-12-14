@@ -161,7 +161,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-live-screen.js, 453 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
 - js/07-fx-live-camera.js, 323 lines: Effects: live camera (cameraBubble, the round or rounded camera picture on the stage that Record a take shares; liveCamera, the bubble while presenting: V or the presenter view, in the window that shows the slides; the fx-webcam element, a camera placed on one slide)
 - js/07-fx-applause.js, 159 lines: Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
-- js/07-fx-what-if.js, 544 lines: Effects: what-if (a safe formula reader, the slider and presets, linked measures and a small chart)
+- js/07-fx-what-if-formula.js, 87 lines: Effects: what-if, its safe formula reader (formulaTokens, formulaParse, formulaRun: numbers, names, + − × ÷ and brackets, never run as code)
+- js/07-fx-what-if.js, 463 lines: Effects: what-if (the slider and presets, linked measures and a small chart; its formula reader is 07-fx-what-if-formula)
 - js/07-fx-interval.js, 139 lines: Effects: interval chart (dots with interval bars on one scale and a reference line). Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 416 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 429 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty

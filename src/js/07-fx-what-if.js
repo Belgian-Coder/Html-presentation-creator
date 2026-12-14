@@ -1,91 +1,6 @@
-//@ Effects: what-if (a safe formula reader, the slider and presets, linked measures and a small chart).
-//@ uses: clamp, hapticTick, motion, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart, slideText, markSlideText (from 03-helpers, 05-sync, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry, 04b-languages)
+//@ Effects: what-if (the slider and presets, linked measures and a small chart; its formula reader is 07-fx-what-if-formula).
+//@ uses: formulaParse, formulaRun, clamp, hapticTick, motion, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart, slideText, markSlideText (from 07-fx-what-if-formula, 03-helpers, 05-sync, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry, 04b-languages)
 //@ where: shared
-  /* ---- Layouts what-if and uncertainty chart: a tiny safe formula reader and two chart effects ----
-     The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
-     read by formulaParse below, a small parser for numbers, names, + - × ÷ and brackets that never runs the text as code.
-     Neither effect uses a timer: the motion is CSS, and the one live part, the slider, is a plain input that stops with the slide. */
-  /** The pieces of a formula: numbers, names and the signs + − × ÷ ( ); null when anything else is written (or it is over 400 letters). */
-  function formulaTokens(text) {
-    const source = String(text);
-    if (source.length > 400) return null;
-    const tokens = [], piece = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_][A-Za-z0-9_]*)|([-+*/()−–×÷]))/y;
-    let at = 0;
-    while (at < source.length && /\S/.test(source.slice(at))) {
-      piece.lastIndex = at;
-      const found = piece.exec(source);
-      if (!found) return null;
-      at = piece.lastIndex;
-      if (found[1] !== undefined) tokens.push({ type: 'number', value: Number(found[1]) });
-      else if (found[2] !== undefined) tokens.push({ type: 'name', name: found[2].toLowerCase() });
-      else tokens.push({ type: 'sign', sign: ({ '−': '-', '–': '-', '×': '*', '÷': '/' })[found[3]] || found[3] });
-    }
-    return tokens;
-  }
-  /** A formula as { tree, names } (names: the names it uses), or null when it is not a formula (a missing bracket, two signs in a row, too many brackets inside each other). */
-  function formulaParse(text) {
-    const tokens = formulaTokens(text);
-    if (!tokens || !tokens.length) return null;
-    const names = new Set();
-    let at = 0, depth = 0;
-    const isSign = (token, signs) => !!token && token.type === 'sign' && signs.includes(token.sign);
-    function sum() {
-      let left = product();
-      while (left && isSign(tokens[at], ['+', '-'])) {
-        const sign = tokens[at++].sign, right = product();
-        left = right ? { op: sign, left, right } : null;
-      }
-      return left;
-    }
-    function product() {
-      let left = signed();
-      while (left && isSign(tokens[at], ['*', '/'])) {
-        const sign = tokens[at++].sign, right = signed();
-        left = right ? { op: sign, left, right } : null;
-      }
-      return left;
-    }
-    function signed() {
-      if (isSign(tokens[at], ['+', '-'])) {
-        const sign = tokens[at++].sign, inner = signed();
-        return inner && sign === '-' ? { op: 'neg', left: inner } : inner;
-      }
-      return atom();
-    }
-    function atom() {
-      const token = tokens[at++];
-      if (!token) return null;
-      if (token.type === 'number') return { op: 'number', value: token.value };
-      if (token.type === 'name') { names.add(token.name); return { op: 'name', name: token.name }; }
-      if (isSign(token, ['('])) {
-        if (++depth > 30) return null;
-        const inner = sum();
-        depth--;
-        if (!inner || !isSign(tokens[at], [')'])) return null;
-        at++;
-        return inner;
-      }
-      return null;
-    }
-    const tree = sum();
-    return tree && at === tokens.length ? { tree, names } : null;
-  }
-  /** The value of a parsed formula (a Map of name to number); NaN where a name has no value or something divides by zero. */
-  function formulaRun(node, values) {
-    switch (node.op) {
-      case 'number': return node.value;
-      case 'name': return values.has(node.name) ? values.get(node.name) : NaN;
-      case 'neg': return -formulaRun(node.left, values);
-      case '+': return formulaRun(node.left, values) + formulaRun(node.right, values);
-      case '-': return formulaRun(node.left, values) - formulaRun(node.right, values);
-      case '*': return formulaRun(node.left, values) * formulaRun(node.right, values);
-      default: {
-        const divisor = formulaRun(node.right, values);
-        return divisor === 0 ? NaN : formulaRun(node.left, values) / divisor;
-      }
-    }
-  }
-
   /* ---- fx-what-if: one slider (or the presets) drives linked measures and a small chart; the baseline stays in view ---- */
   /** The number of decimals a value needs (at most 2): 12.5 gives 1, 700 gives 0. */
   function whatIfDecimals(value) {
@@ -398,12 +313,16 @@
     if (layer && layer.hasAttribute('tabindex')) layer.focus({ preventScroll: true, focusVisible: false });
     if (document.activeElement === active && active.blur) active.blur();
   }
+  const WHAT_IF_THUMB_PX = 30;   // the slider's knob, as wide as css effects-sankey-whatif makes it: its middle reaches only from half a knob in at each end
+  /** Where along a slider a finger is, 0 to 1: `offset` px from its start on a track `length` px long whose knob is `thumb` px wide (the knob's middle is the value). */
+  function whatIfTrackShare(offset, length, thumb) { return length > thumb ? clamp((offset - thumb / 2) / (length - thumb), 0, 1) : 0; }
   /** A finger on the slider `range` of what-if `wi` (round 245): the slider follows it along its own line, a turned slide's down the screen too (the browser's own drag does
-      not follow a turned slider), snapped to a preset close by; `move(index)` shows each place (the slider already stands there), `done()` ends it. A mouse and the keys keep the slider's own way, place by place. */
+      not follow a turned slider), snapped to a preset close by while it moves (so the preset ticks as the finger reaches it; the reach is at most WHAT_IF_SNAP_PX, every
+      other place stays in reach); `move(index)` shows each place (the slider already stands there), `done()` ends it. A mouse and the keys keep the slider's own way, place by place. */
   function whatIfFinger(wi, range, move, done) {
     const placeAt = touch => {
       const box = range.getBoundingClientRect(), down = box.height > box.width, length = down ? box.height : box.width;
-      const part = length ? ((down ? touch.clientY - box.top : touch.clientX - box.left) / length) : 0;
+      const part = whatIfTrackShare(down ? touch.clientY - box.top : touch.clientX - box.left, length, length * WHAT_IF_THUMB_PX / (range.offsetWidth || length));   // (the knob scales with the slide)
       return wi.snap(Math.round(clamp(part, 0, 1) * wi.slider.count), length);
     };
     const follow = event => {
@@ -417,7 +336,7 @@
     };
     range.addEventListener('touchstart', follow, { passive: false });
     range.addEventListener('touchmove', follow, { passive: false });
-    ['touchend', 'touchcancel'].forEach(type => range.addEventListener(type, () => { if (!wi.touch) return; wi.touch = false; done(); range.blur(); }));
+    ['touchend', 'touchcancel'].forEach(type => range.addEventListener(type, () => { if (!wi.touch) return; wi.touch = false; done(); whatIfLetGo(range.closest('.fx-what-if')); }));   // (in the full-screen layer the layer keeps the focus)
   }
   /** Keeps the clicks and the keys of the slider and the buttons in `boxes` from moving the slides (PageDown, PageUp and the others still go to the slides). */
   function whatIfKeys(boxes, range) {
@@ -427,7 +346,7 @@
         const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
         const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
         if (onSlider || onButton) event.stopPropagation();   // (these keys are the control's; PageDown, PageUp and the others still go to the slides)
-        else if (event.key === 'Escape') event.target.blur();
+        else if (event.key === 'Escape') whatIfLetGo(box.closest('.fx-what-if'));
       });
     });
   }
@@ -488,12 +407,12 @@
       range.addEventListener('input', () => go(Number(range.value), false));
       range.addEventListener('change', () => tell(true));
       whatIfFinger(wi, range, index => { range.dispatchEvent(new Event('input', { bubbles: true })); wi.land(index); }, () => range.dispatchEvent(new Event('change', { bubbles: true })));   // (as the browser's own drag: the words and the other window follow)
-      const press = (button, work) => button.addEventListener('click', event => { work(); if (event.detail > 0) button.blur(); });   // (a mouse click gives the keys back to the slides)
+      const press = (button, work) => button.addEventListener('click', event => { work(); if (event.detail > 0) whatIfLetGo(el); });   // (a mouse click gives the keys back to the slides; in the full-screen layer, to the layer)
       press(less, () => go(wi.index - 1, true));
       press(more, () => go(wi.index + 1, true));
       press(reset, () => go(slider.baseIndex, true));
       chips.forEach(chip => { if (chip.button) press(chip.button, () => go(chip.index, true)); });
-      range.addEventListener('pointerup', () => range.blur());
+      range.addEventListener('pointerup', () => whatIfLetGo(el));
       whatIfKeys([controls, chipBox].filter(Boolean), range);
       whatIfShow(el, slider.baseIndex);
     },

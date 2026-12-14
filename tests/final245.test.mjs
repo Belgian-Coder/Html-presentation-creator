@@ -42,3 +42,30 @@ test('F3: "→" and "->" bridge lines of the notes never reach a narration or a 
   assert.deepEqual(JSON.parse(JSON.stringify(r.editorNarration.notesOf(scene, ''))), [{ text: 'Welcome everyone.', step: 0 }, { text: 'Thanks.', step: 1 }]);
   assert.deepEqual(JSON.parse(JSON.stringify(r.editorNarration.transcriptNotes(scene, ''))), [{ text: 'Welcome everyone.', step: 0 }, { text: 'Thanks.', step: 1 }]);
 });
+
+test('F4: inside the what-if every "let go" goes through whatIfLetGo (the full-screen layer keeps the focus), never a bare blur', () => {
+  const what = read('src/js/07-fx-what-if.js');
+  const blurs = what.split('\n').filter(line => /\.blur\(\)/.test(line));
+  assert.equal(blurs.length, 1, 'only whatIfLetGo itself blurs: ' + blurs.join(' | '));
+  assert.match(blurs[0], /if \(document\.activeElement === active && active\.blur\) active\.blur\(\);/);
+  assert.match(what, /done\(\); whatIfLetGo\(range\.closest\('\.fx-what-if'\)\);/, 'a finger lifted');
+  assert.match(what, /if \(event\.detail > 0\) whatIfLetGo\(el\);/, 'a mouse click on −, +, Reset or a preset');
+  assert.match(what, /range\.addEventListener\('pointerup', \(\) => whatIfLetGo\(el\)\);/);
+  assert.match(what, /else if \(event\.key === 'Escape'\) whatIfLetGo\(box\.closest\('\.fx-what-if'\)\);/);
+});
+
+test('F5: a finger on the what-if slider maps to the knob\'s middle (half a knob in at each end), not to the whole track', () => {
+  const { whatIfTrackShare, WHAT_IF_THUMB_PX } = load(['clamp', 'WHAT_IF_THUMB_PX', 'whatIfTrackShare']);
+  assert.equal(WHAT_IF_THUMB_PX, 30);
+  assert.match(read('src/css/effects-sankey-whatif.css'), /input\[type="range"\]::-webkit-slider-thumb \{ -webkit-appearance: none; width: 30px;/, 'the same knob as the CSS');
+  assert.equal(whatIfTrackShare(15, 230, 30), 0, 'the knob\'s middle at the start');
+  assert.equal(whatIfTrackShare(215, 230, 30), 1, 'and at the end');
+  assert.equal(whatIfTrackShare(115, 230, 30), 0.5);
+  assert.equal(whatIfTrackShare(3, 230, 30), 0, 'before the knob\'s first place: the start');
+  assert.equal(whatIfTrackShare(10, 20, 30), 0, 'a track shorter than its knob');
+  assert.match(read('src/js/07-fx-what-if.js'), /const part = whatIfTrackShare\(down \? touch\.clientY - box\.top : touch\.clientX - box\.left, length, length \* WHAT_IF_THUMB_PX \/ \(range\.offsetWidth \|\| length\)\);/);
+});
+
+test('N3: the finger snaps to a preset while it moves, and the code says why', () => {
+  assert.match(read('src/js/07-fx-what-if.js'), /snapped to a preset close by while it moves \(so the preset ticks as the finger reaches it/);
+});
