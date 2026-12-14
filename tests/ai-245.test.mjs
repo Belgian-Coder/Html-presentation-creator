@@ -119,15 +119,15 @@ test('A6: storeLive makes the run ONE undo step while it is the last step, a new
 });
 
 test('A1: with the local model chosen but no files kept, a run of translations cannot start (Set up instead)', async () => {
-  const c = load([['canTranslate', '17-editor-ai.js'], ['translatorFor', '17-editor-ai.js']]);
-  const notSetUp = { usingLocal: () => true, localSetUpNeeded: () => 'Pick the runtime pack (local-ai-runtime.js) and a .gguf model file.', has: () => true };
+  const c = load([['canTranslate', '17-editor-ai.js'], ['translatorFor', '17-editor-ai.js']], { localAI: { init: async () => {} } });   // (final review: the kept files are read first, localPending)
+  const notSetUp = { usingLocal: () => true, localPending: () => false, localSetUpNeeded: () => 'Pick the runtime pack (local-ai-runtime.js) and a .gguf model file.', has: () => true };
   assert.equal(c.canTranslate.call(notSetUp), false);
   await assert.rejects(() => c.translatorFor.call(notSetUp, { sourceLanguage: 'en', targetLanguage: 'fr' }), error => error.notSetUp === true && /runtime pack/.test(error.message));
-  assert.equal(c.canTranslate.call({ usingLocal: () => true, localSetUpNeeded: () => '', has: () => false }), true);
-  const s = load([['localSetUpNeeded', '17-editor-ai.js']], { ui, localAI: { init() {}, status: 'not-set-up', reason: 'Pick a .gguf model file.' } });
-  assert.equal(s.localSetUpNeeded.call({ usingLocal: () => true, localState: () => 'unavailable' }), 'Pick a .gguf model file.');
-  assert.equal(s.localSetUpNeeded.call({ usingLocal: () => true, localState: () => 'available' }), '');
-  assert.equal(s.localSetUpNeeded.call({ usingLocal: () => false, localState: () => 'unavailable' }), '');
+  assert.equal(c.canTranslate.call({ usingLocal: () => true, localPending: () => false, localSetUpNeeded: () => '', has: () => false }), true);
+  const s = load([['localSetUpNeeded', '17-editor-ai.js']], { ui, localAI: { init() {}, restored: true, status: 'not-set-up', reason: 'Pick a .gguf model file.' } });   // (final review: once the kept files are read)
+  assert.equal(s.localSetUpNeeded.call({ usingLocal: () => true, localPending: () => false, localState: () => 'unavailable' }), 'Pick a .gguf model file.');
+  assert.equal(s.localSetUpNeeded.call({ usingLocal: () => true, localPending: () => false, localState: () => 'available' }), '');
+  assert.equal(s.localSetUpNeeded.call({ usingLocal: () => false, localPending: () => false, localState: () => 'unavailable' }), '');
   assert.match(read('src/js/17-editor-ai-deck.js'), /gateTranslate\(box, view\) \{/);
   assert.ok(hasKey('editor.aiLocalNotSetUp') && hasKey('editor.aiSetUpLocal'));
 });

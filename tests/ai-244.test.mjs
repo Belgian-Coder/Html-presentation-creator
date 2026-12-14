@@ -56,9 +56,9 @@ test('aiRowSummary: a punchier text cut to under 4 in 10 of its words is unticke
 });
 
 test('onDeviceAI.translatorFor: with the local model chosen a run of translations asks that model (chosen: true); else the browser\'s Translator', async () => {
-  const c = load([['translatorFor', '17-editor-ai.js'], ['canTranslate', '17-editor-ai.js']]);
+  const c = load([['translatorFor', '17-editor-ai.js'], ['canTranslate', '17-editor-ai.js']], { localAI: { init: async () => {} } });   // (round 245 final review: the kept files are read first)
   const calls = [];
-  const local = { usingLocal: () => true, localSetUpNeeded: () => '', has: () => false, create: async () => { throw new Error('no Translator'); }, translate: async (text, source, target, hooks) => { calls.push({ text, source, target, chosen: hooks.chosen }); return 'nl ' + text; } };
+  const local = { usingLocal: () => true, localPending: () => false, localSetUpNeeded: () => '', has: () => false, create: async () => { throw new Error('no Translator'); }, translate: async (text, source, target, hooks) => { calls.push({ text, source, target, chosen: hooks.chosen }); return 'nl ' + text; } };
   const translator = await c.translatorFor.call(local, { sourceLanguage: 'en', targetLanguage: 'nl' });
   assert.equal(translator.local, true);
   assert.equal(await translator.translate('Hello', {}), 'nl Hello');

@@ -241,17 +241,17 @@
         editorLanguages.fillRow(line, item);
         editorLanguages.filterRows([line.closest('.trans-slide')], true);
       };
-      let count = 0;
+      let stored = 0;   // (texts stored as they came; the end line counts those still in the deck)
       const result = await machineTranslation.run(job, rows, ({ at, total, row }) => {
         if (this.run === run) { working(row); progress(ui('editor.transMachineProgress', { slide: slides.indexOf(row.scene) + 1, slides: slides.length, at: at + 1, total, title: editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name') }), at / total, true); }
       }, (row, value, original) => {   // (round 245: each text goes into its row as it is done, To check: read it or change it while the rest goes on; the run stays ONE undo step)
-        if (machineTranslation.storeLive(job, row, value, original, label)) count++;
+        if (machineTranslation.storeLive(job, row, value, original, label)) stored++;
         if (!run.live.first) run.live.first = Date.now();
         run.live.done++;
         showStored(row);
       });
       result.failed.forEach(row => this.failed.add(row.element));   // (marked in the rows until the next run)
-      if (count) editor.renderAll();   // (the canvas once at the end: it may show the language being translated)
+      if (stored) editor.renderAll();   // (the canvas once at the end: it may show the language being translated)
       if (!this.box || this.run !== run) return;
       working(null);
       bar.hidden = true;
@@ -260,8 +260,8 @@
       if (result.error && downloadWatch.needsRetry(id)) words = downloadWatch.note(id);   // (the download failed: what to try, beside Try again)
       else if (result.error) words = result.error.name === 'AbortError' ? ui('ai.stopped') : /create translator|not supported|unavailable/i.test(String(result.error.message)) ? ui('editor.aiPairUnavailable', { from: editorLanguages.originalName(), to: name }) : aiFailedText(result.error);
       else {
-        const kept = machineTranslation.keptOf(job);   // (round 245: counted in the deck: an Undo during the run took its texts back and stopped it)
-        words = result.stopped && job.undone ? ui('editor.transMachineUndone', { count: kept }) : result.stopped && !kept ? ui('editor.transMachineStoppedNone') : countText(kept, result.stopped ? 'editor.transMachineStoppedOne' : 'editor.transMachineDoneOne', result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { name });
+        const count = machineTranslation.keptOf(job);   // (round 245: counted in the deck: an Undo during the run took its texts back and stopped it)
+        words = result.stopped && job.undone ? ui('editor.transMachineUndone', { count }) : result.stopped && !count ? ui('editor.transMachineStoppedNone') : countText(count, result.stopped ? 'editor.transMachineStoppedOne' : 'editor.transMachineDoneOne', result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { name });
         if (result.failed.length) words += ' ' + countText(result.failed.length, 'editor.transMachineFailedOne', 'editor.transMachineFailed', { slides: Array.from(new Set(result.failed.map(row => editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name')))).slice(0, 4).join(', ') });
       }
       this.tell(words);

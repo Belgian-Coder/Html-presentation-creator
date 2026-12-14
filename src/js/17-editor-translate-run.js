@@ -181,7 +181,7 @@
         translation was typed since the run began, is left out. */
     storeLive(job, row, value, original, label) {
       const element = row.element;
-      if (job.controller.signal.aborted || !editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original) return false;   // (round 245: Undo or Redo stops the run, editor.restore; a text that came back just then is not stored)
+      if ((job.controller && job.controller.signal.aborted) || !editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original) return false;   // (round 245: Undo or Redo stops the run, editor.restore; a text that came back just then is not stored)
       if (job.before.has(element) && deckLanguages.translationOf(element, job.code) !== job.before.get(element)) return false;
       let stored = false;
       const change = () => { stored = editorLanguages.store(element, job.code, value, 'machine'); if (stored) editor.changedNodes.add(row.scene); };
