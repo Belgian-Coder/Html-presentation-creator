@@ -1,5 +1,5 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel, first part: its state, the scope chip and what it looked at, the parts a phone sheet covers, the model line, the panel (build, resizer, chips, open, close, the download question, Stop; the point-and-ask bar is in 17-editor-ai-assistant-point). Asking is in 17-editor-ai-assistant-ask, Apply and the change list in 17-editor-ai-assistant-apply.
-//@ uses: onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 01-config)
+//@ uses: SHARE_CARDS, editorShare, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 01-config)
 //@ where: editor-only
   const aiAssistant = {
     askId: 0,          // the number of the newest ask (an older one that ends later leaves the buttons alone)
@@ -301,10 +301,12 @@
         yes.focus({ preventScroll: true });
       });
     },
-    /** Show me (round 250): opens the menu that holds the command `id` (its submenu too), puts the keyboard on the item and marks it for 2 s; Enter runs it. A command only Share and export reaches shows Share and export. */
+    /** Show me (round 250): opens the menu that holds the command `id` (its submenu too), puts the keyboard on the item and marks it for 2 s; Enter runs it. A command only Share and export reaches opens that window at its card (round 251), else shows Share and export in the File menu. */
     showMe(id) {
       const holds = (rows, wanted) => rows.some(row => (Array.isArray(row) ? holds(row[1], wanted) : row === wanted));
-      const command = MENUS.some(menu => holds(menu[2], id)) ? id : 'share-export', menu = MENUS.find(entry => holds(entry[2], command));
+      const inMenus = MENUS.some(menu => holds(menu[2], id));
+      if (!inMenus && this.showCard(id)) return true;
+      const command = inMenus ? id : 'share-export', menu = MENUS.find(entry => holds(entry[2], command));
       const box = menu && editorCommands.openMenu(menu[0]), row = box && box.querySelector('[data-command="' + command + '"]');
       if (!row) return false;
       const sub = row.closest('.menu-sub');
@@ -313,6 +315,22 @@
       row.scrollIntoView({ block: 'nearest' });
       row.classList.add('is-shown-me');
       setTimeout(() => row.classList.remove('is-shown-me'), 2000);
+      return true;
+    },
+    /** Round 251: opens Share and export at the card that makes `id` (its choice picked), puts the keyboard on it and marks the card for 2 s; false when no card makes it. */
+    showCard(id) {
+      const card = SHARE_CARDS.find(entry => entry.variants.some(variant => variant[2] === id) || (entry.more && entry.more[0] === id)), variant = card && card.variants.find(entry => entry[2] === id);
+      if (!card) return false;
+      editorShare.open();
+      const element = editor.element.querySelector('.share-card[data-card="' + card.id + '"]');
+      if (!element) return false;
+      const choice = variant && element.querySelector('[data-choice="' + variant[0] + '"]');
+      if (choice && choice.getAttribute('aria-pressed') !== 'true') choice.click();
+      const target = choice || element.querySelector('button:not([disabled])');
+      if (target) target.focus();
+      element.scrollIntoView({ block: 'nearest' });
+      element.classList.add('is-shown-me');
+      setTimeout(() => element.classList.remove('is-shown-me'), 2000);
       return true;
     },
     /** Stops the question on its way to the model. */

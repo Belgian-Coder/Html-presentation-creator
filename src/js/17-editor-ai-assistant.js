@@ -61,8 +61,10 @@
       'Do only what is asked. A question: the answer in "answer", no actions.',
       'Actions: rewrite {target, text}; addPoint {after, text}; setNotes {text}; setTime {seconds, slide}; setClick {target (a text or block b1), step, effect}; addSlide {layout, title, texts, notes}; reorder {slide, position}; splitSlide; suggestChart {title, data [{label, value}]}; translate {language}.',
       'Titles at most 8 words, other texts at most 20. No made-up numbers. Shorter means fewer letters.',
-      'Example. Texts t0 "Why now", t1 "Costs rise every year and the old system is slow". Request: punchier, and notes.',
-      'Answer: {"message":"Shorter point and notes.","answer":"","actions":[{"type":"rewrite","target":"t1","text":"Costs rise. The old system holds us back."},{"type":"setNotes","text":"Start with last year\'s bill."}]}',
+      'Example. Texts t1 "Costs rise and the old system is slow". Request: punchier, and notes.',
+      'Answer: {"message":"Done.","answer":"","actions":[{"type":"rewrite","target":"t1","text":"Costs rise. The old system holds us back."},{"type":"setNotes","text":"Start with last year\'s bill."}]}',
+      'Example. Menu item: File › Share and export…. Request: Hoe deel ik mijn dia\'s?',   // (round 251: a Dutch question answered in Dutch, with the real menu path)
+      'Answer: {"message":"","answer":"Kies File › Share and export… en kies hoe je deelt.","actions":[]}',
     ].join('\n');
   }
   /** The JSON schema the answer must follow: `layouts` the names an addSlide may use, `kinds` the only types of action allowed (the request's), `targets` the only ids a text or block may have. */
@@ -184,9 +186,9 @@
   /* ---- The panel's pure helpers (unit-tested in tests/ai-assistant-panel.test.mjs) ---- */
   /** The words that name a language in a request, by code (English, Dutch and French; the model never decides the language). */
   const AI_LANGUAGE_WORDS = {
-    nl: ['dutch', 'nederlands', 'néerlandais', 'neerlandais', 'flemish', 'vlaams'],
-    fr: ['french', 'français', 'francais', 'frans'], en: ['english', 'engels', 'anglais'],
-    de: ['german', 'deutsch', 'duits', 'allemand'],
+    nl: ['dutch', 'nederlands', 'néerlandais', 'neerlandais', 'flemish', 'vlaams', 'niederländisch', 'niederländische'],
+    fr: ['french', 'français', 'francais', 'frans', 'französisch', 'französische'], en: ['english', 'engels', 'anglais', 'englisch', 'englische'],
+    de: ['german', 'deutsch', 'deutsche', 'duits', 'allemand'],
     es: ['spanish', 'español', 'spaans', 'espagnol'],
     it: ['italian', 'italiano', 'italiaans', 'italien'],
     pt: ['portuguese', 'português', 'portugees', 'portugais']
@@ -198,7 +200,7 @@
   function aiLanguageIn(request) {
     const text = String(request || '').toLowerCase(), found = [];
     Object.keys(AI_LANGUAGE_WORDS).forEach(code => AI_LANGUAGE_WORDS[code].forEach(word => {
-      for (const match of text.matchAll(new RegExp('(?<![\\p{L}])' + word + '(?![\\p{L}])', 'gu'))) found.push({ code, at: match.index, target: /(?<![\p{L}])(?:to|into|naar|en|vers)\s+(?:the\s+|het\s+|l['’])?$/u.test(text.slice(0, match.index)) });
+      for (const match of text.matchAll(new RegExp('(?<![\\p{L}])' + word + '(?![\\p{L}])', 'gu'))) found.push({ code, at: match.index, target: /(?<![\p{L}])(?:to|into|naar|en|vers|ins|auf|in)\s+(?:the\s+|het\s+|l['’])?$/u.test(text.slice(0, match.index)) });
     }));
     found.sort((x, y) => x.at - y.at);
     const target = found.filter(item => item.target).pop() || found.pop();

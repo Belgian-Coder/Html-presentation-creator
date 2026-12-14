@@ -1120,12 +1120,22 @@ def cmd_info(deck, command, rest, options):
             pass
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck'), None)
     if deck_node:
-        print('deck settings: ' + ' '.join('%s="%s"' % (k, v) for k, v in deck_node.attrs.items() if k.startswith('data-')))
+        print('deck settings: ' + ' '.join(attribute_text(k, v) for k, v in deck_node.attrs.items() if k.startswith('data-')))
     total = sum(float(s.get('data-estimate') or 0) for s in slides if s.get('data-backup') is None)
     print('planned time: %d:%02d' % (total // 60, total % 60))
     errors, warnings = validate(deck)
     print('validate: %d errors, %d warnings (python deck.py validate %s)' % (len(errors), len(warnings), deck.path))
     return 0
+
+
+def attribute_text(name, value):
+    """An attribute as HTML writes it: a bare one (data-sample-deck) by its name, else name="value" with the value escaped."""
+    return name if value is None else '%s="%s"' % (name, html.escape(value, quote=True))
+
+
+def json_rows(rows):
+    """A list of objects as compact JSON, one object a line: still one JSON document (set-translations reads it back), about a fifth smaller than indented."""
+    return '[\n' + ',\n'.join(json.dumps(row, ensure_ascii=False, separators=(',', ':')) for row in rows) + '\n]' if rows else '[]'
 
 
 def cmd_slides(deck, command, rest, options):
@@ -1175,7 +1185,7 @@ def cmd_texts(deck, command, rest, options):
                 if node.get(attribute):
                     rows.append({'slide': slide.get('data-name'), 'tag': '[attr] %s on <%s>' % (attribute, node.tag), 'class': node.get('class') or '', 'notes': False, 'text': node.get(attribute)})
     if options.get('--json'):
-        print(json.dumps(rows, indent=1, ensure_ascii=False))
+        print(json_rows(rows))
     else:
         for row in rows:
             print('%-12s %-14s %s%s' % (row['slide'], row['tag'] + ('.' + row['class'].split()[0] if row['class'] else ''), '[notes] ' if row['notes'] else '', row['text']))
@@ -1590,7 +1600,7 @@ def cmd_translations(deck, command, rest, options):
     rows = translation_rows(deck, code, rest[1:] + options.get('--slides', []))
     if options.get('--missing'):
         rows = [row for row in rows if not row[code]]
-    print(json.dumps([{k: v for k, v in row.items() if k != '_node'} for row in rows], indent=1, ensure_ascii=False))
+    print(json_rows([{k: v for k, v in row.items() if k != '_node'} for row in rows]))
     return 0
 
 

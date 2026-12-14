@@ -21,7 +21,7 @@
       if (ctx.named.length) ctx.text += '\nNamed: ' + ctx.named.join(', ') + ' (the request names ' + (ctx.named.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (ctx.named.length === 1 ? 'it' : 'them') + '.';
       const asker = this.modelAsker(run.session, this.schemaFor(base, kinds, ctx), ctx, base.provider, signal);
       const askAgain = (text, redo) => asker.ask(text, redo.length && base.provider === 'local' ? aiRewriteTuple(this.schemaFor(base, ['rewrite'], ctx), redo) : null);   // (a fix of a few texts: the local model writes only their rewrites)
-      say(ui('ai.assistantThinking'));
+      say(base.provider === 'local' && localAI.warmingNow ? ui('ai.readingGuide') : ui('ai.assistantThinking'));   // (round 251: the first question waits for the guide the model reads once)
       const typed = aiRequestLanguage(request), question = aiIsQuestion(request) || aiWantsIdeas(request);
       let answer = await asker.ask(this.firstPrompt(ctx, request, language, typed));
       if (!question && !answer.ok.length && kinds.length && !signal.aborted) {   // (words came back but no change: asked once more, for the actions)
@@ -36,7 +36,11 @@
         if (again.answer && saidIn(again.answer) !== said) answer = again;
       }
       if (question) { answer.ok = []; answer.rejected = []; }   // (a question changes nothing)
-      if (aiIsQuestion(request) && answer.answer) {   // (round 242: an answer that names none of the fitting menu items gets the best one; round 250: a path the menus do not have becomes that one, or goes)
+      if (aiIsQuestion(request) && !answer.answer && !signal.aborted) {   // (round 251: no answer came back: the menu item that fits the question best, with Show me)
+        const best = aiHelpItems(this.helpIndex(), request, 1);
+        if (best.length) { answer.answer = ui('ai.mayHelp', { path: best[0].path }); answer.paths = best; answer.helped = true; }
+      }
+      if (aiIsQuestion(request) && answer.answer && !answer.helped) {   // (round 242: an answer that names none of the fitting menu items gets the best one; round 250: a path the menus do not have becomes that one, or goes)
         const best = aiHelpItems(this.helpIndex(), request, 1), checked = aiCheckMenuPaths(answer.answer, this.helpIndex(), best[0] || null);
         answer.answer = aiWithMenuPath(checked.text, best);
         answer.paths = aiCheckMenuPaths(answer.answer, this.helpIndex(), null).paths;   // (the real paths of the final words: each gets Show me)
@@ -46,7 +50,7 @@
       answer = this.finishAnswer(checked.answer, kinds, ctx, typed);
       if (checked.fixed.length) note(countText(new Set(checked.fixed).size, 'ai.assistantFixedOne', 'ai.assistantFixed'));   // (how many, never the check's own words to the model)
       if (run.point === 'notes') this.keepOldNotes(answer.ok, ctx);
-      if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, typed, answer.paths);
+      if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, answer.helped ? 'en' : typed, answer.paths);
       else answer.answer = '';
       this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx, failing: checked.failing, asked: aiAskedOf(request, run.point) };
       this.drawActions();
@@ -115,13 +119,15 @@
       const told = typedName && typed !== language.code ? '\n(The request is in ' + typedName + ', the slide in ' + slideName + ': write every text for the slide' + (aiActionsFor(request, ctx.scope).includes('setNotes') ? ', and the speaker notes,' : '') + ' in ' + slideName + ', not in ' + typedName + '.)' : language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : typed !== language.code && !aiIsQuestion(request) && !aiWantsIdeas(request) ? '\n(Write every text for the slide in ' + slideName + ', whatever language the request is in.)' : '';   // (a request whose language the little words do not tell: still the slide's language; a question or a list of ideas is answered in the panel, not on the slide)
       return ctx.text + '\n\nRequest' + (typedName ? ' (in ' + typedName + '; write "message" and "answer" in ' + typedName + ')' : '') + ': ' + request + told + (aiIsQuestion(request) ? '\n(This is a question: answer it in "answer", with the menu path; no actions.)' : aiWantsIdeas(request) ? '\n(Write all the ideas asked for in "answer", each idea on its own line; no actions.)' : '');
     },
-    /** The checked answer made whole: only as many new slides as asked and no repeated new points, no click on the title unless asked, blocks, times that add up, a planned time from the notes when one was asked for and none came, no reply in another language. */
+    /** The checked answer made whole: only as many new slides as asked and no repeated new points, no click on the title unless asked, blocks, times that add up, a planned time from the notes when one was asked for and none came, the place a new slide goes when the request names one, no reply in another language. */
     finishAnswer(answer, kinds, ctx, typed) {
       answer.ok = this.fitTimes(this.wholeBlocks(aiDropTitleClicks(aiTrimToAsked(answer.ok, ctx.request), ctx.known.titles, ctx.request, ctx.steps), ctx.request, ctx), ctx.request, ctx);   // (round 242: one slide when one is asked, no repeated new points)   // (a click on the title nobody asked for goes: the title shows with the slide)
       if (kinds.includes('setTime') && ctx.scope !== 'deck' && !answer.ok.some(action => action.type === 'setTime')) {   // (the time it takes to say the notes, as a speaker does at about 130 words a minute)
         const words = aiWordCount((answer.ok.find(action => action.type === 'setNotes') || {}).text || ctx.notes || '');
         if (words) answer.ok.push({ type: 'setTime', slide: '', seconds: Math.max(15, Math.round((words * 60 / 130 + 5) / 5) * 5) });
       }
+      const place = aiNewSlidePlace(ctx.request), scenes = editor.modelScenes();
+      if (place > 0 && place <= scenes.length) answer.ok.forEach(action => { if (action.type === 'addSlide' || action.type === 'suggestChart') action.at = scenes[place - 1].getAttribute('data-name'); });   // (round 251: "after slide 3": the new slide goes there, not after the current one)
       if (typed && answer.message && aiRequestLanguage(answer.message) && aiRequestLanguage(answer.message) !== typed) answer.message = '';   // (a reply in another language than the request's: the panel's own words instead)
       return answer;
     },

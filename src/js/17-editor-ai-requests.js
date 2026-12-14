@@ -1,4 +1,4 @@
-//@ Section 17: the AI assistant's request helpers (round 233): what a request asks for (the kinds of change, its language, a question, ideas, shorter, every text, the length kept, a timing plan's total), the planned times made to add up, an answer as lines, and the menu items that may answer a question.
+//@ Section 17: the AI assistant's request helpers (round 233): what a request asks for (the kinds of change, its language, a question, ideas, shorter, every text, the length kept, a timing plan's total), the planned times made to add up, and an answer as lines.
 //@ uses: aiWordCount (from 17-editor-ai-text)
 //@ where: editor-only
   /* ---- Reading a request (pure helpers, unit-tested in tests/ai-assistant-tune.test.mjs) ---- */
@@ -30,12 +30,13 @@
     }
     return scaled;
   }
-  /** The language a request is written in, by its little words: 'nl', 'fr', 'en', or '' when it cannot tell (or when fewer than `least` little words of that language are in it). */
+  /** The language a request is written in, by its little words: 'nl', 'fr', 'en', 'de', or '' when it cannot tell (or when fewer than `least` little words of that language are in it). */
   function aiRequestLanguage(request, least) {
     const words = String(request || '').toLowerCase().match(/[\p{L}’']+/gu) || [];
     const lists = { en: ['the', 'this', 'and', 'of', 'to', 'make', 'a', 'it', 'for', 'with', 'my', 'how', 'do', 'i', 'add', 'give', 'me', 'write', 'one', 'more', 'every', 'slide', 'is', 'can', 'you', 'what', 'on', 'in'],
       nl: ['de', 'het', 'een', 'van', 'deze', 'dit', 'maak', 'voor', 'met', 'mijn', 'hoe', 'ik', 'voeg', 'toe', 'geef', 'schrijf', 'nog', 'elke', 'dia', 'is', 'kan', 'je', 'wat', 'op', 'naar', 'niet', 'tekst', 'zet', 'bij'],
-      fr: ['le', 'la', 'les', 'un', 'une', 'et', 'de', 'des', 'cette', 'ce', 'rends', 'pour', 'avec', 'mon', 'ma', 'mes', 'comment', 'je', 'ajoute', 'donne', 'écris', 'chaque', 'diapositive', 'est', 'texte', 'du', 'au', 'plus', 'où', 'qu’il', 'fais'] };
+      fr: ['le', 'la', 'les', 'un', 'une', 'et', 'de', 'des', 'cette', 'ce', 'rends', 'pour', 'avec', 'mon', 'ma', 'mes', 'comment', 'je', 'ajoute', 'donne', 'écris', 'chaque', 'diapositive', 'est', 'texte', 'du', 'au', 'plus', 'où', 'qu’il', 'fais'],
+      de: ['der', 'das', 'und', 'ich', 'kann', 'meine', 'mein', 'ein', 'eine', 'einen', 'folie', 'folien', 'mit', 'für', 'auf', 'ist', 'nicht', 'mache', 'mach', 'füge', 'hinzu', 'schreibe', 'bitte', 'diese', 'dieser', 'dieses', 'zu', 'wo', 'warum'] };   // (round 251: German; "wie" and "die" are Dutch too)
     const score = Object.fromEntries(Object.entries(lists).map(([code, list]) => [code, words.filter(word => list.includes(word)).length]));
     const hits = Object.assign({}, score);
     score.fr += (String(request).replace(/(?<![\p{L}])(?:één|eén|éen|ééns|vóór|hé|dé)(?![\p{L}])/giu, '').match(/[àâçéèêîôûùœ]/gi) || []).length * 0.5;   // (letters French has and Dutch does not; "één" and "ë", "ï" are Dutch too)
@@ -133,7 +134,7 @@
     const text = String(request || '');
     const polite = /^\W*(?:please|can you|could you|would you|will you|kun je|kan je|kunt u|kun jij|wil je|wilt u|wil jij|zou je|zou u|zou jij|peux-tu|pouvez-vous|pourrais-tu|pourriez-vous|veux-tu|voulez-vous|tu peux|vous pouvez|est-ce que (?:tu|vous) (?:peux|pouvez|pourrais|pourriez|veux|voulez))(?![\p{L}])/iu;
     if (polite.test(text)) return /(?<![\p{L}])(?:tell me|explain|show me how|leg\s+(?:me\s+)?uit|uitleggen|vertel\s+(?:me\s+)?(?:hoe|waar)|expliqu\p{L}*|dis-moi)(?![\p{L}])/iu.test(text);   // ("Wil je dit korter maken?" asks for a change; "Can you tell me how …?" is a question)
-    const asks = [/^\s*(?:how|which|why|can i|could i|is there|hoe|welke|waarom|kan ik|comment|quel\p{L}*|pourquoi|est-ce)(?![\p{L}])/iu,
+    const asks = [/^\s*(?:how|which|why|can i|could i|is there|hoe|welke|waarom|kan ik|comment|quel\p{L}*|pourquoi|est-ce|wie|wo|warum|welche\p{L}?|kann ich)(?![\p{L}])/iu,
       /^\s*(?:what|where)(?:['’]s|\s+(?:is|are|do|does|did|can|could|should|would|will|to|kind|type|happens|i|we|you))(?![\p{L}])/iu,
       /^\s*wat\s+(?:is|zijn|kan|kun|kunnen|doet|betekent|moet|moeten|zou|gebeurt|voor|heb|als|vind\p{L}*|denk\p{L}*|ontbreek\p{L}*|ontbreken|mist|mis|missen)(?![\p{L}])/iu,
       /^\s*(?:que\s+(?:penses|pensez|manque)|qu['’]en\s+pens)/iu,
@@ -142,64 +143,6 @@
     const command = /^\W*(?:please|can you|could you|would you|kun je|kan je|kunt u|peux-tu|pouvez-vous|make|add|write|rewrite|change|translate|show|set|give|create|remove|delete|move|split|shorten|fix|replace|put|turn|plan|maak|voeg|schrijf|herschrijf|verander|vertaal|toon|zet|geef|verwijder|verplaats|splits|verbeter|vervang|ajoute|écris|rends|fais|crée|traduis|montre|mets|supprime|déplace|divise|raccourcis|remplace)(?![\p{L}])/iu;
     if (asks.some(pattern => pattern.test(text))) return true;   // ("How do I give a slide a planned time?": the question word decides, before "give")
     return /\?\s*$/.test(text) && !command.test(text) && !/(?<![\p{L}])(?:say|zeggen|dire)(?![\p{L}])/iu.test(text) && !/(?<![\p{L}])(?:give|geef|donne|bedenk|suggest)(?![\p{L}])/iu.test(text);   // (a sentence that ends in "?" and starts with no command is a question)
-  }
-  /** Words of a request in another language, with the English words the menus use (a small list for finding menu items; round 250: add, print, handout, new). */
-  const AI_HELP_WORDS = { versie: 'version', oudere: 'earlier', ancienne: 'earlier', vorige: 'earlier', précédente: 'earlier', vertaal: 'translate', vertalen: 'translate', traduire: 'translate', traduis: 'translate', thema: 'theme', thème: 'theme',
-    kleur: 'colour', kleuren: 'colours', couleur: 'colour', couleurs: 'colours', afdrukken: 'print', printen: 'print', imprimer: 'print', opslaan: 'save', bewaren: 'save', enregistrer: 'save', notities: 'notes', dia: 'slide', "dia's": 'slides', diapositive: 'slide', diapositives: 'slides',
-    animatie: 'animation', klik: 'click', clic: 'click', tijd: 'time', durée: 'time', taal: 'language', langue: 'language', foto: 'picture', afbeelding: 'picture', photo: 'picture', geluid: 'sound', son: 'sound', delen: 'share', partager: 'share', deel: 'share',
-    presentator: 'presenter', présentateur: 'presenter', ondertitels: 'captions', 'sous-titres': 'captions', lettertype: 'font', police: 'font', terugzetten: 'restore', herstellen: 'restore', retrouver: 'restore', hele: 'whole', toute: 'whole', présentation: 'deck', presentatie: 'deck',
-    toevoegen: 'add', voeg: 'add', ajouter: 'add', ajoute: 'add', ajoutez: 'add', druk: 'print', 'hand-out': 'handout', 'hand-outs': 'handout', handouts: 'handout', nieuwe: 'new', nieuw: 'new', nouvelle: 'new', nouveau: 'new' };
-  /** Words of a question that say nothing about which menu item answers it (question words, "make", "my", "slides"): left out when the items are scored. */
-  const AI_HELP_SKIP = new Set(['how', 'what', 'where', 'which', 'can', 'could', 'make', 'get', 'the', 'and', 'with', 'from', 'this', 'that', 'my', 'slides', 'slide', 'file', 'hoe', 'wat', 'waar', 'welke', 'kan', 'kun', 'maak', 'mijn', 'van', 'het', 'een', 'naar', 'dia', "dia's", 'dia’s', 'bestand', 'comment', 'faire', 'est-ce', 'que', 'mes', 'mon', 'des', 'les', 'une', 'diapositives', 'diapositive', 'fichier', 'change', 'verander']);
-  /** The menu items most likely to answer a question: `items` [{ path, words }], best first, at most `count`. */
-  function aiHelpItems(items, request, count) {
-    const asked = (String(request || '').toLowerCase().match(/[\p{L}\p{N}’'-]+/gu) || []).filter(word => !AI_HELP_SKIP.has(word)).map(word => AI_HELP_WORDS[word] || word).filter(word => word.length > 2);   // (round 242: the question's own little words, "how", "make", "comment", never pick a menu item)
-    const stem = word => word.slice(0, 5);
-    const stems = new Set(asked.map(stem));
-    const wordsOf = item => new Set((String(item.path + ' ' + item.words).toLowerCase().match(/[\p{L}\p{N}-]+/gu) || []).filter(word => word.length > 2).map(stem));
-    const sets = items.map(wordsOf), often = {};
-    sets.forEach(set => set.forEach(word => { often[word] = (often[word] || 0) + 1; }));
-    const named = items.map(item => new Set((String(item.path.split(' › ').pop()).toLowerCase().match(/[\p{L}\p{N}-]+/gu) || []).filter(word => word.length > 2).map(stem)));   // (the item's own name: a word there counts twice, so "Print or save as PDF…" comes before the menu that holds it)
-    const share = at => named[at].size ? Array.from(named[at]).filter(word => stems.has(word)).length / named[at].size : 0;
-    return items.map((item, at) => ({ item, at, score: Array.from(sets[at]).filter(word => stems.has(word)).reduce((sum, word) => sum + Math.log(1 + items.length / often[word]) * (named[at].has(word) ? 2 : 1), 0) }))   // (a rare word, such as "pdf", counts more than "slide")
-      .filter(entry => entry.score > 0).sort((x, y) => y.score - x.score || share(y.at) - share(x.at) || x.at - y.at).slice(0, count).map(entry => entry.item);   // (round 250: a tie goes to the item whose own name the question covers most: "Add a slide" before "Add slides from another presentation file")
-  }
-  /** Every menu path ("A › B", also written "A > B") in an answer checked against the menu bar (round 250): `items` [{ id, path }] (helpIndex), `best` the item that fits the question best (or null).
-      A real path stays and is listed; a path the menus do not have ("File › Add Slide") becomes `best` (once) or is taken out. Gives { text, paths: [items, in the order named] }. */
-  function aiCheckMenuPaths(answer, items, best) {
-    const low = text => String(text).toLowerCase(), paths = [], spans = [];
-    const text = String(answer || '').replace(/\.\.\./g, '…').replace(/[ \t]*›[ \t]*/g, ' › ')
-      .replace(/(?<=(?<![^\s"“«(])(?:[\p{Lu}][^\s›>]*|[^\s›>]*…))[ \t]*(?:->|>)[ \t]*(?=[\p{Lu}])/gu, ' › ');   // (">" or "->" is a menu step only between two capitalised words, or after an item ending in "…": "growth > 5%" stays)
-    const known = (items || []).map(item => ({ item, segs: low(item.path).split(' › ') })).sort((x, y) => y.item.path.length - x.item.path.length);
-    const lastEnd = at => {
-      const whole = /^[^.;!?,:()"“”«»›\n]+?(?=[ \t]*(?:[.;!?,:()"“”«»\n]|$))/u.exec(text.slice(at));   // (a short item up to the sentence's end: "Ajouter une diapositive.")
-      if (whole && whole[0].trim().split(/\s+/).length <= 4 && !/(?<![\p{L}])(?:and|en|et|or|of|ou|then|dan|puis|om|pour|to|for|voor|in|dans)(?![\p{L}])/iu.test(whole[0])) return at + whole[0].length;
-      const words = /^(?:[\p{Lu}\p{N}][^\s.;!?,:()"“”«»›]*|…)(?:[ \t]+(?:[\p{Lu}\p{N}][^\s.;!?,:()"“”«»›]*|a|an|the|as|or|to|of|…)(?=[\s.;!?,:()"“”«»]|$)){0,4}/u.exec(text.slice(at)); return at + (words ? words[0].length : 0);   // (else its Title Case words, "Add Slide", not the sentence after it)
-    };
-    const runEnd = from => { let at = from; for (;;) { const next = text.indexOf(' › ', at), end = lastEnd(at); if (next < 0 || next > end) return end; at = next + 3; } };
-    for (const start of text.matchAll(/(?<![\p{L}\p{N}])[\p{Lu}][\p{L}\p{N}’'-]* › /gu)) {   // (a menu's name starts with a capital: "here > there" is no path)
-      const at = start.index;
-      if (spans.some(span => at < span.end)) continue;
-      const rest = low(text.slice(at)), hit = known.find(entry => entry.segs.every((seg, k) => { const before = entry.segs.slice(0, k).join(' › ') + (k ? ' › ' : ''); return rest.startsWith(before + seg) && (k < entry.segs.length - 1 || !/[\p{L}\p{N}]/u.test(rest.charAt(before.length + seg.length))); }));
-      if (hit) { const end = at + hit.item.path.length; spans.push({ at, end: text.startsWith(' › ', end) ? runEnd(end) : end, item: hit.item }); }
-      else spans.push({ at, end: runEnd(at), item: null });
-    }
-    let out = '', from = 0;
-    spans.forEach(span => {
-      const item = span.item || (best && !paths.includes(best) && !spans.some(other => other.item === best) ? best : null);
-      out += text.slice(from, span.at) + (item ? item.path : '');
-      if (item && !paths.includes(item)) paths.push(item);
-      from = span.end;
-    });
-    out = (out + text.slice(from)).replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.,;!?])/g, '$1');
-    return { text: spans.length ? out : String(answer || ''), paths };
-  }
-  /** An answer to a question about the editor with the menu path it needs (round 242): when it names none of `best` (the menu items that fit the question best, aiHelpItems), the first of them goes on its own line after it (a small model often names a menu item that does not exist, or the wrong one). */
-  function aiWithMenuPath(answer, best) {
-    const plain = text => String(text || '').toLowerCase().replace(/\s*(?:›|>|»)\s*/g, ' › ').replace(/\.\.\./g, '…').replace(/\s+/g, ' ').trim();
-    const said = plain(answer);
-    if (!best || !best.length || best.some(item => said.includes(plain(item.path)))) return answer;
-    return String(answer || '').replace(/\s+$/, '') + '\n' + best[0].path;
   }
   /** Caps the length of every text of an answer schema (message 200 letters, answer 1500, an action's text 900 (it holds a rewrite or the notes of setNotes), a new slide's notes 900, title 120 and each of its texts 300) and the actions at 12, in place: a model without a token limit cannot loop on. */
   function aiCapLengths(schema) {
@@ -249,4 +192,22 @@
     const field = name => { const found = new RegExp('"' + name + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)', 'u').exec(String(text || '')); if (!found) return ''; try { return JSON.parse('"' + found[1].replace(/(\\+)u[0-9a-fA-F]{0,3}$/, (cut, slashes) => (slashes.length % 2 ? slashes.slice(1) : cut)).replace(/\\+$/, slashes => (slashes.length % 2 ? slashes.slice(1) : slashes)) + '"'); } catch (error) { return ''; } };
     const answer = field('answer').trim();
     return answer ? { message: field('message'), answer, actions: [] } : null;
+  }
+  /** Round 251: a request that asks for a translation and more ("Translate the notes to Dutch and make the title shorter") cut in two at a joining word followed by a verb of its own:
+      { translation (the part that names the translation), rest (the other parts, '' when there are none) }. "en anglais" is no joining word: a verb must follow. */
+  function aiSplitTranslation(request) {
+    const text = String(request || ''), verbs = 'make|add|write|rewrite|change|shorten|give|set|put|move|split|remove|delete|fix|improve|maak|voeg|schrijf|herschrijf|verander|geef|zet|verwijder|verplaats|splits|verbeter|kort|rends|ajoute|écris|réécris|raccourcis|fais|mets|donne|supprime|déplace|divise|corrige|améliore|mach|füge|schreibe|kürze|ändere|setze|gib|translate|vertaal|traduis|übersetze';
+    const joins = new RegExp('\\s*[,;]?\\s+(?:and then|and|then|en dan|en daarna|en|dan|daarna|et puis|et|puis|ensuite|und dann|und|dann)\\s+(?=(?:' + verbs + ')(?![\\p{L}]))', 'giu');
+    const parts = text.split(joins).map(part => part.trim()).filter(Boolean), translating = /(?<![\p{L}])(?:translat\p{L}*|vertaal\p{L}*|vertalen|tradui\p{L}*|traduction|übersetz\p{L}*)(?![\p{L}])/iu;
+    const at = parts.findIndex(part => translating.test(part));
+    if (parts.length < 2 || at < 0) return { translation: text, rest: '' };
+    return { translation: parts[at], rest: parts.filter((part, k) => k !== at).join('; ') };
+  }
+  /** Round 251: where a new slide goes when the request says so: the number of the slide it comes after ("after slide 3", "na dia 3", "après la diapositive 3", "nach Folie 3", "before slide 4" is 3), or 0 when it names no place. */
+  function aiNewSlidePlace(request) {
+    const slide = '(?:the\\s+|de\\s+|la\\s+|l[\'’]\\s*|der\\s+)?(?:slide|dia|diapositive|diapo|folie)\\s+(?:n[or°]\\.?\\s*)?(\\d{1,3})(?![\\p{N}])';
+    const after = new RegExp('(?<![\\p{L}])(?:after|na|achter|après|apres|nach)\\s+' + slide, 'iu').exec(String(request || ''));
+    if (after) return Number(after[1]);
+    const before = new RegExp('(?<![\\p{L}])(?:before|vóór|avant|vor)\\s+' + slide, 'iu').exec(String(request || ''));
+    return before && Number(before[1]) > 1 ? Number(before[1]) - 1 : 0;
   }
