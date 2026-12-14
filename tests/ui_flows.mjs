@@ -5676,6 +5676,132 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('present247', 6, () => present247(1));   // (the hard rule at five sizes)
     await part('present247b', 2, () => present247(2));   // (S4 to S9 and the bridge coach: a part of its own, so a shard stays well under 10 minutes)
 
+    await part('fixes249', 3, async () => {
+    // ---- Round 249 start-up, copies and AI: the chapter bar is named only after the first slide is up, the time plan rows are there (A1, A2); a copy with the
+    //      slides only names no talk versions (A3); "What leaves with this copy" in Save a copy with the slides only…, Save one language… and the page cards of
+    //      Share and export says what the written file holds and follows the choices; Undo of one AI change says how many are undone (A4); the browser's own
+    //      model has no "Runs on" row (A5); Translate everything is the main button only while it has work (A6); its first progress replaces "Starting…" (A7);
+    //      the Preview buttons of the Translations window are 24 px high (A8)
+    const LABELS = `window.__s249 = { label: 0 }; (set => { Element.prototype.setAttribute = function (name, value) { if (!__s249.label && name === 'aria-label' && this.matches && this.matches('#chapterBar button')) __s249.label = performance.now(); return set.call(this, name, value); }; })(Element.prototype.setAttribute);`;   // (the moment of the write itself, not of an observer's later report)
+    const { result: { identifier: labels } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: LABELS });
+    try {
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      await waitFor(PAGE_STARTED, 60000); await waitFor(`__s249.label > 0`, 10000);
+      const start = JSON.parse(await evaluate(`JSON.stringify({ label: __s249.label, ready: (performance.getEntriesByName('deck-ready')[0] || {}).startTime || 0, named: [...document.querySelectorAll('#chapterBar > li > button')].map(b => b.getAttribute('aria-label') || ''), rows: document.querySelectorAll('#estimateInputs tr').length })`));
+      check(start.ready > 0 && start.label >= start.ready, 'fixes249 A1/A2: the chapter bar was named before the first slide was up (its names style the whole page): ' + JSON.stringify({ label: start.label, ready: start.ready }));
+      check(start.named.length > 3 && start.named.every(name => /^\d+\. \S/.test(name)), 'fixes249 A1: every segment of the chapter bar should be named after start-up: ' + JSON.stringify(start.named.slice(0, 4)));
+      check(start.rows === 2 * start.named.length, 'fixes249 A1: the time plan should have its rows after start-up: ' + start.rows + ' rows for ' + start.named.length + ' slides');
+    } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: labels }).catch(() => {}); }
+
+    const { result: { identifier: stub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_ASSISTANT });
+    try {
+      if (!await startEditor(1366, 900, false, page, 'title')) { problems.push('fixes249: the editor did not open'); return; }
+      await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
+        const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; 1`);
+      const command = async words => { await evaluate(`document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: words }); await sleep(600); await press('Enter'); await sleep(800); };
+      const openReceipt = async within => { await evaluate(`(d => { if (d) d.open = true; })(document.querySelector(${JSON.stringify(within + ' details.copy-receipt')})); 1`); return waitFor(`!!document.querySelector(${JSON.stringify(within + ' .copy-receipt-list')})`, 8000); };
+      const receipt = within => evaluate(`(d => d ? d.querySelector('.copy-receipt-body').innerText : '')(document.querySelector(${JSON.stringify(within + ' details.copy-receipt')}))`);
+      // the receipt of Save a copy with the slides only…, then the file that window writes
+      await command('Save a copy with the slides only');
+      await waitFor(`!!document.querySelector('.scope-save:not([disabled])')`, 8000);
+      if (!await openReceipt('.scope-slides-box')) problems.push('fixes249: Save a copy with the slides only… has no receipt');
+      const slidesReceipt = await receipt('.scope-slides-box');
+      const shownSlides = await evaluate(`document.querySelectorAll('.copy-receipt-slides li').length`);
+      const before = await evaluate(`window.__files.length`);
+      await evaluate(`document.querySelector('.scope-save').click(); 1`);
+      if (!await waitFor(`window.__files.length > ${before}`, 20000)) problems.push('fixes249: the copy with the slides only was not written');
+      else {
+        const text = await evaluate(`window.__files[window.__files.length - 1].blob.text()`);
+        const assets = Object.keys(JSON.parse((/<script[^>]*id="deckAssets"[^>]*>([^]*?)<\/script>/.exec(text) || [0, '{}'])[1] || '{}'));
+        const slides = await evaluate(`window.__files[window.__files.length - 1].blob.text().then(t => new DOMParser().parseFromString(t, 'text/html').querySelectorAll('#stage > section.scene').length)`);
+        const [, kept] = /Pictures, videos and sounds: (\d+) of/.exec(slidesReceipt) || [];
+        check(!/data-routes=/.test(text), 'fixes249 A3: a copy with the slides only still names the talk versions (data-routes)');
+        check(new RegExp('^' + slides + ' slides').test(slidesReceipt) && shownSlides === slides && Number(kept) === assets.length && /Left out:.*speaker notes \(\d+ slides\).*/.test(slidesReceipt.replace(/\n/g, ' ')) && /the talk versions/.test(slidesReceipt) && /Languages of the slides: English, Nederlands, Français/.test(slidesReceipt),
+          'fixes249 feature: the receipt of the slides-only copy should say what the file holds (' + slides + ' slides, ' + assets.length + ' files, no notes, no talk versions): ' + JSON.stringify({ slidesReceipt, shownSlides }));
+      }
+      // Save one language…: the receipt follows the language chosen
+      await command('Save one language');
+      if (!await waitFor(`!!document.querySelector('.saveone-language')`, 8000) || !await openReceipt('.reading-box')) problems.push('fixes249: Save one language… has no receipt');
+      else {
+        const original = await receipt('.reading-box');
+        await evaluate(`(s => { s.value = 'nl'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.saveone-language')); 1`); await sleep(1200);
+        const dutch = await receipt('.reading-box');
+        check(/Languages of the slides: English\b/.test(original) && /Languages of the slides: Nederlands/.test(dutch) && /Opens in: Nederlands/.test(dutch) && /speaker notes/.test(dutch), 'fixes249 feature: Save one language… should say the one language it keeps and opens in: ' + JSON.stringify({ original, dutch }));
+        await press('Escape'); await sleep(400);
+      }
+      // Show pack…: the talk copy keeps the notes and the presenter view, and leaves out the editor's parts
+      await command('Show pack');
+      if (!await waitFor(`!!document.querySelector('.pack-save')`, 8000) || !await openReceipt('.reading-box')) problems.push('fixes249: the Show pack window has no receipt');
+      else {
+        const pack = await receipt('.reading-box');
+        check(/^\d+ slides/.test(pack) && !/speaker notes \(/.test(pack) && /the slide layouts of \+ Slide/.test(pack) && /Opens in: English/.test(pack), 'fixes249 feature: the show pack\'s receipt should keep the notes and leave out the layouts: ' + JSON.stringify(pack));
+        await press('Escape'); await sleep(400);
+      }
+      // Share and export: the audience card's receipt follows Slides only / with notes; a print card has none
+      await command('Share and export');
+      if (!await waitFor(`!!document.querySelector('.share-card[data-card="audience"] details.copy-receipt')`, 8000) || !await openReceipt('.share-card[data-card="audience"]')) problems.push('fixes249: the audience card of Share and export has no receipt');
+      else {
+        const only = await receipt('.share-card[data-card="audience"]');
+        await evaluate(`document.querySelector('.share-card[data-card="audience"] [data-choice="notes"]').click(); 1`); await sleep(1500);
+        const notes = await receipt('.share-card[data-card="audience"]');
+        check(/speaker notes \(\d+ slides\)/.test(only) && !/speaker notes \(/.test(notes) && /the editor's interface texts/.test(notes), 'fixes249 feature: the audience card\'s receipt should drop the notes for Slides only and keep them with notes: ' + JSON.stringify({ only, notes }));
+        check(await evaluate(`!document.querySelector('.share-card[data-card="print"] details.copy-receipt') && !!document.querySelector('.share-card[data-card="colleague"] details.copy-receipt')`), 'fixes249 feature: a print card should have no receipt, a page card should');
+        const size = await evaluate(`(s => s.getBoundingClientRect().height)(document.querySelector('.share-card[data-card="audience"] details.copy-receipt > summary'))`);
+        check(size >= 24, 'fixes249 feature: the receipt\'s summary should be at least 24 px high: ' + size);
+        await press('Escape'); await sleep(400);
+      }
+      // A5: the browser's own model: no "Runs on" row beside Ready
+      await evaluate(`(b => b && b.click())(document.querySelector('[data-menu-id="ai"]')); 1`); await sleep(300);
+      await evaluate(`(b => b && b.click())(document.querySelector('[data-command="ai-status"]')); 1`);
+      await waitFor(`[...document.querySelectorAll('.ai-model-facts dd')].some(d => d.textContent === 'Ready')`, 8000);
+      const facts = await evaluate(`[...document.querySelectorAll('.ai-model-facts dt')].map(d => d.textContent).join(' | ')`);
+      check(facts && !/Runs on/.test(facts), 'fixes249 A5: the browser\'s own model should have no "Runs on" row: ' + facts);
+      await press('Escape'); await sleep(400);
+      // A4: Undo of one AI change: the status line says how many of the changes are undone
+      if (await openPanel()) {
+        const count = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`);
+        let found = false;
+        for (let at = 0; at < count && !found; at++) {
+          await evaluate(`document.querySelectorAll('.editor-slide-list li')[${at}].click(); 1`); await sleep(200);
+          if (!await evaluate(`document.querySelectorAll('.editor-stage ul > li').length >= 3`)) continue;
+          found = await askNow('Midpoint: add a point after the first point and rewrite the second') && await evaluate(`document.querySelectorAll('.ai-action-list input').length === 2`);
+          if (!found) await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]')?.click(); 1`);
+        }
+        if (!found) problems.push('fixes249 A4: no slide took the two changes');
+        else {
+          await evaluate(`document.querySelectorAll('.ai-row.is-extra input:not(:checked)').forEach(box => box.click()); document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(900);
+          const made = await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`);
+          await evaluate(`document.querySelector('.ai-changes [data-ai-undo]').click(); 1`); await sleep(800);
+          const one = await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`);
+          check(made === '2 changes made. Ctrl+Z takes them all back.' && one === '1 of 2 changes undone.', 'fixes249 A4: the status line should follow Undo of one change: ' + JSON.stringify({ made, one }));
+        }
+        await press('Escape'); await sleep(300);
+      } else problems.push('fixes249 A4: the AI assistant did not open');
+      // A6, A7, A8: the Translations window into German
+      await command('Translations');
+      if (!await waitFor(`!!document.querySelector('.trans-table .trans-row')`, 15000)) { problems.push('fixes249: the Translations window did not open'); return; }
+      await evaluate(`document.querySelector('[data-trans="io-menu"]').click(); 1`); await sleep(200);
+      await evaluate(`document.querySelector('[data-trans="add"]').click(); 1`); await sleep(300);
+      await evaluate(`(s => { s.value = 'de'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.trans-choice')); 1`); await sleep(200);
+      await evaluate(`document.querySelector('[data-trans="add-ok"]').click(); 1`); await sleep(1200);
+      await evaluate(`(b => b && b.click())([...document.querySelectorAll('.trans-progress button')].find(b => b.dataset.code === 'de')); 1`); await sleep(800);
+      const MAIN = `({ go: document.querySelector('[data-trans="machine"]').classList.contains('is-primary'), done: document.querySelector('.editor-dialog [data-action="close-dialog"]').classList.contains('is-primary') })`;
+      const busy = JSON.parse(await evaluate(`JSON.stringify(${MAIN})`));
+      const preview = await evaluate(`Math.min(...[...document.querySelectorAll('.trans-slide-tools button:not([hidden])')].map(b => b.getBoundingClientRect().height).filter(h => h > 0))`);
+      await evaluate(`window.__said249 = []; new MutationObserver(() => window.__said249.push([document.querySelector('.trans-status').textContent, performance.now()])).observe(document.querySelector('.trans-status'), { childList: true, characterData: true, subtree: true }); 1`);
+      await evaluate(`document.querySelector('[data-trans="machine"]').click(); 1`);
+      await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Stop'`, 8000);
+      await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 120000); await sleep(800);
+      const said = await evaluate(`window.__said249`), idle = JSON.parse(await evaluate(`JSON.stringify(${MAIN})`));
+      const starting = said.find(([text]) => /^Starting the translator/.test(text)), progress = said.find(([text]) => /^Slide \d+ of \d+: /.test(text));
+      check(busy.go && !busy.done && !idle.go && idle.done, 'fixes249 A6: Translate everything should be the main button only while it has work, else Done: ' + JSON.stringify({ busy, idle }));
+      check(starting && progress && progress[1] - starting[1] < 2000, 'fixes249 A7: the first progress should replace "Starting the translator…" at once, not seconds later: ' + JSON.stringify(said.slice(0, 4)));
+      check(preview >= 24, 'fixes249 A8: the Preview buttons should be at least 24 px high: ' + preview);
+      await press('Escape'); await sleep(400);
+    } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    await viewport(1366, 768);
+    });
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

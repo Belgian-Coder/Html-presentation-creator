@@ -40,7 +40,8 @@ const VIEW = ['view', 'showPack', 'review', 'narrated'];   // (no editor)
 const GONE = {
   REHEARSAL: [...VIEW, 'noPresenter', 'slidesOnly', 'preview', 'new'],
   'ROLES-private': [...VIEW, 'noPresenter', 'slidesOnly', 'new'], 'CUES-private': [...VIEW, 'noPresenter', 'slidesOnly', 'new'],
-  'ROUTES-private': ['new', 'review', 'narrated'], 'TALK-private': ['new', 'slidesOnly', 'review', 'narrated'], 'ANIMATION-private': ['new'],
+  'ROUTES-private': ['new', 'slidesOnly', 'review', 'narrated'],   // (round 249: a slides-only copy names no talk versions either)
+  'TALK-private': ['new', 'slidesOnly', 'review', 'narrated'], 'ANIMATION-private': ['new'],
   'LANGS-private': ['new'],   // (a new deck starts in one language)
   'GUIDES-private': VIEW, 'NOTE-private': VIEW, 'REVIEWIDS-private': VIEW, 'HOME-private': VIEW, 'EDITORTEXT-private': VIEW, slideTemplates: VIEW,
   'RID-private': ['view', 'showPack', 'narrated'],   // (only a copy for review carries the ids)

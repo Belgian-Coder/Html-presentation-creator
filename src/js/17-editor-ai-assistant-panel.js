@@ -12,6 +12,7 @@
     chosenScope: null, // the scope the person picked on the chip (null: it follows the selection and the words)
     result: null,      // { actions, rejected, message, ctx } the proposal not applied yet
     applied: [],       // the changes the last Apply made: [{ kind, slide, title, text, path, undone, ... }]
+    appliedSkipped: 0,   // the changes the last Apply left alone (their text was edited meanwhile)
     panel: null,       // the docked panel (made once)
     opener: null,      // what had the keyboard before the panel opened
     watching: null,    // the page events that follow the slide and the selection while the panel is open (listen)

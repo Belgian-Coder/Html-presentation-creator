@@ -91,6 +91,7 @@
       if (states.every((value, at) => value === !!this.applied[at].undone)) return;
       states.forEach((value, at) => { this.applied[at].undone = value; });
       this.drawChanges();
+      this.sayApplied();
     },
     /** Show: the slide opens and the changed text is selected on it. */
     show(change) {
@@ -115,7 +116,15 @@
       change.undone = true;
       change.undoStep = editor.history[editor.history.length - 1];
       this.drawChanges();
+      this.sayApplied();
       showToast(ui('ai.changeUndone'));
+    },
+    /** The status line after Apply: how many changes were made and, once some are undone (Undo on a row, Ctrl+Z), how many of them (round 249). */
+    sayApplied() {
+      const total = this.applied.length, undone = this.applied.filter(change => change.undone).length, skipped = this.appliedSkipped || 0;
+      if (!total && !skipped) return;
+      const made = !total ? '' : undone ? countText(total, 'ai.assistantUndoneOne', 'ai.assistantUndoneSome', { undone }) : countText(total, 'ai.assistantAppliedOne', 'ai.assistantApplied');
+      this.panel.querySelector('.ai-progress').textContent = [made, skipped ? countText(skipped, 'ai.applySkippedOne', 'ai.applySkipped') : ''].filter(Boolean).join(' ');
     },
     /** Does the ticked changes as ONE undo step; the panel then lists what was done, each with Show and Undo. */
     apply() {
@@ -154,7 +163,8 @@
       this.drawApply(false);
       this.drawChanges();
       if (fromApply) { const heading = this.panel.querySelector('.ai-changes .ai-heading'); (heading || this.panel.querySelector('textarea')).focus({ preventScroll: true }); }   // (Apply went away: the keyboard goes to the list of changes)
-      if (changes.length || run.skipped) this.panel.querySelector('.ai-progress').textContent = (changes.length ? countText(changes.length, 'ai.assistantAppliedOne', 'ai.assistantApplied') : '') + (run.skipped ? ' ' + countText(run.skipped, 'ai.applySkippedOne', 'ai.applySkipped') : '');
+      this.appliedSkipped = run.skipped;
+      this.sayApplied();
       if (translate) runSafely('ai translate', () => aiDeck.openTranslate(translate.language));
     },
   };

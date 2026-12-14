@@ -27,21 +27,29 @@
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go)
       dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
       const destinations = copyDestinations(options);
-      applyCopyPolicy(copy, destinations);
+      const removed = applyCopyPolicy(copy, destinations);   // (what left, row by row: the receipt of a Save a copy window shows it, editorCopyReceipt)
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       renumberSlideBanners(copy);
-      return { copy, held, parts, destinations, broken };
+      return { copy, held, parts, destinations, broken, removed };
+    },
+    /** The one language a copy for `options` is written in ('' = every language stays): Save one language…, and a preview, a PDF or a cue sheet in the language shown. */
+    bakedLanguageOf(options) { return options && options.language !== undefined ? options.language : options && options.previewCopy ? editorLanguages.code() : ''; },
+    /** The language a copy for `options` opens in ('' = the original, or the viewer's own choice): a copy for someone else opens in the language shown when it was saved; never a file the author keeps working in (Save, Save as) nor a one-language copy. */
+    openLanguageOf(options, destinations) {
+      if (options && options.openLanguage !== undefined) return options.openLanguage;
+      const { savedAt } = options || {}, view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
+      const copyMade = !!options && !options.newDeck && !savedAt && !this.bakedLanguageOf(options) && !!(view || noPresenter || options.review || options.narrated);   // (a copy without the editor, for someone else)
+      return copyMade ? editorLanguages.code() : '';
     },
     /** The model as an HTML file for a destination (buildCopy), unused files dropped. */
     serialize(options) {
       const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
       const { copy, held, parts, destinations, broken } = this.buildCopy(options);
-      const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
+      const bakedLanguage = this.bakedLanguageOf(options);
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
-      const copyMade = !!options && !options.newDeck && !savedAt && !bakedLanguage && !!(view || noPresenter || review || narrated);   // (a copy without the editor, for someone else; never a file the author keeps working in (Save, Save as), nor a one-language copy)
       copyDeck.removeAttribute('data-open-language');   // (an author's file never keeps it: only the copy made now may carry it)
-      const openLanguage = options && options.openLanguage !== undefined ? options.openLanguage : copyMade ? editorLanguages.code() : '';
+      const openLanguage = this.openLanguageOf(options, destinations);
       if (openLanguage) copyDeck.setAttribute('data-open-language', openLanguage);   // (a show pack or any copy: all translations stay, the talk opens in the language shown when it was saved until a viewer picks another)
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)

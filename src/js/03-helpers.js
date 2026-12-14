@@ -185,6 +185,15 @@
     else setTimeout(work, 200);
   }
 
+  /** Runs `work` in a task of its own once the first slide is on screen (round 249: start-up work nobody sees, such as the chapter bar's names, no longer holds the first slide back). */
+  function afterFirstSlide(work) {
+    let done = false;
+    const run = () => { if (done) return; done = true; document.removeEventListener('visibilitychange', run); runSafely('after the first slide', work); };
+    if (document.visibilityState === 'hidden') { setTimeout(run, 0); return; }   // (a hidden tab draws no frame)
+    document.addEventListener('visibilitychange', run);
+    requestAnimationFrame(() => setTimeout(run, 0));   // (the task after the first frame)
+  }
+
   /** Runs `change` inside a short cross-fade of the page (View Transitions); at once without it or under reduced motion. Returns a promise that settles when the change is made. */
   function glide(change) {
     if (!document.startViewTransition || motion.reduced) { change(); return Promise.resolve(); }

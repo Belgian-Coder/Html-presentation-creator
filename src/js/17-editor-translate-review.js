@@ -69,6 +69,10 @@
       setup.hidden = !need;
       setup.classList.toggle('is-primary', !!need);   // (round 246: the only way on is the main button)
       setup.textContent = ui('editor.aiSetUpLocal');
+      const done = this.box.closest('.editor-dialog') && this.box.closest('.editor-dialog').querySelector('[data-action="close-dialog"]');
+      const main = !need && machineTranslation.has() && ready && (!!machineTranslation.job || this.openRows().length > 0);   // (round 249: Translate everything is the main button only while it has texts to do; else Done is)
+      button.classList.toggle('is-primary', main);
+      if (done) done.classList.toggle('is-primary', !main && !need);
       if (!machineTranslation.has() || !ready) { button.hidden = true; this.renderModel(null, need); return; }
       button.hidden = false;
       this.renderModel(button);

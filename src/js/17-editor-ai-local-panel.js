@@ -23,7 +23,8 @@
     /** Draws the model facts (provider, model, device, state), the progress and the reason in place; the status line (spoken) changes only when the state does. */
     drawModel(box) {
       const info = onDeviceAI.modelInfo(), rows = [[ui('ai.modelName'), info.name || ui('ai.modelNone')],   // (no "Model from" row: the choice above says it)
-        [ui('ai.modelDevice'), info.device ? ui(info.device === 'gpu' ? 'ai.deviceGpu' : 'ai.deviceCpu') : ui('ai.deviceNone')], [ui('ai.modelState'), this.stateText(info.state, info)]];
+        info.provider === 'local' ? [ui('ai.modelDevice'), info.device ? ui(info.device === 'gpu' ? 'ai.deviceGpu' : 'ai.deviceCpu') : ui('ai.deviceNone')] : null,   // (round 249: the browser's own model says nothing of where it runs: no "Runs on" row beside its Ready)
+        [ui('ai.modelState'), this.stateText(info.state, info)]].filter(Boolean);
       box.querySelector('.ai-model-facts').innerHTML = rows.map(row => '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>').join('');
       const live = box.querySelector('.ai-model-live'), say = info.provider + ' ' + info.state + ' ' + (info.device || '');
       if (live.dataset.said !== say) {   // (said by screen readers when the state changes; the facts above show it. Round 245: not at the first draw, and gone again a moment later, so the state is not read twice)

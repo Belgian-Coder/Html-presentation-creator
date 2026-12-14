@@ -75,7 +75,7 @@
     ['view slidesOnly noPresenter new slideCopy', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
     ['new', 'attr', 'data-talk-minutes'],   // (the talk's length belongs to the old slides)
     ['new', 'attr', 'data-languages'],   // (the old slides' translations: a new deck starts in one language)
-    ['new review narrated', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer or a learner)
+    ['new slidesOnly', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer, a learner or an audience copy without notes (round 249: slidesOnly also covers review and narrated))
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
     ['view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
     ['view new slideCopy', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
@@ -145,22 +145,26 @@
     return new Set(names);
   }
 
-  /** Takes everything COPY_POLICY lists for these destinations out of `copy`. */
+  /** Takes everything COPY_POLICY lists for these destinations out of `copy`; returns what each row took out of the copy itself (not its layouts) as [{ row, count }], rows that found something only (round 249: the receipt of Save a copy reads it). */
   function applyCopyPolicy(copy, destinations) {
-    const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)];
-    COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what, only = '']) => {
-      const list = what.split(' ');
+    const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)], removed = [];
+    COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(row => {
+      const [, kind, what, only = ''] = row, list = what.split(' ');
+      let count = 0;
+      const own = element => { if (!element.getRootNode || element.getRootNode().nodeType !== 11) count++; };   // (counted only in the copy's own slides and blocks, not in a layout it keeps: a template's content is a fragment)
       const inAll = selector => scopes().flatMap(scope => (scope.matches && scope.matches(selector) ? [scope] : []).concat(Array.from(scope.querySelectorAll(selector))));   // (the layouts a copy keeps are part of it: the policy reaches into them too; `copy` may be one slide, which counts too)
-      if (kind === 'attrs') inAll(only || '*').forEach(element => Array.from(element.attributes).forEach(({ name }) => { if (list.some(prefix => name === prefix || name.startsWith(prefix + '-'))) element.removeAttribute(name); }));
-      else if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
-      else if (kind === 'remove') inAll(what).forEach(element => element.remove());
+      if (kind === 'attrs') inAll(only || '*').forEach(element => { let hit = false; Array.from(element.attributes).forEach(({ name }) => { if (list.some(prefix => name === prefix || name.startsWith(prefix + '-'))) { element.removeAttribute(name); hit = true; } }); if (hit) own(element); });
+      else if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => { own(element); list.forEach(name => element.removeAttribute(name)); });
+      else if (kind === 'remove') inAll(what).forEach(element => { own(element); element.remove(); });
       else if (!copy.getElementById) return;   // (one slide: no data blocks, no interface texts)
-      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
+      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (!block) return; if (!/^\s*(\{\s*\})?\s*$/.test(block.textContent)) count++; block.textContent = kind === 'json' ? '\n{}\n' : ''; });
       else {
         const block = copy.getElementById('deckUiTexts'), table = block && block.getAttribute('type') !== 'application/x-gzip-base64' && dataBlocks.readable('deckUiTexts', copy) ? dataBlocks.read('deckUiTexts', null, copy) : null;   // (a packed or broken block is left as it is: never emptied)
-        if (table) block.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !list.some(prefix => key.startsWith(prefix)))), null, 2) + '\n';
+        if (table) { const keys = Object.keys(table), left = keys.filter(key => !list.some(prefix => key.startsWith(prefix))); count = keys.length - left.length; block.textContent = '\n' + JSON.stringify(Object.fromEntries(left.map(key => [key, table[key]])), null, 2) + '\n'; }
       }
+      if (count) removed.push({ row, count });
     });
+    return removed;
   }
 
   /** Gives the copy its own deck id (the original id plus "-copy-" and a time stamp), so its settings stay apart; `fresh` (a new

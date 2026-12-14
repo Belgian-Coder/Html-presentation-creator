@@ -38,7 +38,8 @@ class El {
   get nextSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) + 1] || null; }
   get firstChild() { return this.children[0] || null; }
   get childNodes() { return this.children; }
-  get nodeType() { return 1; }
+  get nodeType() { return this.tag === '#fragment' ? 11 : 1; }   // (a template's content is a fragment)
+  getRootNode() { let node = this; while (node.parent) node = node.parent; return node; }
   get attributes() { return [...this.attrs].map(([name, value]) => ({ name, value })); }
   get parentElement() { return this.parent && !this.parent.tag.startsWith('#') ? this.parent : null; }
   closest(selectors) { for (let node = this; node && !node.tag.startsWith('#'); node = node.parent) if (selectors.split(',').some(selector => node.matches(selector))) return node; return null; }
