@@ -57,6 +57,12 @@
 .rehearsal-compare { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--color-text-muted); }
 .rehearsal-compare select { font: inherit; max-width: 16em; }
 .rehearsal-compare span { white-space: nowrap; }
+.rehearsal-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: var(--fs-xs); color: var(--color-text-muted); }   /* (round 247 S9: what the block colours mean) */
+.rehearsal-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.rehearsal-legend > span::before { content: ""; width: .9em; height: .9em; border-radius: 3px; background: var(--status); }
+.rehearsal-bridges { display: grid; gap: 4px; font-size: var(--fs-sm); }   /* (round 247: the bridge coach) */
+.rehearsal-bridges-head { font-weight: 600; }
+.rehearsal-bridges ul { margin: 0; padding-left: 1.2em; color: var(--color-text-muted); }
 .rehearsal-compare-total { margin: 0; font: var(--fs-sm) var(--font-mono); color: var(--color-text-muted); }
 @media (max-width: 520px) { .rehearsal-view .rehearsal-block { font-size: 0; } .rehearsal-strip { grid-template-columns: 6.5em minmax(0, 1fr); } }
 .rehearsal-clicks { font-size: var(--fs-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }

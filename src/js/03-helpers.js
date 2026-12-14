@@ -103,9 +103,48 @@
   function slideHeadingOf(scene, code) {
     const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest('.speaker-notes, .chart, table, nav, button, [data-fx-runtime], [hidden]'));
     const translated = heading && code ? heading.getAttribute('data-tr-' + code) : null;
-    const words = translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content.textContent : heading ? heading.textContent : '';
-    return words.replace(/[ \t\r\n]+/g, ' ').trim() || titleOf(scene);
+    return (heading ? shownText(translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content : heading) : '') || titleOf(scene);   // (round 247: "line one<br>line two" is two words, CO<sub>2</sub> one)
   }
+  /** Tags of inline formatting: their text runs on with the text around them ("Quick<b>silver</b>ish" is one word, CO<sub>2</sub> is CO2). */
+  const INLINE_TEXT_TAGS = new Set(['a', 'abbr', 'b', 'bdi', 'bdo', 'cite', 'code', 'data', 'del', 'dfn', 'em', 'i', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'tspan', 'wbr']);
+  /** How an element meets the text around it as the slide shows it: 'glue' (inline formatting), 'space' (<br>, a part laid out on its own inside a line: a flex or grid item, a span shown as a block, a button) or 'block' (a block of its own).
+      `displayOf(element)` gives its computed display ('' when it is not laid out: then the tag decides). */
+  function textJoinOf(element, displayOf) {
+    const tag = element.localName;
+    if (tag === 'br') return 'space';
+    if (element.namespaceURI === 'http://www.w3.org/2000/svg' && tag !== 'tspan' && tag !== 'a') return 'space';   // (the labels of a drawing)
+    const display = displayOf(element), parent = element.parentElement ? displayOf(element.parentElement) : '';
+    const item = /flex|grid/.test(parent) && display !== 'contents';   // (a flex or grid item stands on its own, whatever its tag)
+    if (display === 'contents' || (INLINE_TEXT_TAGS.has(tag) && !item && (!display || display.startsWith('inline') || display === 'none'))) return 'glue';
+    if (item || display.startsWith('inline') || INLINE_TEXT_TAGS.has(tag) || tag === 'button') return 'space';
+    return 'block';
+  }
+  /** The text of `root` (an element or a fragment) as the slide shows it, one string per block, spaces cleaned: the ONE way the presenter's search (Ctrl+F), Go to (Ctrl+K) and the slide headings join words.
+      `skip`: a selector of parts left out with all they hold (notes, run-time parts). */
+  function shownTextBlocks(root, skip) {
+    const blocks = [], styles = new Map();
+    let text = '';
+    const end = () => { const words = text.replace(/[ \t\r\n\f]+/g, ' ').trim(); if (words) blocks.push(words); text = ''; };
+    const displayOf = element => {
+      if (!styles.has(element)) styles.set(element, element.isConnected && typeof getComputedStyle === 'function' ? getComputedStyle(element).display : '');
+      return styles.get(element);
+    };
+    const walk = node => {
+      for (let child = node.firstChild; child; child = child.nextSibling) {
+        if (child.nodeType === 3) { text += child.data; continue; }
+        if (child.nodeType !== 1 || (skip && child.matches(skip))) continue;
+        const how = textJoinOf(child, displayOf);
+        if (how === 'block') end(); else if (how === 'space') text += ' ';
+        walk(child);
+        if (how === 'block') end(); else if (how === 'space') text += ' ';
+      }
+    };
+    walk(root);
+    end();
+    return blocks;
+  }
+  /** The text of `root` as the slide shows it in one line: its blocks joined by `separator` (a space by default; the private search uses " · "). */
+  function shownText(root, skip, separator = ' ') { return shownTextBlocks(root, skip).join(separator); }
   /** A slide's name for a screen reader: its own heading, then its chapter when that says something else ("The numbers, See it"), so the slides of one chapter differ. */
   function slideSpokenName(scene) {
     const heading = slideHeadingOf(scene), chapter = titleOf(scene);

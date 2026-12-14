@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load, sourceOf } from './helpers.mjs';
+import * as minidom from './minidom.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const texts = read('src/data/ui-texts.html');
@@ -28,7 +29,7 @@ test('S1 S2: a short strip gives the chips their short words before their dot, t
     assert.ok(b <= a, room + ': ' + [a, b]);
   }
   const states = read('src/js/10b-presenter-states.js');
-  assert.match(states, /\['offline', 'captions', 'recording', 'coach', 'windows', 'camera', 'rehearse', 'blank'\]/);
+  assert.match(states, /\['offline', 'captions', 'recording', 'coach', 'windows', 'camera', 'paused', 'over', 'rehearse', 'blank'\]/);
   assert.match(states, /const levels = foldLevels\(chips\.length, tooTight\);/);
   assert.match(read('src/js/10b-presenter-view-2.js'), /<span class="presenter-state-short" aria-hidden="true"/);
   for (const [key, words] of [['black', 'Black'], ['white', 'White'], ['offline', 'Offline'], ['captions', 'Captions'], ['camera', 'Camera'], ['recording', 'Recording'], ['coach', 'Coach'], ['windows', 'Windows'], ['rehearse', 'Rehearsing']])
@@ -66,16 +67,12 @@ test('S3: bridge lines (→) stay out of what others read: reading version, Powe
   assert.doesNotMatch(read('src/js/17-editor-narration-record.js'), /function isBridgeLine/);   // (one copy, shared, in 03-helpers)
 });
 
-test('S4: the private search shows a slide\'s texts with a space inside a block, " · " only between blocks', () => {
-  const { joinBlockTexts } = load(['joinBlockTexts']);
-  const h2 = {}, p = {}, li = {};
-  assert.equal(joinBlockTexts([{ block: h2, text: 'Who ' }, { block: h2, text: 'overtakes' }, { block: h2, text: ' whom?' }, { block: p, text: '\n  Example data ' }]), 'Who overtakes whom? · Example data');
-  assert.equal(joinBlockTexts([{ block: li, text: '  ' }, { block: p, text: 'One' }]), 'One');
-  assert.equal(joinBlockTexts([]), '');
-  const { blockOfText } = load(['INLINE_TEXT_TAGS', 'blockOfText']);
-  const heading = { localName: 'h2', parentElement: {} }, bold = { localName: 'span', parentElement: heading };
-  assert.equal(blockOfText(bold), heading);
-  assert.equal(blockOfText(heading), heading);
+test('S4 (round 247 S1): the private search shows a slide\'s texts with a space inside a block, " · " only between blocks', () => {
+  const { shownText } = load(['INLINE_TEXT_TAGS', 'textJoinOf', 'shownTextBlocks', 'shownText']);
+  const { parseDocument } = minidom;
+  const doc = parseDocument('<section><h2>Who <b>overtakes</b> whom?</h2><p>\n  Example data </p><ul><li>  </li></ul><p>One</p></section>');
+  assert.equal(shownText(doc.querySelector('section'), '', ' · '), 'Who overtakes whom? · Example data · One');
+  assert.equal(shownText(parseDocument('<div></div>').querySelector('div'), '', ' · '), '');
 });
 
 test('S5: what the audience sees sits at the end of the status strip, never over the Next picture', () => {
@@ -86,11 +83,13 @@ test('S5: what the audience sees sits at the end of the status strip, never over
   assert.doesNotMatch(css + read('src/css/presenter-qa.css') + read('src/css/presenter-phone-qa.css'), /presenter-next-row > \.presenter-audience-inset/);
 });
 
-test('S6: the French cover keeps each "· item" together', () => {
+test('S6 (round 247 S2): the cover keeps each "·" at the end of its line, never at the start of the next', () => {
   const slide = read('src/slides/title.html');
-  assert.match(slide, /data-tr-fr="Diapositives ·&nbsp;Mode&nbsp;présentateur ·&nbsp;<span class='highlight'>Éditeur<\/span>"/);
-  assert.match(slide, />Slides ·&nbsp;Presenter&nbsp;view ·&nbsp;<span class="highlight">Editor<\/span>/);
-  assert.doesNotMatch(slide, /&nbsp;· /);   // (a separator is never bound to the word before it: it would end a line)
+  assert.match(slide, /data-tr-fr="Diapositives&nbsp;· Mode&nbsp;présentateur&nbsp;· <span class='highlight'>Éditeur<\/span>"/);
+  assert.match(slide, /data-tr-nl="Dia’s&nbsp;· Presentatorweergave&nbsp;· <span class='highlight'>Editor<\/span>"/);
+  assert.match(slide, />Slides&nbsp;· Presenter&nbsp;view&nbsp;· <span class="highlight">Editor<\/span>/);
+  assert.doesNotMatch(slide, /·&nbsp;/);   // (a separator is bound to the word before it: a line may end in "·", never start with one)
+  assert.doesNotMatch(slide, / · | <span class=.dot-sep.>/);
 });
 
 test('S7: the strip\'s size watcher is made again for every presenter view', () => {

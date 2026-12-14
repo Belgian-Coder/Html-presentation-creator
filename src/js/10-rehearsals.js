@@ -14,7 +14,7 @@
     minimumMs: 5000,      // a shorter run is not kept
     minimumSlideMs: 500,  // a shorter time on a slide is not kept or measured
     passMs: 3000,         // a shorter visit of a slide was passing through it: not part of a proposed plan
-    run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks], visits: [ms per visit] } } }
+    run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks], visits: [ms per visit], bridges: [{ left, ms }] (a → bridge left before it was due) } } }
     rehearsing: false,    // Rehearse is on (presenter view)
     pickedAt: 0,          // the run shown in the view (its start time); 0: the newest
     comparedAt: undefined,   // the run it is compared with (0: none; undefined: the run before it)
@@ -102,6 +102,15 @@
         return (Number(animation.currentTime) || 0) < endTime / 2;
       });
     },
+    /** Round 247, the bridge coach: the slide being left has a written bridge (→) that was not due yet (clicks left, or more than CONFIG.presenter.bridgeDueMs of its planned time to go): noted on the slide as { left, ms } (clicks left, how early), for the report. In this browser only, like the run. */
+    noteBridge() {
+      const index = scenes.findIndex(scene => scene.dataset.name === this.place.name), scene = scenes[index];
+      if (!scene || !bridgeSentence(notesLinesOf(scene.querySelector('.speaker-notes')))) return;
+      const early = bridgeLeftEarly({ steps: stepsOf(scene), step: this.place.step, plannedMs: timePlan.durationMs(index), spentMs: paceTracker.spentOn(index) });
+      if (!early) return;
+      const slide = this.slideOf(this.place.name);
+      (slide.bridges = slide.bridges || []).push(early);
+    },
     /** After any move (another slide or another click): the time so far goes to what was shown before. */
     follow() {
       if (!this.run || !this.place) return;
@@ -109,7 +118,7 @@
       const scene = currentScene();
       if (!scene || (scene.dataset.name === this.place.name && state.step === this.place.step)) return;
       this.book();
-      if (scene.dataset.name !== this.place.name) { this.endVisit(); rehearsalCoach.moved(); }   // (another slide: that visit is over; another click is part of the same one)
+      if (scene.dataset.name !== this.place.name) { this.noteBridge(); this.endVisit(); rehearsalCoach.moved(); }   // (another slide: that visit is over; another click is part of the same one)
       this.place.name = scene.dataset.name;
       this.place.step = this.place.click = state.step;
       this.place.atNow = performance.now();
@@ -126,7 +135,7 @@
       const slides = {};
       Object.keys(run.slides).forEach(name => {
         const slide = run.slides[name];
-        if (slide.ms >= this.minimumSlideMs || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= this.minimumSlideMs).map(Math.round) };
+        if (slide.ms >= this.minimumSlideMs || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= this.minimumSlideMs).map(Math.round), ...(slide.bridges ? { bridges: slide.bridges.slice(0, 5) } : {}) };   // (round 247: the bridges left early, for the bridge coach)
       });
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }

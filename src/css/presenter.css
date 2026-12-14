@@ -52,7 +52,7 @@
 .presenter-room > .presenter-states { flex: 1 1 auto; min-width: 0; height: 100%; flex-wrap: nowrap; align-items: center; overflow: hidden; }
 .presenter-room .presenter-state { flex: 0 1 auto; min-width: 0; height: var(--pv-strip); box-sizing: border-box; padding-block: 1px; font-size: var(--fs-sm); line-height: 1.2; }
 .presenter-room .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.presenter-room .presenter-state-stop { position: relative; flex: none; min-height: 24px; padding-block: 0; }
+.presenter-room .presenter-state-stop { position: relative; flex: none; min-height: 24px; padding-block: 0; font-size: .92em; }   /* (round 247 S7: Message, Release and Stop take the chip's size, so a large screen does not show 11 px buttons beside 24 px words) */
 .presenter-room .presenter-state-stop::before { content: ""; position: absolute; inset: -10px -3px; }   /* (a larger hit area above and below; the strip clips it to its own height, 28 or 36 px, at least 24 px as WCAG 2.5.8 asks: the strip stays slim) */
 /* round 245: a short strip folds the least needed chips to their dot (js presenterStates.fold: the words in the tip, still read out); the hold keeps its words first */
 .presenter-room .presenter-state.is-folded { position: relative; flex: none; padding-right: 4px; }
@@ -65,6 +65,17 @@
 .presenter-room .presenter-state.is-short { position: relative; }
 .presenter-room > .presenter-esc-chip { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; max-width: 100%; box-sizing: border-box; padding: 0 14px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: 0 0 0 6px var(--color-presenter-background); }   /* (round 242, talk-safe Esc: the first Esc while the talk runs asks for a second one) */
 .presenter-esc-chip[hidden] { display: none; }
+/* round 247 S6: "Timer paused" with Resume, and "Over by 0:14" (its time in figures of one width, in a box of its own width: a new second moves nothing) */
+.presenter-state[data-state="paused"] { background-color: var(--color-surface); border-color: var(--color-line); font-weight: 500; }
+.presenter-state[data-state="paused"] i { background-color: var(--color-text-muted); animation: none; }
+.presenter-state[data-state="over"] { padding-right: 10px; }
+.presenter-state[data-state="over"] i { animation: none; }
+.presenter-over-time { flex: none; min-width: 4.2ch; font-variant-numeric: tabular-nums; }
+.presenter-room .presenter-state.is-folded .presenter-over-time { display: none; }
+/* round 247 S5: the whole words of a folded or shortened chip, under it on focus or a tap (js presenterStates.showTip); over the view, nothing moves */
+.presenter-state-tip { position: fixed; z-index: 40; max-width: min(28em, calc(100vw - 16px)); box-sizing: border-box; padding: 6px 10px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.35; box-shadow: 0 6px 18px rgb(0 0 0 / .35); pointer-events: none; }
+.presenter-state-tip[hidden] { display: none; }
+.presenter-room .presenter-state[tabindex]:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 /* the ghost word does not keep flickering in the presenter view */
 .deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s; }
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }

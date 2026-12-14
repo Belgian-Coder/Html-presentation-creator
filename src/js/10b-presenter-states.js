@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view's status strip for the room (presenterStates: LIVE / HELD and the live states above the slide), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides').
-//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, audienceConnection, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, updatePresenterView, isBlank, isWhite, isTouchScreen, qaPreview (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 12-checks, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges, 09-controls-bar, 11b-private-preview)
+//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, audienceConnection, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, paceTracker, plannedTimeLeftMs, countdownText, talkEnd, formatMinutesSeconds, updatePresenterView, isBlank, isWhite, isTouchScreen, qaPreview (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 12-checks, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges, 09-controls-bar, 11b-private-preview)
 //@ where: presenter-only
   /* ---- The status strip for the room (round 245) ----
      ONE slim strip above the presenter's slide, its room always kept (Hold, Start, Black and the first Next move nothing): the room
@@ -16,7 +16,14 @@
       return {
         hold: audienceHold.on, blank: isBlank(), rehearse: rehearsals.rehearsing || !!rehearsalAudio.current, recording: !!rehearsals.run && !rehearsals.rehearsing && !rehearsalAudio.current, coach: !!rehearsalCoach.listening,
         camera: !!liveCamera.state().on, captions: !!liveCaptions.on, windows: this.windowsOpen(), offline: isOffline(),
+        paused: presenterTimer.paused && !presenterTimer.waitingForFirstAdvance && presenterTimer.elapsedMs() > 0 && !talkEnd.element, over: this.overMs() > 0,   // (round 247 S6: the timer stopped mid-talk; the talk past its planned time)
       };
+    },
+    /** How long the talk runs past its planned time (0 while it is not, before the start and after the end). */
+    overMs() {
+      if (talkEnd.element || !presenterTimer.initialized || presenterTimer.waitingForFirstAdvance || !paceTracker.plannedTotalMs()) return 0;
+      const left = plannedTimeLeftMs();
+      return countdownText(left).over ? -left : 0;
     },
     /** The room tag: 'live' while an audience window answers (never on a mirrored phone or tablet), 'held' while an open audience window shows the hold screen, else '' (S3: no HELD without an audience window). */
     room() {
@@ -30,6 +37,12 @@
       if (soloMirror()) return ui('states.holdSolo');
       if (audienceConnection.status() === 'closed') return ui('states.holdNoWindow');
       return audienceHold.message ? ui('presenter.heldSays', { message: audienceHold.message }) : ui('presenter.heldNoMessage');
+    },
+    /** Round 247 S4: the hold chip's short words, shown when its whole words would be cut ("Held", "Held: “Back at 3”"). */
+    holdShortWords() {
+      if (soloMirror()) return ui('states.short.held');
+      if (audienceConnection.status() === 'closed') return ui('states.short.heldNoWindow');
+      return audienceHold.message ? ui('states.short.heldSays', { message: audienceHold.message }) : ui('states.short.held');
     },
     /** The words of the black or white chip (a mirrored screen says "Screen", not "Audience screen"). */
     blankWords() {
@@ -67,6 +80,7 @@
       hold: () => audienceHold.toggle(),
       rehearse: () => { if (rehearsals.rehearsing) rehearsals.toggle(); },
       camera: () => liveCamera.toggle(),
+      paused: () => { if (presenterTimer.paused) presenterTimer.togglePause(); },   // (round 247 S6: Resume)
     },   // (live captions: Stop is in the presenter view's captions row)
     /** Wires the Stop buttons (once per presenter view) and draws the strip from scratch. */
     setUp(panel) {
@@ -79,8 +93,14 @@
       panel.querySelector('.presenter-window-pop').addEventListener('keydown', event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.togglePop(panel, false); }   // (Esc closes the panel, not the presenter view)
       });
-      panel.querySelector('.presenter-states').addEventListener('click', event => {
+      const states = panel.querySelector('.presenter-states');
+      states.addEventListener('focusin', event => { const chip = event.target.closest('.presenter-state[tabindex]'); if (chip && event.target === chip && chip.matches(':focus-visible')) this.showTip(panel, chip); });   // (the keyboard: a press shows them below)
+      states.addEventListener('focusout', () => this.showTip(panel, null));
+      states.addEventListener('keydown', event => { if (event.key === 'Escape' && this.tipFor) { event.preventDefault(); event.stopPropagation(); this.showTip(panel, null); } });   // (Esc closes the words, not the presenter view: WCAG 1.4.13)
+      states.addEventListener('click', event => {
         if (event.target.closest('.presenter-windows-toggle')) { this.togglePop(panel); return; }
+        const tipped = !event.target.closest('button') && event.target.closest('.presenter-state[tabindex]');
+        if (tipped) { this.showTip(panel, this.tipFor === tipped ? null : tipped); return; }   // (a tap on a folded chip shows its words; a second tap hides them)
         if (event.target.closest('.presenter-hold-edit')) { audienceHold.reveal(); return; }   // (the hold message: its field opens under the time card)
         const button = event.target.closest('button[data-stop]');
         if (!button) return;
@@ -88,6 +108,29 @@
         runSafely('stop ' + button.dataset.stop, () => this.stops[button.dataset.stop]());
         updatePresenterView();
       });
+    },
+    tipFor: null,   // (the chip whose words show in the tip under the strip)
+    /** Round 247 S5: shows the whole words of a folded or shortened chip in a small tip under it (on focus or a tap; Esc, a tap elsewhere or leaving it hides it), or hides the tip (`chip` null). Laid over the view: nothing moves. */
+    showTip(panel, chip) {
+      let tip = panel.querySelector('.presenter-state-tip');
+      if (!chip || !chip.title) {
+        this.tipFor = null;
+        if (tip && !tip.hidden) tip.hidden = true;
+        if (this.tipOff) { this.tipOff(); this.tipOff = null; }
+        return;
+      }
+      if (!tip) { tip = document.createElement('div'); tip.className = 'presenter-state-tip'; tip.id = 'presenterStateTip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; panel.appendChild(tip); }
+      this.tipFor = chip;
+      tip.textContent = chip.title;
+      tip.hidden = false;
+      const box = chip.getBoundingClientRect();
+      tip.style.top = Math.round(box.bottom + 6) + 'px';
+      tip.style.left = Math.round(Math.max(8, Math.min(box.left, innerWidth - tip.offsetWidth - 8))) + 'px';
+      if (!this.tipOff) {
+        const away = event => { if (!this.tipFor || this.tipFor.contains(event.target)) return; this.showTip(panel, null); };
+        document.addEventListener('pointerdown', away, true);
+        this.tipOff = () => document.removeEventListener('pointerdown', away, true);
+      }
     },
     /** Every layout with a kept Set up row keeps one room: the Set up box, then the production cue light (it sits in that row; its own idle line would be an empty band, round 241 also on a wide window); without one the light stays in the rows. */
     placeLight(panel) {
@@ -104,6 +147,7 @@
     render(panel) {
       const on = this.current(), room = this.room(), names = Object.keys(on).filter(name => on[name]);
       const words = { hold: on.hold ? this.holdWords() : '', blank: on.blank ? this.blankWords() : '' };
+      this.renderOver(panel, on.over);   // (the time past the plan changes every second: written in place, never a new draw of the strip)
       const key = room + '|' + names.join(' ') + '|' + words.hold + '|' + words.blank;
       this.placeLight(panel);
       if (key === this.lastKey) return;
@@ -124,20 +168,33 @@
         if (name === 'blank' && on.blank) item.querySelector('.presenter-state-short').textContent = ui(isWhite() ? 'states.short.white' : 'states.short.black');   // (round 246: its short words, "Black" or "White")
         const stop = item.querySelector('.presenter-state-stop[data-stop]');
         if (stop) {
-          stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : 'states.stop');
-          stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
+          stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : name === 'paused' ? 'presenter.resume' : 'states.stop');
+          stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : name === 'paused' ? ui('states.resumeTip') : ui('states.stopTip', { what: ui('states.' + name) }));
         }
-        if (on[name] && !first && !was.includes(name) && name !== 'blank') announce(name === 'hold' ? words.hold : ui('states.' + name), true);   // (black and white are said by setBlank already)
+        if (on[name] && !first && !was.includes(name) && name !== 'blank') announce(name === 'hold' ? words.hold : name === 'over' ? ui('states.overSaid') : ui('states.' + name), true);   // (black and white are said by setBlank already)
       });
+      if (this.tipFor && (this.tipFor.hidden || !this.tipFor.isConnected)) this.showTip(panel, null);
       this.fold(panel);
     },
-    FOLD_ORDER: ['offline', 'captions', 'recording', 'coach', 'windows', 'camera', 'rehearse', 'blank'],   // (the least needed first: it takes its short words, then its dot, before the others; the hold never folds)
+    /** The "Over by 0:14" chip's time (round 247 S6), in figures of one width in a box of its own width: a new second never moves the strip. */
+    renderOver(panel, on) {
+      const time = panel.querySelector('.presenter-state[data-state="over"] .presenter-over-time');
+      if (!time) return;
+      const text = on ? formatMinutesSeconds(Math.floor(this.overMs() / 1000)) : '';
+      if (time.textContent === text) return;
+      time.textContent = text;
+      const chip = time.parentElement;
+      if (chip.title) { chip.title = chip.querySelector('.presenter-state-word').textContent + ' ' + text; if (this.tipFor === chip) this.showTip(panel, chip); }   // (folded: its tip says the time too)
+    },
+    FOLD_ORDER: ['offline', 'captions', 'recording', 'coach', 'windows', 'camera', 'paused', 'over', 'rehearse', 'blank'],   // (the least needed first: it takes its short words, then its dot, before the others; the hold never folds)
     /** Round 246: a short strip gives each chip its short words ("Black", "Offline", "REC 2:14"), then its dot (the whole words in the tip, still read out), the least needed first, until the hold keeps about 10em of its words and no chip is cut; a chip never ends lower than a less needed one. */
     fold(panel) {
       const strip = panel.querySelector('.presenter-room > .presenter-states');
       if (!strip) return;
       const all = this.FOLD_ORDER.map(name => strip.querySelector('.presenter-state[data-state="' + name + '"]')).filter(Boolean), hold = strip.querySelector('.presenter-state[data-state="hold"]');
-      all.forEach(chip => { chip.classList.remove('is-short', 'is-folded'); chip.removeAttribute('title'); });
+      all.concat(hold || []).forEach(chip => { chip.classList.remove('is-short', 'is-folded'); chip.removeAttribute('title'); chip.removeAttribute('tabindex'); });
+      const holdWord = hold && hold.querySelector('.presenter-state-word');
+      if (holdWord && holdWord.title && holdWord.textContent !== holdWord.title) holdWord.textContent = holdWord.title;   // (the whole words first: render keeps them in the word's tip)
       if (strip.hidden) return;
       const chips = all.filter(chip => !chip.hidden), part = (chip, name) => chip.querySelector('.presenter-state-' + name), cut = element => !!element && element.scrollWidth > element.clientWidth + 1;
       const rec = strip.querySelector('.presenter-state[data-state="rehearse"] .presenter-rec'), recShort = strip.querySelector('.presenter-state[data-state="rehearse"] .presenter-state-short');
@@ -149,7 +206,10 @@
       };
       const levels = foldLevels(chips.length, tooTight);
       tooTight(levels);
-      chips.forEach((chip, at) => { if (levels[at]) chip.title = part(chip, 'word').textContent; });
+      chips.forEach((chip, at) => { if (levels[at]) chip.title = part(chip, 'word').textContent + (chip.dataset.state === 'over' ? ' ' + chip.querySelector('.presenter-over-time').textContent : ''); });
+      if (hold && !hold.hidden && cut(holdWord)) { holdWord.textContent = this.holdShortWords(); hold.title = holdWord.title; }   // (round 247 S4: once the others are folded, the hold takes its short words before its own are cut)
+      chips.concat(hold || []).forEach(chip => { if (chip.title) chip.tabIndex = 0; });   // (S5: a folded chip takes the keyboard, and its words show on focus or a tap)
+      if (this.tipFor && this.tipFor.title) this.showTip(panel, this.tipFor); else if (this.tipFor) this.showTip(panel, null);
     },
   };
 
