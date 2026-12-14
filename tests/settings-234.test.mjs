@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const { goToResults, estimateGroups, controlShows } = load(['foldSearchText', 'settingsMatch', 'settingsScore', ['goToResults', '21c-goto.js'], 'estimateGroups', 'controlShows']);
+const { goToResults, estimateGroups, controlShows } = load(['foldSearchText', 'settingsSearchWords', 'settingsMatch', 'settingsScore', ['goToResults', '21c-goto.js'], 'estimateGroups', 'controlShows']);
 
 const slides = [
   { index: 0, label: '1', number: 1, name: 'Welcome', chapter: 'Start', text: 'A talk about animated slides' },

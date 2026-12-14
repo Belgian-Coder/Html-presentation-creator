@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, zoomReading, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 16c-reading-text, 01-config, 03b-icons, 04b-languages, 16c-phone-slide-view, 10-talk-routes, 08-navigation-2, 03c-interface, 05b-numbers, 09-controls-bar, 16c-notebook, 16-lesson-paths, 06-behaviours, 07-components-agenda-morph, 07-effects-registry)
+//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, zoomReading, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump, readAloud (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 16c-reading-text, 01-config, 03b-icons, 04b-languages, 16c-phone-slide-view, 16c-read-aloud, 10-talk-routes, 08-navigation-2, 03c-interface, 05b-numbers, 09-controls-bar, 16c-notebook, 16-lesson-paths, 06-behaviours, 07-components-agenda-morph, 07-effects-registry)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -99,7 +99,7 @@
       if (!on) {
         phoneSlideView.close();   // (first: its putBack must not make the controls inert again)
         stage.querySelectorAll('.fx-what-if :is(.wi-controls, .wi-chips)[inert]').forEach(part => { part.inert = false; });   // (a click part held back by its cue stays inert)
-        this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due');
+        this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); readAloud.stopWords();   // (no words on screen: their reading stops)
       }
       this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth * zoomReading.share() / CONFIG.stage.width + 'px' : '');
@@ -172,7 +172,7 @@
       if (!hero || more || scene.querySelector('.fx-poll, .fx-quiz, table, ul, ol, figure, img, video')) return;
       const seen = new Set([...hero.querySelectorAll('.eyebrow, .tagline, .subtitle, p, h1')].map(line => readingText.text(line).replace(/\s+/g, ' ')).filter(Boolean));
       this.box.querySelectorAll('p:not(.phone-next):not(.phone-more)').forEach(p => { if (seen.has(p.textContent.replace(/\s+/g, ' ').trim())) p.remove(); });
-      if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', '<p class="phone-start">' + englishHtml(ui('phone.tapStart')) + '</p>');
+      if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', isTouchScreen() ? '<p class="phone-start">' + englishHtml(ui('phone.tapStart')) + '</p>' : '<p class="phone-start is-keys">' + englishHtml(ui('phone.keyStart')) + '</p>');   // (round 251: a mouse beside the slide at high zoom has no swipe: the key)
     },
     /** The words glide in from the side the slide came from (a swipe left brings the next slide's words in from the right): 120 ms, a short slide and fade; none under reduced motion. */
     glide(way) {
@@ -255,6 +255,7 @@
       this.paintMarks();
       if (refocus >= 0 && this.box.dataset.slide === scene.dataset.name) { const again = this.box.querySelectorAll('.phone-whatif input, .phone-whatif button')[refocus]; if (again) again.focus({ preventScroll: true }); }
       this.box.dataset.slide = scene.dataset.name;
+      readAloud.drawnWords(this.box);   // (round 251: the Read aloud row at the top of the words, and a reading that follows the talk reads the new words)
     },
     /** A bar chart's table (one chart on the slide, bars side by side or in rows) gets one more column of thin bars for its newest year, so the words show the race: the bars follow every click as the table does. */
     chartBars(scene) {

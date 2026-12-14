@@ -50,6 +50,7 @@
     new ResizeObserver(markDenseChapterBar).observe(chapterBar);
     new MutationObserver(syncChapterBarSlider).observe(deck, { attributes: true, attributeFilter: ['class'] });   // (the phone view starts or ends: the dots become one slider, or dots again)
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
+    ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, event => keepTipInView(event.target.closest && event.target.closest('button'))));   // (round 251: a tip near the window's edge moves in)
     updateChapterBarTitles();
   }
 
@@ -119,7 +120,22 @@
   /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
   function pointSegment(segment) {
     chapterBarButtons().forEach(button => button.classList.toggle('is-pointed', button === segment));
-    if (segment) drawChapterThumb({ target: segment });
+    if (segment) { drawChapterThumb({ target: segment }); keepTipInView(segment); }
+  }
+
+  /** How far a tip from `left` to `right` must move to stay `gap` px inside a window `width` px wide (+ to the right, − to the left, 0 when it fits; the left edge wins in a window too narrow). */
+  function chapterTipShift(left, right, width, gap = 8) {
+    if (left < gap) return gap - left;
+    if (right > width - gap) return Math.max(gap - left, width - gap - right);
+    return 0;
+  }
+  /** The tip of a segment stays inside the window (a narrow window, the second or third segment: round 251 P11): it moves sideways by its margin. */
+  function keepTipInView(button) {
+    const tip = button && button.querySelector(':scope > .chapter-tip');
+    if (!tip) return;
+    tip.style.marginLeft = '';
+    const box = tip.getBoundingClientRect(), shift = box.width ? chapterTipShift(box.left, box.right, innerWidth) : 0;
+    if (shift) tip.style.marginLeft = Math.round(shift) + 'px';
   }
 
   /** The card over a segment shows its slide: the picture is made the first time the pointer or the keyboard comes to the segment (not on a touch screen: there is no card). */

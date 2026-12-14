@@ -1,7 +1,7 @@
-/*@ Words beside the slide (js 16c-zoom-reading, round 250): a laptop zoomed in to 200% or more shows the phone view's words beside a small slide. */
+/*@ Words beside the slide (js 16c-zoom-reading, round 250): a laptop zoomed in to 200% or more shows the phone view's words beside a small slide; the Read aloud row of the words and the word being said (js 16c-read-aloud, round 251). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css; the phone view of css/phone-view.css */
 /*@ where: shared */
-/* ==== Words beside the slide: .is-zoom-reading is the phone view for a mouse window at most 640 px wide; .is-zoom-beside (wider than high)
+/* ==== Words beside the slide: .is-zoom-reading is the phone view for a mouse window at most 800 px wide, zoomed in; .is-zoom-beside (wider than high)
    puts the slide in a 40% column at the left and the words to its right. The bar stays in view (a mouse at rest does not hide it). ==== */
 @media screen {
   .deck.is-zoom-reading.is-idle:not(.is-editing) .controls { opacity: 1; translate: 0; pointer-events: auto; }   /* (the words end above the bar: it never hides under them) */
@@ -12,7 +12,34 @@
   .deck.is-zoom-reading:not(.is-editing) > .phone-text:focus-visible { outline-width: 3px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -3px; }
   .deck.is-zoom-reading:not(.is-editing) > .phone-text .phone-now { margin-left: -.6em; padding-left: calc(.6em - 4px); border-left-width: 4px; border-left-style: solid; border-left-color: var(--color-accent); border-radius: 2px; background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (the lines the last click brought) */
   .deck.is-zoom-reading:not(.is-editing) > .phone-text li.phone-now { margin-left: 0; }
+  .deck.is-zoom-reading:not(.is-editing) > .phone-text { font-size: var(--fs-lg); }   /* (round 251: 18 px at A: the zoom itself makes it large; 72 device px at 400%) */
+  .deck.is-zoom-reading:not(.is-editing) > .phone-text .phone-start { font-size: 1.2em; }
+  .phone-text .phone-start.is-keys::after { content: none; }   /* (a mouse: "Press → to start" says the way itself) */
+  .deck.is-zoom-reading:not(.is-editing) > .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); padding-top: 4px; padding-bottom: 4px; font-size: var(--fs-sm); line-height: 1.3; }   /* (round 251: a message is a slim line just above the bar, not a box over the words) */
 }
+/* a very low window (under 260 px: a laptop at 300% or more): a slimmer bar of 32 px buttons, so the words keep their room */
+@media screen and (max-height: 259px) {
+  .deck.is-zoom-reading:not(.is-editing) .controls { padding: 3px; gap: 6px; }
+  .deck.is-zoom-reading:not(.is-editing) .controls > button:not(.slide-counter) { width: 32px; height: 32px; }
+  .deck.is-zoom-reading:not(.is-editing) .controls :is(.chapter-bar, .slide-counter) { height: 32px; min-width: 32px; }
+  .deck.is-zoom-reading:not(.is-editing) > :is(.phone-text, .phone-end) { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .deck.is-zoom-reading:not(.is-editing) > .toast { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Read aloud of the words (js readAloud.paintWords): a row at the top of the words, Read aloud or Stop reading and the speed; the word being said is underlined */
+@media screen {
+  .phone-text .phone-read { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 .6em; }
+  .phone-text .phone-read button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; min-width: 44px; margin: 0; padding: 2px 12px; box-sizing: border-box; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-pill); background-color: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: var(--fs-sm); line-height: 1.2; cursor: pointer; }
+  .phone-text .phone-read button[hidden] { display: none; }
+  .phone-text .phone-read button svg { width: 16px; height: 16px; flex: none; }
+  .phone-text .phone-read button:hover { border-color: var(--color-accent); }
+  .phone-text .phone-read button:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+  .phone-text .phone-read-speed { font-variant-numeric: tabular-nums; }
+  .phone-text .phone-read.is-paused .phone-read-go { border-color: var(--color-accent); }
+  @media (pointer: coarse) { .phone-text .phone-read button { min-height: 44px; } }
+  .phone-text .is-spoken { text-decoration-line: underline; text-decoration-style: solid; text-decoration-color: var(--color-accent); text-decoration-thickness: 3px; text-underline-offset: .18em; background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); border-radius: 2px; transition-property: background-color; transition-duration: .15s; }
+}
+@media (prefers-reduced-motion: reduce) { .phone-text .is-spoken { transition-property: none; } }
+@media (forced-colors: active) { .phone-text .is-spoken { background-color: Highlight; color: HighlightText; text-decoration-color: HighlightText; forced-color-adjust: none; } .phone-text .phone-read button { border-color: ButtonText; } }
 /* an agenda's chapters in the words are buttons (js phoneView.agendaButtons): a full line, 44 px high, a ring for the keyboard */
 @media screen {
   .phone-text p.phone-agenda { margin: .2em 0; }

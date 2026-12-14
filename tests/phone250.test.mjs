@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { load, readRepo, uiText } from './helpers.mjs';
 
-const pure = load(['comfortTheme', 'foldSearchText', 'settingsMatch', ['zoomReadingApplies', '16c-zoom-reading.js'], ['zoomReadingPlace', '16c-zoom-reading.js']]);
+const pure = load(['comfortTheme', 'foldSearchText', 'settingsSearchWords', 'settingsMatch', ['zoomReadingApplies', '16c-zoom-reading.js'], ['zoomReadingPlace', '16c-zoom-reading.js']]);
 
 test('comfortTheme: Light after Dark comes back to the light theme used before, else the file\'s theme of that kind, else the built-in one', () => {
   const darkNames = new Set(['Dark', 'Night', 'Nocturne']);

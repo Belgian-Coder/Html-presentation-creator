@@ -48,18 +48,20 @@
   }
   /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space, and British spelling as American (colour is color, grey is gray: round 250). */
   function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\bcolou(?=r)/g, 'colo').replace(/\bgrey/g, 'gray'); }
+  /** The words typed in the settings search, folded, a plural's last s cut ("animations" finds "animation", "readers" finds "screen reader": round 251; "ss" and words of three letters stay). */
+  function settingsSearchWords(query) { return foldSearchText(query).split(' ').filter(Boolean).map(word => (word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word)); }
   /** True when every word typed (`query`) starts a word of `text`, case and accents left out ("phone" is not found in "microphone"; an empty query matches everything). */
   function settingsMatch(query, text) {
     const folded = ' ' + foldSearchText(text);
-    return foldSearchText(query).split(' ').filter(Boolean).every(word => folded.includes(' ' + word));
+    return settingsSearchWords(query).every(word => folded.includes(' ' + word));
   }
   /** How well a search result fits `query`, 0 to 7: the row's own name (`label`) is just the words typed 7; every word a whole word of it 6, the start of one 5; of its card's name (`title`) 4 or 3; of its other words (`text`: a hint, a description) 2 or 1; spread over them 1. */
   function settingsScore(query, { label = '', title = '', text = '' } = {}) {
-    const words = foldSearchText(query).split(' ').filter(Boolean);
+    const typed = foldSearchText(query).split(' ').filter(Boolean), words = settingsSearchWords(query);   // (as typed, and a plural's s cut: "captions" is whole in "Live captions", "animations" in "animation")
     if (!words.length) return 0;
-    const fit = source => { const folded = ' ' + foldSearchText(source) + ' '; return Math.min(...words.map(word => (folded.includes(' ' + word + ' ') ? 2 : folded.includes(' ' + word) ? 1 : 0))); };
+    const fit = source => { const folded = ' ' + foldSearchText(source) + ' '; return Math.min(...words.map((word, at) => (folded.includes(' ' + typed[at] + ' ') || folded.includes(' ' + word + ' ') ? 2 : folded.includes(' ' + word) ? 1 : 0))); };
     const own = fit(label), card = fit(title), rest = fit(text);
-    if (own === 2 && foldSearchText(label) === words.join(' ')) return 7;
+    if (own === 2 && foldSearchText(label) === typed.join(' ')) return 7;
     if (own) return 4 + own;
     if (card) return 2 + card;
     if (rest) return rest;
@@ -126,6 +128,8 @@
       if (!isTouchScreen() && !this.lowWindow()) { byId('settingsSearch').classList.add('is-fresh'); byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting, with a thin ring until a key is pressed; a touch screen opens no keyboard by itself)
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
+    /** What Tab meets first in the panel, as it sits on top (round 251): Find a setting, the state chips, Close; then the page tabs and the page (trapTab). */
+    tabHead() { return [byId('settingsSearch'), byId('btnSettingsFind'), ...byId('settingsNow').querySelectorAll('button, [tabindex]'), this.element.querySelector('.settings-pin-close'), byId('btnCloseSettings')].filter(Boolean); },
     /** The panel is a modal dialog: the shown page parts beside it (not messages) go inert while it is open, so Tab and a screen reader's reading stay inside. */
     makePageInert() {
       this.inertBehind = Array.from(this.element.parentNode.children).filter(node => node !== this.element && !node.hidden && !node.inert && !node.matches('script, style, template, .toast, #srAnnouncer'));

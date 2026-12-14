@@ -1,6 +1,6 @@
 //@ Section 16c (part 3): phoneView slide marks: markPairs to fadeEdges, the end of the object.
 //@ inside: const phoneView = { ... } (from 16c-phone-play; the object ends here)
-//@ uses: phoneView, bindNumber, ui, escapeHtml, cueAccess, readingText, state, deck, motion (from 16c-phone-view and earlier parts, 16c-phone-view, 04-texts, 03-helpers, 06-behaviours, 16c-reading-text, 02-state)
+//@ uses: phoneView, bindNumber, ui, escapeHtml, cueAccess, readingText, state, deck, motion, readAloud (from 16c-phone-view and earlier parts, 16c-phone-view, 04-texts, 03-helpers, 06-behaviours, 16c-reading-text, 02-state, 16c-read-aloud)
 //@ where: shared
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
     markPairs(fresh) {
@@ -61,9 +61,10 @@
         this.agendaSaid.add(item);
       });
     },
-    /** With the words beside the slide (zoomReading), the lines the last click brought are lit up (.phone-now): the words that match a part of click `state.step`, never the Coming up or Up next lines. */
+    /** With the words beside the slide (zoomReading), the lines the last click brought are lit up (.phone-now): the words that match a part of click `state.step`, never the Coming up or Up next lines.
+        On a phone they are marked (not lit: css zoom-reading) while Read aloud of the words is on, which reads only them (round 251). */
     markStep(scene) {
-      if (!deck.classList.contains('is-zoom-reading') || !state.step) return;
+      if (!(deck.classList.contains('is-zoom-reading') || readAloud.follow) || !state.step) return;
       const tidy = text => text.replace(/\s+/g, ' ').trim();
       const came = [...scene.querySelectorAll('[data-reveal-step="' + state.step + '"]')].filter(part => !cueAccess.hidden(part)).map(part => tidy(readingText.text(part))).filter(Boolean);
       if (!came.length) return;

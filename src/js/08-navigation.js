@@ -35,10 +35,10 @@
         const at = revealStepOf(element);
         if (at > from && at <= to && !cueAccess.hidden(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
       });
-      const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).map(text => /[.!?…:]$/.test(text) ? text : text + '.').join(' ');   // (no ".." after a full stop)
-      const charts = chartStepWords(scene, from, to);   // (a story chart's new state, a callout that came)
-      const said = [words, charts, effectSpokenWords(scene, from, to)].join(' ').trim();   // (the slide's words, and the effects' in the slides' language: SLIDE TEXTS)
-      announce(said || ui('sr.step', { step: to, total }), !said);   // (an effect's click item has no words: the effect says what it shows; nothing at all: "Step 2 of 4", English)
+      const parts = arriving.map(element => [this.wordsOf(element), false, this.langOf(element)]).filter(([text]) => text).map(([text, english, lang]) => [(/[.!?…:]$/.test(text) ? text : text + '.') + ' ', english, lang]);   // (no ".." after a full stop; round 251: each part in its own language, a line in Dutch on a French slide says so)
+      const rest = [chartStepWords(scene, from, to), effectSpokenWords(scene, from, to)].join(' ').trim();   // (a story chart's new state, a callout that came; the effects' words in the slides' language: SLIDE TEXTS)
+      if (rest) parts.push([rest, false]);
+      if (parts.length) announce(parts); else announce(ui('sr.step', { step: to, total }), true);   // (an effect's click item has no words: the effect says what it shows; nothing at all: "Step 2 of 4", English)
     },
     /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"). */
     textOf(element) {
@@ -54,6 +54,8 @@
       }
       return parts.map(part => part.replace(/\s+/g, ' ').trim()).filter(Boolean).reduce((all, part) => all + (all && !/[.!?:;,…]$/.test(all) ? '. ' : all ? ' ' : '') + part, '');
     },
+    /** The language of an element's words when it has one of its own (a lang on it or round it inside the slide), else ''. */
+    langOf(element) { const own = element.closest('[lang]'); return own && own !== document.documentElement ? own.getAttribute('lang') || '' : ''; },
     /** The words of an element (its label, its text, else the description of its picture), short enough to listen to. */
     wordsOf(element) {
       let text = (element.getAttribute('aria-label') || this.textOf(element) || element.textContent || '').replace(/\s+/g, ' ').trim();

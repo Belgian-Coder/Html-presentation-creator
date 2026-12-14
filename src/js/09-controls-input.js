@@ -27,6 +27,7 @@
     mediaCaptions: ['c', 'C'],           // captions of a video or sound on or off (on a slide that has them; there C does not open the chapter list)
     chaptersShift: ['Shift+C'],          // presenter view: the chapter list also with Shift+C (the way to it on a slide whose C is captions; checked by hand, not by isKey)
     describe: ['Alt+D'],                 // a screen reader says the words of the slide on screen (checked by hand in keyTakenFirst: Alt keys are otherwise left to the browser)
+    readAloud: ['Alt+R'],                // reads the words under or beside the slide aloud, the word being said underlined; Space pauses while it reads (round 251; checked by hand in keyTakenFirst)
     hold: ['Shift+H'],                   // the audience window shows a hold screen; again: the current slide (checked by hand: H alone is the highlighter)
     mediaPlay: ['k', 'K'],               // pauses or plays the video of the slide on screen (on a slide that has one; there K does not open the key list: use ?)
     goTo: ['Ctrl+K'],                    // a viewer's Go to… box: slides and settings in one search (section 21c; checked by hand in goToBox.onGlobalKey, not by isKey)

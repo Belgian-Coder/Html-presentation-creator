@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-reset).
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel)
-//@ uses: viewerKeys, KEYS, keyLabel, byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, SETTINGS_TOGGLES (from 21b-viewer-keys, 09-controls-input, 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel, 03-helpers)
+//@ uses: settingsSearchWords, viewerKeys, KEYS, keyLabel, byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, SETTINGS_TOGGLES (from 21b-viewer-keys, 09-controls-input, 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel, 03-helpers)
 //@ where: shared
     /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key) and a place for its state (SETTINGS_STATES). */
     buildHeads() {
@@ -364,7 +364,7 @@
     markWords(query, searching) {
       if (typeof Highlight === 'undefined' || !window.CSS || !CSS.highlights) return;
       CSS.highlights.delete('settings-hit');
-      const words = foldSearchText(query).split(' ').filter(Boolean);
+      const words = settingsSearchWords(query);
       if (!searching || !words.length) return;
       const ranges = [];
       this.element.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)').forEach(card => {
