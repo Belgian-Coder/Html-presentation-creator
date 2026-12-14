@@ -1,5 +1,5 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
-//@ uses: nextSlideIndex, previousSlideIndex, talkPosition, slideFiles, CONFIG, hapticTick, motion, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles, slideWordsSpan, englishHtml (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
+//@ uses: hashName, nextSlideIndex, previousSlideIndex, talkPosition, slideFiles, CONFIG, hapticTick, motion, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles, slideWordsSpan, englishHtml (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
 //@ where: shared
   /** The reading view (?view=reading): the slide of the talk as large text in a window of its own. */
   /** What the "Live: slide N" pill does: { show (paused, with a talk behind, and the talk is ahead of the slide shown), pulse (it shows and the talk is on another slide than when it was last drawn) }. */
@@ -89,6 +89,13 @@
       this.update();
       setInterval(() => this.updateStatus(), 1500);
       addEventListener('resize', () => this.fitPicture());
+      addEventListener('hashchange', () => setTimeout(() => this.followHash(), 0));   // (after the page's own handler has moved the talk)
+    },
+    /** A link to a slide (#name) after the window opened (round 244): a window on its own shows that slide; one tied to a talk keeps following the presenter. */
+    followHash() {
+      if (this.linked() || !this.box) return;
+      const name = hashName(), index = scenes.findIndex(scene => scene.dataset.name === name);
+      if (index >= 0 && index !== this.shownIndex()) this.show(index);
     },
     /** The reading window's HTML: the bar with its buttons and look menu, the page and the captions. */
     windowHtml() {

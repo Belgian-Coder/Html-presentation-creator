@@ -63,8 +63,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/presenter-cues.css [presenter], 277 lines: Section 9: presenter view, last part: speakers, time recovery, the Tech check, production cues, the operator and overlay windows, two screens. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 140 lines: Reading view and audience notebook styles
-- css/phone-view.css, 125 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
-- css/phone-view-2.css, 130 lines: Phone view, second half (still inside the @media screen block that phone-view.css opens): tables, quotes and code in the words below the slide, forced colours, reduced motion
+- css/phone-view.css, 140 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
+- css/phone-view-2.css, 134 lines: Phone view, second half (still inside the @media screen block that phone-view.css opens): tables, quotes and code in the words below the slide, forced colours, reduced motion
 - css/settings.css, 148 lines: Sections 9b-10: still copies, settings panel (cards, search), first part; continues in settings-sheet.css
 - css/settings-sheet.css, 186 lines: Section 10: settings panel, second part: the phone sheet, landscape layout, gallery tiles and clicker set-up
 - css/settings-rehearsals.css, 221 lines: Section 10: rehearsals, rehearsal voice, projector check
@@ -173,10 +173,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/09-controls-bar.js, 275 lines: Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen
 - js/09-controls-pointer.js, 220 lines: Section 9: spotlight, laser and zoom (pointerTools), after the blank screen of 09-controls-bar
 - js/09-controls-ink.js, 292 lines: Section 9: pen and highlighter while presenting (ink), setUpPointerTools and full screen (second half of the controls bar and input)
-- js/09-controls-modal.js, 394 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
+- js/09-controls-modal.js, 396 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
 - js/09-controls-input.js, 239 lines: Section 9: keyboard and presenter remotes, first part: the key table KEYS, keycap names, Letter keys off and the clicker set-up (clicker). The key handling is in 09-controls-keys.js
 - js/09-controls-keys.js, 309 lines: Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
-- js/09-controls-touch.js, 206 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
+- js/09-controls-touch.js, 211 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
 - js/09-controls-tips.js, 72 lines: Section 9: controlTips, the quick tip over a button of the controls bar: its name and its key as a keycap ("Presenter view  P")
 - js/10-timer.js, 280 lines: Section 10: presenter timer, time plan, pace tracker, addNode
 - js/10-rehearsals.js, 309 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
@@ -241,13 +241,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16b-custom-code.js, 133 lines: Section 16b: customCode (your own JavaScript through hooks)
 - js/16c-reading-text.js, 293 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
 - js/16c-reading-tables.js, 209 lines: Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text)
-- js/16c-reading-view.js, 387 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
+- js/16c-reading-view.js, 394 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 286 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
 - js/16c-notebook.js, 239 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
-- js/16c-phone-view.js, 404 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
-- js/16c-phone-play.js, 224 lines: Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback
+- js/16c-phone-view.js, 420 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
+- js/16c-phone-play.js, 251 lines: Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback
 - js/16c-phone-marks.js, 106 lines: Section 16c (part 3): phoneView slide marks: markPairs to fadeEdges, the end of the object
-- js/16c-phone-slide-view.js, 379 lines: Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, upright, a swipe down closes it; turned, swipes along the slide move and the Close button, Esc or turning the phone close it)
+- js/16c-phone-slide-view.js, 383 lines: Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, upright, a swipe down closes it; turned, swipes along the slide move and the Close button, Esc or turning the phone close it)
 - js/17-editor-storage.js [editor], 196 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 179 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 426 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)

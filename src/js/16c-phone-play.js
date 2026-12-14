@@ -1,6 +1,6 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
 //@ inside: const phoneView = { ... } (from 16c-phone-view)
-//@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView (from 16c-phone-view, 16c-phone-slide-view and earlier parts)
+//@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion (from 16c-phone-view, 16c-phone-slide-view and earlier parts)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
@@ -173,19 +173,46 @@
     },
     /** True for a phone lying down (a finger, a window at most 500 px high, wider than high): its slide is the whole screen and a tap on a poll row is its vote. A tablet is not: its taps add votes for a room, and say nothing. */
     lying() { return isTouchScreen() && innerHeight <= 500 && innerWidth > innerHeight && !deck.classList.contains('is-phone-view'); },
-    /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse (is-mine, the last row tapped, kept over the effect's restarts), and the first time a line says a vote was added and a tap adds another. */
-    tapFeedback(row) {
+    /** A tap on a poll row says it counted: the row gets a check, a ring, a short pulse and a ripple from the finger (is-mine, the last row tapped, kept over the effect's restarts) and a tick of the motor.
+        A phone lying down adds a vote a tap, and the first time a line says so; `oneVote` (the phone view's picture and full-screen slide: this device's one vote, which the words' hint explains) says nothing. `point`: the finger's [x, y] on the screen. */
+    tapFeedback(row, oneVote, point) {
       const scene = row.closest('section.scene');
       scene.querySelectorAll('.fx-poll').forEach(poll => { poll.classList.toggle('is-mine', poll === row); const label = poll.querySelector('.poll-label'); if (!label) return; if (poll === row) label.setAttribute('data-your-vote', ui('phone.yourVote')); else label.removeAttribute('data-your-vote'); });
       this.voteTick();
-      if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
-      if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
+      if (!motion.reduced && row.animate) { row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' }); this.ripple(row, point); }
+      if (!this.feltVote && !oneVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
+    },
+    /** A ripple of the accent that spreads from the finger over the tapped row and fades (550 ms; a run-time part, gone when it ends); `point` is the finger on the screen, else the row's middle. */
+    ripple(row, point) {
+      const box = row.getBoundingClientRect(), w = row.offsetWidth, h = row.offsetHeight;
+      if (!w || !h || !box.width) return;
+      const turned = !!row.closest('.phone-slide-view.is-turned'), scale = (turned ? box.height : box.width) / w;   // (a full-screen slide turned a quarter clockwise: the row's left-to-right runs down the screen)
+      const at = !point ? [w / 2, h / 2] : turned ? [(point[1] - box.top) / scale, (box.right - point[0]) / scale] : [(point[0] - box.left) / scale, (point[1] - box.top) / scale];
+      const clip = document.createElement('span'), dot = document.createElement('i'), size = 2 * Math.hypot(Math.max(at[0], w - at[0]), Math.max(at[1], h - at[1]));
+      clip.className = 'poll-ripple';
+      clip.setAttribute('aria-hidden', 'true');
+      clip.setAttribute('data-fx-runtime', '');
+      dot.style.left = at[0] + 'px'; dot.style.top = at[1] + 'px'; dot.style.width = dot.style.height = size + 'px';
+      clip.appendChild(dot);
+      row.appendChild(clip);
+      const done = () => clip.remove();
+      dot.animate([{ transform: 'translate(-50%, -50%) scale(0)', opacity: .45 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 }], { duration: 550, easing: 'cubic-bezier(.2, .7, .4, 1)' }).finished.then(done, done);
+    },
+    /** A tap on the phone view's picture of a poll (round 244): on a row (not its own − or +) this device's one vote goes there at once, with the row's ripple and a tick; false when it was no row, so the tap opens the slide full screen. */
+    tapVote(target, x, y) {
+      const row = target && target.closest ? target.closest('.fx-poll') : null, scene = row && row.closest('section.scene'), label = row && row.querySelector('.poll-label');
+      if (!row || !label || target.closest('.fx-adjust') || scene !== currentScene() || cueAccess.hidden(row)) return false;
+      if (!this.castVote(scene, readingText.text(label))) return false;
+      this.tapFeedback(row, true, [x, y]);
+      clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 120);   // (the words' answer buttons mark the vote too)
+      return true;
     },
     /** A what-if upright (round 241): its slider and preset buttons in the words, finger-sized, moving the slide's own (the miniature's are too small); true when it has them. */
     whatIfControls(scene) {
       const el = scene.querySelector('.fx-what-if'), wi = el && el._wi;
       if (!wi || !wi.describe) return false;
       const part = document.createElement('div'), range = document.createElement('input'), value = document.createElement('p'), first = wi.describe();
+      if (this.roomy()) { el.querySelectorAll('.wi-controls, .wi-chips').forEach(box => { box.inert = false; }); return true; }   // (round 244: a tablet upright plays the what-if on its miniature, whose controls are finger-sized there: no copy of them in the words)
       if (phoneSlideView.lifted !== scene) el.querySelectorAll('.wi-controls, .wi-chips').forEach(box => { box.inert = true; });   // (round 243 final: not while the slide is lifted into the full-screen view, where its own controls are the finger's)   // (the miniature's controls are 9 to 21 px: out of reach of Tab and fingers while the words have the finger-sized ones; a tap on them opens the slide full screen)
       part.className = 'phone-whatif';
       value.className = 'phone-whatif-value';

@@ -75,6 +75,7 @@
   .chapter-bar .phone-star { display: none; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar .phone-star { display: block; position: absolute; left: 50%; top: 2px; translate: -50% 0; font-style: normal; font-size: 11px; line-height: 1; color: var(--color-accent-text, var(--color-accent)); pointer-events: none; }   /* (a bookmarked slide: a small star over its segment) */
   .phone-menu .ic { width: 20px; height: 20px; flex: none; }
+  @media (max-width: 359px) { .deck.is-phone-view:not(.is-editing) .controls > .chapter-bar { display: none; } }   /* (round 244: under 360 px the strip had 15 px left, one dot: the counter says where the talk is and opens All slides) */
   @media (max-width: 259px) { .deck.is-phone-view:not(.is-editing) .controls { justify-content: center; } .deck.is-phone-view:not(.is-editing) .controls > :is(.chapter-bar, .slide-counter) { display: none; } }   /* (under 260 px, a phone at 200% zoom: the bar is Back, Next and ⋯; All slides is in the ⋯ list) */
   .deck.is-phone-view:not(.is-editing) .controls > button:not(.slide-counter) { width: 44px; height: 44px; flex: none; border-radius: 50%; }
   /* a tablet held upright (up to 1024 px): the words in a column a reader's eye can follow, the bar no wider than it needs */
@@ -111,6 +112,9 @@
 @media screen {
   .fx-poll.is-mine .poll-label::before { content: "\2713\00a0"; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the answer this device voted for) */
   .fx-poll.is-mine .poll-track { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+  .fx-poll > .poll-ripple { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border-radius: 14px; pointer-events: none; }   /* (js phoneView.ripple: the accent spreads from the finger over a tapped row and fades) */
+  .fx-poll > .poll-ripple > i { position: absolute; border-radius: 50%; background-color: var(--color-accent); opacity: 0; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-poll::before { content: ''; position: absolute; left: 0; right: 0; top: -13px; bottom: -13px; }   /* (round 244: a tap on a row of the picture is a vote; the gap between two rows belongs half to each, so a finger never lands between them) */
   .fx-poll.is-mine .poll-label[data-your-vote]::after { content: attr(data-your-vote); display: block; font-size: .5em; font-weight: 600; letter-spacing: .02em; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the check says "Your vote" under the answer) */
 }
 @media screen and (pointer: coarse) and (orientation: landscape) {

@@ -1,5 +1,5 @@
 //@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, upright, a swipe down closes it; turned, swipes along the slide move and the Close button, Esc or turning the phone close it).
-//@ uses: deck, stage, state, CONFIG, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText, phoneView, byId (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
+//@ uses: deck, stage, state, CONFIG, hapticTick, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText, phoneView, byId (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 09-controls-modal, 04-texts, 03b-icons, 03c-interface)
 //@ where: shared
   /* ---- Phone slide view ----
      In the phone view a tap on the slide's picture never moves the talk: it opens the slide full screen over everything (a still copy
@@ -90,7 +90,8 @@
       layer.setAttribute('aria-modal', 'true');
       layer.setAttribute('aria-label', ui('phone.slideView'));
       layer.setAttribute('aria-describedby', 'psvWords');
-      layer.classList.add('is-touch-opened');   // (opened by a finger: the Close button shows no focus ring until a key is pressed)
+      layer.tabIndex = -1;   // (round 244: a tap on a part of the slide that takes no focus, a poll row, leaves the focus in the layer, never on the page behind it)
+      if (performance.now() - (hapticTick.touchedAt || -1e4) < 800) layer.classList.add('is-touch-opened');   // (round 244: only when a finger opened it, the picture or the ⋯ item: the Close button then shows no focus ring until a key is pressed; Enter shows it at once)
       markInterface(layer);
       this.stageBox = document.createElement('div');
       this.stageBox.className = 'psv-stage';
@@ -138,10 +139,10 @@
       this.keys = event => {   // (on the document, so Esc and Tab work after a tap on the slide moved the focus away from the buttons)
         layer.classList.remove('is-touch-opened');
         const arrow = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[event.key];
-        if (arrow && this.lifted && event.target.closest && event.target.closest('input, select') && this.lifted.contains(event.target)) return;   // (the live what-if's slider takes its own arrows)
+        if (arrow && this.lifted && event.target.closest && event.target.closest('input, select') && this.lifted.contains(event.target)) { if (event.key.startsWith('Page')) event.stopPropagation(); return; }   // (the live what-if's slider takes its own arrows, PageUp and PageDown: none moves the talk or closes the view, round 244)
         if (arrow && !event.altKey && !event.ctrlKey && !event.metaKey) { event.stopPropagation(); event.preventDefault(); this.wake(); this.step(arrow); }   // (the keys of the view: they move the talk and the view follows, never close it)
         else if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); this.close(); }
-        else if (event.key === 'Tab') trapTab(layer, event);   // (Tab stays on the Close, Turn and chevron buttons)
+        else if (event.key === 'Tab') trapTab(layer, event);   // (Tab stays in the view: a live slide's own controls, then Turn, Close and the chevrons)
       };
       document.addEventListener('keydown', this.keys, true);
       this.returnTo = document.activeElement;
@@ -196,6 +197,7 @@
       this.lifted = scene;
       this.liftFreed = [...scene.querySelectorAll('.fx-what-if :is(.wi-controls, .wi-chips)[inert]')];   // (only the miniature's controls: a click part held back by its cue stays inert)
       this.liftFreed.forEach(part => { part.inert = false; });
+      phoneView.showStageWords(scene);   // (round 244: the phone view's aria-hidden and tabindex marks come off: here the slide itself is read and its controls are Tab stops)
     },
     /** Puts the lifted live slide back in its place in the stage (the phone view's miniature keeps its controls out of reach again). */
     putBack() {
@@ -205,6 +207,7 @@
       if (deck.classList.contains('is-phone-view')) this.liftFreed.forEach(part => { part.inert = true; });   // (a phone turned to lie down has no miniature: the controls stay free)
       this.lifted = this.liftMark = null;
       this.liftFreed = [];
+      if (phoneView.on) phoneView.hideStageWords(currentScene());   // (back in the miniature: the words stand in for it again)
     },
     /** What a finger on `target` meets on the lifted live slide: 'drag' (a what-if's slider: the finger is its own, no tap or swipe of the view), 'tap' (a button or a poll's row:
         a tap is its own, a swipe still moves the talk) or '' (the rest of the slide). */
@@ -221,7 +224,7 @@
       if (!row || !this.lifted.contains(row) || event.target.closest('.fx-adjust') || performance.now() - this.movedAt < 700) return;   // (the click that follows a tap which moved the talk is not a vote)
       const label = row.querySelector('.poll-label');
       if (!label || !phoneView.castVote(this.lifted, readingText.text(label))) return;
-      phoneView.tapFeedback(row);
+      phoneView.tapFeedback(row, true, event.clientX || event.clientY ? [event.clientX, event.clientY] : null);
       this.redrawWords();
     },
     /** The words under the slide follow a change made on the lifted live slide (a vote, a slider): the stage, which listens for that, does not hold it now. */
@@ -269,6 +272,7 @@
       const place = slideViewPlace(this.zoom, this.x, this.y, screen, slide);
       this.zoom = place.zoom; this.x = place.x; this.y = place.y;
       const scale = place.base * place.zoom;
+      this.stageBox.style.setProperty('--stage-scale', String(scale));   // (round 244: the slide's own finger pads, 44 screen px at any scale, css .fx-what-if and phone-view.css, read the scale it is shown at here)
       this.stageBox.style.transform = this.turned
         ? 'translate(' + real.w / 2 + 'px, ' + real.h / 2 + 'px) rotate(90deg) translate(' + (place.x - slide.w * scale / 2) + 'px, ' + (place.y - slide.h * scale / 2) + 'px) scale(' + scale + ')'   // (the screen's middle, a quarter turn clockwise, then the same place as upright)
         : 'translate(' + (screen.w / 2 + place.x - slide.w * scale / 2) + 'px, ' + (screen.h / 2 + place.y - slide.h * scale / 2) + 'px) scale(' + scale + ')';

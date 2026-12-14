@@ -64,7 +64,7 @@ test('the live what-if: the words never make a lifted slide\'s controls inert; o
   // putBack with stubs: upright, the freed controls go back to inert; turned (no phone view), they stay free
   for (const [phone, inert] of [[true, true], [false, false]]) {
     const part = { inert: false }, scene = {};
-    const { putBack } = load([['putBack', '16c-phone-slide-view.js']], { deck: { classList: { contains: name => phone && name === 'is-phone-view' } }, stage: { appendChild() {} } });
+    const { putBack } = load([['putBack', '16c-phone-slide-view.js']], { deck: { classList: { contains: name => phone && name === 'is-phone-view' } }, stage: { appendChild() {} }, phoneView: { on: false }, currentScene: () => scene });   // (round 244: putBack asks the phone view to mark its miniature again; off here)
     const self = { lifted: scene, liftMark: { parentNode: {}, replaceWith() {} }, liftFreed: [part] };
     putBack.call(self);
     assert.equal(part.inert, inert);

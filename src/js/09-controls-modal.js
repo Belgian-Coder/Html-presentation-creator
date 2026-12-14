@@ -210,9 +210,10 @@
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens or closes the list. */
     toggle(opener) { if (this.isOpen()) this.close(); else this.open(opener); },
-    /** Builds the list again (titles may have changed) and puts the keyboard on the slide on screen. */
-    open(opener) {
+    /** Builds the list again (titles may have changed) and puts the keyboard on the slide on screen; `returnTo`: where the keyboard goes when it closes, when not the opener (the phone's ⋯, whose menu item opened it). */
+    open(opener, returnTo) {
       this.opener = opener;
+      this.returnTo = returnTo || null;
       this.byKeyboard = !!opener && opener.matches(':focus-visible');   // (closing gives the keyboard back to it then)
       if (!this.element) {
         this.element = document.createElement('div');
@@ -356,7 +357,8 @@
       this.element.hidden = true;
       this.filterText = '';
       if (this.opener) this.opener.setAttribute('aria-expanded', 'false');
-      if (!focusMoved && this.opener && this.byKeyboard) this.opener.focus({ preventScroll: true });
+      if (!focusMoved && this.returnTo && this.returnTo.isConnected) this.returnTo.focus({ preventScroll: true });
+      else if (!focusMoved && this.opener && this.byKeyboard) this.opener.focus({ preventScroll: true });
       else if (!focusMoved) focusReturn.restore(null);
     },
     /** Up, Down, Home, End move along the list (the grid also by rows); Enter or Space go; letters type ahead (the grid: filter); Esc closes, Tab stays inside. The slides' keys wait meanwhile. */

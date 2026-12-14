@@ -8,6 +8,7 @@
 //   8. Phone lying down 844x390: touch-played slide, 44 px hit areas, the bar waits for a tap; Settings at 683x384 keeps only its tab row.
 //   9. Phone lying down 844x390: the presenter's More sheet reaches every row; the caption size buttons stay on screen at the largest size.
 //  16. Round 213: tablet presenter Next is not under a tool; the phone presenter's Set up row and tool labels (en, nl, fr); Find as a full sheet; the progress bar's scrub bubble; a pair's name on its own line; a tap on slide 1; the lying phone's stage edge fades; forced colours; Settings: search order, no key hint, pull to close.
+//  phone244. Round 244: PageUp/PageDown on the live slider, focus ring after a keyboard open, Tab through the live slide, tap to vote on the picture, 44 px live pads, chip focus, focus after a live vote, All slides Esc, the strip at 320 px, the tablet's what-if, the reading view's hash.
 //  phone243. Round 243: live full-screen what-if and poll, chevrons in the margin, hint pill, focus after Close and a turn, ⋯ item and Enter on the picture.
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
@@ -1680,22 +1681,27 @@ try {
     if (!await device(w, h, '#what-if')) { problems.push(label + ': the page did not start'); continue; }
     await settle(800);
     const words = await evaluate(`(b => b && { range: !!b.querySelector('.phone-whatif input[type=range]'), rotate: !!b.querySelector('.phone-rotate'), more: !!b.querySelector('.phone-more'), valueLines: [...b.querySelectorAll('.rv-table tbody tr')].filter(r => r.firstElementChild && r.firstElementChild.textContent.trim() === b.querySelector('.phone-whatif input')?.getAttribute('aria-label')).length + 1, label: b.querySelector('.phone-whatif input')?.getAttribute('aria-label') })(document.querySelector('.phone-text'))`);
-    if (!words || !words.range) { problems.push(label + ': the what-if has no slider in the words ' + JSON.stringify(words)); continue; }
+    const tablet = w >= 600;   // (round 244 P10: a tablet upright plays the what-if on its miniature: no copy of its controls in the words, and the miniature's stay live)
+    const slider = tablet ? '#stage .scene.is-active .fx-what-if input[type=range]' : '.phone-whatif input';
+    if (!words || (tablet ? words.range : !words.range)) { problems.push(label + (tablet ? ': the tablet still copies the what-if\'s slider into the words ' : ': the what-if has no slider in the words ') + JSON.stringify(words)); continue; }
     // P7: no "turn your screen" and no "Tap or swipe for more" beside a working slider; the slider's value once
     check(!words.rotate && !words.more, label + ': the words still say turn the screen or tap for more beside the working slider ' + JSON.stringify(words));
-    check(words.valueLines === 1, label + ': the slider\'s name and value stand in the words more than once ' + JSON.stringify(words));
-    // P11: the miniature's controls are out of reach of Tab
-    const stops = await evaluate(`[...document.querySelectorAll('#stage .scene.is-active .fx-what-if :is(button, input)')].filter(e => !e.closest('[inert]')).length`);
-    check(stops === 0, label + ': the miniature\'s what-if controls are still Tab stops (' + stops + ')');
+    if (!tablet) check(words.valueLines === 1, label + ': the slider\'s name and value stand in the words more than once ' + JSON.stringify(words));
+    // P11: the miniature's controls are out of reach of Tab (round 244: on a tablet they are the ones to use, so every one is a Tab stop, read by a screen reader)
+    const stops = await evaluate(`[...document.querySelectorAll('#stage .scene.is-active .fx-what-if :is(button, input)')].filter(e => !e.closest('[inert], [aria-hidden="true"]') && e.tabIndex >= 0).length`);
+    const all = await evaluate(`document.querySelectorAll('#stage .scene.is-active .fx-what-if :is(.wi-controls, .wi-chips) :is(button, input)').length`);
+    if (tablet) check(all >= 4 && stops === all, label + ': the tablet\'s miniature what-if controls are not all Tab stops (' + stops + ' of ' + all + ')');
+    else check(stops === 0, label + ': the miniature\'s what-if controls are still Tab stops (' + stops + ')');
     // P1: arrow keys on the slider in the words move the slider, never the talk; the focus stays on it
-    const slideBefore = await stepNow();
-    const valueBefore = await evaluate(`(i => { i.focus(); return i.getAttribute('aria-valuetext') + '|' + i.value; })(document.querySelector('.phone-whatif input'))`);
+    const slideBefore = await stepNow(), tableBefore = await evaluate(`document.querySelector('.phone-text .rv-table')?.textContent || ''`);
+    const valueBefore = await evaluate(`(i => { i.focus(); return i.getAttribute('aria-valuetext') + '|' + i.value; })(document.querySelector(${JSON.stringify(slider)}))`);
     await key('ArrowLeft', 'ArrowLeft', 37); await sleep(500);
     await key('ArrowLeft', 'ArrowLeft', 37); await sleep(500);
-    const afterKeys = await evaluate(`(i => ({ value: i && i.getAttribute('aria-valuetext') + '|' + i.value, focused: !!i && document.activeElement === i, slide: document.querySelector('#stage > section.scene.is-active').dataset.name }))(document.querySelector('.phone-whatif input'))`);
+    const afterKeys = await evaluate(`(i => ({ value: i && i.getAttribute('aria-valuetext') + '|' + i.value, focused: !!i && document.activeElement === i, slide: document.querySelector('#stage > section.scene.is-active').dataset.name }))(document.querySelector(${JSON.stringify(slider)}))`);
     check(afterKeys.slide === 'what-if' && await stepNow() === slideBefore, label + ': an arrow key on the words\' slider moved the talk ' + JSON.stringify([slideBefore, await stepNow()]));
     check(afterKeys.value && afterKeys.value !== valueBefore && afterKeys.focused, label + ': an arrow key on the words\' slider did not move it, or took its focus ' + JSON.stringify([valueBefore, afterKeys]));
-    check(await evaluate(`document.querySelector('.phone-whatif-value')?.textContent.includes(document.querySelector('.phone-whatif input').getAttribute('aria-valuetext'))`), label + ': the words do not show the slider\'s new value');
+    if (!tablet) check(await evaluate(`document.querySelector('.phone-whatif-value')?.textContent.includes(document.querySelector('.phone-whatif input').getAttribute('aria-valuetext'))`), label + ': the words do not show the slider\'s new value');
+    else check(await evaluate(`document.querySelector('.phone-text .rv-table')?.textContent || ''`) !== tableBefore, label + ': the words\' table does not follow the miniature\'s slider');
     // P12: a tap on an empty part of the what-if (outside its controls) opens the slide full screen
     const empty = await evaluate(`(() => { const fx = document.querySelector('#stage > section.scene.is-active .fx-what-if'); if (!fx) return null; const r = fx.getBoundingClientRect(); for (let y = r.top + 4; y < r.bottom; y += 6) for (let x = r.left + 4; x < r.right; x += 6) { const t = document.elementFromPoint(x, y); if (t && fx.contains(t) && !t.closest('button, input, li, [role=button], label, select')) return [x, y]; } const stage = document.querySelector('#stage').getBoundingClientRect(); return [stage.left + stage.width / 2, stage.top + 20]; })()`);
     if (empty) await tap(empty[0], empty[1]);
@@ -1842,6 +1848,121 @@ try {
     await tapOn('.psv-close'); await sleep(300);
     check(await evaluate(`!!document.querySelector('#stage > section.scene[data-name="poll"]') && [...document.querySelectorAll('.phone-text .phone-vote[aria-pressed="true"]')].map(b => b.dataset.label).join() === 'Keynote'`), label + ': after Close the poll is not back in the stage, or the words do not show the vote');
   }
+  });
+
+  await part('phone244', 1, async () => {
+  // ---- Round 244 (phone): PageUp/PageDown on the live slider stay its own (P1), a keyboard open shows the focus ring (P2), Tab reaches the live slide's controls (P3),
+  //      a tap on a poll row of the picture votes at once with a ripple and a tick, other taps open the slide (P4), 44 px finger pads and a tall slider on the full-screen slide (P5),
+  //      a preset chip keeps the focus (P6), a tap on a live poll row keeps the focus in the view (P7), Esc on All slides from ⋯ goes back to ⋯ (P8), no 15 px strip at 320 px (P9),
+  //      a tablet plays the what-if on its miniature (P10), the reading view follows a link to a slide (P11)
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const press = async (k, code, kc) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: kc, text: k === 'Enter' ? '\r' : k.length === 1 ? k : undefined }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: kc }); await sleep(250); };
+  const place = () => evaluate(`location.hash + '|' + (document.getElementById('slideCounter')?.textContent || '').trim() + '|' + !!document.querySelector('.phone-slide-view')`);
+  const rangeValue = () => evaluate(`document.querySelector('.psv-stage .fx-what-if input[type=range]')?.value`);
+  const votes = () => evaluate(`[...document.querySelectorAll('#stage .fx-poll .poll-votes, .psv-stage .fx-poll .poll-votes')].map(b => b.textContent.trim()).join()`);
+  const ring = `(a => ({ name: String(a.className || a.id || a.tagName).slice(0, 30), seen: a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none', inView: !!a.closest('.phone-slide-view') }))(document.activeElement)`;
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    const label = 'phone 244 ' + w + 'x' + h;
+    if (!await device(w, h, '#what-if')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(600);
+    // P2: Enter on the picture button opens the view with a seen focus ring on Close
+    await evaluate(`document.querySelector('.phone-open-slide').focus(); 1`);
+    await press('Enter', 'Enter', 13); await sleep(500);
+    const opened = await evaluate(ring);
+    check(await evaluate(`!!document.querySelector('.phone-slide-view') && !document.querySelector('.phone-slide-view').classList.contains('is-touch-opened')`) && opened.name === 'psv-close' && opened.seen, label + ': Enter on the picture opened the view without a seen focus ring on Close (WCAG 2.4.7) ' + JSON.stringify(opened));
+    // P3: Tab goes round the live slide's own controls too, never out of the view
+    const stops = [];
+    for (let i = 0; i < 16; i++) { await press('Tab', 'Tab', 9); stops.push(await evaluate(`(a => (a.closest('.phone-slide-view') ? '' : 'OUT:') + (a.matches('input[type=range]') ? 'range' : String(a.className).split(' ')[0] || a.tagName))(document.activeElement)`)); }
+    check(!stops.some(s => s.startsWith('OUT:')) && ['wi-step', 'range', 'psv-close', 'psv-turn'].every(s => stops.includes(s)) && (stops.includes('wi-reset') || await evaluate(`document.querySelector('.psv-stage .wi-reset').disabled`)) && stops.filter(s => s === 'BUTTON' || s === 'is-on').length >= 2, label + ': Tab does not reach every control of the live slide inside the view (WCAG 2.1.1) ' + stops.join(','));
+    check(await evaluate(`document.querySelectorAll('.psv-stage [data-phone-aria], .psv-stage [data-phone-tab], .psv-stage [aria-hidden="true"] :is(button, input)').length === 0`), label + ': the live slide in the view is still hidden from screen readers or Tab');
+    // P1: PageDown and PageUp on the focused live slider move the slider only
+    await evaluate(`document.querySelector('.psv-stage .fx-what-if input[type=range]').focus(); 1`);
+    const before = await place(), v0 = await rangeValue();
+    await press('PageDown', 'PageDown', 34); await sleep(300);
+    const v1 = await rangeValue(), after1 = await place();
+    await press('PageUp', 'PageUp', 33); await sleep(300);
+    check(v1 !== v0 && after1 === before && await place() === before && await rangeValue() === v0, label + ': PageDown / PageUp on the live slider moved the talk or closed the view, or did not move the slider ' + JSON.stringify({ before, after1, v0, v1 }));
+    // P6: Space and Enter on a preset chip press it, keep the focus on it and never move the talk
+    await evaluate(`window.__chip = [...document.querySelectorAll('.psv-stage .fx-what-if .wi-chips button')].find(b => b.getAttribute('aria-pressed') !== 'true'); window.__chip.focus(); 1`);
+    await press(' ', 'Space', 32); await sleep(400);
+    const chip1 = await evaluate(`({ same: document.activeElement === window.__chip, pressed: window.__chip.getAttribute('aria-pressed') })`);
+    await press('Enter', 'Enter', 13); await sleep(400);
+    check(chip1.same && chip1.pressed === 'true' && await evaluate(`document.activeElement === window.__chip`) && await place() === before, label + ': Space or Enter on a preset chip lost its focus or moved the talk ' + JSON.stringify({ chip1, now: await place() }));
+    await press('Escape', 'Escape', 27); await sleep(300);
+    // P2: a finger opens it without a ring; P5: every live control has a 44 px hit area that really catches a finger, the slider a 44 px strip
+    const st = await evaluate(`(r => [r.left + r.width / 2, r.top + 30])(document.getElementById('stage').getBoundingClientRect())`);
+    await tap(st[0], st[1]); await sleep(500);
+    check(await evaluate(`!!document.querySelector('.phone-slide-view.is-touch-opened')`), label + ': a finger opened the view but it is not marked as opened by touch');
+    const small = await evaluate(`(() => { const sc = Number(document.querySelector('.psv-stage').style.getPropertyValue('--stage-scale')) || 1;
+      return [...document.querySelectorAll('.psv-stage :is(.wi-step, .wi-reset, .wi-chips button)')].map(e => { const a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute'; const r = e.getBoundingClientRect();
+        const along = Math.max(e.offsetWidth * sc, pad ? parseFloat(a.width) * sc : 0), across = Math.max(e.offsetHeight * sc, pad ? parseFloat(a.height) * sc : 0); return { name: e.className + ' ' + e.textContent.trim().slice(0, 10), w: Math.round(along), h: Math.round(across) }; }).filter(s => s.w < 44 || s.h < 44); })()`);
+    for (const s of small) check(false, label + `: the live ${s.name} has a ${s.w}x${s.h} hit area on the full-screen slide (44x44 wanted)`);
+    const reach = await evaluate(`[...document.querySelectorAll('.psv-stage :is(.wi-step, .wi-reset, .wi-chips button)')].map(e => { const r = e.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let ok = 0; for (const [dx, dy] of [[0, 0], [-18, 0], [18, 0], [0, -18], [0, 18]]) { const t = document.elementFromPoint(cx + dx, cy + dy); if (t && (t === e || e.contains(t))) ok++; } return { name: e.className + ' ' + e.textContent.trim().slice(0, 10), ok }; }).filter(s => s.ok < 4)`);
+    for (const s of reach) check(false, label + `: the live ${s.name} catches a finger at ${s.ok} of 5 points 18 px around its middle`);
+    const strip = await evaluate(`(i => { const sc = Number(document.querySelector('.psv-stage').style.getPropertyValue('--stage-scale')) || 1; return Math.round(i.offsetHeight * sc); })(document.querySelector('.psv-stage .fx-what-if input[type=range]'))`);
+    check(strip >= 44, label + ': the live slider\'s strip is ' + strip + ' px across (44 wanted)');
+    const look = await evaluate(`(c => { const r = c.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); })(document.querySelector('.psv-stage .wi-controls'))`);
+    const lookStage = await evaluate(`(c => Math.round(c.offsetHeight))(document.querySelector('.psv-stage .wi-controls'))`);
+    check(lookStage <= 60, label + ': the live controls row grew on the slide (' + lookStage + ' slide px): the pads must not change the look ' + look);
+    // a finger 16 px beside the slider's line still drags it (the strip is the finger's)
+    const r = await evaluate(`(e => (b => ({ l: b.left, t: b.top, w: b.width, h: b.height }))(e.getBoundingClientRect()))(document.querySelector('.psv-stage .fx-what-if input[type=range]'))`);
+    const vertical = r.h > r.w, at = f => vertical ? [r.l + r.w / 2 + 16, r.t + r.h * f] : [r.l + r.w * f, r.t + r.h / 2 + 16];
+    const d0 = await rangeValue(), pl = await place(); const [x1, y1] = at(0.15), [x2, y2] = at(0.85);
+    await swipe(x1, y1, x2, y2, 10); await sleep(300);
+    check(await rangeValue() !== d0 && await place() === pl, label + ': a finger 16 px beside the live slider\'s line did not drag it, or moved the talk ' + JSON.stringify({ d0, now: await rangeValue() }));
+    await tapOn('.psv-close'); await sleep(300);
+    // P8: ⋯ › All slides by keyboard, then Esc: the keyboard goes back to ⋯
+    await evaluate(`document.getElementById('btnPhoneMore').focus(); 1`); await press('Enter', 'Enter', 13); await sleep(400);
+    for (let i = 0; i < 6 && !await evaluate(`document.activeElement.dataset.opens === 'slideCounter'`); i++) await press('ArrowDown', 'ArrowDown', 40);
+    await press('Enter', 'Enter', 13); await sleep(500);
+    const listOpen = await evaluate(`!!document.querySelector('.slide-jump:not([hidden])')`);
+    await press('Escape', 'Escape', 27); await sleep(400);
+    const back = await evaluate(`({ id: document.activeElement.id, seen: document.activeElement.matches(':focus-visible') })`);
+    check(listOpen && back.id === 'btnPhoneMore' && back.seen, label + ': Esc on All slides opened from ⋯ by keyboard does not give the focus back to ⋯ ' + JSON.stringify({ listOpen, back }));
+    // P9: the progress strip is gone under 360 px, kept from 360 px on with room for a finger
+    const bar = await evaluate(`(b => ({ shown: getComputedStyle(b).display !== 'none', w: Math.round(b.getBoundingClientRect().width) }))(document.getElementById('chapterBar'))`);
+    if (w < 360) check(!bar.shown, label + ': the phone bar still shows a ' + bar.w + ' px progress strip');
+    else check(bar.shown && bar.w >= 44, label + ': the phone bar\'s progress strip is gone or under 44 px ' + JSON.stringify(bar));
+    // P4: a tap on a poll row of the picture is this device's one vote, at once: the row is marked, a ripple runs, the motor ticks, the words follow; the view stays shut
+    if (!await device(w, h, '#poll')) { problems.push(label + ': the poll did not start'); continue; }
+    await settle(600);
+    await evaluate(`window.__ticks = 0; navigator.vibrate = () => { window.__ticks++; return true; }; 1`);
+    const votes0 = await votes(), row = await middle(`document.querySelector('#stage .fx-poll:nth-child(3) .poll-track')`);
+    await touch('touchStart', [row], 0); await sleep(40); await touch('touchEnd', [], 0.05); await sleep(120);
+    const voted = await evaluate(`({ mine: document.querySelector('#stage .fx-poll.is-mine .poll-label')?.textContent, ripple: !!document.querySelector('#stage .fx-poll .poll-ripple'), ticks: window.__ticks, open: !!document.querySelector('.phone-slide-view') })`);
+    await sleep(700);
+    const words = await evaluate(`[...document.querySelectorAll('.phone-text .phone-vote[aria-pressed="true"]')].map(b => b.dataset.label).join()`);
+    check(voted.mine === 'Keynote' && voted.ripple && voted.ticks >= 1 && !voted.open && await votes() !== votes0 && words === 'Keynote', label + ': a tap on a poll row of the picture did not vote at once with a ripple and a tick, or opened the view ' + JSON.stringify({ voted, words, votes0, now: await votes() }));
+    check(!await evaluate(`!!document.querySelector('.poll-ripple')`), label + ': the ripple stays on the row after it ran');
+    // the gap between two rows is a row's too, never a dead strip
+    const gap = await evaluate(`(a => (b => [a.left + a.width / 2, (a.bottom + b.top) / 2])(document.querySelector('#stage .fx-poll:nth-child(2)').getBoundingClientRect()))(document.querySelector('#stage .fx-poll:nth-child(1)').getBoundingClientRect())`);
+    await tap(gap[0], gap[1]); await sleep(300);
+    check(await evaluate(`!document.querySelector('.phone-slide-view') && ['PowerPoint', 'Google Slides'].includes(document.querySelector('#stage .fx-poll.is-mine .poll-label')?.textContent)`), label + ': a tap between two poll rows of the picture was no vote');
+    // a tap on the title opens the live slide full screen; P7: a tap on a live row there keeps the focus inside the view
+    const title = await middle(`document.querySelector('#stage > section.scene.is-active h2')`);
+    await tap(title[0], title[1]); await sleep(500);
+    check(await evaluate(`!!document.querySelector('.phone-slide-view.is-live')`), label + ': a tap on the poll\'s title did not open the live slide full screen');
+    await tapOn('.psv-stage .fx-poll:nth-child(4) .poll-label'); await sleep(400);
+    const inView = await evaluate(ring);
+    check(inView.inView && !inView.seen && await evaluate(`document.querySelector('.psv-stage .fx-poll.is-mine .poll-label')?.textContent === 'A PDF'`), label + ': after a tap on a live poll row the focus left the view, shows a ring, or no vote moved ' + JSON.stringify(inView));
+  }
+  // P10: a tablet upright plays the what-if on its miniature: its controls are live and finger-sized there, and the words hold no copy of them
+  if (await device(768, 1024, '#what-if')) {
+    await settle(800);
+    const t = await evaluate(`({ copy: !!document.querySelector('.phone-text .phone-whatif'), inert: [...document.querySelectorAll('#stage .fx-what-if :is(.wi-controls, .wi-chips)')].some(b => b.inert), hidden: !!document.querySelector('#stage .fx-what-if .wi-controls')?.closest('[aria-hidden="true"]'), rotate: !!document.querySelector('.phone-text .phone-rotate') })`);
+    check(!t.copy && !t.inert && !t.hidden && !t.rotate, 'tablet 244: the what-if is not played on the miniature (inert or hidden controls, or a copy in the words) ' + JSON.stringify(t));
+    const less = await middle(`document.querySelector('#stage .scene.is-active .fx-what-if .wi-step')`), v0 = await evaluate(`document.querySelector('#stage .fx-what-if input[type=range]').value`), pl = await place();
+    await tap(less[0], less[1]); await sleep(400);
+    check(await evaluate(`document.querySelector('#stage .fx-what-if input[type=range]').value`) !== v0 && await place() === pl, 'tablet 244: a tap on the miniature\'s − did not change the what-if, or moved the talk or opened the view');
+  } else problems.push('tablet 244: the page did not start');
+  // P11: the reading view on its own follows a link to a slide made after it opened
+  if (await device(390, 844, '?view=reading')) {
+    await waitFor(`!!document.querySelector('.rv-page h1, .rv-page h2')`, 8000); await sleep(600);
+    const first = await evaluate(`document.querySelector('.rv-page h1, .rv-page h2')?.textContent`);
+    await evaluate(`location.hash = 'what-if'; 1`); await sleep(1200);
+    const now = await evaluate(`document.querySelector('.rv-page h1, .rv-page h2')?.textContent`);
+    check(now !== first && /how long is your talk/i.test(now || ''), 'reading 244: the reading view did not follow a change of the address to #what-if ' + JSON.stringify({ first, now }));
+  } else problems.push('reading 244: the page did not start');
   });
 
   await part('editor234', 3, async () => {

@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView (from 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons, 04b-languages)
+//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons, 04b-languages)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -20,6 +20,7 @@
     return !!view.coarse && view.width > view.height && view.height <= 500 && !view.follows && !view.presenter && !view.narrated && !view.review && !view.editing;
   }
 
+  const PHONE_ROOMY = 600;   // (from this width, in CSS px, a tablet held upright: the miniature is big enough to play a what-if on, so its own controls stay live and the words show no copy of them)
   const PHONE_NARROW = 260;   // (below this width, in CSS px, the bar is Back, Next and ⋯ only: css/phone-view.css)
   /** The place among a slide's `total` clicks after `step` of them, as every phone counter and the notebook say it (round 243): the slide's parts, "part 1 of 5" before the first click, "part 5 of 5" after the last. */
   function phoneClickText(step, total) { return ui('phone.clickOf', { n: Math.min(Math.max(step, 0), total) + 1, total: total + 1 }); }
@@ -93,7 +94,15 @@
         menu.className = 'phone-menu';
         markInterface(menu);   // (English whatever language the slides are in)
         menu.setAttribute('role', 'menu');
-        menu.addEventListener('click', event => { const item = event.target.closest('[data-opens], [data-do]'); if (!item) return; this.closeMenu(); if (item.dataset.do) this.menuAction(item.dataset.do); else byId(item.dataset.opens).click(); });
+        menu.addEventListener('click', event => {
+          const item = event.target.closest('[data-opens], [data-do]');
+          if (!item) return;
+          const byKeys = item.matches(':focus-visible');   // (pressed with the keyboard: closing what it opens gives the keyboard back to ⋯)
+          this.closeMenu();
+          if (item.dataset.do) this.menuAction(item.dataset.do);
+          else if (item.dataset.opens === 'slideCounter') slideJump.open(slideCounter, byKeys ? byId('btnPhoneMore') : null);   // (round 244: All slides closed with Esc goes back to ⋯, as Settings does)
+          else byId(item.dataset.opens).click();
+        });
         menu.addEventListener('keydown', event => {
           if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); }
           else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {   // (the menu's items: the arrows go along them, round the ends)
@@ -352,10 +361,10 @@
     },
     /** A screen reader on a phone hears the words panel, so the whole live slide is hidden from it: every part of the slide gets aria-hidden and its controls leave the Tab order (tabindex -1; a finger still plays them on the miniature), except a quiz, whose answers stay reachable (data-phone-aria and data-phone-tab, run-time only; phoneStagePlan decides). `scene` null (or the editor open) takes the marks off. */
     hideStageWords(scene) {
-      stage.querySelectorAll('[data-phone-aria]').forEach(node => { node.removeAttribute('aria-hidden'); node.removeAttribute('data-phone-aria'); });
-      stage.querySelectorAll('[data-phone-tab]').forEach(node => { const was = node.getAttribute('data-phone-tab'); if (was) node.setAttribute('tabindex', was); else node.removeAttribute('tabindex'); node.removeAttribute('data-phone-tab'); });
-      if (!scene || !this.on || deck.classList.contains('is-editing')) return;
-      const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]', KEEP = '[data-goto], .agenda-item, a[href], video[controls]';   // (STOPS: what Tab stops on)
+      this.showStageWords(stage);
+      if (phoneSlideView.lifted) this.showStageWords(phoneSlideView.lifted);
+      if (!scene || !this.on || deck.classList.contains('is-editing') || scene === phoneSlideView.lifted) return;   // (a slide lifted into the full-screen view is read and played there: no marks, round 244)
+      const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]', KEEP = '[data-goto], .agenda-item, a[href], video[controls]' + (this.roomy() ? ', .fx-what-if .wi-controls, .fx-what-if .wi-chips' : '');   // (STOPS: what Tab stops on; a tablet's what-if is played on the miniature, so its controls stay reachable)
       const plan = phoneStagePlan(scene, {
         skip: node => node.matches('script, style, template, noscript, [aria-hidden="true"], [inert]') || !!node.closest('[aria-hidden="true"], [inert]'),
         quiz: node => node.matches('.fx-quiz'),
@@ -367,6 +376,13 @@
       plan.hide.forEach(node => { node.setAttribute('aria-hidden', 'true'); node.setAttribute('data-phone-aria', ''); });
       plan.tab.filter(node => node.matches(STOPS)).forEach(node => { node.setAttribute('data-phone-tab', node.getAttribute('tabindex') || ''); node.setAttribute('tabindex', '-1'); });
     },
+    /** Takes the marks of hideStageWords off the parts inside `root` (the stage, or a slide lifted into the full-screen view). */
+    showStageWords(root) {
+      root.querySelectorAll('[data-phone-aria]').forEach(node => { node.removeAttribute('aria-hidden'); node.removeAttribute('data-phone-aria'); });
+      root.querySelectorAll('[data-phone-tab]').forEach(node => { const was = node.getAttribute('data-phone-tab'); if (was) node.setAttribute('tabindex', was); else node.removeAttribute('tabindex'); node.removeAttribute('data-phone-tab'); });
+    },
+    /** True on a tablet held upright (PHONE_ROOMY px or wider): the miniature is big enough to play a what-if on. */
+    roomy() { return innerWidth >= PHONE_ROOMY; },
     /** On the last click of a slide the Next button breathes twice (once per slide and click; never with reduced motion). */
     pulseNext(due) {
       const button = byId('btnNext'), key = state.currentIndex + ':' + state.step;
