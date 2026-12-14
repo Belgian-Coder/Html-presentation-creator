@@ -4425,6 +4425,94 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor244: the editor did not open at 683x384');
     });
 
+    await part('present244', 3, async () => {
+    // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
+    //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)
+    const openAt = async (width, height, query = '', before = '') => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 0 });
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); ${before} } catch (e) {} 1`);
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      return true;
+    };
+    const openPresenter = async (width, height, query = '') => { if (!await openAt(width, height, query)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
+    // A8: the main script runs from a blob URL (the browser compiles it off the main thread); a browser that cannot make one runs it in place
+    if (await openAt(1366, 768)) {
+      const loaded = await evaluate(`(s => !!s && s.src.startsWith('blob:') && /^document\\.currentScript\\.deckRun\\(\\);/.test(s.text) && /\\n\\/\\/# sourceURL=presentation-main\\.js\\n$/.test(s.text))(document.querySelector('script[data-deck-unpacked][src]'))`);
+      check(loaded, 'present 244 A8: the main script did not run from a blob URL with its sourceURL');
+    } else problems.push('present 244 A8: the presentation did not start');
+    for (const [label, broken] of [['no blob URL', `URL.createObjectURL = () => { throw new Error('test: no blob'); };`], ['a blob that cannot load', `URL.createObjectURL = () => 'blob:null/00000000-0000-0000-0000-000000000000';`]]) {
+      const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: broken });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      const started = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy') && !document.querySelector('p[data-deck-unpacked]')`, 30000);
+      await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
+      const inline = await evaluate(`[...document.querySelectorAll('script[data-deck-unpacked]')].map(s => s.hasAttribute('src') ? 'src' : 'inline').join(',')`);
+      check(started && inline === 'inline', 'present 244 A8: with ' + label + ' the main script did not start in place (' + inline + ')');
+      errors.length = 0;   // (a blob that cannot load is reported by the browser on purpose)
+    }
+    // S1: the French cover in the Editorial theme: the tagline wraps inside the text column, never over the theme's rule (slide x 1272)
+    if (await openAt(1366, 768, '?lang=fr', `localStorage.setItem('presentation-deck.theme', JSON.stringify('Editorial'));`)) {
+      const cover = await evaluate(`(s => { const r = s.getBoundingClientRect(), t = s.querySelector('.tagline').getBoundingClientRect(), k = r.width / 1600; return { theme: document.documentElement.dataset.theme, right: Math.round((t.right - r.left) / k), lines: Math.round(t.height / parseFloat(getComputedStyle(s.querySelector('.tagline')).lineHeight)) }; })(document.querySelector('#stage > section.scene.is-active'))`);
+      check(cover.theme === 'Editorial' && cover.right <= 1181, 'present 244 S1: the French tagline crosses the Editorial rule ' + JSON.stringify(cover));
+    } else problems.push('present 244 S1: the French cover did not open');
+    // S6: High contrast: the punchline's key word has no glow and no swell
+    if (await openAt(1366, 768, '?templates=1')) {
+      const glow = await evaluate(`(() => { document.documentElement.dataset.theme = 'High contrast'; const k = document.querySelector('.fx-kinetic .key'); if (!k) return null; const c = getComputedStyle(k); return { shadow: c.textShadow, animation: c.animationName }; })()`);
+      check(glow && glow.shadow === 'none' && glow.animation === 'none', 'present 244 S6: the kinetic key word glows in High contrast ' + JSON.stringify(glow));
+    } else problems.push('present 244 S6: the layouts did not open');
+    // S2: a tablet upright with a mouse, held: the hold chip's own Release is hidden (the Hold button says Release), nothing of the chip leaves the window
+    if (await openPresenter(768, 1024)) {
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(900);
+      const chip = await evaluate(`(c => c && { release: c.querySelector('.presenter-state-stop[data-stop="hold"]').getClientRects().length, out: [c, ...c.querySelectorAll('*')].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth - 1).map(e => e.className).slice(0, 3), tool: [...document.querySelectorAll('.presenter-tools button')].some(b => b.textContent.trim() === 'Release') })(document.querySelector('.presenter-state[data-state="hold"]'))`);
+      check(chip && !chip.release && !chip.out.length && chip.tool, 'present 244 S2: at 768 x 1024 the hold chip still shows its own Release or sticks out of the window ' + JSON.stringify(chip));
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(500);
+    } else problems.push('present 244 S2: the presenter view did not open at 768 x 1024');
+    // S-feature: the next words: the next slide's first line of notes and the chapter's planned time, one quiet line under the cue (also on the tablet)
+    for (const [width, height] of [[1366, 768], [768, 1024]]) {
+      if (!await openPresenter(width, height)) { problems.push('present 244 S-feature: the presenter view did not open at ' + width); continue; }
+      const words = await evaluate(`(l => { const scenes = [...document.querySelectorAll('#stage > section.scene')], next = scenes[[...scenes].indexOf(document.querySelector('#stage > section.scene.is-active')) + 1]; const first = next.querySelector('.speaker-notes p').textContent.replace(/\\s+/g, ' ').trim();
+        return { shown: !l.hidden && l.getClientRects().length > 0, quote: (l.querySelector('q') || {}).textContent || '', first, plan: (l.querySelector('.presenter-next-plan') || {}).textContent || '', oneLine: l.getBoundingClientRect().height < 30, inside: l.getBoundingClientRect().right <= innerWidth }; })(document.querySelector('.presenter-next-words'))`);
+      check(words.shown && words.quote && words.first.startsWith(words.quote.replace(/…$/, '')) && /planned/.test(words.plan) && words.oneLine && words.inside, 'present 244 S-feature: the next words are missing or wrong at ' + width + ' ' + JSON.stringify(words));
+    }
+    // S3, S4: the private search (Ctrl+F) is a combobox: the field names the active match, the count is said, the matches show the slide's own heading
+    if (await openPresenter(1366, 768)) {
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); await sleep(500);
+      await call('Input.insertText', { text: 'numb' }); await sleep(600);
+      const read = () => evaluate(`(i => { const list = document.getElementById(i.getAttribute('aria-controls')), active = document.getElementById(i.getAttribute('aria-activedescendant') || '-'); return { focused: document.activeElement === i, role: i.getAttribute('role'), listbox: !!list && list.getAttribute('role'), active: !!active && active.getAttribute('aria-selected') === 'true' && active.getAttribute('role') === 'option', activeId: active && active.id, status: (document.querySelector('.qa-status') || {}).textContent, names: [...document.querySelectorAll('.qa-result b')].map(b => b.textContent), tabStops: [...document.querySelectorAll('.qa-result')].filter(b => b.tabIndex >= 0).length }; })(document.querySelector('.qa-input'))`);
+      const first = await read();
+      await press('ArrowDown'); await sleep(200);
+      const second = await read();
+      check(first.focused && first.role === 'combobox' && first.listbox === 'listbox' && first.active && /^(1 slide|\d+ slides) found$/.test(first.status) && !first.tabStops && second.active && second.activeId !== first.activeId,
+        'present 244 S3: the private search is not a combobox a screen reader follows ' + JSON.stringify([first, second]));
+      check(first.names.some(name => /^\d+\. The numbers$/.test(name)) && !first.names.some(name => /See it$/.test(name)), 'present 244 S4: the typed matches show the chapter title, not the slide heading ' + JSON.stringify(first.names));
+      await press('Escape'); await sleep(300);
+    } else problems.push('present 244 S3: the presenter view did not open');
+    // S5, S7: with an audience window connected (before Start) the first Esc only asks; Hold shows the hold screen's words readable under the corner picture
+    if (await openPresenter(1366, 768)) {
+      const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+      await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
+      await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);
+      await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="audience"]')); 1` });
+      const live = await waitFor(`(f => !!f && f.dataset.room === 'live')(document.querySelector('.presenter-main > .presenter-live-frame'))`, 10000);
+      await press('Escape'); await sleep(2600); await evaluate(`document.body.focus(); 1`);   // (closes the Connect window; the chip it may show has gone again)
+      await clickTool('Hold'); await sleep(900);
+      const held = await evaluate(`(f => { const w = f.querySelector('.presenter-live-held-words'), p = f.querySelector('.presenter-live-held').getBoundingClientRect(), r = w.getBoundingClientRect(), fr = f.getBoundingClientRect();
+        return { text: w.textContent, size: parseFloat(getComputedStyle(w).fontSize), below: r.top >= p.bottom - 1, inside: r.right <= fr.right && r.bottom <= fr.bottom, position: getComputedStyle(w).position }; })(document.querySelector('.presenter-main > .presenter-live-frame'))`);
+      check(live && /^Hold screen: /.test(held.text) && held.size >= 13 && held.below && held.inside && held.position === 'absolute', 'present 244 S7: the HELD frame does not show the hold screen in readable words under its picture ' + JSON.stringify(held));
+      await clickTool('Release'); await sleep(700);
+      await press('Escape'); await sleep(400);
+      const asked = await evaluate(`({ open: !!document.querySelector('.presenter-tools'), chip: (c => !!c && !c.hidden)(document.querySelector('.presenter-esc-chip')) })`);
+      await press('Escape'); await sleep(600);
+      const left = await evaluate(`!document.querySelector('.deck.is-presenter')`);
+      check(live && asked.open && asked.chip && left, 'present 244 S5: with an audience window connected before Start one Esc left the presenter view, or two did not ' + JSON.stringify({ live, asked, left }));
+      for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
+    } else problems.push('present 244 S5: the presenter view did not open');
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

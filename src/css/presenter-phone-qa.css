@@ -27,6 +27,7 @@
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
+  .deck.is-presenter .presenter-next-words { display: none; }   /* (round 244: a phone keeps the one Next line; the notes are below) */
   .deck.is-presenter .presenter-next-head { min-height: 28px; box-sizing: border-box; align-items: center; }   /* (round 228: the Next line is as high as its tallest content, the click chip: a slide without clicks moves nothing below it) */
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and Live captions sit side by side in one line) */
@@ -172,6 +173,7 @@
   .deck.is-presenter .presenter-side > .presenter-upnext { min-height: 0; height: 118px; justify-content: flex-start; }   /* (one row of three pictures, at its own height: no spacer band above it; round 243: always there, the notes give it the room, so its fit finds a row) */
   .deck.is-presenter .presenter-side > .presenter-upnext.is-empty { display: none; }
   .deck.is-presenter .presenter-controls { margin-top: 0; }
+  .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (round 244: the Next column is too narrow for the chip's own Release, which stuck out of its pill; the Hold button below says Release) */
 }
 /* a low window in the wide layout (a phone lying down, 844 x 390): Back / Next and the tools stay pinned at the bottom of the side column, the Next picture and the Set up card make room */
 @media (max-height: 500px) and (min-width: 700px) {
