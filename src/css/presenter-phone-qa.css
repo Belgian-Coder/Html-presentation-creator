@@ -28,7 +28,7 @@
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-words { display: none; }   /* (round 244: a phone keeps the one Next line; the notes are below) */
-  .deck.is-presenter .presenter-next-head { min-height: 28px; box-sizing: border-box; align-items: center; }   /* (round 228: the Next line is as high as its tallest content, the click chip: a slide without clicks moves nothing below it) */
+  .deck.is-presenter .presenter-next-head { min-height: max(28px, calc(var(--fs-base) * 1.3 * 2)); box-sizing: border-box; align-items: center; }   /* (round 228: the Next line keeps the room of its tallest content, the click chip or a title on two lines (round 247: the label's fixed width wraps a long title): a slide change moves nothing below it) */
   .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its words and Message) */
   .deck.is-presenter .presenter-side { scroll-padding-bottom: 112px; }   /* (the sticky tools (60 px) and the captions row above them never cover the control a key brings into view: WCAG 2.4.11) */
   .deck.is-presenter .presenter-controls { order: 99; margin-top: 0; position: sticky; bottom: 0; z-index: 6; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls; last in the column, so the speaker row and the next slide scroll above them, never behind) */
