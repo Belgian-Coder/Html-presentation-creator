@@ -12,7 +12,7 @@ const TEXTS = read('src/data/ui-texts.html');
 const textOf = key => { const found = new RegExp('"' + key.replace(/\./g, '\\.') + '": "([^"]*)"').exec(TEXTS); return found ? found[1] : null; };
 const ui = (key, values = {}) => String(key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
 const r = load(['AI_UNTICK_GOT', 'aiRowSummary', 'aiRepeatsRequest', 'aiHasIds', 'aiCopiedText', 'aiMostlyReworded', 'aiPlainWords', 'aiNotesRepeated', 'aiDiffParts', 'aiWordCount',
-  'translationLookOf', 'aiTextLanguage', 'aiRequestLanguage', 'translatePaceOf', 'AI_LANGUAGE_ENGLISH'], { ui, escapeHtml: text => String(text) });
+  'translationLookOf', 'TRANSLATION_WORDS', 'translationLanguageScores', 'aiTextLanguage', 'aiRequestLanguage', 'translatePaceOf', 'AI_LANGUAGE_ENGLISH'], { ui, escapeHtml: text => String(text) });
 
 test('A1: a new text that is the request itself, or only its words, starts unticked as "the words of your request"', () => {
   assert.equal(r.aiRepeatsRequest('Raccourcis', 'À vous de jouer', 'Raccourcis le surtitre'), true);
@@ -45,7 +45,8 @@ test('A14: the translation check: a code, the same words, still the original lan
   const look = (...args) => plain(r.translationLookOf(...args));
   assert.deepEqual(look('Make it your own talk', 'Maak er t0 van', 'en', 'nl'), { key: 'editor.transLook_ids', values: { id: 't0' } });
   assert.equal(look('Step t0 of the plan', 'Stap t0 van het plan', 'en', 'nl'), null, 'the original has that code too');
-  assert.deepEqual(look('Save often', 'Save often', 'en', 'nl'), { key: 'editor.transLook_same', values: {} });
+  assert.deepEqual(look('Save it often', 'Save it often', 'en', 'nl'), { key: 'editor.transLook_same', values: {} });
+  assert.equal(look('Save often', 'Save often', 'en', 'nl'), null, 'round 247 A6: one or two words ("Live demo") often stay the same');
   assert.equal(look('PowerPoint', 'PowerPoint', 'en', 'nl'), null, 'one word (a name) may stay');
   assert.deepEqual(look('Press E to edit this demo and the slides', 'Press E to edit this demo and the dia', 'en', 'nl'), { key: 'editor.transLook_source', values: { language: 'English' } });
   assert.deepEqual(look('Press E to edit this demo', 'E', 'en', 'nl'), { key: 'editor.transLook_short', values: {} });
@@ -62,13 +63,13 @@ test('A14: Translations: a machine translation that seems off is marked, Show li
   assert.match(review, /if \(filter === 'look'\) return status === 'machine' && !!line\.dataset\.look;/);
   assert.match(review, /if \(looks\) \{ words \+= ' ' \+ countText\(looks, 'editor\.transLookFirstOne', 'editor\.transLookFirst'\); editorLanguages\.filter = 'look';/);
   assert.match(review, /event\.shiftKey && event\.key === 'Enter'\) \{/);
-  const c = load([['lookOf', '17-editor-translate-review.js'], 'translationLookOf', 'aiTextLanguage', 'aiRequestLanguage', 'AI_LANGUAGE_ENGLISH'], {
+  const c = load([['lookOf', '17-editor-translate-review.js'], 'translationLookOf', 'TRANSLATION_WORDS', 'translationLanguageScores', 'AI_LANGUAGE_ENGLISH'], {
     deckLanguages: { readUnit: element => element.words, translationOf: element => element.nl },
     machineTranslation: { plainOf: html => String(html), glossary: () => ({}) }, editorLanguages: { originalCode: () => 'en' }, glossaryRules: () => ({}), TRANSLATE_PLACEHOLDER: /\uE000\d+\uE001/g,
     protectForTranslation: text => ({ text: String(text).replace('PowerPoint Keynote', '\uE0000\uE001') }), aiDeck: { worthTranslating: text => (String(text).match(/\p{L}/gu) || []).length >= 2 } });
   const self = { target: () => 'nl', statusOf: row => row.status, looks: new WeakMap() };
-  assert.equal(plain(c.lookOf.call(self, { element: { words: 'Save often', nl: 'Save often' }, status: 'machine' })).key, 'editor.transLook_same');
-  assert.equal(c.lookOf.call(self, { element: { words: 'Save often', nl: 'Save often' }, status: 'done' }), null, 'a checked translation is not looked at');
+  assert.equal(plain(c.lookOf.call(self, { element: { words: 'Save it often', nl: 'Save it often' }, status: 'machine' })).key, 'editor.transLook_same');
+  assert.equal(c.lookOf.call(self, { element: { words: 'Save it often', nl: 'Save it often' }, status: 'done' }), null, 'a checked translation is not looked at');
   assert.equal(c.lookOf.call(self, { element: { words: 'PowerPoint Keynote', nl: 'PowerPoint Keynote' }, status: 'machine' }), null, 'only names kept as they are: right to stay the same');
 });
 
@@ -93,30 +94,31 @@ test('A2: a run split into several undo steps by a change during it says so and 
   editor.history.push({ id: 99 });   // (the person changed something during the run)
   rows.slice(3).forEach((row, at) => c.storeLive(job, row, 'fr' + at, row.element.words, 'label'));
   assert.deepEqual(job.steps, [3, 2]);
-  assert.equal(textOf('editor.transMachineDoneSteps'), '{count} texts translated into {name}, marked To check. Your changes during the run split them into {steps} undo steps: Ctrl+Z takes back the last {last}.');
-  assert.match(read('src/js/17-editor-translate-review.js'), /ui\('editor\.transMachineDoneSteps', \{ count, name, steps: steps\.length, last: steps\[steps\.length - 1\] \}\)/);
+  assert.equal(textOf('editor.transMachineDoneSteps'), '{count} texts translated into {name}, marked To check. Your changes during the run split them into {steps} undo steps: the first Ctrl+Z takes back {last}, the next one your own change before it.');   // (round 247 A7: the noun and the order of the steps)
+  assert.match(read('src/js/17-editor-translate-review.js'), /const last = countText\(steps\[steps\.length - 1\], 'editor\.transLastOne', 'editor\.transLast'\);/);
+  assert.match(read('src/js/17-editor-translate-review.js'), /ui\('editor\.transMachineDoneSteps', \{ count, name, steps: steps\.length, last \}\)/);
 });
 
 test('A6: after a run\'s end line, an Undo or Redo makes the status line count the run\'s texts in the slides again', () => {
-  const c = load([['statusWords', '17-editor-translate-review.js']], { ui, machineTranslation: { keptOf: () => 6 } });
-  let mark = 'a';
-  const self = { message: 'Stopped… still in the slides: 0.', historyMark: () => mark };
-  self.ended = { job: {}, words: self.message, mark: 'a' };
-  assert.equal(c.statusWords.call(self), 'Stopped… still in the slides: 0.', 'nothing changed since');
-  mark = 'b';   // (Ctrl+Y)
-  assert.equal(c.statusWords.call(self), 'editor.transMachineNow');
+  const c = load([['afterRestore', '17-editor-translate-review.js']], { ui, machineTranslation: { keptOf: () => 6 } });   // (round 247 A13: worked out in the Undo and Redo path, editor.restore)
+  const self = { message: 'Stopped… still in the slides: 0.' };
+  self.ended = { job: {}, words: self.message };
+  assert.equal(self.message, 'Stopped… still in the slides: 0.', 'nothing changed since');
+  c.afterRestore.call(self);   // (Ctrl+Y)
+  assert.equal(self.message, 'editor.transMachineNow');
   assert.ok(/\{count\}/.test(textOf('editor.transMachineNow')));
   self.message = 'Something else';
-  mark = 'c';
-  assert.equal(c.statusWords.call(self), 'Something else', 'a newer message stays');
+  c.afterRestore.call(self);
+  assert.equal(self.message, 'Something else', 'a newer message stays');
+  assert.match(read('src/js/17-editor-undo.js'), /translationReview\.afterRestore\(\)/);
 });
 
 test('A7, A9, A10: one count of texts; the status line quiet while a run goes; the slide named in the original language', () => {
   assert.equal(textOf('editor.transMachineProgress'), 'Slide {slide} of {slides}: {title}', 'no second count in the status line');
   const review = read('src/js/17-editor-translate-review.js'), three = read('src/js/17-editor-languages-3.js');
-  assert.match(review, /const counted = run \? editorLanguages\.progress\(this\.target\(\), editorLanguages\.rowList\) : null;/, 'the chip counts as the language card does');
+  assert.match(review, /const counted = run \? editorLanguages\.progress\(this\.target\(\), editorLanguages\.once\(editorLanguages\.rowList\)\) : null;/, 'the chip counts as the language card does');
   assert.match(three, /if \(machineTranslation\.job\) quiet = true;/);
-  assert.match(three, /this\.say\(words \|\| ui\('editor\.transShown'/, 'a message alone, without "N texts shown"');
+  assert.match(three, /this\.say\(translationReview\.message \|\| ui\('editor\.transShown'/, 'a message alone, without "N texts shown"');
   assert.match(review, /const titleOf = scene => scene\.getAttribute\('data-title'\) \|\| scene\.getAttribute\('data-name'\);/);
   assert.doesNotMatch(review, /editorLanguages\.titleOf\(row\.scene\)/);
 });
@@ -140,5 +142,5 @@ test('A4: Set up… opens On-device AI with a way back, the keyboard on Choose f
   assert.match(ai, /if \(back\) \{ setTimeout\(\(\) => \{ if \(editor\.element && editor\.element\.isConnected && dialog\.hidden\) back\.open\(\); \}, 0\); return null; \}/);
   assert.match(ai, /picker\.focus\(\{ preventScroll: true \}\)/);
   assert.match(ai, /!this\.localSetUpNeeded\(\)\) editor\.closeDialog\(\);/);
-  assert.match(read('src/js/17-editor-translate-review.js'), /onDeviceAI\.openStatus\(\{ back: \{ label: ui\('editor\.transTitle'\), open: \(\) => editorLanguages\.openWindow\(\) \} \}\)/);
+  assert.match(read('src/js/17-editor-translate-review.js'), /onDeviceAI\.openStatus\(\{ back: \{ label: ui\('editor\.transTitle'\), open: \(\) => \{ editorLanguages\.openWindow\(\); this\.focusMain\(\); \} \} \}\)/);
 });

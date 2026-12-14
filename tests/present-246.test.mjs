@@ -42,13 +42,13 @@ test('S3: bridge lines (→) stay out of what others read: reading version, Powe
   assert.equal(isBridgeLine('→ Now the numbers'), true);
   assert.equal(isBridgeLine('  -> So, the money'), true);
   assert.equal(isBridgeLine('Press → to start.'), false);
-  const line = text => ({ textContent: text, gone: false, remove() { this.gone = true; } });
+  const line = text => ({ textContent: text, gone: false, querySelector: () => null, remove() { this.gone = true; } });
   const lines = [line('Hello.'), line('→ Next: the numbers'), line('Bye.')];
   const own = { querySelectorAll: selector => (selector === '[data-sample]' ? [] : lines.filter(each => !each.gone)), textContent: '' };
   const { notesWithoutSamples } = load(['isBridgeLine', 'dropBridgeLines', 'notesWithoutSamples']);
   assert.equal(notesWithoutSamples({ cloneNode: () => own }), own);
   assert.deepEqual(lines.map(each => each.gone), [false, true, false]);
-  const bare = { querySelectorAll: () => [], textContent: '→ only a bridge' };
+  const bare = { querySelectorAll: () => [], querySelector: () => null, textContent: '→ only a bridge' };
   load(['isBridgeLine', 'dropBridgeLines']).dropBridgeLines(bare);
   assert.equal(bare.textContent, '');
   assert.equal(notesWithoutSamples(null), null);
@@ -59,7 +59,7 @@ test('S3: bridge lines (→) stay out of what others read: reading version, Powe
   assert.match(sourceOf('notesOf', '10-stills-print.js'), /if \(forReaders\) dropBridgeLines\(own\);/);
   assert.match(read('src/js/10-stills-print.js'), /withNotes && notesOf\(scene, false, true\)/);
   assert.match(read('src/js/10b-presenter-view.js'), /notes: scene => notesOf\(scene, false, true\)/);
-  assert.match(read('src/js/16-transcript-captions.js'), /\.filter\(item => !isBridgeLine\(item\.textContent\)\)/);
+  assert.match(read('src/js/16-transcript-captions.js'), /text: ownNoteText\(item\) \}\)\)/);   // (round 247: ownNoteText drops a bridge line, also one after a <br>)
   // the presenter's own views keep them: the notes pane, the teleprompter and the phone
   assert.match(read('src/js/10b-presenter-preview.js'), /notes = notesOf\(scenes\[index\], true\)/);
   assert.doesNotMatch(read('src/js/12c-confidence-prompter.js'), /notesOf\(scene, false, true\)/);

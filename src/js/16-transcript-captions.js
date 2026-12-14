@@ -1,5 +1,5 @@
 //@ Section 16: narratedTranscript, the captions of every slide as a searchable list.
-//@ uses: deck, scenes, mainSlideCount, state, clamp, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface (from 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages)
+//@ uses: deck, scenes, mainSlideCount, state, clamp, ownNoteText, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface (from 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages)
 //@ where: shared
      the viewer never saw stay out of it otherwise; "@2 text" = the line belongs to click step 2). The search box filters the lines and
      marks the words found. A press on a line goes to that slide, shows the click steps that were showing at that moment
@@ -79,7 +79,7 @@
       const baked = translated !== null ? translated : scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
-        : Array.from(scene.querySelectorAll('aside.speaker-notes p:not([data-sample]), aside.speaker-notes li:not([data-sample])')).filter(item => !isBridgeLine(item.textContent)).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));   // (round 246: a bridge line is the presenter's cue, not a caption)
+        : Array.from(scene.querySelectorAll('aside.speaker-notes p:not([data-sample]), aside.speaker-notes li:not([data-sample])')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: ownNoteText(item) }));   // (round 246: a bridge line is the presenter's cue, not a caption; round 247: also one after a <br>)
       const top = stepsOf(scene);
       return raw.map(line => ({ start: null, text: line.text.replace(/\s+/g, ' ').trim(), step: clamp(line.step, 0, top), button: null })).filter(line => line.text);
     },

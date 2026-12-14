@@ -25,23 +25,40 @@
       within.forEach(section => section.querySelectorAll('.trans-row').forEach(line => { const hide = !translationReview.shows(line); if (line.hidden !== hide) line.hidden = hide; }));
       within.forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
       translationReview.renderTools();
-      if (!quiet) { const words = translationReview.statusWords(); this.say(words || ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })); }   // (the last review message stays until the next one; round 246: alone, without a second count of texts)
+      if (!quiet) this.say(translationReview.message || ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length }));   // (the last review message stays until the next one; round 246: alone, without a second count of texts)
+    },
+    /** Round 247: the rows as the window counts them: a group of rows with the same words (twins, drawn once) counts once, so the cards, the note and the end line say what Show lists. */
+    once(rows) { return this.twinFollowers ? rows.filter(row => !this.twinFollowers.has(row.element)) : rows; },
+    /** Round 247: a row and the rows with the same words that it stands for (found by element: a refresh makes new row objects). */
+    withTwins(row) { const group = this.twinGroups && this.twinGroups.get(row.element); return group ? [row].concat(this.rowList.filter(item => group.includes(item.element))) : [row]; },
+    /** A language card's words ("42 of 60 texts (70%), 12 to check") and its share of done, for `rows` (counted once). */
+    cardOf(code, rows) {
+      const shown = this.once(rows), { done, total } = this.progress(code, shown), percent = total ? Math.round(100 * done / total) : 100;
+      const machine = shown.filter(row => !row.wordless && translationMarks.status(row.element, code) === 'machine').length;
+      const look = machine && code === this.target ? translationReview.lookRows(shown).length : 0;   // (round 246: the translations that seem off, before the rest to check)
+      return { percent, words: ui(look ? 'editor.transProgressLook' : machine ? 'editor.transProgressMachine' : 'editor.transProgress', { done, total, percent, machine, look }) };
     },
     /** The progress of each language: its name, a bar and "42 of 60 texts (70%)", and (round 245) how many of them a machine wrote that nobody checked yet ("12 to check"). */
     renderProgress(rows) {
       const list = this.box.querySelector('.trans-progress');
       list.replaceChildren();
       this.list().forEach(entry => {
-        const { done, total } = this.progress(entry.code, rows), percent = total ? Math.round(100 * done / total) : 100;
+        const card = this.cardOf(entry.code, rows);
         const item = document.createElement('li');
         item.classList.toggle('is-current', entry.code === this.target);
-        item.innerHTML = '<button type="button" data-trans="pick" data-code="' + escapeHtml(entry.code) + '" aria-pressed="' + (entry.code === this.target) + '"><b></b><i class="trans-meter" style="--p:' + percent + '%"></i><span></span></button>';
+        item.innerHTML = '<button type="button" data-trans="pick" data-code="' + escapeHtml(entry.code) + '" aria-pressed="' + (entry.code === this.target) + '"><b></b><i class="trans-meter" style="--p:' + card.percent + '%"></i><span></span></button>';
         item.querySelector('b').textContent = entry.name;
-        const machine = rows.filter(row => !row.wordless && translationMarks.status(row.element, entry.code) === 'machine').length;
-        const look = machine && entry.code === this.target ? translationReview.lookRows(rows).length : 0;   // (round 246: the translations that seem off, before the rest to check)
-        item.querySelector('span').textContent = ui(look ? 'editor.transProgressLook' : machine ? 'editor.transProgressMachine' : 'editor.transProgress', { done, total, percent, machine, look });
+        item.querySelector('span').textContent = card.words;
         list.appendChild(item);
       });
+    },
+    /** Round 247: the card of the language being translated drawn again (while a run goes, with the note beside Translate everything: both say the same count). */
+    renderCard() {
+      const button = this.box && this.box.querySelector('[data-trans="pick"][aria-pressed="true"]');
+      if (!button) return;
+      const card = this.cardOf(this.target, this.rowList);
+      button.querySelector('.trans-meter').style.setProperty('--p', card.percent + '%');
+      if (button.querySelector('span').textContent !== card.words) button.querySelector('span').textContent = card.words;
     },
     /** The status line of the Translations window. */
     say(words) { const line = this.box && this.box.querySelector('.trans-status'); if (line) line.textContent = words; },
@@ -69,6 +86,7 @@
       else if (name === 'pick') { this.target = button.dataset.code; this.signature = ''; this.render(); }
       else if (name === 'remove') this.removeLanguage(this.target);
       else if (name === 'next-todo') this.nextTodo();
+      else if (name === 'copy' && button.closest('.trans-row').dataset.look) translationReview.onClick(button, 'use-original');   // (round 247: a translation that seems off: the original's words, checked)
       else if (name === 'copy') { const row = this.rowList[Number(button.closest('.trans-row').dataset.row)]; if (row) this.commit(row, this.toText(row.kind, deckLanguages.readUnit(row.element)), true); }
       else if (name === 'copy-empty') this.copyEmpty();
       else if (name === 'csv') this.exportFile('csv');
@@ -90,7 +108,7 @@
       const value = this.fromText(row.kind, text), before = deckLanguages.translationOf(row.element, this.target) || '';
       if (before === value || (value && this.sameHtml(before, value))) return;
       editor.nextLabel = ui(copied ? 'editor.historyTranslationCopy' : 'editor.historyTranslation');
-      const was = this.shownTranslation(row), twins = ((this.twins && this.twins.get(row)) || []).filter(twin => twin.element.isConnected && this.shownTranslation(twin) === was);   // (the same words elsewhere: the same translation)
+      const was = this.shownTranslation(row), twins = this.withTwins(row).slice(1).filter(twin => twin.element.isConnected && this.shownTranslation(twin) === was);   // (the same words elsewhere: the same translation)
       try {
         editor.edit(() => { this.store(row.element, this.target, value); twins.forEach(twin => { if (this.store(twin.element, this.target, this.fromText(twin.kind, text))) editor.changedNodes.add(twin.scene); }); }, { node: row.element });
       } finally { editor.nextLabel = null; }
@@ -103,7 +121,7 @@
       try {
         editor.edit(() => todo.forEach(row => { if (this.store(row.element, this.target, deckLanguages.readUnit(row.element))) editor.changedNodes.add(row.scene); }));
       } finally { editor.nextLabel = null; }
-      this.say(ui('editor.transCopied', { count: todo.length }));
+      this.say(ui('editor.transCopied', { count: this.once(todo).length }));
     },
 
     /* ---- Export and import: CSV and XLIFF ---- */

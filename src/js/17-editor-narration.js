@@ -1,5 +1,5 @@
 //@ Section 17: editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record).
-//@ uses: editor, showToast, state, escapeHtml, editorCanvas, mediaCaptions, microphone, soundPeaks, uiIcon, titleOf, speech, speechScript, narrationFromNotes, isBridgeLine, narratedPlay, deckLanguages, editorLanguages, onDeviceAI, aiFailedText, setInternetBadge, stopRecorder, ui (from 17-editor-core-editor, 03c-interface, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone, 16-booth-captions, 04b-languages, 17-editor-languages, 17-editor-ai, 17-editor-ai-writing, 04-texts, 17-editor-narration-record)
+//@ uses: editor, showToast, state, escapeHtml, editorCanvas, mediaCaptions, microphone, soundPeaks, uiIcon, titleOf, speech, speechScript, narrationFromNotes, ownNoteText, narratedPlay, deckLanguages, editorLanguages, onDeviceAI, aiFailedText, setInternetBadge, stopRecorder, ui (from 17-editor-core-editor, 03c-interface, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone, 16-booth-captions, 04b-languages, 17-editor-languages, 17-editor-ai, 17-editor-ai-writing, 04-texts, 17-editor-narration-record)
 //@ where: editor-only
   /* ---- Narration (the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
@@ -325,7 +325,7 @@
       const translated = code ? deckLanguages.translationOf(aside, code) : null;
       if (translated) { aside = document.createElement('div'); aside.innerHTML = translated; }
       const items = Array.from(aside.querySelectorAll('p, li')).filter(item => !item.querySelector('p, li'));
-      return (items.length ? items : [aside]).filter(item => !item.hasAttribute('data-sample') && !isBridgeLine(item.textContent)).map(item => ({ text: item.textContent, step: parseInt(item.getAttribute('data-note-step'), 10) || 0 }));   // (round 245: a "→ next slide" bridge line is for the presenter only: never spoken, never in a narrated copy's transcript)
+      return (items.length ? items : [aside]).filter(item => !item.hasAttribute('data-sample')).map(item => ({ text: ownNoteText(item), step: parseInt(item.getAttribute('data-note-step'), 10) || 0 })).filter(line => line.text.trim());   // (round 245: a "→ next slide" bridge line is for the presenter only: never spoken, never in a narrated copy's transcript)
     },
     /** Make narration from notes (this slide): the notes become the words, kept at once. */
     spokenFromNotes() {

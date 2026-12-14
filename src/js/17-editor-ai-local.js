@@ -107,6 +107,7 @@
     wllama: null,                            // the loaded model (wllama), or null
     device: null,                            // 'gpu' or 'cpu' once loaded
     modelName: '',
+    ownName: '',                             // round 247: the model's own name (general.name), once read from its file or the loaded model; '' until then (the file's name is never shown as it)
     status: 'not-set-up', progress: null, reason: null,
     restored: false,                         // round 245: true once init has read the kept files (before that, "not set up" is not known yet)
     active: 0,                               // requests running
@@ -155,6 +156,7 @@
         if (kept.length && db && !unsaved.length) { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ } }
       } finally { this.saving = false; }
       if (kept.length) this.modelName = aiLocalModelName('', this.files.model && this.files.model.name);
+      if (kept.includes('model')) this.ownName = '';
       this.settle();
       if (kept.includes('model')) await this.readName();
       return { kept, ignored, unsaved };
@@ -165,7 +167,7 @@
       if (!file || !file.blob || typeof file.blob.slice !== 'function') return;
       let name = '';
       try { name = aiGgufName(await file.blob.slice(0, 1 << 16).arrayBuffer()); } catch (error) { /* unreadable: the file name stays */ }
-      if (name && this.files.model === file && !this.wllama) { this.modelName = aiLocalModelName(name, file.name); onDeviceAI.changed(); }
+      if (name && this.files.model === file && !this.wllama) { this.modelName = aiLocalModelName(name, file.name); this.ownName = this.modelName; onDeviceAI.changed(); }
     },
     /** Lets the runtime pack's script and its wasm go (a new pack was picked, or the files were forgotten). */
     forgetRuntime() {
@@ -179,7 +181,7 @@
       this.unload();
       this.files = { runtime: null, model: null };
       this.forgetRuntime();
-      this.modelName = ''; this.lastError = ''; this.warmKey = ''; this.cpuForced = false;
+      this.modelName = ''; this.ownName = ''; this.lastError = ''; this.warmKey = ''; this.cpuForced = false;
       const db = await this.db().catch(() => null);
       if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => { store.clear(); return null; }).catch(() => {});
       this.settle();
@@ -307,6 +309,7 @@
         let meta = '';
         try { meta = wllama.getLoadedContextInfo().metadata['general.name']; } catch (error) { /* the name stays the file's */ }
         this.modelName = aiLocalModelName(meta, files.model.name);
+        if (String(meta || '').trim()) this.ownName = this.modelName;
         this.lastError = '';
         return wllama;
       } catch (error) {

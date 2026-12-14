@@ -33,11 +33,11 @@ test('F11: the time a text takes is measured from the first text done, not from 
 });
 
 test('F3: "→" and "->" bridge lines of the notes never reach a narration or a narrated copy\'s transcript (editorNarration.notesOf)', () => {
-  const r = load(['isBridgeLine', 'isPresenterHint', 'editorNarration'], { deckLanguages: { translationOf: () => null } });
+  const r = load(['isBridgeLine', 'dropBridgeLines', 'ownNoteText', 'isPresenterHint', 'editorNarration'], { deckLanguages: { translationOf: () => null } });
   assert.equal(r.isBridgeLine('→ Now the numbers'), true);
   assert.equal(r.isBridgeLine('  -> Next: the demo'), true);
   assert.equal(r.isBridgeLine('Growth went up → 12%'), false);
-  const item = (text, step) => ({ textContent: text, querySelector: () => null, hasAttribute: () => false, getAttribute: name => (name === 'data-note-step' && step ? String(step) : null) });
+  const item = (text, step) => ({ textContent: text, querySelector: () => null, querySelectorAll: () => [], cloneNode: () => item(text, step), hasAttribute: () => false, getAttribute: name => (name === 'data-note-step' && step ? String(step) : null) });
   const items = [item('Welcome everyone.'), item('→ Now the numbers', 2), item('-> and then the demo'), item('Thanks.', 1)];
   const scene = { querySelector: () => ({ querySelectorAll: () => items }) };
   assert.deepEqual(JSON.parse(JSON.stringify(r.editorNarration.notesOf(scene, ''))), [{ text: 'Welcome everyone.', step: 0 }, { text: 'Thanks.', step: 1 }]);

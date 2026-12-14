@@ -335,18 +335,36 @@
     const measured = live.charsSince > 0 && left > 0 && live.charsLeft > 0 ? (now - live.first) / live.charsSince * live.charsLeft / left : perText;
     return guess + (measured - guess) * Math.min(1, (live.done - 1) / 10);
   }
+  /** Round 247: the little words of the languages the translation check reads (a text in one of them has many; a word two languages share counts for both). */
+  const TRANSLATION_WORDS = {
+    en: 'the this that these and of to a an it for with my your our how is are was be can will not we you they what which on in at by from or as all more one has have there here when then into about',
+    nl: 'de het een van en in is niet met voor op dat dit deze die zijn je jouw u uw wat hoe ook of naar bij maar om te er nog wordt worden als aan door hier geen ze we wij ons onze',
+    fr: 'le la les un une et de des du est pas pour avec sur dans que qui ce cette ces vous votre vos nous il elle on au aux en plus ne se sont par son sa ses tout ici ou mais',
+    de: 'der die das und in am an ist nicht ein eine einen einem mit für von zu auf den dem des im sie ich wir ihr du es sich auch oder wie was wenn dann aus bei nach um noch nur dieser diese dieses kein keine sind wird werden hier über mehr',
+    es: 'el la los las un una y de del en que es por para con no su sus se lo al como más pero este esta son está tu sin sobre también cada muy aquí ya o hay',
+    it: 'il lo la i gli le un una e di in del della che è per con non su sono come più ma questo questa anche nel nella al alla ogni si tu tuo qui senza da dei delle',
+  };
+  /** Round 247: how many little words of each language of TRANSLATION_WORDS a text holds: { en: 3, de: 7, ... }. */
+  function translationLanguageScores(text) {
+    const words = String(text || '').toLowerCase().match(/[\p{L}’']+/gu) || [], scores = {};
+    Object.keys(TRANSLATION_WORDS).forEach(code => { const list = new Set(TRANSLATION_WORDS[code].split(' ')); scores[code] = words.filter(word => list.has(word)).length; });
+    return scores;
+  }
   /** Round 246, the translation check: why a machine translation `translation` of `source` (both plain words) may be off, as { key, values } of an interface text, or null.
-      A code such as t0 that the original has not, the same words (2 or more), still the original's language (aiTextLanguage), or a length far from the original's. */
+      A code such as t0 that the original has not, the same words (3 or more, letter case kept: "E-mail" and "E-Mail" differ; round 247), still the original's language, or a length far from the original's.
+      Round 247: "still the original's language" only when the target is a language the check knows and the original's little words clearly outnumber the target's (German was taken for English). */
   function translationLookOf(source, translation, sourceCode, targetCode) {
     const text = String(translation || '').replace(/\s+/g, ' ').trim(), original = String(source || '').replace(/\s+/g, ' ').trim();
     const from = String(sourceCode || '').split('-')[0], to = String(targetCode || '').split('-')[0];
     if (!text || !original || from === to) return null;
     const id = (text.match(/(?<![\p{L}\p{N}])[tb]\d{1,3}(?![\p{L}\p{N}])/u) || [])[0];
     if (id && !new RegExp('(?<![\\p{L}\\p{N}])' + id + '(?![\\p{L}\\p{N}])', 'u').test(original)) return { key: 'editor.transLook_ids', values: { id } };
-    const words = value => (value.toLowerCase().match(/[\p{L}]+/gu) || []);
-    if (words(original).length >= 2 && text.toLowerCase() === original.toLowerCase()) return { key: 'editor.transLook_same', values: {} };
-    const found = aiTextLanguage(text, 4);
-    if (found && found === from && found !== to) return { key: 'editor.transLook_source', values: { language: AI_LANGUAGE_ENGLISH[from] || from } };
+    const words = value => (value.match(/[\p{L}]+/gu) || []);
+    if (words(original).length >= 3 && text === original) return { key: 'editor.transLook_same', values: {} };   // (one or two words, "Live demo", "Q&A", often stay)
+    if (TRANSLATION_WORDS[from] && TRANSLATION_WORDS[to] && words(text).length >= 4) {
+      const scores = translationLanguageScores(text), mine = scores[from], theirs = scores[to];
+      if (mine >= 2 && mine >= 2 * theirs + 1) return { key: 'editor.transLook_source', values: { language: AI_LANGUAGE_ENGLISH[from] || from } };
+    }
     const ratio = text.length / original.length;
     if (original.length >= 12 && ratio < 0.4) return { key: 'editor.transLook_short', values: {} };
     if ((original.length >= 12 && ratio > 2.5) || (original.length < 12 && text.length > 40 && ratio > 4)) return { key: 'editor.transLook_long', values: {} };

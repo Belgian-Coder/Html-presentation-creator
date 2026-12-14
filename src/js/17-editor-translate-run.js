@@ -183,16 +183,19 @@
       const element = row.element;
       if ((job.controller && job.controller.signal.aborted) || !editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original) return false;   // (round 245: Undo or Redo stops the run, editor.restore; a text that came back just then is not stored)
       if (job.before.has(element) && deckLanguages.translationOf(element, job.code) !== job.before.get(element)) return false;
+      const now = deckLanguages.translationOf(element, job.code);
+      if (now !== null && this.plainOf(now) === this.plainOf(value) && translationMarks.status(element, job.code) === 'machine') { job.same = (job.same || 0) + 1; return false; }   // (round 247: Try again got the same words back: nothing to store, no undo step)
       let stored = false;
+      const counts = !(editorLanguages.twinFollowers && editorLanguages.twinFollowers.has(element)) ? 1 : 0;   // (round 247: a group of the same words counts once, as the window counts it)
       const change = () => { stored = editorLanguages.store(element, job.code, value, 'machine'); if (stored) editor.changedNodes.add(row.scene); };
       const last = editor.history[editor.history.length - 1], steps = job.steps || (job.steps = []);
       editor.listPictures = null;
-      if (job.stepId && last && last.id === job.stepId) { change(); if (stored) { editor.changed(row.scene); if (steps.length) steps[steps.length - 1]++; else steps.push(1); } }
+      if (job.stepId && last && last.id === job.stepId) { change(); if (stored) { editor.changed(row.scene); if (steps.length) steps[steps.length - 1] += counts; else steps.push(counts); } }
       else {
         editor.nextLabel = label;
         try { editor.edit(change, { render: false }); } finally { editor.nextLabel = null; }
         job.stepId = (editor.history[editor.history.length - 1] || {}).id || 0;
-        if (stored) steps.push(1);   // (round 246: the run's undo steps and how many texts each holds, for the end line)
+        if (stored) steps.push(counts);   // (round 246: the run's undo steps and how many texts each holds, for the end line)
       }
       if (stored) { const now = deckLanguages.translationOf(element, job.code); job.before.set(element, now); (job.stored = job.stored || []).push([row.id + '|' + row.kind, now]); }
       return stored;
@@ -201,6 +204,6 @@
     keptOf(job) {
       if (!job.stored || !job.stored.length) return 0;
       const now = new Map(editorLanguages.rows().map(row => [row.id + '|' + row.kind, row.element]));
-      return job.stored.filter(([key, value]) => { const element = now.get(key); return !!element && deckLanguages.translationOf(element, job.code) === value; }).length;
+      return job.stored.filter(([key, value]) => { const element = now.get(key); return !!element && deckLanguages.translationOf(element, job.code) === value && !(editorLanguages.twinFollowers && editorLanguages.twinFollowers.has(element)); }).length;   // (round 247: a group of the same words once)
     },
   };

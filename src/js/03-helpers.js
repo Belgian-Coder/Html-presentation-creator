@@ -519,11 +519,23 @@
 
   /** True for a bridge line of the notes ("→ Now the numbers", "-> ..."): what the presenter says to lead into the next slide, the presenter's private cue. */
   function isBridgeLine(text) { return /^\s*(?:→|->)/.test(String(text || '')); }
-  /** Round 246: takes the bridge lines out of a copy of a slide's notes (`own`, changed in place) for a page meant for readers, the audience or the crew; returns it. */
+  /** Round 246: takes the bridge lines out of a copy of a slide's notes (`own`, changed in place) for a page meant for readers, the audience or the crew; returns it.
+      Round 247: a line after a <br> inside a paragraph ("Last own line<br>→ next") goes too. */
   function dropBridgeLines(own) {
     if (!own) return own;
+    const trim = (part, remove) => {
+      if (!part.querySelector('br')) { if (isBridgeLine(part.textContent)) remove(); return; }
+      const box = document.createElement('template'), kept = part.innerHTML.split(/<br\s*\/?>/i).filter(piece => { box.innerHTML = piece; return !isBridgeLine(box.content.textContent); });
+      if (!kept.length || !kept.join('').trim()) remove(); else part.innerHTML = kept.join('<br>').replace(/(?:<br>\s*)+$/, '');
+    };
     const lines = own.querySelectorAll('p, li');
-    if (lines.length) lines.forEach(line => { if (isBridgeLine(line.textContent)) line.remove(); });
-    else if (isBridgeLine(own.textContent)) own.textContent = '';
+    if (lines.length) lines.forEach(line => trim(line, () => line.remove()));
+    else trim(own, () => { own.textContent = ''; });
     return own;
+  }
+  /** Round 247: the words of one notes line (a paragraph or list line) without its bridge pieces, a <br> read as a space: what a caption or the narration says. */
+  function ownNoteText(item) {
+    const copy = dropBridgeLines(item.cloneNode(true));
+    copy.querySelectorAll('br').forEach(br => br.replaceWith(' '));
+    return copy.textContent;
   }
