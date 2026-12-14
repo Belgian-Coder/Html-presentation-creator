@@ -1,5 +1,5 @@
 //@ Section 10b: next-slide preview, notes, countdown and showPresenterView (continues the PRESENTER-ONLY block).
-//@ uses: ui, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow, slideLangOf, markInterface, uiHtml, slideWordsHtml (from 04b-languages, 03c-interface)
+//@ uses: ui, isBackupSlide, nextSlideIndex, runSkips, timeRecovery, paceTracker, escapeHtml, formatMinutesSeconds, presenterTimer, timePlan, talkRoutes, mainSlideCount, liveScreen, voiceFollow, slideLangOf, markInterface, uiHtml, slideWordsHtml (from 04b-languages, 03c-interface)
 //@ where: presenter-only
   /** The words of "0:21 of 3:40": the plan of the whole talk, or (fewer slides shown) "planned for the slides shown". */
   function talkPlanKey(plan) { return Math.round(plan / 1000) < Math.round(paceTracker.plannedTotalMs() / 1000) ? 'presenter.talkTimeOfShownPlan' : 'presenter.talkTimeOfPlan'; }
@@ -169,6 +169,40 @@
     presenterDraw.endedAt = performance.now();
   }
 
+  /** The first sentence of a slide's notes, at most about a line (round 244: the presenter's "next words"); '' without notes. */
+  function firstNoteLine(text) {
+    const plain = String(text || '').replace(/\s+/g, ' ').trim();
+    const sentence = (plain.match(/^.+?[.!?…](?=\s|$)/) || [plain])[0];
+    return sentence.length > 140 ? sentence.slice(0, 139).replace(/\s+\S*$/, '') + '…' : sentence;
+  }
+  /** The planned time of the chapter run from slide `next` on, in talk order: { title, ms, same } (`same`: `next` is in the chapter of slide `index`). */
+  function chapterPlanFrom(index, next) {
+    const titleAt = at => scenes[at].getAttribute('data-title') || scenes[at].dataset.name;
+    const title = titleAt(next);
+    let ms = 0;
+    for (let at = next, guard = 0; at >= 0 && titleAt(at) === title && !isBackupSlide(at) && guard < scenes.length; at = nextSlideIndex(at), guard++) ms += timePlan.durationMs(at);
+    return { title, ms, same: titleAt(index) === title };
+  }
+  /** The line under the cue: the next slide's first words of its notes and the chapter's planned time left (or the next chapter's plan). */
+  function drawNextWords(panel, index) {
+    const line = panel.querySelector('.presenter-next-words');
+    if (!line) return;
+    const next = nextSlideIndex(index), scene = scenes[next];
+    if (talkEnd.element || !scene || isBackupSlide(index)) { if (line.innerHTML) line.innerHTML = ''; line.hidden = true; return; }
+    const notes = scene.querySelector('.speaker-notes');
+    let words = '';
+    if (notes) {
+      const own = notes.cloneNode(true);
+      own.querySelectorAll('[data-sample], .on-touch').forEach(tip => tip.remove());   // (example tips and the touch twin of a line are not the speaker's words)
+      words = firstNoteLine((own.querySelector('p') || own).textContent);
+    }
+    const plan = chapterPlanFrom(index, next);
+    const time = plan.ms >= 1000 ? (plan.same ? ui('presenter.chapterLeft', { time: formatMinutesSeconds(plan.ms / 1000) }) : ui('presenter.nextChapter', { title: plan.title, time: formatMinutesSeconds(plan.ms / 1000) })) : '';
+    const html = (time ? '<span class="presenter-next-plan">' + escapeHtml(time) + '</span>' : '') + (words ? '<q>' + slideWordsHtml(words, slideLangOf(scene)) + '</q>' : '');   // (the time first: a long sentence ends in … and never hides it)
+    if (line.innerHTML !== html) { line.innerHTML = html; line.title = line.textContent; }
+    line.hidden = !html;
+  }
+
   /** Draws the Next row: the cue line (what the next click does), the clicks-left chip and the phone's Next button. */
   function drawNextCue(panel, index, left) {
     const isLastSlide = nextSlideIndex(index) < 0;
@@ -194,6 +228,7 @@
     const cueWords = cueLine.querySelector('b');
     cueLine.classList.toggle('is-on-next', !!cueWords && !!upNext.textContent && cueWords.textContent === upNext.textContent && matchMedia(PRESENTER_PHONE_LAYOUT).matches);   // (a phone: Next names the click already, so the line over it keeps only the chips)
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
+    drawNextWords(panel, index);
   }
 
   /** Marks the pen, spotlight, zoom and blank buttons that are on, and shows the chip that names the tool and how it ends. */

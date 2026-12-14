@@ -13,6 +13,7 @@
 .fx-kinetic.fx-kinetic-playing .split-part { will-change: transform; }
 /* the punchline (round 243): when the key word is up, one soft glow swells and settles (js adds fx-kinetic-landed); not with less motion */
 .fx-kinetic.fx-kinetic-landed .key { animation: fx-kinetic-glow 1s ease-out 1; }
+:root[data-theme="High contrast"] .fx-kinetic .key { text-shadow: none; animation: none; }   /* (sharp letters only, as the split headings: no glow, no swell) */
 @keyframes fx-kinetic-glow {
   35% { text-shadow: 0 0 .5em color-mix(in srgb, var(--color-accent) 85%, transparent), 0 0 1.2em color-mix(in srgb, var(--color-accent) 45%, transparent); }
 }

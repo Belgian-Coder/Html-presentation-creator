@@ -40,10 +40,11 @@
       layer.className = 'qa-layer';
       layer.innerHTML =
         '<div class="qa-search" role="dialog" data-ui-aria-label="qa.searchTitle" hidden>' +
-          '<div class="qa-search-head"><input class="qa-input" type="search" autocomplete="off" spellcheck="false" data-ui-placeholder="qa.searchPlaceholder" data-ui-aria-label="qa.searchPlaceholder">' +
+          '<div class="qa-search-head"><input class="qa-input" type="search" role="combobox" aria-expanded="true" aria-controls="qaResults" aria-autocomplete="list" autocomplete="off" spellcheck="false" data-ui-placeholder="qa.searchPlaceholder" data-ui-aria-label="qa.searchPlaceholder">' +
           '<button class="qa-search-close" data-ui="qa.close"></button></div>' +
           '<p class="qa-search-note" data-ui="qa.searchNote"></p>' +
-          '<div class="qa-results" role="listbox" data-ui-aria-label="qa.searchTitle"></div>' +
+          '<div class="qa-results" id="qaResults" role="listbox" data-ui-aria-label="qa.searchTitle"></div>' +
+          '<p class="qa-status sr-only" role="status"></p>' +
         '</div>' +
         '<div class="qa-preview" role="dialog" data-ui-aria-label="qa.previewTitle" hidden>' +
           '<div class="qa-preview-bar"><span class="qa-preview-label"></span>' +
@@ -147,9 +148,12 @@
       list.replaceChildren();
       if (this.pictureWatch) { this.pictureWatch.disconnect(); this.pictureWatch = null; }
       list.classList.toggle('is-all', !searched);
+      const status = this.element('.qa-status'), count = this.results.length;   // (a screen reader hears how many slides the words found)
+      status.textContent = !searched ? '' : !count ? ui('qa.noMatches') : count === 1 ? ui('qa.foundOne') : ui('qa.foundMany', { count });
       if (!searched) { this.renderAll(list); return; }
       if (!this.results.length) {
         list.innerHTML = '<p class="qa-empty">' + escapeHtml(ui('qa.noMatches')) + '</p>';
+        this.highlight(-1);
         return;
       }
       this.results.forEach((match, position) => {
@@ -157,6 +161,8 @@
         const button = document.createElement('button');
         button.className = 'qa-result';
         button.setAttribute('role', 'option');
+        button.id = 'qaOption' + position;
+        button.tabIndex = -1;   // (the keyboard stays in the field: the arrows move the active option)
         button.dataset.index = match.index;
         const picture = document.createElement('div');
         picture.className = 'qa-result-picture still-slide';
@@ -167,7 +173,7 @@
         picture.appendChild(pictureStage);
         const words = document.createElement('span');
         words.className = 'qa-result-words';
-        words.innerHTML = '<b>' + escapeHtml(slideLabel(match.index)) + '</b>' +
+        words.innerHTML = '<b>' + escapeHtml(slideNumberText(match.index) + '. ' + slideHeadingOf(scene)) + '</b>' +   // (the slide's own heading, as in the list of every slide: slides of one chapter differ)
           '<small>' + escapeHtml(ui('qa.foundIn_' + match.kind)) + ' · ' + this.snippetHtml(match) + '</small>' +
           (match.index === state.currentIndex ? '<em>' + escapeHtml(ui('qa.nowShowing')) + '</em>' : '');
         button.append(picture, words);
@@ -192,6 +198,8 @@
       this.results.forEach((match, position) => {
         const button = addNode(list, 'button', 'qa-result');
         button.setAttribute('role', 'option');
+        button.id = 'qaOption' + position;
+        button.tabIndex = -1;
         button.dataset.index = match.index;
         const picture = addNode(button, 'div', 'qa-result-picture still-slide');
         picture.dataset.index = match.index;
@@ -210,12 +218,13 @@
       return (start > 0 ? '…' : '') + escapeHtml(match.text.slice(start, match.at)) + '<mark>' + escapeHtml(match.text.slice(match.at, match.at + match.length)) + '</mark>' +
         escapeHtml(match.text.slice(match.at + match.length, end)) + (end < match.text.length ? '…' : '');
     },
-    /** Marks match `position` (the arrow keys move it; Enter opens it). */
+    /** Marks match `position` (the arrow keys move it; Enter opens it); the field names it by aria-activedescendant, so a screen reader says it. */
     highlight(position) {
-      const buttons = Array.from(this.element('.qa-results').querySelectorAll('.qa-result'));
-      if (!buttons.length) return;
+      const buttons = Array.from(this.element('.qa-results').querySelectorAll('.qa-result')), input = this.element('.qa-input');
+      if (!buttons.length) { input.removeAttribute('aria-activedescendant'); return; }
       this.active = clamp(position, 0, buttons.length - 1);
       buttons.forEach((button, index) => { button.classList.toggle('is-active', index === this.active); button.setAttribute('aria-selected', String(index === this.active)); });
+      input.setAttribute('aria-activedescendant', buttons[this.active].id);
       buttons[this.active].scrollIntoView({ block: 'nearest' });
     },
     /** A still copy of a slide in its end state (as the audience will see it after Show to audience). */

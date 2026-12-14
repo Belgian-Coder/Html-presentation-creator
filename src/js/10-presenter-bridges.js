@@ -47,6 +47,8 @@
   function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
   /** True while the presenter holds the audience (the hold screen is up in their window). */
   function presenterHoldOn() { return hasPresenterView() && audienceHold.on; }
+  /** True while an audience window answers the presenter view (the LIVE ring is on). */
+  function audienceIsConnected() { return hasPresenterView() && audienceConnection.status() === 'connected'; }
   /** Esc in the presenter view while the audience is held: a hint how to end the hold instead of closing (closing would show them the slide). True when held. */
   function escapeKeepsHold() { if (!hasPresenterView() || !audienceHold.on) return false; showToast(ui('hold.escHint')); return true; }
   /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */

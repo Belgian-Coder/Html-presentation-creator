@@ -28,6 +28,7 @@ css/talk-end-card.css
 css/review-narrated.css
 css/review-narrated-play.css
 css/presenter.css
+css/presenter-panel.css
 css/presenter-routes.css
 css/presenter-phone-qa.css
 css/presenter-qa.css

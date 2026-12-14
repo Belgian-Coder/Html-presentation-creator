@@ -74,6 +74,7 @@
             '<span class="presenter-clicks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l14 10.5-6.2 1.1 3.7 7.4-2.7 1.3-3.7-7.5L5 19z"/></svg>' +
             '<span class="presenter-clicks-count"></span></span></div>' +
           '<div class="presenter-cue"></div>' +
+          '<div class="presenter-next-words"></div>' +   // (round 244: the next slide's first words and the chapter's planned time left)
         '</div>' +
         '<div class="presenter-preview-caption" aria-hidden="true" data-ui="presenter.afterClick"></div>' +   // (a tablet lying down only: names the picture)
         '<div class="presenter-preview-box"><div class="presenter-preview still-slide"></div></div>' +   // (the box is the room; the picture fits it at 16:9, centred)

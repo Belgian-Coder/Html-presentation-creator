@@ -1,5 +1,5 @@
 //@ Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
-//@ uses: CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 23-startup)
+//@ uses: CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceIsConnected, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 23-startup)
 //@ where: shared
   /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
@@ -107,12 +107,12 @@
   /** True when this Esc closes the presenter view: at once while nothing runs; while the clock or a rehearsal runs, only a second Esc within `windowMs` of the first (at `armedAt`, 0: none). */
   function escapeCloses(running, armedAt, now, windowMs) { return !running || (armedAt > 0 && now - armedAt >= 0 && now - armedAt <= windowMs); }
 
-  /** Talk-safe Esc (round 242): while the clock or a rehearsal runs, the first Esc shows a chip "Press Esc again to leave" over the slide; a second Esc within 2 s closes. */
+  /** Talk-safe Esc (round 242): while the clock or a rehearsal runs or an audience window is connected, the first Esc shows a chip "Press Esc again to leave" over the slide; a second Esc within 2 s closes. */
   const escapeGuard = {
     armedAt: 0,
     timer: 0,
-    /** True while the talk's clock runs or a rehearsal is recorded. */
-    running() { return (presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance) || rehearsals.rehearsing; },
+    /** True while the talk's clock runs, a rehearsal is recorded or an audience window is connected (round 244: before the first Next the room already watches). */
+    running() { return (presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance) || rehearsals.rehearsing || audienceIsConnected(); },
     /** True when this Esc may close the view; otherwise arms the guard and shows the chip (a held key's repeats neither close nor arm again). */
     passes(repeat) {
       const now = performance.now();
@@ -266,7 +266,7 @@
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
       event.preventDefault();
-      if (hasPresenterView()) openPresenterView(); else if (!event.repeat) showToast(ui('toast.noPresenter'));   // (a copy without it: say so, never nothing)
+      if (hasPresenterView()) openPresenterView(); else if (!event.repeat) showToast(ui(hasEditor() ? 'toast.noPresenterEditable' : 'toast.noPresenter'));   // (a copy without it: say so, never nothing; an editable copy is not for viewing only)
       return true;
     }
     if (isKey(event, 'editor') && !sync.isAudience && !event.repeat) {

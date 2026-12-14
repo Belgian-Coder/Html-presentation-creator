@@ -48,6 +48,9 @@
 .presenter-live-frame[data-room="held"] .presenter-live-tag::before { animation: none; }
 .presenter-live-frame .presenter-live-held { position: absolute; top: 10px; right: 10px; left: auto; width: clamp(120px, 26%, 300px); box-shadow: 0 0 0 2px #f4b63f, var(--shadow-pop); }
 .presenter-live-frame:not([data-room="held"]) .presenter-live-held { display: none; }
+.presenter-live-frame[data-room="held"] { container-type: size; }   /* (round 244: the words under the corner picture are placed by its width, in cqw) */
+.presenter-live-held-words { position: absolute; top: calc(16px + clamp(120px, 26cqw, 300px) * 9 / 16); right: 10px; width: clamp(120px, 26cqw, 300px); box-sizing: border-box; margin: 0; padding: 4px 8px; border-radius: var(--r-sm); background-color: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-sm); line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; box-shadow: 0 0 0 1px #f4b63f; }
+.presenter-live-frame:not([data-room="held"]) .presenter-live-held-words { display: none; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-live-tag::before { animation: none; } }
 .presenter-esc-chip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 31; max-width: calc(100% - 24px); box-sizing: border-box; padding: 6px 14px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-family: var(--font-body); font-size: .95rem; font-weight: 600; text-align: center; pointer-events: none; box-shadow: var(--shadow-pop); }   /* (round 242, talk-safe Esc: the first Esc while the talk runs asks for a second one) */
 .presenter-esc-chip[hidden] { display: none; }
@@ -201,66 +204,3 @@
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
 .deck .presenter-side .presenter-tools > button:focus-visible { outline-offset: 2px; }   /* (the row's padding leaves room for it outside) */
 .deck .presenter-side .presenter-nav > button:focus-visible { outline-offset: -3px; }   /* (inside the button: the ring never covers the slide count beside it) */
-/* Rehearse: the question "keep a record of each run?" is a small message (js 10b askToRecordRuns) */
-/* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
-.presenter-setup-slot { display: contents; }
-@media (min-width: 700px) and (max-height: 520px) { .presenter-setup-slot:not(.is-open) { display: block; min-height: 34px; } }   /* (a phone lying down: the Set up row keeps its height when the talk starts, nothing under it moves) */
-@media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
-  .presenter-setup-slot { display: block; position: relative; min-height: 34px; }   /* (round 225: the row keeps its height when the box goes away at the first Next, Start or Rehearse: nothing under it moves) */
-  .presenter-setup-slot.is-open { z-index: 30; }
-  .presenter-setup-slot.is-open > .presenter-setup.is-open { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; background: var(--color-presenter-background); border-style: solid; box-shadow: var(--shadow-pop); }
-}   /* (round 221: the open Set up box floats over the column from its own row, so the Next picture, the time card and Coming up stay where they are) */
-.presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
-.presenter-setup[hidden] { display: none; }
-.presenter-setup.is-open { grid-template-columns: minmax(0, 1fr); align-items: center; gap: 6px; padding: 8px 12px; }   /* (round 216: every row has its own line, the camera row and Done too) */
-.presenter-setup.is-open > .presenter-setup-done { justify-self: stretch; justify-content: center; text-align: center; }
-.presenter-setup:not(.is-open) { padding: 0; border: 0; }   /* (closed: the box is one line, "Set up ›"; a press opens it where it is) */
-.presenter-setup:not(.is-open) > :not(.presenter-setup-open), .presenter-setup.is-open > .presenter-setup-open { display: none; }
-.presenter-setup .presenter-setup-open { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 12px; cursor: pointer; border-radius: var(--r-md); border: 1px dashed var(--color-line); font-size: var(--fs-md); color: var(--color-text-muted); }
-.presenter-setup .presenter-setup-open:hover { color: var(--color-text); }
-.presenter-setup .presenter-setup-open:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-.presenter-setup-done { all: unset; cursor: pointer; justify-self: end; padding: 3px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); }
-.presenter-setup-done[hidden] { display: none; }
-.presenter-setup-done:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-.presenter-setup-dot { flex: none; width: 9px; height: 9px; margin-left: 8px; margin-right: auto; border-radius: 50%; background: var(--color-accent); }   /* (the record question waits in the box) */
-.presenter-setup-dot[hidden], .rehearse-ask[hidden] { display: none; }
-.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--color-text); }
-.rehearse-ask > span { flex: 1 1 100%; }
-.rehearse-ask button { all: unset; cursor: pointer; padding: 3px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); color: var(--color-text); }
-.rehearse-ask button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.presenter-rows { display: grid; gap: 8px; }
-.presenter-rows:empty { display: none; }
-/* the one label of the presenter view (a group's name: notes, set up, speaker, chapters, the More list): small capitals in the text font, muted */
-:is(.presenter-label, .presenter-more-heading, .presenter-setup-title, .presenter-chapters-heading, .slide-grid-heading, .presenter-speaker-label, .presenter-audience-inset) { font-family: var(--font-body); font-size: var(--label-fs); font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--color-text-muted); }
-.presenter-chapters b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 10px; }
-/* the next click: "Next slide" (or "2 clicks left") and where it goes, on one line; the picture of it under them, as wide as the column */
-.presenter-next-row { display: grid; grid-template-rows: auto minmax(96px, 1fr); gap: 8px; flex: 0 100 calc(100cqi * 9 / 16 + 3.2em); min-height: 0; }   /* (it gives way first in a full column, down to 96 px high) */
-.presenter-next-head { grid-area: 1 / 1; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.presenter-next-head .presenter-label { flex: none; display: flex; align-items: center; gap: 8px; }
-.presenter-next-row.has-chip .presenter-label > span[data-ui] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the chip says it; screen readers still hear "Next") */
-.presenter-cue { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; line-height: 1.3; color: var(--color-text-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }   /* (two lines at most: a long slide title ends in …, its whole text is the tooltip, js updatePresenterView) */
-.presenter-cue b { color: var(--color-text); font-weight: 600; }
-@container pv-side (max-width: 480px) { .presenter-cue { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; text-overflow: ellipsis; } }   /* (a narrow column: the chip and one line of the cue, not three uneven lines; the whole text is the tooltip) */
-/* clicks left before the slide changes: a small pointer icon with the words */
-.presenter-clicks { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); letter-spacing: 0; font-size: var(--fs-md); white-space: nowrap; }
-.presenter-clicks[hidden] { display: none; }   /* the display above would otherwise beat the hidden attribute */
-.presenter-clicks svg { width: 13px; height: 13px; fill: currentColor; }
-.presenter-clicks.is-many { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-/* the check row: only what needs a look (amber worth a look, rose a problem) */
-.presenter-checks { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: var(--fs-md); color: var(--color-text-muted); }
-.presenter-checks:empty { display: none; }
-.presenter-checks .check { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: default; }
-.presenter-checks .check i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-teal); flex: none; }
-.presenter-checks .check.is-warn { color: var(--color-text); }
-.presenter-checks .check.is-warn i { background: var(--color-accent); }
-.presenter-checks .check.is-bad { color: var(--color-rose); font-weight: 600; }
-.presenter-checks .check.is-bad i { background: var(--color-rose); }
-.presenter-checks button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 24px; font-size: var(--fs-sm); padding: 0 7px; border-top-left-radius: var(--r-sm); border-top-right-radius: var(--r-sm); border-bottom-right-radius: var(--r-sm); border-bottom-left-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-rose); color: var(--color-text); }
-.presenter-checks button:hover, .presenter-checks button:focus-visible { background: var(--color-surface); }
-.presenter-checks button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* (all: unset above took the ring) */
-
-/* pace: are we ahead of or behind the time plan? (set on the deck as data-pace; again on the side column and the drawers, so the colour is the one of their own look) */
-.deck[data-pace="ahead"], .deck[data-pace="ahead"] :is(.presenter-side, .presenter-drawer) { --pace-color: var(--color-teal); }
-.deck[data-pace="on-time"], .deck[data-pace="on-time"] :is(.presenter-side, .presenter-drawer) { --pace-color: color-mix(in srgb, var(--color-teal) 70%, var(--color-text)); }
-.deck[data-pace="behind"], .deck[data-pace="behind"] :is(.presenter-side, .presenter-drawer) { --pace-color: var(--color-accent); }
-.deck[data-pace="well-behind"], .deck[data-pace="well-behind"] :is(.presenter-side, .presenter-drawer) { --pace-color: var(--color-rose); }

@@ -4,7 +4,8 @@
 /* ==================== UNPACK ====================
    To keep this file small, build.py stores the style sheet and the MAIN SCRIPT packed (gzip, then base85), in pieces cut at the
    EDITOR-ONLY and PRESENTER-ONLY marks; the INTERFACE TEXTS are packed too (gzip, then base64). The project's src/ holds them as plain text.
-   This script puts the style sheet back where it was at once, and runs the main script once the page is read. Nothing it adds is saved.
+   This script puts the style sheet back where it was at once, and runs the main script once the page is read (from a blob URL: compiled off the
+   main thread). Nothing it adds is saved.
    The page stays hidden (and <html> aria-busy) until the main script has started: the hold goes in the same task that runs it, so no
    frame shows the bar or the stage before the script set them up. While it holds, a slow device sees the start-up ring of css/base.css turn in the middle: the same ring,
    with the same animations, goes on when the hold goes, so one loader shows from the first frame to the first slide (round 243). A damaged file, a browser that cannot unpack or run it, or no answer
@@ -110,15 +111,31 @@
     }
   });
   styled.catch(failWith);
-  /** Runs the unpacked main script right after `last` (its last packed piece); false when it threw before its start-up was done (it marks its script element deckStarted at the end). */
-  function run(script, last) {
-    var thrown = null, listen = function (event) { thrown = thrown || event.error || new Error(event.message); };   // (nothing else runs meanwhile: an error now is the script's)
-    window.addEventListener('error', listen);
-    hold.remove();   // (in the same task as the script: no frame between them, so nothing shows before the script set it up)
-    try { last.after(script); } finally { window.removeEventListener('error', listen); }   // (runs at once; an error in it is reported to the window, not thrown here)
-    if (script.deckStarted) return true;
-    fail(thrown || new Error('The main script did not finish its start-up.'), 'start');   // (the code unpacked whole and this browser can unpack: the script stopped on its own)
-    return false;
+  /** Runs the unpacked main script `code` right after `last` (its last packed piece), with the unpacked data blocks `unpacked`. It loads from a blob URL,
+      so the browser compiles it off the main thread while the page waits (round 244: the first slide about 1 s sooner at 6x CPU); `inline` (or a
+      browser that loads no blob script) runs it in place, as before. Its first statement takes the hold away, in the same task that runs it, so no
+      frame shows the page before the script set it up. The page shows when the script marked its element deckStarted (end of its start-up), else the message. */
+  function run(code, unpacked, last, inline) {
+    var script = document.createElement('script'), url = '';
+    script.setAttribute('data-deck-unpacked', '');
+    script.deckUnpacked = unpacked;   // (dataBlocks reads the unpacked blocks from here)
+    var thrown = null, listen = function (event) { thrown = thrown || event.error || new Error(event.message); };   // (an error while the script starts is the script's)
+    script.deckRun = function () { window.addEventListener('error', listen); hold.remove(); };
+    var finish = function () {
+      window.removeEventListener('error', listen);
+      if (url) URL.revokeObjectURL(url);
+      if (script.deckStarted) { root.removeAttribute('aria-busy'); return; }
+      fail(thrown || new Error('The main script did not finish its start-up.'), 'start');   // (the code unpacked whole and this browser can unpack: the script stopped on its own)
+    };
+    script.text = 'document.currentScript.deckRun();' + code;   // (the developer tools and a check read it; with src the browser runs the blob)
+    if (!inline) {
+      try { url = URL.createObjectURL(new Blob([script.text], { type: 'text/javascript' })); } catch (error) { url = ''; }
+    }
+    if (!url) { last.after(script); finish(); return; }   // (runs at once; an error in it is reported to the window, not thrown here)
+    script.src = url;
+    script.onload = finish;
+    script.onerror = function () { URL.revokeObjectURL(url); script.remove(); run(code, unpacked, last, true); };   // (a policy or browser that loads no blob script: in place, as before)
+    last.after(script);
   }
   /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */
   function start() {
@@ -130,15 +147,11 @@
         if (!jsPieces.length) { ran = true; hold.remove(); root.removeAttribute('aria-busy'); return; }
         var unpacked = new Map();
         blocks.forEach(function (element, i) { unpacked.set(element.textContent, done[1][i]); });
-        var script = document.createElement('script');
-        script.setAttribute('data-deck-unpacked', '');
-        script.deckUnpacked = unpacked;   // (dataBlocks reads the unpacked blocks from here)
-        script.textContent = done[0].join('') + '\n//# sourceURL=presentation-main.js\n';   // (the browser's developer tools name it)
         ran = true;
         var slow = failed && document.querySelector('p[data-deck-unpacked][role="alert"]');   // (the 15 s message of a slow start)
         if (slow) { failed = false; slow.remove(); }
         if (failed) return;
-        if (run(script, jsPieces[jsPieces.length - 1])) root.removeAttribute('aria-busy');
+        run(done[0].join('') + '\n//# sourceURL=presentation-main.js\n', unpacked, jsPieces[jsPieces.length - 1]);   // (the sourceURL: the browser's developer tools name it)
       }).catch(failWith);
     } catch (error) { failWith(error); }
   }

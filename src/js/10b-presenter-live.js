@@ -49,9 +49,9 @@
       }
       return this.copies.get(key);
     },
-    /** The live frame round the presenter's slide (round 243): a red LIVE while the room sees this slide (with its black or white screen and drawn lines), an amber HELD with the hold screen in the corner while they see that. */
+    /** The live frame round the presenter's slide (round 243): a red LIVE while the room sees this slide (with its black or white screen and drawn lines), an amber HELD with the hold screen in the corner while they see that, its message in readable words under it (round 244). */
     frameHtml() {
-      return '<div class="presenter-live-frame" aria-hidden="true" hidden><span class="presenter-live-tag"></span><div class="presenter-live-held presenter-audience still-slide" data-shows="held"></div></div>';
+      return '<div class="presenter-live-frame" aria-hidden="true" hidden><span class="presenter-live-tag"></span><div class="presenter-live-held presenter-audience still-slide" data-shows="held"></div><p class="presenter-live-held-words"></p></div>';
     },
     /** Shows what the room sees on the presenter's slide: the frame's colour and word, and the hold screen small; only touches the page when that changed. */
     renderFrame(panel) {
@@ -67,6 +67,7 @@
       const held = frame.querySelector('.presenter-live-held');
       if (room === 'held') held.innerHTML = '<div class="hold-screen">' + audienceHold.screenHtml(audienceHold.message) + '</div>';
       else held.replaceChildren();
+      frame.querySelector('.presenter-live-held-words').textContent = room !== 'held' ? '' : audienceHold.message ? ui('presenter.heldSays', { message: audienceHold.message }) : ui('presenter.heldNoMessage');   // (the picture is too small to read: its words, in the presenter's size)
     },
     /** Draws the picture again when what the projector shows changed. */
     render(panel) {
