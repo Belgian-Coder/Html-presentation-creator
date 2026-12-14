@@ -17,6 +17,22 @@
     for (let index = 0; index < text.length; index++) folded += text[index].normalize('NFD').charAt(0).toLowerCase().charAt(0);
     return folded;
   }
+  const INLINE_TEXT_TAGS = new Set(['a', 'abbr', 'b', 'bdi', 'bdo', 'cite', 'code', 'data', 'del', 'dfn', 'em', 'i', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'tspan']);
+  /** The block a text belongs to (round 246): its nearest parent that is not an inline tag (a <b> inside a heading is the heading). */
+  function blockOfText(element) {
+    let block = element;
+    while (block && block.parentElement && INLINE_TEXT_TAGS.has(block.localName)) block = block.parentElement;
+    return block;
+  }
+  /** Texts [{ block, text }] in reading order as one line: the texts of one block run together (spaces as written), " · " between blocks. */
+  function joinBlockTexts(parts) {
+    const blocks = [];
+    parts.forEach(part => {
+      const last = blocks[blocks.length - 1];
+      if (last && last.block === part.block) last.text += part.text; else blocks.push({ block: part.block, text: part.text });
+    });
+    return blocks.map(block => block.text.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
+  }
   const qaPreview = {
     entries: [],          // per slide: { fields: [[kind, text, folded]] } (made when the search opens)
     results: [],          // the matches: { index, kind, text, at, length }
@@ -114,17 +130,14 @@
         return { fields: fields.map(([kind, text]) => [kind, text, foldForSearch(text)]) };
       });
     },
-    /** The visible texts of a slide in one line (no notes, no run-time parts of effects). */
+    /** The visible texts of a slide in one line (no notes, no run-time parts of effects): words of one block joined by a space, " · " only between blocks (round 246). */
     textsOf(scene) {
       const parts = [];
       const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT, {
         acceptNode: node => (node.parentElement && node.parentElement.closest('.speaker-notes, script, style, template, [data-fx-runtime], [aria-hidden="true"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
       });
-      while (walker.nextNode()) {
-        const text = walker.currentNode.nodeValue.replace(/\s+/g, ' ').trim();
-        if (text) parts.push(text);
-      }
-      return parts.join(' · ');
+      while (walker.nextNode()) parts.push({ block: blockOfText(walker.currentNode.parentElement), text: walker.currentNode.nodeValue });
+      return joinBlockTexts(parts);
     },
     /** The slides with every typed word in their title, texts or notes: title matches first, then texts, then notes. */
     runSearch(query) {

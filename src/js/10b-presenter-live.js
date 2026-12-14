@@ -36,7 +36,7 @@
     key: '',
     copies: new Map(),   // 'index:step' -> still copy of the slide on screen (one slide's clicks; a new slide starts again)
 
-    /** The corner picture's markup (in presenterPanelHtml, inside the slide area). */
+    /** The small picture's markup (round 246: at the end of the status strip, presenterRoomHtml). */
     html() {
       return '<div class="presenter-audience-inset" hidden><span data-ui="presenter.audienceSees"></span><div class="presenter-audience still-slide" aria-hidden="true"></div></div>';
     },

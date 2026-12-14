@@ -100,12 +100,12 @@
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
   ];
 
-  /** A copy of a slide's notes (`aside`) without the starter's example tips (data-sample, as COPY_POLICY drops them from copies), for an export; null when there are no notes. */
+  /** A copy of a slide's notes (`aside`) for an export others read (reading version, PowerPoint notes, the show pack's cue sheet): without the starter's example tips (data-sample, as COPY_POLICY drops them from copies) and, round 246, without the bridge lines (→, the presenter's private cue); null when there are no notes. */
   function notesWithoutSamples(aside) {
     if (!aside) return null;
     const own = aside.cloneNode(true);
     own.querySelectorAll('[data-sample]').forEach(tip => tip.remove());
-    return own;
+    return dropBridgeLines(own);
   }
 
   /** The words a text holds between its quotes, commas, colons and brackets, as a Set: a font family named anywhere in it is one of them whole ("Inter" is not in "Interactive"); in a `font:` shorthand the family after the size ("bold 2rem/1.2 Inter Tight") too. */

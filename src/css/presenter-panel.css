@@ -50,6 +50,7 @@
 .presenter-next-after { margin-right: 5px; font-weight: 600; }
 .presenter-next-words q { font-style: italic; color: var(--color-text); }
 .presenter-next-words q.is-bridge { font-style: normal; }   /* (the speaker's own transition sentence) */
+.presenter-next-words.is-due q.is-bridge { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* (round 246: the bridge is due, at the slide's last click or in its last seconds: a calm highlight, same size, so nothing moves) */
 /* clicks left before the slide changes: a small pointer icon with the words */
 .presenter-clicks { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); letter-spacing: 0; font-size: var(--fs-md); white-space: nowrap; }
 .presenter-clicks[hidden] { display: none; }   /* the display above would otherwise beat the hidden attribute */

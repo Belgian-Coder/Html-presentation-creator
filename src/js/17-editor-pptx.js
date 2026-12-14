@@ -53,7 +53,7 @@
       const big = heading && Array.from(baked.querySelectorAll('.section-number, .big-number, .count-up')).find(element => !element.closest('.speaker-notes') && !element.contains(heading) && (element.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING));
       const words = heading ? readingText.text(heading, true) : '';
       const title = (words && big && clean(big.textContent) ? clean(big.textContent) + ' ' + words : words) || clean(baked.getAttribute('data-title')) || ui('reading.slide', { number });
-      const aside = withNotes ? notesWithoutSamples(baked.querySelector(':scope > .speaker-notes')) : null;
+      const aside = withNotes ? notesWithoutSamples(baked.querySelector(':scope > .speaker-notes')) : null;   // (round 246: no bridge lines either)
       let notes = aside ? Array.from(aside.querySelectorAll('p, li')).map(line => clean(line.textContent)).filter(Boolean) : [];
       if (aside && !notes.length && clean(aside.textContent)) notes = [clean(aside.textContent)];
       return { title, notes };

@@ -248,7 +248,7 @@
         number: (scene, at) => at + 1, title: slideTitle, seconds: plannedSeconds, by: formatMinutesSeconds,
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(scene, this.clickCue),
-        notes: scene => Array.from((this.notesIn(scene) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words)
+        notes: scene => Array.from((this.notesIn(scene) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words; round 246: nor the bridge lines, notesWithoutSamples)
           const text = part.textContent.replace(/\s+/g, ' ').trim();
           const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
           return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + slideWordsHtml(text) + '</p>' : '';
