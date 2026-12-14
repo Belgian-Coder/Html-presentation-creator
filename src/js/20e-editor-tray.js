@@ -51,7 +51,7 @@
     },
     /** The messages placed in the row go back to their usual place. */
     release() {
-      deck.querySelectorAll(':scope > .toast.in-tray').forEach(toast => { toast.classList.remove('in-tray'); toast.style.left = toast.style.top = toast.style.bottom = ''; });
+      deck.querySelectorAll(':scope > .toast.in-tray').forEach(toast => { toast.classList.remove('in-tray'); toast.style.left = toast.style.top = toast.style.bottom = toast.style.maxWidth = ''; });
     },
     /** The row's left part, where the chips and the bar go (null without the tray). */
     strip() { return this.on && this.element ? this.element.querySelector('.editor-tray-strip') : null; },
@@ -77,9 +77,11 @@
       const bar = this.element.querySelector('.editor-quickbar:not([hidden])'), cues = () => { if (bar) editorTouch.updateCues(bar); };   // (the bar's room changed: a fade where buttons are hidden)
       if (!toast) { room.style.width = ''; cues(); return; }
       toast.classList.add('in-tray');
-      const box = this.element.getBoundingClientRect(), width = toast.offsetWidth, height = toast.offsetHeight;
+      const box = this.element.getBoundingClientRect();
+      toast.style.maxWidth = Math.max(120, Math.floor(box.width * 0.45)) + 'px';   // (round 246: at most about half the row, so the chips and the bar keep the rest)
+      const width = Math.min(toast.offsetWidth, Math.max(0, box.width - 12)), height = toast.offsetHeight;
       room.style.width = width + 8 + 'px';
-      toast.style.left = Math.round(box.right - width - 6) + 'px';
+      toast.style.left = Math.round(Math.max(box.left + 6, box.right - width - 6)) + 'px';
       toast.style.top = Math.round(box.top + Math.max(0, (box.height - height) / 2)) + 'px';
       toast.style.bottom = 'auto';
       cues();
