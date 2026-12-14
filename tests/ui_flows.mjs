@@ -117,10 +117,11 @@ const dropDrafts = () => evaluate(`(async () => {
   for (const name of await drafts()) await new Promise(done => { const r = indexedDB.deleteDatabase(name); r.onsuccess = r.onerror = r.onblocked = () => done(); });
   return !(await drafts()).length;
 })()`);
-/** Leaves the page for `url` (about:blank by default) with nothing kept: this page's storage is cleared now and again as it goes (what it writes on pagehide).
+/** Leaves the page for `url` (about:blank by default) with nothing kept: this page's storage is cleared now and again as it goes (what it writes on pagehide); a `url` with a #slide is a new page too.
     A plain Page.navigate to about:blank left the editor's session keys behind: the tab keeps them for the file's next visit (round 250). */
 async function leavePage(url = 'about:blank') {
   await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`).catch(() => {});
+  if (url.includes('#')) { await call('Page.navigate', { url: 'about:blank' }); await waitFor(`location.href === 'about:blank'`, 15000); }   // (the same file with another #slide is no new page: the editor or presenter view of the part before stayed open; wait for the blank page, as an editor's "Leave?" question is answered first)
   await call('Page.navigate', { url });
 }
 /** One fresh start for a part (round 250, LEAK1 and LEAK2): clears this page's storage, also what it writes as it goes (talkResume keeps the place, the presenter view open, on pagehide), opens `url` and deletes the editor's drafts, so no part meets what a part before it left. False when the page did not start or a draft stayed. */
@@ -714,8 +715,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await click(`document.querySelectorAll('.editor-canvas .stats .count-up')[1]`); await sleep(700);
       const field = await evaluate(`(f => ({ focused: document.activeElement === f, preview: (f && (f.parentElement.querySelector('[data-number-preview]') || {}).textContent) || '' }))(document.querySelector('.editor-panel-body [data-element-field="countUp"]'))`);
       check(!field.focused, 'a click on a number: the Counts up to field took the keyboard from the slide');
-      await press('Enter'); await sleep(300);
-      check(await evaluate(`document.activeElement === document.querySelector('.editor-panel-body [data-element-field="countUp"]')`), 'Enter on a selected number: the Counts up to field has no cursor');
+      await press('Enter');
+      check(await waitFor(`document.activeElement === document.querySelector('.editor-panel-body [data-element-field="countUp"]')`, 3000), 'Enter on a selected number: the Counts up to field has no cursor');   // (round 250: waited for, as the panel is drawn on a frame that a busy full run delays)
       await click(`document.querySelectorAll('.editor-canvas .stats .count-up')[1]`); await sleep(500);
       check(/98\.5/.test(field.preview), 'a click on a number: the field has no "Shown as 98.5%" preview (' + field.preview + ')');
       await act('duplicate'); await sleep(500);
@@ -1690,8 +1691,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- round 230 editor: Change layout twice keeps no example words as the author's, copies and the show pack follow the language shown (title, cue sheet, opening language), the show pack follows the language
     await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-    await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=nl' });
+    await leavePage(pathToFileURL(page).href + '?lang=nl');
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('editor 230: the presentation did not open'); return; }
     await sleep(1500);
     await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
@@ -2720,8 +2720,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- Round 237 presenter fixes: C1 Coming up fits, C2 lang of the cue, C4 announcements, C5 target sizes, C6 what-if clear of the bar, C7 chapter marker contrast, C11
     const openAt = async (width, height, query, hash) => {
       await viewport(width, height);
-      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-      await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') + (hash || '') });
+      await leavePage(pathToFileURL(page).href + (query || '') + (hash || ''));
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
@@ -3615,8 +3614,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const openAt = async (width, height, query = '', hash = '') => {
       await viewport(width, height);
       await touchScreen(false);
-      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-      await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
+      await leavePage(pathToFileURL(page).href + query + hash);
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
@@ -5734,8 +5732,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const openAt = async (width, height, query = '', before = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
       await touchScreen(false);
-      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      await leavePage(pathToFileURL(page).href + query);
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
       await sleep(1500); if (before) await evaluate(before + '; 1'); await evaluate(`document.body.focus(); 1`);
       return true;
@@ -5830,8 +5827,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const openAt = async (width, height, query = '', before = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
       await touchScreen(false);
-      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      await leavePage(pathToFileURL(page).href + query);
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
       await sleep(1500); if (before) await evaluate(before + '; 1'); await evaluate(`document.body.focus(); 1`);
       return true;
@@ -5962,8 +5958,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const openAt = async (width, height, query = '', touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
       await touchScreen(touch);
-      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      await leavePage(pathToFileURL(page).href + query);
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
@@ -6104,8 +6099,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const openAt = async (width, height, query = '', touch = false) => {
         await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
         await touchScreen(touch);
-        await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-        await call('Page.navigate', { url: pathToFileURL(page).href + query });
+        await leavePage(pathToFileURL(page).href + query);
         if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
         await sleep(1500); await evaluate(`document.body.focus(); 1`);
         return true;
