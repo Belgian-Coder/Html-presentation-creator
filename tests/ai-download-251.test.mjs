@@ -12,10 +12,10 @@ import { load, plain, englishUi, uiText, readRepo } from './helpers.mjs';
 const fileSizeText = bytes => bytes + ' B';
 const r = load(['AI_DL', 'aiDlModel', 'aiDlKey', 'aiDlKept', 'aiDlVerdict', 'aiDlSpaceNeed', 'aiDlTimeLeft', 'aiDlTimeText', 'aiDlProgressText', 'aiDlRuntimeScript', 'aiDlReason', 'aiDlError', 'aiLocalSize'], { ui: englishUi, fileSizeText });
 
-test('AI_DL: the two models and the runtime pack come from pinned public URLs, with their sizes and the runtime\'s SHA-256', () => {
+test('AI_DL: the two models and the runtime pack come from public URLs pinned to a commit, with their sizes and the runtime\'s SHA-256', () => {
   assert.deepEqual(plain(r.AI_DL.models.map(model => [model.id, model.file, model.size])), [['granite', 'granite-4.0-1b-Q4_K_M.gguf', 1023645440], ['gemma', 'gemma-4-E2B-it-Q4_0.gguf', 2841481184]]);
   for (const model of r.AI_DL.models) {
-    assert.match(model.url, /^https:\/\/huggingface\.co\/[\w.-]+\/[\w.-]+\/resolve\/main\/[\w.-]+\.gguf$/);
+    assert.match(model.url, /^https:\/\/huggingface\.co\/[\w.-]+\/[\w.-]+\/resolve\/[0-9a-f]{40}\/[\w.-]+\.gguf$/, 'pinned to a commit of the repository');
     assert.ok(model.url.endsWith('/' + model.file), 'the kept file has the name of the file on the server');
     assert.ok(uiText(model.strength), 'a one-line strength for ' + model.id);
   }

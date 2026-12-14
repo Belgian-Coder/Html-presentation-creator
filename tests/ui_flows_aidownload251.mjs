@@ -1,6 +1,6 @@
 // ui_flows part aidownload251 (round 251, Download a model): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=aidownload251 node tests/ui_flows.mjs).
 //   A stand-in fetch serves the jsDelivr and Hugging Face URLs (a small fake .gguf in ranges, a fake wllama module and wasm whose SHA-256 the test gives the page),
-//   so the real code runs end to end without the internet: no request before the press on Download, the "Needs internet" mark, progress (a named progressbar,
+//   so the real code runs end to end without the internet: no request before the press on Download, the "Internet for the first download" mark, progress (a named progressbar,
 //   MB of MB and percent), Stop keeps the chunks, a reload shows "Stopped at N%" with Resume, Resume asks for the range after the kept bytes, the joined file is kept
 //   as a picked file (byte for byte) and loads at once; every request without cookies or referrer. Also: the facts' "Runs on" value stays beside its label.
 import { createHash } from 'node:crypto';
@@ -93,7 +93,7 @@ export async function aidownload251({ call, evaluate, waitFor, sleep, press, che
     const head = JSON.parse(await evaluate(`JSON.stringify({ title: document.querySelector('.ai-dl-title').textContent, badge: (b => b ? b.textContent : '')(document.querySelector('.ai-dl-head .net-badge')), cards: document.querySelectorAll('.ai-dl-card').length, log: window.__dlLog.length,
       pick: !!document.querySelector('[data-ai-local-files]'), targets: [...document.querySelectorAll('.ai-dl button')].filter(b => b.getClientRects().length).every(b => b.getBoundingClientRect().height >= 24 && b.getBoundingClientRect().width >= 24) })`));
     const gemma = await cardOf('gemma');
-    check(head.title === 'Download a model' && /^Needs internet/.test(head.badge) && head.cards === 2 && head.pick && head.targets, 'aidownload251: Download a model should have its title, the Needs internet mark, two cards, 24 px buttons, and Choose files… beside it: ' + JSON.stringify(head));
+    check(head.title === 'Download a model' && /^Internet for the first download/.test(head.badge) && head.cards === 2 && head.pick && head.targets, 'aidownload251: Download a model should have its title, the Internet for the first download mark, two cards, 24 px buttons, and Choose files… beside it: ' + JSON.stringify(head));
     check(/Gemma 4 E2B-it Q4_0/.test(gemma.text) && /2\.84 GB · the best answers/.test(gemma.text) && gemma.button === 'Download Gemma 4 E2B-it Q4_0', 'aidownload251: the Gemma card should show its size, its strength and a Download button named after it: ' + JSON.stringify(gemma));
     await shot('idle');
     check(head.log === 0, 'aidownload251: a request went out before the press on Download: ' + head.log);
@@ -131,7 +131,7 @@ export async function aidownload251({ call, evaluate, waitFor, sleep, press, che
     await evaluate(`document.querySelector('[data-ai-dl="granite"]').click(); 1`);
     const done = await waitFor(`/is downloaded and kept in this browser/.test(document.querySelector('.ai-dl-note').textContent)`, 30000);
     const resumed = JSON.parse(await evaluate(`JSON.stringify(window.__dlLog.map(e => e.url.replace(/^https:\\/\\/[^/]+/, '') + ' ' + e.range))`));
-    check(done && resumed.length === 1 && resumed[0] === '/ibm-granite/granite-4.0-1b-GGUF/resolve/main/granite-4.0-1b-Q4_K_M.gguf bytes=' + chunks.bytes + '-', 'aidownload251: Resume should ask only the model, from the ' + chunks.bytes + ' bytes kept: ' + JSON.stringify(resumed) + ' ' + await evaluate(`document.querySelector('.ai-dl-note').textContent`));
+    check(done && resumed.length === 1 && resumed[0] === '/ibm-granite/granite-4.0-1b-GGUF/resolve/638f3dd95f5183fadecdc7b57064b5f7eb6f8b87/granite-4.0-1b-Q4_K_M.gguf bytes=' + chunks.bytes + '-', 'aidownload251: Resume should ask only the model, from the ' + chunks.bytes + ' bytes kept: ' + JSON.stringify(resumed) + ' ' + await evaluate(`document.querySelector('.ai-dl-note').textContent`));
     // ---- kept as a picked file, byte for byte; it loads at once; the chunks are gone ----
     const loaded = await waitFor(`[...document.querySelectorAll('.ai-model-facts dd')].some(d => d.textContent === 'Ready')`, 15000);
     const kept = JSON.parse(await evaluate(`new Promise(done => { const open = indexedDB.open('deck-local-ai'); open.onsuccess = () => { const get = open.result.transaction('files').objectStore('files').get('model');

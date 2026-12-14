@@ -15,11 +15,11 @@
       { url: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/index.js', size: 196172, sha256: '062c3fbaa266dea3ee991c699c176c21cf22e7199b0cac6481182b8708fc703b' },
       { url: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/wasm/wllama.wasm', size: 10838652, sha256: 'b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6' },
     ] },
-    models: [
+    models: [   // (each repository pinned to a commit: the file can never change under a download; the size is checked too)
       { id: 'granite', name: 'Granite 4.0 1b Q4_K_M', file: 'granite-4.0-1b-Q4_K_M.gguf', size: 1023645440, strength: 'ai.dlGraniteStrength',
-        url: 'https://huggingface.co/ibm-granite/granite-4.0-1b-GGUF/resolve/main/granite-4.0-1b-Q4_K_M.gguf' },
+        url: 'https://huggingface.co/ibm-granite/granite-4.0-1b-GGUF/resolve/638f3dd95f5183fadecdc7b57064b5f7eb6f8b87/granite-4.0-1b-Q4_K_M.gguf' },
       { id: 'gemma', name: 'Gemma 4 E2B-it Q4_0', file: 'gemma-4-E2B-it-Q4_0.gguf', size: 2841481184, strength: 'ai.dlGemmaStrength',
-        url: 'https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf' },
+        url: 'https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/2a8538c2e2d4687953a86c422c7c623cfd022880/gemma-4-E2B-it-Q4_0.gguf' },
     ],
   };
 
@@ -124,7 +124,7 @@
         '<div class="ai-dl-actions"><button type="button" data-ai-dl="' + model.id + '"><span class="ai-dl-verb">' + escapeHtml(ui('ai.dlDownload')) + '</span><span class="sr-only"> ' + escapeHtml(model.name) + '</span></button>' +
         '<button type="button" data-ai-dl-discard="' + model.id + '" hidden>' + escapeHtml(ui('ai.dlDiscard')) + '<span class="sr-only"> ' + escapeHtml(model.name) + '</span></button></div></li>';
       const runtimeSize = AI_DL.runtime.parts.reduce((sum, part) => sum + part.size, 0);
-      return '<section class="ai-dl" aria-labelledby="aiDlTitle"><div class="ai-dl-head"><h3 class="ai-dl-title" id="aiDlTitle">' + escapeHtml(ui('ai.dlTitle')) + '</h3>' + internetBadge('always') + '</div>' +
+      return '<section class="ai-dl" aria-labelledby="aiDlTitle"><div class="ai-dl-head"><h3 class="ai-dl-title" id="aiDlTitle">' + escapeHtml(ui('ai.dlTitle')) + '</h3>' + internetBadge('first') + '</div>' +
         '<p class="editor-note ai-dl-intro">' + escapeHtml(ui('ai.dlIntro')) + '</p><ul class="ai-dl-cards">' + AI_DL.models.map(card).join('') + '</ul>' +
         '<p class="ai-dl-runtime" hidden><button type="button" data-ai-dl="runtime">' + escapeHtml(ui('ai.dlRuntimeOnly', { size: aiLocalSize(runtimeSize) })) + '</button></p>' +
         '<div class="ai-dl-run" hidden><p class="ai-dl-now" id="aiDlNow"></p><div class="ai-dl-bar-row"><progress class="ai-dl-bar" max="1" value="0" aria-labelledby="aiDlNow"></progress>' +
