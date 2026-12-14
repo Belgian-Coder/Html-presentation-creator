@@ -95,6 +95,7 @@
       this.paintStep();
       if (key === this.drawnKey) return;
       if (this.drawnKey && performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick();   // (a light tick when a touch changed the slide or the click: never for self-running or narrated steps, nor at the first draw)
+      if (this.drawnKey && this.menu && !this.menu.hidden) this.leaveMenu();   // (round 247: the talk moved (a key, a click of the slide, the other window): the ⋯ sheet of the slide before closes)
       this.drawnKey = key;
       if (phoneSlideView.follows()) phoneSlideView.refresh(); else phoneSlideView.close();   // (the talk moved on: an edge tap of the open slide shows the new one; any other move closes it, as the open slide is not the live one any more)
       clearTimeout(this.drawTimer);

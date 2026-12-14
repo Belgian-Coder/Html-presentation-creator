@@ -1,5 +1,5 @@
 //@ Effects: what-if under a finger and the keys: the finger's drag along the slider (whatIfFinger), its magnet to the presets (whatIfMagnet), the preset's name in a bubble over the finger (whatIfBubble), a preset's pop (whatIfPop), the focus given back (whatIfLetGo) and the controls' keys kept from the slides (whatIfKeys).
-//@ uses: clamp, motion, deck (from 03-helpers, 02-state)
+//@ uses: clamp, motion, deck, isTouchScreen (from 03-helpers, 02-state)
 //@ where: shared
   /* ---- fx-what-if under a finger (round 246: its own part; the effect itself is 07-fx-what-if) ----
      A finger on the slider is pulled to a preset close by (a magnet: about 12 screen px, at least half a place and at most one place, so the place beside a preset
@@ -12,9 +12,10 @@
   function whatIfMagnet(position, presets, held, placePx) {
     const per = placePx > 0 ? placePx : 1;
     const reach = Math.min(1, Math.max(0.5, WHAT_IF_MAGNET_PX / per)), keep = Math.min(1.2, reach + Math.max(0.2, WHAT_IF_MAGNET_HOLD_PX / per));
-    if (held !== null && held !== undefined && held >= 0 && presets.includes(held) && Math.abs(position - held) <= keep) return { index: held, held };
+    const room = place => { const gap = Math.min(...presets.filter(other => other >= 0 && other !== place).map(other => Math.abs(other - place))); return gap <= 1 ? 0.5 : gap / 2 - 0.25; };   // (round 247: two presets close together leave the place between them a quarter place each way of its own; side by side, each has its half)
+    if (held !== null && held !== undefined && held >= 0 && presets.includes(held) && Math.abs(position - held) <= Math.min(keep, room(held) + 0.1)) return { index: held, held };
     let best = null;
-    presets.forEach(place => { if (place >= 0 && Math.abs(place - position) <= reach && (best === null || Math.abs(place - position) < Math.abs(best - position))) best = place; });
+    presets.forEach(place => { if (place >= 0 && Math.abs(place - position) <= Math.min(reach, room(place)) && (best === null || Math.abs(place - position) < Math.abs(best - position))) best = place; });
     return best === null ? { index: Math.round(position), held: null } : { index: best, held: best };
   }
   /** A short pop of a preset's button as a finger lands on it (none with reduced motion). */
@@ -69,14 +70,14 @@
   function whatIfFinger(wi, range, move, done) {
     const placeAt = touch => {
       const box = range.getBoundingClientRect(), down = box.height > box.width, length = down ? box.height : box.width;
-      const thumb = Math.max(length * WHAT_IF_THUMB_PX / (range.offsetWidth || length), range.closest('.phone-slide-view.is-live') ? WHAT_IF_LIVE_THUMB_PX : 0);   // (the knob scales with the slide; the full-screen view's is a finger's at the least)
+      const thumb = Math.max(length * WHAT_IF_THUMB_PX / (range.offsetWidth || length), range.closest('.phone-slide-view.is-live') || isTouchScreen() ? WHAT_IF_LIVE_THUMB_PX : 0);   // (the knob scales with the slide; on a finger screen it is a finger's at the least, round 247: on every slide, css effects-sankey-whatif)
       const part = whatIfTrackShare(down ? touch.clientY - box.top : touch.clientX - box.left, length, thumb);
       return wi.snap(clamp(part, 0, 1) * wi.slider.count, length);
     };
     const own = list => Array.from(list).find(touch => touch.identifier === wi.finger);   // (the finger that took the slider)
     const follow = event => {
       if (event.type === 'touchstart') {
-        if (wi.touch || event.touches.length !== 1) return;
+        if (wi.touch || event.touches.length !== 1) { if (!wi.touch && event.cancelable) event.preventDefault(); return; }   // (round 247: a finger of a pinch on the slider leaves it to the pinch: the browser's own drag does not move it either)
         wi.touch = true; wi.finger = event.touches[0].identifier; wi.landed = wi.index; wi.held = null;
       } else if (!wi.touch) return;
       const touch = own(event.touches);

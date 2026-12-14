@@ -10,6 +10,7 @@
 //  16. Round 213: tablet presenter Next is not under a tool; the phone presenter's Set up row and tool labels (en, nl, fr); Find as a full sheet; the progress bar's scrub bubble; a pair's name on its own line; a tap on slide 1; the lying phone's stage edge fades; forced colours; Settings: search order, no key hint, pull to close.
 //  phone244. Round 244: PageUp/PageDown on the live slider, focus ring after a keyboard open, Tab through the live slide, tap to vote on the picture, 44 px live pads, chip focus, focus after a live vote, All slides Esc, the strip at 320 px, the tablet's what-if, the reading view's hash.
 //  phone246. Round 246: the live slider's ends are its own, a tap outside the ⋯ menu only closes it (also on the progress bar), a second finger leaves the slider alone, the slider's magnet and bubble, the ⋯ menu's name, roving items and Tab, a tap vote is said, a tap between two poll rows votes.
+//  phone247. Round 247: the scrim under the ⋯ menu (a drag on the bar, a swipe across or beside the menu), the menu closes when the talk moves, the full-screen poll's vote tag moves no row, the words' vote name; one finger mode for every slider: the tablet's ends and knob, magnet, bubble and tick, a second finger and a pinch leave the slider.
 //  phone243. Round 243: live full-screen what-if and poll, chevrons in the margin, hint pill, focus after Close and a turn, ⋯ item and Enter on the picture.
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
@@ -865,8 +866,8 @@ try {
     await evaluate(`location.hash = 'poll'; 1`); await sleep(1300);
     for (let i = 0; i < 4 && !await evaluate(`!!document.querySelector('.phone-vote')`); i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(500); }
     if (await tapOn('.phone-vote')) {
-      const vote = await evaluate(`(b => ({ chip: b.querySelector('b')?.textContent || '', label: b.getAttribute('aria-label') }))(document.querySelector('.phone-vote'))`);
-      check(/\u2713/.test(vote.chip) && /vote/i.test(vote.label), 'phone poll: a tap did not mark this answer as the vote at once: ' + JSON.stringify(vote));
+      const vote = await evaluate(`(b => ({ chip: b.querySelector('b')?.textContent || '', label: b.getAttribute('aria-label'), pressed: b.getAttribute('aria-pressed'), answer: b.dataset.label }))(document.querySelector('.phone-vote'))`);
+      check(/\u2713/.test(vote.chip) && vote.pressed === 'true' && vote.label === vote.answer, 'phone poll: a tap did not mark this answer as the vote at once (round 247: aria-pressed says it, the name is the answer alone): ' + JSON.stringify(vote));
       const sum = () => evaluate(`[...document.querySelectorAll('section.scene.is-active .fx-poll .fx-adjust input')].reduce((t, i) => t + Number(i.value), 0)`);
       const total = await sum();
       await tapOn('.phone-vote');
@@ -2203,6 +2204,147 @@ try {
     const said = await evaluate(`(document.getElementById('srAnnouncer') || {}).textContent || ''`), name = voted.length ? gap.names[voted[0] - 1] : '?';
     check(said === 'Your vote: ' + name, 'phone 246 poll: a tap vote on the picture is not said to a screen reader ' + JSON.stringify({ said, name }));
   } else problems.push('phone 246 poll: the page did not start');
+  });
+
+  await part('phone247-menu', 3, async () => {
+  // ---- Round 247 (phone): the scrim under the ⋯ menu takes a drag on the progress bar (P1) and a swipe beside or across the menu (P4) and only closes the menu; the talk moving
+  //      closes it (P4); the full-screen poll's "Your vote" tag moves no row (P6); the words' vote button says its vote once, by aria-pressed (P9)
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const menuOpen = () => evaluate(`!!document.querySelector('.phone-menu') && !document.querySelector('.phone-menu').hidden`);
+  const drag = async (x1, y1, x2, y2) => { await touch('touchStart', [[x1, y1]], 0); await sleep(50); for (let i = 1; i <= 8; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / 8, y1 + (y2 - y1) * i / 8]], 0.03 * i); await sleep(30); } await touch('touchEnd', [], 0.3); await sleep(700); };
+  for (const [w, h] of [[390, 844], [360, 740]]) {
+    const label = 'phone 247 menu ' + w + 'x' + h;
+    if (!await device(w, h, '#numbers')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(600);
+    // P1: a drag along the progress bar with the menu open: the scrim takes it, the menu closes, the talk stays
+    await tapOn('#btnPhoneMore'); await sleep(400);
+    const bar = await evaluate(`(r => [r.left, r.top + r.height / 2, r.width])(document.getElementById('chapterBar').getBoundingClientRect())`);
+    const cover = await evaluate(`(t => t ? t.className : null)(document.elementFromPoint(${bar[0] + bar[2] * 0.5}, ${bar[1]}))`);
+    check(cover === 'phone-scrim', label + ': the progress bar is not under a scrim while the ⋯ menu is open ' + JSON.stringify(cover));
+    let c0 = await counter();
+    await drag(bar[0] + bar[2] * 0.2, bar[1], bar[0] + bar[2] * 0.8, bar[1]);
+    const p1 = { open: await menuOpen(), counter: await counter(), focus: await evaluate(`document.activeElement.id`) };
+    check(!p1.open && p1.counter === c0 && p1.focus === 'btnPhoneMore', label + ': a drag on the progress bar with the ⋯ menu open moved the talk (or left the menu open) ' + JSON.stringify({ c0, p1 }));
+    await drag(bar[0] + bar[2] * 0.2, bar[1], bar[0] + bar[2] * 0.8, bar[1]);
+    check(await counter() !== c0, label + ': with the menu closed, a drag on the progress bar no longer scrubs');
+    await goTo('numbers', 300); c0 = await counter();
+    // P4: a sideways swipe across the menu's items, then one beside the menu: no slide moves; the swipe beside it closes the menu
+    await tapOn('#btnPhoneMore'); await sleep(400);
+    const top = await evaluate(`Math.round(document.querySelector('.phone-menu').getBoundingClientRect().top)`);
+    await drag(w * 0.85, top + 30, w * 0.15, top + 30);
+    const across = { open: await menuOpen(), counter: await counter() };
+    check(across.counter === c0, label + ': a swipe across the ⋯ menu\'s items moved the talk ' + JSON.stringify({ c0, across }));
+    if (!across.open) { await tapOn('#btnPhoneMore'); await sleep(400); }
+    await drag(w * 0.85, 200, w * 0.15, 200);
+    const beside = { open: await menuOpen(), counter: await counter() };
+    check(!beside.open && beside.counter === c0, label + ': a swipe beside the ⋯ menu moved the talk (or left the menu open) ' + JSON.stringify({ c0, beside }));
+    // P4: the talk moves while the menu is open (the other window, a key): the menu closes
+    await tapOn('#btnPhoneMore'); await sleep(400);
+    await goTo('every-word', 300);
+    check(!await menuOpen() && await evaluate(`document.getElementById('btnPhoneMore').getAttribute('aria-expanded')`) === 'false', label + ': the ⋯ menu stays open after the talk moved on');
+    // a tap on the scrim still only closes the menu, and the next tap works
+    await tapOn('#btnPhoneMore'); await sleep(400);
+    const st = await evaluate(`(r => [r.left + r.width / 2, r.top + r.height / 2])(document.getElementById('stage').getBoundingClientRect())`);
+    await tap(st[0], st[1]); await sleep(500);
+    check(!await menuOpen() && !await evaluate(`!!document.querySelector('.phone-slide-view')`), label + ': a tap on the scrim did more than close the ⋯ menu');
+    await tap(st[0], st[1]); await sleep(600);
+    check(await evaluate(`!!document.querySelector('.phone-slide-view')`), label + ': after the scrim closed the menu, a tap on the picture does not open the slide full screen');
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300);
+  }
+  // P6: the full-screen poll: a vote's tag moves no row; a quick second tap where the next row was votes for that row
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    const label = 'phone 247 poll ' + w + 'x' + h;
+    if (!await device(w, h, '#poll')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(600);
+    const st = await evaluate(`(r => [r.left + r.width / 2, r.top + 20])(document.getElementById('stage').getBoundingClientRect())`);
+    await tap(st[0], st[1]); await sleep(700);
+    const rows = `[...document.querySelectorAll('.phone-slide-view .fx-poll')]`;
+    const boxes = () => evaluate(`${rows}.map(p => (r => [r.left, r.top, r.right, r.bottom].map(n => Math.round(n * 10) / 10))(p.getBoundingClientRect()))`);
+    const before = await boxes();
+    if (before.length < 3) { problems.push(label + ': the full-screen poll did not open live'); continue; }
+    const mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+    const [x1, y1] = mid(before[1]); await tap(x1, y1); await sleep(400);
+    const after = await boxes();
+    const moved = after.map((b, i) => Math.max(...b.map((n, k) => Math.abs(n - before[i][k])))).filter(d => d > 0.5);
+    check(!moved.length && await evaluate(`${rows}[1].classList.contains('is-mine')`), label + ': the "Your vote" tag moved or grew a row ' + JSON.stringify({ before, after }));
+    const [x2, y2] = mid(before[2]); await tap(x2, y2); await sleep(400);
+    check(await evaluate(`${rows}.findIndex(p => p.classList.contains('is-mine'))`) === 2, label + ': a second tap where the next row was did not vote for it');
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(400);
+    // P9: the words' vote button: pressed, named by its answer only (no ", Your vote" in English inside the slides' words)
+    if (w === 390) {
+      const vote = await evaluate(`(b => b ? { pressed: b.getAttribute('aria-pressed'), name: b.getAttribute('aria-label'), answer: b.dataset.label } : null)(document.querySelector('.phone-text .phone-vote[aria-pressed="true"]'))`);
+      check(vote && vote.pressed === 'true' && vote.name === vote.answer, label + ': the words\' vote button says its vote twice (aria-pressed and the name) ' + JSON.stringify(vote));
+    }
+  }
+  });
+  await part('phone247-slider', 4, async () => {
+  // ---- Round 247 (phone and tablet): one finger mode for every slider: the tablet's miniature slider is above its − and + pads (P2); every slider's knob is 28 screen px
+  //      or more, pulls to a preset with its name and a tick (P3); a pinch with a finger on the full-screen slider leaves it (P5); a second finger on the words' slider leaves it (P7)
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const SLIDE = `[...document.querySelectorAll('#stage .fx-what-if input[type=range]')].find(e => e.getClientRects().length)`;
+  /** The knob of slider `expr` in screen px (a box of its CSS size beside it, drawn at the same scale). */
+  const knob = expr => evaluate(`(e => { const v = getComputedStyle(e).getPropertyValue('--wi-thumb').trim() || '0px', d = document.createElement('div'); d.style.width = v; d.style.position = 'absolute'; e.parentElement.appendChild(d); const px = d.getBoundingClientRect().width; d.remove(); return Math.round(px * 10) / 10; })(${expr})`);
+  const VIBRATE = `navigator.vibrate = () => { window.__ticks = (window.__ticks || 0) + 1; return true; }; window.__ticks = 0; 1`;
+  for (const [w, h] of [[768, 1024], [1024, 768]]) {
+    const label = 'phone 247 tablet ' + w + 'x' + h;
+    if (!await device(w, h, '#what-if')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(800);
+    const r = await evaluate(`(e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, count: +e.max, presets: e.closest('.fx-what-if')._wi.chips.filter(c => c.button).map(c => c.index), ends: [0.02, 0.98].map(f => document.elementFromPoint(b.left + b.width * f, b.top + b.height / 2) === e) }; })(${SLIDE})`);
+    check(r.ends.every(Boolean), label + ': a − or + pad covers an end of the slider ' + JSON.stringify(r.ends));
+    const size = await knob(SLIDE);
+    check(size >= 28, label + ': the slider\'s knob is ' + size + ' screen px (28 at the least)');
+    const c0 = await counter();
+    await evaluate(`(e => e.closest('.fx-what-if')._wi.set(0, true))(${SLIDE}); 1`); await sleep(150);
+    await evaluate(VIBRATE);
+    const y = r.t + r.h / 2, bubbles = new Set();
+    await touch('touchStart', [[r.l + r.w * 0.02, y]], 0); await sleep(40);
+    for (let i = 1; i <= 30; i++) { await touch('touchMove', [[r.l + r.w * (0.02 + 0.96 * i / 30), y]], 0.03 * i); await sleep(25); const bt = await evaluate(`(b => b && !b.hidden ? b.textContent : '')(document.querySelector('.wi-bubble'))`); if (bt) bubbles.add(bt); }
+    const end = Number(await evaluate(`${SLIDE}.value`));
+    await touch('touchEnd', [], 1); await sleep(400);
+    const ticks = await evaluate(`window.__ticks`);
+    check(await counter() === c0 && end === r.count && bubbles.size >= 1 && ticks >= 1, label + ': a drag from the slider\'s left end did not take it to its end with a preset\'s bubble and a tick (or moved the talk) ' + JSON.stringify({ c0, now: await counter(), end, count: r.count, bubbles: [...bubbles], ticks }));
+  }
+  // the phone: the words' slider (P3, P7) and the full-screen slider (P5)
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    const label = 'phone 247 slider ' + w + 'x' + h;
+    if (!await device(w, h, '#what-if')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(800);
+    const WORDS = `document.querySelector('.phone-text .phone-whatif input[type=range]')`;
+    await evaluate(`(e => e.closest('.fx-what-if')._wi.set(0, true))(${SLIDE}); 1`); await sleep(400);   // (the words are drawn again after a change: measured after it)
+    const at = await middle(WORDS);
+    if (!at) { problems.push(label + ': the words have no slider'); continue; }
+    await sleep(300);
+    const r = await evaluate(`(e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, count: +e.max }; })(${WORDS})`);
+    const size = await knob(WORDS);
+    check(size >= 28, label + ': the words\' slider knob is ' + size + ' screen px (28 at the least, as on the slide)');
+    const fill = await evaluate(`${WORDS}.style.getPropertyValue('--wi-fill')`);
+    check(/%$/.test(fill), label + ': the words\' slider does not fill its track to the value ' + JSON.stringify(fill));
+    // P7: a first finger drags to 30%; a second finger lands at 90% and moves: the slider stays where the first finger is
+    const y = r.t + r.h / 2, A = [r.l + r.w * 0.08, y];
+    await touch('touchStart', [A], 0); await sleep(40);
+    for (let i = 1; i <= 6; i++) { await touch('touchMove', [[A[0] + r.w * 0.22 * i / 6, y]], 0.03 * i); await sleep(30); }
+    const v1 = Number(await evaluate(`${WORDS}.value`)), B = [r.l + r.w * 0.3, y];
+    await touch('touchMove', [B, [r.l + r.w * 0.9, y]], 0.25); await sleep(60);
+    for (let i = 1; i <= 4; i++) { await touch('touchMove', [B, [r.l + r.w * (0.9 + 0.02 * i), y]], 0.25 + 0.03 * i); await sleep(40); }
+    const v2 = Number(await evaluate(`${WORDS}.value`));
+    await touch('touchEnd', [], 0.6); await sleep(500);
+    check(v1 > 0 && v1 < r.count * 0.6 && Math.abs(v2 - v1) <= 1, label + ': a second finger on the words\' slider took it from the first ' + JSON.stringify({ v1, v2, count: r.count }));
+    // P5: the full-screen view: one finger on the layer, a second lands on the slider and moves (a pinch): the slider stays
+    await evaluate(`window.scrollTo(0, 0); 1`); await sleep(200);
+    const st = await evaluate(`(r => [r.left + r.width / 2, r.top + 20])(document.getElementById('stage').getBoundingClientRect())`);
+    await tap(st[0], st[1]); await sleep(700);
+    const LIVE = `document.querySelector('.psv-stage .fx-what-if input[type=range]')`;
+    if (!await evaluate(`!!${LIVE}`)) { problems.push(label + ': the live full-screen what-if did not open'); continue; }
+    const b = await evaluate(`(e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, v: +e.value }; })(${LIVE})`);
+    const down = b.h > b.w, px = down ? b.l + b.w / 2 : b.l + b.w * 0.3, py = down ? b.t + b.h * 0.3 : b.t + b.h / 2;
+    await touch('touchStart', [[w * 0.5, 40]], 0); await sleep(60);
+    await touch('touchMove', [[w * 0.5, 40], [px, py]], 0.1); await sleep(60);
+    for (let i = 1; i <= 4; i++) { await touch('touchMove', [[w * 0.5, 40], [down ? px : px + 12 * i, down ? py + 12 * i : py]], 0.1 + 0.03 * i); await sleep(40); }
+    await touch('touchEnd', [], 0.4); await sleep(400);
+    const v = Number(await evaluate(`(${LIVE} || { value: NaN }).value`));
+    check(v === b.v, label + ': a pinch with one finger on the full-screen slider moved the slider ' + JSON.stringify({ before: b.v, after: v }));
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300);
+  }
   });
 
   await part('editor234', 3, async () => {

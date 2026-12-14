@@ -1,6 +1,6 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
 //@ inside: const phoneView = { ... } (from 16c-phone-menu)
-//@ uses: phoneView, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare (from 07-fx-what-if-touch,  16c-phone-view, 16c-phone-slide-view and earlier parts)
+//@ uses: phoneView, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare, WHAT_IF_THUMB_PX (from 07-fx-what-if-touch,  16c-phone-view, 16c-phone-slide-view and earlier parts)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
@@ -43,7 +43,7 @@
         button.setAttribute('aria-pressed', String(on));
         const row = [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === button.dataset.label), share = row && row.classList.contains('is-grown') && row.querySelector(':scope > .poll-percent');   // (the results are on the slide from the poll's click: the row says its share too, in a thin bar)
         const pct = share ? percentText(Number(share.dataset.value) || 0) : '';
-        button.setAttribute('aria-label', button.dataset.label + (pct ? ', ' + pct : '') + (on ? ', ' + ui('phone.yourVote') : ''));
+        button.setAttribute('aria-label', button.dataset.label + (pct ? ', ' + pct : ''));   // (round 247: aria-pressed says it is the vote; "Your vote" in the name said it twice, in English inside the slides' words)
         button.querySelectorAll('.phone-pct, .phone-bar').forEach(part => part.remove());
         button.classList.toggle('has-share', !!pct);
         if (pct) {
@@ -222,17 +222,19 @@
       range.type = 'range';
       ['min', 'max', 'step', 'value'].forEach(name => { range[name] = first[name]; });
       range.setAttribute('aria-label', first.label);
-      const show = () => { const now = wi.describe(); range.setAttribute('aria-valuetext', now.text); value.textContent = (now.label + ': ' + now.text).replace(/^: /, ''); };
+      const show = () => { const now = wi.describe(); range.setAttribute('aria-valuetext', now.text); range.style.setProperty('--wi-fill', (Number(now.max) > Number(now.min) ? (Number(now.value) - Number(now.min)) / (Number(now.max) - Number(now.min)) * 100 : 0) + '%'); value.textContent = (now.label + ': ' + now.text).replace(/^: /, ''); };
       show();
-      let touch = false, finger = null, chipRow = null;   // (a finger is pulled to the presets (a magnet, with the preset's name over it), ticks and pops the preset it lands on; a mouse and the keys move place by place)
-      range.addEventListener('pointerdown', event => { this.wiHeld = true; touch = event.pointerType === 'touch'; finger = touch ? { clientX: event.clientX, clientY: event.clientY } : null; wi.landed = Number(range.value); wi.held = null; });
-      range.addEventListener('pointermove', event => { if (touch) finger = { clientX: event.clientX, clientY: event.clientY }; });
-      const release = () => { this.wiHeld = false; touch = false; finger = null; wi.held = null; whatIfBubble(wi, range, null, ''); this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger; a key change redraws at once)
+      let touch = false, finger = null, chipRow = null, pointer = null;   // (a finger is pulled to the presets (a magnet, with the preset's name over it), ticks and pops the preset it lands on; a mouse and the keys move place by place; round 247: only the first pointer moves it)
+      range.addEventListener('pointerdown', event => { if (pointer !== null && pointer !== event.pointerId) return; pointer = event.pointerId; this.wiHeld = true; touch = event.pointerType === 'touch'; finger = touch ? { clientX: event.clientX, clientY: event.clientY } : null; wi.landed = Number(range.value); wi.held = null; });
+      range.addEventListener('pointermove', event => { if (touch && event.pointerId === pointer) finger = { clientX: event.clientX, clientY: event.clientY }; });
+      range.addEventListener('touchstart', event => { if (event.touches.length > 1 && event.cancelable) event.preventDefault(); }, { passive: false });   // (a second finger on the slider never takes it: the browser's own drag stays with the first)
+      const release = event => { if (event && event.pointerId !== pointer) return; pointer = null; this.wiHeld = false; touch = false; finger = null; wi.held = null; whatIfBubble(wi, range, null, ''); this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger; a key change redraws at once)
       range.addEventListener('pointerup', release);
       range.addEventListener('pointercancel', release);
+      range.addEventListener('lostpointercapture', release);   // (a finger's pointer always ends here, even off the slider: the next finger is never shut out)
       range.addEventListener('input', () => {
         if (touch && wi.snap) {
-          const box = range.getBoundingClientRect(), position = finger ? whatIfTrackShare(finger.clientX - box.left, box.width, 16) * wi.slider.count : Number(range.value);   // (the finger's own place, not rounded; the browser's knob is about 16 px)
+          const box = range.getBoundingClientRect(), position = finger ? whatIfTrackShare(finger.clientX - box.left, box.width, WHAT_IF_THUMB_PX) * wi.slider.count : Number(range.value);   // (the finger's own place, not rounded; round 247: the knob is the slide's, 30 px, css phone-view-2)
           const snapped = wi.snap(position, box.width);
           if (String(snapped) !== range.value) range.value = snapped;
           whatIfBubble(wi, range, finger, wi.held === null ? '' : wi.presetName(wi.held));

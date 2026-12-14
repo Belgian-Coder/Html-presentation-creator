@@ -29,7 +29,15 @@
             items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
           }
         });
-        document.addEventListener('pointerdown', event => { if (!this.menu.hidden && !event.target.closest('.phone-menu, #btnPhoneMore')) { event.stopPropagation(); if (event.cancelable) event.preventDefault(); const inside = menu.contains(document.activeElement); this.closeMenu(); this.swallow(); if (inside) byId('btnPhoneMore').focus({ preventScroll: true, focusVisible: false }); } }, true);   // (a touch elsewhere closes it, and does nothing else: round 246, its own press never reaches the progress bar or the slide under it either)
+        const scrim = this.scrim = document.createElement('div');   // (round 247: a layer under the open menu takes every tap, drag and swipe outside it and only closes the menu: nothing under it, the progress bar or the slide, ever gets them)
+        scrim.className = 'phone-scrim';
+        scrim.setAttribute('aria-hidden', 'true');
+        scrim.setAttribute('data-fx-runtime', '');
+        scrim.hidden = true;
+        const eat = event => { event.stopPropagation(); if (event.cancelable) event.preventDefault(); };   // (a prevented touchstart makes no click either)
+        ['touchstart', 'touchmove', 'mousedown', 'mouseup', 'click', 'contextmenu', 'wheel'].forEach(type => scrim.addEventListener(type, eat, { passive: false }));
+        ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(type => scrim.addEventListener(type, event => { eat(event); if (event.type !== 'pointerdown' && !this.menu.hidden) this.leaveMenu(); }, { passive: false }));
+        deck.appendChild(scrim);
         deck.appendChild(menu);
       }
       const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid'], ['do:fullScreen', 'phone.openSlideFull', 'fullscreen']];   // (the full-screen slide for keys, round 243: a finger taps the picture)
@@ -39,20 +47,16 @@
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
       this.menu.innerHTML = items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" tabindex="-1" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
       this.menu.hidden = false;
+      this.scrim.hidden = false;
       dropToasts();   // (a tip just above the bar would cover the menu)
       byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
       this.menu.querySelector('button').focus({ preventScroll: true });
     },
-    /** The rest of the touch (or click) that closed the ⋯ sheet from outside it: its touches, presses and click reach nothing under it (as a scrim would), until the finger lifts and its click has passed. */
-    swallow() {
-      const types = ['touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click'];
-      const eat = event => { event.stopPropagation(); if (event.cancelable && event.type !== 'touchstart' && event.type !== 'touchmove') event.preventDefault(); if (event.type === 'click') stop(); };
-      const stop = () => { clearTimeout(timer); types.forEach(type => window.removeEventListener(type, eat, true)); window.removeEventListener('pointerup', later, true); window.removeEventListener('pointercancel', later, true); };
-      const later = () => { clearTimeout(timer); timer = setTimeout(stop, 400); };   // (a click comes right after the lift, if one comes at all)
-      let timer = setTimeout(stop, 3000);   // (never longer than a slow press)
-      types.forEach(type => window.addEventListener(type, eat, true));
-      window.addEventListener('pointerup', later, true);
-      window.addEventListener('pointercancel', later, true);
+    /** A press outside the open ⋯ sheet (on its scrim) closes it; the focus, if it was in the menu, goes back to ⋯. */
+    leaveMenu() {
+      const inside = this.menu.contains(document.activeElement);
+      this.closeMenu();
+      if (inside) byId('btnPhoneMore').focus({ preventScroll: true, focusVisible: false });
     },
     /** A viewer's copy adds My notes and Bookmark this slide to the ⋯ list (a finger has no N or R key); items are [id, text key, icon], an id "do:name" runs menuAction. */
     notebookItems(items) {
@@ -81,6 +85,7 @@
     closeMenu() {
       if (!this.menu || this.menu.hidden) return;
       this.menu.hidden = true;
+      this.scrim.hidden = true;
       byId('btnPhoneMore').setAttribute('aria-expanded', 'false');
     },
     /** The answer strip of a screen lying down: a moment after a slide, click or turn (so the slide's own marks are in place) it is made again; the same key keeps it as it is. */

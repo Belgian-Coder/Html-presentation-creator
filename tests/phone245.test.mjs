@@ -49,7 +49,7 @@ test('whatIfMagnet (round 246, in place of round 245\'s 6 px snap; final review 
   assert.deepEqual(at(2.6, [2], null, 40), { index: 3, held: null });
   assert.deepEqual(at(2.6, [2], 2, 40), { index: 2, held: 2 }, 'held: a fifth of a place more');
   assert.deepEqual(at(5, [-1], null, 7.5), { index: 5, held: null }, 'a preset with no place (not a number) never pulls');
-  assert.deepEqual(at(6.1, [5, 7], null, 7.5), { index: 7, held: 7 }, 'the nearest preset wins');
+  assert.deepEqual(at(6.3, [5, 7], null, 7.5), { index: 7, held: 7 }, 'the nearest preset wins (round 247: within its reach, which leaves the place between two presets its own quarter, phone247.test)');
   assert.deepEqual(at(6, [8], 5, 7.5), { index: 6, held: null }, 'a held place that is no preset (any more) holds nothing');
 });
 

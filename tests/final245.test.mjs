@@ -65,7 +65,7 @@ test('F5: a finger on the what-if slider maps to the knob\'s middle (half a knob
   assert.equal(whatIfTrackShare(3, 230, 30), 0, 'before the knob\'s first place: the start');
   assert.equal(whatIfTrackShare(10, 20, 30), 0, 'a track shorter than its knob');
   const touchPart = read('src/js/07-fx-what-if-touch.js');   // (round 246: the finger's part; the full-screen view's knob is a finger's at the least)
-  assert.match(touchPart, /const thumb = Math\.max\(length \* WHAT_IF_THUMB_PX \/ \(range\.offsetWidth \|\| length\), range\.closest\('\.phone-slide-view\.is-live'\) \? WHAT_IF_LIVE_THUMB_PX : 0\);/);
+  assert.match(touchPart, /const thumb = Math\.max\(length \* WHAT_IF_THUMB_PX \/ \(range\.offsetWidth \|\| length\), range\.closest\('\.phone-slide-view\.is-live'\) \|\| isTouchScreen\(\) \? WHAT_IF_LIVE_THUMB_PX : 0\);/);   // (round 247: on every slide of a finger screen)
   assert.match(touchPart, /const part = whatIfTrackShare\(down \? touch\.clientY - box\.top : touch\.clientX - box\.left, length, thumb\);/);
 });
 

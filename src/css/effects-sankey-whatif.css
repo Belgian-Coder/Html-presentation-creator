@@ -121,6 +121,11 @@
 .fx-what-if .wi-controls button:not(:disabled):hover, .fx-what-if .wi-chips button:hover { border-color: var(--color-accent); }
 @media (pointer: coarse) {   /* (a finger: 44 screen px around the steps, Reset and the preset chips, whatever the slide is scaled to; the phone view's own pads, which are bigger, win) */
   .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button) { position: relative; z-index: 1; }   /* (above the chart and the slider next to them, so their pads are the touch target) */
+  /* round 247, one finger mode for every slider: the slider is a strip 44 screen px tall above the − and + pads (its ends are its own) with a knob of 28 screen px at the least, as in the phone's full-screen view (phone-view.css); js whatIfFinger reckons with the same knob; a phone's miniature, whose controls are inert (the words have them), keeps the small knob */
+  .fx-what-if .wi-controls:not([inert]) input[type="range"] { --wi-hit: max(44px, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); --wi-thumb: max(30px, calc(28px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); position: relative; z-index: 3; height: var(--wi-hit); margin-top: calc((44px - var(--wi-hit)) / 2); margin-bottom: calc((44px - var(--wi-hit)) / 2); touch-action: none; }
+  .fx-what-if .wi-controls .wi-step { z-index: 2; }   /* (− and + over Reset's near end, under the slider, as in the full-screen view) */
+  .fx-what-if .wi-controls:not([inert]) input[type="range"]::-webkit-slider-thumb { width: var(--wi-thumb); height: var(--wi-thumb); margin-top: calc((8px - var(--wi-thumb)) / 2); }
+  .fx-what-if .wi-controls:not([inert]) input[type="range"]::-moz-range-thumb { width: var(--wi-thumb); height: var(--wi-thumb); }
   .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translate(-50%, -50%); }
 }
 .fx-what-if :is(.wi-controls button, .wi-chips button, .wi-controls input):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
