@@ -39,6 +39,32 @@ class PackedSkill(unittest.TestCase):
         self.assertIn('scripts/deck.py', paths)
         self.assertFalse([path for path in paths if path.startswith('evals/') or '__pycache__' in path])
 
+    def test_part_is_base85_and_an_older_base64_part_still_reads(self):
+        """Round 251 L7: the part is gzip in base85 (build.py's alphabet, no "<"), smaller than base64; a base64 part reads the same but is not current (the build writes it again)."""
+        part = build.skill_part()
+        self.assertIn('<script type="application/x-gzip-base85" id="deckAiSkill">', part)
+        body = re.search(r'id="deckAiSkill">([^<]*)</script>', part).group(1)
+        self.assertTrue(all(len(line) <= 120 for line in body.split('\n')))
+        files = build.skill_files()
+        old = '<script type="application/x-gzip-base64" id="deckAiSkill">\n%s\n</script>' % build.pack_text(json.dumps(files, ensure_ascii=False, separators=(',', ':')))
+        self.assertLess(len(part), len(old))
+        self.assertEqual(build.packed_skill(old, kind=True), (files, build.PACKED_TYPE))
+        self.assertEqual(build.packed_skill(part, kind=True), (files, build.PACK_TYPE))
+        self.assertEqual(build.packed_skill('<p>no skill</p>', kind=True), (None, None))
+        src = tempfile.mkdtemp(prefix='skill-old-')
+        saved = build.SRC
+        try:
+            os.makedirs(os.path.join(src, 'data'))
+            with open(os.path.join(src, build.SKILL_PART), 'w', encoding='utf-8', newline='\n') as handle:
+                handle.write(build.SKILL_HEAD + old + '\n')
+            build.SRC = src
+            self.assertFalse(build.skill_part_current(), 'a base64 part is made again in base85')
+            self.assertTrue(build.refresh_skill_part())
+            self.assertTrue(build.skill_part_current())
+        finally:
+            build.SRC = saved
+            shutil.rmtree(src, ignore_errors=True)
+
     def test_packing_is_stable(self):
         self.assertEqual(build.skill_part(), build.skill_part())
 

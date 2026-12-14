@@ -1,5 +1,5 @@
 // Round 251 slides and presenting: the Run of show's ahead/behind band (runShowGap), Next after the talk ended (markNextEnded, S1), one wording on the last Next (S5),
-// the cue sheet's columns (S2), the show pack's Slide column (C1) and the no-audience hint over Set up (S4).
+// the cue sheet's columns (S2), the show pack's Slide column (C1), the no-audience hint over Set up (S4) and the AI skill's block in base85 (fromBase85, L7).
 // node --test tests/present-251.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,4 +57,31 @@ test('round 251 S4: the no-audience hint makes the Set up box it covers inert, a
   assert.match(sourceOf('showSoloHint'), /setup\.inert = true/);
   assert.match(sourceOf('endSoloHint'), /setup\.inert = false;\s*fadeOut\(line\)/);
   assert.match(sourceOf('closeSoloHint'), /forEach\(endSoloHint\)/);
+});
+
+test('fromBase85: reads build.py\'s base85 (Python\'s b85 with "." for "<"), a short last group too; a foreign letter throws', () => {
+  const { fromBase85 } = load(['fromBase85']);
+  const bytes = text => Array.from(fromBase85(text));
+  const codes = text => Array.from(text, letter => letter.charCodeAt(0));
+  assert.deepEqual(bytes(''), []);
+  assert.deepEqual(bytes('VE'), codes('a'));
+  assert.deepEqual(bytes('VPX'), codes('ab'));
+  assert.deepEqual(bytes('VPaz'), codes('abc'));
+  assert.deepEqual(bytes('VPa!s'), codes('abcd'));
+  assert.deepEqual(bytes('Xk~0{Zy.MXa%^M'), codes('hello world'), 'the "." stands for "<"');
+  assert.deepEqual(bytes('009C61O)~M2nh-c3=Iws5D^j+'), Array.from({ length: 20 }, (v, at) => at));
+  assert.deepEqual(bytes('|NsC0{r'), [255, 255, 255, 255, 254], 'the largest group');
+  assert.deepEqual(bytes('VP\na!s'), codes('abcd'), 'line breaks are skipped');
+  assert.throws(() => fromBase85('VP<a!'), /Not base85/);
+  assert.throws(() => fromBase85('VPa!sX'), /Not base85/, 'a last group of one letter');
+});
+
+test('round 251 L7: readPackedJson reads a base85 block by its type; build.py writes the skill so', async () => {
+  assert.match(sourceOf('readPackedJson'), /block\.type === 'application\/x-gzip-base85' \? .*fromBase85\(text\)/);
+  const { readPackedJson } = load(['parseJsonOr', 'isPackedJsonText', 'gunzipText', 'unpackGzipBase64', 'fromBase85', 'packedJsonCache', 'readPackedJson'], { atob, Blob, Response, DecompressionStream });
+  const part = readRepo('src/data/ai-skill.html'), body = /id="deckAiSkill">([^<]*)<\/script>/.exec(part)[1];
+  const skill = await readPackedJson('deckAiSkill', { getElementById: () => ({ type: 'application/x-gzip-base85', textContent: body }) }, null);
+  assert.equal(skill.name, 'animated-presentation', 'the page reads the base85 block');
+  assert.ok(skill.files.some(([path]) => path === 'SKILL.md'));
+  assert.match(readRepo('src/data/ai-skill.html'), /<script type="application\/x-gzip-base85" id="deckAiSkill">\n[^<]+\n<\/script>/);
 });

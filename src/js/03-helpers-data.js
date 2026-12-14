@@ -2,7 +2,8 @@
 //@ uses: parseJsonOr, DECK_ID (from 03-helpers, 02-state)
 //@ where: shared
   /* Packed JSON blocks: build.py writes the large editor-only blocks (icon library, starters, sample words) as gzip in
-     base64 (<script type="application/x-gzip-base64">). They are unpacked once, on first use, and kept by their text. */
+     base64 (<script type="application/x-gzip-base64">), the AI skill as gzip in base85 like the packed code (type
+     application/x-gzip-base85, round 251). They are unpacked once, on first use, and kept by their text. */
   const packedJsonCache = new Map();   // packed text -> { promise, done, value }
 
   /** True when a block's text is packed (anything but plain JSON, which starts with { or [). */
@@ -24,6 +25,21 @@
     } catch (error) { return Promise.reject(error); }   // (not base64, or no DecompressionStream in this browser)
   }
 
+  /** The bytes of base85 text in build.py's alphabet (Python's b85 with "." for "<"): 5 letters hold 4 bytes, a short last group fewer; throws on a letter outside it. */
+  function fromBase85(text) {
+    const letters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;.=>?@^_`{|}~', table = new Map(Array.from(letters, (letter, at) => [letter, at]));
+    const digits = Array.from(text.replace(/\s+/g, ''), letter => { if (!table.has(letter)) throw new Error('Not base85: ' + letter); return table.get(letter); });
+    const rest = digits.length % 5, bytes = [];
+    if (rest === 1) throw new Error('Not base85: a group of one letter');
+    for (let at = 0; at < digits.length; at += 5) {
+      const group = digits.slice(at, at + 5), size = group.length - 1;
+      while (group.length < 5) group.push(84);
+      const value = group.reduce((sum, digit) => sum * 85 + digit, 0);
+      for (let k = 0; k < size; k++) bytes.push(Math.floor(value / 2 ** (24 - 8 * k)) % 256);
+    }
+    return Uint8Array.from(bytes);
+  }
+
   /** The JSON of block `id` in `doc` (the page by default, or the editor's model), packed or plain; `fallback` when it is missing or damaged. */
   function readPackedJson(id, doc, fallback) {
     const block = (doc || document).getElementById(id), text = block ? block.textContent : '';
@@ -31,7 +47,8 @@
     let entry = packedJsonCache.get(text);
     if (!entry) {
       entry = { done: false, value: undefined };
-      entry.promise = unpackGzipBase64(text).then(json => parseJsonOr(json, undefined), () => undefined)
+      const unpacked = block.type === 'application/x-gzip-base85' ? new Promise(done => done(gunzipText(fromBase85(text)))) : unpackGzipBase64(text);
+      entry.promise = unpacked.then(json => parseJsonOr(json, undefined), () => undefined)
         .then(value => { entry.value = value; entry.done = true; return value; });
       packedJsonCache.set(text, entry);
     }

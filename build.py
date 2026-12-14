@@ -431,8 +431,8 @@ def unpack_page(html):
 SKILL_DIR = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation')
 SKILL_PART = 'data/ai-skill.html'
 SKILL_SKIP = ('evals', '__pycache__')
-SKILL_BLOCK = re.compile(r'<script type="%s" id="deckAiSkill">([A-Za-z0-9+/=\s]*)</script>' % re.escape(PACKED_TYPE))
-SKILL_HEAD = ('<!--@ AI SKILL: the animated-presentation skill (its SKILL.md, references/ and scripts/), packed (gzip, then base64) for Help > Use with an AI assistant. Made by build.py: do not edit. -->\n'
+SKILL_BLOCK = re.compile(r'<script type="(%s|%s)" id="deckAiSkill">([^<]*)</script>' % (re.escape(PACK_TYPE), re.escape(PACKED_TYPE)))   # (round 251 L7: base85 as the code, 7% smaller; an older file's base64 still reads)
+SKILL_HEAD = ('<!--@ AI SKILL: the animated-presentation skill (its SKILL.md, references/ and scripts/), packed (gzip, then base85) for Help > Use with an AI assistant. Made by build.py: do not edit. -->\n'
               '<!--@ used by: js/20e-editor-skill.js (editorSkill) -->\n'
               '<!--@ where: editor-only -->\n')
 
@@ -463,17 +463,21 @@ def skill_files():
 
 
 def skill_part():
-    """The text of src/data/ai-skill.html for the skill as it is now (base64 in lines of 120, so a diff stays readable)."""
-    packed = pack_text(json.dumps(skill_files(), ensure_ascii=False, separators=(',', ':')))
+    """The text of src/data/ai-skill.html for the skill as it is now (gzip in base85 as the packed code, PACK_ALPHABET, in lines of 120, so a diff stays readable)."""
+    packed = pack_code_text(json.dumps(skill_files(), ensure_ascii=False, separators=(',', ':')))
     lines = '\n'.join(packed[at:at + 120] for at in range(0, len(packed), 120))
     return (SKILL_HEAD + '  <!-- ==================== AI SKILL (editor only): made by build.py from .claude/skills/animated-presentation ==================== -->\n'
-            '  <script type="%s" id="deckAiSkill">\n%s\n</script>\n' % (PACKED_TYPE, lines))
+            '  <script type="%s" id="deckAiSkill">\n%s\n</script>\n' % (PACK_TYPE, lines))
 
 
-def packed_skill(text):
-    """The skill files a part or page holds (unpacked), or None when it holds none."""
+def packed_skill(text, kind=False):
+    """The skill files a part or page holds (unpacked), or None when it holds none; with `kind`, (files, its script type)."""
     found = SKILL_BLOCK.search(text)
-    return json.loads(unpack_text(found.group(1))) if found else None
+    if not found:
+        return (None, None) if kind else None
+    body = re.sub(r'\s+', '', found.group(2))
+    files = json.loads(unpack_code_text(body) if found.group(1) == PACK_TYPE else unpack_text(body))
+    return (files, found.group(1)) if kind else files
 
 
 def skill_part_current():
@@ -481,7 +485,7 @@ def skill_part_current():
     path = os.path.join(SRC, SKILL_PART)
     if not os.path.isfile(os.path.join(SKILL_DIR, 'SKILL.md')):
         return os.path.exists(path)
-    return os.path.exists(path) and packed_skill(read(path).decode('utf-8')) == skill_files()
+    return os.path.exists(path) and packed_skill(read(path).decode('utf-8'), kind=True) == (skill_files(), PACK_TYPE)   # (an older base64 part is made again)
 
 
 def refresh_skill_part():
