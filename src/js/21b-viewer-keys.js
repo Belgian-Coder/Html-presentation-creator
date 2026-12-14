@@ -133,6 +133,7 @@
       if (this.isOpen()) { this.hintWaits = true; return; }   // (the key list is open: the pill would show through it)
       const touch = isTouchScreen();
       if (touch && deck.querySelector('.phone-text .phone-start')) { storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the words under the slide already say "Swipe left to start": one hint, not two)
+      if (touch && [...(currentScene() || deck).querySelectorAll('.hero .on-touch')].some(line => line.getClientRects().length && line.textContent.trim())) { this.hintWaits = true; return; }   // (round 249: a phone lying down, the title's own line says "Swipe left to start": no pill under it saying it again; the next slide shows it)
       const part = (caps, text) => '<span>' + caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text)) + '</span>';   // (one piece: a narrow screen wraps between the parts, never inside one)
       const hint = this.hintElement = document.createElement('button');
       hint.className = 'fullscreen-hint is-keys';

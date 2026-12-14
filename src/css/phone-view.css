@@ -54,16 +54,17 @@
     overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-sizing: border-box; padding: 20px max(20px, env(safe-area-inset-right, 0px)) 28px max(20px, env(safe-area-inset-left, 0px));
     border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); background: linear-gradient(var(--color-surface), var(--color-background) 160px);
     color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
+  .deck.is-phone-view:not(.is-editing) > .phone-text { --pts: var(--phone-text-scale, 1); --fs-xs: calc(.75rem * var(--pts)); --fs-sm: calc(.8125rem * var(--pts)); --fs-md: calc(.875rem * var(--pts)); --fs-base: calc(1rem * var(--pts)); --fs-lg: calc(1.125rem * var(--pts)); --fs-xl: calc(1.5rem * var(--pts)); }   /* (round 249: ⋯ › A− / A+ scale every size of the words, js applyTextScale; the tokens of css/base times the kept size) */
   .phone-text > * { flex: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
   .phone-text p.rv-pair > b:first-child, .phone-text p.rv-pair > b.rv-name { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
   .phone-text p.phone-stat { --stat-w: calc(var(--stat-px, var(--stat-n, 2) * 1.25rem + 14px - var(--stat-sp, .29rem)) + var(--stat-sp, .29rem)); margin: .35em 0; padding-left: var(--stat-w); text-indent: calc(-1 * var(--stat-w)); }   /* (a stat: the number large on the left, its label beside it; a hanging indent, so a label that wraps stays beside the number and the words stay one line of text) */
-  .phone-text p.phone-stat > b:first-child { display: inline-block; white-space: nowrap; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text p.phone-stat > b:first-child { display: inline-block; white-space: nowrap; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: calc(2rem * var(--pts, 1)); line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text p.phone-numbered > b:first-child { display: inline; margin-right: .5em; font-family: var(--font-mono); font-size: .85em; color: var(--color-accent-text, var(--color-accent)); }   /* (a card's number leads its title on one line: "01 See it") */
   .phone-text p.phone-numbered > b.rv-name { display: inline; }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
-  .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
-  .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: 4rem; line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
-  .phone-text.is-chapter h2 { font-size: 2rem; margin-top: .1em; }
+  .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: calc(1.45rem * var(--pts, 1)); line-height: 1.25; text-wrap: balance; }
+  .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: calc(4rem * var(--pts, 1)); line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
+  .phone-text.is-chapter h2 { font-size: calc(2rem * var(--pts, 1)); margin-top: .1em; }
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }
   .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
   .phone-text ul, .phone-text ol { padding-left: 1.3em; }

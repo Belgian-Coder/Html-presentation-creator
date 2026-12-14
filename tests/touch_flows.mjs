@@ -13,6 +13,7 @@
 //  phone247. Round 247: the scrim under the ⋯ menu (a drag on the bar, a swipe across or beside the menu), the menu closes when the talk moves, the full-screen poll's vote tag moves no row, the words' vote name; one finger mode for every slider: the tablet's ends and knob, magnet, bubble and tick, a second finger and a pinch leave the slider.
 //  phone243. Round 243: live full-screen what-if and poll, chevrons in the margin, hint pill, focus after Close and a turn, ⋯ item and Enter on the picture.
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
+//  phone249. Round 249: the ⋯ sheet's Reading comfort row (44 px, roving keys, Auto follows the device, Dark stays, the words' size survives a reload, reduced motion), the lying title's one hint, French "label : value".
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
@@ -2168,10 +2169,10 @@ try {
     if (!await device(w, h, '#numbers')) { problems.push(label + ': the page did not start'); continue; }
     await settle(600);
     await tapOn('#btnPhoneMore'); await sleep(400);
-    const menu = await evaluate(`(m => m && !m.hidden ? { by: m.getAttribute('aria-labelledby'), name: (document.getElementById(m.getAttribute('aria-labelledby') || '') || {}).getAttribute?.('aria-label'), tabs: [...m.querySelectorAll('[role=menuitem]')].map(b => b.tabIndex), focus: document.activeElement.getAttribute('role') } : null)(document.querySelector('.phone-menu'))`);
-    check(menu && menu.by === 'btnPhoneMore' && menu.name === 'More' && menu.tabs.length > 2 && menu.tabs.every(t => t === -1) && menu.focus === 'menuitem', label + ': the ⋯ menu has no name, or its items are Tab stops (WCAG 4.1.2) ' + JSON.stringify(menu));
+    const menu = await evaluate(`(m => m && !m.hidden ? { by: m.getAttribute('aria-labelledby'), name: (document.getElementById(m.getAttribute('aria-labelledby') || '') || {}).getAttribute?.('aria-label'), tabs: [...m.querySelectorAll('[role^=menuitem]')].map(b => b.tabIndex), focus: document.activeElement.getAttribute('role') } : null)(document.querySelector('.phone-menu'))`);
+    check(menu && menu.by === 'btnPhoneMore' && menu.name === 'More' && menu.tabs.length > 2 && menu.tabs.every(t => t === -1) && /^menuitem(radio)?$/.test(menu.focus), label + ': the ⋯ menu has no name, or its items are Tab stops (WCAG 4.1.2) ' + JSON.stringify(menu));
     await press('ArrowDown', 'ArrowDown', 40);
-    const second = await evaluate(`[...document.querySelectorAll('.phone-menu [role=menuitem]')].indexOf(document.activeElement)`);
+    const second = await evaluate(`[...document.querySelectorAll('.phone-menu [role^=menuitem]')].indexOf(document.activeElement)`);   // (round 249: the Reading comfort row's radios are items too)
     await press('Tab', 'Tab', 9);
     const tabbed = await evaluate(`({ open: !document.querySelector('.phone-menu').hidden, inMenu: !!document.activeElement.closest('.phone-menu'), expanded: document.getElementById('btnPhoneMore').getAttribute('aria-expanded') })`);
     check(second === 1 && !tabbed.open && !tabbed.inMenu && tabbed.expanded === 'false', label + ': ArrowDown or Tab in the ⋯ menu does not work as a menu (Tab must close it) ' + JSON.stringify({ second, tabbed }));
@@ -2447,6 +2448,82 @@ try {
     await evaluate(`document.querySelector('.goto-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await sleep(300);
     check(await evaluate(`document.querySelector('.goto-box').hidden`), tag + ': Esc does not close the Go to box');
   }
+  });
+
+  await part('phone249', 5, async () => {
+  // ---- Round 249 (phone): the ⋯ sheet's Reading comfort row (Auto / Light / Dark, A− / A+): 44 px targets, roving focus, Auto follows the device, Light or Dark stays,
+  //      the size of the words survives a reload; the lying phone's first slide shows no second "swipe" pill and the pill clears the bar; French "label : value" in the what-if's words
+  const scheme = value => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  const shown = () => evaluate(`document.documentElement.style.colorScheme`);
+  const checked = () => evaluate(`[...document.querySelectorAll('.phone-menu [data-comfort][aria-checked="true"]')].map(b => b.dataset.comfort).join()`);
+  const wordsSize = () => evaluate(`parseFloat(getComputedStyle(document.querySelector('.phone-text')).fontSize)`);
+  const menuOpen = () => evaluate(`!!document.querySelector('.phone-menu') && !document.querySelector('.phone-menu').hidden`);
+  await scheme('light');
+  if (!await device(390, 844, '#numbers')) { problems.push('phone 249: the page did not start'); return; }
+  await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+  if (!await device(390, 844, '#numbers')) { problems.push('phone 249: the page did not restart'); return; }
+  await settle(600);
+  await tapOn('#btnPhoneMore'); await sleep(500);
+  const row = await evaluate(`(m => m ? { radios: m.querySelectorAll('.phone-comfort [role=menuitemradio]').length, sizes: m.querySelectorAll('.phone-comfort [data-comfort-size]').length, first: m.firstElementChild.className, focus: document.activeElement.dataset.comfort || null, groups: [...m.querySelectorAll('.phone-comfort [role=group]')].map(g => g.getAttribute('aria-label')) } : null)(document.querySelector('.phone-menu'))`);
+  check(row && row.radios === 3 && row.sizes === 2 && row.first === 'phone-comfort' && row.focus === 'auto' && row.groups.every(Boolean), 'phone 249: the ⋯ sheet has no Reading comfort row on top (3 colour choices, A− and A+, named groups, the first item focused) ' + JSON.stringify(row));
+  const small = await tooSmall('.phone-menu .phone-comfort button');
+  check(!small.length, 'phone 249: a Reading comfort target is under 44 px ' + JSON.stringify(small));
+  // roving focus: → goes along the row, ↓ from its last item reaches the first menu item, ← wraps round the row
+  await key('ArrowRight', 'ArrowRight', 39); await sleep(120);
+  const right = await evaluate(`document.activeElement.dataset.comfort`);
+  await key('ArrowLeft', 'ArrowLeft', 37); await key('ArrowLeft', 'ArrowLeft', 37); await sleep(120);
+  const wrapped = await evaluate(`document.activeElement.dataset.comfortSize || null`);
+  await key('ArrowDown', 'ArrowDown', 40); await sleep(120);
+  const down = await evaluate(`document.activeElement.dataset.opens || null`);
+  check(right === 'light' && wrapped === '1' && down === 'btnSettings', 'phone 249: the arrows do not rove through the comfort row and on into the menu ' + JSON.stringify({ right, wrapped, down }));
+  // Auto: the sheet stays open, the colours follow an emulated switch of the device to dark and back
+  await tapOn('.phone-menu [data-comfort="auto"]'); await sleep(700);
+  check(await menuOpen() && await checked() === 'auto' && await shown() === 'light', 'phone 249: Auto did not stay on in the open sheet, in light colours on a light device ' + JSON.stringify({ open: await menuOpen(), checked: await checked(), shown: await shown() }));
+  await scheme('dark'); await waitFor(`document.documentElement.style.colorScheme === 'dark'`, 8000);
+  check(await shown() === 'dark' && await checked() === 'auto', 'phone 249: Auto did not follow the device to dark ' + JSON.stringify({ shown: await shown(), checked: await checked() }));
+  await scheme('light'); await waitFor(`document.documentElement.style.colorScheme === 'light'`, 8000);
+  check(await shown() === 'light', 'phone 249: Auto did not follow the device back to light');
+  // Dark: one dark theme, which stays when the device turns light
+  await tapOn('.phone-menu [data-comfort="dark"]'); await sleep(800);
+  await scheme('light'); await sleep(400);
+  check(await shown() === 'dark' && await checked() === 'dark', 'phone 249: Dark did not stay dark on a light device ' + JSON.stringify({ shown: await shown(), checked: await checked() }));
+  // A+ twice: the words grow; A+ to the end turns it off; the size and Dark survive a reload
+  const before = await wordsSize();
+  await tapOn('.phone-menu [data-comfort-size="1"]'); await tapOn('.phone-menu [data-comfort-size="1"]'); await sleep(300);
+  const grown = await wordsSize();
+  check(await menuOpen() && grown > before * 1.25, 'phone 249: A+ twice did not make the words larger (or closed the sheet) ' + JSON.stringify({ before, grown }));
+  for (let i = 0; i < 6; i++) await tapOn('.phone-menu [data-comfort-size="1"]');
+  check(await evaluate(`document.querySelector('.phone-menu [data-comfort-size="1"]').getAttribute('aria-disabled')`) === 'true', 'phone 249: A+ is not off at the largest size');
+  const largest = await wordsSize();
+  if (!await device(390, 844, '#numbers')) { problems.push('phone 249: the page did not reload'); return; }
+  await settle(600);
+  const kept = { size: await wordsSize(), shown: await shown() };
+  check(Math.abs(kept.size - largest) < 0.5 && kept.shown === 'dark', 'phone 249: the size of the words or Dark did not survive a reload ' + JSON.stringify({ largest, kept }));
+  // reduced motion: Light changes at once, with no circle
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] }); await sleep(300);
+  await tapOn('#btnPhoneMore'); await sleep(500);
+  await tapOn('.phone-menu [data-comfort="light"]');
+  check(await shown() === 'light' && await checked() === 'light', 'phone 249: Light under reduced motion did not change the colours at once');
+  await tapOn('.phone-menu [data-comfort-size="-1"]'); await sleep(200);
+  check(await evaluate(`document.querySelector('.phone-menu [data-comfort-size="1"]').hasAttribute('aria-disabled')`) === false, 'phone 249: A+ stays off after A−');
+  await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+  await scheme('');
+  // P1: a phone lying down on the title slide: its own "Swipe left to start" line, no second pill; on the next slide the pill shows and clears the bar
+  if (!await device(844, 390, '#title')) { problems.push('phone 249 lying: the page did not start'); return; }
+  await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+  if (!await device(844, 390, '#title')) { problems.push('phone 249 lying: the page did not restart'); return; }
+  await sleep(2600);
+  const title = await evaluate(`({ own: [...document.querySelectorAll('#stage > section.scene.is-active .hero .on-touch')].some(e => e.getClientRects().length), pill: !!document.querySelector('.fullscreen-hint.is-keys') })`);
+  check(!(title.own && title.pill), 'phone 249 lying: the title slide shows its own "Swipe left to start" and the pill too ' + JSON.stringify(title));
+  await evaluate(`document.getElementById('btnNext').click(); 1`); await settle(400); await sleep(1500);
+  const pill = await evaluate(`(h => h ? Math.round(h.getBoundingClientRect().bottom) : null)(document.querySelector('.fullscreen-hint.is-keys'))`);
+  const bar = await evaluate(`(c => Math.round(document.getElementById('deck').getBoundingClientRect().top + c.offsetTop + Math.min(...[...c.children].filter(e => e.getClientRects().length).map(e => e.offsetTop))))(document.querySelector('.controls'))`);   // (the bar's place when it shows, whatever its hiding transform: offsets ignore transforms)
+  check(pill !== null && pill <= bar, 'phone 249 lying: the hint pill did not show on the next slide, or it overlaps the bar ' + JSON.stringify({ pill, bar }));
+  // P2: the what-if's words in French put a no-break space before the colon
+  if (!await device(390, 844, '?lang=fr')) { problems.push('phone 249 fr: the page did not start'); return; }
+  await goTo('what-if', 600); await sleep(300);
+  const value = await evaluate(`document.querySelector('.phone-whatif-value')?.textContent || ''`);
+  check(/\S : \S/.test(value), 'phone 249 fr: the what-if\'s words are not written "label : value" in French ' + JSON.stringify(value));
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

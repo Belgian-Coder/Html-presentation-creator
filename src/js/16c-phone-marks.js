@@ -27,6 +27,10 @@
         live.textContent = shown(0);
         requestAnimationFrame(step);
       });
+      this.measureStats();
+    },
+    /** The column of the stats' numbers: the widest number, in characters until measured, then in px (again after A− / A+ of the ⋯ sheet). */
+    measureStats() {
       const stats = [...this.box.querySelectorAll('.phone-stat > b:first-child')];
       this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.dataset.statFinal || lead.textContent).trim().length))) : '');   // (the width of the widest number, counted in characters: used until it is measured)
       const widest = Math.max(0, ...stats.map(lead => this.statWidth(lead)));
