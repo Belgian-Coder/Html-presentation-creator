@@ -36,6 +36,8 @@
       if (this.typeHintFor) outline.setAttribute('data-hint', ui('editor.clickAgainToType')); else outline.removeAttribute('data-hint');
       const onScreen = { width: box.width * this.scale, height: box.height * this.scale };
       outline.classList.toggle('is-small', editorTouch.on && ((onScreen.width < 80 && onScreen.height < 80) || Math.min(onScreen.width, onScreen.height) < 32));   // (a finger: a small element keeps one corner and the grip, css/13)
+      outline.classList.toggle('is-short', onScreen.height < CONFIG.editor.handlePx * 3.2);   // (round 247: a box shorter than about three handles on screen: no top and bottom middle handles, the corners size it; the turn dot keeps clear, css/13)
+      outline.classList.toggle('is-slim', onScreen.width < CONFIG.editor.handlePx * 3.2);   // (the same for the left and right middle handles of a thin box)
       // near an edge of the slide the handles move inside, where they can be reached (the slide cuts off what is outside)
       const handle = CONFIG.editor.handlePx / this.scale;   // a handle's size in slide pixels (the same size on screen at any zoom)
       outline.classList.toggle('is-near-top', box.top < handle * 3.2);
@@ -126,7 +128,7 @@
       ghost.hidden = false;
       Object.assign(ghost.style, { left: box.left + step.dx + 'px', top: box.top + step.dy + 'px', width: box.width + 'px', height: box.height + 'px' });
       ghost.setAttribute('data-label', ui(step.gap >= 0 ? 'editor.dupGhostGap' : 'editor.dupGhost', { key: keyWords(ui('editor.key_ctrlD')), gap: step.gap }));
-      ghost.classList.toggle('is-bare', dupFill.inGhost || box.width * this.scale < 72 || box.height * this.scale < 24);   // (round 246: no words where they would not fit, or under the fill chip)
+      ghost.classList.toggle('is-bare', dupFill.inGhost || box.width * this.scale < CONFIG.editor.ghostWordsMin.width || box.height * this.scale < CONFIG.editor.ghostWordsMin.height);   // (round 246: no words where they would not fit, or under the fill chip; round 247: nor where the copy's handles would cover them)
     },
     /** True when another element of the slide lies under the move grip that a finger gets outside the left edge of `box` (a card beside it: the grip would cover that card's words). */
     gripBlocked(box, handle) {

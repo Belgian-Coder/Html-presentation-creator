@@ -5046,6 +5046,112 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor246: the editor did not open at 1366x768');
     });
 
+    await part('editor247', 5, async () => {
+    // ---- Round 247 editor: a tray that adapts instead of clipping (icon chips, one-line messages, a second line only when needed, laid out again when its width changes),
+    // one undo model (the Form view as slide texts; the caret back where the undone typing began), the grip and turn dot of a small box, the ghost's words, the bar after a new selection
+    const deckFile = join(folder, 'editor247.html');
+    const slidesHtml = '<section class="scene" data-name="e247-list" data-title="List"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li></ul></div></section>' +
+      '<section class="scene" data-name="e247-edges" data-title="Edges"><p class="text-box is-free" style="--x: 600px; --y: 780px; --w: 400px; --h: 120px">Bottom edge</p><p class="text-box is-free" style="--x: 1300px; --y: 780px; --w: 300px; --h: 120px">Corner</p><p class="text-box is-free" style="--x: 100px; --y: 100px; --w: 300px; --h: 100px">Short at the top</p></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(250); };
+    const typeText = async text => { for (const letter of text) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: letter, text: letter }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: letter }); await sleep(60); } };
+    const clickAt = async (x, y) => { await mouse('mouseMoved', x, y, { button: 'none' }); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); await sleep(400); };
+    const dropPictures = count => evaluate(`(async () => { const dt = new DataTransfer(); for (let i = 0; i < ${count}; i++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = 'hsl(' + i * 47 + ' 60% 50%)'; x.fillRect(0, 0, 400, 300); dt.items.add(new File([await new Promise(done => c.toBlob(done))], 'photo-' + (i + 1) + '.png', { type: 'image/png' })); }
+      const s = document.querySelector('.editor-canvas section.scene'), r = s.getBoundingClientRect(); s.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); return 1; })()`);
+    // the tray's parts: every chooser button reachable by a click and inside the row, its name kept; the message one line, inside the row, over no control and not on the slide
+    const trayNow = () => evaluate(`(() => { const R = e => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, h: r.height }; };
+      const tray = R(document.querySelector('.editor-tray')), slide = R(document.querySelector('.editor-stage-box')), toast = R(document.querySelector('#deck > .toast.in-tray:not(.is-waiting, .is-leaving)'));
+      const on = (a, b) => a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1, inside = a => a.l >= tray.l - 0.5 && a.r <= tray.r + 0.5 && a.t >= tray.t - 0.5 && a.b <= tray.b + 0.5;
+      const buttons = [...document.querySelectorAll('.editor-drop-choice button')].map(b => { const r = R(b), at = r && document.elementFromPoint((r.l + r.r) / 2, (r.t + r.b) / 2); return { name: (b.getAttribute('aria-label') || b.textContent).trim(), tip: b.title, hit: !!at && b.contains(at), inside: !!r && inside(r), onToast: !!r && !!toast && on(r, toast) }; });
+      const bar = R(document.querySelector('.editor-tray .editor-quickbar:not([hidden])'));
+      return { tray, buttons, tight: !!document.querySelector('.editor-tray.is-tight'), two: !!document.querySelector('.editor-tray.is-two-rows'), toast, toastInside: !!toast && inside(toast), toastOnSlide: !!toast && !!slide && on(toast, slide), toastOnBar: !!toast && !!bar && on(toast, bar), toastTip: (t => t && t.title)(document.querySelector('#deck > .toast.in-tray')) }; })()`);
+    const trayFine = seen => seen.tray && seen.buttons.length === 4 && seen.buttons.every(b => b.hit && b.inside && !b.onToast) && seen.buttons.slice(0, 3).every(b => b.name && b.tip === b.name) &&
+      (!seen.toast || (seen.toastInside && !seen.toastOnSlide && !seen.toastOnBar && seen.toast.h <= 36 && !!seen.toastTip));
+    // 1. E1 + E2: at 683x384 with the AI panel open, three photos dropped: the chooser shrinks to icon buttons (names kept), nothing cut off, the message on one line in the row
+    if (await startEditor(683, 384, false, deckFile, 'e247-list')) {
+      const opened = await evaluate(`(async () => { for (const m of document.querySelectorAll('.editor-menubar [data-menu-id]')) { m.click(); await new Promise(r => setTimeout(r, 250)); const c = document.querySelector('[data-command="ai-assistant"]'); if (c) { c.click(); return true; } } return false; })()`); await sleep(1200);
+      await dropPictures(3);
+      await waitFor(`!!document.querySelector('.editor-drop-choice') && !document.querySelector('.editor-drop-choice button:disabled')`, 12000); await sleep(1000);
+      const narrow = await trayNow();
+      check(opened && narrow.tight && trayFine(narrow) && narrow.buttons.map(b => b.name).slice(0, 3).join('|') === 'On this slide|New slide|One slide per photo', 'editor247: at 683x384 with the AI panel the photo chooser is cut off or loses its names ' + JSON.stringify(narrow));
+      // 2. E3: the AI panel closes: the row is laid out again for its new width (the message never stays over the widened chooser)
+      await evaluate(`document.querySelector('.editor-assistant [data-ai="close"], .editor-assistant .ai-close, .editor-assistant button[aria-label^="Close"]')?.click(); 1`); await sleep(300);
+      if (await evaluate(`!!document.querySelector('.editor-assistant:not([hidden])')`)) { await press('Escape'); await sleep(300); }
+      await sleep(900);
+      const wide = await trayNow();
+      check(!await evaluate(`!!document.querySelector('.editor-assistant:not([hidden])')`) && wide.tray && wide.tray.r - wide.tray.l > narrow.tray.r - narrow.tray.l + 100 && trayFine(wide), 'editor247: after the AI panel closed the tray was not laid out again ' + JSON.stringify(wide));
+      await waitFor(`!document.querySelector('#deck > .toast.in-tray')`, 12000); await sleep(600);
+      const calm = await trayNow();
+      check(!calm.tight && calm.buttons.length === 4 && calm.buttons.every(b => b.hit), 'editor247: with room again the chooser does not show its words ' + JSON.stringify(calm));
+    } else problems.push('editor247: the editor did not open at 683x384');
+    // 3. E2: a picture's tip at 683x384 (no panel) is one line inside the row
+    if (await startEditor(683, 384, false, deckFile, 'e247-list')) {
+      await dropPictures(1);
+      await waitFor(`!!document.querySelector('#deck > .toast.in-tray')`, 8000); await sleep(600);
+      const tip = await trayNow();
+      check(tip.toast && tip.toastInside && !tip.toastOnSlide && !tip.toastOnBar && tip.toast.h <= 36, 'editor247: a tip in the tray is not one line inside it ' + JSON.stringify(tip));
+    } else problems.push('editor247: the editor did not open at 683x384 for a tip');
+    // 4. E4: the Form view: typing is one undo step that Ctrl+Z takes back whole (the slide too), the caret where the typing began; after Tab, Ctrl+Z still undoes (never redoes)
+    const field = `[...document.querySelectorAll('.editor-form-card.is-current .editor-form-input')].find(e => /^Second point/.test(e.textContent))`;
+    const formNow = () => evaluate(`(f => ({ field: f && f.textContent, slide: [...document.querySelectorAll('.editor-canvas li')].map(e => e.textContent).join('|'), focus: !!f && document.activeElement === f, caret: (s => s.rangeCount && f && f.contains(s.anchorNode) ? (r => { const b = document.createRange(); b.selectNodeContents(f); b.setEnd(r.startContainer, r.startOffset); return b.toString().length; })(s.getRangeAt(0)) : -1)(getSelection()) }))(${field})`);
+    if (await startEditor(1366, 768, false, deckFile, 'e247-list')) {
+      await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`); await sleep(1000);
+      await click(field); await sleep(200);
+      await evaluate(`(e => { const r = document.createRange(); r.selectNodeContents(e); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r); })(${field}); 1`);
+      await typeText(' hello'); await sleep(400);
+      await keyDown('z', 'KeyZ', 90, 2); await sleep(800);
+      const back = await formNow();
+      check(back.field === 'Second point' && back.slide === 'First point|Second point' && back.focus && back.caret === 12, 'editor247: Ctrl+Z in the Form view did not take the typing back whole, with the caret where it began ' + JSON.stringify(back));
+      await keyDown('y', 'KeyY', 89, 2); await sleep(800);
+      const again = await formNow();
+      check(again.field === 'Second point hello' && again.slide === 'First point|Second point hello', 'editor247: Ctrl+Y in the Form view did not bring the typing back ' + JSON.stringify(again));
+      await keyDown('Tab', 'Tab', 9); await sleep(300);
+      await keyDown('z', 'KeyZ', 90, 2); await sleep(800);
+      const tabbed = await formNow();
+      check(tabbed.slide === 'First point|Second point' && tabbed.field === 'Second point', 'editor247: after Tab, Ctrl+Z in the Form view did not undo the typing ' + JSON.stringify(tabbed));
+    } else problems.push('editor247: the editor did not open for the Form view');
+    // 5. E9: Ctrl+Z on the slide puts the caret where the typing began (letter 5), not after the undone letters
+    if (await startEditor(1366, 768, false, deckFile, 'e247-list')) {
+      const li = `document.querySelectorAll('.editor-canvas li')[1]`;
+      await click(li); await click(li); await sleep(300);
+      await evaluate(`(e => { const t = e.firstChild.nodeType === 3 ? e.firstChild : e.querySelector('*').firstChild, r = document.createRange(); r.setStart(t, 6); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); })(${li}); 1`);
+      await typeText('xyz'); await sleep(300);
+      await keyDown('z', 'KeyZ', 90, 2); await sleep(700);
+      const caret = await evaluate(`(e => ({ text: e.textContent, caret: (s => s.rangeCount && e.contains(s.anchorNode) ? (r => { const b = document.createRange(); b.selectNodeContents(e); b.setEnd(r.startContainer, r.startOffset); return b.toString().length; })(s.getRangeAt(0)) : -1)(getSelection()) }))(document.querySelectorAll('.editor-canvas li')[1])`);
+      check(caret.text === 'Second point' && caret.caret === 6, 'editor247: after Ctrl+Z the caret is not where the typing began ' + JSON.stringify(caret));
+    } else problems.push('editor247: the editor did not open for the slide text');
+    // 6. E5 + E6 + E7 at 683x384: the move grip and the turn dot touch no handle (a box at the slide's foot, one in its corner, a short one at the top); a Ctrl+drag from the middle of a
+    // box small on screen copies it (no resize); the small ghost shows no words
+    if (await startEditor(683, 384, false, deckFile, 'e247-edges')) {
+      const box = text => `[...document.querySelectorAll('.editor-canvas .text-box.is-free')].find(e => e.textContent === ${JSON.stringify(text)})`;
+      const parts = () => evaluate(`(() => { const all = [...document.querySelectorAll('.editor-selection > *')].filter(x => x.getClientRects().length && getComputedStyle(x).display !== 'none').map(x => { const r = x.getBoundingClientRect(); return { kind: x.classList.contains('editor-rotate') ? 'rotate' : x.classList.contains('editor-move') ? 'grip' : x.dataset.dir, l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+        const touch = (a, b) => a.l < b.r + 2 && a.r > b.l - 2 && a.t < b.b + 2 && a.b > b.t - 2, grip = all.find(p => p.kind === 'grip'), dot = all.find(p => p.kind === 'rotate'), handles = all.filter(p => p !== grip && p !== dot);
+        return { grip: !!grip, dot: !!dot, gripOn: grip ? handles.concat(dot ? [dot] : []).filter(h => touch(grip, h)).map(h => h.kind) : [], dotOn: dot ? handles.filter(h => touch(dot, h)).map(h => h.kind) : [] }; })()`);
+      for (const text of ['Bottom edge', 'Corner', 'Short at the top']) {
+        const at = await middle(box(text)); await clickAt(at[0], at[1]); await evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`); await sleep(300);
+        const seen = await parts();
+        check(seen.grip && seen.dot && !seen.gripOn.length && !seen.dotOn.length, 'editor247: at 683x384 the grip or the turn dot of "' + text + '" touches ' + JSON.stringify(seen));
+      }
+      const count = () => evaluate(`document.querySelectorAll('.editor-canvas .text-box.is-free').length`);
+      const before = await count(), at = await middle(box('Corner'));
+      await mouse('mouseMoved', at[0], at[1], { button: 'none', modifiers: 2 }); await mouse('mousePressed', at[0], at[1], { modifiers: 2 });
+      for (let i = 1; i <= 15; i++) { await mouse('mouseMoved', at[0] - 80 * i / 15, at[1], { buttons: 1, modifiers: 2 }); await sleep(16); }
+      await mouse('mouseReleased', at[0] - 80, at[1], { modifiers: 2 }); await sleep(800);
+      const copied = await evaluate(`({ count: document.querySelectorAll('.editor-canvas .text-box.is-free').length, sizes: [...document.querySelectorAll('.editor-canvas .text-box.is-free')].filter(e => e.textContent === 'Corner').map(e => e.style.getPropertyValue('--w') + 'x' + e.style.getPropertyValue('--h')) })`);
+      check(copied.count === before + 1 && copied.sizes.every(size => size === '300pxx120px'), 'editor247: a Ctrl+drag from the middle of a small box did not copy it ' + JSON.stringify({ before, copied }));
+      const ghost = await evaluate(`(g => g && !g.hidden ? { w: g.offsetWidth, bare: g.classList.contains('is-bare'), words: getComputedStyle(g, '::after').display !== 'none' } : null)(document.querySelector('.editor-dup-ghost'))`);
+      check(ghost && ghost.bare && !ghost.words, 'editor247: the small Ctrl+D ghost shows words its copy\'s handles cover ' + JSON.stringify(ghost));
+    } else problems.push('editor247: the editor did not open on the edges slide');
+    // 7. E8: at 1920x1080 a click on a title: the selection bar is fully shown at first (its labels readable), however far the click is from it
+    if (await startEditor(1920, 1080, false)) {   // (the first slide: its title far from where the bar goes)
+      await click(`document.querySelector('.editor-canvas section.scene h1, .editor-canvas section.scene h2')`); await sleep(300);
+      await evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+      const shown = [];
+      for (const wait of [300, 1200]) { await sleep(wait); shown.push(await evaluate(`(b => { if (!b) return null; let o = 1; for (let p = b; p; p = p.parentElement) o *= +getComputedStyle(p).opacity; return +o.toFixed(2); })(document.querySelector('.editor-quickbar:not([hidden])'))`)); }
+      check(shown.every(value => value === 1), 'editor247: right after a new selection the bar is faded ' + JSON.stringify(shown));
+    } else problems.push('editor247: the editor did not open at 1920x1080');
+    });
+
     await part('present244', 3, async () => {
     // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)

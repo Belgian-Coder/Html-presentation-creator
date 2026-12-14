@@ -76,6 +76,7 @@
       transitionPreviewMs: 3200,                      // Slide tab, ▶ Preview: how long the slide's entrance plays on the canvas
       gridPx: 8, snapPx: 6,                           // free placement: grid (slide pixels), and how close a guide catches an element (screen pixels)
       handlePx: 13,                                   // size of a selection handle on screen (at any zoom)
+      ghostWordsMin: { width: 110, height: 32 },      // round 247: the Ctrl+D ghost shows its words only when at least this big on screen (smaller: the copy's handles would cover them)
       fillMax: 40,                                    // Fill the row / Make a grid (the Ctrl+D ghost's chip): at most this many copies at once
       keepOnSlidePx: 48,                              // a mouse drag keeps at least this much of a free element on the slide (slide pixels)
       layoutPicturesPerFrame: 4,                      // + New slide: layout pictures built in one frame as their tiles come near (a big deck stays smooth)
@@ -98,6 +99,7 @@
       pathTimeWeight: .2,                             // ⏱ Your speed: 1 s of drawing time counts as 200 px when the path is simplified
       dockOpenMs: 280, dockCloseMs: 500,              // a hidden dock: open after the pointer rests on its tab, close after it left
       barNearPx: 60, barFadePx: 140,                  // the selection bar: full within 60 px of the pointer, faded 140 px further
+      barFreshMs: 3000,                               // round 247: a bar just shown for a new selection stays full for this long, wherever the pointer is
       timelineNudgeMs: 10, timelineNudgeBigMs: 100,   // ← → on selected keyframes in the timeline (Shift: the bigger step)
       gridGapPx: 32,                                  // Arrange in a grid: the space between the cells (slide px)
       zoomToSelectionMargin: 48,                      // Shift+2: room around the selection on screen (px)
