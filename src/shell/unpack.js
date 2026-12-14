@@ -9,19 +9,24 @@
    The page stays hidden (and <html> aria-busy) until the main script has started: the hold goes in the same task that runs it, so no
    frame shows the bar or the stage before the script set them up. While it holds, a slow device sees the start-up ring of css/base.css turn in the middle: the same ring,
    with the same animations, goes on when the hold goes, so one loader shows from the first frame to the first slide (round 243). A damaged file, a browser that cannot unpack or run it, or no answer
-   15 s after the page was read, shows ONE plain message (in English) instead of a blank page; a slow file that starts after all takes it away. */
+   15 s after the page was read, shows ONE plain message (in English) instead of a blank page: "Still starting…" for no answer (usually a slow device), which a real
+   failure replaces; a slow file that starts after all takes it away (round 245). Once the main script has loaded, its element keeps only a short marker, not the
+   whole unpacked code (round 245: the page would hold it twice; originalTree and every copy drop the element anyway). */
 (function () {
-  var root = document.documentElement, failed = false, ran = false;
+  var root = document.documentElement, failed = false, failedKind = '', ran = false;
   var TEXTS = {
+    slow: 'Still starting… This presentation is taking longer than usual to start. Wait a moment. If nothing changes, reload the page.',
     browser: 'This presentation cannot start in this browser. Open the file in Chrome or Edge 111 or later, Firefox 113 or later, or Safari 16.4 or later.',
     start: 'This presentation could not start. Reload the page. If it fails again, open an earlier copy of the file.',
     damaged: 'This presentation file is damaged and cannot start. Open an earlier copy of the file, or save it again from the editor.'
   };
-  /** A plain message instead of a blank page, once: `kind` 'browser' (this browser cannot unpack the file), 'start' (the script unpacked but stopped) or 'damaged' (the file is). */
+  /** A plain message instead of a blank page, once: `kind` 'slow' (no answer yet; a later failure replaces it), 'browser' (this browser cannot unpack the file), 'start' (the script unpacked but stopped) or 'damaged' (the file is). */
   function fail(error, kind) {
-    if (window.console) console.error(error);
-    if (failed) return;
+    if (window.console) console[kind === 'slow' ? 'warn' : 'error'](error);
+    if (failed && (failedKind !== 'slow' || kind === 'slow')) return;
+    if (failed) { var up = document.querySelector('p[data-deck-unpacked][role="alert"]'); if (up) up.remove(); }   // (the slow note gives way to the real message)
     failed = true;
+    failedKind = kind;
     var hold = document.querySelector('style[data-deck-hold]');
     if (hold) hold.remove();
     root.removeAttribute('aria-busy');
@@ -111,6 +116,7 @@
     }
   });
   styled.catch(failWith);
+  var MARKER = '/* presentation-main.js: the unpacked main script ran from here; its text is not kept (shell/unpack.js). */';
   /** Runs the unpacked main script `code` right after `last` (its last packed piece), with the unpacked data blocks `unpacked`. It loads from a blob URL,
       so the browser compiles it off the main thread while the page waits (round 244: the first slide about 1 s sooner at 6x CPU); `inline` (or a
       browser that loads no blob script) runs it in place, as before. Its first statement takes the hold away, in the same task that runs it, so no
@@ -127,16 +133,18 @@
       if (done) return;
       done = true;
       window.removeEventListener('error', listen);
+      script.text = MARKER;   // (run already: a new text never runs again; the page no longer holds the whole code next to its blob)
       if (url) URL.revokeObjectURL(url);
       if (script.deckStarted) { clearSlow(); root.removeAttribute('aria-busy'); return; }
       fail(thrown || new Error('The main script did not finish its start-up.'), 'start');   // (the code unpacked whole and this browser can unpack: the script stopped on its own)
     };
     window.addEventListener('error', listen);
-    script.text = 'document.currentScript.deckRun();' + code;   // (the developer tools and a check read it; with src the browser runs the blob)
+    var text = 'document.currentScript.deckRun();' + code;
     if (!inline) {
-      try { url = URL.createObjectURL(new Blob([script.text], { type: 'text/javascript' })); } catch (error) { url = ''; }
+      try { url = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })); } catch (error) { url = ''; }
     }
-    if (!url) { last.after(script); finish(); return; }   // (runs at once; an error in it is reported to the window, not thrown here)
+    if (!url) { script.text = text; last.after(script); finish(); return; }   // (runs at once; an error in it is reported to the window, not thrown here; finish then keeps only the marker)
+    script.text = MARKER;   // (the browser runs the blob; the element never holds the code)
     script.src = url;
     script.onload = finish;
     script.onerror = function () { done = true; window.removeEventListener('error', listen); URL.revokeObjectURL(url); script.remove(); run(code, unpacked, last, true); };   // (a policy or browser that loads no blob script: in place, as before; it never loaded, so it never runs twice)
@@ -146,11 +154,11 @@
   /** Takes away the 15 s message of a slow start (the file started after all). */
   function clearSlow() {
     var slow = failed && document.querySelector('p[data-deck-unpacked][role="alert"]');
-    if (slow) { failed = false; slow.remove(); }
+    if (slow) { failed = false; failedKind = ''; slow.remove(); }
   }
   /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */
   function start() {
-    setTimeout(function () { if (!ran) fail(new Error('The presentation did not start within 15 s of the page being read.'), 'browser'); }, 15000);   // (a decoder that never answers: a message, never a blank page; a big file that is slow to read is not counted)
+    setTimeout(function () { if (!ran) fail(new Error('The presentation did not start within 15 s of the page being read.'), 'slow'); }, 15000);   // (a decoder that has not answered yet, usually a slow device: "Still starting…", never a blank page; a big file that is slow to read is not counted)
     try {
       var jsPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="js"]'));
       var blocks = Array.prototype.slice.call(document.querySelectorAll('script#deckUiTexts[type="application/x-gzip-base64"]'));

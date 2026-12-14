@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages)
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, machineTranslation, frenchTypographyHtml, frenchTypography, splitFormatting, formattingChipLabels, joinFormatting (from 17-editor-core-editor, 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
+//@ uses: onDeviceAI, localAI, editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, machineTranslation, frenchTypographyHtml, frenchTypography, splitFormatting, formattingChipLabels, joinFormatting (from 17-editor-core-editor, 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
 //@ where: editor-only
     /** Shows a language ('' the original) on the canvas, the slide list and the Slide tab. Not an undo step, not a change. */
     use(code) {
@@ -138,9 +138,10 @@
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
           '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
           '<button type="button" class="trans-tool" data-trans="next-todo"></button>' +
+          '<span class="trans-machine"><button type="button" class="trans-tool is-primary" data-trans="machine" aria-describedby="transModel" hidden></button><button type="button" class="trans-tool" data-trans="setup" hidden></button><small class="trans-model" id="transModel" hidden></small></span>' +   // (round 245: Translate everything, its time and its model, in the bar)
           '<span class="trans-io"><button type="button" data-trans="io-menu" aria-expanded="false" aria-haspopup="true"></button><span class="trans-io-menu" hidden>' +   // (More: the less used buttons, so the bar is one short row)
             '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
-            '<span class="trans-machine"><button type="button" class="trans-tool" data-trans="machine"></button></span><button type="button" class="trans-tool" data-trans="glossary"></button><hr>' +
+            '<button type="button" class="trans-tool" data-trans="glossary"></button><hr>' +
             '<button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
             '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></span></span></div>' +
         '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress><button type="button" class="trans-retry" data-trans="retry-download" hidden></button>' +
@@ -180,6 +181,7 @@
       });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; this.building = null; grid.replaceChildren(); translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       translationReview.setUp(box);
+      if (onDeviceAI.usingLocal()) localAI.init().then(() => { if (this.box === box) translationReview.renderTools(); });   // (round 245: the local model's kept files are read once: Translate everything or Set up… follows)
       this.target = this.code() || this.target || '';
       this.signature = '';
       this.render();

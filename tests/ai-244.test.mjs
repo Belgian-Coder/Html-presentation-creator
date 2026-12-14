@@ -51,18 +51,19 @@ test('aiRowSummary: a punchier text cut to under 4 in 10 of its words is unticke
   assert.equal(unticks('punchier', 'We are growing at a steady pace', 'We grow fast', {}), false);
   assert.equal(unticks('punchier', 'Press E to edit this demo', 'Press E to edit.', {}), false);
   assert.equal(unticks('shorter', 'Opslaan bewaart in hetzelfde bestand', 'Opslaan', {}), false, 'shorter may cut a lot');
-  assert.equal(unticks('punchier', 'Grow fast', 'Grow', {}), false, 'a short text is not judged');
+  assert.equal(unticks('punchier', 'Grow fast', 'Grow', {}), true, 'round 245: a 2-word text that loses half its words is unticked too');
+  assert.equal(unticks('punchier', 'Grow fast now', 'Grow fast', {}), false, 'a 3-word text that keeps 2 is not');
 });
 
 test('onDeviceAI.translatorFor: with the local model chosen a run of translations asks that model (chosen: true); else the browser\'s Translator', async () => {
   const c = load([['translatorFor', '17-editor-ai.js'], ['canTranslate', '17-editor-ai.js']]);
   const calls = [];
-  const local = { usingLocal: () => true, has: () => false, create: async () => { throw new Error('no Translator'); }, translate: async (text, source, target, hooks) => { calls.push({ text, source, target, chosen: hooks.chosen }); return 'nl ' + text; } };
+  const local = { usingLocal: () => true, localSetUpNeeded: () => '', has: () => false, create: async () => { throw new Error('no Translator'); }, translate: async (text, source, target, hooks) => { calls.push({ text, source, target, chosen: hooks.chosen }); return 'nl ' + text; } };
   const translator = await c.translatorFor.call(local, { sourceLanguage: 'en', targetLanguage: 'nl' });
   assert.equal(translator.local, true);
   assert.equal(await translator.translate('Hello', {}), 'nl Hello');
   assert.deepEqual(plain(calls), [{ text: 'Hello', source: 'en', target: 'nl', chosen: true }]);
-  assert.equal(c.canTranslate.call(local), true, 'the Translations window offers Translate what is left without a Translator');
+  assert.equal(c.canTranslate.call(local), true, 'the Translations window offers Translate everything without a Translator (the local model set up)');
   const browser = { usingLocal: () => false, has: api => api === 'translator', create: async (api, options) => ({ api, options }) };
   assert.deepEqual(plain(await c.translatorFor.call(browser, { sourceLanguage: 'en', targetLanguage: 'fr' })), { api: 'translator', options: { sourceLanguage: 'en', targetLanguage: 'fr' } });
   assert.equal(c.canTranslate.call({ usingLocal: () => false, has: () => false }), false);

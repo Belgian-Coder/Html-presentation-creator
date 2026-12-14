@@ -60,7 +60,7 @@
      (protectForTranslation), names and addresses kept, the glossary's words, the first letter's case, French spacing. A text
      whose placeholders come back broken is tried again without formatting, then as plain words. run() works through rows
      with one translator (created in the click: a model download needs it), the same words translated once, an error on one
-     text noted and passed (the rest goes on), Stop keeping what is done; the caller stores the results as ONE undo step. */
+     text noted and passed (the rest goes on), Stop keeping what is done; the caller stores each result as it comes (storeLive), all of them ONE undo step. */
   const machineTranslation = {
     job: null,   // the run in progress: { controller, code, ... }
     parsed: null,   // the glossary read last: { json, glossary }
@@ -138,17 +138,18 @@
     /** Starts a translator from the deck's language into `code`: call it first in the click (the model download needs that click). */
     start(code, onProgress) {
       const controller = new AbortController(), source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(code);
-      const translator = onDeviceAI.translatorFor({ sourceLanguage: source, targetLanguage: target, signal: controller.signal, onProgress });   // (round 244: the local model when it is chosen)
+      const translator = Promise.resolve().then(() => onDeviceAI.translatorFor({ sourceLanguage: source, targetLanguage: target, signal: controller.signal, onProgress }));   // (round 244: the local model when it is chosen; round 245: one that is not set up rejects)
       translator.catch(() => {});   // (looked at by run)
-      this.job = { controller, code, source, target, translator };
+      this.job = { controller, code, source, target, translator, stepId: 0, before: new Map() };
       return this.job;
     },
     /** Stops the run in progress (what is done is kept). */
     stop() { if (this.job) this.job.controller.abort(); },
     /** Translates the rows: { done: [[row, value, original]], failed: [row], stopped, error } (error: the translator could not start).
-        report({ at, total, row }) before each text. The model is not changed here. */
-    async run(job, rows, report) {
+        report({ at, total, row }) before each text; finished(row, value, original) after each text that came back (round 245: the caller may store it at once, storeLive). The model is not changed here. */
+    async run(job, rows, report, finished) {
       const signal = job.controller.signal, known = new Map(), done = [], failed = [];
+      rows.forEach(row => job.before.set(row.element, deckLanguages.translationOf(row.element, job.code)));   // (what each row had when the run began: one typed meanwhile is kept)
       let translator;
       try { translator = await job.translator; } catch (error) { if (this.job === job) this.job = null; return { done, failed, stopped: signal.aborted, error }; }
       const translate = async text => {
@@ -162,7 +163,7 @@
           if ((!at || rows[at - 1].scene !== row.scene) && !translator.local) await this.primeSlide(rows.filter(item => item.scene === row.scene), translator, signal, known, job.code).catch(() => {});
           try {
             const value = await this.part(row, translate, job.code);
-            if (value) done.push([row, value, original]);
+            if (value) { done.push([row, value, original]); if (finished) finished(row, value, original); }
           } catch (error) {
             if (signal.aborted || (error && error.name === 'AbortError')) break;
             failed.push(row);
@@ -175,18 +176,24 @@
       }
       return { done, failed, stopped: signal.aborted };
     },
-    /** Stores a run's results in the model as ONE undo step, each marked as machine-translated; a text whose original changed meanwhile is left out. The number stored. */
-    store(code, done, label) {
-      let count = 0;
-      if (!done.length) return 0;
+    /** Round 245: stores one text of a run as soon as it is done, marked as machine-translated; true when it was stored. The run's texts are ONE undo step: the first
+        records it, the next ones join it while it is still the last step (a change made between them starts a new one). A text whose original changed, or whose
+        translation was typed since the run began, is left out. */
+    storeLive(job, row, value, original, label) {
+      const element = row.element;
+      if (!editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original) return false;
+      if (job.before.has(element) && deckLanguages.translationOf(element, job.code) !== job.before.get(element)) return false;
+      let stored = false;
+      const change = () => { stored = editorLanguages.store(element, job.code, value, 'machine'); if (stored) editor.changedNodes.add(row.scene); };
+      const last = editor.history[editor.history.length - 1];
       editor.listPictures = null;
-      editor.nextLabel = label;
-      try {
-        editor.edit(() => done.forEach(([row, value, original]) => {
-          if (!editor.model.contains(row.element) || deckLanguages.readUnit(row.element) !== original) return;
-          if (editorLanguages.store(row.element, code, value, 'machine')) { count++; editor.changedNodes.add(row.scene); }
-        }));
-      } finally { editor.nextLabel = null; }
-      return count;
+      if (job.stepId && last && last.id === job.stepId) { change(); if (stored) editor.changed(row.scene); }
+      else {
+        editor.nextLabel = label;
+        try { editor.edit(change, { render: false }); } finally { editor.nextLabel = null; }
+        job.stepId = (editor.history[editor.history.length - 1] || {}).id || 0;
+      }
+      if (stored) job.before.set(element, deckLanguages.translationOf(element, job.code));
+      return stored;
     },
   };

@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued: asking the model, schema, answers, translation, blocks, timing plans.
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask)
-//@ uses: aiNamedIndexes, aiNamedTargets, aiTargetFacts, aiTargetName, aiTrimToAsked, aiWithMenuPath, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: aiNamedIndexes, aiNamedTargets, aiAbsentTargets, aiAbsentName, aiTargetFacts, aiTargetName, aiTrimToAsked, aiWithMenuPath, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /** The model asked for the request: the session ready, the answer checked and fixed, then the proposal listed. */
     async askModelFor(request, run) {
@@ -15,6 +15,8 @@
       if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask works on the text selected then: another slide now is never asked about instead)
       const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: aiWantsShorter(request) || run.point === 'shorter', keepLength: aiKeepsLength(request) });   // (read after the download question: the slide may have changed while it waited)
       ctx.known.layouts = base.layouts;
+      const absent = kinds.length === 1 && kinds[0] === 'rewrite' ? this.absentNamed(ctx) : [];
+      if (absent.length) { say(ui('ai.noSuchText', { name: absent.map(aiAbsentName).join(', ') })); return; }   // (round 245: "make point 2 shorter" on a slide without point 2: said, and the model is not asked, so no other text changes)
       ctx.named = kinds.length === 1 && kinds[0] === 'rewrite' ? this.namedIds(ctx) : [];   // (round 244: "make the title shorter": only the title is offered, as for a selection)
       if (ctx.named.length) ctx.text += '\nNamed: ' + ctx.named.join(', ') + ' (the request names ' + (ctx.named.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (ctx.named.length === 1 ? 'it' : 'them') + '.';
       const asker = this.modelAsker(run.session, this.schemaFor(base, kinds, ctx), ctx, base.provider, signal);
@@ -82,6 +84,12 @@
       if (ctx.picked || ctx.scope === 'deck' || !ctx.scene || aiWantsEvery(ctx.request)) return [];
       const all = this.textsOf(ctx.scene), facts = ctx.elements.map(element => aiTargetFacts(element, ctx.scene, all));
       return aiNamedIndexes(aiNamedTargets(ctx.request), facts).map(at => ctx.known.targets[at]).filter(Boolean);
+    },
+    /** Round 245: the texts a request about the slide names that the slide does not have ("point 2" on a slide with one point); [] when it names none, or for a selection, the deck or every text. */
+    absentNamed(ctx) {
+      if (!ctx || ctx.picked || ctx.scope === 'deck' || !ctx.scene || aiWantsEvery(ctx.request || '')) return [];
+      const all = this.textsOf(ctx.scene);
+      return aiAbsentTargets(aiNamedTargets(ctx.request || ''), (ctx.elements || []).map(element => aiTargetFacts(element, ctx.scene, all)));
     },
     /** Asks the session with the schema `whole` (or the one given to that ask) and checks each answer: { ask(text, schema?) -> { ok, rejected, message, answer }, timedOut() }; the browser's model gets one deadline of 90 s for the whole question, the local model stops when it goes quiet (localAI.answer). */
     modelAsker(session, whole, ctx, provider, signal) {

@@ -1,6 +1,6 @@
 //@ Section 17: aiLocal continued: the model part of the On-device AI window: the choice of model, its facts (its own name before it loads), the kept files and the picker ("Choose other files…"), CPU only, Forget, and its one listener on the page.
 //@ inside: const localAI = { ... } (from 17-editor-ai-local; the object ends here)
-//@ uses: onDeviceAI, aiLocalSize, ui, escapeHtml (from 17-editor-ai, 17-editor-ai-local, 04-texts, 03-helpers)
+//@ uses: onDeviceAI, aiLocalSize, ui, escapeHtml, CONFIG (from 17-editor-ai, 17-editor-ai-local, 04-texts, 03-helpers, 01-config)
 //@ where: editor-only
     /* ---- The model part of the On-device AI window ---- */
     /** The words of a state, by the state's name. */
@@ -26,7 +26,13 @@
         [ui('ai.modelDevice'), info.device ? ui(info.device === 'gpu' ? 'ai.deviceGpu' : 'ai.deviceCpu') : ui('ai.deviceNone')], [ui('ai.modelState'), this.stateText(info.state, info)]];
       box.querySelector('.ai-model-facts').innerHTML = rows.map(row => '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>').join('');
       const live = box.querySelector('.ai-model-live'), say = info.provider + ' ' + info.state + ' ' + (info.device || '');
-      if (live.dataset.said !== say) { live.dataset.said = say; live.textContent = this.stateText(info.state, info); }   // (said by screen readers; the facts above show it)
+      if (live.dataset.said !== say) {   // (said by screen readers when the state changes; the facts above show it. Round 245: not at the first draw, and gone again a moment later, so the state is not read twice)
+        const first = live.dataset.said === undefined;
+        live.dataset.said = say;
+        live.textContent = first ? '' : this.stateText(info.state, info);
+        clearTimeout(this.liveTimer);
+        if (!first) this.liveTimer = setTimeout(() => { if (live.dataset.said === say) live.textContent = ''; }, CONFIG.models.liveClearMs);
+      }
       const bar = box.querySelector('.ai-model-progress'), measured = info.progress !== null && ['downloading', 'warming'].includes(info.state);
       bar.hidden = !(measured || info.state === 'loading');
       if (measured) { bar.max = 1; bar.value = info.progress; } else bar.removeAttribute('value');
@@ -38,6 +44,8 @@
       const keptText = kept.length ? ui('ai.localKeptFiles', { names: kept.map(file => file.name + ' (' + aiLocalSize(file.size) + ')').join(', ') }) : ui('ai.localNoFiles');
       if (keptLine.textContent !== keptText) keptLine.textContent = keptText;   // (the picker itself would say "No file chosen" once the files are kept)
       choose.textContent = ui(kept.length ? 'ai.localChooseOther' : 'ai.localChoose');
+      const forget = box.querySelector('[data-ai-local-forget]');
+      if (forget && forget.disabled !== !kept.length) forget.disabled = !kept.length;   // (round 245: no files kept, nothing to forget)
       const help = box.querySelector('.ai-local-help'), both = String(kept.length === 2);
       if (help && help.dataset.both !== both) { help.dataset.both = both; help.open = kept.length < 2; }   // (round 244: the help folds once both files are kept; a person who opens it keeps it open)
       const holder = box.closest('.ai-box');   // (the local model chosen: the browser's own AI, its intro and its table are not what is used)
@@ -66,7 +74,11 @@
       });
       box.addEventListener('click', event => {
         if (!event.target.closest('[data-ai-local-forget]')) return;
-        this.forget().then(() => { const note = box.querySelector('.ai-local-note'); if (note) note.textContent = ui('ai.localForgotten'); });
+        this.forget().then(() => {
+          const note = box.querySelector('.ai-local-note'), picker = box.querySelector('[data-ai-local-files]');
+          if (note) note.textContent = ui('ai.localForgotten');
+          if (picker && (document.activeElement === document.body || !box.contains(document.activeElement))) picker.focus({ preventScroll: true });   // (Forget is off now: the keyboard goes to the picker, not to the page)
+        });
       });
       this.init();
     },

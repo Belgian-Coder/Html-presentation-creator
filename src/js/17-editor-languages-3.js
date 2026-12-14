@@ -26,7 +26,7 @@
       translationReview.renderTools();
       if (!quiet) this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
     },
-    /** The progress of each language: its name, a bar and "42 of 60 texts (70%)". */
+    /** The progress of each language: its name, a bar and "42 of 60 texts (70%)", and (round 245) how many of them a machine wrote that nobody checked yet ("12 to check"). */
     renderProgress(rows) {
       const list = this.box.querySelector('.trans-progress');
       list.replaceChildren();
@@ -36,7 +36,8 @@
         item.classList.toggle('is-current', entry.code === this.target);
         item.innerHTML = '<button type="button" data-trans="pick" data-code="' + escapeHtml(entry.code) + '" aria-pressed="' + (entry.code === this.target) + '"><b></b><i class="trans-meter" style="--p:' + percent + '%"></i><span></span></button>';
         item.querySelector('b').textContent = entry.name;
-        item.querySelector('span').textContent = ui('editor.transProgress', { done, total, percent });
+        const machine = rows.filter(row => !row.wordless && translationMarks.status(row.element, entry.code) === 'machine').length;
+        item.querySelector('span').textContent = ui(machine ? 'editor.transProgressMachine' : 'editor.transProgress', { done, total, percent, machine });
         list.appendChild(item);
       });
     },

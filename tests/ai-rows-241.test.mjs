@@ -9,7 +9,7 @@ const TEXTS = { 'ai.removed': 'removed:', 'ai.added': 'added:', 'ai.tTitle': 'Ti
   'ai.doingLoading': 'loading the model', 'ai.doingWaiting': 'waiting', 'ai.doingReading': 'reading the slide', 'ai.doingReadingShare': 'reading the slide ({percent}%)', 'ai.doingWriting': 'writing ({count} characters)', 'ai.localQuiet': 'The model stopped writing.' };
 const ui = (key, values = {}) => String(TEXTS[key] || key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
 const escapeHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const r = load(['aiDiffParts', 'aiDiffHtml', 'AI_TARGET_KEYS', 'aiTargetName', 'AI_TARGET_WORDS', 'AI_ORDINALS', 'aiNamedTargets', 'aiRowAsked', 'aiFailReason', 'aiPlaceFormatting'], { ui, escapeHtml });
+const r = load(['aiDiffParts', 'aiPlainWords', 'aiDiffHtml', 'AI_TARGET_KEYS', 'aiTargetName', 'AI_TARGET_WORDS', 'AI_ORDINALS', 'aiNamedTargets', 'aiRowAsked', 'aiFailReason', 'aiPlaceFormatting'], { ui, escapeHtml });
 
 test('aiDiffParts: the words that stay, go and come, in order; a sentence that changes nearly all is the old line and the new line', () => {
   assert.deepEqual(plain(r.aiDiffParts('Grow faster this year', 'Grow much faster next year')), { inline: true, parts: [

@@ -74,13 +74,13 @@
         else if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
         else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
         else if (button.dataset.allPrivate) { element.classList.add('is-all-private'); this.refresh(element, card); element.querySelector('.share-facts .is-out span').focus(); }   // (+N more: the whole list)
-        else if (button.dataset.again) { Object.assign(this.selection(card), { variant: this.made[card.id].variant, language: this.made[card.id].language, languagePicked: true }); this.run(card); }   // (Make it again: the same choice, in one click)
+        else if (button.dataset.again) this.run(card);   // (round 245: Make it again makes what the card shows chosen now; the line says what was made last, the button what it makes when that differs)
         else if (button.dataset.go) this.run(card);
       });
       box.addEventListener('change', event => {
         if (event.target.matches('.share-theme-only-box')) { copyThemeOnly.set(event.target.checked); return; }   // (a setting of this browser for every copy without the editor)
         const element = event.target.closest('.share-card');
-        if (element && event.target.matches('select')) Object.assign(this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)), { language: event.target.value, languagePicked: true });
+        if (element && event.target.matches('select')) { const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card); Object.assign(this.selection(card), { language: event.target.value, languagePicked: true }); this.refresh(element, card); }
       });
     },
     /** How many equal columns a wide window gives `count` cards, so the last row is never a lone card (9: 3 by 3, 8: 4 by 2, 6: 3 by 2). */
@@ -114,12 +114,19 @@
       this.refresh(element, card);
       return element.outerHTML;
     },
-    /** The "Last made at 14:32 · Make it again" line of a card made before in this session ('' when it was not). */
+    /** The "Last made at 14:32: Slides only · Make it again" line of a card made before in this session ('' when it was not); round 245: it names what was made. */
     lastHtml(card) {
       const made = this.made[card.id];
       if (!made) return '';
-      const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return '<p class="share-last"><span>' + escapeHtml(ui(made.download ? 'share.lastDownloaded' : 'share.lastMade', { time }) + (made.size ? ' \u00b7 ' + fileSizeText(made.size) : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
+      const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), name = this.choiceName(card, made);
+      const said = name ? ui(made.download ? 'share.lastDownloadedAs' : 'share.lastMadeAs', { time, name }) : ui(made.download ? 'share.lastDownloaded' : 'share.lastMade', { time });
+      return '<p class="share-last"><span>' + escapeHtml(said + (made.size ? ' \u00b7 ' + fileSizeText(made.size) : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
+    },
+    /** Round 245: a choice of a card for a person ("Slides only", "Slides and speaker notes, Nederlands"); '' for a card with one choice and no language. */
+    choiceName(card, choice) {
+      const variant = this.variantsOf(card).length > 1 ? card.variants.find(entry => entry[0] === choice.variant) : null;
+      const language = card.language ? (choice.language ? editorLanguages.nameOf(choice.language) : editorLanguages.originalName()) : '';
+      return [variant && variant[1] ? ui(variant[1]) : '', language].filter(Boolean).join(', ');
     },
     /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
     laterHtml(card) {
@@ -137,6 +144,8 @@
       const page = badge === 'HTML' || badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
       const out = kept.out.map(key => ui(key)), short = out.length > 4 && !element.classList.contains('is-all-private');   // (a long list: the first three and "+N more", never "+1 more")
       const privateText = out.length ? escapeHtml(ui('share.private', { list: (short ? out.slice(0, 3) : out).join(', ') })) + (short ? ' <button type="button" class="share-more-private" data-all-private="1" aria-expanded="false">' + escapeHtml(ui('share.morePrivate', { count: out.length - 3 })) + '</button>' : '') : escapeHtml(ui('share.nothingPrivate'));
+      const again = element.querySelector('[data-again]'), made = this.made[card.id];   // (round 245: Make it again makes the choice shown now: said when it is not the one made last)
+      if (again && made) again.textContent = made.variant === sel.variant && (made.language || '') === (sel.language || '') ? ui('share.again') : ui('share.againAs', { name: this.choiceName(card, sel) });
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
         (page ? '<li class="is-out">' + uiIcon('lock') + '<span tabindex="-1">' + privateText + '</span></li>' : '');
     },

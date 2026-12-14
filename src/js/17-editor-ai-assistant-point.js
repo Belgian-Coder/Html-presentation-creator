@@ -101,7 +101,8 @@
     doneLine(message, request) {
       const rows = this.rows || [], missed = aiMissedTargets(aiNamedTargets(request), rows);
       const kinds = rows.map(row => row.facts && row.facts.kind).filter(Boolean), offTopic = aiMessageNamesOther(message, this.chapterOf(this.result && this.result.ctx), kinds);
-      if (!missed.length) return message && !aiEchoes(message, request) && !offTopic ? message : ui('ai.assistantDone');
+      const pointed = !!(this.result && this.result.ctx && this.result.ctx.point);   // (round 245: point and ask: the model's message only says the English request again, in other words: the done line)
+      if (!missed.length) return message && !pointed && !aiEchoes(message, request) && !offTopic ? message : ui('ai.assistantDone');
       const others = rows.filter(row => !row.asked).length;
       return ui('ai.noChangeTo', { name: missed.map(aiNamedName).join(', ') }) + ' ' + (others === rows.length ? countText(others, 'ai.otherChangeOne', 'ai.otherChanges') : ui('ai.assistantDone'));
     },
@@ -111,7 +112,8 @@
       const holder = this.panel && this.panel.querySelector('.ai-retry-named');
       if (!holder) return;
       const result = this.result, rows = this.rows || [], named = result && !result.ctx.picked ? aiNamedTargets(result.ctx.request || '') : [];
-      let item = named.length ? aiMissedTargets(named, rows)[0] || null : null, at = -1;
+      const absent = named.length ? this.absentNamed(result.ctx) : [], here = item => !absent.some(gone => gone.kind === item.kind && gone.number === item.number);   // (round 245: never "Try point 2 again" on a slide without point 2)
+      let item = named.length ? aiMissedTargets(named, rows).filter(here)[0] || null : null, at = -1;
       if (!item && named.length) {
         at = rows.findIndex(row => row.retry && row.asked && row.facts && aiRowAsked(named, row.facts) && (sum => !!sum && sum.got[0] === 'ai.gotSame')(this.summaryOf(row)));
         if (at >= 0) item = named.find(each => aiRowAsked([each], rows[at].facts));
@@ -128,6 +130,7 @@
       if (at >= 0 && this.rows && this.rows[at]) { this.retryRow(at); return; }
       const textarea = this.panel.querySelector('textarea');
       textarea.value = this.request = result.ctx.request;
+      if (this.panel.contains(document.activeElement) || document.activeElement === document.body) textarea.focus({ preventScroll: true });   // (round 245: the button goes with the old proposal: the keyboard waits in the ask field, never on the page)
       this.ask(result.ctx.request);
     },
 
