@@ -49,7 +49,7 @@
     return '<div class="presenter-main"><div class="presenter-tool-chip" role="status" hidden></div>' + audienceView.frameHtml() + '</div>' +
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
-      '</aside>' + presenterRoomHtml() + presenterNotesHtml() +   // (round 245: the status strip sits above the slide by its grid area; after the side column for Tab)   // (round 243: after the side column, so Tab meets the top bar (Slides, Keys, Full screen, Exit) first, as the eye does; the grid areas place it, nothing moves)
+      '</aside>' + runShow.html() + presenterRoomHtml() + presenterNotesHtml() +   // (round 245: the status strip sits above the slide by its grid area; after the side column for Tab)   // (round 243: after the side column, so Tab meets the top bar (Slides, Keys, Full screen, Exit) first, as the eye does; the grid areas place it, nothing moves)
       presenterPhoneNavHtml() + presenterWindowPopHtml() + presenterDrawersHtml();
   }
 

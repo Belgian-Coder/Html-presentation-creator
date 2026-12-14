@@ -96,7 +96,7 @@
   }
   /** At start-up, once the slides show their language: the browser tab (and DEFAULT_TITLE, which the other windows' titles use) gets the shown title, so every output and window names the talk alike. */
   function settleTitle() {
-    DEFAULT_TITLE = document.title;   // (the <title> as the language shows it)
+    DEFAULT_TITLE = shownPageTitle(DEFAULT_TITLE, document.title);   // (the <title> as the language shows it; DEFAULT_TITLE was read before the language was written in)
     DEFAULT_TITLE = document.title = shownTitle();
   }
 

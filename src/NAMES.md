@@ -33,6 +33,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/presenter-phone-qa.css: Presenter view on a phone or a portr
 - css/presenter-qa.css: Private Q&A preview
 - css/presenter-glance.css: Chapter time bar, Coming up, The talk ended
+- css/presenter-runshow.css: 9r. RUN OF SHOW
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter
 - css/presenter-speakers.css: Speakers, live time recovery and the, Production cues and the broadcast ov
 - css/reading.css: Reading view and audience notebook
@@ -78,7 +79,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/01b-data-blocks.js: DATA_BLOCK_IDS, DATA_BLOCK_NAMES, DATA_BLOCK_LINES, salvageJsonLines, dataBlocks
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +14 more
-- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, +41 more
+- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, longestText, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, +43 more
 - js/03-helpers-data.js: packedJsonCache, isPackedJsonText, gunzipText, unpackGzipBase64, readPackedJson, packedJsonNow, openIdb, idbRun, canRecordSound, releaseMicrophone, makeRecorder, stopRecorder, audioContextClass, listenToLevel, +4 more
 - js/03-helpers-slide-refs.js: SLIDE_REFS, slideNameOf, slideRefs, countedMarkText, countedMark, remapSlideRefs, isBridgeLine, dropBridgeLines, ownNoteText
 - js/03b-icons.js: UI_ICONS, uiIcon
@@ -123,12 +124,12 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +6 more. Effects: pyramid
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines, intervalParse
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
-- js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_LONG_FLOOR, HERO_LINES_FLOOR, HERO_MAX_LINES, HERO_TWO_LINES_GOOD, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, manyLines, fitHeroTitleNow, heroTitleTooBig, loadThemeFonts, loadedFontFaces, +12 more
+- js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_LONG_FLOOR, HERO_LINES_FLOOR, HERO_MAX_LINES, HERO_TWO_LINES_GOOD, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, heroTitleWords, heroTitleGuess, manyLines, fitHeroTitleNow, heroTitleTooBig, +14 more
 - js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, activateScene, +9 more
 - js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, urlHashSet, +4 more
 - js/08-picture-popout.js: picturePopout
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkEnd. Methods: talkEnd.hasCard, talkEnd.hasHint, talkEnd.hasTitle, talkEnd.titleElement, talkEnd.hintElement, talkEnd.cardElement, talkEnd.phoneList, talkEnd.takeNext, talkEnd.tiles, talkEnd.fill, talkEnd.drawTile, talkEnd.firstTiles, talkEnd.prepare, talkEnd.build, talkEnd.watchTiles, talkEnd.unwatch, talkEnd.onKey, talkEnd.zoomOn, talkEnd.open, talkEnd.leave, talkEnd.remove, talkEnd.release, talkEnd.goTo, talkEnd.close
-- js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, phoneScrub, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, onChapterSliderKey, syncChapterBarSlider, focusChapterSegment, chapterTitles, updateChapterBarTitles, +14 more
+- js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, phoneScrub, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, onChapterSliderKey, syncChapterBarSlider, focusChapterSegment, chapterTitles, updateChapterBarTitles, +15 more
 - js/09-controls-pointer.js: spotlightRadiusMinPx, spotlightRadiusMaxPx, spotlightSettings, pointerTools, laserDot
 - js/09-controls-ink.js: INK_KINDS, INK_MAX_POINTS, INK_PEN_REST_MS, inkLines, inkShown, inkTakes, inkPathData, inkPathsHtml, inkSvgHtml, ink, isOverSlide, setUpPointerTools, toggleFullscreen, toggleForcedMotion
 - js/09-controls-modal.js: focusReturn, modalWindow, openWithTexts, setUpButtons, phoneWidth, pullSheet, sheetHead, foldSlideText, slideListMatches, typeAheadIndex, slideGridNeighbour, slideJump
@@ -146,13 +147,14 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, buildPrintPages
 - js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, +27 more
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
-- js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, soloToastShown, +20 more
+- js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, drawAllSlidesPreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, +23 more
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterHeadHtml, presenterNextHtml, presenterTopHtml, presenterRoomHtml, presenterStatesHtml, presenterSetupHtml, presenterRowsHtml, presenterWindowPopHtml, presenterInfoHtml, presenterToolHtml, presenterControlsHtml, presenterMoreHtml, +4 more
 - js/10b-presenter-view-3.js: fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/10b-presenter-states.js: presenterStates, foldLevels, PHONE_PRESENTER_QUERY, presenterSetup, closeSetUpBox, presenterLook
 - js/10b-presenter-live.js: breakControl, audienceView
 - js/10b-presenter-glance.js: chapterRuns, chapterSegment, paceTickOf, ghostPositionOf, chapterOffWords, chapterTimeWords, chapterShown, shownPlanOf, plannedChapters, chapterTimeBar, ghostArrivalMs, ghostDeltaText, ghostRunName, rehearsalGhost
+- js/10b-presenter-runshow.js: runShowLayout, runShowPlace, cueSpotInSlide, runShow
 - js/10b-presenter-upnext.js: upNextStrip, talkSummary
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, drawerAccess, chapterDrawer, keysDrawer, KEY_HELP, PRESENTER_KEYLESS, showLastKey, keyListHtml, textsDrawer, slidesDrawer
 - js/11b-private-preview.js: foldForSearch, qaPreview. Methods: qaPreview.element, qaPreview.isOpen, qaPreview.setUp, qaPreview.openSearch, qaPreview.closeAll, qaPreview.buildEntries, qaPreview.textsOf, qaPreview.runSearch, qaPreview.renderResults, qaPreview.renderAll, qaPreview.snippetHtml, qaPreview.highlight, qaPreview.stillOf, qaPreview.openPreview, qaPreview.renderPreviewLabel, qaPreview.scale, qaPreview.backToResults, qaPreview.showToAudience, qaPreview.goBack, qaPreview.render, qaPreview.onKey

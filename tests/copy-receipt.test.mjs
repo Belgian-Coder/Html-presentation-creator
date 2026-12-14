@@ -75,21 +75,31 @@ test('serialize and the receipt share one rule for the language a copy opens in 
   assert.ok(/this\.bakedLanguageOf\(options\)[^\n]*\n[^]*this\.openLanguageOf\(options, destinations\)/.test(save.slice(save.indexOf('serialize(options) {'))), 'serialize uses the shared rule');
 });
 
-test('A1: the chapter bar reads every slide name before it writes one, and at start-up waits for the first slide', () => {
-  const log = [], later = [];
-  const button = index => ({ setAttribute: name => log.push('write ' + name + ' ' + index), querySelector: () => ({ set textContent(value) { log.push('tip ' + index); }, replaceChildren() {} }) });
+test('A1: the chapter bar waits for the first slide, then (round 250 A8) names a slide at a time in free moments; once ready it reads every name before it writes one', () => {
+  const log = [], later = [], idle = [];
+  const button = index => ({ isConnected: true, setAttribute: name => log.push('write ' + name + ' ' + index), querySelector: () => ({ set textContent(value) { log.push('tip ' + index); }, replaceChildren() {} }) });
   let ready = false;
-  const bar = load(['chapterTitles', 'updateChapterBarTitles', 'writeChapterBarTitles'], {
-    root: { hasAttribute: () => ready }, chapterBarButtons: () => [button(0), button(1), button(2)], scenes: ['s0', 's1', 's2'], slideNumberText: index => String(index + 1),
-    slideSpokenName: scene => { log.push('read ' + scene); return scene; }, slidesNotEnglish: () => false, shownLanguage: () => 'en', titleOf: scene => scene, afterFirstSlide: work => later.push(work) });
+  const buttons = [button(0), button(1), button(2)];
+  const bar = load(['chapterTitles', 'updateChapterBarTitles', 'writeChapterBarTitlesSoon', 'writeChapterBarTitles'], {
+    root: { hasAttribute: () => ready }, chapterBarButtons: () => buttons, scenes: ['s0', 's1', 's2'], slideNumberText: index => String(index + 1),
+    slideSpokenName: scene => { log.push('read ' + scene); return scene; }, slidesNotEnglish: () => false, shownLanguage: () => 'en', titleOf: scene => scene, afterFirstSlide: work => later.push(work), whenIdle: work => idle.push(work) });
   bar.updateChapterBarTitles(); bar.updateChapterBarTitles();
   assert.equal(log.length, 0, 'nothing is read before the first slide shows');
   assert.equal(later.length, 1, 'one deferred task for two calls');
   later[0]();
-  const firstWrite = log.findIndex(line => !line.startsWith('read'));
-  assert.equal(log.slice(0, firstWrite).length, 3, 'all three names read first: ' + log.join(', '));
+  assert.equal(log.length, 0, 'after the first slide: still nothing until a free moment');
+  let left = 9;   // (a free moment with room for about one slide: timeRemaining falls under 6 ms after the first)
+  idle.shift()({ timeRemaining: () => (left -= 4) });
+  assert.deepEqual(log.filter(line => line.startsWith('read')), ['read s0'], 'one slide in a short free moment: ' + log.join(', '));
+  assert.ok(log.indexOf('read s0') < log.indexOf('write aria-label 0'), 'its name read, then written');
+  assert.equal(idle.length, 1, 'the rest waits for the next free moment');
+  idle.shift()({ timeRemaining: () => 40 });
+  assert.deepEqual(log.filter(line => line.startsWith('write aria-label')), ['write aria-label 0', 'write aria-label 1', 'write aria-label 2'], 'every slide named once, in order');
+  assert.equal(idle.length, 0, 'done: no more free moments asked for');
   log.length = 0; ready = true; bar.updateChapterBarTitles();
-  assert.ok(log.length && later.length === 1, 'once the page is ready the names are written at once');
+  const firstWrite = log.findIndex(line => !line.startsWith('read'));
+  assert.equal(log.slice(0, firstWrite).length, 3, 'once the page is ready all three names are read first, then written at once: ' + log.join(', '));
+  assert.ok(later.length === 1 && idle.length === 0, 'once the page is ready nothing waits');
 });
 
 test('A1: the time plan rows are made from the slide names, without reading a heading', () => {

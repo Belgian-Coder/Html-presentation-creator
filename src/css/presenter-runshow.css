@@ -1,0 +1,45 @@
+/*@ Section 9: the Run of show strip above the slide (js 10b-presenter-runshow, round 250): chapters by planned time in their speaker's colour, the now and plan needles, cue diamonds, hatched chapters that can be left out. Inside the PRESENTER-ONLY block */
+/*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*), var(--focus-ring)) of css/base.css, --pv-* of css/presenter.css */
+/*@ where: presenter-only */
+/* ==========================================================================
+   9r. RUN OF SHOW: a thin strip of a fixed height over the status strip; only in a wide window (the one-column and low layouts leave it out)
+   ========================================================================== */
+.presenter-runshow { display: none; }
+@media (min-width: 1101px) and (min-height: 640px) {
+  .deck.is-presenter.has-runshow { --pv-show: 20px; --pv-show-row: max(0px, calc(var(--pv-show) + 4px - var(--pv-gap))); --pv-show-total: calc(var(--pv-show-row) + var(--pv-gap)); }   /* (like the status strip: a short row, the strip runs into the gap under it) */
+  .deck.is-presenter.has-runshow .presenter-view { grid-template-rows: var(--pv-show-row) var(--pv-strip-row) var(--pv-slide-h) minmax(0, 1fr); grid-template-areas: "show side" "room side" "slide side" "notes side"; }
+  .deck.is-presenter.has-runshow .presenter-runshow:not([hidden]) { display: block; }
+}
+.presenter-runshow { grid-area: show; align-self: start; position: relative; z-index: 7; height: var(--pv-show, 20px); min-width: 0;
+  --runshow-speaker-0: #45c1b6; --runshow-speaker-1: #a493f2; --runshow-speaker-2: #ef7d6d; --runshow-speaker-3: #6aa8f0; --runshow-speaker-4: #9ccc65; --runshow-speaker-5: #e37fbd; --runshow-none: color-mix(in srgb, var(--color-text) 42%, transparent); }
+.runshow-track { position: absolute; inset: 0; }
+.runshow-seg { all: unset; position: absolute; top: 0; bottom: 0; box-sizing: border-box; cursor: pointer; --seg: var(--runshow-none); }
+.runshow-seg::before { content: ""; position: absolute; left: 1px; right: 1px; top: 8px; height: 5px; border-radius: 3px; background-color: var(--seg); transition-property: top, height; transition-duration: var(--duration-fast); transition-timing-function: var(--ease-out); }   /* (the bar; a 1 px gap on each side parts the chapters) */
+.runshow-seg[data-speaker="0"] { --seg: var(--runshow-speaker-0); } .runshow-seg[data-speaker="1"] { --seg: var(--runshow-speaker-1); } .runshow-seg[data-speaker="2"] { --seg: var(--runshow-speaker-2); }
+.runshow-seg[data-speaker="3"] { --seg: var(--runshow-speaker-3); } .runshow-seg[data-speaker="4"] { --seg: var(--runshow-speaker-4); } .runshow-seg[data-speaker="5"] { --seg: var(--runshow-speaker-5); }
+.runshow-seg.is-past::before { opacity: .5; }
+.runshow-seg.is-current::before { top: 6px; height: 9px; }   /* (the chapter on show: a little taller, in its own place: nothing else moves) */
+.runshow-seg.is-optional::before { background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(0 0 0 / .45) 3px 5px); }   /* (can be left out: hatched) */
+.runshow-seg.is-out::before { opacity: .28; background-color: transparent; border-width: 1px; border-style: dashed; border-color: var(--seg); }   /* (left out for this run) */
+.runshow-seg:hover::before { filter: brightness(1.25); }
+.runshow-seg:focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: 3px; }
+.runshow-cue { position: absolute; top: 0; width: 6px; height: 6px; margin-left: -3px; background-color: var(--color-accent); transform: rotate(45deg); pointer-events: none; }   /* (a production cue: a small diamond over its place) */
+@media (prefers-reduced-motion: no-preference) { .runshow-cue[data-phase="standby"] { animation: runshow-standby 1.2s ease-in-out infinite; } }
+@media (prefers-reduced-motion: reduce) { .runshow-cue[data-phase="standby"] { box-shadow: 0 0 0 2px var(--color-text); } }   /* (less motion: a ring, no blinking) */
+.runshow-cue[data-phase="done"] { opacity: .35; }
+@keyframes runshow-standby { 50% { opacity: .25; } }
+.presenter-runshow::before, .presenter-runshow::after { content: ""; position: absolute; z-index: 1; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 1px; pointer-events: none; }   /* (the needles: drawn parts of the strip, not elements, so a needle on its way moves no box) */
+.presenter-runshow::after { left: calc(var(--now, 0) * 100%); background-color: var(--color-text); }   /* (where the talk is) */
+.presenter-runshow::before { left: calc(var(--plan, 0) * 100%); border-left-width: 2px; border-left-style: dotted; border-left-color: var(--color-text-muted); }   /* (where the plan says the talk is by now) */
+.presenter-runshow:not(.has-plan)::before { display: none; }
+@media (prefers-reduced-motion: no-preference) { .presenter-runshow::before, .presenter-runshow::after { transition: left .6s linear; } }
+/* the question of a hatched or left-out chapter: under the strip, over the status strip and the slide */
+.runshow-ask { position: absolute; top: calc(100% + 6px); z-index: 60; width: max-content; max-width: min(420px, 100%); box-sizing: border-box; display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-lg);
+  border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); color: var(--color-text); font-size: var(--fs-md); }
+.runshow-ask[hidden] { display: none; }
+.runshow-ask p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.runshow-ask-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.runshow-ask button { font: inherit; min-height: 32px; padding: 4px 12px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }
+.runshow-ask button.is-primary { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); font-weight: 600; }
+.runshow-ask button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+@media (forced-colors: active) { .runshow-seg::before { background: CanvasText; } .runshow-seg.is-current::before { background: Highlight; } .presenter-runshow::after { background: Highlight; } }

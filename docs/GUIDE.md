@@ -193,6 +193,8 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 **Event log.** *More › Event log* lists what happened, with clock time and time elapsed: each slide you reached, the hold, the black screen, timer pauses and captions on or off. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
 
+**Run of show.** In a wide window a thin strip above the slide shows the whole talk: one segment per chapter, as wide as its planned time and in its speaker's colour. A white needle marks where you are, a dotted one where the plan says you should be by now, a small diamond each production cue (it blinks while the operator stands by), and a hatched segment a chapter that *can be left out*. Click a chapter to go there; a hatched chapter still ahead asks first: **Leave out** for this run (it shows how much time that saves), or **Go there**. A chapter left out has **Put back**. On a narrow or low screen the strip is left out.
+
 **Time recovery.** Chapters can be marked *can be left out* (in the Talk versions window). When the talk runs late, a box in the side column says how far behind you are and which of those chapters win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it. On a phone the box is one line (how far behind, and **Review**) until you press Review, so the notes keep their room.
 
 **Speaker handoffs.** The presenter view shows who speaks. From three slides before a handoff it also shows who is next, how long their turn is planned and their opening line (the first line of their notes).

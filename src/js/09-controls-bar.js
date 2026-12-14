@@ -1,5 +1,5 @@
 //@ Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, isTouchScreen, shownLanguage, slidesNotEnglish, announce, ui (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 04b-languages, 03c-interface, 04-texts)
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, whenIdle, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, isTouchScreen, shownLanguage, slidesNotEnglish, announce, ui (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 04b-languages, 03c-interface, 04-texts)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT
@@ -180,20 +180,34 @@
     buttons[index].focus();
   }
 
-  const chapterTitles = { later: false };   // (later: the names wait for the first slide to show)
-  /** The chapter titles in the bar (again after a title was changed in the Texts drawer); round 249: at start-up, once the first slide is on screen (reading every slide's heading styles the whole page, which held the first slide back). */
+  const chapterTitles = { later: false, run: 0 };   // (later: the names wait for the first slide to show; run: the start-up's pass in free moments, a newer one stops an older one)
+  /** The chapter titles in the bar (again after a title was changed in the Texts drawer); round 249: at start-up, once the first slide is on screen;
+      round 250: then a few slides per free moment (reading a waiting slide's heading styles that slide: all at once held a slow device for seconds). */
   function updateChapterBarTitles() {
-    if (root.hasAttribute('data-ready')) { writeChapterBarTitles(); return; }
+    if (root.hasAttribute('data-ready')) { chapterTitles.run++; writeChapterBarTitles(); return; }
     if (chapterTitles.later) return;
     chapterTitles.later = true;
-    afterFirstSlide(() => { chapterTitles.later = false; writeChapterBarTitles(); });
+    afterFirstSlide(() => { chapterTitles.later = false; writeChapterBarTitlesSoon(); });
   }
-  /** Writes the chapter bar's names, tips and languages now. */
-  function writeChapterBarTitles() {
-    const buttons = chapterBarButtons(), names = buttons.map((button, index) => slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));   // (its heading: the slides of one chapter differ; round 249: every name read before any write, so the page is styled once, not once per slide)
+  /** Writes the chapter bar's names in free moments, as many slides as each moment allows (at least one). */
+  function writeChapterBarTitlesSoon() {
+    const run = ++chapterTitles.run, buttons = chapterBarButtons();
+    let at = 0;
+    const next = deadline => {
+      if (run !== chapterTitles.run || !buttons.length || !buttons[0].isConnected) return;   // (the bar was made again, or every name was written since)
+      const from = at;
+      do { writeChapterBarTitles(buttons, at, at + 1); at++; } while (at < buttons.length && (deadline && deadline.timeRemaining ? deadline.timeRemaining() > 6 : at - from < 4));   // (one slide at a time: the first heading read styles its waiting slide, which is what takes the time)
+      if (at < buttons.length) whenIdle(next, 1000);
+    };
+    whenIdle(next, 1000);
+  }
+  /** Writes the chapter bar's names, tips and languages now (`from` to `to`: those segments only). */
+  function writeChapterBarTitles(buttons = chapterBarButtons(), from = 0, to = buttons.length) {
+    const part = buttons.slice(from, to), names = part.map((button, at) => slideNumberText(from + at) + '. ' + slideSpokenName(scenes[from + at]));   // (its heading: the slides of one chapter differ; round 249: every name read before any write, so the page is styled once, not once per slide)
     const language = slidesNotEnglish() ? shownLanguage() : '';
-    buttons.forEach((button, index) => {
-      button.setAttribute('aria-label', names[index]);
+    part.forEach((button, at) => {
+      const index = from + at;
+      button.setAttribute('aria-label', names[at]);
       if (language) button.setAttribute('lang', language);   // (its name and tip are the slide's words: the bar around it is English)
       button.querySelector('.chapter-tip > span').textContent = titleOf(scenes[index]);
       button.thumbDrawn = false;   // (the picture is made again when the pointer next comes: a text may have changed)

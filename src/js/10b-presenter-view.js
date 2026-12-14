@@ -153,7 +153,7 @@
     rows(start) {
       const talk = talkRoutes.printOrder().filter(index => !isBackupSlide(index) && !isSkipped(scenes[index])).map(index => scenes[index]);
       return cueRowsOf(talk, {
-        number: scene => slideNumberText(scenes.indexOf(scene)), title: titleOf, speaker: scene => speakers.of(scenes.indexOf(scene)), seconds: scene => timePlan.seconds[scenes.indexOf(scene)] || 0, notes: scene => notesOf(scene, false, true),   /* (round 246: a cue sheet goes to the crew: no bridge lines) */
+        number: scene => slideNumberText(scenes.indexOf(scene)), title: scene => slideHeadingOf(scene), chapter: titleOf, speaker: scene => speakers.of(scenes.indexOf(scene)), seconds: scene => timePlan.seconds[scenes.indexOf(scene)] || 0, notes: scene => notesOf(scene, false, true),   /* (round 246: a cue sheet goes to the crew: no bridge lines) */
         by: done => start !== null ? this.clockText(start + done) : formatMinutesSeconds(done),
         clicks: scene => stepCues(scene, stepClickCue),
       });

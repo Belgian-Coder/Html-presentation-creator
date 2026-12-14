@@ -24,6 +24,7 @@
     const label = presenter.panel.querySelector('.presenter-next-row .presenter-label > span[data-ui]');
     const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
+    if (index < 0 && !talkEnd.element && endsTheTalk(state.currentIndex) && !deck.hasAttribute('data-loop')) { drawAllSlidesPreview(box); return; }   // (round 250 S4: Next opens the closing grid: a small grid of the slides, the last one lit)
     if (index < 0) {
       const text = talkEnd.element ? talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs()) : [ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation')];
       box.innerHTML = '<div class="presenter-preview-end"><b>' + text.map(escapeHtml).join('</b><span>') + (text.length > 1 ? '</span>' : '</b>') + '</div>';
@@ -41,6 +42,13 @@
     scalePreview();
     crossFadePreview(previewStage, old.filter(child => child !== previewStage));
     markNextClicks(box, step > 0 ? 0 : stepsOf(scenes[index]));
+  }
+
+  /** The Next picture on the last slide: a small grid of the talk's slides (as the closing grid shows them), this last one lit. */
+  function drawAllSlidesPreview(box) {
+    const count = talkLength(), columns = Math.max(3, Math.ceil(Math.sqrt(count * 1.6)));
+    box.innerHTML = '<div class="presenter-preview-all" role="img" style="--all-columns:' + columns + '">' + '<i></i>'.repeat(Math.max(0, count - 1)) + '<i class="is-last"></i></div>';
+    box.firstElementChild.setAttribute('aria-label', ui('presenter.phoneShowAll'));
   }
 
   /** The chip over the Next picture of a slide with clicks: "3 clicks" (none for a slide without clicks or for the next click's picture). */
@@ -139,6 +147,7 @@
     if (countdown.innerHTML !== html) countdown.innerHTML = html;
     countdown.classList.toggle('is-over-time', isOverTime && !ended);
     chapterTimeBar.render(panel);   // (the bar of the timer card: each chapter fills in its pace colour)
+    runShow.render(panel);   // (round 250: the Run of show strip: its needles and cue marks)
     rehearsalGhost.drawLine(panel);   // (round 245: this talk against the last kept run, one quiet line)
   }
 
@@ -214,17 +223,19 @@
     clicksBadge.hidden = talkEnd.element ? true : zoomsOut ? false : badge.hidden || plainIndex >= 0;
     panel.querySelector('.presenter-next-row').classList.toggle('has-chip', !clicksBadge.hidden);   // (the chip says it: the word Next is for screen readers only)
     clicksBadge.classList.toggle('is-many', left > 1);
-    clicksBadge.querySelector('.presenter-clicks-count').textContent = zoomsOut ? ui('presenter.clicksEnd') : ui(badge.key, { clicks: left });
+    clicksBadge.querySelector('.presenter-clicks-count').textContent = zoomsOut ? ui('presenter.phoneShowAll') : ui(badge.key, { clicks: left });   // (round 250 S4: one wording for the last Next, "Show all slides": the chip, the Next buttons and the grid in the picture)
     clicksBadge.title = zoomsOut ? ui('cue.talkEnds') : !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
-    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + (zoomsOut ? escapeHtml(ui('cue.talkEnds')) : isLastClick ? escapeHtml(lastText) : plainIndex >= 0 ? escapeHtml(slideNumberText(plainIndex)) + '. ' + slideWordsHtml(slideHeadingOf(scenes[plainIndex])) : (nextClickCue(true) || escapeHtml(ui('cue.goesOn')))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
+    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + (isLastClick ? escapeHtml(lastText) : plainIndex >= 0 ? escapeHtml(slideNumberText(plainIndex)) + '. ' + slideWordsHtml(slideHeadingOf(scenes[plainIndex])) : (nextClickCue(true) || escapeHtml(ui('cue.goesOn')))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     const upNext = panel.querySelector('.presenter-phone-next-title'), afterSlide = nextSlideIndex(index);   // (the Next button on a phone names what it does: the next click, or the next slide)
     upNext.textContent = talkEnd.element || isLastClick ? '' : state.step < stepsOf(scenes[index]) || agenda.cue() || afterSlide < 0 ? nextClickCue() : slideHeadingOf(scenes[afterSlide]);
     const phoneNextWord = panel.querySelector('.presenter-phone-next > span'), phoneNextKey = zoomsOut ? 'presenter.phoneShowAll' : 'controls.next';   // (the last Next opens the closing grid: the button says so)
     if (phoneNextWord && phoneNextWord.dataset.ui !== phoneNextKey) { phoneNextWord.dataset.ui = phoneNextKey; phoneNextWord.textContent = ui(phoneNextKey); }
+    const navNext = panel.querySelector('.presenter-nav-next'), navNextKey = zoomsOut ? 'presenter.nextShowAll' : 'controls.next';
+    if (navNext && navNext.dataset.uiAriaLabel !== navNextKey) { navNext.dataset.uiAriaLabel = navNext.dataset.uiTitle = navNextKey; navNext.setAttribute('aria-label', ui(navNextKey)); navNext.title = ui(navNextKey); }   // (its name and tip, "Next: show all slides": the word Next a tablet shows on it stays in its name, and the button keeps its size)
     const cueLine = panel.querySelector('.presenter-cue');
     const cueWords = cueLine.querySelector('b');
     cueLine.classList.toggle('is-on-next', !!cueWords && !!upNext.textContent && cueWords.textContent === upNext.textContent && matchMedia(PRESENTER_PHONE_LAYOUT).matches);   // (a phone: Next names the click already, so the line over it keeps only the chips)
@@ -241,6 +252,14 @@
     chip.hidden = !chipName;
     if (chipName) { const text = ui('chip.' + chipName + (isTouchScreen() ? 'Touch' : '')); if (chip.textContent !== text) chip.textContent = text; }   // (written only when it changes: a screen reader hears the status once, not at every click)
     const zoomMore = panel.querySelector('.presenter-zoom-more'); zoomMore.classList.toggle('is-on', pointerTools.zoom); zoomMore.setAttribute('aria-pressed', String(pointerTools.zoom));
+  }
+
+  const counterRoom = { key: '', chars: 5 };
+  /** The characters of the longest slide count the talk can show ("26 / 26"; a backup slide's longer "Backup 2 / 3" is left out: it would widen the row for a rare visit), worked out again only when the slides or the talk version change. */
+  function widestCounter() {
+    const key = scenes.length + '|' + mainSlideCount + '|' + (talkRoutes.sequence ? talkRoutes.sequence.join(',') : '');
+    if (key !== counterRoom.key) { counterRoom.key = key; counterRoom.chars = longestText(scenes.slice(0, mainSlideCount).map((scene, index) => slideCounterText(index))); }
+    return counterRoom.chars;
   }
 
   /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
@@ -270,6 +289,8 @@
     notesView.highlightStep(state.step);
     voiceFollow.check();   // ("Next?" goes on another slide or click)
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
+    const countChars = String(widestCounter());
+    if (panel.style.getPropertyValue('--count-chars') !== countChars) panel.style.setProperty('--count-chars', countChars);   // (round 250 S1: the count keeps the room of its longest text, "26 / 26": 9 to 10 moves no button)
     const routeChip = panel.querySelector('.presenter-route-chip');
     if (routeChip) { routeChip.hidden = !talkRoutes.active; if (talkRoutes.active) { routeChip.textContent = talkRoutes.active.name; routeChip.title = talkRoutes.active.name; } }   // (which talk version plays)
     drawToolButtons(panel);

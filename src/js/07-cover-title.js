@@ -37,8 +37,41 @@
   function fillWordFits(word) {
     return word.scrollWidth <= word.parentElement.clientWidth + 1 && word.offsetHeight <= parseFloat(getComputedStyle(word).fontSize) * 2.1;
   }
+  /** The words of a cover title as it lies now: their widths and the space between them, in the title's own pixels (a word in several tags is one word); null for a title with a line break, a picture or no words. */
+  function heroTitleWords(title) {
+    if (title.querySelector('br, img, svg')) return null;
+    const box = title.getBoundingClientRect(), scale = title.offsetWidth ? box.width / title.offsetWidth : 0;
+    if (!scale) return null;
+    const range = document.createRange(), walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT), words = [], rects = [];
+    let open = false;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      for (const part of node.data.matchAll(/\s+|\S+/g)) {
+        if (/^\s/.test(part[0])) { open = false; continue; }
+        range.setStart(node, part.index); range.setEnd(node, part.index + part[0].length);
+        const rect = range.getBoundingClientRect(), width = rect.width / scale;
+        if (open) { words[words.length - 1] += width; rects[rects.length - 1] = rect; } else { words.push(width); rects.push(rect); }
+        open = true;
+      }
+    }
+    if (!words.length) return null;
+    const gaps = rects.slice(1).map((rect, at) => Math.abs(rect.top - rects[at].top) < 2 ? (rect.left - rects[at].right) / scale : 0).filter(gap => gap > 0);
+    return { words, space: gaps.length ? Math.min(...gaps) : 0 };
+  }
+  /** The largest size (px) at which `words` (measured at size `size`) go on `lines` lines of `width` px and those lines stay within `room` px (`lineRatio`: line height per px of size): a guess the fit then checks; 0 when there is none. */
+  function heroTitleGuess(measure, size, width, room, lineRatio, lines) {
+    if (!measure || !size || !width || !lineRatio) return 0;
+    const { words, space } = measure, lineWidth = (from, to) => words.slice(from, to + 1).reduce((sum, word) => sum + word, 0) + (to - from) * space;
+    const linesAt = most => { let count = 1, line = -space; for (const word of words) { if (word > most) return Infinity; if (line + space + word > most) { count++; line = word; } else line += space + word; } return count; };
+    const widths = [];
+    for (let from = 0; from < words.length; from++) for (let to = from; to < words.length; to++) widths.push(lineWidth(from, to));
+    const most = widths.sort((one, other) => one - other).find(candidate => linesAt(candidate + .01) <= lines);   // (the narrowest column the words fit in on `lines` lines)
+    return most ? Math.min(size * width / most, room / (lines * lineRatio)) : 0;
+  }
   const manyLines = new WeakSet();   // cover titles whose last fit went to more than three lines (typing then skips the three-line search)
-  /** Fits a cover title (or a giant gradient word) now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
+  /** Fits a cover title (or a giant gradient word) now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break.
+      Round 250: each answer is remembered (a size that fits means every smaller one does), and the words measured once at the first size guess the answer,
+      which two looks check first: the halving then finds the very same size with about half the layouts. */
   function fitHeroTitleNow(title, shrinkOnly) {
     const sofar = shrinkOnly ? parseFloat(title.style.getPropertyValue('--title-fit')) : NaN;   // (typing, the text no longer fits at this size: the answer is below it, and near it)
     if (!sofar) title.style.removeProperty('--title-fit');
@@ -46,26 +79,46 @@
     const room = title.matches('.fx-fill-word') ? 0 : heroTitleRoom(title);
     const fits = room ? () => heroTitleFits(title, room) : () => fillWordFits(title);
     if (!title.clientWidth || (!sofar && fits())) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
-    const top = sofar || parseFloat(getComputedStyle(title).fontSize) || 272;
-    /** The largest size from `floor` up that passes `test` (halving the gap), set on the title. */
-    const largest = (floor, test) => {
+    const look = getComputedStyle(title), now = parseFloat(look.fontSize);
+    const top = sofar || now || 272;
+    /** `test` at a size, remembered: a size at or under one that fitted fits, one at or over one that did not does not. */
+    const atSize = test => {
+      let pass = -Infinity, fail = Infinity;
+      return size => {
+        if (size <= pass) return true;
+        if (size >= fail) return false;
+        title.style.setProperty('--title-fit', size + 'px');
+        const ok = test();
+        if (ok) pass = size; else fail = size;
+        return ok;
+      };
+    };
+    /** The largest size from `floor` up that fits by `fitsAt` (halving the gap), set on the title and returned; `guess`: a likely answer, looked at first. */
+    const largest = (floor, fitsAt, guess) => {
       let low = floor, high = top;
-      if (sofar && floor < sofar * .85) {   // (one more letter takes a little off the size: one look just below it often shortens the search by half)
-        title.style.setProperty('--title-fit', sofar * .85 + 'px');
-        if (test()) low = sofar * .85;
-      }
+      if (guess > floor && guess < top - 1) { fitsAt(Math.floor(guess)); fitsAt(Math.floor(guess) + 1); }   // (a right guess: the halving needs a real look only between these two)
+      else if (guess > 0 && guess <= floor) fitsAt(floor);   // (the guess says not even the floor fits: one look, and every size the halving tries above it is known)
+      if (sofar && floor < sofar * .85 && fitsAt(sofar * .85)) low = sofar * .85;   // (one more letter takes a little off the size: one look just below it often shortens the search by half)
       for (let round = 0; round < 9 && high - low > 1; round++) {
         const middle = (low + high) / 2;
-        title.style.setProperty('--title-fit', middle + 'px');
-        if (test()) low = middle; else high = middle;
+        if (fitsAt(middle)) low = middle; else high = middle;
       }
       title.style.setProperty('--title-fit', Math.floor(low) + 'px');
+      return Math.floor(low);
     };
-    const twoLines = () => heroTitleFits(title, room, false, 2);
+    const padding = parseFloat(look.paddingLeft) + parseFloat(look.paddingRight) || 0, lineRatio = (parseFloat(look.lineHeight) || 0) / now;
+    const measure = room && now ? heroTitleWords(title) : null, guess = lines => heroTitleGuess(measure, now, title.clientWidth - padding, room, lineRatio, lines);
+    const twoAt = atSize(() => heroTitleFits(title, room, false, 2)), fitsAt = atSize(fits);
     const tryTwo = room && !(sofar && (manyLines.has(title) || sofar < HERO_TWO_LINES_GOOD));   // (typing below 128 px: two lines that big are past already, no jump up and back per key)
-    if (tryTwo) largest(HERO_TWO_LINES_GOOD, twoLines);   // (two lines first, while they stay big)
-    if (!(room && sofar && manyLines.has(title)) && !(tryTwo && twoLines())) largest(room ? HERO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, the last full fit already went to more lines: three lines will not do now either)
-    if (room && !fits()) { manyLines.add(title); largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true)); if (!heroTitleFits(title, room, true)) largest(HERO_LONG_FLOOR, () => heroTitleFits(title, room, true)); } else manyLines.delete(title);   // (too long for three lines even small: the usual floor, on more lines; then lower still)
+    let size = top;
+    if (tryTwo) size = largest(HERO_TWO_LINES_GOOD, twoAt, guess(2));   // (two lines first, while they stay big)
+    if (!(room && sofar && manyLines.has(title)) && !(tryTwo && twoAt(size))) size = largest(room ? HERO_LINES_FLOOR : HERO_TITLE_FLOOR, fitsAt, guess(HERO_MAX_LINES));   // (typing, the last full fit already went to more lines: three lines will not do now either)
+    if (room && !fitsAt(size)) {   // (too long for three lines even small: the usual floor, on more lines; then lower still)
+      manyLines.add(title);
+      const anyAt = atSize(() => heroTitleFits(title, room, true));
+      size = largest(HERO_TITLE_FLOOR, anyAt);
+      if (!anyAt(size)) largest(HERO_LONG_FLOOR, anyAt);
+    } else manyLines.delete(title);
     if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }
   /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */
@@ -86,6 +139,7 @@
     Promise.race([Promise.all(loads).then(() => document.fonts.ready), waited]).then(() => {   // (ready: also the weights and accents the slides use, which load only once the hidden slides are laid out)
       if (!fontsStillComing()) runSafely('first slide fonts', () => slideComponents.measureAgain(true));   // (the slide on screen is fitted in this same task, before it shows: fonts.ready answers a task later, and a frame between showed the title at its first size and moved it)
       root.removeAttribute('data-fonts');
+      runSafely('start-up mark', () => performance.mark('deck-shown'));   // (round 250: the first slide shows, its cover title fitted: what a start-up measure times)
     });
   }
   /** Round 247: how many font faces of the page are loaded, as a short text (a new face loaded changes it: the slides measure again). */

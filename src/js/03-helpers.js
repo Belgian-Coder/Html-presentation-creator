@@ -55,6 +55,8 @@
   function labelValue(label, value) { return label + ': ' + value; }
   /** `value` kept between `min` and `max`. */
   function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+  /** The number of characters of the longest of `texts` (0 for none): the room a counter keeps so it never grows. */
+  function longestText(texts) { return texts.reduce((most, text) => Math.max(most, Array.from(String(text)).length), 0); }
   /** Writes a text into an element that holds only a text, changing that text in place (and not at all when it is the same):
       a number that changes every frame (textContent = replaces the text each time, which made counting slides run at half speed). */
   function setPlainText(element, text) {
@@ -192,6 +194,7 @@
     if (document.visibilityState === 'hidden') { setTimeout(run, 0); return; }   // (a hidden tab draws no frame)
     document.addEventListener('visibilitychange', run);
     requestAnimationFrame(() => setTimeout(run, 0));   // (the task after the first frame)
+    setTimeout(run, 1000);   // (round 250: a frame that never comes, such as a window the system keeps from drawing, does not hold the work back for good)
   }
 
   /** Runs `change` inside a short cross-fade of the page (View Transitions); at once without it or under reduced motion. Returns a promise that settles when the change is made. */
@@ -245,6 +248,10 @@
     if (own && own !== 'Presentation') return own;
     return String(heading || '').replace(/[ \t\r\n]+/g, ' ').trim() || fallback || '';
   }
+
+  /** The page title in the language the slides show: `shown` (the <title> as written into the page), or '' when the original <title> is the untouched default
+      (round 250 S3: its translation, "Presentatie" or "Présentation", is no title of its own either: the first heading names the talk then). */
+  function shownPageTitle(original, shown) { return outputTitle(original, '', '') ? String(shown || '').trim() : ''; }
 
   /** A short file-name stem that every system accepts: accents dropped, spaces and characters Windows forbids made dashes, at most `max` characters (cut at a dash), never a reserved name ("Café: Q1 / Q2" -> "Cafe-Q1-Q2"). */
   function fileStem(text, max = 40) {
