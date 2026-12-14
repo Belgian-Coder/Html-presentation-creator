@@ -343,8 +343,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20e-editor-skill.js: SKILL_NAME, SKILL_REPO, SKILL_MARKETPLACE, SKILL_TOOLS, skillZipFiles, skillCommands, editorSkill
 - js/20e-editor-welcome.js: WELCOME_TILES, COACH_MARKS, editorWelcome
 - js/20e-editor-first-run.js: FIRST_RUN_KEY, FIRST_RUN_STEPS, editorFirstRun
-- js/20e-editor-layout-chip.js: LAYOUT_CHIP_KEY, editorLayoutChip, GALLERY_PLACES, chipKeys, galleryChoice, overlayRoom, dupFill
-- js/20e-editor-tray.js: editorTray
+- js/20e-editor-layout-chip.js: LAYOUT_CHIP_KEY, editorLayoutChip, GALLERY_PLACES, chipWords, chipKeys, galleryChoice, overlayRoom, dupFill
+- js/20e-editor-tray.js: TRAY_ROOM, editorTray
 - js/20e-editor-share.js: SHARE_CARDS, SHARE_PRIVATE, editorShare
 - js/20e-editor-video-export.js: VIDEO_TYPES, VIDEO_SIZES, VIDEO_AUDIO_BITS, VIDEO_PACES, videoMimeChoice, videoBitrate, videoMegabytesPerMinute, videoSlidePlan, videoTimeline, videoSlideInfo, videoPace, videoFillChoices, videoShareThisTab, videoIsTab, +7 more
 - js/20e-editor-take.js: TAKE_STORES, takeDeckOf, takeJoinPlan, takeRetakeCut, takeIsWhole, takeExport, takeRecorder. Methods: takeExport.open, takeExport.start, takeRecorder.setUp, takeRecorder.showCard, takeRecorder.closeCard, takeRecorder.showStart, takeRecorder.showList, takeRecorder.begin, takeRecorder.record, takeRecorder.mixed, takeRecorder.tick, takeRecorder.mark, takeRecorder.stop, takeRecorder.finish, takeRecorder.retake, takeRecorder.save, takeRecorder.discard, takeRecorder.join, takeRecorder.release, takeRecorder.cameraOn, takeRecorder.cameraOff, takeRecorder.toggleCamera, takeRecorder.moveCamera, takeRecorder.showBar, takeRecorder.renderBar, takeRecorder.onKey, takeRecorder.open, takeRecorder.owner, takeRecorder.adoptOld, takeRecorder.ask, +6 more

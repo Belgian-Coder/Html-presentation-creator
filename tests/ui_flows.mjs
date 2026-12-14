@@ -5026,15 +5026,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const fill = await floatingNow();
       check(fill.tray && !fill.found.length && fill.names.some(name => /dup-fill/.test(name)), 'editor246: at 683x384 the Ctrl+D fill chip lies over the slide ' + JSON.stringify(fill));
     } else problems.push('editor246: the editor did not open at 683x384 on the free slide');
-    // 5. F2 (final review): at 683x384 with the AI panel open the tray is narrow: a message stays inside it (at most about 45% of it, from 6 px in) and the quick bar keeps its room
+    // 5. F2 (final review): at 683x384 with the AI panel open the tray is narrow: a message stays inside it (from 6 px in) and the quick bar keeps its room
+    //    (round 247 E2: the message is one line, cut with "…", no longer capped at 45 % of the row, where even a short tip wrapped to three lines and hung under the row)
     if (await startEditor(683, 384, false, deckFile, 'e246-list')) {
       const opened = await evaluate(`(async () => { for (const m of document.querySelectorAll('.editor-menubar [data-menu-id]')) { m.click(); await new Promise(r => setTimeout(r, 250)); const c = document.querySelector('[data-command="ai-assistant"]'); if (c) { c.click(); return true; } } return false; })()`); await sleep(1200);
       await click(`document.querySelector('.editor-canvas h2')`); await sleep(500);
       await keyDown('d', 'KeyD', 68, 2); await sleep(900);   // (a copy: a tip in the tray and the quick bar)
-      const narrow = await evaluate(`(() => { const box = e => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width }; };
+      const narrow = await evaluate(`(() => { const box = e => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, t: r.top, b: r.bottom, h: r.height }; };
         return { assistant: !!document.querySelector('.editor.has-assistant'), tray: box(document.querySelector('.editor-tray')), toast: box(document.querySelector('#deck > .toast.in-tray:not(.is-waiting, .is-leaving)')), bar: box(document.querySelector('.editor-tray .editor-quickbar:not([hidden])')) }; })()`);
       const t = narrow.tray, m = narrow.toast;
-      check(opened && narrow.assistant && t && t.w < 400 && m && m.l >= t.l + 5.5 && m.r <= t.r + 0.5 && m.w <= t.w * 0.45 + 1 && narrow.bar && narrow.bar.w >= 40 && narrow.bar.r <= m.l + 0.5,
+      check(opened && narrow.assistant && t && t.w < 400 && m && m.l >= t.l + 5.5 && m.r <= t.r - 5.5 && m.h <= 36 && m.t >= t.t && m.b <= t.b && narrow.bar && narrow.bar.w >= 40 && narrow.bar.r <= m.l + 0.5,
         'editor246: at 683x384 with the AI panel open the message leaves the tray or takes the quick bar\'s room ' + JSON.stringify(narrow));
     } else problems.push('editor246: the editor did not open at 683x384 for the AI panel');
     if (await startEditor(1366, 768, false, deckFile, 'e246-list')) {
