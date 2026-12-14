@@ -17,5 +17,5 @@ test('operator desk: vibrate sits inside the stand by / go branch', () => {
 test('reading window: its own class and a shared rule for the larger rem', () => {
   assert.ok(/html\.is-view-reading \{ font-size/.test(read('src/css/reading.css')));
   assert.ok(/root\.classList\.add\('is-view-reading'\)/.test(read('src/js/16c-reading-view.js')));
-  assert.ok(!/is-view-reading/.test(read('src/css/presenter-cues.css').replace(/reading window's rule is in reading\.css/, '')));
+  assert.ok(!/is-view-reading/.test((read('src/css/presenter-speakers.css') + read('src/css/presenter-cues.css')).replace(/reading window's rule is in reading\.css/, '')));
 });

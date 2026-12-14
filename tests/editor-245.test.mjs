@@ -19,7 +19,7 @@ test('E1: one rule keeps the chooser, the layout tip, the bar and the messages o
   assert.match(read('src/js/03c-interface.js'), /if \(toastCentre\.room\) toastCentre\.room\(toast\);/);
   assert.match(read('src/js/20e-editor-layout-chip.js'), /toastCentre\.room = toast => runSafely\('message room', \(\) => overlayRoom\.placeToast\(toast\)\);/);
   assert.equal((read('src/js/20e-editor-layout-chip.js').match(/overlayRoom\.settle\(\)/g) || []).length, 3);   // (the layout tip, the chooser, and the chooser once the photos are in)
-  assert.match(read('src/css/editor-core-2.css'), /:is\(\.editor-drop-choice, \.editor-layout-chip\)\.is-low \{ top: auto; bottom: 12px; \}/);
+  assert.match(read('src/css/editor-help-versions.css'), /:is\(\.editor-drop-choice, \.editor-layout-chip\)\.is-low \{ top: auto; bottom: 12px; \}/);
 });
 
 test('E2: a gallery slide keeps the skip and backup marks of its slide on purpose, and the policy row says why', () => {

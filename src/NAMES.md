@@ -8,11 +8,14 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/components-blocks.css: Generic building blocks, used by the
 - css/components-media-charts.css: Building blocks of the newer templat
 - css/picture-popout.css: Picture pop-out
-- css/effects-charts.css: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge, fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins
-- css/effects-diagrams.css: fx-equation, fx-mind-map, fx-org-tree, fx-venn, fx-cycle, fx-pyramid, fx-iceberg
+- css/effects-charts.css: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge
+- css/effects-charts-line-map.css: fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins
+- css/effects-diagrams.css: fx-equation, fx-mind-map, fx-org-tree, fx-venn
+- css/effects-cycle-pyramid-iceberg.css: fx-cycle, fx-pyramid, fx-iceberg
 - css/effects-boards.css: fx-matrix, fx-kanban, fx-orbit, fx-constellation
 - css/effects-text-compare.css: fx-kinetic, fx-decode, fx-split-flap, fx-marker, fx-swap, fx-fill-text, fx-word-cloud, fx-terminal, fx-before-after, fx-balance, fx-versus
-- css/effects-text-compare-2.css: fx-plans, fx-ranking, fx-device, fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-photo-pile
+- css/effects-text-compare-2.css: fx-plans, fx-ranking, fx-device
+- css/effects-browser-chat.css: fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-photo-pile
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll, fx-emoji-rain, fx-checklist, fx-particles, fx-parallax, fx-cube
 - css/effects-compare-charts.css: radar, slope, dumbbell, bubble
 - css/effects-live-screen.css: fx-livescreen
@@ -31,7 +34,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/presenter-qa.css: Private Q&A preview
 - css/presenter-glance.css: Chapter time bar, Coming up, The talk ended
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter
-- css/presenter-cues.css: Speakers, live time recovery and the, Production cues and the broadcast ov
+- css/presenter-speakers.css: Speakers, live time recovery and the, Production cues and the broadcast ov
 - css/reading.css: Reading view and audience notebook
 - css/phone-view.css: Phone view
 - css/settings.css: 9b. STILL COPIES, 10. SETTINGS PANEL
@@ -43,7 +46,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/phone-remote.css: Phone as remote, Phone as remote
 - css/print.css: 11. REDUCED MOTION, Accessibility baseline, 12. PRINT
 - css/editor-core.css: 13. EDITOR, Speed
-- css/editor-core-2.css: Help and learning
+- css/editor-help-versions.css: Help and learning
 - css/editor-dialogs.css: Talk versions, Data tables and reusable blocks, Grid tools, Fit to a time slot
 - css/editor-dialogs-export.css: Save slides as pictures, Save a reading version… and Pictures, Edit captions…
 - css/editor-dialogs-2.css: Languages of the slides, Narration of a slide
@@ -54,7 +57,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/editor-panels.css: Animations tab and timeline, The animation panel
 - css/editor-design-ideas.css: Design ideas panel
 - css/editor-panels-2.css: Slide, All slides and Layers tabs
-- css/editor-code-textbar.css: The Code tab, The text bar, A calmer panel, Picture from the web, Interface motion and states, Comments
+- css/editor-code-textbar.css: The Code tab, The text bar
+- css/editor-panel-motion.css: A calmer panel, Picture from the web, Interface motion and states, Comments
 - css/editor-element.css: Element tab, Effect fields, Trim a video
 - css/editor-touch.css: Tablets and phones, Sheets, Tablets and phones
 - css/editor-touch-2.css: Upright tablet, Tablets and phones, Tablets and phones, Focus mode, The tray

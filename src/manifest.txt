@@ -9,10 +9,13 @@ css/components-2.css
 css/components-roadmap-states.css
 css/components-3.css
 css/effects-charts.css
+css/effects-charts-line-map.css
 css/effects-diagrams.css
+css/effects-cycle-pyramid-iceberg.css
 css/effects-boards.css
 css/effects-text-compare.css
 css/effects-text-compare-2.css
+css/effects-browser-chat.css
 css/effects-audience-analysis.css
 css/effects-compare-charts.css
 css/effects-live-screen.css
@@ -34,6 +37,7 @@ css/presenter-phone-qa.css
 css/presenter-qa.css
 css/presenter-glance.css
 css/presenter-2.css
+css/presenter-speakers.css
 css/presenter-cues.css
 css/hid-devices.css
 css/reading.css
@@ -50,6 +54,7 @@ css/print.css
 css/editor-core.css
 css/editor-canvas.css
 css/editor-core-2.css
+css/editor-help-versions.css
 css/editor-dialogs.css
 css/editor-dialogs-export.css
 css/editor-dialogs-2.css
@@ -62,6 +67,7 @@ css/editor-gallery-tour.css
 css/editor-design-ideas.css
 css/editor-panels-2.css
 css/editor-code-textbar.css
+css/editor-panel-motion.css
 css/editor-element.css
 css/editor-touch.css
 css/editor-touch-2.css

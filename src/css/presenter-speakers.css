@@ -1,0 +1,109 @@
+/*@ Section 9: presenter view: speakers, time recovery, the Tech check, the presenter's side of production cues (cue light, captions row). */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: presenter-only */
+/* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck) ==== */
+.presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); line-height: 1.3; color: var(--color-text); }
+.presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
+.presenter-speaker.is-soon { border-color: var(--color-accent); }
+.presenter-speaker-now { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 2px 8px; }
+.presenter-speaker-now b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-accent-text, var(--color-accent)); }
+.presenter-speaker-time { flex: none; margin-left: auto; font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--fs-md); color: var(--color-text-muted); }
+.presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
+.presenter-speaker-open { color: var(--color-text-muted); font-style: italic; }
+.presenter-speaker-now, .presenter-speaker-next, .presenter-speaker-open { min-height: 1.3em; }
+.presenter-speaker-now, .presenter-speaker-next, .presenter-speaker-open { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (one line each: the box is the same height on every slide and a long line is cut, its full words in the tooltip) */
+.presenter-speaker.is-idle { visibility: hidden; }
+@media (max-height: 520px) { .presenter-speaker-open, .presenter-speaker:not(.is-soon) .presenter-speaker-next { display: none; } }   /* (a low window: the box is one line, two when a handover is near; the room goes to the notes) */
+@media (max-height: 520px) { .presenter-speaker.is-soon .presenter-speaker-now { display: none; } }   /* (a low window: the box stays one line, so a handover coming near shows its line in place of the name and moves nothing below the box) */
+@media (max-width: 700px) { .presenter-speaker-open { display: none; } }   /* (a phone: who is next is one line; the opening line is in the notes) */
+.presenter-recover { border-color: var(--color-accent); }
+.presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
+.presenter-recover.is-done { border-color: var(--color-teal); }
+.presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }
+.presenter-recover-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.presenter-recover button { all: unset; cursor: pointer; font-size: var(--fs-md); padding: 3px 9px; white-space: nowrap; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); justify-self: start; }
+.presenter-recover button[data-recover="skip"] { border-color: var(--color-accent); font-weight: 600; }
+.presenter-recover button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.presenter-recover button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.presenter-next-row .presenter-cue { transition: background-color .4s var(--ease-out); border-radius: var(--r-sm); }
+.presenter-next-row.is-flash .presenter-cue { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+.presenter-chapters button.is-run-skipped { opacity: .45; text-decoration: line-through; }
+.tech-check-note { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
+.tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
+.tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tech-check-list li { display: grid; grid-template-columns: 18px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
+@media (max-height: 800px) { .tech-check-card { gap: 8px; padding-block: 14px; } .tech-check-list { gap: 4px; } }   /* (a 768-high window: the steps and the Run button fit without scrolling) */
+.tech-check-list li i { width: 18px; height: 18px; align-self: center; display: grid; place-items: center; color: var(--color-text-muted); }
+.tech-check-list li[data-status="wait"] i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .45; }
+.tech-check-list li i .ic { width: 20px; height: 20px; }
+.tech-check-list li small { grid-column: 2 / -1; font-size: var(--fs-md); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.tech-check-state { justify-self: end; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.tech-check-list li[data-status="pass"] i { color: var(--color-teal); filter: drop-shadow(0 0 6px var(--color-teal)); }
+.tech-check-list li[data-fresh]:is([data-status="pass"], [data-status="fail"]) i { animation: ui-in var(--motion-base) var(--ease-out); }
+.tech-check-list li[data-status="pass"] .tech-check-state { color: var(--color-teal); }
+.tech-check-list li[data-status="fail"] { border-color: var(--color-rose); }
+.tech-check-list li[data-status="fail"] i { color: var(--color-rose); }
+.tech-check-list li[data-status="fail"] .tech-check-state, .tech-check-list li[data-status="fail"] small { color: var(--color-rose); }
+.tech-check-list li[data-status="run"] { border-color: var(--color-accent); }
+.tech-check-list li[data-status="run"] i { color: var(--color-accent); }
+.tech-check-list li[data-status="run"] i .ic { animation: boot-spin .9s linear infinite; }
+.tech-check-list li[data-status="skip"] i { opacity: .7; }
+.tech-check-icon { width: 22px; height: 22px; color: var(--color-accent); }
+.tech-check-progress { height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.tech-check-progress u { display: block; height: 100%; width: var(--done, 0%); background: var(--color-accent); transition: width var(--motion-base) var(--ease-out); }
+.tech-check-ask { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--color-accent); background: var(--color-surface); }
+.tech-check-ask[hidden] { display: none; }
+.tech-check-ask p { margin: 0; font-weight: 600; }
+.tech-check-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.tech-check-summary { margin: 0; min-height: 1.3em; font-weight: 600; }
+.tech-check-summary[data-verdict="pass"] { color: var(--color-teal); }
+.tech-check-summary[data-verdict="fail"] { color: var(--color-rose); }
+.tech-check-actions { display: flex; gap: 8px; }
+.tech-caption-frame { position: relative; width: 360px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--r-sm); }
+.tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
+.tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: var(--r-md); background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: var(--shadow-pop); }
+@media (pointer: coarse) { .presenter-notes-label :is(.notes-smaller, .notes-bigger) { min-width: 44px; justify-content: center; } .presenter-hold-message { min-height: 44px; } }
+@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button, .presenter-more-panel button, .presenter-notes-label button, .presenter-checks button { box-sizing: border-box; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; } }
+/* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay): the presenter's cue light, the operator window and the overlay window ==== */
+.presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); line-height: 1.3; color: var(--color-text); }
+.presenter-cue-light[hidden] { display: none; }
+.presenter-cue-light > span { min-height: 1.3em; }
+.presenter-cue-light.is-idle { visibility: hidden; }
+/* the small-screen hint (round 230): one quiet line over the cue light's kept row, under the time card; it moves nothing, a live cue paints over it, and it never covers the slide or the Find field */
+.presenter-rows { position: relative; }
+.presenter-cue-light:not(.is-idle) { position: relative; z-index: 1; }
+.presenter-setup-slot > .presenter-cue-light { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; box-sizing: border-box; }   /* (round 241: on every layout the light shares the kept Set up row: one kept row, not two) */
+.presenter-setup-slot > .presenter-solo-hint { top: 0; z-index: 5; }
+.presenter-solo-hint { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 2px 10px; border-radius: var(--r-sm); border-width: 1px; border-style: dashed; border-color: var(--color-line); background-color: var(--color-presenter-background); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.presenter-solo-hint > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presenter-solo-hint > button { all: unset; cursor: pointer; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 24px; padding: 1px 8px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); color: var(--color-text); font-size: var(--fs-sm); }
+.presenter-solo-hint > button:hover { background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.presenter-solo-hint > button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }
+.presenter-cue-light[data-state="standby"] { border-color: #ffb300; }
+.presenter-cue-light[data-state="standby"] i { background: #ffb300; animation: cue-pulse 1s ease-in-out infinite; }
+.presenter-cue-light[data-state="go"] { border-color: #2ecc71; }
+.presenter-cue-light[data-state="go"] i { background: #2ecc71; animation: cue-pulse .6s ease-in-out infinite; }
+.presenter-cue-light[data-state="acked"] i { background: transparent; border: 3px solid #2ecc71; }
+@keyframes cue-pulse { 50% { opacity: .3; } }
+.presenter-overlay-row select { font: inherit; font-size: var(--fs-sm); padding: 2px 6px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-captions-row .presenter-prompter-label { flex: none; }
+.presenter-captions-state { flex: 1 1 auto; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.presenter-captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
+/* the captions row is one line while they work: Live captions, the microphone, Stop (the state in words is the label's tooltip; it shows again when something needs a look) */
+.presenter-captions-row { flex-wrap: nowrap; }
+.presenter-captions-state { min-width: 0; }
+.presenter-captions-state[data-calm] { display: none; }
+.presenter-captions-row.is-roomy { flex-wrap: wrap; }   /* (a state to read or a download to press: the row may take a second line; js captionTranslation.renderPresenter) */
+.presenter-captions-row .mic-picker { flex: 1 1 8rem; min-width: 0; }
+.presenter-captions-row .mic-choice { flex-wrap: nowrap; }
+.presenter-captions-row .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the word Microphone stays for screen readers: the label still names the list) */
+.presenter-captions-row .mic-select { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; font-family: inherit; font-size: var(--fs-sm); padding: 3px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); color-scheme: dark; }   /* (themed like the other lists of the side column, never the browser's white one) */
+.presenter-captions-row .net-badge { font-size: max(11px, .75em); }
+.presenter-captions-row .mic-note { display: none; }
+.presenter-captions-row .presenter-captions-stop { flex: none; }
+.presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.is-extra-operator .fullscreen-hint, .is-extra-operator .audience-waiting, .is-extra-overlay .fullscreen-hint, .is-extra-overlay .audience-waiting { display: none; }
+.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }
+.cue-cues li { margin: 0 0 2px; }
+.cue-cues span { color: #555; }

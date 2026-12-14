@@ -27,7 +27,7 @@ test('the state pills sit in the status strip above the slide (round 245: never 
 });
 
 test('the First steps pill hides under 1300 px and the form switch never shrinks', () => {
-  assert.match(read('src/css/editor-core-2.css'), /@media \(max-width: 1299px\) \{ \.editor-firstrun \{ display: none; \} \}/);
+  assert.match(read('src/css/editor-help-versions.css'), /@media \(max-width: 1299px\) \{ \.editor-firstrun \{ display: none; \} \}/);
   assert.match(read('src/css/editor-form.css'), /\.editor \.editor-form-switch \{ flex: none;/);
 });
 
