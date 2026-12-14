@@ -704,7 +704,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor: the page did not start for the repeated rows flow');
     });
 
-    await part('settings222', 5, async () => {
+    await part('settings222', 2, async () => {
     // ---- 11. Round 222 Settings: contrast of the panel in the warm themes, the search order, the nav dots, the toast that goes with Settings, five theme tiles a row, Match the system
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
@@ -2518,7 +2518,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('pack236', 5, async () => {
+    await part('pack236', 0, async () => {
     // ---- Round 236 final review: the packed file's start-up (a message, never a blank page; one message; aria-busy; noscript), a Retina
     //      screenshot keeps its size, a second paste waits, and an own Save keeps the interface texts packed (reopened, extracted, deck.py)
     const html = readFileSync(page, 'utf8');
@@ -2680,7 +2680,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor237: the editor did not open for the targets');
     });
 
-    await part('presenter237', 5, async () => {
+    await part('presenter237', 1, async () => {
     // ---- Round 237 presenter fixes: C1 Coming up fits, C2 lang of the cue, C4 announcements, C5 target sizes, C6 what-if clear of the bar, C7 chapter marker contrast, C11
     const openAt = async (width, height, query, hash) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -2999,7 +2999,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('cards239', 5, async () => {
+    await part('cards239', 2, async () => {
     // ---- Round 239, final review: cards (3, 4, 5, cols-4, cols-5) and a 5-item agenda in en, nl and fr: no word of up to 16 letters broken in the middle, nothing out of its card or below the slide
     const words = {
       en: [['Responsibilities', 'Our customer service answers insurance questions within twenty-four hours'], ['Accessibility', 'Recommendations for professional organisations'], ['Sustainability', 'Energy savings in office buildings and warehouses'], ['Collaboration', 'Quarterly reports and multiannual budgets'], ['Transparency', 'Understandable information for everyone']],
@@ -4427,7 +4427,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('[data-trans="machine"]').click(); 1`);
       await waitFor(`document.querySelectorAll('.trans-row[data-status="machine"]').length >= ${before + 3}`, 10000);
       const mid = JSON.parse(await evaluate(`JSON.stringify({ running: document.querySelector('[data-trans="machine"]').textContent, machine: document.querySelectorAll('.trans-row[data-status="machine"]').length, card: document.querySelector('.trans-progress [aria-pressed="true"] span').textContent, chip: document.querySelector('.trans-model').textContent, working: document.querySelectorAll('.trans-row.is-translating').length })`));
-      check(mid.running !== 'Translate everything' && mid.machine >= before + 3 && /, \d+ to check$/.test(mid.card) && /^\d+ of \d+ done, /.test(mid.chip) && mid.working === 1, 'ai245 A6: while Translate everything runs, the texts done should be in their rows (To check), the card should count them and the note should say how far it is: ' + JSON.stringify(mid));
+      check(mid.running !== 'Translate everything' && mid.machine >= before + 3 && /^\d+ of \d+ texts \(\d+%\), (\d+ to check|look at \d+)$/.test(mid.card) && /^\d+ of \d+ done, /.test(mid.chip) && mid.working === 1, 'ai245 A6: while Translate everything runs, the texts done should be in their rows (To check), the card should count them and the note should say how far it is: ' + JSON.stringify(mid));   // (round 247 A1: the stand-in's "de_word" texts are still English words, so the card may name the ones to look at first instead of the count to check)
       await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 60000); await sleep(500);
       const done = JSON.parse(await evaluate(`JSON.stringify({ machine: document.querySelectorAll('.trans-row[data-status="machine"]').length, status: document.querySelector('.trans-status').textContent, working: document.querySelectorAll('.trans-row.is-translating').length })`));
       check(done.machine > mid.machine && /texts translated into Deutsch, marked To check/.test(done.status) && done.working === 0, 'ai245 A6: Translate everything should end with every text To check and say so: ' + JSON.stringify(done));
@@ -4509,7 +4509,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('Escape'); await sleep(300);
     });
 
-    await part('ai246', 5, async () => {
+    await part('ai246', 3, async () => {
     // ---- Round 246 AI and translation: the translation check after Translate everything (A14: Look at, Show lists those first, Ctrl+Shift+Enter, Ctrl+Enter), the end line of a run
     //      split by a change (A2), the line after Undo and Redo (A6), one count and no count in the status line (A7, A9), the slide named in the original language (A10),
     //      the Show list whole (A12), Set up… comes back (A4) and is the main button (A11), a proposal that only gives the request back starts unticked (A1), no "t0" in the status (A14)
@@ -5537,7 +5537,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     });
 
-    await part('present247', 5, async () => {
+    /** Round 247 slides and presenting, in two halves (`half` 1: the hard rule at five sizes; 2: the rest), each its own part. */
+    const present247 = async half => {
     // ---- Round 247 slides and presenting: the hard rule at five sizes with Pause, Resume and Next too; one way to join a slide's words (S1); the Next label's fixed room (S3);
     //      the hold chip's short words (S4), a folded chip's words on focus (S5), the Paused and Over chips (S6), the buttons at the chip's size (S7), "After this slide:" whole (S8),
     //      the rehearsal legend (S9) and the bridge coach
@@ -5559,6 +5560,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const pauseButton = word => evaluate(`(b => b.textContent.includes(${JSON.stringify(word)}) && (b.click(), true))(document.querySelector('.presenter-pause'))`);
     const closeAudience = async known => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
     const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+    if (half === 1) {
     // the hard rule: Hold, Release, Start, Black, White, Pause, Resume and Next move or resize nothing outside the strip's fixed box, at five sizes; S6: Paused shows in the strip with Resume
     for (const [width, height] of [[1366, 768], [1920, 1080], [2560, 1440], [768, 1024], [683, 384]]) {
       if (!await openPresenter(width, height)) { problems.push(`present 247: the presenter view did not open at ${width}x${height}`); continue; }
@@ -5587,6 +5589,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(400);
       }
       await closeAudience(own);
+    }
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);   // (the end of the first half: the page state every part leaves)
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    return;
     }
     // S4, S5: 683 x 384 with the audience window: Hold and Black: the hold says "Held…" with its whole words in its tip; Tab to a folded chip shows its words below the strip, Esc hides them and keeps the view
     if (await openPresenter(683, 384)) {
@@ -5662,7 +5668,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await closeAudience(own);
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
-    });
+    };
+    await part('present247', 5, () => present247(1));   // (the hard rule at five sizes)
+    await part('present247b', 5, () => present247(2));   // (S4 to S9 and the bridge coach: a part of its own, so a shard stays well under 10 minutes)
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }

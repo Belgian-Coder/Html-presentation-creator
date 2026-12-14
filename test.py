@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts')
 PAGE = os.path.join(ROOT, 'Presentation.html')
 SHARDS = int(os.environ.get('TEST_SHARDS', '4'))
-UI_FLOW_SHARDS = 6   # ui_flows has six groups of parts (see `part`), each well under its 10-minute limit (round 242: four ran into it)
+UI_FLOW_SHARDS = 6   # ui_flows has six groups of parts (see `part`), each well under its 10-minute limit (round 242: four ran into it; round 247: group 5 did, present247 is two parts now)
 TOUCH_FLOW_SHARDS = 6   # touch_flows has six groups of parts (round 244: group 1 alone took 10 minutes, so its longest parts went to groups 4 and 5)
 STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers
 
