@@ -671,9 +671,12 @@ try {
     // (round 211: Hold with live captions running moves nothing; the chips sit side by side inside the screen; no clipped Set up sliver)
     const slot = () => evaluate(`(() => { const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }, chips = [...document.querySelectorAll('.presenter-states .presenter-state')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()), set = y('.presenter-setup'), bar = y('.presenter-captions-row');
       return { speaker: y('.presenter-speaker') ? Math.round(y('.presenter-speaker').top) : null, notes: Math.round(y('.presenter-notes').top), chips: chips.map(r => [Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.bottom)]), setupVisible: !!set, setupHeight: set ? Math.round(set.height) : 0, barTop: bar ? bar.top : 0 }; })()`);
+    const chipOn = name => `(e => !!e && e.getClientRects().length > 0)(document.querySelector('.presenter-states .presenter-state[data-state="${name}"]'))`;   // (round 251: a loaded run showed one chip only: wait for each state itself, not a fixed time)
+    check(await waitFor(chipOn('captions'), 8000), 'phone presenter hold: no Live captions chip while the captions run');
     const before = await slot();
     const holdAt = await evaluate(`(e => { const r = e && e.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(document.querySelector('.presenter-hold'))`);   // (no scrollIntoView: it would scroll the column and move the rows itself)
-    check(!!holdAt, 'phone presenter hold: no Hold button'); if (holdAt) await tap(holdAt[0], holdAt[1]); await sleep(700);
+    check(!!holdAt, 'phone presenter hold: no Hold button'); if (holdAt) await tap(holdAt[0], holdAt[1]);
+    check(await waitFor(chipOn('hold'), 8000), 'phone presenter hold: a tap on Hold did not show the Hold chip'); await sleep(400);
     await evaluate(`window.__say('Another line of words while the audience is on hold'); 1`); await sleep(700);
     const during = await slot();
     const tall = await evaluate(`innerHeight >= 700`);   // (a tall phone reserves the Hold line: nothing below it moves)

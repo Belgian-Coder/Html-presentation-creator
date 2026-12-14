@@ -54,14 +54,14 @@ test('firstPrompt: the slide-language line stays out of an ideas request and a q
 
 /** A tiny element for aiFillNotes: children, textContent (setting it empties), ownerDocument.createElement. */
 function fakeAside(parts) {
-  const make = (tag, text) => ({ tagName: tag, text, get textContent() { return this.text; }, set textContent(value) { this.text = value; } });
+  const make = (tag, text) => ({ tagName: tag, text, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, get textContent() { return this.text; }, set textContent(value) { this.text = value; } });
   const aside = { children: parts.map(([tag, text]) => make(tag, text)), set textContent(value) { this.children = []; }, appendChild(child) { this.children.push(child); } };
   aside.ownerDocument = { createElement: tag => make(tag.toUpperCase(), '') };
   return aside;
 }
 
 test('aiFillNotes: notes after a list or a line with a line break keep the old parts and add the new lines after them', () => {
-  const { aiFillNotes } = load(['aiFillNotes']);
+  const { aiFillNotes } = load(['noteLinesOf', 'aiFillNotes']);
   const aside = fakeAside([['P', 'Start with the question.'], ['UL', '\n  First idea\n  Second idea\n']]);
   const list = aside.children[1];
   aiFillNotes(aside, 'Start with the question.\nFirst idea Second idea\nThen say what the selected text means.');
@@ -75,6 +75,18 @@ test('aiFillNotes: notes after a list or a line with a line break keep the old p
   const other = fakeAside([['P', 'Old words']]);
   aiFillNotes(other, 'New words\nMore new words');
   assert.deepEqual(other.children.map(part => part.textContent), ['New words', 'More new words'], 'other notes take the place of the old ones');
+});
+
+test('aiFillNotes (round 251 review): "2: words" from the AI is a line at click 2, "\\2: words" the literal words; no backslash reaches the notes', () => {
+  const { aiFillNotes } = load(['noteLinesOf', 'aiFillNotes']);
+  const aside = fakeAside([['P', 'Old words']]);
+  aiFillNotes(aside, 'Open with the question.\n2: Said at the second click.\n\\3: a time, not a click\n12 : twelve');
+  assert.deepEqual(aside.children.map(part => [part.textContent, part.attributes['data-note-step'] || '']), [['Open with the question.', ''], ['Said at the second click.', '2'], ['3: a time, not a click', ''], ['twelve', '12']]);
+  assert.ok(aside.children.every(part => !part.textContent.includes('\\')), 'no backslash in the notes');
+  const kept = fakeAside([['P', 'Start here.']]), first = kept.children[0];
+  aiFillNotes(kept, 'Start here.\n2: Then this at click 2.');
+  assert.equal(kept.children[0], first, 'the old line stays');
+  assert.deepEqual([kept.children[1].textContent, kept.children[1].attributes['data-note-step']], ['Then this at click 2.', '2']);
 });
 
 test('pointLanguage: the translation shown on the canvas first, else the first other language of the talk', () => {

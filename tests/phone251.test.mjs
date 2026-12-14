@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { load, readRepo, uiText } from './helpers.mjs';
 
-const pure = load([['zoomReadingApplies', '16c-zoom-reading.js'], ['pageZoom', '16c-zoom-reading.js'], ['zoomSlideShare', '16c-zoom-reading.js'], ['spokenWordAt', '16c-read-aloud.js'], ['nextReadingSpeed', '16c-read-aloud.js'],
+const pure = load([['zoomReadingApplies', '16c-zoom-reading.js'], ['pageZoom', '16c-zoom-reading.js'], ['zoomSlideShare', '16c-zoom-reading.js'], ['spokenWordAt', '16c-read-aloud.js'], ['nextReadingSpeed', '16c-read-aloud.js'], ['spokenTextOf', '16c-read-aloud.js'],
   ['spokenLang', '03c-interface.js'], ['tabCycle', '03c-interface.js'], ['chapterTipShift', '09-controls-bar.js'], 'foldSearchText', 'settingsSearchWords', 'settingsMatch', 'settingsScore']);
 const CONFIG_ZOOM = { maxWidth: 800, minZoom: 1.75, smallHeight: 400, slideShare: .4, lowHeight: 260, lowShare: .3 };
 
@@ -32,6 +32,15 @@ test('zoomReadingApplies: 200% on 1366, 1440 and 1536 laptops (683, 720, 768 px)
   for (const off of [{ on: false }, { fine: false }, { coarse: true }, { framed: true }, { presenter: true }, { editing: true }]) assert.equal(applies(Object.assign({ gecko: true, zoom: 1 }, off)), false, JSON.stringify(off));
   assert.equal(pure.zoomSlideShare(192, CONFIG_ZOOM), .3, 'a window under 260 px: the slide takes 30%');
   assert.equal(pure.zoomSlideShare(330, CONFIG_ZOOM), .4);
+});
+
+test('spokenTextOf (round 251 review): a part hidden from screen readers (a myth or fact tag) is not said; the offsets still match the block\'s text', () => {
+  const parts = [{ text: 'Myth', hidden: true }, { text: 'Myth: ', hidden: false }, { text: 'slides need the internet.', hidden: false }];
+  const said = pure.spokenTextOf(parts);
+  assert.equal(said.length, parts.map(part => part.text).join('').length, 'same length: the word mark finds its text node');
+  assert.equal(said.trim(), 'Myth: slides need the internet.', 'the tag is not read twice');
+  assert.equal(said.indexOf('slides'), 'MythMyth: '.length);
+  assert.equal(pure.spokenTextOf([]), '');
 });
 
 test('spokenWordAt: the word a voice is at, by its length when the voice says it, else to the end of the word', () => {

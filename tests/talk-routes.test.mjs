@@ -7,7 +7,7 @@ import { load, plain, slideStub as slide } from './helpers.mjs';
 /** A context with the talk's code, the slides `names` (the first `main` of them in the talk, the rest backup slides). */
 function talk(names, main = names.length, skipped = []) {
   const scenes = names.map(name => slide(name, skipped.includes(name) ? { 'data-skip': '' } : {}));
-  return load(['parseJsonOr', 'talkRoutes', 'isSkipped', 'talkPosition', 'nextSlideIndex', 'previousSlideIndex'], { scenes, mainSlideCount: main, runSkips: new Set() });
+  return load(['parseJsonOr', 'talkRoutes', 'isSkipped', 'talkPosition', 'nextSlideIndex', 'previousSlideIndex'], { scenes, mainSlideCount: main, runSkips: new Set(), timePlan: { seconds: [] } });
 }
 
 /** A deck element that carries `routes` as its data-routes (a text is written as it is). */
@@ -120,4 +120,31 @@ test('a route out of file order: Next, Back and the place follow the route; a sl
   assert.equal(previousSlideIndex(1), 0);
   assert.equal(previousSlideIndex(4), 2);
   assert.equal(nextSlideIndex(4), -1);
+});
+
+test('round 251 review: a version keeps its own planned times; presenting it plans with them, the full talk keeps the slides\' own', () => {
+  const scenes = ['a', 'b', 'c'].map((name, at) => slide(name, { 'data-name': name, 'data-estimate': String((at + 1) * 60) }));
+  const kept = {};
+  const context = load(['parseJsonOr', 'hasOwn', 'plannedSeconds', 'talkRoutes', 'timePlan', 'isSkipped', 'talkPosition'], {
+    scenes, mainSlideCount: 3, runSkips: new Set(), timerSecondsOf: () => 0, CONFIG: { storageKeys: { estimates: 'e' } },
+    storage: { read: key => kept[key] || null, write: (key, value) => { kept[key] = value; } }, editorIsOpen: () => false });
+  const { talkRoutes, timePlan } = context;
+  const [short, plain2] = talkRoutes.parse(deckWith([{ id: 'v-s', name: '2 min', slides: ['a', 'c'], minutes: 2, times: { a: 40, c: 80, bad: -3, x: 'y' } }, { id: 'v-p', name: 'Plain', slides: ['a', 'b'], times: [] }]));
+  assert.deepEqual(plain(short.times), { a: 40, c: 80 }, 'only whole seconds of 0 or more are kept');
+  assert.equal(plain2.times, null);
+  assert.equal(talkRoutes.secondsIn(short, scenes[0]), 40);
+  assert.equal(talkRoutes.secondsIn(short, scenes[1]), 120, 'a slide without a time of its own in the version: its planned time');
+  assert.equal(talkRoutes.secondsIn(null, scenes[0]), 60);
+  timePlan.load();
+  assert.deepEqual(plain(timePlan.seconds), [60, 120, 180]);
+  talkRoutes.use(short);
+  assert.deepEqual(plain(timePlan.seconds), [40, 120, 80], 'presenting the version plans with its times');
+  assert.equal(timePlan.totalMs(), 120000);
+  assert.equal(talkRoutes.summary(null).seconds, 360, 'the picker\'s full talk: the slides\' own times while a version is presented');
+  assert.equal(talkRoutes.summary(plain2).seconds, 180);
+  talkRoutes.use(plain2);
+  assert.equal(talkRoutes.summary(short).seconds, 120, 'the picker\'s version: its own times while another is presented');
+  assert.deepEqual(plain(timePlan.seconds), [60, 120, 180], 'another version and the full talk keep the slides\' own times');
+  talkRoutes.use(null);
+  assert.equal(timePlan.totalMs(), 360000);
 });

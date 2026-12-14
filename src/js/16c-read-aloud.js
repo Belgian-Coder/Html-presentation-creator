@@ -73,6 +73,9 @@
     const word = /^[\p{L}\p{N}]+(?:['\u2019\-][\p{L}\p{N}]+)*/u.exec(source.slice(at));
     return word ? [at, at + word[0].length] : null;
   }
+  /** The words to say of a block's text parts [{ text, hidden }] (in order): a part hidden from screen readers (aria-hidden="true", such as a myth or fact tag
+      that its words say again) becomes spaces of its length, so it is not said and the offsets still match the block's text (the word mark). */
+  function spokenTextOf(parts) { return (parts || []).map(part => (part.hidden ? ' '.repeat(String(part.text).length) : String(part.text))).join(''); }
   /** The next of `speeds` after `now` (round again after the last; the first when `now` is not one of them). */
   function nextReadingSpeed(speeds, now) { const at = speeds.indexOf(now); return speeds[at < 0 ? 0 : (at + 1) % speeds.length]; }
 
@@ -359,8 +362,17 @@
       const lit = blocks.filter(block => block.closest('.phone-now'));
       if (fresh && lit.length) blocks = lit;
       this.wordsKey = state.currentIndex + ':' + state.step;
-      this.start('words', blocks.flatMap(block => { const lang = this.langOf(block); return speechSentences(block.textContent).map(sentence => ({ text: sentence.text, start: sentence.start, block, lang })); }), true);
+      this.start('words', blocks.flatMap(block => { const lang = this.langOf(block); return speechSentences(this.spokenText(block)).map(sentence => ({ text: sentence.text, start: sentence.start, block, lang })); }), true);
       this.scene = scene;
+    },
+    /** The words of `block` to say (spokenTextOf): its text with the parts inside it that are aria-hidden="true" left out. */
+    spokenText(block) {
+      const parts = [], walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const hidden = node.parentElement && node.parentElement.closest('[aria-hidden="true"]');
+        parts.push({ text: node.data, hidden: !!hidden && block.contains(hidden) });
+      }
+      return spokenTextOf(parts);
     },
     /** The language of a block of the words when it has one of its own (lang on it or round it, or on the one part it holds), else '' (the slides' language). */
     langOf(block) {

@@ -293,7 +293,16 @@
         const verdict = aiDlVerdict(answer, done, model.size, etag);
         if (verdict === 'server') throw aiDlError('server', { status: response.status });
         if (verdict === 'changed' || !response.body) throw aiDlError('changed');
-        if (verdict === 'restart') { await this.discard(model.id); done = 0; next = 0; job.done = job.from = before; }
+        if (verdict === 'restart') {
+          await this.discard(model.id); done = 0; next = 0; job.done = job.from = before;
+          if (response.status === 206) {   // (another version of the file, sent from the old offset: those bytes are not its start; ask again from byte 0)
+            etag = answer.etag;
+            await idbRun(db, 'jobs', 'readwrite', store => store.put({ etag, size: model.size }, model.id));
+            try { await response.body.cancel(); } catch (error) { /* already closed */ }
+            this.tick(job);
+            continue;
+          }
+        }
         if (answer.etag !== etag) { etag = answer.etag; await idbRun(db, 'jobs', 'readwrite', store => store.put({ etag, size: model.size }, model.id)); }
         const reader = response.body.getReader();
         let pieces = [], held = 0;

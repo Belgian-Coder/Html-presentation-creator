@@ -104,8 +104,13 @@
     write(routes) {
       const names = new Set(editor.modelScenes().map(scene => scene.getAttribute('data-name')));
       const clean = routes.map(route => Object.assign({ id: route.id, name: route.name, slides: route.slides.filter((name, at) => names.has(name) && route.slides.indexOf(name) === at) },
-        route.order ? { order: true } : {}, route.minutes ? { minutes: route.minutes } : {}));
+        route.order ? { order: true } : {}, route.minutes ? { minutes: route.minutes } : {}, this.timesOf(route, names)));
       if (clean.length) this.deckElement().setAttribute('data-routes', JSON.stringify(clean)); else this.deckElement().removeAttribute('data-routes');
+    },
+    /** { times } of a version's own planned times for the slides it names that are in the file (`names`), or {} when none is left. */
+    timesOf(route, names) {
+      const times = route.times ? Object.entries(route.times).filter(([name]) => names.has(name) && route.slides.includes(name)) : [];
+      return times.length ? { times: Object.fromEntries(times) } : {};
     },
     /** A file from before ids (inside serialize, on the copy): every version gets its id written, so it stays when a version is renamed. */
     writeIds(deckElement) {
@@ -155,8 +160,8 @@
     },
     /** A version's slides that are played (a slide marked Skip is in the list but not presented). */
     playedOf(route) { return this.scenesOf(route).filter(scene => !scene.hasAttribute('data-skip')); },
-    /** The planned seconds of a slide. */
-    secondsOf(scene) { return plannedSeconds(scene); },
+    /** The planned seconds of a slide (in version `route`: its own time there, when it has one). */
+    secondsOf(scene, route) { return talkRoutes.secondsIn(route, scene); },
     /** "9:30 of 10:00 · 0:30 to spare" (or "too long"), and whether it is over. */
     timeText(seconds, minutes) {
       if (!minutes) return { text: formatMinutesSeconds(seconds), over: false };
@@ -195,7 +200,7 @@
     deckSectionHtml() {
       const routes = this.routes();
       const lines = routes.map(route => {
-        const list = this.playedOf(route), time = this.timeText(list.reduce((sum, scene) => sum + this.secondsOf(scene), 0), route.minutes);
+        const list = this.playedOf(route), time = this.timeText(list.reduce((sum, scene) => sum + this.secondsOf(scene, route), 0), route.minutes);
         return '<li' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(route.name) + '</b> · ' + escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length })) + ' · ' + escapeHtml(time.text) + '</li>';
       }).join('');
       return '<h4 data-ui="route.title"></h4>' + (lines ? '<ul class="editor-route-summary">' + lines + '</ul>' : emptyState('routes', 'route.deckNoneTitle', 'route.deckNone')) +

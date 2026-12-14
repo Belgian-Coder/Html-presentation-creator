@@ -124,19 +124,19 @@
       this.focusAfter = '';
       if (focus) focus.focus({ preventScroll: false });
     },
-    /** The seconds the slides in `list` take together. */
-    secondsSum(list) { return list.reduce((total, scene) => total + this.secondsOf(scene), 0); },
+    /** The seconds the slides in `list` take together (in version `route`, with its own times). */
+    secondsSum(list, route) { return list.reduce((total, scene) => total + this.secondsOf(scene, route), 0); },
     /** The version tabs (the full talk and each version, with its slides and time) and the New and Compare buttons. */
     tabsHtml(routes, talk) {
-      const tab = (id, label, list, minutes) => {
+      const tab = (id, label, list, minutes, route) => {
         list = id ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
-        const emptied = !!id && !list.length, time = emptied ? { text: ui('route.noSlides'), over: true } : this.timeText(this.secondsSum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);   // (a version whose slides are all gone says so, not "0 slides · 0:00 of 5:00 · 5:00 to spare")
+        const emptied = !!id && !list.length, time = emptied ? { text: ui('route.noSlides'), over: true } : this.timeText(this.secondsSum(list.filter(scene => !scene.hasAttribute('data-skip')), route), minutes);   // (a version whose slides are all gone says so, not "0 slides · 0:00 of 5:00 · 5:00 to spare")
         return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
           escapeHtml(emptied ? time.text : ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
       return '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
         tab('', ui('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
-        routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
+        routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes, other)).join('') +
         '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button>' +
         (routes.length ? '<button type="button" data-route-act="compare" title="' + escapeHtml(ui('route.compareTooltip')) + '">' + escapeHtml(ui('route.compare')) + '</button>' : '') + '</div>';
     },
@@ -149,11 +149,11 @@
         return '<li class="editor-route-slide' + (on ? '' : ' is-out') + '" data-name="' + escapeHtml(name) + '"' + (on ? ' draggable="true"' : '') + '>' +
           (on ? '<span class="editor-route-grip" aria-hidden="true">⠿</span>' : '<span class="editor-route-grip"></span>') +
           '<label><input type="checkbox" data-route-tick' + (on ? ' checked' : '') + '><b>' + (on ? at + 1 : '–') + '</b><span>' + escapeHtml(scene.getAttribute('data-title') || name) + '</span></label>' +
-          '<small>' + formatMinutesSeconds(this.secondsOf(scene)) + '</small>' +
+          '<small>' + formatMinutesSeconds(this.secondsOf(scene, route)) + '</small>' +
           (on ? '<button type="button" data-route-move="-1" title="' + escapeHtml(ui('route.earlier')) + '" aria-label="' + escapeHtml(ui('route.earlier')) + '"' + (at === 0 ? ' disabled' : '') + '>↑</button>' +
             '<button type="button" data-route-move="1" title="' + escapeHtml(ui('route.later')) + '" aria-label="' + escapeHtml(ui('route.later')) + '"' + (at === inRoute.length - 1 ? ' disabled' : '') + '>↓</button>' : '') + '</li>';
       };
-      const emptied = !inRoute.length, time = emptied ? { text: ui('route.noSlides'), over: true } : this.timeText(this.secondsSum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
+      const emptied = !inRoute.length, time = emptied ? { text: ui('route.noSlides'), over: true } : this.timeText(this.secondsSum(inRoute.filter(scene => !scene.hasAttribute('data-skip')), route), route.minutes);
       html += '<div class="editor-route-head">' +
         '<label class="editor-field"><span>' + escapeHtml(ui('route.name')) + '</span><input data-route-field="name" maxlength="60" value="' + escapeHtml(route.name) + '"></label>' +
         '<label class="editor-field has-number"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +

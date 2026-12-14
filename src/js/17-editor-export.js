@@ -20,7 +20,7 @@
     html(withCurrent, currentFirst = withCurrent) {   // withCurrent: a first choice, the selected slide only; currentFirst: it is the one chosen at the start (else the whole talk is)
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
       const versions = editorRoutes.routes().map((route, number) => {
-        const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene), 0);
+        const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene, route), 0);
         return '<label class="editor-check"><input type="radio" name="scope" value="' + number + '"><span>' + escapeHtml(ui('scope.version', { name: route.name || ui('route.newName', { number: number + 1 }), count: scenes.length, time: formatMinutesSeconds(seconds) })) + '</span></label>';
       }).join('');
       return '<fieldset class="scope-box"><legend>' + escapeHtml(ui('scope.legend')) + '</legend>' +

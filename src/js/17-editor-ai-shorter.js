@@ -1,4 +1,4 @@
-//@ Section 17: aiShorter (round 251), "Make it N minutes shorter" and "fit in N minutes" in the AI assistant: the plan is worked out, never asked of the model (the chapters marked "can be left out" first, then every slide left scaled to hit the target exactly), shown as a before and after strip with one line, and Apply makes or updates a talk version with the new planned times as one undo step (no slide is deleted).
+//@ Section 17: aiShorter (round 251), "Make it N minutes shorter" and "fit in N minutes" in the AI assistant: the plan is worked out, never asked of the model (the chapters marked "can be left out" first, then every slide left scaled to hit the target exactly), shown as a before and after strip with one line, and Apply makes or updates a talk version with its own planned times ("times" in data-routes; the slides' data-estimate stay) as one undo step (no slide is deleted).
 //@ uses: aiTotalSeconds, aiScaleTimes, aiAssistant, editor, editorRoutes, editorLanguages, talkRoutes, formatMinutesSeconds, slideWordsHtml, escapeHtml, ui, showToast (from 17-editor-ai-requests, 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-routes, 17-editor-languages, 10-talk-routes, 03-helpers, 04b-languages, 04-texts, 03c-interface)
 //@ where: editor-only
   /* ---- A shorter talk (pure helpers, unit-tested in tests/ai-251.test.mjs) ---- */
@@ -84,7 +84,7 @@
       });
       aiAssistant.panel.querySelector('.ai-log').appendChild(box);
     },
-    /** Apply: the planned times of the slides left and the talk version (made, or the one of that length updated) as ONE undo step; no slide is deleted. */
+    /** Apply: the talk version (made, or the one of that length updated) with the planned times of its slides as ONE undo step; the slides' own times and the other versions stay; no slide is deleted. */
     apply(box, run) {
       const plan = this.plan;
       if (!plan) return;
@@ -101,14 +101,9 @@
         target = { id: talkRoutes.makeId(name, new Set(routes.map(route => route.id.toLowerCase()))), name, slides: names, order: false, minutes };
         routes.push(target);
       }
-      const byName = new Map(editor.modelScenes().map(scene => [scene.getAttribute('data-name'), scene]));
+      target.times = Object.fromEntries(plan.kept.map(item => [item.name, item.seconds]));   // (the version's own times: the slides' data-estimate, so the full talk and the other versions, stay as they were)
       editor.nextLabel = ui('ai.shorterHistory', { name: target.name });
-      try {
-        editor.edit(() => {
-          plan.kept.forEach(item => { const scene = byName.get(item.name); if (scene && scene.getAttribute('data-estimate') !== String(item.seconds)) { scene.setAttribute('data-estimate', String(item.seconds)); editor.changedNodes.add(scene); } });
-          editorRoutes.write(routes);
-        });
-      } finally { editor.nextLabel = null; }
+      try { editor.edit(() => editorRoutes.write(routes)); } finally { editor.nextLabel = null; }
       this.plan = null;
       const made = ui('ai.shorterMade', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.target) });
       const buttons = box.querySelector('.ai-shorter-buttons'), had = buttons.contains(document.activeElement);

@@ -119,3 +119,30 @@ function wllamaModule() {
   const root = /[\\/]\.wt[\\/][^\\/]+$/.test(here) ? join(here, '..', '..') : here;
   return join(root, '.work', 'ai-runtime-build', 'node_modules', '@wllama', 'wllama', 'esm', 'index.js');
 }
+
+test('fetchModel (round 251 review): another version on resume (a new ETag in a 206 from the old offset) starts again from byte 0; the old offset\'s bytes are never kept as the start', async () => {
+  const SERVER = Uint8Array.from({ length: 16 }, (v, i) => 100 + i), OLD = Uint8Array.from({ length: 8 }, (v, i) => i);
+  const chunks = new Map(), jobs = new Map(), asked = [];
+  const inRange = (map, range) => [...map.keys()].filter(key => typeof key === 'string' && key > range.low && key < range.high).sort();
+  const store = map => ({ getAllKeys: range => inRange(map, range), getAll: range => inRange(map, range).map(key => map.get(key)), get: key => map.get(key), put: (value, key) => map.set(key, value), delete: range => inRange(map, range).forEach(key => map.delete(key)) });
+  const stores = { chunks: store(chunks), jobs: { get: key => jobs.get(key), put: (value, key) => jobs.set(key, value), delete: key => jobs.delete(key) } };
+  const idbRun = (db, names, mode, work) => Promise.resolve(work(...[].concat(names).map(name => stores[name])));
+  const fetchOnline = (url, kind, ms, options) => {
+    asked.push(options.range);
+    const from = Number(/bytes=(\d+)-/.exec(options.range)[1]);
+    return Promise.resolve(new Response(SERVER.slice(from), { status: 206, headers: { 'Content-Range': 'bytes ' + from + '-15/16', 'Content-Length': String(16 - from), ETag: '"new"' } }));
+  };
+  const f = load(['AI_DL', 'aiDlKey', 'aiDlKept', 'aiDlVerdict', 'aiDlError', 'fetchModel'], { IDBKeyRange: { bound: (low, high) => ({ low, high }) }, idbRun, fetchOnline, Blob, Response });
+  f.AI_DL.chunk = 4;
+  const model = { id: 'g', url: 'https://example.test/g.gguf', size: 16 };
+  chunks.set('g 000000', new Blob([OLD.slice(0, 4)])); chunks.set('g 000001', new Blob([OLD.slice(4)]));
+  jobs.set('g', { etag: '"old"', size: 16 });
+  const host = { db: async () => ({}), tick() {}, async discard(id) { jobs.delete(id); stores.chunks.delete({ low: id + ' ', high: id + ' ￿' }); } };
+  const job = { stop: { signal: null }, done: 8, from: 0 };
+  await f.fetchModel.call(host, model, job, 0);
+  assert.deepEqual(asked, ['bytes=8-', 'bytes=0-'], 'the new version is asked again from its first byte');
+  const kept = new Uint8Array(await new Blob(inRange(chunks, { low: 'g ', high: 'g ￿' }).map(key => chunks.get(key))).arrayBuffer());
+  assert.deepEqual([...kept], [...SERVER], 'the kept chunks are the new file, byte for byte');
+  assert.equal(jobs.get('g').etag, '"new"');
+  assert.equal(job.done, 16);
+});

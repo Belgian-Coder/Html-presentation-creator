@@ -1,11 +1,12 @@
 //@ Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order.
-//@ uses: parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter, editorIsOpen, plannedSeconds (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
+//@ uses: parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter, editorIsOpen, plannedSeconds, hasOwn, timePlan (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
 //@ where: shared
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
      has a stable "id" (kept when it is renamed; the pickers, the messages between the windows and the editor use it) and a
      name to show; it names its slides (data-name); "order": true plays them in the listed order, else in the file's order;
-     "minutes" is the length planned for it (optional). A file from before ids gets them from the names (the same ids on every
+     "minutes" is the length planned for it (optional); "times" (optional, {"name": seconds}) the planned seconds of its slides in this version
+     (the AI assistant's shorter talk writes them, so the full talk and the other versions keep theirs; timePlan reads them while it is presented). A file from before ids gets them from the names (the same ids on every
      load) and keeps them from the next Save. Settings, the presenter view or ?route=id (or the name) in the address pick the route that is
      presented: Next and Back, the counter, the chapter bar, the time plan, the presenter view's lists and the print
      follow it; the other slides stay reachable from the slide lists ("not in this version"). Backup slides stay backup
@@ -28,6 +29,7 @@
         full: route.name.trim().toLowerCase(),   // (the whole name decides which versions are the same one, not its first 60 letters)
         name: route.name.trim().slice(0, 60), slides: route.slides.filter(name => typeof name === 'string'), order: route.order === true,
         minutes: Number.isFinite(route.minutes) && route.minutes > 0 ? Math.min(600, route.minutes) : 0,
+        times: this.cleanTimes(route.times),
       })).filter(route => !seen.has(route.full) && seen.add(route.full));
       routes.forEach(route => {   // (the ids written come first, so an id made for another version never takes one that is written)
         if (/^[\w-]{1,32}$/.test(route.written) && !taken.has(route.written.toLowerCase())) { route.id = route.written; taken.add(route.id.toLowerCase()); }
@@ -38,6 +40,17 @@
         delete route.full;
       });
       return routes;
+    },
+    /** A route's own planned seconds by slide name ({ name: whole seconds, 0 to 36000 }), or null when it has none (anything else is dropped). */
+    cleanTimes(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+      const times = Object.entries(value).filter(([name, seconds]) => name && Number.isFinite(seconds) && seconds >= 0 && seconds <= 36000).map(([name, seconds]) => [name, Math.round(seconds)]);
+      return times.length ? Object.fromEntries(times) : null;
+    },
+    /** The planned seconds of slide `scene` in `route`: the version's own time when it has one, else the slide's (plannedSeconds). */
+    secondsIn(route, scene) {
+      const name = scene.getAttribute('data-name');
+      return route && route.times && hasOwn(route.times, name) ? route.times[name] : plannedSeconds(scene);
     },
     /** An id for a route called `name`: "v-" and a short code of the name (the same name, the same id), made different from the `taken` ones. */
     makeId(name, taken) {
@@ -80,6 +93,7 @@
       this.active = route && sequence.length ? route : null;   // (a route without slides of the talk: the full talk)
       this.sequence = this.active ? sequence : null;
       this.positions = new Map((this.sequence || []).map((index, at) => [index, at]));
+      if (timePlan.seconds.length) timePlan.load();   // (a version with its own times plans the talk with them; another one, or the full talk, with the slides' own)
     },
     /** The name of the chosen talk version, or "" for the whole talk. */
     activeName() { return this.active ? this.active.name : ''; },
@@ -143,13 +157,14 @@
     /** Planned seconds of a route (all of the talk's slides when null) and how many slides it has. */
     summary(route) {
       const indexes = route ? this.sequenceOf(route) : scenes.slice(0, mainSlideCount).map((scene, index) => index).filter(index => !isSkipped(scenes[index]));
-      return { slides: route ? indexes.length : mainSlideCount, seconds: indexes.reduce((sum, index) => sum + (timePlan.seconds[index] || 0), 0) };   // (the full talk counts the slides as the counter does: a skipped one too)
+      const seconds = route === this.active ? timePlan.seconds : timePlan.secondsFor(route);   // (each version with its own times; the full talk with the slides')
+      return { slides: route ? indexes.length : mainSlideCount, seconds: indexes.reduce((sum, index) => sum + (seconds[index] || 0), 0) };   // (the full talk counts the slides as the counter does: a skipped one too)
     },
     /** The same for the talk open in the editor (its model's slides and planned times: the page's own slides are the old ones after New or a slide added). */
     editorSummary(route, talk) {
       const shown = talk.filter(scene => !isSkipped(scene)), named = route ? route.slides.map(name => shown.find(scene => scene.getAttribute('data-name') === name)).filter(Boolean) : shown;
       const picked = named.filter((scene, at) => named.indexOf(scene) === at);
-      return { slides: route ? picked.length : talk.length, seconds: picked.reduce((sum, scene) => sum + plannedSeconds(scene), 0) };
+      return { slides: route ? picked.length : talk.length, seconds: picked.reduce((sum, scene) => sum + this.secondsIn(route, scene), 0) };
     },
     /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers (`summary`: the editor's, else this page's). */
     label(route, summary = this.summary(route), short = false) {   // short: no time (a phone's picker is one line wide: the name and the slides always show)

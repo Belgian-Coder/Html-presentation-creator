@@ -1,5 +1,5 @@
 //@ Section 10: presenter timer, time plan, pace tracker, addNode.
-//@ uses: timerSecondsOf, isSkipped, mainSlideCount, editorIsOpen, state, firstSlideOfTalk, logPresenterEvent, putBackRunSkips, isBackupSlide, ui, scenes, storage, CONFIG, talkRoutes (from 02-state, 10-talk-routes, 10-presenter-bridges, 04-texts, 03-helpers, 01-config)
+//@ uses: timerSecondsOf, isSkipped, mainSlideCount, editorIsOpen, state, firstSlideOfTalk, logPresenterEvent, putBackRunSkips, isBackupSlide, ui, scenes, storage, CONFIG, talkRoutes, hasOwn (from 02-state, 10-talk-routes, 10-presenter-bridges, 04-texts, 03-helpers, 01-config)
 //@ where: shared
   /* ===========================================================================
      10. TIME PLAN, TIMER AND STILL COPIES (always in the file)
@@ -129,15 +129,19 @@
   /* ---- Time plan: the estimated seconds per slide (data-estimate, or changed in the settings) ---- */
   const timePlan = {
     defaultSeconds: scenes.map(plannedSeconds),
-    seconds: [],
+    base: [],       // the plan of the full talk (the file's times, or this browser's)
+    seconds: [],    // the plan of the talk presented (a talk version's own times where it has them)
 
-    /** Reads saved estimates; they are stored by slide name, so moving a slide keeps its time. */
+    /** Reads saved estimates; they are stored by slide name, so moving a slide keeps its time. A talk version presented with times of its own (talkRoutes) plans its slides with those. */
     load() {
       const saved = storage.read(CONFIG.storageKeys.estimates) || {};
-      this.seconds = scenes.map((scene, index) => {
-        const value = saved[scene.dataset.name];
-        return Number.isFinite(value) ? value : this.defaultSeconds[index];
-      });
+      this.base = scenes.map((scene, index) => (Number.isFinite(saved[scene.dataset.name]) ? saved[scene.dataset.name] : this.defaultSeconds[index]));
+      this.seconds = this.secondsFor(talkRoutes.active);
+    },
+    /** The planned seconds of every slide when talk version `route` is presented (null: the full talk): its own times, else the plan's. */
+    secondsFor(route) {
+      const own = route && route.times;
+      return scenes.map((scene, index) => (hasOwn(own, scene.dataset.name) ? own[scene.dataset.name] : this.base[index]));
     },
     /** Sets the planned seconds of one slide. */
     set(index, seconds) { this.setMany({ [scenes[index].dataset.name]: seconds }); },

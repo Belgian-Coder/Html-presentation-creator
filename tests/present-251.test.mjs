@@ -18,11 +18,12 @@ test('runShowGap: ahead or behind between the needles, its time only from 15 s o
 });
 
 test('markNextEnded: the talk ended, the phone\'s Next is muted with its own name; back on a slide it is Next again', () => {
-  const { markNextEnded } = load(['markNextEnded'], { ui: key => key === 'presenter.nextEnded' ? uiText(key) : key });
+  const { markNextEnded } = load(['markNextEnded'], { ui: key => uiText(key) ?? key });
   const attributes = new Map(), button = { title: '', hasAttribute: name => attributes.has(name), setAttribute: (name, value) => attributes.set(name, value), removeAttribute: name => { attributes.delete(name); if (name === 'title') button.title = ''; } };
   markNextEnded(button, true);
   assert.equal(attributes.get('aria-disabled'), 'true');
-  assert.equal(attributes.get('aria-label'), 'Talk ended: Esc goes back to the last slide');
+  assert.equal(attributes.get('aria-label'), 'Next (talk ended): Previous goes back to the last slide', 'the name holds the visible word Next (WCAG 2.5.3) and names the phone\'s own Previous button, not Esc');
+  assert.match(uiText('presenter.nextEnded'), /^Next \(talk ended\): Esc goes back to the last slide$/, 'the wide presenter view\'s Next: its name starts with its visible word');
   assert.equal(button.title, attributes.get('aria-label'));
   markNextEnded(button, false);
   assert.equal(attributes.size, 0);

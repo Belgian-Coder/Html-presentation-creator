@@ -245,10 +245,10 @@
     drawNextWords(panel, index, left);
   }
 
-  /** Marks the phone's Next as done when the talk has ended (the closing grid is up): muted, same size, named "Talk ended: Esc goes back to the last slide". */
+  /** Marks the phone's Next as done when the talk has ended (the closing grid is up): muted, same size, named "Next (talk ended): Previous goes back to the last slide" (its name holds the word it shows, WCAG 2.5.3; a phone has no Esc). */
   function markNextEnded(button, ended) {
     if (!button || button.hasAttribute('aria-disabled') === ended) return;
-    if (ended) { button.setAttribute('aria-disabled', 'true'); button.setAttribute('aria-label', ui('presenter.nextEnded')); button.title = ui('presenter.nextEnded'); }
+    if (ended) { button.setAttribute('aria-disabled', 'true'); button.setAttribute('aria-label', ui('presenter.nextEndedPhone')); button.title = ui('presenter.nextEndedPhone'); }
     else { button.removeAttribute('aria-disabled'); button.removeAttribute('aria-label'); button.removeAttribute('title'); }
   }
 
