@@ -8,7 +8,7 @@
       box.className = 'ai-answer';
       if (language) box.lang = language;
       aiAnswerLines(text).slice(0, 30).forEach(line => { const paragraph = document.createElement('p'); paragraph.textContent = line; box.appendChild(paragraph); });
-      (paths || []).slice(0, 3).forEach(item => {   // (round 250: Show me: each real menu path of the answer opens its menu at the item)
+      (paths || []).filter(item => !editorCommands.isLeftOut(item.id)).slice(0, 3).forEach(item => {   // (round 250: Show me: each real menu path of the answer opens its menu at the item; round 251: none for a command this screen leaves out, such as the timeline on a phone)
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'ai-show-me'; button.lang = 'en'; button.dataset.aiShowMe = item.id;
         button.textContent = ui('ai.showMe', { path: item.path });
@@ -326,6 +326,7 @@
           Array.from(aside.attributes).forEach(attribute => { if (/^data-(tr-|sample)/.test(attribute.name)) aside.removeAttribute(attribute.name); });
           aiFillNotes(aside, action.notes);
         }
+        if (action.at && !run.placed) { run.after = this.sceneNamed(action.at) || run.after; run.placed = true; }   // (round 251: "after slide 3": the first new slide goes there, the next ones after it)
         run.after = editor.insertSlide(made.scene, run.after);
         run.record('addSlide', action, run.after, { made: run.after });
       },

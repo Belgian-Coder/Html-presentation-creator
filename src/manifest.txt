@@ -306,6 +306,8 @@ js/17-editor-ai-assistant-rows.js
 js/17-editor-ai-assistant-point.js
 js/17-editor-ai-assistant-apply.js
 js/17-editor-ai-requests.js
+js/17-editor-ai-help.js
+js/17-editor-ai-shorter.js
 js/17-editor-translate-text.js
 js/17-editor-translate-run.js
 js/17-editor-translate-review.js

@@ -264,6 +264,29 @@ class Commands(DeckFile):
         self.run_cmd(deck, 'set-translations', ['de'], {'--file': path})
         self.assertIn('data-tr-de="Ah"', deckpy.Deck(deck.path).text)
 
+    def test_json_output_is_compact_one_object_a_line(self):
+        """Round 251 L6: texts --json and translations print one compact object a line, still one JSON document."""
+        json = __import__('json')
+        deck = self.open(page([slide('one', body='<p>A</p><p>B</p>'), slide('two', body='<p>C</p>')]))
+        for name, rest, options in (('texts', [], {'--json': True}), ('translations', ['de'], {})):
+            text = self.run_cmd(deck, name, rest, options)
+            rows = json.loads(text)
+            lines = text.strip().split('\n')
+            self.assertEqual(lines[0], '[')
+            self.assertEqual(lines[-1], ']')
+            self.assertEqual(len(lines), len(rows) + 2, name)
+            self.assertNotIn('\n ', text, name + ': no indentation')
+            self.assertTrue(all(json.loads(line.rstrip(',')) == row for line, row in zip(lines[1:-1], rows)), name)
+
+    def test_info_writes_bare_and_escaped_attributes(self):
+        """Round 251 L5: deck settings show a bare attribute by its name and escape the JSON ones."""
+        text = page([slide('one')]).replace('<div id="deck">', '<div id="deck" data-sample-deck data-languages=\'[{"code":"nl","name":"Nederlands"}]\'>')
+        out = self.run_cmd(self.open(text), 'info', [], {})
+        line = next(row for row in out.split('\n') if row.startswith('deck settings:'))
+        self.assertIn('data-sample-deck ', line + ' ')
+        self.assertNotIn('None', line)
+        self.assertIn('data-languages="[{&quot;code&quot;:&quot;nl&quot;,&quot;name&quot;:&quot;Nederlands&quot;}]"', line)
+
 
 if __name__ == '__main__':
     unittest.main()

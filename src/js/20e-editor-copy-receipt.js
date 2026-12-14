@@ -1,5 +1,5 @@
 //@ Section 20e: editorCopyReceipt (round 249), "What leaves with this copy" in each Save a copy… window and on the page cards of Share and export: the slides, files and languages a copy holds, the language it opens in, and what COPY_POLICY took out, row by row, counted on the copy as editor.finishCopy makes it for the save (round 250: the same steps serialize writes).
-//@ uses: COPY_POLICY, editor, editorLanguages, editorShare, SHARE_CARDS, deckLanguages, dataUrlBytes, fileSizeText, countText, escapeHtml, slideWordsHtml, ui, runSafely (from 13-copy-policy, 17-editor-core-editor, 17-editor-languages, 20e-editor-share, 04b-languages, 03-helpers, 03-helpers-data, 17-editor-core, 04-texts)
+//@ uses: COPY_POLICY, hasPresenterView, editor, editorLanguages, editorShare, SHARE_CARDS, deckLanguages, dataUrlBytes, fileSizeText, countText, escapeHtml, slideWordsHtml, ui, runSafely (from 13-copy-policy, 17-editor-core-editor, 17-editor-languages, 20e-editor-share, 04b-languages, 03-helpers, 03-helpers-data, 17-editor-core, 04-texts)
 //@ where: editor-only
   /* ---- What leaves with this copy ----
      The receipt never keeps its own rules: it asks editor.finishCopy for the copy that Save writes (the same options and steps as serialize), reads the slides, files and
@@ -30,7 +30,7 @@
   }
 
   const editorCopyReceipt = {
-    /** What the copy that serialize writes for `options` holds (read off editor.finishCopy, the same steps): { slides: [{ number, title, lang }], files: { kept, total, size }, languages: [names], codes, opens: name, opensCode, out: [{ key, count, names, own }], transcripts }. */
+    /** What the copy that serialize writes for `options` holds (read off editor.finishCopy, the same steps): { slides: [{ number, title, lang }], files: { kept, total, size }, languages: [names], codes, opens: name, opensCode, out: [{ key, count, names, own }], transcripts, editing, presenter, notesChoice }. */
     of(options) {
       const { copy, removed, destinations, assets, left } = editor.finishCopy(options);
       const byName = new Map(editor.modelScenes().map(scene => [scene.getAttribute('data-name'), scene]));
@@ -42,9 +42,11 @@
       const all = editor.modelAssets(), kept = assets || all, names = Object.keys(kept);   // (null: a block that could not be read keeps every file)
       const codes = baked ? [baked] : [original].concat(deckLanguages.parse(copy.getElementById('deck')).map(entry => entry.code).filter(code => code !== original));
       const size = names.reduce((sum, name) => sum + dataUrlBytes(kept[name]), 0), nameOf = code => editorLanguages.nameOf(code === original ? '' : code);
-      const out = copyReceiptOut(removed, left);
+      const notesChoice = !!(options && options.narrated && options.notesTranscript === undefined);   // (round 251: a narrated copy asks at Save whether the notes stay as transcripts: not said as left out yet)
+      const out = copyReceiptOut(removed, left).filter(item => !(notesChoice && item.key === 'copy.receipt.notes'));
       out.forEach(item => { if (item.names) item.names = item.names.map(nameOf); });
-      return { slides, files: { kept: names.length, total: Object.keys(all).length, size }, languages: codes.map(nameOf), codes, opens: nameOf(opens), opensCode: opens || original, out, transcripts: left.transcripts };
+      return { slides, files: { kept: names.length, total: Object.keys(all).length, size }, languages: codes.map(nameOf), codes, opens: nameOf(opens), opensCode: opens || original, out, transcripts: left.transcripts,
+        editing: !destinations.has('view'), presenter: !destinations.has('noPresenter') && hasPresenterView(), notesChoice };   // (round 251: the copy says whether it can be edited and presented with the presenter view)
     },
     /** The receipt as HTML: slides, files, languages, the language it opens in, what is left out (the person's work by name, the editor's own parts in one line), and the list of slides in a fold. */
     html(receipt) {
@@ -54,6 +56,8 @@
       return '<ul class="copy-receipt-list"><li>' + escapeHtml(countText(receipt.slides.length, 'copy.receipt.slidesOne', 'copy.receipt.slides')) + '</li>' +
         '<li>' + escapeHtml(files.total ? ui('copy.receipt.files', { kept: files.kept, total: files.total, size: files.kept ? fileSizeText(files.size) : '0 KB' }) : ui('copy.receipt.filesNone')) + '</li>' +
         '<li>' + escapeHtml(ui('copy.receipt.languages', { list: receipt.languages.join(', ') })) + '</li><li>' + escapeHtml(ui('copy.receipt.opensIn', { name: receipt.opens })) + '</li>' +
+        '<li>' + escapeHtml(ui('copy.receipt.parts', { editing: ui(receipt.editing ? 'copy.receipt.yes' : 'copy.receipt.no'), presenter: ui(receipt.presenter ? 'copy.receipt.yes' : 'copy.receipt.no') })) + '</li>' +
+        (receipt.notesChoice ? '<li>' + escapeHtml(ui('copy.receipt.notesChoice')) + '</li>' : '') +
         (receipt.transcripts ? '<li>' + escapeHtml(countText(receipt.transcripts, 'copy.receipt.transcriptKeptOne', 'copy.receipt.transcriptKept')) + '</li>' : '') + '</ul>' + out +
         '<details class="copy-receipt-slides"><summary>' + escapeHtml(ui('copy.receipt.showSlides')) + '</summary><ol>' +
         receipt.slides.map(slide => '<li>' + escapeHtml(slide.number + '. ') + slideWordsHtml(slide.title, slide.lang) + '</li>').join('') + '</ol></details>';

@@ -220,6 +220,7 @@
     activityText() {
       if (!this.active) return '';
       if (this.loading || this.status === 'loading') return ui('ai.doingLoading');
+      if (this.warmingNow) return this.progress === null ? ui('ai.doingGuide') : ui('ai.doingGuideShare', { percent: Math.round(this.progress * 100) });   // (round 251: the first question goes after the guide in the worker, which reuses what it read: it says so, not "reading the slide")
       const now = this.activity;
       if (!now) return ui('ai.doingWaiting');
       if (now.phase === 'writing') return ui('ai.doingWriting', { count: now.chars });

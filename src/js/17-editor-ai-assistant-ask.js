@@ -192,7 +192,15 @@
       try {
         say(ui('ai.working'));
         const translateTo = aiTranslateTarget(request);
-        if (translateTo) { await this.translate(translateTo, run.scope, run); return; }
+        if (translateTo) {   // (round 251: a translation and more: the translation now, the rest said and kept in the ask field)
+          const split = aiSplitTranslation(request);
+          run.request = split.translation;
+          await this.translate(translateTo, run.scope, run);
+          if (split.rest && !signal.aborted) this.offerRest(split.rest, run);
+          return;
+        }
+        const shorter = aiShorterAsk(request);
+        if (shorter) { aiShorter.propose(shorter, run); return; }   // (round 251: "10 minutes shorter", "fit in 5 minutes": a talk version the app works out, not the model)
         if ((run.scope === 'deck' && aiAsksTiming(request) && aiTotalSeconds(request)) || aiPlansTalk(request)) { this.planTimes(aiTotalSeconds(request), say); return; }   // (a timing plan is sums: the app makes it from what each slide has to say)
         await this.askModelFor(request, run);
       } catch (error) {
@@ -200,6 +208,13 @@
       } finally {
         this.endAsk(run);
       }
+    },
+    /** Round 251: the part of a request that was not done (it asked for a translation and more): said, and put in the ask field for the next Ask. */
+    offerRest(rest, run) {
+      run.note(ui('ai.restNotDone', { rest }));
+      const field = this.panel.querySelector('textarea');
+      field.value = rest;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
     },
     /** The start of a question: the old one stops, the panel is cleared, Ask waits and Stop shows; gives the run: { request, scope, controller, signal, mine, say, note, session, pick, point }. `point`: { point (the button's kind), pick } for point and ask. */
     beginAsk(request, point) {

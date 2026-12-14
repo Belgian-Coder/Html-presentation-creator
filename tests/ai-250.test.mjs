@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, englishUi, readRepo, DATA_BLOCK_PIECES } from './helpers.mjs';
 
 // (AI_HELP_WORDS brings AI_HELP_SKIP and aiHelpItems with it: sourceOf reads on to the next closing line)
-const ai = load(['AI_HELP_WORDS', 'aiCheckMenuPaths', 'aiWithMenuPath', 'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'aiValidateActions', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiShortGuide'],
+const ai = load(['AI_HELP_WORDS', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'aiValidateActions', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiShortGuide'],
   { aiIsQuestion: text => /\?\s*$/.test(text) || /^(how|hoe|comment)\b/i.test(text) });
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const policy = load([...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'COPY_RECEIPT_KEYS', 'COPY_RECEIPT_EDITOR_PARTS', 'copyReceiptKey', 'copyReceiptOut'],
@@ -38,7 +38,7 @@ test('A2 and Show me: a made-up menu path becomes the best real one (once) or go
   assert.equal(real.text, 'Kies File › Share and export… en kies daar hoe je deelt.');
   assert.deepEqual(real.paths.map(item => item.id), ['share-export'], 'a real path is never replaced');
   assert.deepEqual(check('Use File › Share and export… › Print or save as PDF… for a handout.').paths.map(item => item.id), ['print'], 'the longest real path wins');
-  assert.equal(check('Use File › Save, then File › Nope.', null).text, 'Use File › Save, then.', 'no best item: the made-up path goes');
+  assert.equal(check('Use File › Save, then File › Nope.', null).text, 'Use File › Save.', 'no best item: the made-up path goes, with its part of the sentence (round 251)');
   assert.equal(check('Allez dans « Slide › Add a slide ».').text, 'Allez dans « Slide › Add a slide ».');
   assert.deepEqual(check('No path here > really', ITEMS[3]), { text: 'No path here > really', paths: [] }, 'a lower-case word is no menu');
   assert.deepEqual(check('Keep growth > 5% and costs -> Down', null), { text: 'Keep growth > 5% and costs -> Down', paths: [] }, '">" between words that are not both capitalised stays as written');
