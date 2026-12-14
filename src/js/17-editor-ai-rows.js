@@ -186,7 +186,8 @@
       (words in quotes or after a colon are what the request wants written, not the request itself). */
   function aiRepeatsRequest(after, before, request) {
     const stems = text => (String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(word => word.slice(0, 5));
-    const asked = new Set(stems(String(request || '').replace(/[\u201c"\u00ab][^\u201d"\u00bb]*[\u201d"\u00bb]/g, ' ').replace(/:[\s\S]*$/, ' '))), now = stems(after), old = new Set(stems(before));
+    const asked = new Set(stems(String(request || '').replace(/[\u201c"\u00ab][^\u201d"\u00bb]*[\u201d"\u00bb]/g, ' ').replace(/:[\s\S]*$/, ' ')
+      .replace(/(?<![\p{L}])(?:to|about|into|naar|over|à|sur|en)\s[\s\S]*$/iu, ' '))), now = stems(after), old = new Set(stems(before));   // (round 247: the words after "to", "about", "naar", "sur"… are the content asked for, never a copy of the request)
     const fresh = now.filter(word => !old.has(word));
     return asked.size > 0 && fresh.length > 0 && fresh.every(word => asked.has(word)) && now.filter(word => asked.has(word)).length >= Math.ceil(now.length * 0.75);
   }

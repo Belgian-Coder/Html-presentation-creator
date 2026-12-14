@@ -86,8 +86,17 @@
     estimateNames: null,  // the slide names the rows were made for (buildEstimateFields makes them again when they change)
 
     isOpen() { return !this.element.hidden; },
-    /** Lays the panel out once, unseen, in an idle moment after start-up: the first opening then plays without long frames. */
+    /** Lays the panel out once, unseen, so the first opening plays without long frames: when the pointer, a finger or the keyboard comes to the Settings button,
+        else in an idle moment CONFIG.settingsWarmMs after start-up (round 247: not in the first seconds, when a slow device is still busy with the first slide). */
     warmUp() {
+      const button = byId('btnSettings'), types = ['pointerenter', 'focus', 'touchstart'];
+      let started = false;
+      const start = () => { if (started) return; started = true; if (button) types.forEach(type => button.removeEventListener(type, start)); this.warmNow(); };
+      if (button) types.forEach(type => button.addEventListener(type, start, { passive: true }));
+      setTimeout(() => whenIdle(start), CONFIG.settingsWarmMs);
+    },
+    /** The warm-up itself, in an idle moment: the panel drawn and laid out hidden, then hidden again. */
+    warmNow() {
       whenIdle(() => {
         if (!this.element.hidden) return;
         this.render();

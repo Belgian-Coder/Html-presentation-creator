@@ -1,5 +1,5 @@
 // A tiny DOM for the unit tests: parses a small HTML text and supports what the copy policy and the asset walk use
-// (attributes, children, template content, #id / .class / tag / [attribute] / [attribute="value"] selectors and descendants of them, outerHTML,
+// (attributes, children, template content, innerHTML read and written, replaceWith, #id / .class / tag / [attribute] / [attribute="value"] selectors and descendants of them, outerHTML,
 // closest / parentElement / contains for the review places). Not a general DOM.
 /** A text node (data is its text, as in the browser). */
 class Txt {
@@ -29,7 +29,9 @@ class El {
   set className(value) { this.setAttribute('class', value); }
   createTextNode(text) { return new Txt(text); }
   createElement(tag) { return new El(tag, this.doc); }
-  set innerHTML(html) { parseInto(this.content || this, html, this.doc); }
+  set innerHTML(html) { const into = this.content || this; into.children = []; parseInto(into, html, this.doc); }
+  get innerHTML() { return (this.content ? this.content.children : this.children).map(child => child.text !== undefined ? child.text : child.outerHTML).join(''); }
+  replaceWith(...nodes) { if (!this.parent) return; const list = this.parent.children, at = list.indexOf(this), made = nodes.map(node => (typeof node === 'string' ? new Txt(node) : node)); made.forEach(node => { node.parent = this.parent; }); list.splice(at, 1, ...made); this.parent = null; }
   get textContent() { return this.children.map(child => child.text !== undefined ? child.text : child.textContent).join(''); }
   set textContent(text) { this.children = []; this.append(new Txt(String(text))); }
   get previousSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) - 1] || null; }
@@ -50,8 +52,8 @@ class El {
   }
   get outerHTML() {
     const attrs = [...this.attrs].map(([name, value]) => ' ' + name + '="' + value + '"').join('');
-    const inner = (this.content ? this.content.children : this.children).map(child => child.text !== undefined ? child.text : child.outerHTML).join('');
-    return '<' + this.tag + attrs + '>' + inner + '</' + this.tag + '>';
+    if (VOID.has(this.tag)) return '<' + this.tag + attrs + '>';   // (a void element has no end tag)
+    return '<' + this.tag + attrs + '>' + this.innerHTML + '</' + this.tag + '>';
   }
   all() { return this.children.filter(child => child.tag).flatMap(child => [child, ...child.all()]); }
   matches(selector) {

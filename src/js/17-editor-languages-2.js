@@ -235,6 +235,8 @@
         return;
       }
       const twins = this.twins = this.twinsOf(rows), shownOnce = new Set([].concat(...twins.values()));
+      this.twinFollowers = new Set(Array.from(shownOnce, row => row.element));   // (round 247: by element, so a refresh's new row list still finds them; a group counts once)
+      this.twinGroups = new Map(Array.from(twins, ([first, list]) => [first.element, list.map(row => row.element)]));
       const queue = rows.map((row, index) => index).filter(index => !shownOnce.has(rows[index])), token = this.building = {};   // (the rows are drawn in pieces: the first ones at once, the rest between frames)
       const state = { slide: null, section: null, at: 0 };
       const drawSome = budget => {

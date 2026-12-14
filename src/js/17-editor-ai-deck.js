@@ -272,8 +272,8 @@
     },
 
     /* ---- Translate the whole deck ---- */
-    /** Opens the window: from (detected) and into (nl, fr, en), keep what is there, Translate, the progress and Stop. */
-    openTranslate() {
+    /** Opens the window: from (detected) and into (nl, fr, en), keep what is there, Translate, the progress and Stop. `options.back`: opened again after Set up… (round 247: the keyboard on the main button). */
+    openTranslate(options) {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('editor.aiTranslateTitle'), { icon: 'globe' });
       const grid = dialog.querySelector('.editor-template-grid');
@@ -286,7 +286,7 @@
       const box = grid.querySelector('.ai-deck'), from = box.querySelector('.ai-deck-from'), to = box.querySelector('.ai-deck-to');
       const setup = box.querySelector('.ai-deck-setup');
       setup.textContent = ui('editor.aiSetUpLocal');
-      setup.addEventListener('click', () => onDeviceAI.openStatus({ back: { label: ui('editor.aiTranslateTitle'), open: () => this.openTranslate() } }));   // (round 246: back to this window, by ‹, Done or once the files are kept)
+      setup.addEventListener('click', () => onDeviceAI.openStatus({ back: { label: ui('editor.aiTranslateTitle'), open: () => this.openTranslate({ back: true }) } }));   // (round 246: back to this window, by ‹, Done or once the files are kept)
       box.querySelector('[data-t="from"]').textContent = ui('editor.aiFrom');
       box.querySelector('[data-t="to"]').textContent = ui('editor.aiTo');
       box.querySelector('[data-t="keep"]').textContent = ui('editor.aiKeep');
@@ -312,11 +312,22 @@
       });
       this.gateTranslate(box, view);
       if (onDeviceAI.usingLocal()) localAI.init().then(() => { if (box.isConnected && !this.controller) this.gateTranslate(box, view); });   // (the kept files are read once: then the window says it again)
+      const named = () => { if (!box.isConnected) document.removeEventListener('ai-model-state', named); else box.querySelector('.is-tip').textContent = this.introText(); };
+      document.addEventListener('ai-model-state', named);   // (round 247: the model's own name, once read from its file, in the intro)
+      if (options && options.back === true) Promise.resolve(onDeviceAI.usingLocal() ? localAI.init() : null).then(() => requestAnimationFrame(() => {   // (round 247: back from Set up…: Translate when it can run, else Set up… again)
+        const go = box.querySelector('.ai-deck-go');
+        if (box.isConnected) (!go.disabled ? go : !setup.hidden ? setup : go).focus();
+      }));
+    },
+    /** The intro: what the translator does; with the local model, its own name once known (round 247: never the file's name). */
+    introText() {
+      const name = onDeviceAI.usingLocal() ? localAI.ownName : '';
+      return !onDeviceAI.usingLocal() ? ui('editor.aiTranslateIntro') : name ? ui('editor.aiTranslateIntroLocal', { name }) : ui('editor.aiTranslateIntroLocalNoName');
     },
     /** Round 245: Translate only when a translator can run: with the local model chosen and its files not picked yet, what is missing and a Set up button (never a run that "finishes" with nothing translated). */
     gateTranslate(box, view) {
-      const ok = onDeviceAI.canTranslate(), need = onDeviceAI.localSetUpNeeded(), setup = box.querySelector('.ai-deck-setup'), go = box.querySelector('.ai-deck-go'), name = onDeviceAI.usingLocal() ? onDeviceAI.modelInfo().name : '';
-      box.querySelector('.is-tip').textContent = !onDeviceAI.usingLocal() ? ui('editor.aiTranslateIntro') : name ? ui('editor.aiTranslateIntroLocal', { name }) : ui('editor.aiTranslateIntroLocalNoName');   // (round 245: the local model chosen translates; round 246: no name said before it has one)
+      const ok = onDeviceAI.canTranslate(), need = onDeviceAI.localSetUpNeeded(), setup = box.querySelector('.ai-deck-setup'), go = box.querySelector('.ai-deck-go');
+      box.querySelector('.is-tip').textContent = this.introText();   // (round 245: the local model chosen translates; round 246: no name said before it has one)
       go.disabled = !ok;
       setup.hidden = ok || !need;
       go.classList.toggle('is-primary', !need);   // (round 246: Set up… is the main button while it is the only way on)

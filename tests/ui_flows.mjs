@@ -4561,7 +4561,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(named.length > 0 && named.every(title => titles.includes(title)) && during.every(text => !/\(text \d|texts shown/.test(text)),
         'ai246 A7/A9/A10: while the run goes the status line should name the slide in the original language, with no count of texts and no "texts shown": ' + JSON.stringify(during.slice(0, 6)));
       check(run.counts.length > 0 && run.counts.every(([chip, card]) => chip === card), 'ai246 A7: the note beside Translate everything should count the texts as the language card does: ' + JSON.stringify(run.counts.slice(0, 4)));
-      check(/split them into \d+ undo steps: Ctrl\+Z takes back the last \d+\./.test(run.status), 'ai246 A2: a run split by a change should say how many undo steps and what the last Ctrl+Z takes back: ' + run.status);
+      check(/split them into \d+ undo steps: the first Ctrl\+Z takes back the last (?:\d+ texts|text), the next one your own change before it\./.test(run.status), 'ai246 A2 (round 247 A7): a run split by a change should say how many undo steps and what the first and next Ctrl+Z take back: ' + run.status);
       check(/Look at \d+ of them first: they may be off\./.test(run.status) && run.filter === 'look' && run.shown.length > 0 && run.shown.every(row => row.look && /^Look at this one: \S/.test(row.chip) && row.keep === 'Keep' && row.again === 'Try again') && run.shown.some(row => /: the same words as the original$/.test(row.chip)),
         'ai246 A14: after the run the translations that seem off should come first (Show: Look at), each marked with its reason, Keep and Try again: ' + JSON.stringify({ status: run.status, filter: run.filter, shown: run.shown.filter((row, at, all) => all.findIndex(other => other.chip === row.chip) === at), count: run.shown.length }));
       // A6: Undo after the end line: the line counts the run's texts in the slides now; Redo again
@@ -4613,6 +4613,94 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(echo.rows.length === 1 && !echo.rows[0].checked && /came back other than asked/.test(echo.rows[0].note) && /the words of your request/.test(echo.rows[0].sum) && !/t0/.test(echo.status),
         'ai246 A1/A14: a new text that only gives the request back should start unticked, say so, and the status line should show no id: ' + JSON.stringify(echo));
       await press('Escape'); await sleep(300);
+    } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
+    });
+
+    await part('ai247', 6, async () => {
+    // ---- Round 247 AI and translation: a translation check you can trust (A1: German is not "still English", Edit and Use the original on a flagged row), the Look at count is what
+    //      Show lists (A2), one count of texts before and during a run (A4, A5), "1 translation marked as checked" (A8), Try again with the same words (A9), the keyboard after Set up… (A11)
+    const FAKE_AI247 = `(() => {
+      window.__ai247 = { calls: 0 };
+      const word = (o, w) => /[<>{}]/.test(w) ? w : o.targetLanguage + w.toLowerCase();
+      const german = 'Der Editor ist in derselben Datei und hier nicht im Netz, das ist sehr gut.';
+      window.Translator = { availability: async () => 'available', create: async o => ({ translate: text => { __ai247.calls++; return new Promise(done => setTimeout(() => done(/demo/i.test(text) ? text : /\\bfile\\b/i.test(text) && !/[<{]/.test(text) && text.split(' ').length > 6 ? german : text.split(' ').map(w => word(o, w)).join(' ')), 40)); }, destroy() {} }) };
+      try { indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {}
+    })(); 1`;
+    const { result: { identifier: stub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_AI247 });
+    const ctrl = async (key, code) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key, code, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key, code, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) }); await sleep(150); };
+    const palette = async words => {
+      await ctrl('k', 'KeyK'); await sleep(400);
+      await evaluate(`(i => { i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('.palette-input')); 1`); await sleep(1200);
+    };
+    const openTranslations = async () => { await palette('translations'); return waitFor(`document.querySelectorAll('.trans-progress button').length >= 1 && !!document.querySelector('.trans-table .trans-row')`, 15000); };
+    const filter = value => evaluate(`(s => { s.value = '${value}'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.trans-filter')); 1`);
+    const CARD = `((document.querySelector('.trans-progress [aria-pressed="true"] span') || {}).textContent || '')`;
+    try {
+      if (!await startEditor(1500, 950, false, page, 'next')) { problems.push('ai247: the editor did not open'); return; }
+      if (!await openTranslations()) { problems.push('ai247: the Translations window did not open'); return; }
+      await evaluate(`document.querySelector('[data-trans="io-menu"]').click(); 1`); await sleep(200);
+      await evaluate(`document.querySelector('[data-trans="add"]').click(); 1`); await sleep(300);
+      await evaluate(`(s => { s.value = 'de'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.trans-choice')); 1`); await sleep(200);
+      await evaluate(`document.querySelector('[data-trans="add-ok"]').click(); 1`); await sleep(1200);
+      await evaluate(`(b => b && b.click())([...document.querySelectorAll('.trans-progress button')].find(b => b.dataset.code === 'de')); 1`); await sleep(800);
+      // A4: before a run the card, the status line and the note count the same rows (a group of the same words once)
+      await filter('all'); await sleep(500);
+      const before = JSON.parse(await evaluate(`JSON.stringify({ card: ${CARD}, status: document.querySelector('.trans-status').textContent, note: document.querySelector('.trans-model').textContent, rows: document.querySelectorAll('.trans-row:not([hidden])').length })`));
+      const [, done0, total0] = /^(\d+) of (\d+) texts/.exec(before.card) || [], left0 = Number((/^(\d+) texts? to translate/.exec(before.note) || [])[1]);
+      check(Number(total0) === before.rows && before.status === before.rows + ' texts shown.' && Number(done0) + left0 === Number(total0), 'ai247 A4: the card, "N texts shown" and "N texts to translate" should count the same rows: ' + JSON.stringify(before));
+      // A5: during the run the note and the card say the same number done
+      await evaluate(`(() => { const w = window.__run247 = { pairs: [] }; new MutationObserver(() => { const chip = /^(\\d+) of (\\d+) done/.exec(document.querySelector('.trans-model').textContent), card = /^(\\d+) of (\\d+) texts/.exec(${CARD}); if (chip && card) w.pairs.push([chip[1] + '/' + chip[2], card[1] + '/' + card[2]]); }).observe(document.querySelector('.trans-model'), { childList: true, characterData: true, subtree: true }); })(); 1`);
+      await evaluate(`document.querySelector('[data-trans="machine"]').click(); 1`);
+      await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Stop'`, 8000);
+      await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 120000); await sleep(800);
+      const pairs = JSON.parse(await evaluate(`JSON.stringify(__run247.pairs)`));
+      check(pairs.length > 3 && pairs.every(([chip, card]) => chip === card), 'ai247 A5: while the run goes the note and the card should say the same number done: ' + JSON.stringify(pairs.filter(([chip, card]) => chip !== card).slice(0, 4)));
+      // A1 + A2: German is not "still English"; Look at N is the number of rows Show lists
+      const end = JSON.parse(await evaluate(`JSON.stringify({ status: document.querySelector('.trans-status').textContent, filter: document.querySelector('.trans-filter').value, card: ${CARD},
+        rows: [...document.querySelectorAll('.trans-row:not([hidden])')].map(l => ({ chip: (c => c && !c.hidden ? c.textContent : '')(l.querySelector('.trans-look')), tr: l.querySelector('.trans-field').value,
+          buttons: [...l.querySelectorAll('.trans-actions button')].filter(b => !b.hidden).map(b => b.textContent) })) })`));
+      const lookAt = Number((/look at (\d+)/.exec(end.card) || [])[1]), firstLine = Number((/Look at (\d+) of them first/.exec(end.status) || [])[1]);
+      check(end.filter === 'look' && lookAt === end.rows.length && firstLine === end.rows.length, 'ai247 A2: "look at N" on the card and in the end line should be the rows Show lists: ' + JSON.stringify({ lookAt, firstLine, shown: end.rows.length, status: end.status }));
+      check(!end.rows.some(row => /Datei/.test(row.tr) && /still reads as/.test(row.chip)), 'ai247 A1: a German translation should never be marked "It still reads as English": ' + JSON.stringify(end.rows.filter(row => /Datei/.test(row.tr)).slice(0, 2)));
+      check(end.rows.length > 1 && end.rows.every(row => ['Keep', 'Edit', 'Use the original', 'Try again'].every(name => row.buttons.includes(name))), 'ai247 A1: a flagged row should offer Keep, Edit, Use the original and Try again: ' + JSON.stringify(end.rows.slice(0, 2)));
+      // A1: Edit puts the keyboard in the text; Keep says "1 translation" (A8) and goes on to the next row shown
+      await evaluate(`[...document.querySelector('.trans-row:not([hidden])').querySelectorAll('[data-trans="edit"]')][0].click(); 1`); await sleep(300);
+      const edited = await evaluate(`document.activeElement === document.querySelector('.trans-row:not([hidden]) .trans-field')`);
+      const second = await evaluate(`[...document.querySelectorAll('.trans-row:not([hidden])')][1].dataset.row`);
+      await evaluate(`document.querySelector('.trans-row:not([hidden]) [data-trans="approve"]').click(); 1`); await sleep(800);
+      const kept = JSON.parse(await evaluate(`JSON.stringify({ status: document.querySelector('.trans-status').textContent, focus: (r => r ? r.dataset.row : '')(document.activeElement.closest('.trans-row')), shown: document.querySelectorAll('.trans-row:not([hidden])').length })`));
+      check(edited && kept.status === '1 translation marked as checked.' && kept.focus === second && kept.shown === end.rows.length - 1, 'ai247 A1/A8: Edit should put the keyboard in the text; Keep should say "1 translation marked as checked." and go on to the next row: ' + JSON.stringify({ edited, kept, second }));
+      // A1: Use the original: the row leaves the list, checked
+      await evaluate(`document.querySelector('.trans-row:not([hidden]) [data-trans="copy"]').click(); 1`); await sleep(800);
+      const used = JSON.parse(await evaluate(`JSON.stringify({ status: document.querySelector('.trans-status').textContent, shown: document.querySelectorAll('.trans-row:not([hidden])').length, card: ${CARD} })`));
+      check(/^The original words are now the translation, marked as checked\./.test(used.status) && used.shown === kept.shown - 1 && Number((/look at (\d+)/.exec(used.card) || [0, 0])[1]) === used.shown, 'ai247 A1: Use the original should take the row out of the list, checked: ' + JSON.stringify(used));
+      // A9: Try again that gets the same words back says so and keeps the row
+      const same = await evaluate(`(l => l ? l.dataset.row : '')([...document.querySelectorAll('.trans-row:not([hidden])')].find(l => /same words/.test((l.querySelector('.trans-look') || {}).textContent || '') && /demo/i.test(l.querySelector('.trans-original').textContent)))`);   // (a text the stand-in gives back as it is, also on its own)
+      if (same) {
+        const calls = await evaluate(`__ai247.calls`);
+        await evaluate(`document.querySelector('.trans-row[data-row="${same}"] [data-trans="row-machine"]').click(); 1`);
+        await waitFor(`__ai247.calls > ${calls} && document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 8000); await sleep(600);
+        const again = JSON.parse(await evaluate(`JSON.stringify({ status: document.querySelector('.trans-status').textContent, look: !!document.querySelector('.trans-row[data-row="${same}"]:not([hidden])[data-look]') })`));
+        check(/^The translator gave the same words again, so nothing changed\./.test(again.status) && again.look, 'ai247 A9: Try again with the same words should say so and keep the row: ' + JSON.stringify(again));
+      } else problems.push('ai247 A9: no row with the same words to try again');
+      await press('Escape'); await sleep(400);
+
+      // A11: back from Set up… (Esc): the keyboard is on the main button, in Translations and in Translate the whole deck
+      await evaluate(`localStorage.setItem('deck-local-ai.provider', 'local'); 1`);
+      if (!await openTranslations()) { problems.push('ai247 A11: the Translations window did not open with the local model chosen'); return; }
+      await waitFor(`!document.querySelector('[data-trans="setup"]').hidden`, 8000);
+      await evaluate(`document.querySelector('[data-trans="setup"]').click(); 1`); await sleep(1200);
+      await press('Escape'); await sleep(1200);
+      const trans = await evaluate(`(e => e.dataset.trans || e.className || e.tagName)(document.activeElement)`);
+      await press('Escape'); await sleep(400);
+      await palette('Translate the whole deck');
+      await waitFor(`!!document.querySelector('.ai-deck-setup:not([hidden])')`, 8000); await sleep(600);
+      await evaluate(`document.querySelector('.ai-deck-setup').click(); 1`); await sleep(1200);
+      await press('Escape'); await sleep(1200);
+      const deckFocus = await evaluate(`document.activeElement.className`);
+      check(trans === 'setup' && /ai-deck-setup/.test(deckFocus), 'ai247 A11: back from Set up… the keyboard should be on Set up… again (no model files yet), not on the first card or list: ' + JSON.stringify({ trans, deckFocus }));
+      await press('Escape'); await sleep(400);
+      await evaluate(`localStorage.removeItem('deck-local-ai.provider'); 1`);
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
     });
 

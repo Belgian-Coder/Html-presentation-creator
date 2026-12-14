@@ -10,13 +10,14 @@
      The glossary (data-glossary on #deck, one undo step per change) holds words never translated and "from = to" pairs,
      and the way the audience is spoken to (je or u, tu or vous), which the rows check. Round 246, the translation check: a machine translation that seems off
      (translationLookOf: a code such as t0, the same words, still the original language, a length far from the original's) is marked "Look at this one";
-     after a run Show lists those first, Ctrl+Enter keeps one and Ctrl+Shift+Enter translates it again. */
+     after a run Show lists those first, Ctrl+Enter keeps one and Ctrl+Shift+Enter translates it again. Round 247: such a row also offers Edit and Use the original,
+     and a Try again that gets the same words back says so (no undo step). */
   const translationReview = {
     FILTERS: ['all', 'open', 'look', 'missing', 'machine', 'outdated'],
     box: null,          // the Translations window's content while it is open
     failed: new Set(),  // the elements whose translation failed in the last run (marked until the next one)
     message: '',        // the last thing the review said (the status line keeps it beside the count)
-    ended: null,        // round 246: the last run's end line and the undo history it was said at: { job, words, mark } (an Undo or Redo after it says the run's texts again)
+    ended: null,        // round 246: the last run's end line: { job, words } (an Undo or Redo after it says the run's texts again)
     looks: new WeakMap(),   // element -> [its original, its translation, the target, why it may be off (translationLookOf) or null]
 
     /** The window opened: the filter, the tools and the keys. */
@@ -35,13 +36,10 @@
     closed() { machineTranslation.stop(); this.box = null; },
     /** Says something in the status line and keeps it there while the rows are redrawn. */
     tell(words) { this.message = words; this.ended = null; editorLanguages.say(words); },
-    /** Round 246: where the undo history is (an Undo, a Redo or a new step changes it). */
-    historyMark() { return editor.history.length + ':' + ((editor.history[editor.history.length - 1] || {}).id || 0) + ':' + (editor.future || []).length; },
-    /** The status line's words: the last message; once Undo or Redo changed the slides after a run's end line, how many of that run's texts are in the slides now (round 246). */
-    statusWords() {
+    /** Undo or Redo put a snapshot back (editor.restore): when the status line still says a run's end line, it says how many of that run's texts are in the slides now (round 246; round 247: here, not when the line is read). */
+    afterRestore() {
       const ended = this.ended;
-      if (ended && this.message === ended.words && this.historyMark() !== ended.mark) { ended.mark = this.historyMark(); ended.words = this.message = ui('editor.transMachineNow', { count: machineTranslation.keptOf(ended.job) }); }
-      return this.message;
+      if (ended && this.message === ended.words) ended.words = this.message = ui('editor.transMachineNow', { count: machineTranslation.keptOf(ended.job) });
     },
     /** Round 246: why the translation of a row may be off ({ key, values } of translationLookOf), or null; only a machine translation nobody checked is looked at. */
     lookOf(row) {
@@ -78,6 +76,15 @@
       button.textContent = ui('editor.transMachine');
       button.title = ui('editor.transMachineTip', { name: editorLanguages.nameOf(this.target()) });
     },
+    /** Round 247: back from Set up…: the keyboard on Translate everything when it can run, else on Set up… again (once the kept files are read). */
+    focusMain() {
+      const box = this.box;
+      Promise.resolve(onDeviceAI.localPending() ? localAI.init() : null).then(() => requestAnimationFrame(() => {
+        if (!box || this.box !== box) return;
+        const go = box.querySelector('[data-trans="machine"]'), setup = box.querySelector('[data-trans="setup"]'), main = !go.hidden && !go.disabled ? go : !setup.hidden ? setup : null;
+        if (main) main.focus();
+      }));
+    },
     /** The words of a language for the note: its name in English for the slides' languages a small model knows, else the deck's name of it. */
     languageWord(code) { return AI_LANGUAGE_ENGLISH[aiBaseLanguage(code)] || editorLanguages.nameOf(code) || LANGUAGE_NAMES[code] || code; },
     /** The note beside Translate everything: how many texts are left and about how long they take, then the translator ("English → French with Granite 4.0 1B";
@@ -97,10 +104,11 @@
         model = ui('editor.transModel', { pair, state: words });
         tip = state ? modelSaysText(onDeviceAI.browser().name || ui('models.theBrowser'), [{ subject: '', raw: onDeviceAI.raws[onDeviceAI.keyOf('translator', source, want)] }]) : '';
       }
-      const run = this.run && machineTranslation.job && this.run.live ? this.run.live : null, left = !run && editorLanguages.rowList.length ? this.openRows().length : 0;   // (while a run goes, not every row is asked at each text)
+      const run = this.run && machineTranslation.job && this.run.live ? this.run.live : null, left = !run && editorLanguages.rowList.length ? editorLanguages.once(this.openRows()).length : 0;   // (while a run goes, not every row is asked at each text; round 247: counted as the cards count)
       const each = translatePaceOf(run, Date.now(), CONFIG.models[local ? 'translateLocalMs' : 'translateBrowserMs']);   // (a run measures its own pace after a few texts, from the first text done)
       const eta = translateEtaOf(run ? run.total - run.done : left, each);
-      const counted = run ? editorLanguages.progress(this.target(), editorLanguages.rowList) : null;   // (round 246: the same count as the language's card)
+      const counted = run ? editorLanguages.progress(this.target(), editorLanguages.once(editorLanguages.rowList)) : null;   // (round 246: the same count as the language's card)
+      if (run) editorLanguages.renderCard();   // (round 247: the card says it at the same moment)
       const lead = run ? ui('editor.transRunLeft', { done: counted.done, total: counted.total, eta: ui(eta[0], eta[1]) }) : left ? countText(left, 'editor.transLeftOne', 'editor.transLeft', { eta: ui(eta[0], eta[1]) }) : ui('editor.transNoneToDo');
       chip.hidden = false;
       chip.textContent = lead + ' \u00b7 ' + model;
@@ -126,6 +134,8 @@
         actions.prepend(approve);
       }
       approve.hidden = !(status === 'machine' || status === 'outdated');
+      let edit = actions.querySelector('[data-trans="edit"]');
+      if (!edit) { edit = document.createElement('button'); edit.type = 'button'; edit.dataset.trans = 'edit'; edit.textContent = ui('editor.transEdit'); edit.title = ui('editor.transEditTip'); approve.after(edit); }
       if (!again && machineTranslation.has()) {
         again = document.createElement('button');
         again.type = 'button';
@@ -138,6 +148,9 @@
       if (look) line.dataset.look = look.key; else delete line.dataset.look;
       line.classList.toggle('is-look', !!look);
       approve.textContent = ui(look ? 'editor.transKeep' : 'editor.transApprove');
+      edit.hidden = !look;   // (round 247: a translation that seems off: Edit and Use the original beside Keep and Try again)
+      const copy = actions.querySelector('[data-trans="copy"]');
+      if (copy) { copy.textContent = ui(look ? 'editor.transUseOriginal' : 'editor.transCopy'); copy.title = ui(look ? 'editor.transUseOriginalTip' : 'editor.transCopyTip'); }
       if (again) { again.hidden = row.wordless; again.disabled = !!machineTranslation.job; again.textContent = ui(look ? 'ai.tryAgain' : 'editor.transMachineOne'); }
       let flag = line.querySelector('.trans-look');
       if (look && !flag) { flag = document.createElement('i'); flag.className = 'trans-chip trans-warn trans-look'; line.querySelector('.trans-kind').appendChild(flag); }
@@ -202,9 +215,11 @@
     onClick(button, name) {
       const line = button.closest('.trans-row'), row = line ? editorLanguages.rowList[Number(line.dataset.row)] : null, section = button.closest('.trans-slide');
       if (name === 'machine') { if (machineTranslation.job) machineTranslation.stop(); else this.translate(this.openRows(), true); }
-      else if (name === 'setup') onDeviceAI.openStatus({ back: { label: ui('editor.transTitle'), open: () => editorLanguages.openWindow() } });   // (round 245: the local model chosen without its files: the On-device AI window picks them; round 246: and comes back here)
-      else if (name === 'row-machine' && row && !machineTranslation.job) this.translate([row].concat(((editorLanguages.twins && editorLanguages.twins.get(row)) || [])), false);
-      else if (name === 'approve' && row) this.approve([row].concat(((editorLanguages.twins && editorLanguages.twins.get(row)) || [])), line);
+      else if (name === 'setup') onDeviceAI.openStatus({ back: { label: ui('editor.transTitle'), open: () => { editorLanguages.openWindow(); this.focusMain(); } } });   // (round 245: the local model chosen without its files: the On-device AI window picks them; round 246: and comes back here)
+      else if (name === 'row-machine' && row && !machineTranslation.job) this.translate(editorLanguages.withTwins(row), false);
+      else if (name === 'approve' && row) this.approve(editorLanguages.withTwins(row), line);
+      else if (name === 'use-original' && row) this.useOriginal(editorLanguages.withTwins(row), line);
+      else if (name === 'edit' && line) { const field = line.querySelector('.trans-field'); field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
       else if (name === 'approve-slide' && section) this.approve(editorLanguages.rowList.filter(item => item.scene === section.slide), null);
       else if (name === 'preview' && section) this.togglePreview(section, button);
       else if (name === 'show-slide' && section) { const slide = section.slide, code = this.target(); editor.closeDialog(); editorLanguages.use(code); editor.select(slide); }
@@ -226,7 +241,7 @@
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === 'Enter') {   // (round 246: Ctrl+Shift+Enter translates this text again)
         event.preventDefault();
         const row = editorLanguages.rowList[Number(field.closest('.trans-row').dataset.row)];
-        if (row && machineTranslation.has() && !machineTranslation.job) this.translate([row].concat(((editorLanguages.twins && editorLanguages.twins.get(row)) || [])), false);
+        if (row && machineTranslation.has() && !machineTranslation.job) this.translate(editorLanguages.withTwins(row), false);
         return;
       }
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
@@ -244,9 +259,33 @@
       const code = this.target(), todo = rows.filter(row => row.element.isConnected && /^(machine|outdated)$/.test(this.statusOf(row)));
       if (!todo.length) return;
       editor.nextLabel = ui('editor.historyTranslationCheck');
+      const next = this.nextField(line);
       try { editor.edit(() => todo.forEach(row => { if (translationMarks.approve(row.element, code)) editor.changedNodes.add(row.scene); })); } finally { editor.nextLabel = null; }
-      this.tell(ui('editor.transApproved', { count: todo.length }));
-      if (line && editorLanguages.filter !== 'all') { const field = line.querySelector('.trans-field'); if (field) field.blur(); }
+      this.tell(countText(editorLanguages.once(todo).length, 'editor.transApprovedOne', 'editor.transApproved'));   // (round 247: "1 translation"; a group of the same words once)
+      this.leaveRow(line, next);
+    },
+    /** Round 247, Use the original: the rows get the original's words as their translation, checked (one undo step); for a translation that seems off. */
+    useOriginal(rows, line) {
+      const code = this.target(), todo = rows.filter(row => row.element.isConnected), next = this.nextField(line);
+      if (!todo.length) return;
+      editor.nextLabel = ui('editor.historyTranslationCopy');
+      try { editor.edit(() => todo.forEach(row => { if (editorLanguages.store(row.element, code, deckLanguages.readUnit(row.element))) editor.changedNodes.add(row.scene); })); } finally { editor.nextLabel = null; }
+      this.tell(ui('editor.transUsedOriginal'));
+      this.leaveRow(line, next);
+    },
+    /** The text field of the row shown after `line` (null: none), read before a change hides the line. */
+    nextField(line) {
+      if (!line || !this.box) return null;
+      const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])'));
+      return fields[fields.indexOf(line.querySelector('.trans-field')) + 1] || null;
+    },
+    /** After a row was kept or given the original: when the filter hid it, the keyboard goes on to the next row shown (round 247), else it leaves the field. */
+    leaveRow(line, next) {
+      if (!line || editorLanguages.filter === 'all') return;
+      const here = line.querySelector('.trans-field');
+      if (line.isConnected && !line.hidden) { if (here && here === document.activeElement) here.blur(); return; }
+      if (next && next.isConnected && !next.closest('.trans-row').hidden) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
+      else { const filter = this.box && this.box.querySelector('.trans-filter'); if (filter) filter.focus(); }
     },
 
     /* ---- Translate with the browser ---- */
@@ -301,6 +340,7 @@
       if (stored) editor.renderAll();   // (the canvas once at the end: it may show the language being translated)
       if (!this.box || this.run !== run) return;
       working(null);
+      box.querySelectorAll('[data-trans="row-machine"]').forEach(button => { button.disabled = false; });   // (round 247: a row drawn during the run keeps a working Try again after it)
       bar.hidden = true;
       this.downloadChanged(id, run);
       let words;
@@ -309,14 +349,16 @@
       else {
         const count = machineTranslation.keptOf(job);   // (round 245: counted in the deck: an Undo during the run took its texts back and stopped it)
         const steps = job.steps || [];   // (round 246: a change made during the run splits it into more undo steps: said, with what the last Ctrl+Z takes back)
-        words = result.stopped && job.undone ? ui('editor.transMachineUndone', { count }) : result.stopped && !count ? ui('editor.transMachineStoppedNone') : !result.stopped && steps.length > 1 && count > 1 ? ui('editor.transMachineDoneSteps', { count, name, steps: steps.length, last: steps[steps.length - 1] })
+        const last = countText(steps[steps.length - 1], 'editor.transLastOne', 'editor.transLast');   // (round 247: "the last 185 texts", "the last text")
+        words = result.stopped && job.undone ? ui('editor.transMachineUndone', { count }) : result.stopped && !count ? ui('editor.transMachineStoppedNone') : !result.stopped && steps.length > 1 && count > 1 ? ui('editor.transMachineDoneSteps', { count, name, steps: steps.length, last })
+          : !all && !count && job.same && !result.stopped && !result.failed.length ? ui('editor.transMachineSame')   // (round 247: Try again got the same words back: said, no undo step)
           : countText(count, result.stopped ? 'editor.transMachineStoppedOne' : 'editor.transMachineDoneOne', result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { name });
         if (result.failed.length) words += ' ' + countText(result.failed.length, 'editor.transMachineFailedOne', 'editor.transMachineFailed', { slides: Array.from(new Set(result.failed.map(row => titleOf(row.scene)))).slice(0, 4).join(', ') });
-        const looks = all && count ? this.lookRows(rows.filter(row => row.element.isConnected)).length : 0;   // (round 246: the translations that seem off come first)
+        const looks = all && count ? this.lookRows(editorLanguages.once(rows.filter(row => row.element.isConnected))).length : 0;   // (round 246: the translations that seem off come first; round 247: counted as Show lists them)
         if (looks) { words += ' ' + countText(looks, 'editor.transLookFirstOne', 'editor.transLookFirst'); editorLanguages.filter = 'look'; box.querySelector('.trans-filter').value = 'look'; }
       }
       this.tell(words);
-      if (!result.error) this.ended = { job, words, mark: this.historyMark() };   // (round 246: an Undo or Redo after this line says the run's texts again)
+      if (!result.error) this.ended = { job, words };   // (round 246: an Undo or Redo after this line says the run's texts again, afterRestore)
       editorLanguages.refresh();
       if (editorLanguages.filter === 'look') editorLanguages.filterRows();   // (round 246: every slide filtered again, not only the ones that changed)
       this.renderTools();
@@ -343,38 +385,3 @@
       this.translate(run.rows.filter(row => row.element.isConnected && /^(missing|outdated)$/.test(this.statusOf(row))), run.all);
     },
 
-    /* ---- The glossary ---- */
-    /** Shows or hides the glossary under the bar: its words for the target language and the register. */
-    toggleGlossary(button) {
-      const panel = this.box.querySelector('.trans-glossary');
-      panel.hidden = !panel.hidden;
-      button.setAttribute('aria-expanded', String(!panel.hidden));
-      if (panel.hidden) return;
-      const code = this.target(), base = code.split('-')[0], glossary = machineTranslation.glossary(), name = editorLanguages.nameOf(code);
-      const choices = { nl: ['je', 'u'], fr: ['vous', 'tu'] }[base];
-      panel.innerHTML = '<p class="editor-note"></p><label class="trans-pick trans-glossary-words"><span></span><textarea rows="6" spellcheck="false"></textarea></label>' +
-        (choices ? '<label class="trans-pick trans-glossary-register"><span></span><select></select></label><p class="editor-note trans-register-note"></p>' : '') +
-        '<div class="editor-buttons"><button type="button" class="is-primary" data-trans="glossary-save"></button></div>';
-      panel.querySelector('.editor-note').textContent = ui('editor.transGlossaryIntro', { name });
-      panel.querySelector('.trans-glossary-words span').textContent = ui('editor.transGlossaryWords', { name });
-      panel.querySelector('textarea').value = glossaryLines(glossary, base);
-      panel.querySelector('textarea').placeholder = ui('editor.transGlossaryExample');
-      panel.querySelector('[data-trans="glossary-save"]').textContent = ui('editor.transGlossarySave');
-      if (choices) {
-        panel.querySelector('.trans-glossary-register span').textContent = ui('editor.transRegister');
-        panel.querySelector('.trans-glossary-register select').replaceChildren(new Option(ui('editor.transRegisterAny'), ''), ...choices.map(word => new Option(ui('editor.transRegister_' + word), word, false, glossary.register[base] === word)));
-        const counts = editorLanguages.rowList.reduce((sum, row) => { const value = deckLanguages.translationOf(row.element, code), found = value ? registerCount(value, code) : { informal: 0, formal: 0 }; return { informal: sum.informal + (found.informal ? 1 : 0), formal: sum.formal + (found.formal ? 1 : 0) }; }, { informal: 0, formal: 0 });
-        panel.querySelector('.trans-register-note').textContent = ui('editor.transRegisterSeen_' + base, { informal: counts.informal, formal: counts.formal });
-      }
-      panel.querySelector('textarea').focus();
-    },
-    /** Keeps what the glossary panel says (one undo step), then redraws the rows (the register check). */
-    saveGlossary() {
-      const panel = this.box.querySelector('.trans-glossary'), base = this.target().split('-')[0];
-      const glossary = glossaryFromLines(machineTranslation.glossary(), base, panel.querySelector('textarea').value), register = panel.querySelector('.trans-glossary-register select');
-      if (register) { if (register.value) glossary.register[base] = register.value; else delete glossary.register[base]; }
-      const changed = machineTranslation.writeGlossary(glossary, ui('editor.historyGlossary'));
-      this.tell(ui(changed ? 'editor.transGlossarySaved' : 'editor.transGlossarySame'));
-      editorLanguages.refresh();
-    },
-  };
