@@ -44,10 +44,8 @@
       outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle * 1.5);
       outline.classList.toggle('is-near-bottom', CONFIG.stage.height - (box.top + box.height) < handle * 2.2);
       // a box hanging well past an edge: that side's handles go (pulled inside they would lie over its middle, where a press must move it, css/13)
-      outline.classList.toggle('is-off-left', -box.left > handle);
-      outline.classList.toggle('is-off-top', -box.top > handle);
-      outline.classList.toggle('is-off-right', box.left + box.width - CONFIG.stage.width > handle);
-      outline.classList.toggle('is-off-bottom', box.top + box.height - CONFIG.stage.height > handle);
+      const off = this.offEdges(box, handle);
+      ['left', 'top', 'right', 'bottom'].forEach(side => outline.classList.toggle('is-off-' + side, off[side]));
       outline.style.setProperty('--off-left', Math.max(0, -box.left) + 'px');   // how far the outline sticks out of the slide (e.g. turned)
       outline.style.setProperty('--off-top', Math.max(0, -box.top) + 'px');
       outline.style.setProperty('--off-right', Math.max(0, box.left + box.width - CONFIG.stage.width) + 'px');
@@ -55,6 +53,13 @@
       editorMotion.drawPath();   // its way over the slide (section 20b)
       this.drawDuplicateGhost();   // where the next Ctrl+D puts a copy, after a Ctrl+D or a copying drag
       editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c)
+    },
+    /** The sides of `box` (slide pixels) whose handles go because it hangs more than `handle` past that edge; a side goes only while the opposite one stays (a box past both edges keeps its handles, pulled inside). */
+    offEdges(box, handle) {
+      const past = { left: -box.left > handle, top: -box.top > handle, right: box.left + box.width - CONFIG.stage.width > handle, bottom: box.top + box.height - CONFIG.stage.height > handle };
+      if (past.left && past.right) past.left = past.right = false;
+      if (past.top && past.bottom) past.top = past.bottom = false;
+      return past;
     },
     /** Where the next Ctrl+D puts a copy of the element now at `here` ({x, y}: its --x, --y) that was copied from `last` ({x, y}), its box `box` (slide pixels): { dx, dy, gap } (the step, and the room between the two boxes), or null (no step, or the copy would leave the slide). */
     duplicateGhostStep(last, here, box) {

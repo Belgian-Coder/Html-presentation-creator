@@ -116,17 +116,22 @@
       browser that loads no blob script) runs it in place, as before. Its first statement takes the hold away, in the same task that runs it, so no
       frame shows the page before the script set it up. The page shows when the script marked its element deckStarted (end of its start-up), else the message. */
   function run(code, unpacked, last, inline) {
-    var script = document.createElement('script'), url = '';
+    var script = document.createElement('script'), url = '', begun = false;
     script.setAttribute('data-deck-unpacked', '');
     script.deckUnpacked = unpacked;   // (dataBlocks reads the unpacked blocks from here)
-    var thrown = null, listen = function (event) { thrown = thrown || event.error || new Error(event.message); };   // (an error while the script starts is the script's)
-    script.deckRun = function () { window.addEventListener('error', listen); hold.remove(); };
-    var finish = function () {
+    var thrown = null, listen = function (event) {   // (an error while the script starts is the script's; before it begins, only one in its own file: a syntax error)
+      if (begun || inline || (url && event.filename === url) || /presentation-main\.js$/.test(event.filename || '')) thrown = thrown || event.error || new Error(event.message);
+    };
+    script.deckRun = function () { begun = true; hold.remove(); };
+    var done = false, finish = function () {   // (once: load, or the in-place run)
+      if (done) return;
+      done = true;
       window.removeEventListener('error', listen);
       if (url) URL.revokeObjectURL(url);
-      if (script.deckStarted) { root.removeAttribute('aria-busy'); return; }
+      if (script.deckStarted) { clearSlow(); root.removeAttribute('aria-busy'); return; }
       fail(thrown || new Error('The main script did not finish its start-up.'), 'start');   // (the code unpacked whole and this browser can unpack: the script stopped on its own)
     };
+    window.addEventListener('error', listen);
     script.text = 'document.currentScript.deckRun();' + code;   // (the developer tools and a check read it; with src the browser runs the blob)
     if (!inline) {
       try { url = URL.createObjectURL(new Blob([script.text], { type: 'text/javascript' })); } catch (error) { url = ''; }
@@ -134,8 +139,14 @@
     if (!url) { last.after(script); finish(); return; }   // (runs at once; an error in it is reported to the window, not thrown here)
     script.src = url;
     script.onload = finish;
-    script.onerror = function () { URL.revokeObjectURL(url); script.remove(); run(code, unpacked, last, true); };   // (a policy or browser that loads no blob script: in place, as before)
+    script.onerror = function () { done = true; window.removeEventListener('error', listen); URL.revokeObjectURL(url); script.remove(); run(code, unpacked, last, true); };   // (a policy or browser that loads no blob script: in place, as before; it never loaded, so it never runs twice)
     last.after(script);
+    setTimeout(function () { if (!done) fail(new Error('The main script did not load within 15 s.'), 'start'); }, 15000);   // (neither load nor error: a message, never a blank page; a late start takes it away in finish)
+  }
+  /** Takes away the 15 s message of a slow start (the file started after all). */
+  function clearSlow() {
+    var slow = failed && document.querySelector('p[data-deck-unpacked][role="alert"]');
+    if (slow) { failed = false; slow.remove(); }
   }
   /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */
   function start() {
@@ -148,8 +159,7 @@
         var unpacked = new Map();
         blocks.forEach(function (element, i) { unpacked.set(element.textContent, done[1][i]); });
         ran = true;
-        var slow = failed && document.querySelector('p[data-deck-unpacked][role="alert"]');   // (the 15 s message of a slow start)
-        if (slow) { failed = false; slow.remove(); }
+        clearSlow();   // (the 15 s message of a slow unpack: it goes on; a load that stalls after this gets run's own message)
         if (failed) return;
         run(done[0].join('') + '\n//# sourceURL=presentation-main.js\n', unpacked, jsPieces[jsPieces.length - 1]);   // (the sourceURL: the browser's developer tools name it)
       }).catch(failWith);

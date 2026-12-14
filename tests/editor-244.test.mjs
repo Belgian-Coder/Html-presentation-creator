@@ -36,7 +36,7 @@ test('E3: dropped photos go on the slide when a gallery fits off its words, else
   assert.deepEqual(plain(GALLERY_PLACES.map(([where]) => where)), ['here', 'slide', 'each']);
   const choose = sourceOf('choose', '20e-editor-layout-chip.js');
   assert.match(choose, /top\.id !== state\.step\) \{ this\.hide\(\); return; \}/);   // (never undoes a later change)
-  assert.match(choose, /editor\.history\.pop\(\);\s*editor\.restore\(top\);/);   // (the drop's own step goes back: no redo step, one step per choice)
+  assert.match(choose, /editor\.history\.pop\(\);\s*editor\.future\.push\([^\n]*\n\s*editor\.restore\(top\);/);   // (the drop's own step goes back, kept for Redo as Undo keeps it; the new place clears it: one step per choice)
   assert.match(sourceOf('pasteGallery', '19-tools-clipboard.js'), /galleryChoice\.start\(/);
   assert.match(sourceOf('gallerySlide', '19-tools-clipboard.js'), /editor\.edit\([\s\S]*placeGallery\(groups\[index\], [^)]*\), names\[index\], true, true\)/);   // (every slide joins the one undo step)
 });
@@ -57,7 +57,19 @@ test('E9: a mouse drag keeps at least 48 px of a box on the slide; a box already
   assert.equal(keepOnSlide(900, 100, 20, 0, 900), 880);   // (a box smaller than 48 px: all of it stays)
   const css = readFileSync(new URL('../src/css/editor-canvas.css', import.meta.url), 'utf8');
   assert.match(css, /\.is-off-bottom \.editor-handle\[data-dir\^="s"\][^{]*\{ display: none; \}/);
-  assert.match(readFileSync(new URL('../src/js/18-canvas-outline.js', import.meta.url), 'utf8'), /toggle\('is-off-bottom', box\.top \+ box\.height - CONFIG\.stage\.height > handle\)/);
+  assert.match(readFileSync(new URL('../src/js/18-canvas-outline.js', import.meta.url), 'utf8'), /const off = this\.offEdges\(box, handle\);\s*\['left', 'top', 'right', 'bottom'\]\.forEach\(side => outline\.classList\.toggle\('is-off-' \+ side, off\[side\]\)\);/);
+});
+
+test("review 244: a box hangs past an edge: that side's handles go only while the opposite side's stay; past both edges they stay, pulled inside", () => {
+  const { offEdges } = load([['offEdges', '18-canvas-outline.js']], { CONFIG });
+  const off = (left, top, width, height) => plain(offEdges({ left, top, width, height }, 20));
+  assert.deepEqual(off(100, 100, 400, 300), { left: false, top: false, right: false, bottom: false });   // (on the slide)
+  assert.deepEqual(off(100, 700, 400, 400), { left: false, top: false, right: false, bottom: true });   // (past the bottom: the s handles go, the n ones stay)
+  assert.deepEqual(off(-200, -100, 600, 300), { left: true, top: true, right: false, bottom: false });   // (past top and left: s, e and se stay)
+  assert.deepEqual(off(100, -100, 400, 1100), { left: false, top: false, right: false, bottom: false });   // (full-bleed height: n and s both stay, corners too)
+  assert.deepEqual(off(-100, -100, 1800, 1100), { left: false, top: false, right: false, bottom: false });   // (past all four edges: every handle stays)
+  assert.deepEqual(off(-100, 700, 1800, 400), { left: false, top: false, right: false, bottom: true });   // (full width, past the bottom: the n handles stay)
+  assert.deepEqual(off(100, 885, 400, 30), { left: false, top: false, right: false, bottom: false });   // (only a little past: pulled inside as before)
 });
 
 test('E-feature: the Ctrl+D ghost goes as far again as the last copy, says the room between, and never off the slide', () => {
@@ -95,3 +107,69 @@ test('E4, E5, E7: the start card is a modal dialog in its markup; Esc leaves the
   assert.ok(escape.indexOf('editorForm.setView(false)') > 0 && escape.indexOf('editorForm.setView(false)') < escape.indexOf('this.askToClose()'));
   assert.match(sourceOf('drawThumb', '20g-editor-form-2.js'), /editorCanvas\.stillCopyOf\(editorCanvas\.cleanCopy\(\), editor\.modelAssets\(\)\)/);
 });
+
+/** A galleryChoice with a stub editor whose undo list it works on: `placeSteps` (the step ids each placing records), `landing` (run before a placing's promise ends). */
+function chooserWith({ landing } = {}) {
+  let seq = 0;
+  const said = [], frames = [];
+  const editor = { history: [], future: [], element: null, selected: { getAttribute: () => 'a' }, isOpen: () => true, modelScenes: () => [], restored: [],
+    snapshot() { return { children: ['now'] }; }, restore(step) { this.restored.push(step.id); } };
+  const record = () => { editor.history.push({ id: ++seq, label: 'Gallery' }); editor.future = []; };
+  const editorTools = { placePhotos: () => { record(); return Promise.resolve().then(() => landing && landing(editor)); }, galleryHere: () => ({}) };
+  const ctx = load(['GALLERY_PLACES', 'galleryChoice'], { editor, editorTools, editorCanvas: { scene: { dataset: { name: 'a' } } }, ui: (key, values) => key + (values ? JSON.stringify(values) : ''),
+    announce: text => said.push(text), runSafely: (label, work) => { try { work(); } catch (e) { /* stopped */ } }, requestAnimationFrame: work => frames.push(work),
+    document: { querySelector: () => null, addEventListener() {}, removeEventListener() {} }, window: { addEventListener() {}, removeEventListener() {} }, escapeHtml: text => text, uiIcon: () => '' });
+  const flush = () => { while (frames.length) frames.shift()(); };
+  return { chooser: ctx.galleryChoice, editor, said, flush };
+}
+
+test('review 244: a Ctrl+Z during the landing of the photos ends the chooser: a later choice never takes back an earlier edit', async () => {
+  const { chooser, editor } = chooserWith({ landing: stub => stub.history.pop() });   // (Ctrl+Z while the photos land on their slide)
+  editor.history.push({ id: 99, label: 'Earlier edit' });
+  chooser.state = { pictures: [{}, {}], slide: 'a', at: null, where: 'slide', names: ['a'] };
+  chooser.place(null);
+  await new Promise(done => setTimeout(done, 0));
+  assert.equal(chooser.state, null);   // (hidden: the step it would undo is not the drop's)
+  chooser.choose('here');
+  assert.deepEqual(plain(editor.history.map(step => step.id)), [99]);
+  assert.deepEqual(plain(editor.restored), []);
+});
+
+test("review 244: another place keeps the drop's step for Redo until the new place is made; a stopped re-placement can be redone", async () => {
+  const { chooser, editor, flush } = chooserWith();
+  chooser.state = { pictures: [{}, {}], slide: 'a', at: null, where: 'here', names: ['a'] };
+  chooser.place({});
+  await new Promise(done => setTimeout(done, 0));
+  assert.equal(chooser.state.step, 1);
+  chooser.choose('slide');
+  assert.deepEqual(plain(editor.restored), [1]);
+  assert.equal(editor.future.length, 1);
+  assert.equal(editor.future[0].id, 1);   // (Ctrl+Y brings the photos back while the new place is not made)
+  flush();   // (the new place is made: one new step, the redo list cleared)
+  assert.deepEqual(plain(editor.history.map(step => step.id)), [2]);
+  assert.equal(editor.future.length, 0);
+  // the slide changes before the new place is made: the photos are gone, Ctrl+Y has them
+  await new Promise(done => setTimeout(done, 0));
+  const stopped = chooserWith();
+  stopped.chooser.state = { pictures: [{}, {}], slide: 'b', at: null, where: 'here', names: ['b'] };
+  stopped.chooser.place({});
+  await new Promise(done => setTimeout(done, 0));
+  stopped.chooser.choose('each');
+  stopped.flush();   // (the open slide is 'a', not 'b': the re-placement stops)
+  assert.equal(stopped.editor.history.length, 0);
+  assert.deepEqual(plain(stopped.editor.future.map(step => step.id)), [1]);
+});
+
+test('review 244: the chooser says Alt+T only when no message with a button of its own takes Alt+T', async () => {
+  const { chooser, said } = chooserWith();
+  chooser.state = { pictures: [{}, {}], slide: 'a', at: null, where: 'here', names: ['a'] };
+  chooser.say();
+  assert.match(said[0], /^editor\.dropChoiceSaid\{/);
+  const withToast = load(['GALLERY_PLACES', 'galleryChoice'], { ui: key => key, announce: text => said.push(text), document: { querySelector: css => (css === '.toast.has-action' ? {} : null) } }).galleryChoice;
+  withToast.state = { where: 'slide' };
+  withToast.say();
+  assert.equal(said[1], 'editor.dropChoiceSaidPlain');
+  assert.match(read244('src/data/ui-texts.html'), /"editor\.dropChoiceSaidPlain": "Photos placed: \{where\}\."/);
+});
+
+const read244 = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');

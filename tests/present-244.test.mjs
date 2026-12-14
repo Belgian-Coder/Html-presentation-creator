@@ -55,8 +55,10 @@ test('slides: the cover tagline wraps inside the hero padding; High contrast has
 test('start-up: the main script loads from a blob URL (compiled off the main thread), in place when a blob cannot load; the hold goes in the script\'s own task', () => {
   const unpack = read('src/shell/unpack.js');
   assert.match(unpack, /url = URL\.createObjectURL\(new Blob\(\[script\.text\], \{ type: 'text\/javascript' \}\)\)/);
-  assert.match(unpack, /script\.onerror = function \(\) \{ URL\.revokeObjectURL\(url\); script\.remove\(\); run\(code, unpacked, last, true\); \}/);
-  assert.match(unpack, /script\.deckRun = function \(\) \{ window\.addEventListener\('error', listen\); hold\.remove\(\); \}/);
+  assert.match(unpack, /script\.onerror = function \(\) \{ done = true; window\.removeEventListener\('error', listen\); URL\.revokeObjectURL\(url\); script\.remove\(\); run\(code, unpacked, last, true\); \}/);
+  assert.match(unpack, /script\.deckRun = function \(\) \{ begun = true; hold\.remove\(\); \}/);
+  assert.match(unpack, /setTimeout\(function \(\) \{ if \(!done\) fail\(new Error\('The main script did not load within 15 s\.'\), 'start'\); \}, 15000\);/);   // (review 244: a load that never ends gets the message)
+  assert.match(unpack, /\(url && event\.filename === url\) \|\| \/presentation-main\\\.js\$\/\.test\(event\.filename/);   // (review 244: a syntax error in the script is named)
   assert.match(unpack, /script\.text = 'document\.currentScript\.deckRun\(\);' \+ code;/);
 });
 

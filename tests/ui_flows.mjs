@@ -2803,6 +2803,23 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(broken.notes.length === 1 && /^This presentation could not start\. Reload the page/.test(broken.notes[0].text) && !/browser/.test(broken.notes[0].text) && broken.notes[0].role === 'alert' && broken.notes[0].lang === 'en' && broken.notes[0].covers && broken.busy === null && !broken.hold,
       'startup 237: an error while starting did not show ONE covering message ' + JSON.stringify(broken));
     errors.length = 0;   // (the error above is on purpose)
+    // 3c. (round 244 review) a blob load that never ends (neither load nor error): the message after 15 s, never a blank page; the script never runs
+    const NOTES = `window.__notes = []; new MutationObserver(() => { const n = document.querySelector('p[data-deck-unpacked][role="alert"]'); if (n && !window.__notes.includes(n.textContent)) window.__notes.push(n.textContent); }).observe(document, { childList: true, subtree: true });`;
+    await open(page, `(() => { const after = Element.prototype.after; Element.prototype.after = function (node) { if (node && node.tagName === 'SCRIPT' && /^blob:/.test(node.src || '')) { window.__stalled = (window.__stalled || 0) + 1; return; } return after.apply(this, arguments); }; })(); ` + NOTES,
+      `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked][role="alert"]')`, 30000);
+    await sleep(400);
+    const stalled = await evaluate(`({ stalled: window.__stalled, notes: window.__notes, hold: !!document.querySelector('style[data-deck-hold]'), busy: document.documentElement.getAttribute('aria-busy'), active: !!document.querySelector('#stage > section.scene.is-active'), runs: document.querySelectorAll('script[data-deck-unpacked]').length })`);
+    check(stalled.stalled === 1 && stalled.notes.length === 1 && /^This presentation could not start\. Reload the page/.test(stalled.notes[0]) && !stalled.hold && stalled.busy === null && !stalled.active && stalled.runs === 0,
+      'startup 244: a blob load that never ends did not show ONE "could not start" message (or the script ran anyway) ' + JSON.stringify(stalled));
+    errors.length = 0;
+    // 3d. (round 244 review) a syntax error in the unpacked script: the message, and the console names the syntax error (not "did not finish its start-up")
+    await open(page, `(() => { const B = Blob; window.Blob = function (parts, options) { return options && options.type === 'text/javascript' ? new B(['document.currentScript.deckRun(); )broken244('], options) : new B(parts, options); }; window.__logged = []; const log = console.error; console.error = function (x) { window.__logged.push(String(x && x.name ? x.name + ': ' + x.message : x)); return log.apply(this, arguments); }; })(); ` + NOTES,
+      `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked][role="alert"]')`, 30000);
+    await sleep(400);
+    const syntax = await evaluate(`({ logged: window.__logged, notes: window.__notes, busy: document.documentElement.getAttribute('aria-busy') })`);
+    check(syntax.notes.length === 1 && /^This presentation could not start\./.test(syntax.notes[0]) && syntax.busy === null && syntax.logged.some(line => /SyntaxError/.test(line)) && !syntax.logged.some(line => /did not finish its start-up/.test(line)),
+      'startup 244: a syntax error in the unpacked script was not reported as one ' + JSON.stringify(syntax));
+    errors.length = 0;
     // 3b. an error AFTER the first slide is up (a late start-up step): the deck stays, no "cannot start" screen
     await open(page, `performance.mark = () => { throw new TypeError('test: no performance.mark'); };`, startedClean, 15000);
     await sleep(500);

@@ -71,8 +71,19 @@
       const placed = editorTools.placePhotos(state.pictures, state.slide, state.where, state.at, plan);
       state.names = [state.slide].concat(editor.modelScenes().map(scene => scene.getAttribute('data-name')).filter(name => !before.has(name)));   // (the slides the drop made: the chooser stays while one of them is open)
       const top = editor.history[editor.history.length - 1];
-      state.step = top && top.id;
-      placed.then(() => { state.busy = false; state.step = (editor.history[editor.history.length - 1] || {}).id; this.draw(); });
+      state.step = top && top.id;   // (the step the placing records at once; the landing on new slides joins it)
+      placed.then(() => {
+        state.busy = false;
+        if (this.state !== state) return;
+        if ((editor.history[editor.history.length - 1] || {}).id !== state.step) { this.hide(); return; }   // (Ctrl+Z or another change during the landing: a later choice must never take that step back)
+        this.draw();
+        if (!state.said) { state.said = true; this.say(); }
+      });
+    },
+    /** Says where the photos went; Alt+T only when no message with a button of its own (Make smaller) takes Alt+T first. */
+    say() {
+      const where = ui(GALLERY_PLACES.find(([place]) => place === this.state.where)[1]);
+      announce(ui(document.querySelector('.toast.has-action') ? 'editor.dropChoiceSaidPlain' : 'editor.dropChoiceSaid', { where }), true);
     },
     /** The chooser at the top of the slide. */
     show() {
@@ -112,7 +123,6 @@
       ['editor-changed', 'editor-selection'].forEach(kind => document.addEventListener(kind, this.watch));
       canvas.appendChild(chip);
       this.draw();
-      announce(ui('editor.dropChoiceSaid', { where: ui(GALLERY_PLACES.find(([where]) => where === this.state.where)[1]) }), true);
     },
     /** The pressed choice and, while the photos are being placed, no clicks. */
     draw() {
@@ -133,7 +143,8 @@
       state.where = where;
       this.draw();
       editor.history.pop();
-      editor.restore(top);   // (back to before the drop, on its slide; no redo step: the new place replaces it)
+      editor.future.push(Object.assign(editor.snapshot(), { id: top.id, label: top.label, time: top.time, where: top.where, themeChange: top.themeChange }));   // (as Undo keeps it: when the new place stops, Ctrl+Y brings the photos back; a new place clears it)
+      editor.restore(top);   // (back to before the drop, on its slide)
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!editorCanvas.scene || editorCanvas.scene.dataset.name !== state.slide || this.state !== state) { state.busy = false; this.hide(); return; }
         runSafely('photos again', () => this.place(where === 'here' ? editorTools.galleryHere(state.pictures.length, state.at) : null));
