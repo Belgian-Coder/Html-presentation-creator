@@ -301,6 +301,8 @@
   /* ---- Branching lessons in the editor ----
      An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
      the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Each choice is one undo step. */
+  /** Round 245: true for a bridge line of the notes ("→ Now the numbers", "-> ..."): what the presenter says to lead into the next slide, presenter-only. */
+  function isBridgeLine(text) { return /^\s*(?:→|->)/.test(String(text || '')); }
   /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"). */
   function isPresenterHint(text) {
     const line = String(text || '').trim();
