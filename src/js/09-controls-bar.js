@@ -180,11 +180,21 @@
     buttons[index].focus();
   }
 
-  /** The chapter titles in the bar (again after a title was changed in the Texts drawer). */
+  const chapterTitles = { later: false };   // (later: the names wait for the first slide to show)
+  /** The chapter titles in the bar (again after a title was changed in the Texts drawer); round 249: at start-up, once the first slide is on screen (reading every slide's heading styles the whole page, which held the first slide back). */
   function updateChapterBarTitles() {
-    chapterBarButtons().forEach((button, index) => {
-      button.setAttribute('aria-label', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));   // (its heading: the slides of one chapter differ)
-      if (slidesNotEnglish()) button.setAttribute('lang', shownLanguage());   // (its name and tip are the slide's words: the bar around it is English)
+    if (root.hasAttribute('data-ready')) { writeChapterBarTitles(); return; }
+    if (chapterTitles.later) return;
+    chapterTitles.later = true;
+    afterFirstSlide(() => { chapterTitles.later = false; writeChapterBarTitles(); });
+  }
+  /** Writes the chapter bar's names, tips and languages now. */
+  function writeChapterBarTitles() {
+    const buttons = chapterBarButtons(), names = buttons.map((button, index) => slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));   // (its heading: the slides of one chapter differ; round 249: every name read before any write, so the page is styled once, not once per slide)
+    const language = slidesNotEnglish() ? shownLanguage() : '';
+    buttons.forEach((button, index) => {
+      button.setAttribute('aria-label', names[index]);
+      if (language) button.setAttribute('lang', language);   // (its name and tip are the slide's words: the bar around it is English)
       button.querySelector('.chapter-tip > span').textContent = titleOf(scenes[index]);
       button.thumbDrawn = false;   // (the picture is made again when the pointer next comes: a text may have changed)
       button.querySelector('.chapter-thumb').replaceChildren();

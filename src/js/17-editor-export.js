@@ -56,6 +56,7 @@
         box.querySelector('.scope-extra').textContent = extra;
         box.querySelector('.scope-extra').hidden = !extra;
         if (opts.onChange) opts.onChange(now);
+        editorCopyReceipt.refresh(box);   // (round 249: an open receipt follows the slides chosen)
       };
       box.querySelectorAll('input[name="scope"]').forEach(input => input.addEventListener('change', () => {
         const backupBox = box.querySelector('.scope-backups');
@@ -116,6 +117,7 @@
         const bytes = html ? html.length - textsSaving : 0;
         return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (bytes ? ' ' + ui('scope.fileSize', { size: mediaInventory.megabytes(bytes) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
       }, onChange: picked => { go.disabled = !picked.scenes.length; }, pictures: true });
+      editorCopyReceipt.place(box, box.querySelector('.editor-buttons'), () => this.copyOptions(scope.picked(), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }));   // (round 249: what leaves with this copy)
       go.addEventListener('click', () => {
         const picked = scope.picked();
         if (!picked.scenes.length) return;
@@ -124,6 +126,11 @@
         const whole = !picked.route && picked.backups;   // (everything: the file as it is)
         editor.exportWithout({ editor: true, presenter: true, scope: whole ? null : { names, version: !!picked.route, label: picked.route ? this.slugOf(picked.route.name) : '' } });
       });
+    },
+    /** The serialize options of a copy of the chosen slides (`picked`): `base` with the scope Save the copy gives it (null: the whole talk). */
+    copyOptions(picked, base) {
+      const whole = !picked.route && picked.backups;   // (everything: the file as it is)
+      return Object.assign({}, base, { scope: whole ? null : { names: picked.scenes.map(scene => scene.getAttribute('data-name')), version: !!picked.route } });
     },
     /** How many links (agenda buttons, links to a slide) in these slides point to a slide that is left out. */
     linksCut(scenes) {
@@ -160,6 +167,7 @@
         const media = exportScope.mediaKept(picked.scenes);
         return media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '';
       }, onChange: picked => { go.disabled = !picked.scenes.length; } });
+      editorCopyReceipt.place(box, box.querySelector('.editor-buttons'), () => exportScope.copyOptions(scope.picked(), { withoutEditor: true, showPack: true, openLanguage: editorLanguages.code() }));   // (round 249: what leaves with the talk copy of the pack)
       go.addEventListener('click', () => {
         const picked = scope.picked();
         if (!picked.scenes.length) return;

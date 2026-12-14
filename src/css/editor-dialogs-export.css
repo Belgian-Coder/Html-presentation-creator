@@ -200,3 +200,17 @@ audio.capedit-player { background: none; max-height: none; }
 @media (max-width: 640px) { .capedit-time input { width: 6.8em; } .capedit-actions { flex: 1 1 100%; } .capedit-actions button { flex: 1 1 0; } .capedit-list { max-height: none; overflow: visible; } }
 .editor.is-touch .editor-fit-chapters li { min-height: 44px; }   /* (touch: a chapter's row is a full 44 px target, its tick drawn larger) */
 .editor.is-touch .editor-fit-chapters input[type="checkbox"] { width: 26px; height: 26px; }
+
+/* ==== What leaves with this copy (js 20e editorCopyReceipt, round 249): a fold in each Save a copy… window and on the page cards of Share and export ==== */
+.copy-receipt { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.copy-receipt > summary, .copy-receipt-slides > summary { min-height: 24px; display: list-item; cursor: pointer; color: var(--color-text); font-weight: 600; }
+.copy-receipt > summary:focus-visible, .copy-receipt-slides > summary:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+.copy-receipt-body { display: grid; gap: 4px; padding: 4px 0 2px 14px; }
+.copy-receipt-list { margin: 0; padding: 0 0 0 1.1em; display: grid; gap: 2px; }
+.copy-receipt-out { margin: 0; }
+.copy-receipt-out b { color: var(--color-text); font-weight: 600; }
+.copy-receipt-slides > summary { font-weight: 500; }
+.copy-receipt-slides ol { max-height: 12em; overflow: auto; margin: 4px 0 0; padding: 0 0 0 4px; list-style: none; }
+.share-actions > .copy-receipt { margin-left: auto; text-align: start; }   /* (on a card of Share and export: beside Save; open, it takes the whole width below the buttons) */
+.share-actions > .copy-receipt[open] { flex-basis: 100%; order: 1; margin-left: 0; }
+.share-actions > .copy-receipt > summary { font-weight: 500; }

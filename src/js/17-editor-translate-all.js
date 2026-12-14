@@ -41,7 +41,7 @@
       };
       let stored = 0;   // (texts stored as they came; the end line counts those still in the deck)
       const result = await machineTranslation.run(job, rows, ({ at, total, row }) => {
-        if (this.run === run) { working(row); progress(ui('editor.transMachineProgress', { slide: slides.indexOf(row.scene) + 1, slides: slides.length, title: titleOf(row.scene) }), at / total, true); }   // (round 246: no count of texts here: the bar's note has it)
+        if (this.run === run) { working(row); progress(ui('editor.transMachineProgress', { slide: slides.indexOf(row.scene) + 1, slides: slides.length, title: titleOf(row.scene) }), at / total, run.moving); run.moving = true; }   // (round 246: no count of texts here: the bar's note has it; round 249: the first one replaces "Starting the translator…" at once)
       }, (row, value, original) => {   // (round 245: each text goes into its row as it is done, To check: read it or change it while the rest goes on; the run stays ONE undo step)
         if (machineTranslation.storeLive(job, row, value, original, label)) stored++;
         const letters = lettersOf(row);

@@ -252,6 +252,8 @@
       select.value = this.code();
       view.checked = true;
       box.querySelector('.saveone-go').textContent = ui('editor.saveOneGo');
+      editorCopyReceipt.place(box, box.querySelector('.editor-buttons'), () => this.saveOneOptions(select.value, view.checked));   // (round 249: what leaves with this copy)
+      [select, view].forEach(control => control.addEventListener('change', () => editorCopyReceipt.refresh(box)));
       box.querySelector('.saveone-go').addEventListener('click', () => {
         const code = select.value, viewOnly = view.checked;
         editor.closeDialog();
@@ -262,7 +264,9 @@
     async saveOne(code, viewOnly) {
       editorCanvas.finishTyping();
       const name = exportStem() + '-' + (code || this.originalCode()) + (viewOnly ? '-view' : '') + '.html';   // (the view-only copy and the editable one never share a name)
-      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true, withoutPresenter: true, withoutNotes: true } : {})), viewOnly);
+      await editor.writeNewFile(name, editor.serialize(this.saveOneOptions(code, viewOnly)), viewOnly);
     },
+    /** The serialize options of Save one language…: the slides in `code` ('' the original) as a new file; view only: no editor, presenter view or notes either. */
+    saveOneOptions(code, viewOnly) { return Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true, withoutPresenter: true, withoutNotes: true } : {}); },
   };
 

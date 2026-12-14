@@ -121,16 +121,16 @@
 
     /** One time field per slide of the plan (planSlides: backup slides are not planned), with its title and the realized time; made again when the slides change (the editor's talk). */
     buildEstimateFields() {
-      const slides = this.planSlides(), names = slides.map(slide => slide.name).join('\n');
+      const slides = this.planNames(), names = slides.join('\n');   // (round 249: the names only; the headings are read when the fold opens, renderTimes)
       if (names === this.estimateNames) return;
       this.estimateNames = names;
       const list = byId('estimateInputs');
-      this.estimateRows = slides.map((slide, index) => {
+      this.estimateRows = slides.map((name, index) => {
         const row = document.createElement('tr'), group = document.createElement('tr');
         group.className = 'estimate-group'; group.hidden = true;   // (the chapter's name above its first slide: a muted row, filled by renderTimes)
         group.appendChild(document.createElement('td')).colSpan = 4;
         const [number, title, field, realized] = [1, 2, 3, 4].map(() => row.appendChild(document.createElement('td')));
-        const input = document.createElement('input'), name = slide.name;
+        const input = document.createElement('input');
         number.textContent = index + 1;
         field.appendChild(input);
         title.id = 'estimateTitle' + index;
@@ -164,6 +164,8 @@
       if (editorIsOpen()) return rehearsals.slideList(true).map(slide => ({ name: slide.name, title: slide.title, heading: slide.heading, seconds: slide.planSeconds, off: false }));
       return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), heading: slideHeadingOf(scene), seconds: timePlan.seconds[index], off: talkRoutes.isLeftOut(index) }));
     },
+    /** The names of the plan's slides, as planSlides gives them, without reading a heading (the rows are made at start-up). */
+    planNames() { return editorIsOpen() ? this.planSlides().map(slide => slide.name) : scenes.slice(0, mainSlideCount).map(scene => scene.dataset.name); },
     /** The planned seconds of the plan's slides by name. */
     planSecondsByName() { return Object.fromEntries(this.planSlides().map(slide => [slide.name, slide.seconds])); },
     /** The planned length of the talk in seconds: the editor's talk while it is open (its presented slides), else this page's plan. */

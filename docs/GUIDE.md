@@ -1028,6 +1028,8 @@ The cards:
 
 ![File menu](editor-file-menu.png)
 
+**What leaves with this copy.** Each card that saves a page, and the windows *Save a copy with the slides only…*, *Show pack…* and *Save one language…*, have a fold *What leaves with this copy*. Open it to see what the file will hold before you save: how many slides (**Show details** lists them), the pictures, videos and sounds it keeps with their size, its slide languages and the one it opens in, and everything that is left out (for example *speaker notes (12 slides)*, *the talk versions*). It is worked out from the copy itself, the same way Save makes it, and follows your choices.
+
 **Copies without the editor.** *File › Share and export…* (each card says who the copy is for):
 
 | Entry | You get |
