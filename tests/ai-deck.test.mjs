@@ -1,12 +1,12 @@
-// Unit test of the built-in AI helpers (17-editor-ai-deck.js): the AI's JSON as an outline, the layout a "layout:" line asks for, notes in parts, translation batches.
+// Unit test of the built-in AI helpers (17-editor-ai-deck.js, 17-editor-outline-layouts.js): the AI's JSON as an outline, the layout a "layout:" line asks for, notes in parts, translation batches.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, pageStub } from './helpers.mjs';
 
-const AI = '17-editor-ai-deck.js', OUTLINE = '17-editor-outline-pictures.js';
+const AI = '17-editor-ai-deck.js', OUTLINE_LAYOUTS = '17-editor-outline-layouts.js', OUTLINE = '17-editor-outline-pictures.js';
 const LAYOUTS = ['chapter', 'statement', 'quote', 'numbers', 'bignumber', 'cards', 'points', 'steps', 'timeline', 'agenda', 'compare', 'chart'];
 const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', ['parse', OUTLINE], ['skipper', OUTLINE], ['addLine', OUTLINE], ['clean', OUTLINE], ['numberOf', OUTLINE], ['decide', OUTLINE], ['fitLayout', OUTLINE],
-  ['toOutline', AI], 'aiChunks', 'aiJoinChunk', 'aiParseJson', ['countSoFar', AI], ['readAnswer', AI], ['pickLanguage', AI], ['worthTranslating', AI], ['plan', AI], ['tagsOf', AI], ['split', AI], ['columns', AI], ['chartRow', AI]],
+  ['toOutline', AI], 'aiChunks', 'aiJoinChunk', 'aiParseJson', ['countSoFar', AI], ['readAnswer', AI], ['pickLanguage', AI], ['worthTranslating', AI], ['plan', AI], ['tagsOf', AI], ['split', OUTLINE_LAYOUTS], ['columns', OUTLINE_LAYOUTS], ['chartRow', OUTLINE_LAYOUTS]],
 { ...pageStub('en'), MAX: 60, LAYOUTS, CHUNK: 3500, outlineSlides: { MAX: 60, LAYOUTS } });
 const slidesOf = data => plain(ctx.parse(ctx.toOutline(data))).slides;
 

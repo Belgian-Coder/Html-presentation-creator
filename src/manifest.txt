@@ -277,6 +277,7 @@ js/17-editor-ai-local-panel.js
 js/17-editor-ai-text.js
 js/17-editor-typography.js
 js/17-editor-ai-writing.js
+js/17-editor-outline-layouts.js
 js/17-editor-ai-deck.js
 js/17-editor-ai-assistant.js
 js/17-editor-ai-rows.js
