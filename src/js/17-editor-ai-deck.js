@@ -1,5 +1,5 @@
 //@ Section 17: outlineLayouts (the extra layouts of Slides from an outline) and aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI).
-//@ uses: onDeviceAI, aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
+//@ uses: onDeviceAI, localAI, aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
 //@ where: editor-only
   /* ---- The layouts a "layout:" line of an outline asks for ----
      Slides from an outline makes chapters, points, cards, numbers and quotes by itself; a "layout: timeline" line under a slide's
@@ -440,9 +440,12 @@
         '<label class="trans-pick"><span data-t="to"></span><select class="ai-deck-to"></select></label>' +
         '<label class="editor-check"><input type="checkbox" class="ai-deck-keep" checked><span data-t="keep"></span></label>' +
         '<p class="editor-note ai-deck-lang" hidden></p><p class="editor-note ai-deck-status" role="status" aria-live="polite"></p><progress max="1" hidden></progress>' +
-        '<div class="editor-buttons"><button type="button" class="is-primary ai-deck-go"></button><button type="button" class="ai-deck-stop" hidden></button><button type="button" class="ai-deck-show" hidden></button></div></div>';
+        '<div class="editor-buttons"><button type="button" class="is-primary ai-deck-go"></button><button type="button" class="ai-deck-stop" hidden></button><button type="button" class="ai-deck-show" hidden></button><button type="button" class="ai-deck-setup" hidden></button></div></div>';
       const box = grid.querySelector('.ai-deck'), from = box.querySelector('.ai-deck-from'), to = box.querySelector('.ai-deck-to');
-      box.querySelector('.is-tip').textContent = ui('editor.aiTranslateIntro');
+      box.querySelector('.is-tip').textContent = onDeviceAI.usingLocal() ? ui('editor.aiTranslateIntroLocal', { name: onDeviceAI.modelInfo().name || ui('ai.providerLocal') }) : ui('editor.aiTranslateIntro');   // (round 245: the local model chosen translates, not the browser's translator)
+      const setup = box.querySelector('.ai-deck-setup');
+      setup.textContent = ui('editor.aiSetUpLocal');
+      setup.addEventListener('click', () => onDeviceAI.openStatus());
       box.querySelector('[data-t="from"]').textContent = ui('editor.aiFrom');
       box.querySelector('[data-t="to"]').textContent = ui('editor.aiTo');
       box.querySelector('[data-t="keep"]').textContent = ui('editor.aiKeep');
@@ -466,7 +469,16 @@
         if (code !== original) { from.value = code; fillTargets(); }
         this.showLanguage(box.querySelector('.ai-deck-lang'), code, 'editor.aiDeckDiffers');
       });
-      if (!onDeviceAI.canTranslate()) { view.say(ui('editor.aiNoApi')); box.querySelector('.ai-deck-go').disabled = true; }
+      this.gateTranslate(box, view);
+      if (onDeviceAI.usingLocal()) localAI.init().then(() => { if (box.isConnected && !this.controller) this.gateTranslate(box, view); });   // (the kept files are read once: then the window says it again)
+    },
+    /** Round 245: Translate only when a translator can run: with the local model chosen and its files not picked yet, what is missing and a Set up button (never a run that "finishes" with nothing translated). */
+    gateTranslate(box, view) {
+      const ok = onDeviceAI.canTranslate(), need = onDeviceAI.localSetUpNeeded(), setup = box.querySelector('.ai-deck-setup');
+      box.querySelector('.ai-deck-go').disabled = !ok;
+      setup.hidden = ok || !need;
+      if (!ok) view.say(need ? ui('editor.aiLocalNotSetUp', { reason: need }) : ui('editor.aiNoApi'));
+      else if (box.querySelector('.ai-deck-status').textContent) view.say('');
     },
     /** The translation of one part into `target`, as the model stores it, or '' when there is none (machineTranslation.part: formatting, names and the glossary kept). */
     async translatePart(row, translate, target) { return machineTranslation.part(row, translate, target); },
@@ -515,7 +527,7 @@
       } finally { editor.nextLabel = null; }
       if (!view.alive()) return;
       view.busy(false);
-      view.say(ui(stopped ? 'editor.aiTranslateStopped' : 'editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
+      view.say(countText(count, stopped ? 'editor.aiTranslateStoppedOne' : 'editor.aiTranslateDoneOne', stopped ? 'editor.aiTranslateStopped' : 'editor.aiTranslateDone', { name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
       const show = box.querySelector('.ai-deck-show');
       show.textContent = ui('editor.aiTranslateShow', { name });
       show.hidden = false;

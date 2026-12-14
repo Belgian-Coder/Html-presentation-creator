@@ -320,3 +320,10 @@
     const count = registerCount(text, code);
     return /^(je|tu)$/.test(register) ? count.formal > 0 : count.informal > 0;
   }
+  /** Round 245: the time a run of `count` texts takes at `msEach` milliseconds a text, for a person: [key, values] ("about 40 s", "about 3 min"; under 10 s: "a few seconds"). */
+  function translateEtaOf(count, msEach) {
+    const seconds = Math.max(0, count) * Math.max(0, msEach) / 1000;
+    if (seconds < 10) return ['editor.transEtaFew', {}];
+    if (seconds < 60) return ['editor.transEtaSeconds', { seconds: Math.round(seconds / 5) * 5 }];
+    return ['editor.transEtaMinutes', { minutes: Math.round(seconds / 60) }];
+  }

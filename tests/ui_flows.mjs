@@ -1384,10 +1384,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await sleep(600);
       const cards = await evaluate(`(() => { const ring = 3; const list = document.querySelector('.trans-progress'); const l = list.getBoundingClientRect(); const b = [...list.querySelectorAll('button')].map(x => x.getBoundingClientRect()); const pressed = list.querySelector('[aria-pressed="true"]').getBoundingClientRect();
         const menu = document.querySelector('.trans-io-menu');
-        return { gap: b[1].left - b[0].right, left: pressed.left - ring - l.left, top: pressed.top - ring - l.top, bottom: l.bottom - (pressed.bottom + ring), inMore: ['add', 'remove', 'machine', 'glossary', 'csv', 'import'].every(n => menu.contains(document.querySelector('[data-trans="' + n + '"]'))), menuHidden: menu.hidden }; })()`);
+        return { gap: b[1].left - b[0].right, left: pressed.left - ring - l.left, top: pressed.top - ring - l.top, bottom: l.bottom - (pressed.bottom + ring), inMore: ['add', 'remove', 'glossary', 'csv', 'import'].every(n => menu.contains(document.querySelector('[data-trans="' + n + '"]'))), menuHidden: menu.hidden,
+          inBar: (m => !!m && !menu.contains(m) && document.querySelector('.trans-bar').contains(m))(document.querySelector('[data-trans="machine"]')) }; })()`);
       check(cards.gap >= 0 && cards.gap <= 24, 'editor 229: the language cards are ' + cards.gap + ' px apart (expected under 24)');
       check(cards.left >= -0.5 && cards.top >= -0.5 && cards.bottom >= -0.5, 'editor 229: the selected language card\'s ring is cut: ' + JSON.stringify(cards));
-      check(cards.inMore && cards.menuHidden, 'editor 229: Translations does not keep Add, Remove, Translate what is left, Glossary and Export in a closed More list: ' + JSON.stringify(cards));
+      check(cards.inMore && cards.menuHidden && cards.inBar, 'editor 229/245: Translations does not keep Add, Remove, Glossary and Export in a closed More list, with Translate everything in the bar: ' + JSON.stringify(cards));
       await press('Escape'); await sleep(400);
     }
     });
@@ -2531,13 +2532,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     };
     for (const [name, text] of Object.entries(variants)) writeFileSync(join(folder, 'pack-' + name + '.html'), text);
     const PROBE = `document.addEventListener('DOMContentLoaded', () => { window.__busyAtReady = document.documentElement.getAttribute('aria-busy'); });`;
-    const DAMAGED = /^This presentation file is damaged/, BROWSER = /^This presentation cannot start in this browser/;
+    const DAMAGED = /^This presentation file is damaged/, BROWSER = /^This presentation cannot start in this browser/, SLOW_NOTE = /^Still starting\u2026 This presentation is taking longer than usual/;
     const cases = [
       ['normal', '', 'runs'],
       ['badcss', '', DAMAGED], ['badjs', '', DAMAGED], ['baduitexts', '', DAMAGED],
       ['normal', `window.DecompressionStream = class { constructor() { throw new TypeError('blocked by a policy'); } };`, BROWSER],
       ['normal', `window.DecompressionStream = undefined;`, BROWSER],
-      ['normal', `Response.prototype.text = function () { return new Promise(() => {}); };`, BROWSER],   // (a decoder that never answers: the 15 s watchdog)
+      ['normal', `Response.prototype.text = function () { return new Promise(() => {}); };`, SLOW_NOTE],   // (a decoder that never answers: the 15 s watchdog says "Still starting", round 245: usually a slow device)
     ];
     for (const [file, pre, expected] of cases) {
       const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: pre + PROBE });
@@ -2548,10 +2549,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await sleep(600);
       const state = await evaluate(`({ notes: [...document.querySelectorAll('p[data-deck-unpacked]')].map(p => ({ text: p.textContent, lang: p.getAttribute('lang'), role: p.getAttribute('role'), shown: p.getBoundingClientRect().width > 100 })),
         hold: !!document.querySelector('style[data-deck-hold]'), busy: document.documentElement.getAttribute('aria-busy'), busyAtReady: window.__busyAtReady, active: !!document.querySelector('#stage > section.scene.is-active'),
-        named: [...document.querySelectorAll('script[data-deck-unpacked]')].some(s => /\\n\\/\\/# sourceURL=presentation-main\\.js\\n$/.test(s.textContent)), uiWord: typeof document.querySelector('#btnSettings')?.getAttribute('aria-label') === 'string' && !/^[a-z]+\\.[a-zA-Z]+$/.test(document.querySelector('#btnSettings').getAttribute('aria-label')) })`);
+        named: [...document.querySelectorAll('script[data-deck-unpacked]')].some(s => s.src.startsWith('blob:') && /^\\/\\* presentation-main\\.js: /.test(s.textContent) && s.textContent.length < 200), uiWord: typeof document.querySelector('#btnSettings')?.getAttribute('aria-label') === 'string' && !/^[a-z]+\\.[a-zA-Z]+$/.test(document.querySelector('#btnSettings').getAttribute('aria-label')) })`);
       await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
       if (expected === 'runs') {
-        check(state.active && !state.notes.length && !state.hold && state.busy === null && state.busyAtReady === 'true' && state.named && state.uiWord, 'pack 236: the packed page did not start as it should (aria-busy until the main script ran, a named script, interface words) ' + JSON.stringify(state));
+        check(state.active && !state.notes.length && !state.hold && state.busy === null && state.busyAtReady === 'true' && state.named && state.uiWord, 'pack 236: the packed page did not start as it should (aria-busy until the main script ran, a blob script whose element keeps only the short marker (round 245), interface words) ' + JSON.stringify(state));
       } else {
         check(state.notes.length === 1 && expected.test(state.notes[0].text) && state.notes[0].lang === 'en' && state.notes[0].role === 'alert' && state.notes[0].shown && !state.hold && state.busy === null && !state.active,
           'pack 236: ' + label + ' did not show ONE message (' + expected + ', lang="en", role="alert"; no hold, no aria-busy) ' + JSON.stringify(state));
@@ -2794,7 +2795,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await open(page, SLOW, startedClean + ` && !document.querySelector('p[data-deck-unpacked]')`, 30000);
     await sleep(500);
     const slow = await evaluate(`({ notes: window.__notes, left: document.querySelectorAll('p[data-deck-unpacked]').length, hold: !!document.querySelector('style[data-deck-hold]'), active: !!document.querySelector('#stage > section.scene.is-active'), busy: document.documentElement.getAttribute('aria-busy') })`);
-    check(slow.notes.length === 1 && slow.left === 0 && !slow.hold && slow.active && slow.busy === null, 'startup 237: a start after 15 s did not end as a started deck without the message ' + JSON.stringify(slow));
+    check(slow.notes.length === 1 && /^Still starting\u2026 /.test(slow.notes[0]) && slow.left === 0 && !slow.hold && slow.active && slow.busy === null, 'startup 237/245: a start after 15 s did not say "Still starting…" and end as a started deck without the message ' + JSON.stringify(slow));
     // 3. an error while the main script starts: the message (never a half-started page), aria-busy gone
     errors.length = 0;
     await open(page, `window.ResizeObserver = function () { throw new TypeError('test: no ResizeObserver'); };`, `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked]')`, 15000);
@@ -4356,6 +4357,130 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); } catch (e) {} 1`);
     });
 
+    await part('ai245', 2, async () => {
+    // ---- Round 245 AI, copies and start-up: a named text the slide does not have is said and not asked (A2), the named Try again keeps the keyboard (A3),
+    //      point and ask ends on the done line (A4), Translate everything with the local model chosen but not set up offers Set up (A1, A7), Translate everything
+    //      in the bar with its time, each text in its row as it is done, one undo step (A6), the Share card's choice named and followed (A5), the On-device AI
+    //      window without files (A12)
+    const FAKE_AI245 = `(() => {
+      window.__ai245 = { prompts: 0 };
+      const ask = text => (/Request[^:\\n]*: (.*)/s.exec(text) || [0, ''])[1];
+      const allowed = schema => { const a = schema && schema.properties && schema.properties.actions; if (!a) return []; if (a.prefixItems) return a.prefixItems.map(item => item.properties.target.const); const t = a.items && a.items.properties && a.items.properties.target; return t && t.enum ? t.enum : []; };
+      const answer = (text, schema) => {
+        const request = ask(text), ok = allowed(schema);
+        if (/^Write speaker notes/.test(request)) return { message: 'Here are new notes about the demo and its editor.', actions: [{ type: 'setNotes', text: 'Show the editor. Then ask the room what they would change first.' }] };
+        return { message: '', actions: [{ type: 'rewrite', target: ok.length ? ok[0] : 't1', text: 'Your talk' }] };   // (only the first text it may change: a second named text gets no change)
+      };
+      const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: (text, options) => { __ai245.prompts++; return Promise.resolve(JSON.stringify(answer(text, options && options.responseConstraint))); } };
+      window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
+      window.Translator = { availability: async () => 'available', create: async o => ({ translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(w => /[<>{}]/.test(w) ? w : o.targetLanguage + '_' + w).join(' ')), 25)), destroy() {} }) };
+      try { indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {}
+    })(); 1`;
+    const { result: { identifier: stub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_AI245 });
+    const status = () => evaluate(`document.querySelector('.ai-progress').textContent`);
+    const idle = () => waitFor(`!document.querySelector('[data-ai="ask"]').disabled`, 12000);
+    const palette = async words => {
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500);
+      await evaluate(`(i => { i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('.palette-input')); 1`); await sleep(1200);
+    };
+    try {
+      if (!await startEditor(1366, 768, false, page, 'next') || !await openPanel()) { problems.push('ai245: the editor or the AI assistant did not open'); return; }
+      // A2: "make point 9 shorter" on a slide with three points: said, the model not asked, no row and no Try again
+      await evaluate(`__ai245.prompts = 0; 1`);
+      await askNow('Make point 9 shorter'); await idle(); await sleep(300);
+      const none = JSON.parse(await evaluate(`JSON.stringify({ prompts: __ai245.prompts, status: document.querySelector('.ai-progress').textContent, rows: document.querySelectorAll('.ai-row').length, again: !!document.querySelector('[data-ai="retry-named"]')?.getClientRects().length })`));
+      check(none.prompts === 0 && /^This slide has no point 9\./.test(none.status) && none.rows === 0 && !none.again, 'ai245 A2: "Make point 9 shorter" on a slide without point 9 should say so, ask the model nothing and offer no Try again: ' + JSON.stringify(none));
+      // A3: the title and point 1 named, only the title changed: "Try point 1 again" asks once more and the keyboard stays in the panel (the ask field), not on the page
+      await askNow('Make the title and point 1 shorter'); await idle(); await sleep(300);
+      const offered = await evaluate(`(b => b && b.getClientRects().length ? b.textContent : '')(document.querySelector('[data-ai="retry-named"]'))`);
+      check(offered === 'Try point 1 again', 'ai245 A3: a named point that got no change should offer "Try point 1 again", not ' + JSON.stringify(offered));
+      await evaluate(`(b => { if (b) { b.focus(); b.click(); } })(document.querySelector('[data-ai="retry-named"]')); 1`); await sleep(150);
+      const during = await evaluate(`document.activeElement === document.body ? 'body' : document.activeElement.closest('.editor-assistant') ? (document.activeElement.tagName + '.' + document.activeElement.className) : 'elsewhere'`);
+      await idle(); await sleep(300);
+      const after = await evaluate(`document.activeElement === document.body ? 'body' : document.activeElement.closest('.editor-assistant') ? 'panel' : 'elsewhere'`);
+      check(/^TEXTAREA/.test(during) && after === 'panel', 'ai245 A3: after the named Try again the keyboard should be in the ask field, never on the page: ' + JSON.stringify({ during, after }));
+      // A4: point and ask: the status line is the done line, not the model's own words
+      await click(`document.querySelector('.editor-stage li.on-keys span')`); await sleep(500);
+      await evaluate(`(b => b && b.click())(document.querySelector('[data-ai-point="notes"]')); 1`);
+      await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && !document.querySelector('[data-ai="ask"]').disabled`, 12000); await sleep(300);
+      const line = await status();
+      check(/^Done\. Check the changes/.test(line) && !/new notes about the demo/.test(line), 'ai245 A4: after point and ask the status should be the done line, not the model\'s message: ' + line);
+      await press('Escape'); await sleep(300);
+
+      // A6: Translate everything in the bar, beside Show: its time, the language names; while it runs each text shows in its row (To check) and the card counts them; one undo step
+      await palette('translations');
+      if (!await waitFor(`document.querySelectorAll('.trans-progress button').length >= 2`, 15000)) { problems.push('ai245 A6: the Translations window did not open'); return; }
+      await evaluate(`document.querySelector('[data-trans="io-menu"]').click(); 1`); await sleep(200);   // (a new language, German, with nothing translated yet)
+      await evaluate(`document.querySelector('[data-trans="add"]').click(); 1`); await sleep(300);
+      await evaluate(`(s => { s.value = 'de'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.trans-choice')); 1`); await sleep(200);
+      await evaluate(`document.querySelector('[data-trans="add-ok"]').click(); 1`); await sleep(1200);
+      await evaluate(`(b => b && b.click())([...document.querySelectorAll('.trans-progress button')].find(b => b.dataset.code === 'de')); 1`); await sleep(800);
+      const bar = JSON.parse(await evaluate(`JSON.stringify((() => { const b = document.querySelector('[data-trans="machine"]'), chip = document.querySelector('.trans-model'), menu = document.querySelector('.trans-io-menu'), show = document.querySelector('.trans-only').getBoundingClientRect(), r = b.getBoundingClientRect();
+        return { text: b.textContent, shown: !b.hidden && r.width > 0, inMenu: menu.contains(b), row: Math.abs((r.top + r.bottom) / 2 - (show.top + show.bottom) / 2) < 40, chip: chip.textContent, described: b.getAttribute('aria-describedby') === chip.id }; })())`));
+      check(bar.text === 'Translate everything' && bar.shown && !bar.inMenu && bar.row && bar.described && /^\d+ texts to translate, (about \d+ (s|min)|a few seconds) · the browser's translator, English → German: /.test(bar.chip),
+        'ai245 A6: Translate everything should be in the bar beside Show, with the texts left, the time and the language names next to it: ' + JSON.stringify(bar));
+      const machineNow = () => evaluate(`document.querySelectorAll('.trans-row[data-status="machine"]').length`);
+      const before = await machineNow();
+      await evaluate(`document.querySelector('[data-trans="machine"]').click(); 1`);
+      await waitFor(`document.querySelectorAll('.trans-row[data-status="machine"]').length >= ${before + 3}`, 10000);
+      const mid = JSON.parse(await evaluate(`JSON.stringify({ running: document.querySelector('[data-trans="machine"]').textContent, machine: document.querySelectorAll('.trans-row[data-status="machine"]').length, card: document.querySelector('.trans-progress [aria-pressed="true"] span').textContent, chip: document.querySelector('.trans-model').textContent, working: document.querySelectorAll('.trans-row.is-translating').length })`));
+      check(mid.running !== 'Translate everything' && mid.machine >= before + 3 && /, \d+ to check$/.test(mid.card) && /^\d+ of \d+ done, /.test(mid.chip) && mid.working === 1, 'ai245 A6: while Translate everything runs, the texts done should be in their rows (To check), the card should count them and the note should say how far it is: ' + JSON.stringify(mid));
+      await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 60000); await sleep(500);
+      const done = JSON.parse(await evaluate(`JSON.stringify({ machine: document.querySelectorAll('.trans-row[data-status="machine"]').length, status: document.querySelector('.trans-status').textContent, working: document.querySelectorAll('.trans-row.is-translating').length })`));
+      check(done.machine > mid.machine && /texts translated into Deutsch, marked To check/.test(done.status) && done.working === 0, 'ai245 A6: Translate everything should end with every text To check and say so: ' + JSON.stringify(done));
+      await press('Escape'); await sleep(400);
+      await evaluate(`document.body.focus(); 1`);
+      await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await sleep(800);
+      await palette('translations');
+      await waitFor(`document.querySelectorAll('.trans-progress button').length >= 2`, 15000); await sleep(600);
+      await evaluate(`(b => b && b.click())([...document.querySelectorAll('.trans-progress button')].find(b => b.dataset.code === 'de')); 1`); await sleep(800);
+      check(await machineNow() === before, 'ai245 A6: one Ctrl+Z should take back the whole run of Translate everything (' + await machineNow() + ' texts To check left, ' + before + ' before)');
+      await press('Escape'); await sleep(400);
+
+      // A1 + A7: the local model chosen, no files kept: no Translate everything but Set up…, and Translate the whole deck says what is missing (its Translate off)
+      await evaluate(`localStorage.setItem('deck-local-ai.provider', 'local'); 1`);
+      await palette('translations');
+      await waitFor(`document.querySelectorAll('.trans-progress button').length >= 2`, 15000); await sleep(1000);
+      const local = JSON.parse(await evaluate(`JSON.stringify({ machine: !document.querySelector('[data-trans="machine"]').hidden, setup: (b => !b.hidden && b.getClientRects().length > 0 ? b.textContent : '')(document.querySelector('[data-trans="setup"]')), chip: document.querySelector('.trans-model').textContent, rowTranslate: [...document.querySelectorAll('[data-trans="row-machine"]')].some(b => !b.hidden && !b.disabled && b.getClientRects().length) })`));
+      check(!local.machine && local.setup === 'Set up…' && /^The local model is chosen but not set up yet\. Pick the runtime pack/.test(local.chip) && !/Local model/.test(local.chip), 'ai245 A1: with the local model chosen and no files, Translations should offer Set up… and say what is missing, not Translate everything: ' + JSON.stringify(local));
+      await press('Escape'); await sleep(400);
+      await palette('Translate the whole deck');
+      await waitFor(`!!document.querySelector('.ai-deck-go')`, 8000); await sleep(1200);
+      const deckWindow = JSON.parse(await evaluate(`JSON.stringify({ go: document.querySelector('.ai-deck-go').disabled, setup: (b => !b.hidden ? b.textContent : '')(document.querySelector('.ai-deck-setup')), status: document.querySelector('.ai-deck-status').textContent, intro: document.querySelector('.ai-deck .is-tip').textContent })`));
+      check(deckWindow.go && deckWindow.setup === 'Set up…' && /The local model is chosen, but it is not set up yet\. Pick the runtime pack/.test(deckWindow.status) && /^The local model \(/.test(deckWindow.intro) && !/browser's own translator/.test(deckWindow.intro),
+        'ai245 A1/A7: Translate the whole deck with the local model not set up should be off, say what is missing with Set up…, and its intro should name the local model: ' + JSON.stringify(deckWindow));
+      // A12: Set up… opens the On-device AI window: Forget is off without files; the state is said once (the spoken line is empty at first)
+      await evaluate(`document.querySelector('.ai-deck-setup').click(); 1`); await sleep(1500);
+      const panel = JSON.parse(await evaluate(`JSON.stringify({ forget: (b => b ? b.disabled : null)(document.querySelector('[data-ai-local-forget]')), live: (p => p ? p.textContent : null)(document.querySelector('.ai-model-live')), state: [...document.querySelectorAll('.ai-model-facts dd')].map(d => d.textContent) })`));
+      check(panel.forget === true && panel.live === '' && panel.state.includes('Not set up'), 'ai245 A12: the On-device AI window without files should have Forget off and say the state once: ' + JSON.stringify(panel));
+      await press('Escape'); await sleep(300);
+      await evaluate(`localStorage.removeItem('deck-local-ai.provider'); 1`);
+    } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
+
+    // A5: Send to the audience made with notes: the line names it; reopened on Slides only, Make it again says and makes Slides only (no speaker notes in the file)
+    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    if (!await startEditor(1366, 768, false, page, 'title')) { problems.push('ai245 A5: the editor did not open for Share and export'); return; }
+    await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
+      const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; 1`);
+    const openShare = async () => { await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(300); await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); await sleep(800); };
+    const card = sel => `document.querySelector('.share-card[data-card=audience] ${sel}')`;
+    await openShare();
+    await evaluate(`${card('[data-choice="notes"]')}.click(); ${card('[data-go]')}.click(); 1`);
+    if (!await waitFor(`window.__files.length === 1`, 20000)) { problems.push('ai245 A5: Send to the audience with notes wrote no file'); return; }
+    await sleep(600); await press('Escape'); await sleep(300);
+    await openShare();
+    const last = JSON.parse(await evaluate(`JSON.stringify({ line: (p => p ? p.textContent : '')(${card('.share-last span')}), again: (b => b ? b.textContent : '')(${card('[data-again]')}), pressed: (b => b ? b.dataset.choice : '')(${card('[data-choice][aria-pressed="true"]')}) })`));
+    check(/^Sent to Downloads at .*: For presenters: with notes/.test(last.line) && last.again === 'Make it again as: Slides only' && last.pressed === 'slides', 'ai245 A5: the Share card should name what was made last and say that Make it again makes Slides only: ' + JSON.stringify(last));
+    await evaluate(`${card('[data-again]')}.click(); 1`);
+    if (!await waitFor(`window.__files.length === 2`, 20000)) problems.push('ai245 A5: Make it again wrote no file');
+    else {
+      const again = await evaluate(`window.__files[1].blob.text().then(t => /class="speaker-notes"/.test(t))`);
+      const first = await evaluate(`window.__files[0].blob.text().then(t => /class="speaker-notes"/.test(t))`);
+      check(first && !again, 'ai245 A5: Make it again on Slides only should write a copy without speaker notes (the first, with notes, had them: ' + first + ')');
+    }
+    await press('Escape'); await sleep(300);
+    });
+
     await part('final242', 3, async () => {
     // ---- Round 242 final: a box as wide as the slide still moves by the arrow keys (the stop at the edge is said once); a gallery with no free room says so; the menu path of a Dutch eyebrow is English to a screen reader
     const deckFile = join(folder, 'final242.html');
@@ -4581,8 +4706,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
     // A8: the main script runs from a blob URL (the browser compiles it off the main thread); a browser that cannot make one runs it in place
     if (await openAt(1366, 768)) {
-      const loaded = await evaluate(`(s => !!s && s.src.startsWith('blob:') && /^document\\.currentScript\\.deckRun\\(\\);/.test(s.text) && /\\n\\/\\/# sourceURL=presentation-main\\.js\\n$/.test(s.text))(document.querySelector('script[data-deck-unpacked][src]'))`);
-      check(loaded, 'present 244 A8: the main script did not run from a blob URL with its sourceURL');
+      const loaded = await evaluate(`(s => !!s && s.src.startsWith('blob:') && /^\\/\\* presentation-main\\.js: /.test(s.text) && s.text.length < 200 && !/deckRun/.test(s.text))(document.querySelector('script[data-deck-unpacked][src]'))`);
+      check(loaded, 'present 244 A8 / 245 S11: the main script did not run from a blob URL, or its element still holds the whole code');
     } else problems.push('present 244 A8: the presentation did not start');
     for (const [label, broken] of [['no blob URL', `URL.createObjectURL = () => { throw new Error('test: no blob'); };`], ['a blob that cannot load', `URL.createObjectURL = () => 'blob:null/00000000-0000-0000-0000-000000000000';`]]) {
       const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: broken });
@@ -4590,7 +4715,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const started = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy') && !document.querySelector('p[data-deck-unpacked]')`, 30000);
       await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
       const inline = await evaluate(`[...document.querySelectorAll('script[data-deck-unpacked]')].map(s => s.hasAttribute('src') ? 'src' : 'inline').join(',')`);
-      check(started && inline === 'inline', 'present 244 A8: with ' + label + ' the main script did not start in place (' + inline + ')');
+      const kept = await evaluate(`[...document.querySelectorAll('script[data-deck-unpacked]')].map(s => s.text.length)`);
+      check(started && inline === 'inline' && kept.length === 1 && kept[0] < 200, 'present 244 A8 / 245 S11: with ' + label + ' the main script did not start in place, or its element still holds the code (' + inline + ' ' + JSON.stringify(kept) + ')');
       errors.length = 0;   // (a blob that cannot load is reported by the browser on purpose)
     }
     // S1: the French cover in the Editorial theme: the tagline wraps inside the text column, never over the theme's rule (slide x 1272)

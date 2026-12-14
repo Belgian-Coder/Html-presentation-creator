@@ -5,16 +5,16 @@
   /** The words of `before` and `after` compared word by word: { inline (false: too little stays, shown as old line and new line), parts: [{ kind: 'same' | 'del' | 'ins', text, space (a space follows) }] }. */
   function aiDiffParts(before, after) {
     const split = text => String(text || '').replace(/\s+/g, ' ').trim().match(/\S+/g) || [];
-    const old = split(before), now = split(after), parts = [];
+    const old = split(before), now = split(after), parts = [], oldKey = old.map(aiPlainWords), nowKey = now.map(aiPlainWords);   // (round 245: C’est and C'est are the same word, as the summary says)
     const push = (kind, word) => { const last = parts[parts.length - 1]; if (last && last.kind === kind) last.text += ' ' + word; else parts.push({ kind, text: word, space: true }); };
     const whole = () => ({ inline: false, parts: (old.length ? [{ kind: 'del', text: old.join(' '), space: false }] : []).concat(now.length ? [{ kind: 'ins', text: now.join(' '), space: false }] : []) });
     if (!old.length || !now.length || old.length * now.length > 40000) return whole();   // (nothing to compare, or too long to compare word by word)
     const n = old.length, m = now.length, table = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) table[i][j] = old[i] === now[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) table[i][j] = oldKey[i] === nowKey[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
     if (table[0][0] < Math.max(n, m) * 0.4) return whole();   // (most words change: the old line, then the new line, reads better than a word salad)
     let i = 0, j = 0;
     while (i < n && j < m) {
-      if (old[i] === now[j]) { push('same', now[j]); i++; j++; }
+      if (oldKey[i] === nowKey[j]) { push('same', now[j]); i++; j++; }
       else if (table[i + 1][j] >= table[i][j + 1]) push('del', old[i++]);
       else push('ins', now[j++]);
     }
@@ -68,6 +68,16 @@
   function aiNamedIndexes(named, facts) {
     if (!named.length || named.some(item => !facts.some(each => each && aiRowAsked([item], each)))) return [];
     return facts.map((each, at) => (each && aiRowAsked(named, each) ? at : -1)).filter(at => at >= 0);
+  }
+  /** Round 245: the texts the request named (`named`: aiNamedTargets) that none of `facts` (aiTargetFacts of the slide's texts) is: the slide has no such text. The speaker notes are not a text of the slide here, and a title without a number is left to the model (a slide's title may be a heading of another level). */
+  function aiAbsentTargets(named, facts) {
+    return named.filter(item => item.kind !== 'notes' && !(item.kind === 'title' && !item.number) && !facts.some(each => each && aiRowAsked([item], each)));
+  }
+  /** Round 245: a text the slide does not have, named for "This slide has no …": "point 2", "title", "points" (no number, or the last one). */
+  function aiAbsentName(item) {
+    if (!(item.number > 0) && (item.kind === 'point' || item.kind === 'card')) return ui(item.kind === 'point' ? 'ai.tPointsNone' : 'ai.tCardsNone');
+    const name = aiTargetName({ kind: item.kind, number: item.number > 0 ? item.number : 0 });
+    return name.charAt(0).toLowerCase() + name.slice(1);
   }
   /** True when a row's target (its facts) is one the request named, or when the request named none (or the row has no text of its own). */
   function aiRowAsked(named, facts) {
@@ -140,8 +150,11 @@
   function aiRowSummary(asked, before, after, languages) {
     const plainText = aiPlainWords, from = aiWordCount(before), to = aiWordCount(after);   // (round 244: ' and ’ are the same words)
     const askedKey = 'ai.ask' + asked[0].toUpperCase() + asked.slice(1), found = languages && languages.found, want = languages && languages.want;
-    const one = { 'ai.gotWords': 'ai.gotWordsOne', 'ai.gotNotShorter': 'ai.gotNotShorterOne', 'ai.gotNotLonger': 'ai.gotNotLongerOne', 'ai.gotLonger': 'ai.gotLongerOne', 'ai.gotNew': 'ai.gotNewOne', 'ai.gotCutTooMuch': 'ai.gotCutTooMuchOne' };   // (round 243: "6 → 1 word")
-    const out = (key, values, ok) => ({ asked: askedKey, got: [one[key] && (values.to === 1 || values.count === 1) ? one[key] : key, values || {}], ok });
+    const one = { 'ai.gotWords': 'ai.gotWordsOne', 'ai.gotNotShorter': 'ai.gotNotShorterOne', 'ai.gotNotLonger': 'ai.gotNotLongerOne', 'ai.gotLonger': 'ai.gotLongerOne', 'ai.gotNew': 'ai.gotNewOne', 'ai.gotCutTooMuch': 'ai.gotCutTooMuchOne',
+      'ai.gotNotes': 'ai.gotNotesOne', 'ai.gotNotesMore': 'ai.gotNotesMoreOne', 'ai.gotNotesReworded': 'ai.gotNotesRewordedOne' };   // (round 243: "6 → 1 word"; round 245: "1 more word of notes")
+    const counted = { 'ai.gotNotesMore': 'added', 'ai.gotNotesReworded': 'added', 'ai.gotNotes': 'count' };   // (the number the words name: the notes' new words, not all of them)
+    const single = (key, values) => counted[key] ? values[counted[key]] === 1 : values.to === 1 || values.count === 1;
+    const out = (key, values, ok) => ({ asked: askedKey, got: [one[key] && single(key, values || {}) ? one[key] : key, values || {}], ok });
     if (!to) return out('ai.gotNothing', {}, false);
     if (plainText(before) === plainText(after)) return out('ai.gotSame', {}, false);
     if (found && want && found !== want) return out('ai.gotLanguage', { found, want }, false);
@@ -156,17 +169,17 @@
     if (asked === 'shorter') return to < from ? out('ai.gotWords', { from, to }, true) : out('ai.gotNotShorter', { from, to }, false);
     if (asked === 'longer') return to > from ? out('ai.gotWords', { from, to }, true) : out('ai.gotNotLonger', { from, to }, false);
     if (asked === 'punchier' && to > Math.ceil(from * 1.2)) return out('ai.gotLonger', { from, to }, false);   // (punchier is seldom longer: said, so the person can choose Try again)
-    if (asked === 'punchier' && from >= 4 && to < from * 0.4) return out('ai.gotCutTooMuch', { from, to }, false);   // (round 244: "Sla" for "Opslaan bewaart in hetzelfde bestand": under 4 in 10 of the words are left)
+    if (asked === 'punchier' && ((from >= 4 && to < from * 0.4) || (from >= 2 && from <= 3 && to <= from / 2))) return out('ai.gotCutTooMuch', { from, to }, false);   // (round 245: "Nu" for "Nu jij": a short text that loses half its words)   // (round 244: "Sla" for "Opslaan bewaart in hetzelfde bestand": under 4 in 10 of the words are left)
     const diff = aiDiffParts(before, after), changed = diff.inline ? diff.parts.filter(part => part.kind === 'del').reduce((sum, part) => sum + aiWordCount(part.text), 0) : from;
     return out(asked === 'punchier' && to < from ? 'ai.gotWords' : 'ai.gotChanged', { changed: Math.max(1, changed), from, to }, true);
   }
-  /** Round 243: true when `after` is word for word one of `others` (the chapter title, another text of the slide) and `before` was not: a copy, not a rewrite; round 244: also the start of another text (2 words or more) that `before` did not start with. */
+  /** Round 243: true when `after` is word for word one of `others` (the chapter title, another text of the slide) and `before` was not: a copy, not a rewrite; round 244: also the start of another text that `before` did not start with; round 245: a start of 3 words or more, or 6 in 10 of that text ("Key numbers" beside "Key numbers for 2026" is a good short text). */
   function aiCopiedText(before, after, others) {
     const key = text => (String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
     const now = key(after), old = key(before);
     if (!now || now === old) return false;
-    const start = now.includes(' ') && !(old + ' ').startsWith(now + ' ');
-    return (others || []).some(other => key(other) === now || (start && (key(other) + ' ').startsWith(now + ' ')));
+    const start = now.includes(' ') && !(old + ' ').startsWith(now + ' '), count = now.split(' ').length;
+    return (others || []).some(other => key(other) === now || (start && (key(other) + ' ').startsWith(now + ' ') && (count >= 3 || count >= key(other).split(' ').length * 0.6)));
   }
   /** Round 244: a text's words as they compare: spaces made one, curly and straight quotes the same. */
   function aiPlainWords(text) { return String(text || '').replace(/[\u2018\u2019\u201a\u201b\u2032`]/g, "'").replace(/[\u201c\u201d\u201e\u201f\u2033]/g, '"').replace(/\s+/g, ' ').trim(); }

@@ -54,12 +54,25 @@ test('slides: the cover tagline wraps inside the hero padding; High contrast has
 
 test('start-up: the main script loads from a blob URL (compiled off the main thread), in place when a blob cannot load; the hold goes in the script\'s own task', () => {
   const unpack = read('src/shell/unpack.js');
-  assert.match(unpack, /url = URL\.createObjectURL\(new Blob\(\[script\.text\], \{ type: 'text\/javascript' \}\)\)/);
+  assert.match(unpack, /url = URL\.createObjectURL\(new Blob\(\[text\], \{ type: 'text\/javascript' \}\)\)/);
   assert.match(unpack, /script\.onerror = function \(\) \{ done = true; window\.removeEventListener\('error', listen\); URL\.revokeObjectURL\(url\); script\.remove\(\); run\(code, unpacked, last, true\); \}/);
   assert.match(unpack, /script\.deckRun = function \(\) \{ begun = true; hold\.remove\(\); \}/);
   assert.match(unpack, /setTimeout\(function \(\) \{ if \(!done\) fail\(new Error\('The main script did not load within 15 s\.'\), 'start'\); \}, 15000\);/);   // (review 244: a load that never ends gets the message)
   assert.match(unpack, /\(url && event\.filename === url\) \|\| \/presentation-main\\\.js\$\/\.test\(event\.filename/);   // (review 244: a syntax error in the script is named)
-  assert.match(unpack, /script\.text = 'document\.currentScript\.deckRun\(\);' \+ code;/);
+  assert.match(unpack, /var text = 'document\.currentScript\.deckRun\(\);' \+ code;/);
+  assert.match(unpack, /if \(!url\) \{ script\.text = text; last\.after\(script\); finish\(\); return; \}/);   // (in place: the code runs from the element)
+});
+
+test('start-up (round 245): after the main script ran, its element keeps only a short marker; 15 s without an answer says "Still starting"', () => {
+  const unpack = read('src/shell/unpack.js');
+  const marker = /var MARKER = '([^']*)';/.exec(unpack);
+  assert.ok(marker && marker[1].length < 200 && /presentation-main\.js/.test(marker[1]));
+  assert.match(unpack, /done = true;\n\s+window\.removeEventListener\('error', listen\);\n\s+script\.text = MARKER;/);   // (finish: once, in place and from the blob)
+  assert.match(unpack, /script\.text = MARKER;\s+\/\/ \(the browser runs the blob/);
+  assert.match(unpack, /slow: 'Still starting… /);
+  assert.match(unpack, /within 15 s of the page being read\.'\), 'slow'\)/);
+  assert.match(unpack, /if \(failed && \(failedKind !== 'slow' \|\| kind === 'slow'\)\) return;/);   // (a real failure replaces the slow note)
+  assert.match(read('src/shell/script-open.html'), /originalTree\.querySelectorAll\('\[data-deck-unpacked\]'\)\.forEach\(element => element\.remove\(\)\)/);   // (the marker is never part of a copy)
 });
 
 test('every style sheet part stays under 38 KB', () => {
