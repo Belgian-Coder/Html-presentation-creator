@@ -3,11 +3,9 @@
 // the chooser goes with the editor, the gallery slide's skip and backup marks kept on purpose, and Fill the row / Make a grid from the Ctrl+D ghost.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, sourceOf, plain } from './helpers.mjs';
+import { load, sourceOf, plain, readRepo as read } from './helpers.mjs';
 
 const CONFIG = { stage: { width: 1600, height: 900 }, editor: { fillMax: 40 } };
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 test('E1: one rule keeps the chooser, the layout tip, the bar and the messages off each other and off the selection', () => {
   const { overlayRoom } = load([['overlayRoom', '20e-editor-layout-chip.js']]);

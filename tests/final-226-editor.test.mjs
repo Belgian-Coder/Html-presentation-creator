@@ -1,12 +1,8 @@
 // Round 226 editor fixes: each check fails on the code before the fix.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readRepo as read } from './helpers.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(ROOT, path), 'utf8');
 /** The text of the method `name` of an object in `file`, up to the next method at the same indentation. */
 const method = (file, name) => { const text = read(file), at = text.search(new RegExp('^    (async )?' + name + '\\(', 'm')); assert.ok(at >= 0, name + ' not found'); const rest = text.slice(at + 1); const end = rest.search(/^    \S/m); return end < 0 ? rest : rest.slice(0, end); };
 

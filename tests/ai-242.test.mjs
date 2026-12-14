@@ -4,10 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, openSync, readSync, closeSync } from 'node:fs';
-import { load, plain } from './helpers.mjs';
+import { load, plain, uiStub } from './helpers.mjs';
 
 const TEXTS = { 'ai.tTitle': 'Title', 'ai.tPoint': 'Point {number}', 'ai.tSubtitle': 'Subtitle', 'ai.tPointAny': 'A point', 'ai.tCardAny': 'A card', 'ai.tText': 'Text {number}', 'ai.tNotes': 'Speaker notes', 'ai.tTwins': '{name} (keyboard and touch)' };
-const ui = (key, values = {}) => String(TEXTS[key] || key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+const ui = uiStub(TEXTS);
 const r = load(['aiAskedOf', 'aiRowSummary', 'aiCopiedText', 'aiMostlyReworded', 'aiPlainWords', 'aiNotesRepeated', 'aiEchoes', 'aiMissedTargets', 'aiNamedName', 'aiNamedTargets', 'aiRowAsked', 'aiTargetName', 'AI_TARGET_KEYS', 'AI_TARGET_WORDS', 'AI_ORDINALS', 'aiDiffParts', 'aiWordCount', 'aiWantsShorter', 'AI_RETRY_KINDS', 'aiTextLanguage', 'aiRequestLanguage', 'aiGgufName'], { ui, escapeHtml: text => String(text), TextDecoder });
 
 test('aiAskedOf: what a request asks of a text, in English, Dutch and French; a point-and-ask button says it itself', () => {

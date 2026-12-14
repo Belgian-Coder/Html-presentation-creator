@@ -4,13 +4,9 @@
 // the local model unnamed before it has a name (A11), the Show list and the model name (A12), a slow main script (A13), and the translation check (A14).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, plain } from './helpers.mjs';
+import { load, plain, uiText as textOf, uiStub, readRepo as read } from './helpers.mjs';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const TEXTS = read('src/data/ui-texts.html');
-const textOf = key => { const found = new RegExp('"' + key.replace(/\./g, '\\.') + '": "([^"]*)"').exec(TEXTS); return found ? found[1] : null; };
-const ui = (key, values = {}) => String(key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+const ui = uiStub();
 const r = load(['AI_UNTICK_GOT', 'aiRowSummary', 'aiRepeatsRequest', 'aiHasIds', 'aiCopiedText', 'aiMostlyReworded', 'aiPlainWords', 'aiNotesRepeated', 'aiDiffParts', 'aiWordCount',
   'translationLookOf', 'TRANSLATION_WORDS', 'translationLanguageScores', 'aiTextLanguage', 'aiRequestLanguage', 'translatePaceOf', 'AI_LANGUAGE_ENGLISH'], { ui, escapeHtml: text => String(text) });
 

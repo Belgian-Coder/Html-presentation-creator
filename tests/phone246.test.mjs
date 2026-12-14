@@ -2,10 +2,8 @@
 // the what-if's finger code in its own part (P8). The touch itself is tested with real touch in tests/touch_flows.mjs (part phone246).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
-import { load } from './helpers.mjs';
-
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+import { statSync } from 'node:fs';
+import { load, readRepo as read } from './helpers.mjs';
 
 test('P6: a tap vote on the picture or the full-screen slide (oneVote) is said: "Your vote:" in English, then the answer in the slides\' language; a phone lying down says nothing new', () => {
   const said = [];

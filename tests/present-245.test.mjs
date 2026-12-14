@@ -2,10 +2,8 @@
 // the private search's notes outside the listbox and its English labels (S8, S9), the part headers (S10) and the rehearsal ghost. The browser part is ui_flows present245.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, sourceOf } from './helpers.mjs';
+import { load, sourceOf, readRepo as read } from './helpers.mjs';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const texts = read('src/data/ui-texts.html');
 
 test('S1 S2: one status strip above the slide holds the hold message once; nothing of it lies over the slide or the Next picture', () => {

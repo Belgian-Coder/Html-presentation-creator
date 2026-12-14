@@ -2,9 +2,9 @@
 // as a copy (aiCopiedText), the old notes given back with other quotes (aiPlainWords, aiNotesRepeated), a punchier text cut to too few words (aiRowSummary).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, uiStub } from './helpers.mjs';
 
-const ui = (key, values = {}) => String(key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+const ui = uiStub();
 const r = load(['AI_UNTICK_GOT', 'aiAskedOf', 'aiRowSummary', 'aiCopiedText', 'aiMostlyReworded', 'aiPlainWords', 'aiNotesRepeated', 'aiNamedTargets', 'aiNamedIndexes', 'aiRowAsked',
   'aiDiffParts', 'aiWordCount', 'aiWantsShorter', 'AI_TARGET_WORDS', 'AI_ORDINALS'], { ui, escapeHtml: text => String(text) });
 const unticks = (...args) => r.AI_UNTICK_GOT.includes(r.aiRowSummary(...args).got[0]);

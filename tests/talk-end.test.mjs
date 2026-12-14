@@ -7,7 +7,7 @@ import { load, slideStub as slide } from './helpers.mjs';
 function talk(names, main, skipped = [], left = []) {
   const scenes = names.map(name => slide(name, skipped.includes(name) ? { 'data-skip': '' } : {}));
   const runSkips = new Set(scenes.filter(scene => left.includes(scene.dataset.name)));
-  return load(['parseJsonOr', 'talkRoutes', 'isSkipped', 'talkPosition', 'nextSlideIndex', 'endsTheTalk', 'endGridLayout', 'endGridPlace'], { scenes, mainSlideCount: main, runSkips });
+  return load(['parseJsonOr', 'talkRoutes', 'isSkipped', 'talkPosition', 'nextSlideIndex', 'previousSlideIndex', 'laterInTalk', 'firstSlideOfTalk', 'lastSlideOfTalk', 'endsTheTalk', 'endGridLayout', 'endGridPlace'], { scenes, mainSlideCount: main, runSkips });
 }
 
 test('endsTheTalk: the last slide of the talk, never a backup slide', () => {
@@ -20,6 +20,27 @@ test('endsTheTalk: skipped slides at the end pass over, also those left out for 
   assert.equal(talk(['a', 'b', 'c'], 3, ['c']).endsTheTalk(1), true);
   assert.equal(talk(['a', 'b', 'c', 'd'], 4, [], ['c', 'd']).endsTheTalk(1), true);
   assert.equal(talk(['a', 'b', 'c', 'd'], 4, [], ['c']).endsTheTalk(1), false);
+});
+
+test('firstSlideOfTalk and lastSlideOfTalk: Home and End pass over skipped slides (also this run\'s) and never land on a backup slide', () => {
+  const ends = context => [context.firstSlideOfTalk(), context.lastSlideOfTalk()];
+  assert.deepEqual(ends(talk(['a', 'b', 'c', 'q1'], 3)), [0, 2]);
+  assert.deepEqual(ends(talk(['a', 'b', 'c', 'd', 'q1'], 4, ['a'], ['d'])), [1, 2]);
+  assert.deepEqual(ends(talk(['a', 'b', 'q1'], 2, ['a', 'b'])), [0, 1], 'every slide skipped: the first and the last all the same');
+});
+
+test('laterInTalk: the slide later in the talk being presented; in a talk version its order, not the file\'s', () => {
+  const full = talk(['a', 'b', 'c', 'd', 'q1'], 4);
+  assert.equal(full.laterInTalk(1, 2), 2);
+  assert.equal(full.laterInTalk(2, 1), 2);
+  assert.equal(full.laterInTalk(1, 1), 1, 'level: the first');
+  assert.equal(full.laterInTalk(4, 3), 4, 'a backup slide comes after the talk');
+  const route = talk(['a', 'b', 'c', 'd', 'q1'], 4);
+  route.talkRoutes.sequence = [0, 2, 1];   // (the version shows c before b and leaves d out)
+  route.talkRoutes.positions = new Map([[0, 0], [2, 1], [1, 2]]);
+  assert.equal(route.laterInTalk(1, 2), 1, 'b comes after c in the version');
+  assert.equal(route.laterInTalk(3, 1), 1, 'd (left out) sits just after c, before b');
+  assert.equal(route.laterInTalk(1, 4), 4, 'backup slides come after the version\'s end');
 });
 
 test('endGridLayout: a square grid of 16:9 tiles that fits and is centred', () => {

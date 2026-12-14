@@ -2,10 +2,7 @@
 // and the source rules of the other fixes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load } from './helpers.mjs';
-
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+import { load, readRepo as read } from './helpers.mjs';
 
 test('F1: Undo or Redo stops a run of Translate everything; a text that comes back after it is not stored, and the end line counts the texts in the deck', () => {
   const model = new Map([['a#1|text', { tr: 'A' }], ['b#1|text', { tr: null }]]);

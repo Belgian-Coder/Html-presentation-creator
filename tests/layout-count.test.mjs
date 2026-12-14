@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readRepo as read } from './helpers.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(ROOT, path), 'utf8');
 const TEMPLATES = join(ROOT, 'src', 'templates');
 const layouts = readdirSync(TEMPLATES).filter(name => name.endsWith('.html'))
   .reduce((sum, name) => sum + (readFileSync(join(TEMPLATES, name), 'utf8').match(/<section class="scene[ "][^>]*data-name="template-(?![^>]*data-pair-of)/g) || []).length, 0) + 1;   // (+1: the blank slide; the second slide of a pair, data-pair-of, has no tile)

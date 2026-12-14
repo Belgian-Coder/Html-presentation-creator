@@ -2,10 +2,7 @@
 // the words' slider keeps its first pointer (P7), the magnet between two close presets (P8), the vote button's name (P9). The touch itself: tests/touch_flows.mjs, parts phone247-menu and phone247-slider.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { load, sourceOf } from './helpers.mjs';
-
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+import { load, sourceOf, readRepo as read } from './helpers.mjs';
 
 test('P1, P4: the ⋯ menu has a scrim over the slide and the bar, under the menu; a finger on it or on the menu starts no swipe; the old swallow is gone', () => {
   const menu = read('src/js/16c-phone-menu.js');
@@ -61,7 +58,7 @@ function finger() {
   const on = {}, moves = [];
   const range = { addEventListener: (type, run) => { on[type] = run; }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 240, height: 44 }), offsetWidth: 240, value: 5, closest: () => null };
   const wi = { index: 5, slider: { count: 24 }, snap: position => Math.round(position), presetName: () => '' };
-  const { whatIfFinger } = load([['WHAT_IF_THUMB_PX', '07-fx-what-if-touch.js'], ['whatIfTrackShare', '07-fx-what-if-touch.js'], ['whatIfFinger', '07-fx-what-if-touch.js']],
+  const { whatIfFinger } = load([['WHAT_IF_THUMB_PX', '07-fx-what-if-touch.js'], ['WHAT_IF_LIVE_THUMB_PX', '07-fx-what-if-touch.js'], ['whatIfTrackShare', '07-fx-what-if-touch.js'], ['whatIfFinger', '07-fx-what-if-touch.js']],
     { clamp: (v, a, b) => Math.min(b, Math.max(a, v)), whatIfBubble() {}, whatIfLetGo() {}, isTouchScreen: () => true });
   whatIfFinger(wi, range, index => moves.push(index), () => {});
   const event = (type, touches) => { const e = { type, touches, cancelable: true, prevented: false, preventDefault() { this.prevented = true; } }; on[type](e); return e; };
@@ -88,7 +85,7 @@ test('P7: the words\' slider keeps its first pointer: a second one is ignored, a
 });
 
 test('P8: two presets two places apart: the place between them keeps screen px of its own, coming and leaving; side by side, plain rounding', () => {
-  const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
+  const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['WHAT_IF_MAGNET_HOLD_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
   for (const placePx of [6, 7.5, 10, 12, 16, 24]) {   // (the full-screen slider has about 6 px a place)
     for (const [from, held] of [[3.6, null], [4, 4], [6.4, null], [6, 6]]) {
       let own = 0, h = held;

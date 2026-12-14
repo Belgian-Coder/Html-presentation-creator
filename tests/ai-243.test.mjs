@@ -3,9 +3,9 @@
 // made clean (aiCleanTranslation, 17-editor-ai-text.js) and the file sizes of the On-device AI window in one unit system (aiLocalSize, 17-editor-ai-local.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, uiStub } from './helpers.mjs';
 
-const ui = (key, values = {}) => String(key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+const ui = uiStub();
 const r = load(['aiAskedOf', 'aiRowSummary', 'aiCopiedText', 'aiMostlyReworded', 'aiPlainWords', 'aiNotesRepeated', 'aiMessageNamesOther', 'aiNamedTargets', 'aiDiffParts', 'aiWordCount', 'aiWantsShorter', 'aiCleanTranslation',
   'AI_TARGET_WORDS', 'AI_ORDINALS'], { ui, escapeHtml: text => String(text) });
 

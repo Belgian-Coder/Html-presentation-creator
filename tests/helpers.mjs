@@ -52,7 +52,11 @@ export function sourceOf(name, file) {
     const lines = text.split('\n');
     const at = lines.findIndex(line => start.test(line) || oneLine.test(line));
     if (at < 0) continue;
-    if (/^ *const .*;\s*$/.test(lines[at]) || oneLine.test(lines[at]) || isWholeFunction(lines[at])) return lines[at];   // a one-line const, method or function
+    if (/^ *const .*;\s*(\/\/.*)?$/.test(lines[at]) || oneLine.test(lines[at]) || isWholeFunction(lines[at])) return lines[at];   // a one-line const (also with a comment after it), method or function
+    if (/^ *const .*(&&|\|\||[?:+])\s*$/.test(lines[at])) {   // a const whose expression goes on over lines (a line that ends in && || ? : +): up to its line that ends in ;
+      const last = lines.findIndex((line, k) => k > at && /;\s*$/.test(line));
+      if (last > at) return lines.slice(at, last + 1).join('\n');
+    }
     const indent = start.exec(lines[at])[1];
     const end = lines.findIndex((line, k) => k > at && new RegExp('^' + indent + '[}\\]][;,)]*$').test(line));
     if (end < 0) return withContinuation(name, part, lines.slice(at).join('\n'));
@@ -90,3 +94,19 @@ export const plain = value => JSON.parse(JSON.stringify(value === undefined ? nu
 export function pageStub(lang = 'en') {
   return { document: { getElementById: () => null, documentElement: { lang } } };
 }
+
+const ROOT = join(JS, '..', '..');
+/** A file of the repository as text (`path` from the repository root, e.g. "src/js/01-config.js"). */
+export const readRepo = path => readFileSync(join(ROOT, path), 'utf8');
+
+/** `text` with its {name} places filled from `values` (a place without a value stays as written). */
+export const fillIn = (text, values = {}) => String(text).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+/** A `ui` stub: the words `texts` gives a key (else the key itself), with its places filled in. */
+export const uiStub = (texts = {}) => (key, values = {}) => fillIn(texts[key] || key, values);
+
+/** The interface texts (src/data/ui-texts.html) as written. */
+export const UI_TEXTS = readRepo('src/data/ui-texts.html');
+/** The English words of interface text `key`, or null when there is no such key. */
+export const uiText = key => { const found = new RegExp('"' + key.replace(/\./g, '\\.') + '": "([^"]*)"').exec(UI_TEXTS); return found ? found[1] : null; };
+/** A `ui` stub with the real English words (a key that is not there answers itself), places filled in. */
+export const englishUi = (key, values = {}) => fillIn(uiText(key) ?? key, values);
