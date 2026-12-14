@@ -39,6 +39,7 @@
       // near an edge of the slide the handles move inside, where they can be reached (the slide cuts off what is outside)
       const handle = CONFIG.editor.handlePx / this.scale;   // a handle's size in slide pixels (the same size on screen at any zoom)
       outline.classList.toggle('is-near-top', box.top < handle * 3.2);
+      outline.classList.toggle('is-narrow', box.width < handle * 7);   // (round 246: near the top the turn dot goes beside the top middle handle; too narrow for that, under it, css/13)
       outline.classList.toggle('is-near-left', box.left < handle / 2);
       outline.classList.toggle('is-tight-left', editorTouch.on && outline.classList.contains('can-reorder') && this.gripBlocked(box, handle));   // (a finger: another element stands where the grip would be, so it goes above the corner)
       outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle * 1.5);
@@ -77,7 +78,8 @@
         (beside it for a column), else above (left of) it. { places, columns, rows, down }: columns along the step, rows across it, down for a vertical step; no places: nothing to add. */
     duplicateFillPlan(box, rawStep, before, grid) {
       const step = { dx: Math.round(rawStep.dx), dy: Math.round(rawStep.dy), gap: Math.round(rawStep.gap) };   // (whole pixels: the copies line up)
-      const fits = (dx, dy) => box.left + dx >= 0 && box.top + dy >= 0 && box.left + dx + box.width <= CONFIG.stage.width && box.top + dy + box.height <= CONFIG.stage.height;
+      const near = 0.5;   // (round 246: a box measured on the scaled canvas is off by a hair, 159.99998 for 160: half a pixel past an edge still fits)
+      const fits = (dx, dy) => box.left + dx >= -near && box.top + dy >= -near && box.left + dx + box.width <= CONFIG.stage.width + near && box.top + dy + box.height <= CONFIG.stage.height + near;
       const most = CONFIG.editor.fillMax, places = [];
       const down = !step.dx;   // (a vertical step: the "row" is a column, say so: { down })
       if (step.gap < 0) return { places, columns: before + 1, rows: 1, down };   // (copies over each other, as the first Ctrl+D cascades: no row to fill)
@@ -99,7 +101,8 @@
       const dx = here.x - last.x, dy = here.y - last.y;
       if (!dx && !dy) return null;
       const left = box.left + dx, top = box.top + dy;
-      if (left < 0 || top < 0 || left + box.width > CONFIG.stage.width || top + box.height > CONFIG.stage.height) return null;
+      const near = 0.5;   // (half a pixel of measuring noise, as duplicateFillPlan)
+      if (left < -near || top < -near || left + box.width > CONFIG.stage.width + near || top + box.height > CONFIG.stage.height + near) return null;
       return { dx, dy, gap: Math.round(Math.abs(dx) >= Math.abs(dy) ? Math.abs(dx) - box.width : Math.abs(dy) - box.height) };
     },
     /** The faint ghost where the next Ctrl+D lands (smart duplicate: as far again), with the room between the copies; only for the copy just made (lastDuplicate), never saved (overlay). */
@@ -123,6 +126,7 @@
       ghost.hidden = false;
       Object.assign(ghost.style, { left: box.left + step.dx + 'px', top: box.top + step.dy + 'px', width: box.width + 'px', height: box.height + 'px' });
       ghost.setAttribute('data-label', ui(step.gap >= 0 ? 'editor.dupGhostGap' : 'editor.dupGhost', { key: keyWords(ui('editor.key_ctrlD')), gap: step.gap }));
+      ghost.classList.toggle('is-bare', dupFill.inGhost || box.width * this.scale < 72 || box.height * this.scale < 24);   // (round 246: no words where they would not fit, or under the fill chip)
     },
     /** True when another element of the slide lies under the move grip that a finger gets outside the left edge of `box` (a card beside it: the grip would cover that card's words). */
     gripBlocked(box, handle) {

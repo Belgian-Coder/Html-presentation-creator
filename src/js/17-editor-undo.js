@@ -140,9 +140,18 @@
       this.settleSoon();
       showToast(ui('editor.undid', { what: stepMessageText(step, now.children, ui('editor.historyChange')) }), 'undo');   // (what went back, and where)
     },
-    /** After Undo or Redo that began while typing on the slide: when the text box was redrawn and the keyboard fell back to the page, it goes to the slide area. */
-    keepFocusAfterUndo() {
-      const check = () => { if (this.isOpen() && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected)) this.focusRegion(0, true); };
+    /** After Undo or Redo that began while typing on the slide (`place`: { slide, path, offset } of that text): when the text box was redrawn, the caret goes back into the same text
+        (at the same letter, or its end), so the next letters are typed, never taken as keys; with no such text the keyboard goes to the slide area, never the page. */
+    keepFocusAfterUndo(place) {
+      const check = () => {
+        if (!this.isOpen()) return;
+        const active = document.activeElement, canvas = this.element.querySelector('.editor-canvas');
+        if (active && active !== document.body && active !== canvas && active.isConnected) return;   // (still in a text, or the person went on elsewhere)
+        const same = place && this.selected && this.selected.getAttribute('data-name') === place.slide ? editorCanvas.elementAtPath(place.path) : null;
+        const text = same && (same.isContentEditable ? same : same.querySelector('[contenteditable="true"]'));
+        if (text) placeTextCaret(text, place.offset);
+        else if (active !== canvas) this.focusRegion(0, true);
+      };
       requestAnimationFrame(check);
       setTimeout(check, 250);   // (the slide may be drawn again a moment later)
     },

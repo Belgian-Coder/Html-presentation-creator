@@ -121,3 +121,16 @@
 .editor .editor-focus-bar .focus-leave { padding: 0 12px; }
 .editor.is-touch .editor-focus-bar button { min-height: 44px; min-width: 44px; }
 .editor.is-touch .editor-focus-bar { opacity: 1; }
+/* ==== The tray (round 246, js 20e editorTray): a small window with a mouse keeps one row at the top of the slide area for the chips, the selection bar and the message; the slide is fitted under it, so nothing lies on it ==== */
+.editor { --tray-height: 48px; }
+.editor-tray { position: absolute; left: 0; right: 0; top: 0; z-index: 35; height: var(--tray-height); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; box-sizing: border-box; padding-left: 6px; padding-right: 6px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); background-color: var(--color-presenter-background); }
+.editor-tray-strip { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; overflow: hidden; }
+.editor-tray-message { width: 0; height: 1px; }   /* (the room the message at the row's end takes: js sets its width) */
+.editor.is-tray .editor-canvas-scroll { top: var(--tray-height); }
+.editor-tray-strip > :is(.editor-drop-choice, .editor-layout-chip, .editor-dup-fill) { position: static; flex: none; transform: none; scale: none; max-width: 100%; box-shadow: none; }
+.editor-tray-strip > .editor-layout-chip { flex: 0 1 auto; min-width: 0; }   /* (a long tip gives way to the bar: its words end in "…") */
+.editor-tray-strip > .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; box-shadow: none; border: 0; background: none; backdrop-filter: none; padding: 0; opacity: 1 !important; }
+.deck.is-editing > .toast.in-tray { position: fixed; bottom: auto; transform: none; translate: none; max-width: min(46vw, 340px); padding-top: 6px; padding-bottom: 6px; font-size: var(--fs-sm); box-shadow: none; }
+.editor-tray-strip > .editor-quickbar.is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (more buttons to the right: a fade says so; it scrolls) */
+.editor-tray-strip > .editor-quickbar.is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+.editor-tray-strip > .editor-quickbar.is-cut-left:not(.is-cut-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px); mask-image: linear-gradient(to right, transparent, #000 40px); }

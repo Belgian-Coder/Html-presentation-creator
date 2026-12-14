@@ -25,8 +25,8 @@
         editor.element.appendChild(bar);
       }
       // an upright tablet: the bar sits in the room under the slide, not on it; a phone lying down: in the status bar's row
-      const lying = !editorFilmstrip.active() && editorTouch.on && window.innerHeight < 500, docked = editorFilmstrip.active() || lying;
-      const slot = editor.element.querySelector(lying ? '.editor-statusbar' : '.editor-bottom-bar');
+      const lying = !editorFilmstrip.active() && editorTouch.on && window.innerHeight < 500, tray = editorTray.strip(), docked = editorFilmstrip.active() || lying || !!tray;   // (round 246: a small window with a mouse: in the tray's row)
+      const slot = tray || editor.element.querySelector(lying ? '.editor-statusbar' : '.editor-bottom-bar');
       if (slot && bar.parentElement !== (docked ? slot : editor.element)) (docked ? slot : editor.element).appendChild(bar);
       const html = this.quickbarHtml(element, members);
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
@@ -355,13 +355,17 @@
       this.tipWhere = where;
     },
     /** The tip `words` for a window of `width` x `height`: on a short or narrow one (200 % zoom, a tablet held upright) only its first sentence, so it stays one line and leaves the slide free;
-        a first sentence too long for one line ends at its first ";" (about 7 px a letter of the small tip type; round 245: the editor's tip box is at most 560 px wide, so never past 72 letters). */
+        a first sentence too long for one line ends at its first ";" (about 7 px a letter of the small tip type; round 245: the editor's tip box is at most 560 px wide, so never past 72 letters),
+        and one still too long is cut after a whole word with "…" (round 246). */
     shortTip(words, width, height) {
       if (width >= 1000 && height >= 600) return words;
+      const most = Math.min(72, (Math.min(width, 1000) - 100) / 7);
       const first = /^.*?[.!?](?=\s|$)/.exec(words), sentence = first ? first[0] : words;
-      if (sentence.length <= Math.min(72, (Math.min(width, 1000) - 100) / 7)) return sentence;
-      const part = /^.*?;(?=\s)/.exec(sentence);
-      return part ? part[0].slice(0, -1) + '.' : sentence;
+      if (sentence.length <= most) return sentence;
+      const part = /^.*?;(?=\s)/.exec(sentence), cut = part ? part[0].slice(0, -1) + '.' : sentence;
+      if (cut.length <= most) return cut;
+      const room = cut.slice(0, Math.floor(most) - 1), space = room.lastIndexOf(' ');
+      return (space > 0 ? room.slice(0, space) : room).replace(/[\s,;:(\u2013\u2014-]+$/, '') + '\u2026';
     },
     /** Shows the tips that were already seen again. */
     resetTips() {

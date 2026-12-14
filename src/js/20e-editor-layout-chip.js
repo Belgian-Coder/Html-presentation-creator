@@ -206,6 +206,7 @@
     /** A message in the editor that would lie on the selection, a chip or the bar: above them, else under the top of the slide area, else where it was. */
     placeToast(toast) {
       if (!editor.isOpen() || !toast.isConnected) return;
+      if (editorTray.on) { editorTray.placeMessage(); return; }   // (round 246: a small window: at the end of the tray's row)
       const canvas = editor.element.querySelector('.editor-canvas');
       if (!canvas || !canvas.getClientRects().length) return;
       const bar = editor.element.querySelector('.editor-quickbar:not([hidden])');
@@ -223,6 +224,7 @@
     /** After a chip came or went: the chips, then the messages, then the selection bar find their places again. */
     settle() {
       if (!editor.isOpen()) return;
+      if (editorTray.on) { editorTray.sync(); editorCommands.placeBar(); editorTray.placeMessage(); return; }   // (round 246: a small window: all of them in the tray's row, none over the slide)
       editor.element.querySelectorAll('.editor-drop-choice, .editor-layout-chip').forEach(chip => this.placeChip(chip));
       deck.querySelectorAll(':scope > .toast:not(.is-waiting)').forEach(toast => this.placeToast(toast));
       editorCommands.placeBar();
@@ -239,6 +241,7 @@
     chip: null,
     hiddenFor: null,
     said: false,
+    inGhost: false,
     /** The copies before `element` in its row, nearest first: elements of its parent alike (tag and class) at one step, two steps… back (`step`: { dx, dy }). */
     rowBefore(element, step) {
       const kind = node => Array.from(node.classList).filter(name => !name.startsWith('is-editor')).sort().join(' ');   // (the selected one wears the editor's marks)
@@ -277,6 +280,7 @@
         chip.addEventListener('keydown', event => chipKeys(event, Array.from(chip.querySelectorAll('button:not([hidden])')), () => this.dismiss()));
         overlay.appendChild(chip);
       }
+      if (editorTray.on) editorTray.dock(chip);   // (round 246: a small window: in the tray's row, never over the slide)
       chip.hidden = false;
       const [rowButton, gridButton] = chip.querySelectorAll('[data-fill]');
       const line = row.down ? 'Column' : 'Row', size = this.gridSize(grid);   // (round 245: a vertical step fills the column, and its grid is as wide as its rows go)
@@ -291,16 +295,29 @@
     },
     /** A grid plan's size as a person sees it: { columns, rows } across and down (a column's plan counts down its step first). */
     gridSize(plan) { return plan.down ? { columns: plan.rows, rows: plan.columns } : { columns: plan.columns, rows: plan.rows }; },
-    /** Puts the chip beside the ghost: under it, above it, right or left of it, the first place wholly on the slide and off the copy; else inside the ghost. */
+    /** The copy's box with its handles, turn dot and move grip (slide pixels): the chip keeps off all of it, so a press on the grip never lands on the chip. */
+    selectionBox(box) {
+      const outline = editorCanvas.stageElement.querySelector('.editor-selection'), stageBox = editorCanvas.stageElement.getBoundingClientRect(), scale = editorCanvas.scale;
+      if (!outline || outline.hidden) return box;
+      let left = box.left, top = box.top, right = box.left + box.width, bottom = box.top + box.height;
+      [outline, ...outline.children].map(part => part.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0).forEach(rect => {
+        left = Math.min(left, (rect.left - stageBox.left) / scale); top = Math.min(top, (rect.top - stageBox.top) / scale);
+        right = Math.max(right, (rect.right - stageBox.left) / scale); bottom = Math.max(bottom, (rect.bottom - stageBox.top) / scale);
+      });
+      return { left, top, width: right - left, height: bottom - top };
+    },
+    /** Puts the chip beside the ghost: under it, above it, right or left of it, the first place wholly on the slide and off the copy (with its handles and grip); else inside the ghost (`inGhost`: its words make way). */
     place(chip, info) {
+      if (editorTray.on) { this.inGhost = false; chip.style.left = chip.style.top = ''; return; }   // (in the tray's row: no place on the slide)
       const scale = editorCanvas.scale, width = chip.offsetWidth / scale, height = chip.offsetHeight / scale, gap = 8 / scale;
-      const ghost = { left: info.box.left + info.step.dx, top: info.box.top + info.step.dy, width: info.box.width, height: info.box.height }, own = info.box;
+      const ghost = { left: info.box.left + info.step.dx, top: info.box.top + info.step.dy, width: info.box.width, height: info.box.height }, own = this.selectionBox(info.box);
       const middle = { x: ghost.left + ghost.width / 2 - width / 2, y: ghost.top + ghost.height / 2 - height / 2 };
       const x = clamp(middle.x, 0, Math.max(0, CONFIG.stage.width - width)), y = clamp(middle.y, 0, Math.max(0, CONFIG.stage.height - height));   // (round 245: a ghost at an edge: the chip slides along it, never over the copy)
       const spots = [[x, ghost.top + ghost.height + gap], [x, ghost.top - height - gap], [ghost.left + ghost.width + gap, y], [ghost.left - width - gap, y]];
       const onSlide = ([left, top]) => left >= 0 && top >= 0 && left + width <= CONFIG.stage.width && top + height <= CONFIG.stage.height;
       const offCopy = ([left, top]) => left >= own.left + own.width || left + width <= own.left || top >= own.top + own.height || top + height <= own.top;
-      const spot = spots.find(one => onSlide(one) && offCopy(one)) || [x, y];
+      const found = spots.find(one => onSlide(one) && offCopy(one)), spot = found || [x, y];
+      this.inGhost = !found;
       chip.style.left = Math.round(spot[0]) + 'px';
       chip.style.top = Math.round(spot[1]) + 'px';
     },
@@ -347,6 +364,7 @@
     hide() {
       if (this.chip) this.chip.remove();
       this.chip = null;
+      this.inGhost = false;
     },
     /** Alt+T: the keyboard goes to the chip (the photo chooser and a message with a button of its own take Alt+T first). */
     reach(event) {

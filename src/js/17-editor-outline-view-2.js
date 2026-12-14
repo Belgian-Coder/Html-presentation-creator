@@ -200,28 +200,10 @@
       return up ? rect.top - box.top < rect.height * 0.8 : box.bottom - rect.bottom < rect.height * 0.8;
     },
     /** How many letters come before the caret in a text. */
-    caretOffset(text) {
-      const selection = window.getSelection();
-      if (!selection.rangeCount || !text.contains(selection.anchorNode)) return 0;
-      const range = document.createRange();
-      range.selectNodeContents(text);
-      range.setEnd(selection.getRangeAt(0).startContainer, selection.getRangeAt(0).startOffset);
-      return range.toString().length;
-    },
+    caretOffset(text) { return textCaretOffset(text); },
     /** The keyboard into a text with the caret after `offset` letters. */
     setCaret(text, offset) {
-      text.focus({ preventScroll: true });
-      const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT), range = document.createRange();
-      let left = offset, node, placed = false;
-      while ((node = walker.nextNode())) {
-        if (left <= node.nodeValue.length) { range.setStart(node, left); placed = true; break; }
-        left -= node.nodeValue.length;
-      }
-      if (!placed) { range.selectNodeContents(text); range.collapse(false); }
-      range.collapse(true);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
+      placeTextCaret(text, offset);
       text.closest('.oview-row').scrollIntoView({ block: 'nearest' });
     },
     /** Where the caret is, to find it again after the rows are drawn anew: { index, offset }. */

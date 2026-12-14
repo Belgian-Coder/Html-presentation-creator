@@ -4826,6 +4826,107 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor245: the editor did not open on the free slide');
     });
 
+    await part('editor246', 4, async () => {
+    // ---- Round 246 editor: Ctrl+Z while typing puts the caret back in the text (the next letters are typed, never keys), the fill chip keeps off the move grip, the turn dot never
+    // lies on a handle and lines up with the middle handles, the ghost's words stay inside it, a press on the grip keeps the keyboard on the slide area, and a small window with a
+    // mouse keeps the chips, the bar and the messages in one row under the top bar (nothing over the slide; 1366x768 unchanged)
+    const deckFile = join(folder, 'editor246.html');
+    const slidesHtml = '<section class="scene" data-name="e246-list" data-title="List"><div class="content"><h2>Three points</h2><ul class="big-list"><li>First point</li><li>Second point</li></ul></div></section>' +
+      '<section class="scene" data-name="e246-free" data-title="Free"><div class="content"><h2>Free</h2></div><p class="text-box is-free" style="--x: 300px; --y: 400px; --w: 200px; --h: 100px">Card</p><p class="text-box is-free" style="--x: 1000px; --y: 600px; --w: 150px; --h: 80px">Side</p></section>' +
+      '<section class="scene" data-name="e246-edges" data-title="Edges"><p class="text-box is-free" style="--x: 600px; --y: 0px; --w: 400px; --h: 100px">At the top</p><p class="text-box is-free" style="--x: 100px; --y: -60px; --w: 400px; --h: 100px">Hanging over the top</p><p class="text-box is-free" style="--x: -150px; --y: 700px; --w: 400px; --h: 100px">Past the left</p><p class="text-box is-free" style="--x: 1200px; --y: 0px; --w: 120px; --h: 100px">Narrow</p></section>';
+    writeFileSync(deckFile, readFileSync(page, 'utf8').replace('<!-- ==================== END OF THE SLIDES', slidesHtml + '<!-- ==================== END OF THE SLIDES'));
+    const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(250); };
+    const typeKey = async letter => { const vk = letter.toUpperCase().charCodeAt(0); await call('Input.dispatchKeyEvent', { type: 'keyDown', key: letter, code: 'Key' + letter.toUpperCase(), windowsVirtualKeyCode: vk, text: letter }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: letter, code: 'Key' + letter.toUpperCase(), windowsVirtualKeyCode: vk }); await sleep(150); };
+    const blurText = () => evaluate(`(a => { if (a && a.isContentEditable) a.blur(); })(document.activeElement); 1`);
+    const pictures = count => evaluate(`(async () => { const out = []; for (let i = 0; i < ${count}; i++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = 'hsl(' + i * 47 + ' 60% 50%)'; x.fillRect(0, 0, 400, 300); out.push(c.toDataURL()); } return out; })()`);
+    const dropPictures = urls => evaluate(`(async () => { const dt = new DataTransfer(); const urls = ${JSON.stringify(urls)}; for (let i = 0; i < urls.length; i++) dt.items.add(new File([await (await fetch(urls[i])).blob()], 'photo-' + (i + 1) + '.png', { type: 'image/png' }));
+      const s = document.querySelector('.editor-canvas section.scene'), r = s.getBoundingClientRect(); s.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); return 1; })()`);
+    const box = text => `[...document.querySelectorAll('.editor-canvas .text-box.is-free')].find(e => e.textContent === ${JSON.stringify(text)})`;
+    const clickAt = async (x, y) => { await mouse('mouseMoved', x, y, { button: 'none' }); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); await sleep(400); };
+    const selectBox = async text => {   // a click on the part of the box that is on the slide
+      const at = await evaluate(`(e => { const r = e.getBoundingClientRect(), s = document.querySelector('.editor-canvas section.scene').getBoundingClientRect(); const l = Math.max(r.left, s.left), t = Math.max(r.top, s.top), rr = Math.min(r.right, s.right), b = Math.min(r.bottom, s.bottom); return [(l + rr) / 2, (t + b) / 2]; })(${box(text)})`);
+      await clickAt(at[0], at[1]); await blurText(); await sleep(200);
+    };
+    const copyRight = async (text, px) => {   // a Ctrl+drag `px` screen pixels to the right: a copy, and the ghost of the next one as far again
+      const at = await middle(box(text));
+      await mouse('mouseMoved', at[0], at[1], { button: 'none', modifiers: 2 }); await mouse('mousePressed', at[0], at[1], { modifiers: 2 });
+      for (let i = 1; i <= 20; i++) { await mouse('mouseMoved', at[0] + px * i / 20, at[1], { buttons: 1, modifiers: 2 }); await sleep(16); }
+      await mouse('mouseReleased', at[0] + px, at[1], { modifiers: 2 }); await sleep(700);
+    };
+    // 1. E1: Ctrl+Z while typing in a heading: the caret is back in the heading, and the next letters are typed there (no key opens All slides)
+    if (await startEditor(1366, 768, false, deckFile, 'e246-list')) {
+      await click(`document.querySelector('.editor-canvas h2')`); await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      await evaluate(`document.execCommand('insertText', false, ' now'); 1`); await sleep(300);
+      await blurText(); await sleep(300);
+      await click(`document.querySelector('.editor-canvas h2')`); await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
+      await keyDown('z', 'KeyZ', 90, 2); await sleep(500);
+      const back = await evaluate(`(a => ({ text: !!a && a.isContentEditable && a.matches('.editor-canvas h2'), words: document.querySelector('.editor-canvas h2').textContent }))(document.activeElement)`);
+      for (const letter of 'wo') await typeKey(letter);
+      await sleep(300);
+      const after = await evaluate(`({ words: document.querySelector('.editor-canvas h2').textContent, window: !!document.querySelector('.editor-dialog:not([hidden])'), typing: !!document.activeElement && document.activeElement.isContentEditable })`);
+      check(back.text && back.words === 'Three points' && after.words === 'Three pointswo' && !after.window && after.typing, 'editor246: after Ctrl+Z while typing the next letters were not typed in the text ' + JSON.stringify({ back, after }));
+      await keyDown('z', 'KeyZ', 90, 2); await sleep(300);   // (Ctrl+Y the same way: still typing)
+      await keyDown('y', 'KeyY', 89, 2); await sleep(500);
+      check(await evaluate(`!!document.activeElement && document.activeElement.isContentEditable && !!document.activeElement.closest('.editor-canvas')`), 'editor246: after Ctrl+Y while typing the caret is not in a text');
+    } else problems.push('editor246: the editor did not open for Ctrl+Z');
+    // 2. E3 + E7 + E8 at 1366x768: a press on the move grip reaches the grip (not the fill chip) and keeps the keyboard on the slide area; the ghost's words stay inside the ghost
+    if (await startEditor(1366, 768, false, deckFile, 'e246-free')) {
+      await selectBox('Side'); await copyRight('Side', 90);   // (a small step: the chip under the ghost would reach under the copy, where its grip is)
+      const grip = await evaluate(`(() => { const g = document.querySelector('.editor-selection .editor-move'), r = g.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { chip: !!document.querySelector('.editor-dup-fill:not([hidden])'), hit: !!at && !!at.closest('.editor-move'), at: at && at.className, x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      check(grip.chip && grip.hit, 'editor246: the fill chip lies on the move grip ' + JSON.stringify(grip));
+      const label = await evaluate(`(g => { if (!g || g.hidden) return null; const after = getComputedStyle(g, '::after'), s = document.querySelector('.editor-canvas section.scene').getBoundingClientRect(), r = g.getBoundingClientRect();
+        return { bare: g.classList.contains('is-bare'), shown: after.display !== 'none', width: parseFloat(after.width), height: parseFloat(after.height), ghostWidth: g.offsetWidth, ghostHeight: g.offsetHeight, inSlide: r.left >= s.left - 1 && r.right <= s.right + 1, text: g.dataset.label }; })(document.querySelector('.editor-dup-ghost'))`);
+      check(label && label.inSlide && (!label.shown || (label.width <= label.ghostWidth && label.height <= label.ghostHeight + 1)) && /^Next Ctrl\+D/.test(label.text), 'editor246: the ghost\'s words leave the ghost ' + JSON.stringify(label));
+      await clickAt(grip.x, grip.y);
+      const focus = await evaluate(`(a => a === document.body || !a ? 'body' : a.closest('.editor-canvas') ? 'canvas' : a.className)(document.activeElement)`);
+      check(focus === 'canvas', 'editor246: after a click on the move grip the keyboard is on ' + focus);
+      await selectBox('Card'); await evaluate(`document.body.focus(); 1`);   // (no ghost now: the grip alone, the keyboard on the page before the press)
+      await click(`document.querySelector('.editor-selection .editor-move')`);
+      const focusCard = await evaluate(`(a => a === document.body || !a ? 'body' : a.closest('.editor-canvas') ? 'canvas' : a.className)(document.activeElement)`);
+      check(focusCard === 'canvas', 'editor246: after a click on the move grip of a lone box the keyboard is on ' + focusCard);
+    } else problems.push('editor246: the editor did not open on the free slide');
+    // 3. E6: the turn dot never on a handle (a box at the top edge, one hanging over it, a narrow one), and in line with the middle handles of a box past the left edge
+    if (await startEditor(1366, 768, false, deckFile, 'e246-edges')) {
+      const parts = () => evaluate(`[...document.querySelectorAll('.editor-selection > *')].filter(x => x.getClientRects().length && getComputedStyle(x).display !== 'none').map(x => { const r = x.getBoundingClientRect(); return { kind: x.classList.contains('editor-rotate') ? 'rotate' : x.dataset.dir || 'grip', l: r.left, t: r.top, r: r.right, b: r.bottom }; })`);
+      for (const text of ['At the top', 'Hanging over the top', 'Narrow', 'Past the left']) {
+        await selectBox(text);
+        const seen = await parts(), dot = seen.find(p => p.kind === 'rotate'), handles = seen.filter(p => p.kind !== 'rotate' && p.kind !== 'grip');
+        const touching = dot ? handles.filter(h => h.l < dot.r + 2 && h.r > dot.l - 2 && h.t < dot.b + 2 && h.b > dot.t - 2).map(h => h.kind) : ['no dot'];
+        check(!touching.length, 'editor246: the turn dot of "' + text + '" lies on or touches the handles ' + touching.join(', '));
+        if (text === 'Past the left') {
+          const n = handles.find(h => h.kind === 'n'), middle = p => (p.l + p.r) / 2;
+          check(dot && n && Math.abs(middle(dot) - middle(n)) <= 1.5, 'editor246: the turn dot of a box past the left edge is not over the middle handles ' + JSON.stringify({ dot, n }));
+        }
+      }
+    } else problems.push('editor246: the editor did not open on the edges slide');
+    // 4. E5: at 683x384 the chips, the bar and the messages sit in one row under the top bar, never over the slide or each other; at 1366x768 there is no such row
+    const floatingNow = () => evaluate(`(() => { const box = (name, e) => { const r = e.getBoundingClientRect(); return r.width && r.height ? { name, l: r.left, t: r.top, r: r.right, b: r.bottom } : null; };
+      const parts = [...document.querySelectorAll('.editor-drop-choice, .editor-layout-chip, .editor-dup-fill:not([hidden])')].map(e => box(e.className, e)).concat([...document.querySelectorAll('.editor-quickbar:not([hidden])')].map(e => box('bar', e)), [...document.querySelectorAll('#deck > .toast:not(.is-waiting)')].map(e => box('toast: ' + e.textContent.slice(0, 30), e))).filter(Boolean);
+      const slide = document.querySelector('.editor-stage-box').getBoundingClientRect(), on = (a, b) => a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1, found = [];
+      parts.forEach((a, i) => { if (on(a, { l: slide.left, t: slide.top, r: slide.right, b: slide.bottom })) found.push(a.name + ' on the slide'); parts.slice(i + 1).forEach(b => { if (on(a, b)) found.push(a.name + ' on ' + b.name); }); });
+      return { found, names: parts.map(p => p.name), tray: !!document.querySelector('.editor.is-tray .editor-tray') }; })()`);
+    if (await startEditor(683, 384, false, deckFile, 'e246-list')) {
+      await dropPictures(await pictures(3));
+      await waitFor(`document.querySelectorAll('.editor-canvas section.scene .image-frame img[data-asset]').length >= 3 && !!document.querySelector('.editor-drop-choice') && !document.querySelector('.editor-drop-choice button:disabled')`, 12000); await sleep(800);
+      const seen = await floatingNow();
+      check(seen.tray && !seen.found.length && seen.names.some(name => /drop-choice/.test(name)) && seen.names.includes('bar'), 'editor246: at 683x384 floating parts lie over the slide or each other ' + JSON.stringify(seen));
+      const hit = await evaluate(`(b => { const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && !!at.closest('[data-place="slide"]'); })(document.querySelector('.editor-drop-choice [data-place="slide"]'))`);
+      check(hit, 'editor246: at 683x384 a click on New slide does not reach it');
+    } else problems.push('editor246: the editor did not open at 683x384');
+    if (await startEditor(683, 384, false, deckFile, 'e246-free')) {
+      await selectBox('Card'); await copyRight('Card', 70);
+      const fill = await floatingNow();
+      check(fill.tray && !fill.found.length && fill.names.some(name => /dup-fill/.test(name)), 'editor246: at 683x384 the Ctrl+D fill chip lies over the slide ' + JSON.stringify(fill));
+    } else problems.push('editor246: the editor did not open at 683x384 on the free slide');
+    if (await startEditor(1366, 768, false, deckFile, 'e246-list')) {
+      await dropPictures(await pictures(3));
+      await waitFor(`!!document.querySelector('.editor-drop-choice') && !document.querySelector('.editor-drop-choice button:disabled')`, 12000); await sleep(800);
+      const wide = await evaluate(`({ tray: !!document.querySelector('.editor-tray'), bar: (b => b && getComputedStyle(b).position)(document.querySelector('.editor-quickbar:not([hidden])')), chooser: (c => c && getComputedStyle(c).position)(document.querySelector('.editor-drop-choice')) })`);
+      check(!wide.tray && wide.bar === 'fixed' && wide.chooser === 'absolute', 'editor246: at 1366x768 the floating parts changed places ' + JSON.stringify(wide));
+    } else problems.push('editor246: the editor did not open at 1366x768');
+    });
+
     await part('present244', 3, async () => {
     // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)
