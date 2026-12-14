@@ -204,7 +204,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/11-presenter-drawers.js [presenter], 249 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
 - js/11b-private-preview.js [presenter], 362 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 207 lines: Section 12: the audience window's connection (audienceConnection: ping, answer, reload, resync), the row of checks at the bottom of the presenter view, playTone
-- js/12-tech-check.js [presenter], 345 lines: Section 12: techCheck, the tech check (Settings › Tech check, presenter view › More › Tech check): clicker, audience window, cue, sound, microphone, captions, projector
+- js/12-tech-check.js [presenter], 346 lines: Section 12: techCheck, the tech check (Settings › Tech check, presenter view › More › Tech check): clicker, audience window, cue, sound, microphone, captions, projector
 - js/12b-hold-log.js [presenter], 271 lines: Section 12b: hold screen and event log
 - js/12c-extra-windows.js [presenter], 429 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 439 lines: Section 12c: confidence monitor and teleprompter windows
@@ -294,7 +294,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-languages.js [editor], 434 lines: Section 17: editorLanguages (translations, the Slide tab's fields)
 - js/17-editor-languages-2.js [editor], 388 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
 - js/17-editor-languages-3.js [editor], 268 lines: Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages
-- js/17-editor-link-map.js [editor], 146 lines: Section 17: linkMap, the Links between slides window (every link that jumps to a slide, and whether it still lands there)
+- js/17-editor-link-map.js [editor], 148 lines: Section 17: linkMap, the Links between slides window (every link that jumps to a slide, and whether it still lands there)
 - js/17-editor-links-media.js [editor], 340 lines: Section 17: mediaInventory, the Pictures and media window (the files in ASSETS with their size and uses, Merge duplicates, Remove unused, Replace everywhere, Relink)
 - js/17-editor-review.js [editor], 133 lines: Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments
 - js/17-editor-ink.js [editor], 61 lines: Section 17: editorInk, Keep drawings in the file: the lines drawn in the talk become an SVG layer in their slides (data-ink)
@@ -323,7 +323,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-ai-requests.js [editor], 220 lines: Section 17: the AI assistant's request helpers (round 233): what a request asks for (the kinds of change, its language, a question, ideas, shorter, every text, the length kept, a timing plan's total), the planned times made to add up, an answer as lines, and the menu items that may answer a question
 - js/17-editor-translate-text.js [editor], 372 lines: Section 17: machine translation's pure helpers: formatting and names kept safe as placeholders (protectForTranslation, restoreTranslation), the per-deck glossary, the outdated check (translationHash, translationStates), first-letter case, French spacing in HTML, the je/u and tu/vous count
 - js/17-editor-translate-run.js [editor], 211 lines: Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors)
-- js/17-editor-translate-review.js [editor], 296 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, the model line, Alt+arrows and Ctrl+Enter
+- js/17-editor-translate-review.js [editor], 300 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, the model line, Alt+arrows and Ctrl+Enter
 - js/17-editor-translate-all.js [editor], 101 lines: Section 17: translationReview continued: Translate everything with the browser's translator (in the bar with its time, each text in its row as it is done, Stop, per-text errors, one undo step)
 - js/17-editor-translate-glossary.js [editor], 39 lines: Section 17: translationReview continued: the glossary under the Translations window's bar (words never translated, "from = to" pairs, je or u, tu or vous), one undo step per change
 - js/18-editor-canvas.js [editor], 306 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show

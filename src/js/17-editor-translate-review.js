@@ -240,8 +240,8 @@
       const field = event.target;
       if (!field.matches || !field.matches('.trans-row .trans-field')) return;
       const go = step => {
-        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])')), next = fields[fields.indexOf(field) + step];
-        if (next) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
+        const fields = this.shownFields(), next = fields[fields.indexOf(field) + step];
+        if (next) this.focusField(next);
       };
       if (event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); go(event.key === 'ArrowDown' ? 1 : -1); return; }
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === 'Enter') {   // (round 246: Ctrl+Shift+Enter translates this text again)
@@ -254,10 +254,10 @@
         event.preventDefault();
         const line = field.closest('.trans-row'), row = editorLanguages.rowList[Number(line.dataset.row)];
         if (!row) return;
-        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])')), next = fields[fields.indexOf(field) + 1];
+        const fields = this.shownFields(), next = fields[fields.indexOf(field) + 1];
         editorLanguages.commit(row, field.value, false);
         if (/^(machine|outdated)$/.test(this.statusOf(row))) this.approve([row], line);
-        if (next && next.isConnected) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
+        if (next && next.isConnected) this.focusField(next);
       }
     },
     /** Checked: the rows' translations lose their machine mark and belong to the original as it is (one undo step). */
@@ -279,10 +279,14 @@
       this.tell(ui('editor.transUsedOriginal'));
       this.leaveRow(line, next);
     },
+    /** The text fields of the rows shown, in order. */
+    shownFields() { return Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])')); },
+    /** Puts the keyboard in a row's text field and scrolls that row into view. */
+    focusField(field) { field.focus(); field.closest('.trans-row').scrollIntoView({ block: 'nearest' }); },
     /** The text field of the row shown after `line` (null: none), read before a change hides the line. */
     nextField(line) {
       if (!line || !this.box) return null;
-      const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])'));
+      const fields = this.shownFields();
       return fields[fields.indexOf(line.querySelector('.trans-field')) + 1] || null;
     },
     /** After a row was kept or given the original: when the filter hid it, the keyboard goes on to the next row shown (round 247), else it leaves the field. */
@@ -290,7 +294,7 @@
       if (!line || editorLanguages.filter === 'all') return;
       const here = line.querySelector('.trans-field');
       if (line.isConnected && !line.hidden) { if (here && here === document.activeElement) here.blur(); return; }
-      if (next && next.isConnected && !next.closest('.trans-row').hidden) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
+      if (next && next.isConnected && !next.closest('.trans-row').hidden) this.focusField(next);
       else { const filter = this.box && this.box.querySelector('.trans-filter'); if (filter) filter.focus(); }
     },
 

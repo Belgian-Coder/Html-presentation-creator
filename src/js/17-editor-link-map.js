@@ -38,15 +38,17 @@
       }
       return { broken, backup, outside, pair, leaves: !!inVersion && !outside && !broken && !backup && !inVersion.has(row.target) };
     },
+    /** The talk version chosen in the window (null: the full talk). */
+    chosenRoute() { return this.version ? editorRoutes.routes().find(entry => entry.id === this.version) || null : null; },
     /** The place of each slide name in the order presented: the chosen version's own order, else the file's. */
     versionPlaces() {
-      const route = this.version ? editorRoutes.routes().find(entry => entry.id === this.version) : null;
+      const route = this.chosenRoute();
       const list = route ? editorRoutes.scenesOf(route) : editor.modelScenes();
       return new Map(list.map((scene, at) => [scene.getAttribute('data-name'), at]));
     },
     /** The slides of the chosen version as a set of names (null for the full talk). */
     versionNames() {
-      const route = this.version ? editorRoutes.routes().find(entry => entry.id === this.version) : null;
+      const route = this.chosenRoute();
       return route ? new Set(editorRoutes.scenesOf(route).map(scene => scene.getAttribute('data-name'))) : null;
     },
 

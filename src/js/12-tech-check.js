@@ -111,7 +111,7 @@
       const decided = this.STEPS.filter(step => !this.results[step].early && ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;   // (only the steps the run has done: 0 before it starts)
       this.element.querySelector('.tech-check-progress').style.setProperty('--done', Math.round(100 * decided / this.STEPS.length) + '%');
       const failed = this.STEPS.filter(step => this.results[step].status === 'fail');
-      const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
+      const passed = this.passedCount();
       const summary = this.element.querySelector('.tech-check-summary');
       summary.textContent = !this.finished ? '' : ui('tech.summary', { passed, total: this.STEPS.length }) + (failed.length ? ' ' + ui('tech.failedAt', { list: failed.map(step => ui('tech.step.' + step)).join(', ') }) : ' ' + ui('tech.allGood'));
       summary.dataset.verdict = !this.finished ? '' : failed.length ? 'fail' : 'pass';
@@ -159,9 +159,10 @@
       startButton.disabled = false;
       startButton.textContent = ui('tech.again');
       this.draw();
-      const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
-      logPresenterEvent('techcheck', ui('tech.logLine', { passed, total: this.STEPS.length }));
+      logPresenterEvent('techcheck', ui('tech.logLine', { passed: this.passedCount(), total: this.STEPS.length }));
     },
+    /** How many steps passed. */
+    passedCount() { return this.STEPS.filter(step => this.results[step].status === 'pass').length; },
 
     /** Step 1: a press of Next or Back within CONFIG.techCheck.clickerWaitMs. */
     async clickerStep() {
