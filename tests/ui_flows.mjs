@@ -2804,14 +2804,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(broken.notes.length === 1 && /^This presentation could not start\. Reload the page/.test(broken.notes[0].text) && !/browser/.test(broken.notes[0].text) && broken.notes[0].role === 'alert' && broken.notes[0].lang === 'en' && broken.notes[0].covers && broken.busy === null && !broken.hold,
       'startup 237: an error while starting did not show ONE covering message ' + JSON.stringify(broken));
     errors.length = 0;   // (the error above is on purpose)
-    // 3c. (round 244 review) a blob load that never ends (neither load nor error): the message after 15 s, never a blank page; the script never runs
+    // 3c. (round 244 review) a blob load that never ends (neither load nor error): the message after 15 s (round 246: "Still starting…"), never a blank page; the script never runs
     const NOTES = `window.__notes = []; new MutationObserver(() => { const n = document.querySelector('p[data-deck-unpacked][role="alert"]'); if (n && !window.__notes.includes(n.textContent)) window.__notes.push(n.textContent); }).observe(document, { childList: true, subtree: true });`;
     await open(page, `(() => { const after = Element.prototype.after; Element.prototype.after = function (node) { if (node && node.tagName === 'SCRIPT' && /^blob:/.test(node.src || '')) { window.__stalled = (window.__stalled || 0) + 1; return; } return after.apply(this, arguments); }; })(); ` + NOTES,
       `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked][role="alert"]')`, 30000);
     await sleep(400);
     const stalled = await evaluate(`({ stalled: window.__stalled, notes: window.__notes, hold: !!document.querySelector('style[data-deck-hold]'), busy: document.documentElement.getAttribute('aria-busy'), active: !!document.querySelector('#stage > section.scene.is-active'), runs: document.querySelectorAll('script[data-deck-unpacked]').length })`);
-    check(stalled.stalled === 1 && stalled.notes.length === 1 && /^This presentation could not start\. Reload the page/.test(stalled.notes[0]) && !stalled.hold && stalled.busy === null && !stalled.active && stalled.runs === 0,
-      'startup 244: a blob load that never ends did not show ONE "could not start" message (or the script ran anyway) ' + JSON.stringify(stalled));
+    check(stalled.stalled === 1 && stalled.notes.length === 1 && /^Still starting\u2026 .*reload the page\.$/.test(stalled.notes[0]) && !stalled.hold && stalled.busy === null && !stalled.active && stalled.runs === 0,   // (round 246, A13: a slow device's script may still start: "Still starting…", which says to reload if nothing changes)
+      'startup 244/246: a blob load that never ends did not show ONE "Still starting… reload the page" message (or the script ran anyway) ' + JSON.stringify(stalled));
     errors.length = 0;
     // 3d. (round 244 review) a syntax error in the unpacked script: the message, and the console names the syntax error (not "did not finish its start-up")
     await open(page, `(() => { const B = Blob; window.Blob = function (parts, options) { return options && options.type === 'text/javascript' ? new B(['document.currentScript.deckRun(); )broken244('], options) : new B(parts, options); }; window.__logged = []; const log = console.error; console.error = function (x) { window.__logged.push(String(x && x.name ? x.name + ': ' + x.message : x)); return log.apply(this, arguments); }; })(); ` + NOTES,
@@ -4475,7 +4475,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await palette('Translate the whole deck');
       await waitFor(`!!document.querySelector('.ai-deck-go')`, 8000); await sleep(1200);
       const deckWindow = JSON.parse(await evaluate(`JSON.stringify({ go: document.querySelector('.ai-deck-go').disabled, setup: (b => !b.hidden ? b.textContent : '')(document.querySelector('.ai-deck-setup')), status: document.querySelector('.ai-deck-status').textContent, intro: document.querySelector('.ai-deck .is-tip').textContent })`));
-      check(deckWindow.go && deckWindow.setup === 'Set up…' && /The local model is chosen, but it is not set up yet\. Pick the runtime pack/.test(deckWindow.status) && /^The local model \(/.test(deckWindow.intro) && !/browser's own translator/.test(deckWindow.intro),
+      check(deckWindow.go && deckWindow.setup === 'Set up…' && /The local model is chosen, but it is not set up yet\. Pick the runtime pack/.test(deckWindow.status) && /^The local model writes/.test(deckWindow.intro) && !/Local model \(a file/.test(deckWindow.intro) && !/browser's own translator/.test(deckWindow.intro),
         'ai245 A1/A7: Translate the whole deck with the local model not set up should be off, say what is missing with Set up…, and its intro should name the local model: ' + JSON.stringify(deckWindow));
       // A12: Set up… opens the On-device AI window: Forget is off without files; the state is said once (the spoken line is empty at first)
       await evaluate(`document.querySelector('.ai-deck-setup').click(); 1`); await sleep(1500);
@@ -4498,7 +4498,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await sleep(600); await press('Escape'); await sleep(300);
     await openShare();
     const last = JSON.parse(await evaluate(`JSON.stringify({ line: (p => p ? p.textContent : '')(${card('.share-last span')}), again: (b => b ? b.textContent : '')(${card('[data-again]')}), pressed: (b => b ? b.dataset.choice : '')(${card('[data-choice][aria-pressed="true"]')}) })`));
-    check(/^Sent to Downloads at .*: For presenters: with notes/.test(last.line) && last.again === 'Make it again as: Slides only' && last.pressed === 'slides', 'ai245 A5: the Share card should name what was made last and say that Make it again makes Slides only: ' + JSON.stringify(last));
+    check(/^Sent to Downloads at .*: For presenters: with notes/.test(last.line) && last.again === 'Make: Slides only' && last.pressed === 'slides', 'ai245 A5: the Share card should name what was made last and say that the button makes Slides only (round 246: "Make: Slides only"): ' + JSON.stringify(last));
     await evaluate(`${card('[data-again]')}.click(); 1`);
     if (!await waitFor(`window.__files.length === 2`, 20000)) problems.push('ai245 A5: Make it again wrote no file');
     else {
@@ -4507,6 +4507,113 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(first && !again, 'ai245 A5: Make it again on Slides only should write a copy without speaker notes (the first, with notes, had them: ' + first + ')');
     }
     await press('Escape'); await sleep(300);
+    });
+
+    await part('ai246', 2, async () => {
+    // ---- Round 246 AI and translation: the translation check after Translate everything (A14: Look at, Show lists those first, Ctrl+Shift+Enter, Ctrl+Enter), the end line of a run
+    //      split by a change (A2), the line after Undo and Redo (A6), one count and no count in the status line (A7, A9), the slide named in the original language (A10),
+    //      the Show list whole (A12), Set up… comes back (A4) and is the main button (A11), a proposal that only gives the request back starts unticked (A1), no "t0" in the status (A14)
+    const FAKE_AI246 = `(() => {
+      window.__ai246 = { calls: 0 };
+      const ask = text => (/Request[^:\\n]*: (.*)/s.exec(text) || [0, ''])[1];
+      const allowed = schema => { const a = schema && schema.properties && schema.properties.actions; if (!a) return []; if (a.prefixItems) return a.prefixItems.map(item => item.properties.target.const); const t = a.items && a.items.properties && a.items.properties.target; return t && t.enum ? t.enum : []; };
+      const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: (text, options) => { const ok = allowed(options && options.responseConstraint); return Promise.resolve(JSON.stringify({ message: 'Punchier text t0.', actions: [{ type: 'rewrite', target: ok.length ? ok[0] : 't1', text: ask(text).trim() }] })); } };
+      window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
+      const word = (o, w) => /[<>{}]/.test(w) ? w : o.targetLanguage + w.toLowerCase();
+      window.Translator = { availability: async () => 'available', create: async o => ({ translate: text => { __ai246.calls++; return new Promise(done => setTimeout(() => done(/demo/i.test(text) ? text : text.split(' ').map(w => word(o, w)).join(' ')), 60)); }, destroy() {} }) };
+      try { indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {}
+    })(); 1`;
+    const { result: { identifier: stub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_AI246 });
+    const ctrl = async (key, code, shift) => { const vk = key === 'Enter' ? 13 : key.toUpperCase().charCodeAt(0); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: shift ? 10 : 2, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: shift ? 10 : 2, key, code, windowsVirtualKeyCode: vk }); await sleep(150); };
+    const palette = async words => {
+      await ctrl('k', 'KeyK'); await sleep(400);
+      await evaluate(`(i => { i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('.palette-input')); 1`); await sleep(1200);
+    };
+    const openTranslations = async () => { await palette('translations'); return waitFor(`document.querySelectorAll('.trans-progress button').length >= 1 && !!document.querySelector('.trans-table .trans-row')`, 15000); };
+    try {
+      if (!await startEditor(1500, 950, false, page, 'next')) { problems.push('ai246: the editor did not open'); return; }
+      if (!await openTranslations()) { problems.push('ai246: the Translations window did not open'); return; }
+      await evaluate(`document.querySelector('[data-trans="io-menu"]').click(); 1`); await sleep(200);   // (German, nothing translated yet)
+      await evaluate(`document.querySelector('[data-trans="add"]').click(); 1`); await sleep(300);
+      await evaluate(`(s => { s.value = 'de'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.trans-choice')); 1`); await sleep(200);
+      await evaluate(`document.querySelector('[data-trans="add-ok"]').click(); 1`); await sleep(1200);
+      await press('Escape'); await sleep(400);
+      await evaluate(`document.querySelector('.editor-lang-button').click(); 1`); await sleep(300);   // (A10: the canvas shows German, the language being written)
+      await evaluate(`(b => b && b.click())(document.querySelector('[data-action="pick-language"][data-value="de"]')); 1`); await sleep(800);
+      if (!await openTranslations()) { problems.push('ai246: the Translations window did not open again'); return; }
+      await evaluate(`(b => b && b.click())([...document.querySelectorAll('.trans-progress button')].find(b => b.dataset.code === 'de')); 1`); await sleep(800);
+      // A12: the Show list as wide as the choice it shows
+      await evaluate(`(s => { s.value = 'open'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.trans-filter')); 1`); await sleep(400);
+      const show = JSON.parse(await evaluate(`JSON.stringify((s => { const probe = document.createElement('span'), style = getComputedStyle(s); probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + style.font; probe.textContent = s.selectedOptions[0].text; document.body.appendChild(probe); const need = probe.getBoundingClientRect().width; probe.remove(); return { need, width: s.getBoundingClientRect().width, text: s.selectedOptions[0].text }; })(document.querySelector('.trans-filter')))`));
+      check(show.width >= show.need + 12, 'ai246 A12: the Show list should be as wide as the choice it shows, not cut: ' + JSON.stringify(show));
+      // the run: the status line names slides in the original language, never a count or "texts shown"; the note counts as the language card does
+      await evaluate(`(() => { const w = window.__run246 = { said: [], counts: [] }; const status = document.querySelector('.trans-status');
+        new MutationObserver(() => { w.said.push(status.textContent); const chip = /^(\\d+) of (\\d+) done/.exec(document.querySelector('.trans-model').textContent), card = /^(\\d+) of (\\d+) texts/.exec((document.querySelector('.trans-progress [aria-pressed="true"] span') || {}).textContent || ''); if (chip && card) w.counts.push([chip[2], card[2]]); }).observe(status, { childList: true, characterData: true, subtree: true });
+        new MutationObserver(() => { const chip = /^(\\d+) of (\\d+) done/.exec(document.querySelector('.trans-model').textContent), card = /^(\\d+) of (\\d+) texts/.exec((document.querySelector('.trans-progress [aria-pressed="true"] span') || {}).textContent || ''); if (chip && card) w.counts.push([chip[2], card[2]]); }).observe(document.querySelector('.trans-model'), { childList: true, characterData: true, subtree: true }); })(); 1`);
+      await evaluate(`document.querySelector('[data-trans="machine"]').click(); 1`);
+      await waitFor(`document.querySelectorAll('.trans-row[data-status="machine"]').length >= 4`, 15000);
+      await evaluate(`(t => { t.value = 'Mein eigener Text'; t.dispatchEvent(new Event('change', { bubbles: true })); })([...document.querySelectorAll('.trans-row[data-status="missing"]:not([hidden]) textarea')].pop()); 1`);   // (A2: a change of the person's own during the run)
+      await waitFor(`document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 120000); await sleep(800);
+      const run = JSON.parse(await evaluate(`JSON.stringify({ said: __run246.said, counts: __run246.counts, status: document.querySelector('.trans-status').textContent, filter: document.querySelector('.trans-filter').value,
+        shown: [...document.querySelectorAll('.trans-row:not([hidden])')].map(l => ({ look: !!l.dataset.look, chip: (c => c && !c.hidden ? c.textContent : '')(l.querySelector('.trans-look')), keep: l.querySelector('[data-trans="approve"]').textContent, again: (b => b ? b.textContent : '')(l.querySelector('[data-trans="row-machine"]')) })) })`));
+      const during = run.said.slice(0, -1), titles = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('#stage > section.scene')].map(s => s.dataset.title || s.dataset.name))`));
+      const named = during.map(text => (/^Slide \d+ of \d+: (.*)$/.exec(text) || [])[1]).filter(Boolean);
+      check(named.length > 0 && named.every(title => titles.includes(title)) && during.every(text => !/\(text \d|texts shown/.test(text)),
+        'ai246 A7/A9/A10: while the run goes the status line should name the slide in the original language, with no count of texts and no "texts shown": ' + JSON.stringify(during.slice(0, 6)));
+      check(run.counts.length > 0 && run.counts.every(([chip, card]) => chip === card), 'ai246 A7: the note beside Translate everything should count the texts as the language card does: ' + JSON.stringify(run.counts.slice(0, 4)));
+      check(/split them into \d+ undo steps: Ctrl\+Z takes back the last \d+\./.test(run.status), 'ai246 A2: a run split by a change should say how many undo steps and what the last Ctrl+Z takes back: ' + run.status);
+      check(/Look at \d+ of them first: they may be off\./.test(run.status) && run.filter === 'look' && run.shown.length > 0 && run.shown.every(row => row.look && /^Look at this one: \S/.test(row.chip) && row.keep === 'Keep' && row.again === 'Try again') && run.shown.some(row => /: the same words as the original$/.test(row.chip)),
+        'ai246 A14: after the run the translations that seem off should come first (Show: Look at), each marked with its reason, Keep and Try again: ' + JSON.stringify({ status: run.status, filter: run.filter, shown: run.shown.filter((row, at, all) => all.findIndex(other => other.chip === row.chip) === at), count: run.shown.length }));
+      // A6: Undo after the end line: the line counts the run's texts in the slides now; Redo again
+      await evaluate(`document.querySelector('[data-trans="machine"]').focus(); 1`);
+      await ctrl('z', 'KeyZ'); await sleep(900);
+      const undone = await evaluate(`document.querySelector('.trans-status').textContent`);
+      await evaluate(`document.querySelector('[data-trans="machine"]').focus(); 1`);
+      await ctrl('y', 'KeyY'); await sleep(900);
+      const redone = await evaluate(`document.querySelector('.trans-status').textContent`);
+      const left = Number((/in the slides now: (\d+)/.exec(undone) || [])[1]), back = Number((/in the slides now: (\d+)/.exec(redone) || [])[1]);
+      check(/^Undo or Redo changed the slides since the last run\./.test(undone) && back > left, 'ai246 A6: after Undo and Redo the status line should count the run\'s texts in the slides again: ' + JSON.stringify({ undone, redone }));
+      // A14: Ctrl+Shift+Enter translates a marked row again; Ctrl+Enter keeps one (it leaves the Look at list)
+      await evaluate(`(s => { s.value = 'look'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.trans-filter')); 1`); await sleep(500);
+      const calls = await evaluate(`__ai246.calls`), looks = await evaluate(`document.querySelectorAll('.trans-row:not([hidden])').length`);
+      await evaluate(`(f => f && f.focus())(document.querySelector('.trans-row:not([hidden]) .trans-field:not([hidden])')); 1`);
+      await ctrl('Enter', 'Enter', true);
+      const again = await waitFor(`__ai246.calls > ${calls} && document.querySelector('[data-trans="machine"]').textContent === 'Translate everything'`, 8000); await sleep(600);
+      await evaluate(`(f => f && f.focus())(document.querySelector('.trans-row:not([hidden]) .trans-field:not([hidden])')); 1`);
+      await ctrl('Enter', 'Enter'); await sleep(800);
+      const kept = JSON.parse(await evaluate(`JSON.stringify({ shown: document.querySelectorAll('.trans-row:not([hidden])').length, status: document.querySelector('.trans-status').textContent })`));
+      check(again && looks > 1 && kept.shown === looks - 1, 'ai246 A14: Ctrl+Shift+Enter should translate the row again and Ctrl+Enter keep it (one fewer to look at): ' + JSON.stringify({ again, looks, kept }));
+      await press('Escape'); await sleep(400);
+
+      // A4 + A11: the local model chosen without files: Set up… is the main button and comes back to Translations; Translate the whole deck names no "(Local model (…))"
+      await evaluate(`localStorage.setItem('deck-local-ai.provider', 'local'); 1`);
+      if (!await openTranslations()) { problems.push('ai246 A4: the Translations window did not open with the local model chosen'); return; }
+      await waitFor(`!document.querySelector('[data-trans="setup"]').hidden`, 8000);
+      const primary = await evaluate(`document.querySelector('[data-trans="setup"]').classList.contains('is-primary')`);
+      await evaluate(`document.querySelector('[data-trans="setup"]').click(); 1`); await sleep(1200);
+      const setup = JSON.parse(await evaluate(`JSON.stringify({ title: document.querySelector('#editorDialogTitle').textContent, back: (b => b ? b.textContent : '')(document.querySelector('.editor-dialog-back')), focus: document.activeElement && document.activeElement.matches('[data-ai-local-files]') })`));
+      await press('Escape'); await sleep(1000);
+      const returned = await evaluate(`!!document.querySelector('.editor-dialog:not([hidden]) .trans') && document.querySelector('#editorDialogTitle').textContent`);
+      check(primary && setup.back === '‹ Translations' && setup.focus && returned === 'Translations', 'ai246 A4/A11: Set up… should be the main button, open On-device AI with "‹ Translations" and the keyboard on Choose files, and Esc should come back to Translations: ' + JSON.stringify({ primary, setup, returned }));
+      await press('Escape'); await sleep(400);
+      await palette('Translate the whole deck');
+      await waitFor(`!!document.querySelector('.ai-deck-go')`, 8000); await sleep(1200);
+      const deckWindow = JSON.parse(await evaluate(`JSON.stringify({ intro: document.querySelector('.ai-deck .is-tip').textContent, setup: document.querySelector('.ai-deck-setup').classList.contains('is-primary'), go: document.querySelector('.ai-deck-go').classList.contains('is-primary') })`));
+      check(/^The local model writes/.test(deckWindow.intro) && deckWindow.setup && !deckWindow.go, 'ai246 A11: Translate the whole deck without the model\'s files should say "The local model writes…" and make Set up… the main button: ' + JSON.stringify(deckWindow));
+      await press('Escape'); await sleep(400);
+      await evaluate(`localStorage.removeItem('deck-local-ai.provider'); 1`);
+
+      // A1 + A14: a proposal that is only the request's words starts unticked with its note; the status line shows no id such as t0
+      await evaluate(`document.querySelector('.editor-lang-button').click(); 1`); await sleep(300);
+      await evaluate(`(b => b && b.click())(document.querySelector('[data-action="pick-language"][data-value=""]') || document.querySelector('[data-action="pick-language"]')); 1`); await sleep(800);
+      if (!await openPanel()) { problems.push('ai246 A1: the AI assistant did not open'); return; }
+      await askNow('Make point 2 punchier');
+      await waitFor(`!!document.querySelector('.editor-assistant .ai-row') && !document.querySelector('[data-ai="ask"]').disabled`, 12000); await sleep(300);
+      const echo = JSON.parse(await evaluate(`JSON.stringify({ rows: [...document.querySelectorAll('.ai-row')].map(li => ({ checked: li.querySelector('[data-ai-pick]').checked, note: (li.querySelector('.ai-row-note') || {}).textContent || '', sum: (li.querySelector('.ai-row-sum') || {}).textContent || '' })), status: document.querySelector('.ai-progress').textContent })`));
+      check(echo.rows.length === 1 && !echo.rows[0].checked && /came back other than asked/.test(echo.rows[0].note) && /the words of your request/.test(echo.rows[0].sum) && !/t0/.test(echo.status),
+        'ai246 A1/A14: a new text that only gives the request back should start unticked, say so, and the status line should show no id: ' + JSON.stringify(echo));
+      await press('Escape'); await sleep(300);
+    } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
     });
 
     await part('final242', 3, async () => {

@@ -57,7 +57,7 @@ test('start-up: the main script loads from a blob URL (compiled off the main thr
   assert.match(unpack, /url = URL\.createObjectURL\(new Blob\(\[text\], \{ type: 'text\/javascript' \}\)\)/);
   assert.match(unpack, /script\.onerror = function \(\) \{ done = true; window\.removeEventListener\('error', listen\); URL\.revokeObjectURL\(url\); script\.remove\(\); run\(code, unpacked, last, true\); \}/);
   assert.match(unpack, /script\.deckRun = function \(\) \{ begun = true; hold\.remove\(\); \}/);
-  assert.match(unpack, /setTimeout\(function \(\) \{ if \(!done\) fail\(new Error\('The main script did not load within 15 s\.'\), 'start'\); \}, 15000\);/);   // (review 244: a load that never ends gets the message)
+  assert.match(unpack, /setTimeout\(function \(\) \{ if \(!done\) fail\(new Error\('The main script did not load within 15 s\.'\), 'slow'\); \}, 15000\);/);   // (review 244: a load that never ends gets the message; round 246: "Still starting…", which a late start takes away)
   assert.match(unpack, /\(url && event\.filename === url\) \|\| \/presentation-main\\\.js\$\/\.test\(event\.filename/);   // (review 244: a syntax error in the script is named)
   assert.match(unpack, /var text = 'document\.currentScript\.deckRun\(\);' \+ code;/);
   assert.match(unpack, /if \(!url\) \{ script\.text = text; last\.after\(script\); finish\(\); return; \}/);   // (in place: the code runs from the element)

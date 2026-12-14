@@ -41,7 +41,7 @@ test('A3: a new question started from the named Try again keeps the keyboard in 
 });
 
 test('A4: after point and ask the status line is the done line, never the model\'s paraphrase of the English request', () => {
-  const c = load([['doneLine', '17-editor-ai-assistant-point.js']], { ui, aiMissedTargets: () => [], aiNamedTargets: () => [], aiMessageNamesOther: () => false, aiEchoes: () => false, aiNamedName: x => x, countText: () => '' });
+  const c = load([['doneLine', '17-editor-ai-assistant-point.js'], 'aiHasIds'], { ui, aiMissedTargets: () => [], aiNamedTargets: () => [], aiMessageNamesOther: () => false, aiEchoes: () => false, aiNamedName: x => x, countText: () => '' });
   const panel = point => ({ rows: [], result: { ctx: { point } }, chapterOf: () => '' });
   assert.equal(c.doneLine.call(panel('notes'), 'Write speaker notes in Dutch for this text', 'Write speaker notes for exactly this text'), 'ai.assistantDone');
   assert.equal(c.doneLine.call(panel(''), 'I made the title shorter.', 'Make the title shorter'), 'I made the title shorter.', 'a typed request keeps the model\'s own message');
@@ -134,7 +134,7 @@ test('A1: with the local model chosen but no files kept, a run of translations c
 
 test('A7: Translate the whole deck with the local model chosen says the local model translates', () => {
   assert.match(TEXTS, /"editor\.aiTranslateIntroLocal": "The local model \(\{name\}\) writes/);
-  assert.match(read('src/js/17-editor-ai-deck.js'), /onDeviceAI\.usingLocal\(\) \? ui\('editor\.aiTranslateIntroLocal'/);
+  assert.match(read('src/js/17-editor-ai-deck.js'), /!onDeviceAI\.usingLocal\(\) \? ui\('editor\.aiTranslateIntro'\) : name \? ui\('editor\.aiTranslateIntroLocal', \{ name \}\)/);   // (round 246: the local model named only when it has a name)
 });
 
 test('A5: Share names the choice made last and Make it again makes the choice shown now', () => {

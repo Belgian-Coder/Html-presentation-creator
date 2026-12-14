@@ -353,10 +353,11 @@
       const target = [editor.element.querySelector('#editorMenu-ai'), editor.element.querySelector('.editor-menubar [data-menu-id]'), editor.element.querySelector('[data-action="touch-more"]')].find(shown);
       if (target) target.focus({ preventScroll: true });
     },
-    /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */
-    openStatus() {
+    /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits.
+        Round 246: `options.back` ({ label, open }), from a window's Set up…: "‹ label" at its top left, the keyboard on the file picker, and that window again after Done, Esc or once the files are kept. */
+    openStatus(options = {}) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('ai.statusTitle'), { icon: 'star', done: true });
+      const dialog = editor.openDialog(ui('ai.statusTitle'), { icon: 'star', done: true }), back = options.back || null;
       const grid = dialog.querySelector('.editor-template-grid');
       const browser = this.browser();
       const deckCodes = [editorLanguages.originalCode()].concat(editorLanguages.list().map(entry => entry.code)).map(aiBaseLanguage);
@@ -376,7 +377,18 @@
       const box = grid.querySelector('.ai-box');
       box.querySelector('.ai-provider-box').innerHTML = localAI.panelHtml();
       localAI.bindPanel(box);
-      grid.whenClosed = () => { localAI.unbindPanel(); return () => this.focusAfterStatus(); };   // (the window's listener goes with it)
+      grid.whenClosed = () => { localAI.unbindPanel(); if (back) { setTimeout(() => { if (editor.element && editor.element.isConnected && dialog.hidden) back.open(); }, 0); return null; } return () => this.focusAfterStatus(); };   // (the window's listener goes with it)
+      if (back) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'editor-dialog-back';
+        button.textContent = '\u2039 ' + back.label;
+        button.addEventListener('click', () => editor.closeDialog());
+        dialog.querySelector('.editor-dialog-head').prepend(button);
+        const picker = box.querySelector('[data-ai-local-files]');
+        if (picker && this.usingLocal()) picker.focus({ preventScroll: true });   // (the step that is missing: Choose files…)
+        document.addEventListener('ai-model-state', () => { if (box.isConnected && this.usingLocal() && localAI.restored && !this.localSetUpNeeded()) editor.closeDialog(); }, { signal: localAI.panelWatch.signal });   // (both files kept: back where Set up… was pressed)
+      }
       const draw = () => {
         const language = this.language();
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {

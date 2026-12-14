@@ -149,7 +149,7 @@
     script.onload = finish;
     script.onerror = function () { done = true; window.removeEventListener('error', listen); URL.revokeObjectURL(url); script.remove(); run(code, unpacked, last, true); };   // (a policy or browser that loads no blob script: in place, as before; it never loaded, so it never runs twice)
     last.after(script);
-    setTimeout(function () { if (!done) fail(new Error('The main script did not load within 15 s.'), 'start'); }, 15000);   // (neither load nor error: a message, never a blank page; a late start takes it away in finish)
+    setTimeout(function () { if (!done) fail(new Error('The main script did not load within 15 s.'), 'slow'); }, 15000);   // (neither load nor error: "Still starting…", never a blank page; round 246: a slow device's script may still start (14 s at 20x CPU), which takes it away in finish, and a real failure replaces it)
   }
   /** Takes away the 15 s message of a slow start (the file started after all). */
   function clearSlow() {
