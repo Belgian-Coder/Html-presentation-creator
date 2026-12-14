@@ -53,7 +53,11 @@
 .presenter-room .presenter-state { flex: 0 1 auto; min-width: 0; height: var(--pv-strip); box-sizing: border-box; padding-block: 1px; font-size: var(--fs-sm); line-height: 1.2; }
 .presenter-room .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .presenter-room .presenter-state-stop { position: relative; flex: none; min-height: 24px; padding-block: 0; }
-.presenter-room .presenter-state-stop::before { content: ""; position: absolute; inset: -10px -3px; }   /* (a finger's hit area stays 44 px high; the strip stays slim) */
+.presenter-room .presenter-state-stop::before { content: ""; position: absolute; inset: -10px -3px; }   /* (a larger hit area above and below; the strip clips it to its own height, 28 or 36 px, at least 24 px as WCAG 2.5.8 asks: the strip stays slim) */
+/* round 245: a short strip folds the least needed chips to their dot (js presenterStates.fold: the words in the tip, still read out); the hold keeps its words first */
+.presenter-room .presenter-state.is-folded { position: relative; flex: none; padding-right: 4px; }
+.presenter-room .presenter-state.is-folded .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.presenter-room .presenter-state[data-state="hold"] .presenter-state-word { min-width: 4.5em; }
 .presenter-room > .presenter-esc-chip { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; max-width: 100%; box-sizing: border-box; padding: 0 14px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: 0 0 0 6px var(--color-presenter-background); }   /* (round 242, talk-safe Esc: the first Esc while the talk runs asks for a second one) */
 .presenter-esc-chip[hidden] { display: none; }
 /* the ghost word does not keep flickering in the presenter view */

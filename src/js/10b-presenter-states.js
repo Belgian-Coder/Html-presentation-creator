@@ -123,6 +123,30 @@
         }
         if (on[name] && !first && !was.includes(name) && name !== 'blank') announce(name === 'hold' ? words.hold : ui('states.' + name), true);   // (black and white are said by setBlank already)
       });
+      this.fold(panel);
+      if (!this.resizer && window.ResizeObserver) { this.resizer = new ResizeObserver(() => runSafely('states', () => { if (presenter.panel) this.fold(presenter.panel); })); this.resizer.observe(panel.querySelector('.presenter-room') || strip); }
+    },
+    FOLD_ORDER: ['offline', 'captions', 'recording', 'coach', 'windows', 'camera', 'rehearse', 'blank'],   // (the first to fold to its dot when the strip is short; the hold never folds)
+    /** Round 245: a short strip folds the least needed chips to their dot (their words in the tip, still read out) until the hold keeps about 10em of its words and no other chip is cut; then the most needed ones open again where they fit. */
+    fold(panel) {
+      const strip = panel.querySelector('.presenter-room > .presenter-states');
+      if (!strip) return;
+      const chips = this.FOLD_ORDER.map(name => strip.querySelector('.presenter-state[data-state="' + name + '"]')).filter(Boolean), hold = strip.querySelector('.presenter-state[data-state="hold"]');
+      chips.forEach(chip => { if (chip.classList.contains('is-folded')) { chip.classList.remove('is-folded'); chip.removeAttribute('title'); } });
+      if (strip.hidden) return;
+      const wordOf = chip => chip.querySelector('.presenter-state-word'), cut = word => word.scrollWidth > word.clientWidth + 1;
+      const short = () => chips.some(chip => !chip.hidden && !chip.classList.contains('is-folded') && cut(wordOf(chip))) ||
+        (!!hold && !hold.hidden && cut(wordOf(hold)) && wordOf(hold).clientWidth < 10 * parseFloat(getComputedStyle(wordOf(hold)).fontSize));
+      for (const chip of chips) {
+        if (!short()) break;
+        if (chip.hidden) continue;
+        chip.classList.add('is-folded');
+        chip.title = wordOf(chip).textContent;
+      }
+      chips.filter(chip => chip.classList.contains('is-folded')).reverse().forEach(chip => {   // (the most needed folded chip opens again where its words still fit)
+        chip.classList.remove('is-folded');
+        if (short()) chip.classList.add('is-folded'); else chip.removeAttribute('title');
+      });
     },
   };
 

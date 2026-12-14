@@ -4976,6 +4976,17 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(/no audience window/.test(read.words) && read.width >= 120 && read.size >= 12 && read.message >= 24 && read.inside && !read.tag && !read.frame, `present 245 S2/S3 ${width}x${height}: the hold chip is not readable, or a HELD shows with no audience window ` + JSON.stringify(read));
       const place = await strip();
       check(place.above && !place.out.length, `present 245 S2 ${width}x${height}: the strip is not above the slide or something of it leaves it ` + JSON.stringify(place));
+      // F2 (final review): several chips at once (hold, black, offline): the hold keeps its words, the others fold to their dot with their words in the tip, none is cut to nothing or leaves the strip
+      await call('Network.enable'); await call('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 }); await sleep(1200);
+      await press('b'); await sleep(900);
+      const many = JSON.parse(await evaluate(`JSON.stringify((() => { const strip = document.querySelector('.presenter-room > .presenter-states').getBoundingClientRect();
+        return [...document.querySelectorAll('.presenter-room .presenter-state:not([hidden])')].map(c => { const w = c.querySelector('.presenter-state-word'), b = c.getBoundingClientRect();
+          return { name: c.dataset.state, folded: c.classList.contains('is-folded'), tip: c.title, words: w.textContent, word: Math.round(w.getBoundingClientRect().width), cut: w.scrollWidth > w.clientWidth + 1, em: parseFloat(getComputedStyle(w).fontSize), inside: b.left >= strip.left - 1 && b.right <= strip.right + 1 && b.width >= 20 }; }); })())`));
+      const holdChip = many.find(c => c.name === 'hold');
+      check(many.length >= 3 && many.some(c => c.name === 'offline') && many.some(c => c.name === 'blank') && holdChip && holdChip.word >= 4.5 * holdChip.em - 1 && many.every(c => c.inside && (c.name === 'hold' || (c.folded ? c.tip === c.words : !c.cut))),
+        `present 245 F2 ${width}x${height}: with hold, black and offline on, the hold should keep its words, the other chips fold to their dot (words in the tip) or show whole, none cut to nothing ` + JSON.stringify(many));
+      await press('b'); await sleep(400);
+      await call('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); await sleep(800);
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(500);
       await closeAudience(own);
     }
