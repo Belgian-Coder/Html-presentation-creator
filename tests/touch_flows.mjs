@@ -2209,7 +2209,7 @@ try {
   await part('phone247-menu', 3, async () => {
   // ---- Round 247 (phone): the scrim under the ⋯ menu takes a drag on the progress bar (P1) and a swipe beside or across the menu (P4) and only closes the menu; the talk moving
   //      closes it (P4); the full-screen poll's "Your vote" tag moves no row (P6); the words' vote button says its vote once, by aria-pressed (P9)
-  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);   // (presenter229 before it presents in this tab: without the pagehide clear, the reload takes the kept place back into the presenter view (talkResume) and ⋯ is not there)
   const menuOpen = () => evaluate(`!!document.querySelector('.phone-menu') && !document.querySelector('.phone-menu').hidden`);
   const drag = async (x1, y1, x2, y2) => { await touch('touchStart', [[x1, y1]], 0); await sleep(50); for (let i = 1; i <= 8; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / 8, y1 + (y2 - y1) * i / 8]], 0.03 * i); await sleep(30); } await touch('touchEnd', [], 0.3); await sleep(700); };
   for (const [w, h] of [[390, 844], [360, 740]]) {

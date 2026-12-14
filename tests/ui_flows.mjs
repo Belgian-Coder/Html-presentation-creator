@@ -2128,7 +2128,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('.editor-slide-list li')?.click(); 1`); await sleep(400);
       await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500);
       await call('Input.insertText', { text: 'Show the next language of the slides' }); await sleep(500); await press('Enter'); await sleep(1200);
-      const original = 'HTML presentation creator · demo';
+      const original = 'HTML presentation creator&nbsp;· demo';   // (data-tr-orig holds the original as HTML; round 247 put a no-break space before the dot)
       if (await evaluate(`!!document.querySelector('.editor-stage [data-tr-orig]')`) && await openPanel()) {
         await evaluate(`document.querySelector('.ai-chip:nth-child(2)')?.click(); 1`);
         check(await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 12000), 'assistant233: with a translation shown, Make this shorter gave no proposal');
@@ -3929,7 +3929,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(900);
       const after = JSON.parse(await evaluate(`JSON.stringify({ eyebrow: document.querySelector('.editor-stage .eyebrow').textContent.trim(), h1: document.querySelector('.editor-stage h1').textContent.trim(), accent: (s => s && s.textContent)(document.querySelector('.editor-stage .tagline .highlight')), tagline: document.querySelector('.editor-stage .tagline').textContent.replace(/\\s+/g, ' ').trim(), touch: document.querySelector('.editor-stage .subtitle.on-touch').textContent.trim(), keys: document.querySelector('.editor-stage .subtitle.on-keys').textContent.replace(/\\s+/g, ' ').trim(), caps: document.querySelectorAll('.editor-stage .subtitle.on-keys .key-cap').length })`));
       check(after.h1 === 'Your whole talk in a single file' && after.touch === 'Swipe left to begin' && /to begin/.test(after.keys) && after.caps === 2, 'ai241: Apply did not change the ticked texts (both versions of the pair, key caps kept): ' + JSON.stringify(after));
-      check(after.eyebrow === 'HTML presentation creator · demo', 'ai241: the unticked row was applied');
+      check(after.eyebrow === 'HTML presentation creator\u00a0· demo', 'ai241: the unticked row was applied');   // (round 247: the slide's own no-break space before the dot; the unticked rewrite has a plain space)
       check(after.accent === 'Studio' && /Studio$/.test(after.tagline), 'ai241: the rewrite dropped the accent span around the changed last word: ' + JSON.stringify(after));
       await press('Escape'); await sleep(300);
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub }).catch(() => {}); }
