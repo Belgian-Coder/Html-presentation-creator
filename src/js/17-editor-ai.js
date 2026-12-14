@@ -283,17 +283,23 @@
     /** Round 244: a translator from `options.sourceLanguage` to `options.targetLanguage` for a run over many texts: the local model when it is chosen (one text a call, as translate does), else the browser's Translator. Gives { translate(text, { signal }), destroy(), local }. */
     async translatorFor(options) {
       if (!this.usingLocal()) return this.create('translator', options);
+      await localAI.init();   // (the kept files read first: never "not set up" for a model that is)
       const setUp = this.localSetUpNeeded();
       if (setUp) throw Object.assign(new Error(setUp), { local: true, notSetUp: true });   // (round 245: no files kept: never a run of empty answers)
       const { sourceLanguage: source, targetLanguage: target, signal, onProgress } = options;
       return { local: true, translate: (text, hooks = {}) => this.translate(text, source, target, { chosen: true, signal: hooks.signal || signal, onProgress }), destroy() {} };
     },
     /** Round 244: true when a run of translations can start: the browser has a Translator, or the local model is chosen and set up (round 245: its two files kept). */
-    canTranslate() { return this.usingLocal() ? !this.localSetUpNeeded() : this.has('translator'); },
+    canTranslate() { return this.usingLocal() ? !this.localPending() && !this.localSetUpNeeded() : this.has('translator'); },
+    /** Round 245: true while the local model is chosen and its kept files are still being read: neither "set up" nor "not set up yet" is said then (localAI.init; the caller draws again when it ends). */
+    localPending() {
+      if (!this.usingLocal() || localAI.restored) return false;
+      localAI.init();
+      return true;
+    },
     /** Round 245: with the local model chosen, what is still needed before it can translate, in words ("Pick the runtime pack…"); '' when it is set up or not chosen. */
     localSetUpNeeded() {
-      if (!this.usingLocal()) return '';
-      localAI.init();
+      if (this.localPending() || !this.usingLocal()) return '';
       return this.localState() === 'available' ? '' : (localAI.status === 'not-set-up' && localAI.reason) || ui('ai.localMissingBoth');
     },
     /** The language `text` is most likely in: { code, confidence } (LanguageDetector), or null. */

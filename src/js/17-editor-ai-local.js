@@ -108,6 +108,7 @@
     device: null,                            // 'gpu' or 'cpu' once loaded
     modelName: '',
     status: 'not-set-up', progress: null, reason: null,
+    restored: false,                         // round 245: true once init has read the kept files (before that, "not set up" is not known yet)
     active: 0,                               // requests running
     warmingNow: false, warmKey: '',          // the guide being warmed, and the guide warmed last
     loading: null, restoring: null, library: null, wasmUrl: '', wasmMaking: null, wasmLibrary: null, slotSystem: '',
@@ -127,7 +128,7 @@
         this.restoring = this.db().then(db => Promise.all(['runtime', 'model'].map(kind => idbRun(db, AI_LOCAL.store, 'readonly', store => store.get(kind)))))
           .then(([runtime, model]) => { this.files.runtime = runtime || this.files.runtime; this.files.model = model || this.files.model; })
           .catch(() => { /* blocked: nothing kept */ })
-          .then(() => { this.modelName = aiLocalModelName('', this.files.model && this.files.model.name); this.settle(); this.readName(); });
+          .then(() => { this.restored = true; this.modelName = aiLocalModelName('', this.files.model && this.files.model.name); this.settle(); this.readName(); });
       }
       return this.restoring;
     },

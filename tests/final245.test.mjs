@@ -123,3 +123,21 @@ test('F9: on a short wide window (1366 x 580) the picture tip is one line too: a
   assert.equal(shortTip(text, 1366, 580), 'Text: click to type; select words for bold, colour or a link (Ctrl+K).', 'a first sentence of 70 letters stays whole');
   assert.equal(shortTip(picture, 1366, 768), picture, 'a big window gets it all');
 });
+
+test('F12: with the local model chosen, nothing says "not set up yet" before the kept files are read (onDeviceAI.localPending)', () => {
+  let inits = 0;
+  const localAI = { restored: false, files: {}, status: 'not-set-up', reason: 'Pick the runtime pack.', init() { inits++; return Promise.resolve(); } };
+  const { onDeviceAI } = load(['onDeviceAI'], { localAI, ui: key => key, aiLocalMissing: parts => ['runtime', 'model'].filter(kind => !parts[kind]) });
+  onDeviceAI.usingLocal = () => true;
+  assert.equal(onDeviceAI.localPending(), true);
+  assert.equal(onDeviceAI.localSetUpNeeded(), '', 'no "not set up" while the files are read');
+  assert.equal(onDeviceAI.canTranslate(), false, 'no Translate either');
+  assert.ok(inits >= 1, 'the files are asked for');
+  localAI.restored = true;
+  assert.equal(onDeviceAI.localPending(), false);
+  assert.equal(onDeviceAI.localSetUpNeeded(), 'Pick the runtime pack.', 'once read: what is missing');
+  localAI.files = { runtime: {}, model: {} };
+  assert.equal(onDeviceAI.localSetUpNeeded(), '');
+  assert.equal(onDeviceAI.canTranslate(), true);
+  assert.match(read('src/js/17-editor-ai-local.js'), /\.then\(\(\) => \{ this\.restored = true;/);
+});

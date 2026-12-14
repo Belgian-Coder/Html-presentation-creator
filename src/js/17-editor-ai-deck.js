@@ -319,7 +319,8 @@
       const ok = onDeviceAI.canTranslate(), need = onDeviceAI.localSetUpNeeded(), setup = box.querySelector('.ai-deck-setup');
       box.querySelector('.ai-deck-go').disabled = !ok;
       setup.hidden = ok || !need;
-      if (!ok) view.say(need ? ui('editor.aiLocalNotSetUp', { reason: need }) : ui('editor.aiNoApi'));
+      if (onDeviceAI.localPending()) view.say('');   // (round 245: the kept files are still being read: nothing said yet, the window says it when they are)
+      else if (!ok) view.say(need ? ui('editor.aiLocalNotSetUp', { reason: need }) : ui('editor.aiNoApi'));
       else if (box.querySelector('.ai-deck-status').textContent) view.say('');
     },
     /** The translation of one part into `target`, as the model stores it, or '' when there is none (machineTranslation.part: formatting, names and the glossary kept). */
