@@ -44,7 +44,7 @@ test('F3: "→" and "->" bridge lines of the notes never reach a narration or a 
 });
 
 test('F4: inside the what-if every "let go" goes through whatIfLetGo (the full-screen layer keeps the focus), never a bare blur', () => {
-  const what = read('src/js/07-fx-what-if.js');
+  const what = read('src/js/07-fx-what-if.js') + read('src/js/07-fx-what-if-touch.js');   // (round 246: the finger and the keys have their own part)
   const blurs = what.split('\n').filter(line => /\.blur\(\)/.test(line));
   assert.equal(blurs.length, 1, 'only whatIfLetGo itself blurs: ' + blurs.join(' | '));
   assert.match(blurs[0], /if \(document\.activeElement === active && active\.blur\) active\.blur\(\);/);
@@ -63,11 +63,13 @@ test('F5: a finger on the what-if slider maps to the knob\'s middle (half a knob
   assert.equal(whatIfTrackShare(115, 230, 30), 0.5);
   assert.equal(whatIfTrackShare(3, 230, 30), 0, 'before the knob\'s first place: the start');
   assert.equal(whatIfTrackShare(10, 20, 30), 0, 'a track shorter than its knob');
-  assert.match(read('src/js/07-fx-what-if.js'), /const part = whatIfTrackShare\(down \? touch\.clientY - box\.top : touch\.clientX - box\.left, length, length \* WHAT_IF_THUMB_PX \/ \(range\.offsetWidth \|\| length\)\);/);
+  const touchPart = read('src/js/07-fx-what-if-touch.js');   // (round 246: the finger's part; the full-screen view's knob is a finger's at the least)
+  assert.match(touchPart, /const thumb = Math\.max\(length \* WHAT_IF_THUMB_PX \/ \(range\.offsetWidth \|\| length\), range\.closest\('\.phone-slide-view\.is-live'\) \? WHAT_IF_LIVE_THUMB_PX : 0\);/);
+  assert.match(touchPart, /const part = whatIfTrackShare\(down \? touch\.clientY - box\.top : touch\.clientX - box\.left, length, thumb\);/);
 });
 
 test('N3: the finger snaps to a preset while it moves, and the code says why', () => {
-  assert.match(read('src/js/07-fx-what-if.js'), /snapped to a preset close by while it moves \(so the preset ticks as the finger reaches it/);
+  assert.match(read('src/js/07-fx-what-if-touch.js'), /snapped to a preset close by while it moves \(so the preset ticks as the finger reaches it/);
 });
 
 test('F6: the fill chip by a ghost at the slide\'s edge slides along the edge (under the ghost), never falls back onto the copy', () => {

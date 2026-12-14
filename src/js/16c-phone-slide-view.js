@@ -332,6 +332,7 @@
     /** A finger or two touch the layer. */
     start(event) {
       const touches = event.touches;
+      if (this.sliderHeld()) { this.gesture = null; return; }   // (round 246: a finger drags a live slider: another finger starts no pinch and no tap, the slider stays the first finger's)
       const own = touches.length === 1 ? this.liveControl(event.target) : '';
       if (event.target.closest('.psv-close, .psv-turn') || own === 'drag') { this.gesture = null; return; }   // (a live slide's slider keeps its finger)
       if (touches.length === 2) {
@@ -340,10 +341,12 @@
       } else if (touches.length === 1) this.gesture = { kind: 'tap', own: own === 'tap', x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
       else this.gesture = null;
     },
+    /** True while a finger drags a what-if slider of the lifted live slide (whatIfFinger). */
+    sliderHeld() { return !!this.lifted && Array.from(this.lifted.querySelectorAll('.fx-what-if'), el => el._wi).some(wi => !!wi && wi.touch); },
     /** A finger moves: two zoom, one moves the zoomed slide. */
     move(event) {
       const g = this.gesture, touches = event.touches;
-      if (!g) return;
+      if (!g) { if (event.cancelable && this.sliderHeld()) event.preventDefault(); return; }   // (a second finger beside the slider's: no zoom of the page either)
       if (event.cancelable) event.preventDefault();
       if (g.kind === 'pinch') {
         if (touches.length !== 2) return;

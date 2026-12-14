@@ -9,6 +9,7 @@
 //   9. Phone lying down 844x390: the presenter's More sheet reaches every row; the caption size buttons stay on screen at the largest size.
 //  16. Round 213: tablet presenter Next is not under a tool; the phone presenter's Set up row and tool labels (en, nl, fr); Find as a full sheet; the progress bar's scrub bubble; a pair's name on its own line; a tap on slide 1; the lying phone's stage edge fades; forced colours; Settings: search order, no key hint, pull to close.
 //  phone244. Round 244: PageUp/PageDown on the live slider, focus ring after a keyboard open, Tab through the live slide, tap to vote on the picture, 44 px live pads, chip focus, focus after a live vote, All slides Esc, the strip at 320 px, the tablet's what-if, the reading view's hash.
+//  phone246. Round 246: the live slider's ends are its own, a tap outside the ⋯ menu only closes it, a second finger leaves the slider alone, the slider's magnet and bubble, the ⋯ menu's name, roving items and Tab, a tap vote is said, a tap between two poll rows votes.
 //  phone243. Round 243: live full-screen what-if and poll, chevrons in the margin, hint pill, focus after Close and a turn, ⋯ item and Enter on the picture.
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
@@ -2090,6 +2091,110 @@ try {
     const back = await evaluate(`location.hash`);
     check(next === '#' + names[1] && back === '#' + names[0], 'reading 245: the reading view\'s Next and Previous do not write the slide in the address ' + JSON.stringify({ names, next, back }));
   } else problems.push('reading 245: the page did not start');
+  });
+
+  await part('phone246', 2, async () => {
+  // ---- Round 246 (phone): the live slider's very ends are the slider's, not the − and + pads (P1), a tap outside the ⋯ menu only closes it (P2), a second finger leaves the
+  //      slider to the first (P3), the slider's magnet holds a preset with its name in a bubble (P4), the ⋯ menu has a name, roving items and closes on Tab (P5),
+  //      a tap vote on the picture is said (P6), a tap in the gap between two poll rows of the picture votes for one of them (P7)
+  await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+  const press = async (k, code, kc, shift) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: kc, modifiers: shift ? 8 : 0 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: kc, modifiers: shift ? 8 : 0 }); await sleep(250); };
+  const RANGE = `document.querySelector('.psv-stage .fx-what-if input[type=range]')`;
+  /** The live slider's line: a function from a slider place (0 to count, not rounded) to the screen point a finger puts the knob's middle there, and the slider's facts. */
+  const line = async () => {
+    const r = await evaluate(`(e => { const b = e.getBoundingClientRect(), down = b.height > b.width, length = down ? b.height : b.width; return { l: b.left, t: b.top, w: b.width, h: b.height, down, length, thumb: Math.max(length * 30 / e.offsetWidth, 28), count: +e.max,
+      presets: e.closest('.fx-what-if')._wi.chips.filter(c => c.button).map(c => ({ index: c.index, name: c.button.querySelector('b').textContent.trim() })) }; })(${RANGE})`);
+    r.at = place => { const along = r.thumb / 2 + (place / r.count) * (r.length - r.thumb); return r.down ? [r.l + r.w / 2, r.t + along] : [r.l + along, r.t + r.h / 2]; };
+    r.share = share => r.down ? [r.l + r.w / 2, r.t + r.h * share] : [r.l + r.w * share, r.t + r.h / 2];
+    return r;
+  };
+  const setValue = value => evaluate(`(e => { e.value = ${value}; e.dispatchEvent(new Event('input', { bubbles: true })); })(${RANGE}); 1`);
+  const value = async () => Number(await evaluate(`(${RANGE} || { value: NaN }).value`));   // (NaN: the view closed)
+  const viewOpen = () => evaluate(`!!document.querySelector('.phone-slide-view')`);
+  for (const [w, h] of [[390, 844], [360, 740], [320, 640]]) {
+    const label = 'phone 246 ' + w + 'x' + h;
+    if (!await device(w, h, '#what-if')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(600);
+    const st = await evaluate(`(r => [r.left + r.width / 2, r.top + 20])(document.getElementById('stage').getBoundingClientRect())`);
+    await tap(st[0], st[1]); await sleep(600);
+    if (!await evaluate(`!!document.querySelector('.phone-slide-view.is-live') && !!${RANGE}`)) { problems.push(label + ': the live full-screen what-if did not open'); continue; }
+    // P1: at both ends (3% and 97% of the slider's box, where the knob sits at its first and last place) a finger takes the slider: it moves, the talk stays, the view stays open
+    let r = await line();
+    const ends = await evaluate(`[0.03, 0.97].map(f => (e => { const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.height > b.width ? b.left + b.width / 2 : b.left + b.width * f, b.height > b.width ? b.top + b.height * f : b.top + b.height / 2); return t === e; })(${RANGE}))`);
+    check(ends.every(Boolean), label + ': a − or + pad covers the slider\'s end (WCAG 2.5.8: the knob at its first or last place is out of a finger\'s reach) ' + JSON.stringify(ends));
+    for (const [from, start, to] of [[0.03, 0, 0.5], [0.97, r.count, 0.5]]) {
+      await setValue(start); await sleep(150);
+      const c0 = await counter(), [x1, y1] = r.share(from), [x2, y2] = r.share(to);
+      await swipe(x1, y1, x2, y2, 10); await sleep(300);
+      const v = await value();
+      const ok = await counter() === c0 && await viewOpen() && Math.abs(v - r.count / 2) <= r.count / 4;
+      check(ok, label + `: a drag from ${from * 100}% of the slider did not move the slider (or moved the talk) ` + JSON.stringify({ c0, now: await counter(), v, open: await viewOpen() }));
+      if (!ok) break;
+    }
+    if (!await evaluate(`!!${RANGE}`)) continue;   // (the talk moved away: nothing more to test here)
+    // P4: the magnet: a finger a place and 0.2 from a preset holds the slider there and shows the preset's name over the finger; two places off it lets go; the lift hides the bubble
+    r = await line();
+    const preset = r.presets.find(p => p.index >= 3 && p.index <= r.count - 3 && !r.presets.some(o => o !== p && Math.abs(o.index - p.index) <= 3));
+    if (preset) {
+      await setValue(0); await sleep(150);
+      const [ax, ay] = r.at(preset.index - 4), [bx, by] = r.at(preset.index - 1.2), [cx, cy] = r.at(preset.index - 2.2);
+      await touch('touchStart', [[ax, ay]], 0); await sleep(60);
+      for (let i = 1; i <= 6; i++) { await touch('touchMove', [[ax + (bx - ax) * i / 6, ay + (by - ay) * i / 6]], 0.03 * i); await sleep(30); }
+      await sleep(150);
+      const held = { v: await value(), bubble: await evaluate(`(b => b && !b.hidden && b.getClientRects().length ? { text: b.textContent, aria: b.getAttribute('aria-hidden'), in: !!b.closest('.phone-slide-view'), box: (r => [r.left, r.top, r.right, r.bottom].map(Math.round))(b.getBoundingClientRect()) } : null)(document.querySelector('.wi-bubble'))`) };
+      check(held.v === preset.index && held.bubble && held.bubble.text === preset.name && held.bubble.aria === 'true' && held.bubble.in && held.bubble.box[0] >= 0 && held.bubble.box[2] <= w && held.bubble.box[1] >= 0 && held.bubble.box[3] <= h,
+        label + ': a finger a place from a preset is not held there with the preset\'s name over it ' + JSON.stringify({ preset, held }));
+      await touch('touchMove', [[cx, cy]], 0.3); await sleep(150);
+      const off = { v: await value(), bubble: await evaluate(`(b => !!b && !b.hidden)(document.querySelector('.wi-bubble'))`) };
+      check(off.v === preset.index - 2 && !off.bubble, label + ': two places off a preset the magnet still holds the slider (or its bubble stays) ' + JSON.stringify({ preset, off }));
+      // P3: a second finger on the slide while the first drags: no pinch, and the first finger still moves the slider
+      await touch('touchMove', [[bx, by]], 0.4); await sleep(100);
+      const other = [st[0] < w / 2 ? w * 0.25 : w * 0.75, h * 0.5];
+      await touch('touchMove', [[bx, by], other], 0.5); await sleep(60);
+      await touch('touchMove', [[bx, by], [other[0] + 40, other[1] + 60]], 0.55); await sleep(60);
+      const [dx, dy] = r.at(Math.max(0, preset.index - 4));
+      for (let i = 1; i <= 4; i++) { await touch('touchMove', [[bx + (dx - bx) * i / 4, by + (dy - by) * i / 4], [other[0] + 40 + i * 10, other[1] + 60 + i * 10]], 0.55 + 0.03 * i); await sleep(40); }
+      const two = { v: await value(), zoomed: await evaluate(`!!document.querySelector('.phone-slide-view.is-zoomed')`) };
+      await touch('touchEnd', [], 0.8); await sleep(400);
+      check(two.v === Math.max(0, preset.index - 4) && !two.zoomed && await viewOpen(), label + ': a second finger during a slider drag zoomed the view or took the slider from the first ' + JSON.stringify({ two, want: preset.index - 4 }));
+      check(await evaluate(`(b => !b || b.hidden)(document.querySelector('.wi-bubble'))`), label + ': the preset bubble stays after the finger lifted');
+    } else problems.push(label + ': no preset to test the magnet on');
+    await press('Escape', 'Escape', 27); await sleep(300);
+  }
+  // P2 and P5: the ⋯ menu: a name, items out of the Tab order (the arrows move), Tab closes it; a tap outside only closes it
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    const label = 'phone 246 menu ' + w + 'x' + h;
+    if (!await device(w, h, '#numbers')) { problems.push(label + ': the page did not start'); continue; }
+    await settle(600);
+    await tapOn('#btnPhoneMore'); await sleep(400);
+    const menu = await evaluate(`(m => m && !m.hidden ? { by: m.getAttribute('aria-labelledby'), name: (document.getElementById(m.getAttribute('aria-labelledby') || '') || {}).getAttribute?.('aria-label'), tabs: [...m.querySelectorAll('[role=menuitem]')].map(b => b.tabIndex), focus: document.activeElement.getAttribute('role') } : null)(document.querySelector('.phone-menu'))`);
+    check(menu && menu.by === 'btnPhoneMore' && menu.name === 'More' && menu.tabs.length > 2 && menu.tabs.every(t => t === -1) && menu.focus === 'menuitem', label + ': the ⋯ menu has no name, or its items are Tab stops (WCAG 4.1.2) ' + JSON.stringify(menu));
+    await press('ArrowDown', 'ArrowDown', 40);
+    const second = await evaluate(`[...document.querySelectorAll('.phone-menu [role=menuitem]')].indexOf(document.activeElement)`);
+    await press('Tab', 'Tab', 9);
+    const tabbed = await evaluate(`({ open: !document.querySelector('.phone-menu').hidden, inMenu: !!document.activeElement.closest('.phone-menu'), expanded: document.getElementById('btnPhoneMore').getAttribute('aria-expanded') })`);
+    check(second === 1 && !tabbed.open && !tabbed.inMenu && tabbed.expanded === 'false', label + ': ArrowDown or Tab in the ⋯ menu does not work as a menu (Tab must close it) ' + JSON.stringify({ second, tabbed }));
+    await tapOn('#btnPhoneMore'); await sleep(400);
+    const c0 = await counter(), st = await evaluate(`(r => [r.left + r.width / 2, r.top + r.height / 2])(document.getElementById('stage').getBoundingClientRect())`);
+    await tap(st[0], st[1]); await sleep(600);
+    const after = { open: await evaluate(`!document.querySelector('.phone-menu').hidden`), view: await viewOpen(), counter: await counter(), focus: await evaluate(`document.activeElement.id`) };
+    check(!after.open && !after.view && after.counter === c0 && after.focus === 'btnPhoneMore', label + ': a tap outside the ⋯ menu did more than close it ' + JSON.stringify({ c0, after }));
+    await tap(st[0], st[1]); await sleep(600);
+    check(await viewOpen(), label + ': the next tap on the picture after the menu closed did not open the slide full screen');
+    await press('Escape', 'Escape', 27); await sleep(300);
+  }
+  // P6 and P7: a tap vote on the picture of a poll is said; a tap in the gap between two rows votes for one of them (never opens the view)
+  if (await device(390, 844, '#poll')) {
+    await settle(600);
+    const rows = `[...document.querySelectorAll('#stage > section.scene.is-active .fx-poll')]`;
+    const gap = await evaluate(`(rows => { const a = rows[1].getBoundingClientRect(), b = rows[2].getBoundingClientRect(); return { x: a.left + a.width * 0.3, y: (a.bottom + b.top) / 2, gap: b.top - a.bottom, names: [rows[1], rows[2]].map(r => r.querySelector('.poll-label').textContent.trim()) }; })(${rows})`);
+    await tap(gap.x, gap.y); await sleep(500);
+    const voted = await evaluate(`${rows}.map((p, i) => p.classList.contains('is-mine') ? i : -1).filter(i => i >= 0)`);
+    check(gap.gap > 2 && voted.length === 1 && [1, 2].includes(voted[0]) && !await viewOpen(), 'phone 246 poll: a tap in the gap between two rows of the picture did not vote for one of them ' + JSON.stringify({ gap, voted, open: await viewOpen() }));
+    await sleep(300);
+    const said = await evaluate(`(document.getElementById('srAnnouncer') || {}).textContent || ''`), name = voted.length ? gap.names[voted[0] - 1] : '?';
+    check(said === 'Your vote: ' + name, 'phone 246 poll: a tap vote on the picture is not said to a screen reader ' + JSON.stringify({ said, name }));
+  } else problems.push('phone 246 poll: the page did not start');
   });
 
   await part('editor234', 3, async () => {

@@ -1,6 +1,6 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
 //@ inside: const phoneView = { ... } (from 16c-phone-menu)
-//@ uses: phoneView, ui, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop (from 07-fx-what-if,  16c-phone-view, 16c-phone-slide-view and earlier parts)
+//@ uses: phoneView, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare (from 07-fx-what-if-touch,  16c-phone-view, 16c-phone-slide-view and earlier parts)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
@@ -181,6 +181,8 @@
       this.voteTick();
       if (!motion.reduced && row.animate) { row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' }); this.ripple(row, point); }
       if (!this.feltVote && !oneVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
+      const label = row.querySelector('.poll-label');
+      if (oneVote && label) announce([[ui('phone.yourVote') + ': ', true], [readingText.text(label), false]]);   // (round 246: a screen reader hears the vote too: "Your vote: Slides", the answer in the slides' language)
     },
     /** A ripple of the accent that spreads from the finger over the tapped row and fades (550 ms; a run-time part, gone when it ends); `point` is the finger on the screen, else the row's middle. */
     ripple(row, point) {
@@ -222,13 +224,19 @@
       range.setAttribute('aria-label', first.label);
       const show = () => { const now = wi.describe(); range.setAttribute('aria-valuetext', now.text); value.textContent = (now.label + ': ' + now.text).replace(/^: /, ''); };
       show();
-      let touch = false, chipRow = null;   // (a finger snaps to the presets, ticks and pops the preset it lands on; a mouse and the keys move place by place)
-      range.addEventListener('pointerdown', event => { this.wiHeld = true; touch = event.pointerType === 'touch'; wi.landed = Number(range.value); });
-      const release = () => { this.wiHeld = false; touch = false; this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger; a key change redraws at once)
+      let touch = false, finger = null, chipRow = null;   // (a finger is pulled to the presets (a magnet, with the preset's name over it), ticks and pops the preset it lands on; a mouse and the keys move place by place)
+      range.addEventListener('pointerdown', event => { this.wiHeld = true; touch = event.pointerType === 'touch'; finger = touch ? { clientX: event.clientX, clientY: event.clientY } : null; wi.landed = Number(range.value); wi.held = null; });
+      range.addEventListener('pointermove', event => { if (touch) finger = { clientX: event.clientX, clientY: event.clientY }; });
+      const release = () => { this.wiHeld = false; touch = false; finger = null; wi.held = null; whatIfBubble(wi, range, null, ''); this.draw(); };   // (the words wait while the finger is on the slider: a redraw would take it from under the finger; a key change redraws at once)
       range.addEventListener('pointerup', release);
       range.addEventListener('pointercancel', release);
       range.addEventListener('input', () => {
-        if (touch && wi.snap) { const box = range.getBoundingClientRect(), snapped = wi.snap(range.value, box.width); if (String(snapped) !== range.value) range.value = snapped; }
+        if (touch && wi.snap) {
+          const box = range.getBoundingClientRect(), position = finger ? whatIfTrackShare(finger.clientX - box.left, box.width, 16) * wi.slider.count : Number(range.value);   // (the finger's own place, not rounded; the browser's knob is about 16 px)
+          const snapped = wi.snap(position, box.width);
+          if (String(snapped) !== range.value) range.value = snapped;
+          whatIfBubble(wi, range, finger, wi.held === null ? '' : wi.presetName(wi.held));
+        }
         wi.set(range.value);
         const landed = touch && wi.land ? wi.land(range.value) : -1;
         if (landed >= 0 && chipRow && chipRow.children[landed]) whatIfPop(chipRow.children[landed]);

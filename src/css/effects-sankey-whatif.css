@@ -133,6 +133,9 @@
 .fx-what-if .wi-chips button.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
 .fx-what-if .wi-chips button.is-on span { color: inherit; }
 .fx-what-if .wi-chips button.is-snap, .phone-whatif-chips button.is-snap { animation-name: wi-snap-pop; animation-duration: .26s; animation-timing-function: var(--ease-pop, ease-out); }   /* (a finger's slider lands on this preset: a short pop, js whatIfPop; none with reduced motion) */
+.wi-bubble { position: absolute; z-index: 40; left: 0; top: 0; max-width: min(60vw, 280px); padding: 6px 14px; border-radius: 999px; border: 2px solid transparent; background-color: var(--color-text); color: var(--color-background); font-family: var(--font-body); font-size: 16px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transform: translate(-50%, -50%); box-shadow: 0 4px 14px rgb(0 0 0 / .35); }   /* (js whatIfBubble: the preset a finger's slider is held at, over the finger; screen px, outside the slide's scale; the border shows in forced colours) */
+.wi-bubble.is-turned { transform: translate(-50%, -50%) rotate(90deg); }
+.wi-bubble[hidden] { display: none; }
 @keyframes wi-snap-pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.1); } }
 .fx-what-if .wi-chart { grid-area: cht; margin: 0; min-width: 0; }
 .fx-what-if .wi-chart figcaption { font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 4px; }

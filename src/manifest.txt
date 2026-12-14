@@ -135,6 +135,7 @@ js/07-fx-live-screen.js
 js/07-fx-live-camera.js
 js/07-fx-applause.js
 js/07-fx-what-if-formula.js
+js/07-fx-what-if-touch.js
 js/07-fx-what-if.js
 js/07-fx-interval.js
 js/07-effect-settings.js

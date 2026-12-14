@@ -35,7 +35,7 @@ test('tapVote: no vote for a tap on the row\'s own − or +, on another slide, o
 });
 
 test('tapFeedback: the phone view\'s one vote says nothing in a toast (the words\' hint does); a phone lying down says the first vote was added', () => {
-  const toasts = [], row = { closest: () => ({ querySelectorAll: () => [] }), animate() {} };
+  const toasts = [], row = { closest: () => ({ querySelectorAll: () => [] }), querySelector: () => null, animate() {} };   // (round 246: no label, so nothing to say)
   const { tapFeedback } = load([['tapFeedback', '16c-phone-play.js']], { ui: key => key, showToast: text => toasts.push(text), motion: { reduced: false } });
   const self = { voteTick() { this.ticked = (this.ticked || 0) + 1; }, ripple(on, point) { this.rippled = point; } };
   tapFeedback.call(self, row, true, [1, 2]);

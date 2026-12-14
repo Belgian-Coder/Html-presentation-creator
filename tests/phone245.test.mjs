@@ -18,7 +18,7 @@ test('whatIfLetGo: inside the full-screen layer the layer takes the focus (never
   const layer = { hasAttribute: name => name === 'tabindex', focus: options => { calls.push(['layer', options.focusVisible]); context.document.activeElement = layer; } };
   const control = { blur: () => calls.push('blur') };
   const inLayer = { contains: node => node === control, closest: selector => (selector === '[aria-modal="true"]' ? layer : null) };
-  const context = load([['whatIfLetGo', '07-fx-what-if.js']], { document: { activeElement: control } });
+  const context = load([['whatIfLetGo', '07-fx-what-if-touch.js']], { document: { activeElement: control } });
   context.whatIfLetGo(inLayer);
   assert.deepEqual(calls, [['layer', false]]);
   calls.length = 0;
@@ -31,27 +31,35 @@ test('whatIfLetGo: inside the full-screen layer the layer takes the focus (never
   assert.deepEqual(calls, [], 'a focus outside the what-if stays where it is');
 });
 
-test('whatIfSnap and whatIfSnapRadius: a finger snaps to a preset only within 6 screen px, so every other place stays in reach', () => {
-  const { whatIfSnap, whatIfSnapRadius } = load([['WHAT_IF_SNAP_PX', '07-fx-what-if.js'], ['whatIfSnap', '07-fx-what-if.js'], ['whatIfSnapRadius', '07-fx-what-if.js']]);
-  assert.equal(whatIfSnapRadius(180, 24), 0, 'the sample slider: 7.5 px a place, every place reachable, no snap');
-  assert.equal(whatIfSnapRadius(300, 1000), 20);
-  assert.equal(whatIfSnapRadius(0, 24), 0);
-  assert.equal(whatIfSnap(19, [0, 15, 20, 24], 0), 19);
-  assert.equal(whatIfSnap(20, [0, 15, 20, 24], 0), 20);
-  assert.equal(whatIfSnap(512, [100, 500, -1], 20), 500);
-  assert.equal(whatIfSnap(521, [100, 500], 20), 521, 'just past the reach: the finger\'s own place');
-  assert.equal(whatIfSnap(108, [100, 110], 20), 110, 'the nearest preset wins');
-  assert.equal(whatIfSnap(5, [-1], 20), 5, 'a preset with no place (not a number) never snaps');
+test('whatIfMagnet (round 246, in place of round 245\'s 6 px snap): a finger is pulled to a preset about 12 px away, between half a place and a place and a quarter, and let go a little further out', () => {
+  const { whatIfMagnet } = load([['WHAT_IF_MAGNET_PX', '07-fx-what-if-touch.js'], ['whatIfMagnet', '07-fx-what-if-touch.js']]);
+  const at = (...args) => JSON.parse(JSON.stringify(whatIfMagnet(...args)));
+  // the sample slider: 180 px, 24 places, 7.5 px a place: the reach is a place and a quarter (12 px would be 1.6 places: the place beside a preset must stay in reach)
+  assert.deepEqual(at(18.8, [0, 15, 20, 24], null, 7.5), { index: 20, held: 20 }, 'a place and 0.2 from a preset: pulled to it');
+  assert.deepEqual(at(18.7, [0, 15, 20, 24], null, 7.5), { index: 19, held: null }, 'past the reach: the finger\'s own place, so 19 is in reach');
+  assert.deepEqual(at(18.6, [0, 15, 20, 24], 20, 7.5), { index: 20, held: 20 }, 'held: let go only a little further out (1.45 places)');
+  assert.deepEqual(at(18.5, [0, 15, 20, 24], 20, 7.5), { index: 19, held: null });
+  assert.deepEqual(at(16.2, [0, 15, 20, 24], 20, 7.5), { index: 15, held: 15 }, 'from one preset to the next');
+  // a long slider (0.3 px a place): 12 px is 40 places, but a place and a quarter at most, so every place stays in reach
+  assert.deepEqual(at(512, [100, 500, -1], null, 0.3), { index: 512, held: null });
+  assert.deepEqual(at(501.2, [100, 500, -1], null, 0.3), { index: 500, held: 500 });
+  // wide places (40 px): half a place, plain rounding: the magnet adds nothing
+  assert.deepEqual(at(2.4, [2], null, 40), { index: 2, held: 2 });
+  assert.deepEqual(at(2.6, [2], null, 40), { index: 3, held: null });
+  assert.deepEqual(at(2.6, [2], 2, 40), { index: 2, held: 2 }, 'held: a fifth of a place more');
+  assert.deepEqual(at(5, [-1], null, 7.5), { index: 5, held: null }, 'a preset with no place (not a number) never pulls');
+  assert.deepEqual(at(6.1, [5, 7], null, 7.5), { index: 7, held: 7 }, 'the nearest preset wins');
+  assert.deepEqual(at(6, [8], 5, 7.5), { index: 6, held: null }, 'a held place that is no preset (any more) holds nothing');
 });
 
 test('the what-if snaps only for a finger: the keys and a mouse move place by place; landing on a preset ticks and pops it once', () => {
   const build = readFileSync(new URL('../src/js/07-fx-what-if.js', import.meta.url), 'utf8');
   assert.match(build, /range\.addEventListener\('input', \(\) => go\(Number\(range\.value\), false\)\);/, 'the keys and a mouse: place by place, no snap');
   assert.match(build, /whatIfFinger\(wi, range, index => \{ range\.dispatchEvent\(new Event\('input', \{ bubbles: true \}\)\); wi\.land\(index\); \}, \(\) => range\.dispatchEvent\(new Event\('change', \{ bubbles: true \}\)\)\);/, 'a finger\'s move is an input event, as the browser\'s own drag');
-  const finger = sourceOf('whatIfFinger', '07-fx-what-if.js');
-  assert.match(finger, /return wi\.snap\(Math\.round\(clamp\(part, 0, 1\) \* wi\.slider\.count\), length\);/);
+  const finger = sourceOf('whatIfFinger', '07-fx-what-if-touch.js');
+  assert.match(finger, /return wi\.snap\(clamp\(part, 0, 1\) \* wi\.slider\.count, length\);/, 'round 246: the finger\'s own place, not rounded, goes to the magnet');
   assert.match(finger, /range\.addEventListener\('touchstart', follow, \{ passive: false \}\);/);
-  assert.match(sourceOf('whatIfPop', '07-fx-what-if.js'), /if \(!button \|\| motion\.reduced\) return;/);
+  assert.match(sourceOf('whatIfPop', '07-fx-what-if-touch.js'), /if \(!button \|\| motion\.reduced\) return;/);
   const play = sourceOf('whatIfControls', '16c-phone-play.js');
   assert.match(play, /touch = event\.pointerType === 'touch'/);
   assert.match(play, /const landed = touch && wi\.land \? wi\.land\(range\.value\) : -1;/);

@@ -10,6 +10,7 @@
         menu.className = 'phone-menu';
         markInterface(menu);   // (English whatever language the slides are in)
         menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-labelledby', 'btnPhoneMore');   // (round 246: the menu has the name of its button, More)
         menu.addEventListener('click', event => {
           const item = event.target.closest('[data-opens], [data-do]');
           if (!item) return;
@@ -21,13 +22,14 @@
         });
         menu.addEventListener('keydown', event => {
           if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); }
+          else if (event.key === 'Tab') { this.closeMenu(); byId('btnPhoneMore').focus({ preventScroll: true }); }   // (round 246: Tab leaves the menu and closes it; the browser's Tab then goes on from ⋯, as from any menu button)
           else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {   // (the menu's items: the arrows go along them, round the ends)
             const items = [...menu.querySelectorAll('button')], at = items.indexOf(document.activeElement);
             event.preventDefault(); event.stopPropagation();
             items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
           }
         });
-        document.addEventListener('pointerdown', event => { if (!event.target.closest('.phone-menu, #btnPhoneMore')) this.closeMenu(); }, true);   // (a touch elsewhere closes it)
+        document.addEventListener('pointerdown', event => { if (!this.menu.hidden && !event.target.closest('.phone-menu, #btnPhoneMore')) { const inside = menu.contains(document.activeElement); this.closeMenu(); this.swallow(); if (inside) byId('btnPhoneMore').focus({ preventScroll: true, focusVisible: false }); } }, true);   // (a touch elsewhere closes it, and does nothing else)
         deck.appendChild(menu);
       }
       const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid'], ['do:fullScreen', 'phone.openSlideFull', 'fullscreen']];   // (the full-screen slide for keys, round 243: a finger taps the picture)
@@ -35,11 +37,22 @@
       this.notebookItems(items);
       items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
-      this.menu.innerHTML = items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
+      this.menu.innerHTML = items.map(([id, key, icon, badge]) => '<button type="button" role="menuitem" tabindex="-1" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + (badge ? '<b class="phone-menu-badge">' + escapeHtml(String(badge)) + '</b>' : '') + '</button>').join('');
       this.menu.hidden = false;
       dropToasts();   // (a tip just above the bar would cover the menu)
       byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
       this.menu.querySelector('button').focus({ preventScroll: true });
+    },
+    /** The rest of the touch (or click) that closed the ⋯ sheet from outside it: its touches, presses and click reach nothing under it (as a scrim would), until the finger lifts and its click has passed. */
+    swallow() {
+      const types = ['touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click'];
+      const eat = event => { event.stopPropagation(); if (event.cancelable && event.type !== 'touchstart' && event.type !== 'touchmove') event.preventDefault(); if (event.type === 'click') stop(); };
+      const stop = () => { clearTimeout(timer); types.forEach(type => window.removeEventListener(type, eat, true)); window.removeEventListener('pointerup', later, true); window.removeEventListener('pointercancel', later, true); };
+      const later = () => { clearTimeout(timer); timer = setTimeout(stop, 400); };   // (a click comes right after the lift, if one comes at all)
+      let timer = setTimeout(stop, 3000);   // (never longer than a slow press)
+      types.forEach(type => window.addEventListener(type, eat, true));
+      window.addEventListener('pointerup', later, true);
+      window.addEventListener('pointercancel', later, true);
     },
     /** A viewer's copy adds My notes and Bookmark this slide to the ⋯ list (a finger has no N or R key); items are [id, text key, icon], an id "do:name" runs menuAction. */
     notebookItems(items) {

@@ -1,5 +1,5 @@
-//@ Effects: what-if (the slider and presets, linked measures and a small chart; its formula reader is 07-fx-what-if-formula).
-//@ uses: formulaParse, formulaRun, clamp, hapticTick, motion, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart, slideText, markSlideText (from 07-fx-what-if-formula, 03-helpers, 05-sync, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry, 04b-languages)
+//@ Effects: what-if (the slider and presets, linked measures and a small chart; its formula reader is 07-fx-what-if-formula, the finger and the keys 07-fx-what-if-touch).
+//@ uses: formulaParse, formulaRun, whatIfMagnet, whatIfPop, whatIfLetGo, whatIfFinger, whatIfKeys, clamp, hapticTick, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart, slideText, markSlideText (from 07-fx-what-if-formula, 07-fx-what-if-touch, 03-helpers, 05-sync, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry, 04b-languages)
 //@ where: shared
   /* ---- fx-what-if: one slider (or the presets) drives linked measures and a small chart; the baseline stays in view ---- */
   /** The number of decimals a value needs (at most 2): 12.5 gives 1, 700 gives 0. */
@@ -250,23 +250,6 @@
     el.classList.toggle('is-base', at === base);
   }
   const WHAT_IF_SEND_MS = 50;   // the least time between two messages to the other window while the slider is dragged
-  const WHAT_IF_SNAP_PX = 6;   // a finger's slider snaps to a preset within this many screen px of it (never more, so every other place stays in reach)
-  /** Slider place `index` as a finger leaves it: the nearest preset place of `presets` when it is at most `radius` places away, else `index` itself. */
-  function whatIfSnap(index, presets, radius) {
-    let best = index, gap = radius + 1;
-    presets.forEach(place => { const away = Math.abs(place - index); if (place >= 0 && away <= radius && away < gap) { best = place; gap = away; } });
-    return best;
-  }
-  /** How many slider places a finger's snap reaches on a track `trackPx` screen px long with `count` steps: those within WHAT_IF_SNAP_PX (0 when one place is wider than that). */
-  function whatIfSnapRadius(trackPx, count) { return trackPx > 0 && count > 0 ? Math.floor(WHAT_IF_SNAP_PX * count / trackPx) : 0; }
-  /** A short pop of a preset's button as a finger lands on it (none with reduced motion). */
-  function whatIfPop(button) {
-    if (!button || motion.reduced) return;
-    button.classList.remove('is-snap');
-    void button.offsetWidth;
-    button.classList.add('is-snap');
-    setTimeout(() => button.classList.remove('is-snap'), 300);
-  }
   /** Adds the what-if controls: the slider with −, + and Reset after the input row, and one chip per preset; gives { controls, less, more, reset, range, chips, chipBox }. */
   function whatIfControls(el, parts) {
     const slider = parts.model.slider;
@@ -305,51 +288,6 @@
     if (chipBox) (el.querySelector(':scope > ol') || el.lastElementChild).after(chipBox);
     return { controls, less, more, reset, range, chips, chipBox };
   }
-  /** Takes the focus off a control of the what-if `el` (a click gives the keys back to the slides): inside a modal layer (the phone's full-screen slide) the layer keeps it, never the page behind. */
-  function whatIfLetGo(el) {
-    const active = document.activeElement;
-    if (!active || active === el || !el.contains(active)) return;
-    const layer = el.closest('[aria-modal="true"]');
-    if (layer && layer.hasAttribute('tabindex')) layer.focus({ preventScroll: true, focusVisible: false });
-    if (document.activeElement === active && active.blur) active.blur();
-  }
-  const WHAT_IF_THUMB_PX = 30;   // the slider's knob, as wide as css effects-sankey-whatif makes it: its middle reaches only from half a knob in at each end
-  /** Where along a slider a finger is, 0 to 1: `offset` px from its start on a track `length` px long whose knob is `thumb` px wide (the knob's middle is the value). */
-  function whatIfTrackShare(offset, length, thumb) { return length > thumb ? clamp((offset - thumb / 2) / (length - thumb), 0, 1) : 0; }
-  /** A finger on the slider `range` of what-if `wi` (round 245): the slider follows it along its own line, a turned slide's down the screen too (the browser's own drag does
-      not follow a turned slider), snapped to a preset close by while it moves (so the preset ticks as the finger reaches it; the reach is at most WHAT_IF_SNAP_PX, every
-      other place stays in reach); `move(index)` shows each place (the slider already stands there), `done()` ends it. A mouse and the keys keep the slider's own way, place by place. */
-  function whatIfFinger(wi, range, move, done) {
-    const placeAt = touch => {
-      const box = range.getBoundingClientRect(), down = box.height > box.width, length = down ? box.height : box.width;
-      const part = whatIfTrackShare(down ? touch.clientY - box.top : touch.clientX - box.left, length, length * WHAT_IF_THUMB_PX / (range.offsetWidth || length));   // (the knob scales with the slide)
-      return wi.snap(Math.round(clamp(part, 0, 1) * wi.slider.count), length);
-    };
-    const follow = event => {
-      if (event.touches.length !== 1 || (event.type === 'touchmove' && !wi.touch)) return;
-      if (event.cancelable) event.preventDefault();   // (the finger is the slider's: no pan, no click after it)
-      if (event.type === 'touchstart') { wi.touch = true; wi.landed = wi.index; }
-      const index = placeAt(event.touches[0]);
-      if (index === wi.index && event.type === 'touchmove') return;
-      range.value = index;
-      move(index);
-    };
-    range.addEventListener('touchstart', follow, { passive: false });
-    range.addEventListener('touchmove', follow, { passive: false });
-    ['touchend', 'touchcancel'].forEach(type => range.addEventListener(type, () => { if (!wi.touch) return; wi.touch = false; done(); whatIfLetGo(range.closest('.fx-what-if')); }));   // (in the full-screen layer the layer keeps the focus)
-  }
-  /** Keeps the clicks and the keys of the slider and the buttons in `boxes` from moving the slides (PageDown, PageUp and the others still go to the slides). */
-  function whatIfKeys(boxes, range) {
-    boxes.forEach(box => {
-      ['pointerdown', 'mousedown', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no click of the slide)
-      box.addEventListener('keydown', event => {
-        const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
-        const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
-        if (onSlider || onButton) event.stopPropagation();   // (these keys are the control's; PageDown, PageUp and the others still go to the slides)
-        else if (event.key === 'Escape') whatIfLetGo(box.closest('.fx-what-if'));
-      });
-    });
-  }
   effects.push({
     name: 'what-if',
     selector: '.fx-what-if',
@@ -380,13 +318,15 @@
         chart = whatIfChart(el, parts.model, series, { measure: chartEntry, input });
         (el.querySelector(':scope > ul') || parts.row).after(chart.figure);
       }
-      const wi = el._wi = { slider, shown, inputLook, inputDecimals, liveInput, range, reset, chips, chart, chartEntry, index: slider.baseIndex, sentAt: 0 };
+      const wi = el._wi = { slider, shown, inputLook, inputDecimals, liveInput, range, reset, chips, chart, chartEntry, index: slider.baseIndex, sentAt: 0, held: null };
       /** The slider as words for another view (the phone's): its label, its value text and its limits. */
       wi.describe = () => ({ label: range.getAttribute('aria-label') || '', text: range.getAttribute('aria-valuetext') || '', min: range.min, max: range.max, step: range.step, value: range.value });
       /** Moves the slider to `value` as a finger would (the numbers follow). */
       wi.set = (value, done) => { range.value = value; range.dispatchEvent(new Event('input', { bubbles: true })); if (done) range.dispatchEvent(new Event('change', { bubbles: true })); };
-      /** A finger's slider place, snapped to a preset close by (`trackPx`: the length of that slider on screen). */
-      wi.snap = (index, trackPx) => whatIfSnap(Number(index), chips.map(chip => (chip.button ? chip.index : -1)), whatIfSnapRadius(trackPx, slider.count));
+      /** A finger's slider place from its own place `position` (in places, not rounded), pulled to a preset close by (`trackPx`: the length of that slider on screen; wi.held keeps the preset that holds it). */
+      wi.snap = (position, trackPx) => { const got = whatIfMagnet(Number(position), chips.map(chip => (chip.button ? chip.index : -1)), wi.held === undefined ? null : wi.held, trackPx / slider.count); wi.held = got.held; return got.index; };
+      /** The name of the preset at slider place `index` ('' when none is there). */
+      wi.presetName = index => { const chip = chips.find(item => item.button && item.index === index); return chip ? chartText(chip.button.querySelector('b')) : ''; };
       /** A finger moved the slider to `index`: landing on a preset ticks and pops its button once; gives that preset's place among presets() (-1 when it landed on none or was there already). */
       wi.land = index => {
         const on = chips.filter(chip => chip.button), at = on.findIndex(chip => chip.index === Number(index));
