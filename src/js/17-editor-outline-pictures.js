@@ -35,6 +35,7 @@
       const update = () => {
         this.text = textarea.value;
         result = this.parse(textarea.value);
+        if (start) notesStart.autoLength(start, box, result.slides.length);
         this.drawPreview(box, result);
         go.textContent = start ? countText(notesStart.withTitle(result.slides).length, 'notesStart.goOne', 'notesStart.go') : countText(result.slides.length, 'editor.outlineInsertOne', 'editor.outlineInsert');
         go.disabled = !result.slides.length;
@@ -312,7 +313,11 @@
         notesStart.kindPill(item.querySelector('b'), slide, list.children.length);
         const line = item.querySelector('span:not(.outline-grip)'), title = document.createElement('bdi');   // (a right-to-left title keeps its place)
         title.textContent = this.titleOf(slide);
-        line.append(title, (extra ? (slide.table ? ' · ' : ' + ') + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : ''));
+        const more = document.createElement('span');   // (E4, round 257: "+ 2 points" is dimmed, the title is the line)
+        more.className = 'outline-extra';
+        more.textContent = (extra ? (slide.table ? ' · ' : ' + ') + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
+        line.append(title, more);
+        item.classList.toggle('is-chapter', slide.kind === 'chapter');
         if (slide.table) item.insertAdjacentHTML('beforeend', pastedTables.choiceHtml(slide));
         const content = this.contentOf(slide);   // what goes on the slide, so a line read the wrong way shows before Insert
         if (content) { const words = document.createElement('small'); words.className = 'outline-content'; words.textContent = content; item.appendChild(words); }
@@ -323,6 +328,7 @@
       if (result.skipped) warnings.push(countText(result.skipped, 'editor.outlineSkippedOne', 'editor.outlineSkipped'));
       warn.textContent = warnings.join(' ');
       warn.hidden = !warnings.length;
+      outlineThumbs.draw(list, result.slides, this.start);
     },
     /** The words a slide gets besides its title: its points, its numbers as they will show, or its quote and source. */
     contentOf(slide) {

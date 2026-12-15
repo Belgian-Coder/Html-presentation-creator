@@ -155,6 +155,8 @@
     });
     return slides;
   }
+  /** E5 (round 257): the talk length offered for `count` slides (a minute a slide, between 1 and 600; 10 with no slide yet). */
+  function outlineDefaultMinutes(count) { return count > 0 ? Math.min(600, Math.max(1, Math.round(count))) : 10; }
   /** The planned seconds of each slide when the talk lasts `minutes` (their share by layout, `seconds` per kind; in steps of 5 seconds), or each kind's own time without minutes. */
   function outlineSpread(slides, seconds, minutes) {
     const own = slides.map(slide => seconds[slide.kind] || 40);
@@ -167,7 +169,7 @@
   const notesStart = {
     /** Opens Slides from an outline for a NEW talk (`options`: theme, the slide language and the text already typed); Insert then replaces the slides. */
     open(options = {}) {
-      outlineSlides.open({ start: { theme: options.theme || '', lang: options.lang || '', minutes: options.minutes || 10 }, text: options.text });
+      outlineSlides.open({ start: { theme: options.theme || '', lang: options.lang || '', minutes: options.minutes || 10, auto: !options.minutes }, text: options.text });
     },
     /** True when `scene` holds only a layout's example words (a new deck's title slide nobody typed in yet). */
     onlySamples(scene) {
@@ -196,15 +198,31 @@
       return '<button type="button" class="starter-tile is-notes" data-action="new-notes" style="--n:' + index + '" aria-label="' + escapeHtml(ui('notesStart.tileLabel')) + '"><div class="starter-fan"><div class="starter-notes-page" aria-hidden="true">' + uiIcon('list') + '<i></i><i></i><i></i><i></i></div></div>' +
         '<span class="starter-name">' + escapeHtml(ui('notesStart.tile')) + '</span><span class="editor-starter-info">' + escapeHtml(ui('notesStart.tileInfo')) + '</span></button>';
     },
+    /** E5 (round 257): while the talk length was never typed, it follows the notes: one minute a slide (10 with no notes yet). */
+    autoLength(start, box, count) {
+      if (!start.auto) return;
+      start.minutes = outlineDefaultMinutes(count);
+      const input = box.querySelector('.outline-length input');
+      if (input) input.value = String(start.minutes);
+    },
     /** The parts the outline window adds for notes: the talk length (a new talk), a paste of formatted text (Word, Google Docs) read as an outline, and a slide's layout chosen in the list. */
     wire(box, textarea, getResult, start) {
+      const intro = box.querySelector('.outline-intro');
+      if (intro && editor.element.classList.contains('is-touch')) {   // (E9, round 257: a finger has no room for the syntax lines: they fold under "Syntax")
+        const fold = document.createElement('details');
+        fold.className = 'outline-syntax';
+        fold.innerHTML = '<summary></summary>';
+        fold.querySelector('summary').textContent = ui('editor.outlineSyntax');
+        intro.replaceWith(fold);
+        fold.appendChild(intro);
+      }
       if (start) {
         const field = document.createElement('label');
         field.className = 'outline-length';
         field.innerHTML = '<span>' + escapeHtml(ui('notesStart.length')) + '</span><input type="number" min="1" max="600" step="1" inputmode="numeric"><span>' + escapeHtml(ui('notesStart.minutes')) + '</span>';
         const input = field.querySelector('input');
         input.value = String(start.minutes);
-        input.addEventListener('input', () => { start.minutes = Math.max(0, Math.round(parseFloat(input.value) || 0)); textarea.dispatchEvent(new Event('input')); });
+        input.addEventListener('input', () => { start.auto = false; start.minutes = Math.max(0, Math.round(parseFloat(input.value) || 0)); textarea.dispatchEvent(new Event('input')); });
         box.querySelector('.outline-actions').prepend(field);
         const note = document.createElement('p');
         note.className = 'editor-note outline-start-note';

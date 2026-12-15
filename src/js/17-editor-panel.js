@@ -24,9 +24,10 @@
     /** The welcome's Import (round 256): one picker for a presentation (.html), a PowerPoint or Word file, or notes (.md, .txt), each read its own way. */
     importAny() {
       editorCanvas.pickFile('.html,.htm,.pptx,.docx,.md,.markdown,.txt,text/html,text/plain,text/markdown', file => {
-        if (officeImport.isOfficeFile(file)) { officeImport.read(file); return; }
+        const replace = editor.model.getElementById('deck').hasAttribute('data-sample-deck');   // (E2, round 257: the example slides give way to what is imported)
+        if (officeImport.isOfficeFile(file)) { officeImport.read(file, replace); return; }
         const notes = /\.(md|markdown|txt)$/i.test(file.name) || /^text\/(plain|markdown)/.test(file.type);
-        file.text().then(text => { if (!notes) this.openImportDialog(text, file.name); else if (notesStart.isFreshDeck()) notesStart.open({ text }); else outlineSlides.open({ text }); })
+        file.text().then(text => { if (!notes) this.openImportDialog(text, file.name, replace); else if (notesStart.isFreshDeck()) notesStart.open({ text }); else outlineSlides.open({ text }); })
           .catch(() => { this.closeDialog(); showToast(ui('editor.importUnreadable')); });
       });
     },
@@ -53,7 +54,7 @@
       return { scenes, assets, animations };
     },
     /** Import slides: the window that lists the slides of another file to add. */
-    openImportDialog(html, fileName) {
+    openImportDialog(html, fileName, replaceExample = false) {
       const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
       const { scenes, assets, animations } = this.foreignSlidesOf(other);
       if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
@@ -65,7 +66,7 @@
       bar.innerHTML = '<button class="editor-import-all"></button><button class="editor-import-go"></button>';
       const note = document.createElement('p');   // (the note above the bar: only the buttons stay in view while scrolling)
       note.className = 'editor-note editor-import-note';
-      note.textContent = ui('editor.importNote');
+      note.textContent = ui('editor.importNote') + (replaceExample ? ' ' + ui('editor.importReplacesExample') : '');
       grid.append(note, bar);
       const chosen = new Set();
       const goButton = bar.querySelector('.editor-import-go'), allButton = bar.querySelector('.editor-import-all');
@@ -88,7 +89,7 @@
       goButton.addEventListener('click', () => {
         const picked = scenes.filter((scene, index) => chosen.has(index));
         this.closeDialog();
-        this.insertForeignSlides(picked, assets, animations, other);
+        this.insertForeignSlides(picked, assets, animations, other, replaceExample ? this.modelScenes() : []);
       });
       update();
       scaleThumbnails(grid);

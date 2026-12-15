@@ -93,8 +93,10 @@
     old.remove();
   }
   const toastCentre = { at: '', avoid: null, room: null };   // (the editor: where it wants messages centred, e.g. "640px", written on each message and never on the deck; a function that lifts a message off a card it would cover; and one that keeps it off the selection and the chips)
+  const toastGate = { quiet: false };   // (a caller that says its result itself, in its own panel, sets quiet while it works)
   /** A short message at the bottom of the page (one at a time), with an optional icon and action button; returns its element. */
   function showToast(message, icon, action) {
+    if (toastGate.quiet) return;
     dropToasts();
     const toast = document.createElement('div');
     toast.className = 'toast';

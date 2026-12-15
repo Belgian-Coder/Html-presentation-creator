@@ -1,5 +1,5 @@
 //@ Section 17: the AI assistant's plain commands (round 255), the requests that need no model: courtesy alone ("thanks!", "ok, merci", "bedankt"), a slide deleted, hidden, shown again, duplicated, moved or opened ("Delete slide 4", "Hide the last slide", "Move slide 3 after slide 7", "Ga naar dia 5", "Duplique la diapositive 2"), a new slide of a layout ("Add a timeline slide": + New slide's search), and proofreading asked for ("Proofread this slide"); each change is one undo step, said in the panel with Undo.
-//@ uses: aiSlideOfRequest, aiAsksDelete, aiNewSlidePlace, aiIsQuestion, AI_SLIDE_WORD, AI_SLIDE_NUMBER, AI_ORDINAL_WORDS, AI_LAYOUT_NOUNS, aiFixLayoutTypos, aiAssistant, editor, editorLanguages, escapeHtml, ui, showToast (from 17-editor-ai-route, 17-editor-ai-requests, 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-languages, 03-helpers, 04-texts, 03c-interface)
+//@ uses: toastGate, aiSlideOfRequest, aiAsksDelete, aiNewSlidePlace, aiIsQuestion, AI_SLIDE_WORD, AI_SLIDE_NUMBER, AI_ORDINAL_WORDS, AI_LAYOUT_NOUNS, aiFixLayoutTypos, aiAssistant, editor, editorLanguages, escapeHtml, ui, showToast (from 17-editor-ai-route, 17-editor-ai-requests, 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-languages, 03-helpers, 04-texts, 03c-interface)
 //@ where: editor-only
   /* ---- Plain commands (pure helpers, unit-tested in tests/ai-255.test.mjs) ---- */
   /** The words a courtesy is made of, by kind (thanks, a greeting, an agreement), in English, Dutch and French. */
@@ -101,6 +101,11 @@
   const aiCommands = {
     /** Runs the plain command of `route` (route.command) in the editor: one undo step, said in the panel's status line with an Undo button; nothing is asked of the model. */
     run(route, run) {
+      toastGate.quiet = true;   // (E7, round 257: the panel's status line and Undo say it; no second message over the slide)
+      try { this.runCommand(route, run); } finally { toastGate.quiet = false; }
+    },
+    /** The work of run. */
+    runCommand(route, run) {
       const command = route.command, scenes = editor.modelScenes(), scene = scenes[command.slide - 1] || editor.selected;
       const before = { length: editor.history.length, last: editor.history[editor.history.length - 1] };   // (done offers Undo only when this command added a step)
       const number = scenes.indexOf(scene) + 1, title = () => editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name');
@@ -152,6 +157,8 @@
       const step = editor.history[editor.history.length - 1], log = aiAssistant.panel && aiAssistant.panel.querySelector('.ai-log');
       run.say(text);
       if (!log || !step || (before && editor.history.length <= before.length && step === before.last)) return;
+      const ask = aiAssistant.panel.querySelector('textarea');
+      if (ask && ask.value) { ask.value = ''; ask.dispatchEvent(new Event('input', { bubbles: true })); }   // (E1, round 257: a command that changed slides is done: a second Enter must not run it again on another slide)
       const line = document.createElement('li');
       line.className = 'ai-command-done';
       line.innerHTML = '<span></span> <button type="button" data-ai-command-undo>' + escapeHtml(ui('editor.undo')) + '</button>';

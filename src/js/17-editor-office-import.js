@@ -17,7 +17,7 @@
     /** True for a PowerPoint or Word file by its name (the old .ppt and .doc too: they get a message). */
     isOfficeFile(file) { return /\.(pptx|ppsx|potx|pptm|docx|dotx|docm|ppt|pps|doc)$/i.test((file && file.name) || ''); },
     /** Reads the file and opens the window; a file it cannot read gets a message that says why. */
-    async read(file) {
+    async read(file, replaceExample = false) {
       if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
       const say = key => showToast(ui(key, { file: file.name }));
       try {
@@ -32,14 +32,14 @@
         const result = await officeOutline[type](read);
         const info = {}, slides = officeOutline.plan(result.slides, slide => outlineSlides.decide(slide), info);
         if (!slides.length) { say('officeImport.empty'); return; }
-        this.open(file.name, slides, read, Object.assign(result, info));
+        this.open(file.name, slides, read, Object.assign(result, info), replaceExample);
       } catch (error) {
         const code = error && error.message;
         say(code === 'zip-encrypted' ? 'officeImport.password' : code === 'zip-too-big' ? 'officeImport.tooBig' : 'officeImport.unreadable');
       }
     },
     /** The window: what the file holds, a tick box a slide, notes and pictures on or off, Import. */
-    open(fileName, slides, read, result) {
+    open(fileName, slides, read, result, replaceExample = false) {
       const capped = slides.length > this.MAX, list = slides.slice(0, this.MAX);
       const dialog = editor.openDialog(ui('officeImport.title', { file: fileName }), { icon: 'download' });
       const grid = dialog.querySelector('.editor-template-grid');
@@ -49,7 +49,7 @@
         '<label class="editor-check"><input type="checkbox" class="office-import-pictures" checked><span></span></label>' +
         '<div class="editor-buttons outline-actions"><button type="button" class="is-primary office-import-go"></button></div></div>';
       const box = grid.querySelector('.office-import-box'), rows = box.querySelector('.office-import-list'), go = box.querySelector('.office-import-go'), all = box.querySelector('.office-import-all');
-      box.querySelector('.is-tip').textContent = ui('officeImport.intro');
+      box.querySelector('.is-tip').textContent = ui('officeImport.intro') + (replaceExample ? ' ' + ui('editor.importReplacesExample') : '');
       box.querySelector('.office-import-notes').nextElementSibling.textContent = ui('officeImport.notes');
       box.querySelector('.office-import-pictures').nextElementSibling.textContent = ui('officeImport.pictures');
       list.forEach((slide, index) => rows.appendChild(this.row(slide, index)));
@@ -81,7 +81,7 @@
         const chosen = ticked();
         if (!chosen.length) return;
         go.disabled = true;
-        this.insert(chosen, { notes: box.querySelector('.office-import-notes').checked, pictures: box.querySelector('.office-import-pictures').checked }, read, fileName)
+        this.insert(chosen, { notes: box.querySelector('.office-import-notes').checked, pictures: box.querySelector('.office-import-pictures').checked }, read, fileName, replaceExample)
           .catch(() => { go.disabled = false; showToast(ui('officeImport.unreadable', { file: fileName })); });
       });
       update();
@@ -123,7 +123,7 @@
       return pictures;
     },
     /** Import: the chosen slides after the selected one as ONE undo step; a big picture offers Make smaller. */
-    async insert(slides, options, read, fileName) {
+    async insert(slides, options, read, fileName, replaceExample = false) {
       const pictures = options.pictures ? await this.loadPictures(slides, read) : new Map();
       if (!(await editor.whenModelFree())) { showToast(ui('officeImport.busy')); return; }
       editorCanvas.finishTyping();
@@ -133,13 +133,16 @@
       try {
         editor.edit(() => {
           const assets = editor.modelAssets();
-          let after = editor.selected;
+          const gone = replaceExample ? editor.modelScenes().slice() : [];   // (the example slides of the welcome's Import)
+          gone.forEach(scene => editor.detachSlide(scene));
+          let after = gone.length ? null : editor.selected;
           slides.forEach(slide => runSafely('office slide', () => {
             after = editor.insertSlide(this.build(slide, options, assets, pictures, fileName), after);
             inserted.push(after);
           }));
           writeAssetsOf(editor.model, assets);
           this.keepTables(slides, fileName);
+          if (gone.length) editorRoutes.dropMissing();
         }, { render: false });
       } finally { editor.nextLabel = null; }
       if (inserted.length) editor.select(inserted[0]); else editor.renderAll();

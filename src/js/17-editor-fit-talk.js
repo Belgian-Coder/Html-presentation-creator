@@ -1,5 +1,5 @@
 //@ Section 17: fitTalk (round 252), "Fit my talk" from the status bar's time chip (or Talk length and times…): the talk's length with Spread over N min (round 256), a slider (50% to 100% of the talk) and the choices −5 min, −10 min and "Fit in N min"; aiShorter's plan (worked out, no model) drawn live as its line and its Now and After strip; Apply makes the talk version as one undo step (aiShorter.applyPlan), then Show me opens it in Talk versions.
-//@ uses: showToast, aiShorter, aiShorterName, editor, editorRoutes, formatMinutesSeconds, countText, escapeHtml, ui, trapTab, runSafely (from 03c-interface, 17-editor-ai-shorter, 17-editor-core-editor, 17-editor-routes, 03-helpers, 17-editor-core, 04-texts, 03c-interface)
+//@ uses: showToast, aiShorter, aiShorterName, editor, editorRoutes, formatMinutesSeconds, countText, escapeHtml, ui, trapTab, runSafely, fitMinimum (from 10-timer, 03c-interface, 17-editor-ai-shorter, 17-editor-core-editor, 17-editor-routes, 03-helpers, 17-editor-core, 04-texts, 03c-interface)
 //@ where: editor-only
   /* ---- Fit my talk (round 252) ----
      The time chip of the status bar ("≈ 14:20 of 15:00") opens a small window above it. The slider sets the length of a talk version from
@@ -133,7 +133,8 @@
     askedMinutes() { const field = this.box && this.box.querySelector('.fit-talk-length input'); return Math.min(600, Math.max(0, Math.round(parseFloat(field && field.value) || 0))); },
     /** The Spread button says the minutes typed ("Spread over 10 min"); off without them. */
     drawSpread() {
-      const button = this.box.querySelector('[data-fit-spread]'), minutes = this.askedMinutes();
+      const button = this.box.querySelector('[data-fit-spread]'), minutes = this.askedMinutes(), field = this.box.querySelector('.fit-talk-length input');
+      if (field && Number(field.value) > 600) field.value = '600';   // (E3, round 257: the box shows what the button says)
       button.textContent = ui('fitTalk.spread', { minutes: minutes || '…' });
       button.disabled = !minutes;
     },
@@ -147,7 +148,8 @@
       });
       editor.forgetBrowserTimes(Object.keys(times));
       this.close(false);
-      showToast(ui('fitTalk.spreadDone', { minutes }));
+      const least = fitMinimum(editor.fitSlides(scenes));   // (E3: 5 s a slide is the least; a shorter length cannot be reached, and the message says so)
+      showToast(least.shortest > minutes * 60 ? ui('fitTalk.spreadShort', { minutes, shortest: formatMinutesSeconds(least.shortest) }) : ui('fitTalk.spreadDone', { minutes }));
       const chip = editor.element.querySelector('.status-time:not([hidden])');
       if (chip) chip.focus({ preventScroll: true });
     },

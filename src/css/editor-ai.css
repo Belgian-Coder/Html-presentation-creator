@@ -196,7 +196,7 @@
 /* round 244: a short window (200% zoom of a laptop) with a proposal listed: the rows and Apply take the room, the ask field and the model line fold behind New question */
 .editor-assistant .ai-compose-open { display: none; }
 .ai-retry-named:not([hidden]) { display: inline-flex; }
-@media (max-height: 420px) {
+@media (max-height: 800px) {   /* (E8, round 257: a laptop's 768 px window too: rows listed, the rows get the room) */
   .editor-assistant.has-proposal:not(.is-composing) :is(.ai-compose, .ai-model) { display: none; }
   .editor-assistant.has-proposal:not(.is-composing) .ai-compose-open { display: inline-flex; }
   .editor-assistant.has-proposal.is-composing .ai-compose { position: static; margin-bottom: 0; padding-bottom: 0; }

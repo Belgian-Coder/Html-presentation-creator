@@ -274,6 +274,7 @@ js/17-editor-picture-name.js
 js/17-editor-outline-pictures.js
 js/17-editor-outline-pictures-2.js
 js/17-editor-outline-notes.js
+js/17-editor-outline-thumbs.js
 js/17-editor-outline-view.js
 js/17-editor-outline-view-2.js
 js/17-editor-pptx.js
