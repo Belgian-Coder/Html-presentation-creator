@@ -49,7 +49,7 @@ Grid: two `repeating-linear-gradient` (0deg and 90deg) of `color-mix(in srgb, va
 | Celebrate | `data-confetti=""` (paper), `"stars"`, `"hearts"`, `"emoji"`: bursts when the click shows the element or it rises in |
 | Go to slide | `data-goto="slide-name"` (not while the element is hidden before its click); with `data-goto-back` the next click on that slide returns here |
 | Web address | `data-href="https://example.com"`: only `http:`, `https:`, `mailto:`; bare `example.com` becomes `https://`; `#name` becomes `data-goto="name"` |
-| Needs the editor or presenter view | `data-needs="editor"` or `data-needs="presenter"` on a line that names its keys (*Press E to edit*): a copy without the editor, or without the presenter view, leaves the element out |
+| Needs the editor or presenter view | `data-needs="editor"` or `data-needs="presenter"` on a line that names its keys (*Press E to edit*): a copy without the editor, or without the presenter view, leaves the element out; `data-needs="both"` is for a line that names both (*Slides · Presenter view · Editor*): a copy without either leaves it out |
 | Emptied text | `data-empty-text` on a text left empty on purpose (typed empty, or emptied by Check my slides): the editor keeps it editable (*Type here*); typing in it removes the mark |
 | Picture credit | `data-credit="Title · Author · Licence (address) · source page"` on an `img` from Picture from the web (`<small class="picture-credit">` for a visible line). The picture pop-out, *Pictures and media*, the reading version and the printed handout show it |
 

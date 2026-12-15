@@ -30,6 +30,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { phone255 } from './touch_flows_phone255.mjs';
 import { r257a } from './touch_flows_r257a.mjs';
+import { r258a } from './touch_flows_r258a.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -2949,6 +2950,8 @@ try {
   await part('phone255', 2, () => phone255({ call, evaluate, sleep, check, problems, device, swipe, index, pageOf: () => page, usePage: file => { page = file; } }));   // (round 255: Enter and Space on the full-screen slide's buttons, the tablet's In this talk, Go on as the main action, Reset forgets the place; tests/touch_flows_phone255.mjs)
 
   await part('r257a', 2, () => r257a({ call, evaluate, sleep, check, problems, device, tap, goTo }));   // (round 257: a tap on the picture opens the slide full screen; tests/touch_flows_r257a.mjs)
+
+  await part('r258a', 2, () => r258a({ call, evaluate, sleep, check, problems, device, tap, goTo, pageOf: () => page, usePage: file => { page = file; } }));   // (round 258: narrow Settings, no keycap on touch, counter in forced colours, one Tab stop, Share this slide; tests/touch_flows_r258a.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {

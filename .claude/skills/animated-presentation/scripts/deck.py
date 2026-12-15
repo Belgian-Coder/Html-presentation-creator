@@ -1772,6 +1772,7 @@ COPY_POLICY = [
     ('new', 'empty', 'deckCustomJs'),
     ('view', 'remove', 'template#slideTemplates'),
     ('view', 'remove', '[data-needs="editor"]'),
+    ('view noPresenter', 'remove', '[data-needs="both"]'),
     ('noPresenter', 'remove', '[data-needs="presenter"]'),
     ('slidesOnly', 'remove', '.speaker-notes'),
     ('noInk slideCopy', 'remove', 'svg[data-ink]'),

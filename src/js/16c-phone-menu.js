@@ -49,6 +49,7 @@
       const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid'], ['do:fullScreen', 'phone.openSlideFull', 'fullscreen']];   // (the full-screen slide for keys, round 243: a finger taps the picture)
       if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
       this.notebookItems(items);
+      if (currentScene()) items.push(['do:share', 'phone.shareSlide', 'link']);   // (round 258: the link to this slide, and the viewer's own note on it, for the clipboard)
       if (speech.supported()) items.push(['do:readAloud', readAloud.follow ? 'speech.stopReading' : 'speech.readAloud', readAloud.follow ? 'stop' : 'volume']);   // (round 251: the words read aloud, the word being said underlined)
       items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
       if (viewerPlace.kept()) items.push(['do:forgetPlace', 'place.forget', 'history']);   // (round 254: the place and the slides seen this browser keeps)
@@ -149,10 +150,22 @@
     menuAction(name) {
       if (name === 'notes') audienceNotebook.open(false);
       else if (name === 'bookmark') audienceNotebook.toggleBookmark();
+      else if (name === 'share') this.shareSlide();
       else if (name === 'fullScreen') { byId('btnPhoneMore').focus({ preventScroll: true }); phoneSlideView.open(); }   // (closing it gives the focus back to ⋯)
       else if (name === 'readAloud') { byId('btnPhoneMore').focus({ preventScroll: true }); readAloud.toggleWords(); }
       else if (name === 'forgetPlace') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerPlace.forget(); }
       else if (name === 'gestures') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerKeys.open(false); }   // (closing the sheet gives the focus back to ⋯)
+    },
+    /** Share this slide: puts the slide's title, its #link and (when the notebook holds one) the viewer's own note on the clipboard, and says so politely. */
+    shareSlide() {
+      const scene = currentScene();
+      if (!scene) return;
+      const name = scene.dataset.name, base = /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : audienceNotebook.pageFile();
+      const note = audienceNotebook.available() ? audienceNotebook.items().filter(item => item.name === name && item.note).map(item => item.note).join('\n') : '';
+      const text = titleOf(scene) + '\n' + base + '#' + encodeURIComponent(name) + (note ? '\n\n' + ui('phone.shareNote') + ' ' + note : '');
+      byId('btnPhoneMore').focus({ preventScroll: true });
+      const done = () => showToast(ui(note ? 'phone.shareCopiedNote' : 'phone.shareCopied')), fail = () => showToast(ui('phone.shareFailed'));
+      try { navigator.clipboard.writeText(text).then(done, fail); } catch (error) { fail(); }
     },
     /** A star over the progress bar's segment of every bookmarked slide (a viewer's copy; the bar is the phone's own, so only while the phone view is on). */
     paintMarks() {

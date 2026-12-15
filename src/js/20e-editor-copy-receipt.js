@@ -12,7 +12,7 @@
     'data-editor-note': 'copy.receipt.comments', 'data-trans-state': 'copy.receipt.transState', 'data-glossary': 'copy.receipt.glossary', 'data-rid': 'copy.receipt.reviewIds',
     'data-from-table': 'copy.receipt.links', '.speaker-notes [data-sample]': 'copy.receipt.sampleTips', 'data-sample': 'copy.receipt.sampleMarks', 'data-note-step': 'copy.receipt.speakers',
     'data-narration-tts': 'copy.receipt.narrationWords', 'data-narration': 'copy.receipt.narration', deckTables: 'copy.receipt.tables', deckAnimations: 'copy.receipt.animations',
-    deckCustomJs: 'copy.receipt.customJs', 'template#slideTemplates': 'copy.receipt.layouts', '[data-needs="editor"]': 'copy.receipt.editorHints', '[data-needs="presenter"]': 'copy.receipt.presenterHints',
+    deckCustomJs: 'copy.receipt.customJs', 'template#slideTemplates': 'copy.receipt.layouts', '[data-needs="editor"]': 'copy.receipt.editorHints', '[data-needs="both"]': 'copy.receipt.editorHints', '[data-needs="presenter"]': 'copy.receipt.presenterHints',
     '.speaker-notes': 'copy.receipt.notes', 'svg[data-ink]': 'copy.receipt.ink', 'editor.': 'copy.receipt.editorTexts',
   };
   /** The receipt's interface text of a COPY_POLICY row (null for a row of every file, or one only a slide copied by the editor reaches). */

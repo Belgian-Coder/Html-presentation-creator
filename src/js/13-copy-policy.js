@@ -99,6 +99,7 @@
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
     ['view', 'remove', 'template#slideTemplates'],
     ['view', 'remove', '[data-needs="editor"]'],   // (a line about the editor, "Press E to edit": a copy without the editor has no E)
+    ['view noPresenter', 'remove', '[data-needs="both"]'],   // (round 258: the title's "Slides · Presenter view · Editor" names both parts, so a copy without either drops it)
     ['noPresenter', 'remove', '[data-needs="presenter"]'],   // (a line about the presenter view, "press P": a copy without it has no P)
     ['slidesOnly', 'remove', '.speaker-notes'],
     ['noInk slideCopy', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)

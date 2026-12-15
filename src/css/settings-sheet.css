@@ -26,7 +26,7 @@
   .settings-card .theme-choice > select { width: 100%; }
 }
 /* a phone lying down: the cards get the height (no chips, a smaller title, a search field a finger hits) */
-@media (max-height: 500px) {
+@media (max-height: 500px) and (min-width: 480px) {
   .settings-card { height: calc(100% - 16px); padding-block: 8px; gap: 6px; }
   .settings-header h2 { font-size: var(--fs-lg); }
   .settings-now, .settings-now:empty { display: none; }
@@ -40,7 +40,7 @@
   .settings-body { grid-template-rows: auto auto auto; }
   .settings-card .settings-nav { position: sticky; top: -8px; z-index: 2; margin-top: -8px; padding-top: 8px; background: color-mix(in srgb, var(--color-surface) 97%, var(--color-background)); backdrop-filter: blur(12px); }   /* (up to the card's top edge: nothing scrolls by above it) */
 }
-@media (max-height: 450px) and (max-width: 760px) {   /* a very low, narrow window (a page zoomed to 200%): one row holds the title, the page tabs, the magnifier (the search is behind it) and Close; the pages scroll under it */
+@media (max-height: 450px) and (min-width: 400px) and (max-width: 760px) {   /* a very low, narrow window (a page zoomed to 200%): one row holds the title, the page tabs, the magnifier (the search is behind it) and Close; the pages scroll under it */
   .settings-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: center; gap: 4px 6px; overflow: clip; min-height: 0; }   /* (round 241: clip, not hidden: a focused card never scrolls the row with Close out of view; min-height 0: a clipped card is no scroll box, so it would grow to its content) */
   .settings-header, .settings-body, .settings-side { display: contents; }
   .settings-header > h2 { grid-area: 1 / 1; margin: 0; }
@@ -57,7 +57,7 @@
 /* round 241: a card that scrolls as a whole (a low window): once its header has gone up, a small Close (24 px and more) stays pinned in its corner (js settingsPanel.pinClose) */
 :root .settings-card > button.settings-pin-close { display: none; }
 @media (max-height: 500px) { :root .settings-card.is-scrolled > button.settings-pin-close { display: grid; position: sticky; top: 0; z-index: 5; flex: none; align-self: flex-end; width: 32px; height: 32px; margin-bottom: -32px; border-radius: var(--r-sm); background-color: var(--color-surface); box-shadow: var(--shadow-pop); } }
-@media (max-height: 450px) and (max-width: 760px) { :root .settings-card.is-scrolled > button.settings-pin-close { display: none; } }   /* (the one-row layout keeps its own Close in view) */
+@media (max-height: 450px) and (min-width: 400px) and (max-width: 760px) { :root .settings-card.is-scrolled > button.settings-pin-close { display: none; } }   /* (the one-row layout keeps its own Close in view) */
 /* a big screen: the dialog and its words grow with the window */
 @media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, 88%); }   /* (a percentage already counts in the zoomed box: 88% of the window high, not divided again) */ }
 @media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, 88%); } }

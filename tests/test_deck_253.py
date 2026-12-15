@@ -171,6 +171,15 @@ class Export(DeckFile):
         self.assertTrue(deckpy.selector_match(bold, '[data-needs="editor"]'))
         self.assertFalse(deckpy.selector_match(bold, '[data-needs="presenter"]'))
 
+    def test_both_line_mirror(self):
+        # round 258 A4: the title's "Slides · Presenter view · Editor" line (data-needs="both") leaves a copy without the editor and one without the presenter view
+        tree = deckpy.Locator('<div class="tagline" data-needs="both"></div>')
+        line = list(deckpy.walk(tree.root))[0]
+        self.assertTrue(deckpy.selector_match(line, '[data-needs="both"]'))
+        rows = [row for row in deckpy.COPY_POLICY if row[1] == 'remove' and row[2] == '[data-needs="both"]']
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(set(rows[0][0].split()), {'view', 'noPresenter'})
+
 
 class SetLang(DeckFile):
     """set-lang sets <html lang>, never to a language the deck lists as a translation."""
