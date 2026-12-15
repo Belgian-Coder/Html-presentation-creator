@@ -228,6 +228,7 @@
     },
     /** One undo step before the first format of this typing, named "Bold", "Text bigger" … when it has a name of its own. */
     recordFormatStep(kind, value) {
+      if (this.typingRecorded && Date.now() - this.typedAt > this.typingPauseMs) this.breakTyping(true);   // (round 261: words typed before a pause are their own step; the format is the next one)
       if (this.typingRecorded) return;
       const label = kind === 'size' ? (value > 1 ? 'editor.historyBigger' : 'editor.historySmaller') : { b: 'editor.historyBold', i: 'editor.historyItalic', u: 'editor.historyUnderline', s: 'editor.historyStrike' }[kind];
       const named = label && !editor.nextLabel;   // (the step says "Text bigger" or "Bold", not "Change")

@@ -202,7 +202,46 @@
     if (days < 7) return ui('presenter.ghostDay', { day: new Date(at).toLocaleDateString('en', { weekday: 'long' }) });
     return ui('presenter.ghostDate', { date: new Date(at).toLocaleDateString('en', { day: 'numeric', month: 'short' }) });
   }
+  /** The best of the kept `runs` ({ slides: name -> { ms } }): the one whose own times came closest to the plan (`plannedOf(name)` in ms) over the slides it timed, at least two; the newest of equals; null when none. */
+  function bestRunOf(runs, plannedOf) {
+    let best = null, bestScore = Infinity;
+    runs.forEach(run => {
+      const names = Object.keys(run.slides || {}).filter(name => Number(run.slides[name].ms) > 0 && plannedOf(name) > 0);
+      if (names.length < 2) return;
+      const planned = names.reduce((sum, name) => sum + plannedOf(name), 0), spent = names.reduce((sum, name) => sum + Number(run.slides[name].ms), 0), score = Math.abs(spent - planned) / planned;
+      if (score <= bestScore) { best = run; bestScore = score; }
+    });
+    return best;
+  }
+  /** "40 s behind your best run." / "20 s ahead of your best run." / "level with your best run." for this talk `deltaMs` later (positive) or earlier than that run at this slide. */
+  function bestRunWords(deltaMs) {
+    if (Math.abs(deltaMs) < 5000) return ui('recover.bestLevel');
+    return ui(deltaMs > 0 ? 'recover.bestBehind' : 'recover.bestAhead', { amount: formatMinutesSeconds(Math.round(Math.abs(deltaMs) / 1000)) });
+  }
   const rehearsalGhost = {
+    /** The best kept rehearsal (see bestRunOf), or null; chosen once per presenter view, with nothing saved. */
+    best(panel) {
+      if (panel.ghostBest === undefined) {
+        const runs = rehearsals.saved().filter(run => run.kind === 'rehearsal' && Object.keys(run.slides).length && Number(run.at) > 0);
+        panel.ghostBest = bestRunOf(runs, name => { const at = scenes.findIndex(scene => scene.dataset.name === name); return at < 0 ? 0 : timePlan.durationMs(at); });
+      }
+      return panel.ghostBest;
+    },
+    /** The planned ms the best run had reached `elapsedMs` after the timer started, counted from the slide the timer began at; null when there is no such run or nothing to show. */
+    bestPlannedMs(panel, elapsedMs) {
+      const run = this.best(panel), names = this.order(), from = names.indexOf(scenes[paceTracker.startIndex] ? scenes[paceTracker.startIndex].dataset.name : '');
+      if (!run || !(elapsedMs > 0)) return null;
+      const items = names.slice(Math.max(0, from)).map(name => ({ plannedMs: timePlan.durationMs(scenes.findIndex(scene => scene.dataset.name === name)), ghostMs: Number((run.slides[name] || {}).ms) || 0 }));
+      const at = ghostPositionOf(items, elapsedMs);
+      return at === '' ? null : at * items.reduce((sum, item) => sum + item.plannedMs, 0);
+    },
+    /** How much later (ms; below zero earlier) this talk reached the slide on show than the best run did; null without a best run or a time for this slide. */
+    bestDeltaMs(panel) {
+      const run = this.best(panel), index = state.currentIndex;
+      if (!run || index < 0 || !panel.ghostArrival || panel.ghostArrival.index !== index || presenterTimer.waitingForFirstAdvance) return null;
+      const then = ghostArrivalMs(this.order(), run.slides, scenes[index].dataset.name);
+      return then === null ? null : panel.ghostArrival.ms - then;
+    },
     /** The newest kept rehearsal with times (the one the time bar's ghost marker follows), or null; asked once per presenter view. */
     pick() {
       const runs = rehearsals.saved().filter(run => run.kind === 'rehearsal' && Object.keys(run.slides).length && Number(run.at) > 0);

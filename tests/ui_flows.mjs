@@ -69,6 +69,7 @@ import { r257b } from './ui_flows_r257b.mjs';
 import { r258b } from './ui_flows_r258b.mjs';
 import { r259b } from './ui_flows_r259b.mjs';
 import { r259a } from './ui_flows_r259a.mjs';
+import { r261a } from './ui_flows_r261a.mjs';
 import { r257a } from './ui_flows_r257a.mjs';
 import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
@@ -6597,6 +6598,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r258b', 1, () => r258b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel }));   // (round 258, fixer B: Undo, swap, several slides, twice, by title as AI commands, the "Understood as" line while typing, the scope row folds with a proposal; tests/ui_flows_r258b.mjs)
     await part('r259b', 1, () => r259b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 259, fixer B: Present ▾ Ready to present and Rehearse, Ctrl+K fit my talk, Alt+↓ after a click, the Ready to present window)
     await part('r259a', 3, () => r259a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 259, fixer A: the recovery card never resizes the reading area, the Chapters drawer gives the keyboard back, edge tabs name their drawer; tests/ui_flows_r259a.mjs)
+    await part('r261a', 3, () => r261a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 261, fixer A: Bold after a pause is its own step, a new point takes the frame, Enter goes on to the next text, no key frame after Esc, Ghost pace on the Run of show and the recovery card; tests/ui_flows_r261a.mjs)
     await part('r257a', 1, () => r257a({ evaluate, sleep, check, problems, startEditor }));   // (round 257: the canvas area has no scroll bar when the slide fits; tests/ui_flows_r257a.mjs)
     await part('ai251', 7, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)

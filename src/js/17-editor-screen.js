@@ -45,7 +45,7 @@
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
       // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
-      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; if (event.key === 'Tab' || event.key === 'F6') this.keyTravel = true; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
+      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; if (event.key === 'Tab' || event.key === 'F6') this.keyTravel = true; else if (event.key === 'Escape') this.keyTravel = false; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
     },
     /** The panel's fields and section headings: a typed field keeps its own Ctrl+Z, a change goes in, a heading folds its section. */
     listenToFields(element) {

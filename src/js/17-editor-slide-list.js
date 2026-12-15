@@ -217,7 +217,8 @@
       // the slide area takes the keyboard only for F6 (always focusable, a click on the slide would take it: other code expects the page to keep it)
       if (region === 0) {
         target.tabIndex = -1;
-        target.classList.toggle('is-key-arrival', !!this.keyTravel);   // (the frame round the slide area: only when Tab or F6 brought the keyboard here since the last click, never after a click and Esc, Enter or Ctrl+Z)
+        const arrived = !!this.keyTravel; this.keyTravel = false;   // (round 261: asked once, so a later Esc, Esc does not show the frame)
+        target.classList.toggle('is-key-arrival', arrived);   // (the frame round the slide area: only when Tab or F6 brought the keyboard here since the last click, never after a click and Esc, Enter or Ctrl+Z)
         target.addEventListener('blur', () => { target.removeAttribute('tabindex'); target.classList.remove('is-key-arrival'); }, { once: true });
       }
       target.focus({ preventScroll: region !== 1 });
