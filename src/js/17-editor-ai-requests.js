@@ -77,9 +77,9 @@
     });
     return kept;
   }
-  /** True when a request asks for a NEW slide ("add a slide", "add two slides about", "nieuwe dia", "ajoute une diapo", "kun je een dia toevoegen"), not for a change of this one ("make this slide clearer"). */
+  /** True when a request asks for a NEW slide ("add a slide", "add two slides about", "nieuwe dia", "ajoute une diapo", "kun je een dia toevoegen", round 254: "end with a slide about", "eindig met een dia"), not for a change of this one ("make this slide clearer"). */
   function aiAsksNewSlide(request) {
-    const compound = '(?:slot|eind|afsluit|titel|start|openings|hoofdstuk|tussen|bedank|vragen)?';   // (round 253: Dutch words a slide is made of, "een slotdia", "twee tussendia's")
+    const compound = '(?:slot|eind|afsluit|titel|start|openings|hoofdstuk|tussen|bedank|dank|vragen|samenvattings?)?';   // (round 253: Dutch words a slide is made of, "een slotdia", "twee tussendia's"; round 254: "een dankdia"; aiActionsFor has the same list)
     const one = "(?:slides?|" + compound + "dia(?:['’]s)?|diapos?|diapositives?)(?![\\p{L}])", many = "(?:slides|" + compound + "dia(?:['’]s)|diapos|diapositives)(?![\\p{L}])";
     const det = "(?:a|an|one|een|une|un|1|\\d+|two|three|four|five|twee|drie|vier|vijf|deux|trois|quatre|cinq)";
     const word = "(?!(?:to|on|in|at|for|of|onto|into|naar|op|aan|bij|van|voor|à|au|aux|sur|dans|pour|de|du|des)\\s)\\p{L}+\\s+";   // ("add a note to slide 3": a word between the article and "slide" is never a preposition)
@@ -88,6 +88,7 @@
       "|(?<![\\p{L}])" + verb + "\\s+(?:me\\s+|nog\\s+)?" + det + "\\s+(?:" + word + "){0,2}" + one +
       "|(?<![\\p{L}])" + verb + "\\s+(?:na|after|après|achter)\\s+(?:deze|dit|this|that|cette|celle-ci|ce)?\\s*(?:dia|slide|diapositive|diapo)?\\s*,?\\s*" + det + "\\s+(?:" + word + "){0,2}" + one +   // ("Maak na deze dia een dia die …", "Add after this slide a slide …")
       "|(?<![\\p{L}])(?:add|voeg|ajout\\p{L}*)\\s+(?:" + word + ")?" + many +
+      "|(?<![\\p{L}])(?:end|finish|close|wrap\\s+up|eindig\\p{L}*|sluit\\s+af|termine[rz]?)\\s+(?:the\\s+talk\\s+|it\\s+|de\\s+presentatie\\s+)?(?:with|met|par|avec)\\s+" + det + "\\s+(?:" + word + "){0,2}" + one +   // (round 254: "End with a slide about next steps")
       "|(?<![\\p{L}])(?:een|a|an|une|un)\\s+(?:" + word + "){0,2}" + one + "(?:\\s+\\p{L}+){0,5}?\\s+(?:toe|toevoegen|invoegen|maken|aanmaken)(?![\\p{L}])", 'iu').test(String(request || ''));
   }
   /** The kinds of action a request may need, from its words (English, Dutch, French): a rewrite always; notes, a planned time, click steps, a new point or slide only when the words ask for them; nothing for a question. */
@@ -97,13 +98,13 @@
     const kinds = [];
     if (whole('notes?|notities|notitie|sprekersnotities|orateur|say|zeggen|dire|script')) kinds.push('setNotes');
     const limit = /(?<![\p{L}])(?:i have|i['’]ve got|i only|ik heb|j['’]ai|n['’]ai)(?![\p{L}])/iu.test(text);   // ("I have 5 minutes" is a limit, not a time to set; "only for this slide" is not)
-    if (aiAsksTiming(text) || (!limit && /\d+\s*-?\s*(?:seconds?|seconden|secondes|sec|minutes?|minuten|min)(?![\p{L}])/iu.test(text) && (whole('takes?|last|lasts|duurt|duren|dure|durent|prend|prennent|set|zet|stel|mets|fixe|planned|geplande|planifie|give|geef|donne|spend|time|besteed|passe') || /(?<![\p{L}])(?:slide|dia|diapositive|diapo)(?![\p{L}])/iu.test(text)))) kinds.push('setTime');
+    if (aiAsksTiming(text) || (!limit && /\d+\s*-?\s*(?:seconds?|seconden|secondes|sec|s|minutes?|minuten|min)(?![\p{L}])/iu.test(text) && (whole('takes?|last|lasts|duurt|duren|dure|durent|prend|prennent|set|zet|stel|mets|fixe|planned|geplande|planifie|give|geef|donne|spend|time|besteed|passe') || /(?<![\p{L}])(?:slide|dia|diapositive|diapo)(?![\p{L}])/iu.test(text)))) kinds.push('setTime');
     if (has('click|klik|clic|appear|verschijn|apparai|affiche|show|effect|effet|animat|one by one|één voor één|un par un|reveal') || /(?<![\p{L}])(?<!(?:de|een|het)\s)toon(?![\p{L}])/iu.test(text)) kinds.push('setClick');   // (round 253: "toon" is a click only as a verb: "de toon" is the tone)
-    if (has('add|voeg|ajoute|extra|another|nog een|one more|un autre|une autre|de plus') && (has('list|lijst|liste|points?|punt|items?|bullets?|opsomming') || !has('slides?|(?:slot|eind|afsluit|titel|start|openings|hoofdstuk|tussen|bedank|vragen)?dia|diapositives?'))) kinds.push('addPoint');   // (one more point: not when a new slide is meant, "een slotdia" too)
+    if (has('add|voeg|ajoute|extra|another|nog een|one more|un autre|une autre|de plus') && (has('list|lijst|liste|points?|punt|items?|bullets?|opsomming') || !has('slides?|(?:slot|eind|afsluit|titel|start|openings|hoofdstuk|tussen|bedank|dank|vragen|samenvattings?)?dia|diapositives?'))) kinds.push('addPoint');   // (one more point: not when a new slide is meant, "een slotdia" too)
     if (scope !== 'selection' && aiAsksNewSlide(text)) kinds.push('addSlide', 'suggestChart');
     if (scope !== 'selection' && has('chart|grafiek|graphique|diagram')) kinds.push('suggestChart');
     if (scope !== 'selection' && has('move|order|verplaats|volgorde|déplace|ordre')) kinds.push('reorder');
-    if (scope !== 'selection' && !aiAsksTiming(text) && (has('split|splits|verdeel|divise|sépare') || /(?:make it|maak (?:het|dit|deze)|maak er|fais-en|fais en|rends-le)[^.?!]{0,20}(?:two slides|twee dia|deux diapositives)/iu.test(text))) kinds.push('splitSlide');   // ("two slides" alone is a number of new slides)
+    if (scope !== 'selection' && !aiAsksTiming(text) && (has('split|splits|verdeel|divise|sépare') || /(?:make it|maak (?:het|dit|deze)|maak er|fais-en|fais en|rends-le)[^.?!]{0,20}(?:two slides|twee dia|deux diapositives)/iu.test(text) || /(?<![\p{L}])(?:turn|make|cut|maak|zet|transforme|fais)(?![\p{L}])[^.?!]{0,30}?(?<![\p{L}])(?:slide|dia|diapositive|diapo|it|this|het|dit|er)(?:\s*#?\s*\d{1,3})?\s+(?:(?:into|in|tot|en|van)\s+)?(?:2|3|4|two|three|four|twee|drie|vier|deux|trois|quatre)\s+(?:slides|dia['’]s|diapositives|diapos)(?![\p{L}])/iu.test(text))) kinds.push('splitSlide');   // ("two slides" alone is a number of new slides)
     if (has('translat|vertaal|tradu')) kinds.push('translate');
     const words = whole('long(?:er)?|lang(?:er|ere|e)?|kort(?:er|ere|e)?|courte?s?|tone|(?:de|een|het)\\s+toon|(?:le|du|un)\\s+ton') || has('rewrit|herschrijf|réécri|short|raccourci|words?|woord|mots?|texts?|tekst|texte|friendl|vriendelijk|aimable|clear|duidelijk|clair|simpl|eenvoud|chang|verander|improv|verbeter|amélior|fix|correct|punch|krachtig|formal|formeel|formele|formeler|formel|informal|informeel|informel|zakelijk|professionel|professional');   // (round 253: the tone, "formeler", "plus formel")
     if (!kinds.length || words || (has('title|titel|titre') && !kinds.includes('setClick'))) kinds.unshift('rewrite');   // (new words: asked for, or nothing else was; "the title stays without a click" asks for no new title)
@@ -211,8 +212,9 @@
     const verb = /^((?:please\s+)?(?:translat\p{L}*|vertaal\p{L}*|vertalen|tradui\p{L}*|übersetz\p{L}*))(?:-(?:le|la|les)|\s+(?:it|them|this|that|het|ze|dit|dat|le|la|les|es|sie|ihn))?(?=\s+(?:to|into|in|naar|en|ins|auf)(?![\p{L}])|\s*$)/iu.exec(String(part || ''));
     return named && verb ? verb[1] + ' ' + named[0] + part.slice(verb[0].length) : part;
   }
-  /** Round 251: where a new slide goes when the request says so: { after (the number of the slide it comes after; 0: at the start), slide (the number the request names) } ("after slide 3", "na dia 3", "après la diapositive 3", "nach Folie 3"; "before slide 4" is after 3, round 252: "voor dia 4" too, and "before slide 1" is the start), or null when it names no place. */
+  /** Round 251: where a new slide goes when the request says so: { after (the number of the slide it comes after; 0: at the start), slide (the number the request names), end (round 254: at the end of the talk) } ("after slide 3", "na dia 3", "après la diapositive 3", "nach Folie 3"; "before slide 4" is after 3, round 252: "voor dia 4" too, and "before slide 1" is the start; "at the end", "aan het einde", "à la fin", "end with"), or null when it names no place. */
   function aiNewSlidePlace(request) {
+    if (/(?<![\p{L}])(?:at\s+the\s+end|to\s+the\s+end|end\s+with|aan\s+het\s+eind(?:e)?|op\s+het\s+eind(?:e)?|achteraan|eindig\p{L}*\s+met|à\s+la\s+fin|a\s+la\s+fin|termine[rz]?\s+(?:par|avec)|am\s+ende)(?![\p{L}])/iu.test(String(request || ''))) return { after: 0, slide: 0, end: true };
     const slide = '(?:the\\s+|de\\s+|la\\s+|l[\'’]\\s*|der\\s+)?(?:slide|dia|diapositive|diapo|folie)\\s+(?:n[or°]\\.?\\s*)?(\\d{1,3})(?![\\p{N}])';
     const after = new RegExp('(?<![\\p{L}])(?:after|na|achter|après|apres|nach)\\s+' + slide, 'iu').exec(String(request || ''));
     if (after && Number(after[1]) > 0) return { after: Number(after[1]), slide: Number(after[1]) };

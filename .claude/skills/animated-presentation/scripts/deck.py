@@ -1802,7 +1802,7 @@ def export_text(deck, kind, stamp):
         marks['data-no-editor'] = None
     if 'noPresenter' in destinations:
         marks['data-no-presenter'] = None
-    drops.setdefault(id(deck_node), (deck_node, set()))
+    drops.setdefault(id(deck_node), (deck_node, set()))[1].add('data-sample-deck')   # (round 254: every file the app writes drops the shipped example's mark)
     for node, names in drops.values():
         if not inside(node):
             splices.append((node.start, node.open_end, start_tag_with(deck, node, marks if node is deck_node else {}, sorted(names))))
@@ -1814,21 +1814,92 @@ def export_text(deck, kind, stamp):
                     splices.append((block.open_end, block.close_start, '\n{}\n' if row[1] == 'json' else ''))
         elif row[1] == 'texts':
             block = next((n for n in deck.nodes if n.get('id') == 'deckUiTexts' and n.tag == 'script' and not n.in_template), None)
-            if block is not None and block.get('type') != PACKED_TYPE:   # (a packed block is left as it is, as in the app)
+            if block is not None and not inside(block):
+                packed = block.get('type') == PACKED_TYPE   # (round 254: a packed block is read, as the app writes a copy's texts plain, then packs them again: packedTextsOf)
                 try:
-                    table = json.loads(deck.text[block.open_end:block.close_start].strip() or '{}')
-                except ValueError:
-                    table = None
+                    body = deck.text[block.open_end:block.close_start]
+                    table = json.loads((unpack_text(body) if packed else body).strip() or '{}')
+                except (ValueError, OSError, EOFError):
+                    table = None   # (a block that cannot be read is left as it is, as in the app)
                 if isinstance(table, dict):
                     kept = {key: value for key, value in table.items() if not any(key.startswith(prefix) for prefix in row[2].split())}
-                    splices.append((block.open_end, block.close_start, '\n' + json.dumps(kept, indent=2, ensure_ascii=False).replace('<', '\\u003c') + '\n'))
+                    plain = '\n' + json.dumps(kept, indent=2, ensure_ascii=False).replace('<', '\\u003c') + '\n'
+                    splices.append((block.open_end, block.close_start, pack_text(plain) if packed else plain))
     splices += [(start, end, '') for start, end in removed]
     text = deck.text
     for start, end, new in sorted(splices, key=lambda splice: (splice[0], splice[1]), reverse=True):
         text = text[:start] + new + text[end:]
     for part in (['EDITOR'] if 'view' in destinations else []) + (['PRESENTER'] if 'noPresenter' in destinations else []):
         text = re.sub(r'/\* ' + part + r'-ONLY-START[\s\S]*?' + part + r'-ONLY-END \*/|<!-- ' + part + r'-ONLY-START -->[\s\S]*?<!-- ' + part + r'-ONLY-END -->', '', text)
+    if 'view' in destinations:
+        text = only_used_fonts(text, deck.path)   # (round 254: a copy for others keeps the active theme and only the fonts it uses, as the app's keepActiveThemeOnly and usedFontFaces)
     return without_unused_assets(text, deck.path)
+
+
+EASY_READING_FONTS = ('Red Hat Display', 'Red Hat Text', 'Red Hat Mono')   # the app's default fonts and Easy reading's: they stay in every copy
+THEME_FONT_TOKENS = ('--font-display', '--font-numbers', '--font-body', '--font-mono')
+
+
+def default_font_tokens(text):
+    """The style sheet's own font tokens (--font-display: "Bricolage Grotesque", …) as one text, read from the plain style sheet or its packed pieces (gzip then base85, "." for "<", as build.py packs it)."""
+    found = re.findall(r'(--font-(?:display|numbers|body|mono)\s*:[^;}]*)', text[:text.find('id="deck"')] if 'id="deck"' in text else text)
+    if found:
+        return ','.join(found)
+    pieces = []
+    for packed in re.findall(r'<script type="application/x-gzip-base85" data-pack="css"[^>]*>([^<]*)</script>', text):
+        try:
+            pieces.append(gzip.decompress(base64.b85decode(packed.strip().replace('.', '<'))).decode('utf-8'))
+        except (ValueError, OSError, EOFError):
+            continue
+    return ','.join(re.findall(r'(--font-(?:display|numbers|body|mono)\s*:[^;}]*)', ''.join(pieces)))
+
+
+def font_names_in(text):
+    """The words a text holds between its quotes, commas, colons and brackets, and the family after the size in a font shorthand, as the app's fontNamesIn."""
+    names = set()
+    for part in re.split(r"&quot;|&#39;|&apos;|&amp;|[,;:='\"\\<>{}()\[\]\n]+", text):
+        name = re.sub(r'\s+', ' ', part).strip()
+        if not name:
+            continue
+        names.add(name)
+        family = re.search(r'(?:^| )[\d.]+(?:px|r?em|pt|%|vw|vh|vmin|vmax|ch|ex|cqw|cqh)(?:/\S+)? (.+)$', name)
+        if family:
+            names.add(family.group(1))
+    return names
+
+
+def only_used_fonts(text, path):
+    """The text of a copy for others with only the active theme and High contrast in its THEMES block, and only the @font-face rules of the fonts that theme, the slides, the text styles or the kept themes name."""
+    copy = Deck.__new__(Deck)
+    copy.path, copy.text = path, text
+    copy.parse()
+    node = lambda element_id: next((n for n in copy.nodes if n.get('id') == element_id and not n.in_template), None)
+    themes_node, fonts_node, deck_node, styles_node = node('deckThemes'), node('deckFonts'), node('deck'), node('deckTextStyles')
+    splices, themes_text, tokens = [], '', ''
+    if themes_node is not None and themes_node.get('type') != PACKED_TYPE:
+        try:
+            data = json.loads(text[themes_node.open_end:themes_node.close_start].strip() or '{}')
+        except ValueError:
+            data = None
+        if isinstance(data, dict) and isinstance(data.get('themes'), dict) and data.get('active') in data['themes']:
+            kept = {name: data['themes'][name] for name in (data['active'], 'High contrast') if name in data['themes']}
+            themes_text = json.dumps({'active': data['active'], 'themes': kept}, indent=2, ensure_ascii=False).replace('<', '\\u003c')
+            splices.append((themes_node.open_end, themes_node.close_start, '\n' + themes_text + '\n'))
+            active = data['themes'][data['active']] if isinstance(data['themes'][data['active']], dict) else {}
+            tokens = ','.join(str(active.get(token, '')) for token in THEME_FONT_TOKENS)
+            if not all(active.get(token) for token in THEME_FONT_TOKENS):
+                tokens += ',' + default_font_tokens(text)   # (a theme without its own fonts shows the style sheet's)
+        else:
+            themes_text = text[themes_node.open_end:themes_node.close_start]
+    if fonts_node is not None:
+        outer = lambda n: text[n.start:n.end] if n is not None else ''
+        named = font_names_in(tokens + ',' + outer(deck_node) + ',' + outer(styles_node) + ',' + themes_text) | set(EASY_READING_FONTS)
+        faces = text[fonts_node.open_end:fonts_node.close_start]
+        kept = re.sub(r'@font-face\s*\{[^}]*\}\s*', lambda rule: rule.group(0) if (lambda family: not family or family.group(1) in named)(re.search(r"font-family:\s*'([^']+)'", rule.group(0))) else '', faces)
+        splices.append((fonts_node.open_end, fonts_node.close_start, kept))
+    for start, end, new in sorted(splices, reverse=True):
+        text = text[:start] + new + text[end:]
+    return text
 
 
 def without_unused_assets(text, path):

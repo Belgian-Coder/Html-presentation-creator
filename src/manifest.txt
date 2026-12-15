@@ -315,6 +315,7 @@ js/17-editor-ai-assistant-point.js
 js/17-editor-ai-assistant-apply.js
 js/17-editor-ai-requests.js
 js/17-editor-ai-route.js
+js/17-editor-ai-understood.js
 js/17-editor-ai-notes-deck.js
 js/17-editor-ai-help.js
 js/17-editor-ai-shorter.js

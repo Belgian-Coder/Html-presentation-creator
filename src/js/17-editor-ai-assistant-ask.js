@@ -80,8 +80,8 @@
       let text = scope === 'deck' ? aiOutlineContext(editor.presentedScenes(scenes).map(each => ({ name: each.getAttribute('data-name'), title: editorLanguages.titleOf(each), seconds: Number(each.getAttribute('data-estimate')) || 0, words: aiWordCount(notesOf(each)) })), slide.name) + '\n' + aiSlideContext(Object.assign({}, slide, { texts: slide.texts.slice(0, 3) })) : aiSlideContext(slide);
       text = 'The deck has ' + scenes.length + ' slides' + (scene ? '; this is slide ' + (scenes.indexOf(scene) + 1) : '') + '.\n' + text;   // (not in the guide: the guide stays the same while the deck is edited)
       if (pick) text += '\nSelected: ' + targets.join(', ') + ' (the person selected ' + (targets.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (targets.length === 1 ? 'it' : 'them') + '.';
-      const kinds = aiActionsFor(request, scope);
-      const closing = kinds.includes('addSlide') && aiClosingAsked(request);
+      const kinds = aiUnderstood.kindsFor(request, scope), fixed = aiUnderstood.routeOf(request);   // (round 254: a corrected route's kinds)
+      const closing = kinds.includes('addSlide') && (fixed ? !!fixed.closing : aiClosingAsked(request));
       if (kinds.includes('addSlide')) text += '\nLayouts for a new slide:\n' + this.layoutsFor(request, closing);
       if (closing && scope !== 'deck') text += '\n' + aiOutlineContext(editor.presentedScenes(scenes).map(each => ({ name: each.getAttribute('data-name'), title: editorLanguages.titleOf(each) })), '') + '\nThe new slide closes the talk: write a call to action for the topic of the deck above (what the audience does next), not the texts of the current slide.';   // (round 253: a closing slide is about the whole talk)
       if (kinds.includes('setClick') && blocks.length) text += '\nTo show a whole block (' + blocks.map((block, at) => 'b' + (at + 1)).join(', ') + ') on one click, give the block as the target of one setClick.';
@@ -133,7 +133,7 @@
     /** The problems Check my slides would find in what the actions make: [{ action (number from 1), text }]. */
     async selfCheck(actions, ctx, language, signal) {
       const problems = [], built = [];
-      const kinds = aiActionsFor(ctx.request, ctx.scope);
+      const kinds = aiUnderstood.kindsFor(ctx.request, ctx.scope);
       ['setNotes', 'setTime'].filter(kind => kinds.includes(kind) && !actions.some(action => action.type === kind)).forEach(kind => problems.push({ action: actions.length, text: 'the request also asks for ' + (kind === 'setNotes' ? 'speaker notes: add a setNotes action' : 'the planned time: add a setTime action') }));
       if (aiWantsEvery(ctx.request) && actions.some(action => action.type === 'rewrite')) {
         const missing = ctx.known.targets.filter(target => !actions.some(action => action.type === 'rewrite' && action.target === target));
@@ -217,21 +217,27 @@
         this.endAsk(run);
       }
     },
-    /** Round 253: the route of a request: the slide it names is opened (its texts are then the ones asked about; the selection on the slide before is let go), a slide the deck does not have is said, a change of layout opens Change layout with the layout searched for; true when the request was handled here. */
+    /** Round 253: the route of a request: the slide it names is opened (its texts are then the ones asked about; the selection on the slide before is let go), a slide the deck does not have is said, a change of layout opens Change layout with the layout searched for; true when the request was handled here.
+        Round 254: a route corrected by the "Understood as" chips (aiUnderstood) is used instead of the words; the route is shown as chips first; a slide to delete is left to Slide › Delete this slide; a range of slides opens the first. */
     routeTo(request, run) {
-      const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) }));
-      const route = run.route = aiRoute(request, { slides, chosen: this.chosenScope || '', selection: !!run.pick });
+      const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup') }));
+      const fixed = aiUnderstood.fixedRoute(request, slides);
+      aiUnderstood.use(request, fixed);
+      const route = run.route = fixed || aiRoute(request, { slides, chosen: this.chosenScope || '', selection: !!run.pick });
       if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
+      aiUnderstood.draw(run, request, route, slides);
       if (route.slide) {
         const scene = scenes[route.slide - 1];
         if (scene !== editor.selected) { editor.select(scene); run.note(ui('ai.slideOpened', { number: route.slide, title: slides[route.slide - 1].title || slides[route.slide - 1].name })); }
         run.pick = this.pick = null; run.scope = route.scope;
-      }
-      if (!route.layout) return false;
+      } else if (fixed) { run.scope = route.scope; if (route.scope !== 'selection') run.pick = this.pick = null; }
+      if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 254: the assistant never deletes a slide; Slide › Delete this slide does, with Undo)
+      if (route.range) run.note(ui('ai.slideRange', { first: route.range[0], last: route.range[1] }));
+      if (!route.layout && aiRouteAction(route) !== 'layout') return false;
       editor.openTemplateDialog(true);
       const input = editor.element && editor.element.querySelector('.editor-dialog .layout-find');
       if (input) { input.value = route.layout; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); }
-      run.say(ui('ai.layoutSearched', { layout: route.layout, number: scenes.indexOf(editor.selected) + 1 }));
+      run.say(route.layout ? ui('ai.layoutSearched', { layout: route.layout, number: scenes.indexOf(editor.selected) + 1 }) : ui('ai.layoutOpened', { number: scenes.indexOf(editor.selected) + 1 }));
       return true;
     },
     /** Round 251: the part of a request that was not done (it asked for a translation and more): said, and put in the ask field for the next Ask. */
@@ -275,7 +281,7 @@
         if (run.signal.aborted && onDeviceAI.usingLocal() && localAI.active > 0) {   // (the local model still finishes its step in the worker: Ask waits for it, and the line says so)
           this.stopping = true;
           run.say(ui('ai.stopping'));
-          localAI.idle().then(() => { this.stopping = false; this.drawPoint(); if (this.askId !== run.mine) return; go.disabled = false; run.say(ui('ai.stopped')); this.drawModel(); });
+          localAI.idle().then(() => { this.stopping = false; this.drawPoint(); if (this.askId !== run.mine) return; go.disabled = false; run.say(run.stoppedText || ui('ai.stopped')); this.drawModel(); });
         } else go.disabled = false;
       }
       this.drawModel(); this.drawPoint();
