@@ -88,6 +88,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
       const after = await cueSheet();
       check(after && secondsOf((/planned (\d+:\d\d)/.exec(after.head) || [])[1]) === expected, 'present252 S1: the cue sheet of "5 min" does not follow its new times ' + JSON.stringify({ after, expected }));
       await evaluate(`document.querySelectorAll('.toast').forEach(t => t.remove()); document.getElementById('btnSettings').click(); 1`); await sleep(1200);
+      await evaluate(`document.querySelector('#settingsNav [data-page="talk"]').click(); 1`); await sleep(400);   // (round 253: Settings opens on Quick; versions and rehearsals are on Talk)
       const settings = await evaluate(`({ bar: (b => b && { ghost: b.querySelectorAll('.is-ghost .version-runshow-seg').length, inside: b.getBoundingClientRect().right <= b.parentElement.getBoundingClientRect().right + 1 })(document.querySelector('#routeSection .version-runshow[data-route="v-5min"]')),
         slides: [...document.querySelectorAll('#rehearsalView .rehearsal-slide')].map(s => s.dataset.name), note: document.querySelector('#rehearsalView .settings-note')?.textContent || '' })`);
       check(settings.bar && settings.bar.ghost > 0 && settings.bar.inside, 'present252 feature: Settings › Talk versions has no bar of "5 min" with its last rehearsal as a ghost ' + JSON.stringify(settings.bar));

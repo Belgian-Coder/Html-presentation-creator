@@ -70,10 +70,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 140 lines: Reading view and audience notebook styles
 - css/phone-view.css, 143 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
-- css/phone-view-2.css, 172 lines: Phone view, second half (still inside the @media screen block that phone-view.css opens): tables, quotes and code in the words below the slide, forced colours, reduced motion
+- css/phone-view-2.css, 183 lines: Phone view, second half (still inside the @media screen block that phone-view.css opens): tables, quotes and code in the words below the slide, forced colours, reduced motion
 - css/zoom-reading.css, 56 lines: Words beside the slide (js 16c-zoom-reading, round 250): a laptop zoomed in to 200% or more shows the phone view's words beside a small slide; the Read aloud row of the words and the word being said (js 16c-read-aloud, round 251)
 - css/settings.css, 148 lines: Sections 9b-10: still copies, settings panel (cards, search), first part; continues in settings-sheet.css
 - css/settings-sheet.css, 186 lines: Section 10: settings panel, second part: the phone sheet, landscape layout, gallery tiles and clicker set-up
+- css/settings-quick.css, 32 lines: Section 10: Settings › Quick (js 13-settings-quick, round 253): the tiles of the first page (a picture, a name and a state; a switch lights up, a tile of choices holds its buttons), All settings, and the How it works folds of the cards
 - css/settings-rehearsals.css, 235 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 38 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
@@ -122,9 +123,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/ai-skill.html [editor], 89 KB, 759 lines: DATA, do not read. AI SKILL: the animated-presentation skill (its SKILL.md, references/ and scripts/), packed (gzip, then base85) for Help > Use with an AI assistant. Made by build.py: do not edit
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
-- markup/settings.html [mixed], 372 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
+- markup/settings.html [mixed], 396 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7170 lines, 435 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7218 lines, 438 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 114 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -138,7 +139,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/03-helpers.js, 382 lines: Section 3: small helpers, first part: safe calls, slide timeouts, the click steps of a slide, shown text, times and dates, file names, storage, picture credits, escapeHtml, hasEditor and hasPresenterView
 - js/03-helpers-data.js, 158 lines: Section 3: small helpers for data and sound: packed JSON blocks, the browser database (IndexedDB), the microphone and the sound recorder, speech language codes, file sizes
 - js/03-helpers-slide-refs.js, 84 lines: Section 3: everything that names a slide (SLIDE_REFS, slideRefs, remapSlideRefs), the counted quiz letters and agenda numbers, the bridge lines of the notes
-- js/03b-icons.js, 147 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
+- js/03b-icons.js, 148 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 388 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark)
 - js/03d-zip.js, 107 lines: Section 3d: zipWriter, the one store-only zip writer (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles
 - js/04-texts.js, 115 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
@@ -181,7 +182,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-effect-settings-2.js [editor], 429 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
 - js/07-cover-title.js, 355 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
-- js/08-navigation.js, 338 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
+- js/08-navigation.js, 341 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
 - js/08-navigation-2.js, 285 lines: Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash
 - js/08-chapter-morph.js, 74 lines: Section 8: the automatic morph within a chapter: Next to the following slide of the same chapter glides the parts both slides share
 - js/08-picture-popout.js, 173 lines: Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout)
@@ -233,10 +234,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-themes.js, 427 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 208 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-policy.js, 260 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
-- js/13-settings-panel.js, 383 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, foldSearchText, settingsMatch, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2)
-- js/13-settings-panel-nav.js, 419 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-reset)
+- js/13-settings-panel.js, 395 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, foldSearchText, settingsMatch, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2)
+- js/13-settings-panel-nav.js, 420 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-reset)
 - js/13-settings-panel-reset.js, 129 lines: Section 13: the settings panel, reset buttons and Undo messages (the object continues in 13-settings-panel-2)
-- js/13-settings-panel-2.js, 388 lines: Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render
+- js/13-settings-panel-2.js, 391 lines: Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render
+- js/13-settings-quick.js, 140 lines: Section 13: Settings › Quick (round 253): quickTilesFor, quickGridMove and settingsQuick, the first page of Settings: tiles like a control centre (QUICK_TILES), each a switch on its card's own input or a press that opens its card, and All settings
 - js/13-projector-check.js, 201 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 88 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
 - js/14-texts.js, 508 lines: Section 14: the Texts drawer, change wording without touching the HTML
@@ -263,8 +265,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16c-reading-view.js, 396 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 450 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide, of the reading view, or of the words under or beside the slide with the word being said underlined) and their pure helpers
 - js/16c-notebook.js, 239 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
-- js/16c-phone-view.js, 348 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
-- js/16c-phone-menu.js, 205 lines: Section 16c (part 1b): phoneView's ⋯ sheet (toggleMenu to closeMenu) and the answer strip of a screen lying down (paintStrip to turn)
+- js/16c-phone-view.js, 364 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
+- js/16c-phone-menu.js, 209 lines: Section 16c (part 1b): phoneView's ⋯ sheet (toggleMenu to closeMenu) and the answer strip of a screen lying down (paintStrip to turn)
 - js/16c-phone-play.js, 268 lines: Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback
 - js/16c-phone-marks.js, 140 lines: Section 16c (part 3): phoneView slide marks: markPairs to fadeEdges, the end of the object
 - js/16c-zoom-reading.js, 52 lines: Section 16c (part 4): zoomReading, the words beside the slide on a laptop zoomed in (round 250): the phone view's words, at the side of a small slide

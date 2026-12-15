@@ -90,14 +90,18 @@
       if (scale === 1) deck.style.removeProperty('--phone-text-scale'); else deck.style.setProperty('--phone-text-scale', String(scale));
       if (this.box && this.box.isConnected) this.measureStats();
     },
+    /** One A− (`way` -1) or A+ (1) on the words under the slide: the new size is kept in this browser, put on and said (the ⋯ sheet, Settings › Quick). */
+    stepTextScale(way) {
+      const scale = phoneTextScaleAfter(this.textScale(), way, CONFIG.phoneText);
+      storage.write(CONFIG.storageKeys.phoneTextScale, scale === 1 ? null : scale);
+      this.applyTextScale();
+      announce(ui('phone.textSizeNow', { n: Math.round(scale * 100) }), true);
+    },
     /** A press in the comfort row: Auto, Light or Dark changes the colours (the new ones open as a circle from the press), A− / A+ make the words smaller or larger; the row then shows the new state. */
     comfortPress(button, event) {
       if (button.dataset.comfortSize) {
         if (button.getAttribute('aria-disabled') === 'true') return;
-        const scale = phoneTextScaleAfter(this.textScale(), Number(button.dataset.comfortSize), CONFIG.phoneText);
-        storage.write(CONFIG.storageKeys.phoneTextScale, scale === 1 ? null : scale);
-        this.applyTextScale();
-        announce(ui('phone.textSizeNow', { n: Math.round(scale * 100) }), true);
+        this.stepTextScale(Number(button.dataset.comfortSize));
       } else if (button.dataset.comfort !== this.comfortMode()) {
         const box = button.getBoundingClientRect(), x = event.detail ? event.clientX : box.left + box.width / 2, y = event.detail ? event.clientY : box.top + box.height / 2;   // (a key's click has no place: the button's middle)
         this.comfortReveal(() => this.useComfort(button.dataset.comfort), x, y).then(() => this.paintComfort());   // (the change runs inside the fade's own moment: the row shows it after)

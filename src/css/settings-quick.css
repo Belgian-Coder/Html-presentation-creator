@@ -1,0 +1,32 @@
+/*@ Section 10: Settings › Quick (js 13-settings-quick, round 253): the tiles of the first page (a picture, a name and a state; a switch lights up, a tile of choices holds its buttons), All settings, and the How it works folds of the cards. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ==== Settings › Quick: tiles like a control centre, two columns on a phone, more on a wider window ==== */
+.quick-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); grid-auto-flow: row dense; gap: 10px; }
+.settings-card .quick-tile { display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 8px; position: relative; min-width: 0; min-height: 64px; box-sizing: border-box; padding: 12px 14px; font-size: var(--fs-md); border-width: 1px; border-style: solid; border-top-color: color-mix(in srgb, var(--color-line) 80%, transparent); border-right-color: color-mix(in srgb, var(--color-line) 80%, transparent); border-bottom-color: color-mix(in srgb, var(--color-line) 80%, transparent); border-left-color: color-mix(in srgb, var(--color-line) 80%, transparent); border-radius: var(--r-lg); background-color: color-mix(in srgb, var(--color-text) 3%, var(--color-surface)); color: var(--color-text); text-align: start; }
+.settings-card button.quick-tile:hover { background-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); }
+.settings-card .quick-tile.is-wide { grid-column: span 2; }   /* (Theme: its three choices side by side, two tiles wide: a whole row on a phone) */
+.quick-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 2px; min-width: 0; }
+.quick-head > .ic { grid-row: 1 / span 2; width: 22px; height: 22px; padding: 7px; border-radius: var(--r-md); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+.quick-name { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.quick-state { color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.3; overflow-wrap: anywhere; }
+.quick-state:empty { display: none; }
+.settings-card .quick-tile[role="switch"]::after { content: ""; position: absolute; bottom: 12px; right: 12px; width: 36px; height: 20px; box-sizing: border-box; border-radius: 10px; border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-text) 10%, transparent); background-image: radial-gradient(circle at 9px 50%, var(--color-text-muted) 6px, transparent 6.5px); transition: var(--state-transition); }   /* (a switch tile shows its small track in its bottom corner, beside its state) */
+.settings-card .quick-tile[role="switch"] .quick-state { padding-right: 40px; }
+.settings-card .quick-tile[role="switch"][aria-checked="true"]::after { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 35%, transparent); background-image: radial-gradient(circle at 25px 50%, var(--color-accent-text, var(--color-accent)) 6px, transparent 6.5px); }
+.settings-card .quick-tile.is-on { border-top-color: color-mix(in srgb, var(--color-accent) 60%, transparent); border-right-color: color-mix(in srgb, var(--color-accent) 60%, transparent); border-bottom-color: color-mix(in srgb, var(--color-accent) 60%, transparent); border-left-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background-color: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); }
+.settings-card .quick-tile.is-attention { border-top-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); border-right-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); border-bottom-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); border-left-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); }
+.quick-choices { display: flex; gap: 6px; }
+.settings-card .quick-choices > button { flex: 1 1 0; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 6px 8px; font-weight: 600; }
+.settings-card .quick-choices > button[aria-pressed="true"] { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.settings-card .quick-choices > button[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }
+.settings-card .quick-all { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 8px 14px; border-style: dashed; border-radius: var(--r-lg); background-color: transparent; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }   /* (the last tile, quieter than a setting: it goes on to the pages) */
+.settings-card .quick-all::after { content: "\203A"; margin-left: 6px; font-size: 1.25em; line-height: 1; }
+.settings-card .quick-all:hover { background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.settings-quick { gap: 14px; }
+@media (max-width: 600px) { .quick-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .settings-card .quick-tile { padding: 10px 12px; } }   /* (a phone: two tiles a row, the whole page in view) */
+/* ==== How it works: the rest of a card's description, folded (round 253: one short line stays over the controls) ==== */
+.settings-fold.settings-how { margin-top: 8px; }
+.settings-fold.settings-how > summary { font-size: var(--fs-sm); }
+.settings-card .settings-fold.settings-how > .settings-note { margin-block: 0 6px; }
+.settings-fold.settings-how > .settings-note + .settings-note { margin-top: 6px; }

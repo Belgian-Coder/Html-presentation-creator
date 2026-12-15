@@ -47,6 +47,7 @@ css/phone-view-2.css
 css/zoom-reading.css
 css/settings.css
 css/settings-sheet.css
+css/settings-quick.css
 css/settings-rehearsals.css
 css/settings-transcripts.css
 css/settings-theme-editor.css
@@ -210,6 +211,7 @@ js/13-settings-panel.js
 js/13-settings-panel-nav.js
 js/13-settings-panel-reset.js
 js/13-settings-panel-2.js
+js/13-settings-quick.js
 js/13-projector-check.js
 js/13-colour-picker.js
 js/14-texts.js

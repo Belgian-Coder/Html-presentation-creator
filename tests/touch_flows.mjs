@@ -15,6 +15,7 @@
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
 //  phone250. Round 250: the agenda said once (chapter buttons in the words), Light after Dark back to Editorial, the lying phone's Colours button.
 //  phone251. Round 251: ⋯ › Read aloud (a stand-in voice): the words read block by block, the word being said underlined, the row on top with Stop and the speed (44 px), a swipe reads the new click, ⋯ › Stop reading; the first slide still says Swipe left.
+//  settings253. Round 253: Settings opens on Quick (tiles that fit without scrolling at 390x844 and 1366x768, the presenter's file and a copy for viewing; 44 px, roving keys, Calm motion, a card tile), the viewer's captions words, the phone's In this talk, a small side note said apart, Next on the closing grid said each time.
 //  phone252. Round 252: a narrated copy in French on a phone: the caption stage (the line large, the word underlined, the line before fading, a tap plays from a line, the lesson sheet over it), its language marks, one slider and 44 px; 200% text, quiz answers read aloud, 568x320 and 667x375 lying, forced colours on the poll.
 //  phone249. Round 249: the ⋯ sheet's Reading comfort row (44 px, roving keys, Auto follows the device, Dark stays, the words' size survives a reload, reduced motion), the lying title's one hint, French "label : value".
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
@@ -494,6 +495,7 @@ try {
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
     await waitFor(`(p => !!p && !p.getAnimations({ subtree: true }).some(a => a.playState === 'running'))(document.getElementById('settingsPanel'))`, 10000); await sleep(200);   // (a busy shard: the panel's opening glide is over before the tab row is measured)
     // (round 230: below 450 px high the head is one compact row and the sections scroll under it; the tab row stays in view)
+    await evaluate(`document.querySelector('#settingsNav [data-page="talk"]').click(); 1`); await sleep(300);   // (round 253: Settings opens on Quick, which fits; the cards that scroll are on Talk)
     const navBefore = await evaluate(`Math.round(document.getElementById('settingsNav').getBoundingClientRect().top)`);
     await evaluate(`document.getElementById('settingsSections').scrollTop = 300; 1`); await sleep(300);
     const at = await evaluate(`(c => { const n = document.getElementById('settingsNav').getBoundingClientRect(); return { navTop: Math.round(n.top), navBottom: Math.round(n.bottom), scrolled: c.scrollTop, scrolls: c.scrollHeight > c.clientHeight }; })(document.getElementById('settingsSections'))`);
@@ -2715,6 +2717,94 @@ try {
   } finally {
     page = before;
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: voice }).catch(() => {});
+    rmSync(folder, { recursive: true, force: true });
+  }
+  });
+
+  await part('settings253', 1, async () => {
+  // ---- Round 253 (settings, phone, a11y): Settings opens on Quick, a page of tiles that fits without scrolling at 390x844 and 1366x768 (the presenter's file and a copy for viewing),
+  //      tiles of 44 px, roving arrow keys, Calm motion flips #calmMotion, a card tile opens its card, Settings reopens on Quick; a viewer's own words for the captions (P2);
+  //      the phone's "In this talk" on the first slide (P3); a side note in small print said apart (P4); Next on the closing grid said each time (P6).
+  const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+  const folder = mkdtempSync(join(tmpdir(), 'deck-viewer253-')), viewer = join(folder, 'Viewer.html'), before = page;
+  let html = readFileSync(page, 'utf8');
+  for (const kind of ['EDITOR', 'PRESENTER']) html = html.replace(new RegExp('/\\* ' + kind + '-ONLY-START[\\s\\S]*?' + kind + '-ONLY-END \\*/|<!-- ' + kind + '-ONLY-START -->[\\s\\S]*?<!-- ' + kind + '-ONLY-END -->', 'g'), '');
+  writeFileSync(viewer, html);
+  const QUICK = `(() => { const s = document.getElementById('settingsSections'), tab = document.querySelector('#settingsNav [aria-selected="true"]');
+    return { page: tab && tab.dataset.page, open: !document.getElementById('settingsPanel').hidden, fits: s.scrollHeight <= s.clientHeight + 1, all: (b => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.bottom <= s.getBoundingClientRect().bottom + 1; })(document.getElementById('btnQuickAll')),
+      tiles: [...document.querySelectorAll('#quickTiles .quick-tile')].map(t => (t.dataset.quick || t.querySelector('[data-quick]').dataset.quick.split('-')[0].replace(/size.*/, 'size'))),
+      small: [...document.querySelectorAll('#quickTiles button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map(b => b.dataset.quick),
+      stops: [...document.querySelectorAll('#quickTiles button')].filter(b => b.tabIndex === 0).length }; })()`;
+  const openSettings = async phone => { if (phone) { await tapOn('#btnPhoneMore'); await sleep(450); await tapOn('.phone-menu [data-opens="btnSettings"]'); } else await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700); };
+  const PRESENTER = ['language', 'captions', 'theme', 'easy', 'calm', 'length'], VIEWER_PHONE = ['language', 'theme', 'size', 'easy', 'calm', 'readAloud', 'reading', 'notes'];
+  try {
+    for (const [width, height, file, want] of [[390, 844, before, PRESENTER], [1366, 768, before, PRESENTER], [390, 844, viewer, VIEWER_PHONE], [1366, 768, viewer, VIEWER_PHONE.filter(id => id !== 'size')]]) {
+      const label = `settings 253 ${width}x${height} ${file === viewer ? 'viewer' : 'presenter'}`;
+      page = file;
+      if (!await device(width, height)) { problems.push(label + ': the page did not start'); continue; }
+      await openSettings(width < 600);
+      const quick = await evaluate(QUICK);
+      check(quick.open && quick.page === 'quick', label + ': Settings does not open on Quick ' + JSON.stringify(quick));
+      check(quick.fits && quick.all, label + ': the Quick page does not fit without scrolling (All settings in view, 44 px) ' + JSON.stringify(quick));
+      check(JSON.stringify(quick.tiles.filter((id, i, all) => all.indexOf(id) === i)) === JSON.stringify(want.filter(id => id !== 'language' || quick.tiles.includes('language'))), label + ': the tiles are ' + quick.tiles.join(' '));
+      check(!quick.small.length && quick.stops === 1, label + ': a tile under 44 px or not one Tab stop ' + JSON.stringify(quick));
+      // roving keys: Right goes along, Down goes a row down, Home back to the first
+      await evaluate(`document.querySelector('#quickTiles button').focus(); 1`);
+      await key('ArrowRight', 'ArrowRight', 39); await sleep(120);
+      const second = await evaluate(`[...document.querySelectorAll('#quickTiles button')].indexOf(document.activeElement)`);
+      await key('ArrowDown', 'ArrowDown', 40); await sleep(120);
+      const below = await evaluate(`(a => ({ at: [...document.querySelectorAll('#quickTiles button')].indexOf(a), lower: a.getBoundingClientRect().top > document.querySelector('#quickTiles button').getBoundingClientRect().bottom - 4, stop: a.tabIndex }))(document.activeElement)`);
+      await key('Home', 'Home', 36); await sleep(120);
+      const home = await evaluate(`[...document.querySelectorAll('#quickTiles button')].indexOf(document.activeElement)`);
+      check(second === 1 && below.at > 1 && below.lower && below.stop === 0 && home === 0, label + ': the arrow keys do not move along the tiles ' + JSON.stringify({ second, below, home }));
+      // Calm motion: a tap on its tile turns #calmMotion (the tile says so), a second tap turns it back
+      const calmBefore = await evaluate(`document.getElementById('calmMotion').checked`);
+      await tapOn('#quickTiles [data-quick="calm"]'); await sleep(300);
+      const calm = await evaluate(`({ box: document.getElementById('calmMotion').checked, tile: document.querySelector('#quickTiles [data-quick="calm"]').getAttribute('aria-checked'), page: document.querySelector('#settingsNav [aria-selected="true"]').dataset.page })`);
+      check(calm.box === !calmBefore && calm.tile === String(!calmBefore) && calm.page === 'quick', label + ': Calm motion\'s tile does not flip #calmMotion in place ' + JSON.stringify(calm));
+      await tapOn('#quickTiles [data-quick="calm"]'); await sleep(300);
+      check(await evaluate(`document.getElementById('calmMotion').checked`) === calmBefore, label + ': a second tap on Calm motion does not turn it back ' + await evaluate(`JSON.stringify({ calm: document.getElementById('calmMotion').checked, open: !document.getElementById('settingsPanel').hidden, toasts: [...document.querySelectorAll('.toast')].map(t => t.textContent.slice(0, 30)), hit: (t => { const r = t.getBoundingClientRect(); const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return (h.className || h.tagName) + ' ' + Math.round(r.y); })(document.querySelector('#quickTiles [data-quick="calm"]')) })`));
+      // a card tile opens its card; closed and opened again, Settings is back on Quick
+      const cardTile = want.includes('length') ? 'length' : 'reading';
+      if (cardTile === 'length') {
+        await tapOn('#quickTiles [data-quick="length"]'); await sleep(500);
+        const card = await evaluate(`({ page: document.querySelector('#settingsNav [aria-selected="true"]').dataset.page, focus: document.activeElement && document.activeElement.id })`);
+        check(card.page === 'talk' && card.focus === 'talkMinutes', label + ': the Talk length tile does not open its card with the keyboard on the field ' + JSON.stringify(card));
+      } else await evaluate(`document.querySelector('#settingsNav [data-page="voice"]').click(); 1`);
+      await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
+      await openSettings(width < 600);
+      check((await evaluate(QUICK)).page === 'quick', label + ': Settings does not open on Quick again after another page');
+      if (file === viewer) {   // P2: a viewer keeps Live captions (the room's words on their own screen), in a viewer's words
+        const captions = await evaluate(`(s => ({ shown: !s.hidden, note: s.querySelector('.settings-note').textContent.trim(), more: s.querySelector('.settings-how .settings-note').textContent.trim() }))(document.getElementById('captionsSection'))`);
+        check(captions.shown && /in the room/.test(captions.note) && !/projector|presenter/i.test(captions.note + captions.more), label + ': the viewer\'s Live captions card is gone or speaks of the presenter ' + JSON.stringify(captions));
+      }
+      await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(300);
+      if (width === 390 && file === before) {   // P3: the first slide on a phone lists the chapters; a tap goes there
+        const chapters = await evaluate(`[...document.querySelectorAll('.phone-text .phone-chapter')].map(b => ({ to: Number(b.dataset.chapter), h: Math.round(b.getBoundingClientRect().height), title: b.querySelector('span').textContent }))`);
+        check(chapters.length >= 2 && chapters.every(c => c.h >= 44) && chapters[0].to === 0, 'settings 253 P3: the phone\'s first slide has no "In this talk" list of 44 px rows ' + JSON.stringify(chapters));
+        if (chapters.length >= 2) {
+          await tapOn(`.phone-text .phone-chapter[data-chapter="${chapters[1].to}"]`); await sleep(900);
+          check(await index() === chapters[1].to, 'settings 253 P3: a tap on a chapter did not go to its first slide');
+        }
+      }
+      if (width === 1366 && file === before) {   // P4: a <small> side note is said apart; P6: every Next on the closing grid says the end
+        await goTo('myth-fact', 400);
+        for (let i = 0; i < 2; i++) { await key('PageDown', 'PageDown', 34); await sleep(700); }
+        const said = await evaluate(`(document.getElementById('srAnnouncer') || {}).textContent || ''`);
+        check(/enough\. open it/.test(said) && !/enough open/.test(said), 'settings 253 P4: the side note runs into its line: ' + said);
+        const last = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].filter(s => !s.hasAttribute('data-backup') && !s.hasAttribute('data-skip')).pop().dataset.name`);
+        await goTo(last, 400);
+        for (let i = 0; i < 8 && !await evaluate(`document.getElementById('deck').classList.contains('is-talk-end')`); i++) { await key('PageDown', 'PageDown', 34); await sleep(500); }
+        await sleep(1200);
+        const first = await evaluate(`document.getElementById('srAnnouncer').textContent`);
+        await evaluate(`document.getElementById('srAnnouncer').textContent = ''; 1`);
+        await key('PageDown', 'PageDown', 34); await sleep(700);
+        const again = await evaluate(`({ said: document.getElementById('srAnnouncer').textContent, end: document.getElementById('deck').classList.contains('is-talk-end') })`);
+        check(/End of the talk/.test(first) && again.end && /End of the talk/.test(again.said), 'settings 253 P6: Next on the closing grid is not said each time ' + JSON.stringify({ first, again }));
+      }
+    }
+  } finally {
+    page = before;
     rmSync(folder, { recursive: true, force: true });
   }
   });

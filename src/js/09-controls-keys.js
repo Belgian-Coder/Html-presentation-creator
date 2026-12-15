@@ -98,7 +98,7 @@
     // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
     const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select') && !(active.id === 'settingsSearch' && !active.value && event.key.startsWith('Arrow'));   // (the empty search field, where the panel opens: an arrow still goes to the slides)
     const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel :is(button, input, summary)');
-    const isMovingInNav = event.key.startsWith('Arrow') && active && !!active.closest('#settingsNav');   // (the page list: the arrows move between its pages)
+    const isMovingInNav = event.key.startsWith('Arrow') && active && !!active.closest('#settingsNav, #quickTiles');   // (the page list and the Quick tiles: the arrows move between them)
     if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton || isMovingInNav)) return true;
     settingsPanel.close(true);
     return false;

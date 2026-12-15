@@ -40,17 +40,20 @@
       if (rest) parts.push([rest, false]);
       if (parts.length) announce(parts); else announce(ui('sr.step', { step: to, total }), true);   // (an effect's click item has no words: the effect says what it shows; nothing at all: "Step 2 of 4", English)
     },
-    /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"). */
+    /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"); a side note in small print (a <small>, or smaller words inline) is a part of its own (round 253). */
     textOf(element) {
       const parts = [], walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       let lastBlock = null;
       while (walker.nextNode()) {
         const node = walker.currentNode, parent = node.parentElement;
         if (!parent || !node.nodeValue.trim() || parent.closest('script, style, [hidden]') || cueAccess.hidden(parent)) continue;
-        let block = parent;
+        let block = parent, side = null;
         while (block !== element && /^(inline|contents)/.test(getComputedStyle(block).display)) block = block.parentElement;
-        if (block === lastBlock && parts.length) parts[parts.length - 1] += node.nodeValue; else parts.push(node.nodeValue);
-        lastBlock = block;
+        const size = parseFloat(getComputedStyle(block).fontSize);
+        for (let inline = parent; inline !== block; inline = inline.parentElement) if (inline.matches('small') || (!inline.matches('sup, sub, code, kbd') && parseFloat(getComputedStyle(inline).fontSize) < size * 0.9)) side = inline;   // (the outermost small part; a superscript or code in a line stays in it)
+        const place = side || block;
+        if (place === lastBlock && parts.length) parts[parts.length - 1] += node.nodeValue; else parts.push(node.nodeValue);
+        lastBlock = place;
       }
       return parts.map(part => part.replace(/\s+/g, ' ').trim()).filter(Boolean).reduce((all, part) => all + (all && !/[.!?:;,…]$/.test(all) ? '. ' : all ? ' ' : '') + part, '');
     },

@@ -51,7 +51,7 @@ test('zoomReadingApplies: a zoomed-in mouse window at most 640 px wide with the 
 });
 
 test('the switch, its texts and its wiring: Settings › Talk › Reading view and notes, on by default, English texts', () => {
-  assert.match(readRepo('src/markup/settings.html'), /<section id="readingSection"[^]*?<input type="checkbox" id="zoomReading"><span><b data-ui="settings\.zoomReading"><\/b><small data-ui="settings\.zoomReadingHint"><\/small><\/span><\/label>\n {6}<\/section>/);
+  assert.match(readRepo('src/markup/settings.html'), /<section id="readingSection"[^]*?<input type="checkbox" id="zoomReading"><span><b data-ui="settings\.zoomReading"><\/b><small data-ui="settings\.zoomReadingHint"><\/small><\/span><\/label>\n {8}<details class="settings-fold settings-how"><summary data-ui="settings\.howItWorks"><\/summary><p class="settings-note" data-ui="readview\.settingsNoteMore"><\/p><\/details>\n {6}<\/section>/);   // (round 253: the card's How it works fold follows the switch)
   assert.match(readRepo('src/js/13-settings-panel.js'), /byId\('zoomReading'\)\.addEventListener\('change', event => zoomReading\.set\(event\.target\.checked\)\)/);
   assert.match(readRepo('src/js/13-settings-panel-2.js'), /byId\('zoomReading'\)\.checked = zoomReading\.isOn\(\);/);
   assert.match(readRepo('src/js/16c-zoom-reading.js'), /isOn\(\) \{ return storage\.read\(CONFIG\.storageKeys\.zoomReading\) !== false; \}/, 'on until turned off');

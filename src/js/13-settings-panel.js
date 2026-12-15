@@ -3,8 +3,8 @@
 //@ where: shared
   /* ---- The settings panel ---- */
   /** The pages of the panel, in the order of the tasks: the id (data-page of a .settings-page), its icon (UI_ICONS) and the text of its button in the list on the left (a tab strip on a phone).
-      Rare cards of a page sit in its closed More fold (details.settings-more in the markup). */
-  const SETTINGS_GROUPS = [['talk', 'clock', 'settings.navTalk'], ['devices', 'panel', 'settings.navDevices'], ['voice', 'mic', 'settings.navVoice'], ['look', 'palette', 'settings.navLook'],
+      Rare cards of a page sit in its closed More fold (details.settings-more in the markup); Quick (round 253) holds tiles, no cards (settingsQuick). */
+  const SETTINGS_GROUPS = [['quick', 'sparkles', 'settings.navQuick'], ['talk', 'clock', 'settings.navTalk'], ['devices', 'panel', 'settings.navDevices'], ['voice', 'mic', 'settings.navVoice'], ['look', 'palette', 'settings.navLook'],
     ['files', 'printer', 'settings.navFiles'], ['advanced', 'sliders', 'settings.navAdvanced']];
   /** The picture of each card's heading, by the heading's interface text key. */
   const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'route', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
@@ -35,6 +35,14 @@
   const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk', () => hasPresenterView()], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => selectedText('slideLanguage')],
     ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
     ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
+  /** The tiles of Settings › Quick (round 253), in order: [id, icon, name key, for whom ('presenter': the presenter's file, 'viewer': a copy for viewing, 'both'), kind, target].
+      Kinds: 'switch' turns the input `target` (as its card does), 'card' opens the card whose heading key is `target`, 'button' presses the button `target`; 'theme', 'size' and 'easy' have buttons of their own (settingsQuick). */
+  const QUICK_TILES = [
+    ['language', 'globe', 'settings.quickLanguage', 'both', 'card', 'lang.heading'], ['captions', 'text', 'settings.nowCaptions', 'presenter', 'switch', 'captionsOn'],
+    ['theme', 'palette', 'settings.nowTheme', 'both', 'theme'], ['size', 'type', 'settings.quickSize', 'viewer', 'size'], ['easy', 'eye', 'settings.easyHeading', 'both', 'easy'],
+    ['calm', 'pause', 'settings.calmHeading', 'both', 'switch', 'calmMotion'], ['length', 'clock', 'settings.timesHeading', 'presenter', 'card', 'settings.timesHeading'],
+    ['readAloud', 'volume', 'speech.readAloud', 'viewer', 'button', 'btnReadAloud'], ['reading', 'book', 'settings.quickReadingView', 'viewer', 'button', 'btnReadingView'], ['notes', 'edit', 'readview.notebook', 'viewer', 'button', 'btnOpenNotes'],
+  ];
   /** The text of the chosen option of the select `id` ('' when there is none). */
   function selectedText(id) { const option = byId(id) && byId(id).selectedOptions[0]; return option ? option.text : ''; }
   /** On or Off, as the switch `id` stands. */
@@ -147,6 +155,7 @@
     close(toSlides) {
       if (this.element.hidden) return;
       byId('settingsSections').scrollTop = 0;   // (the next opening starts at the top)
+      this.page = 'quick';   // (round 253: Settings opens on Quick every time; a card asked for (openAt) shows its own page)
       if (!byId('settingsSearch').value.trim()) byId('settingsSearchSuggest').hidden = true;   // (the places offered by an empty search: not there at the next opening)
       this.element.hidden = true;
       this.restorePage();
@@ -164,9 +173,10 @@
 
     /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect). */
     openBesides(run, id) {
-      const back = this.returnFocus, after = this.afterClose;
+      const back = this.returnFocus, after = this.afterClose, page = this.page;
       this.close(true);
       modalWindow.thenReturn(() => {
+        this.page = page;   // (back on the page of the button, not on Quick)
         this.open();
         this.returnFocus = back;   // (Close still goes back to what opened Settings)
         this.afterClose = after;
@@ -184,6 +194,8 @@
       this.buildColorPickers();
       colorPicker.build();
       if (!hasPresenterView()) this.element.querySelectorAll('[data-presenter-tool]').forEach(card => { card.hidden = true; });   // (a copy for viewing: no talk length, clicker, projector check or voice Next; they are the presenter's tools)
+      if (!hasPresenterView()) this.element.querySelectorAll('[data-ui-viewer]').forEach(text => { text.dataset.ui = text.dataset.uiViewer; });   // (round 253: a viewer's own words, without the presenter view or the projector; the texts are made at the first opening)
+      settingsQuick.build();
       this.buildEstimateFields();
       byId('timesFold').addEventListener('toggle', () => this.renderTimes());   // (the time of each slide: drawn when the fold opens)
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
