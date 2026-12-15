@@ -473,6 +473,8 @@ The slide list and the panel are pinned beside the slide from 1100 px wide. On a
 
 **Morph.** *Morph (auto)* makes the parts two slides share glide to their new place (0.7 s) while the rest fades (0.3 s). It pairs a *Glide name* first, then the same picture, then the same text, then the same heading level. A paired text with other words cross-fades as it glides. It works forward and with Back; with reduced motion it is a plain fade.
 
+**Glide within a chapter.** Next to the following slide of the same chapter glides what the two slides share: the same eyebrow, the same heading and the cards or steps at the same place (0.45 s). Those parts do not rise in again, and the rest of the slide comes in quicker. It runs on the live slide and in the audience window, never in pictures or printouts. Turn it off in *Settings › Look › Calm motion › Glide shared parts between slides*, or for one slide with `data-morph="off"` on its `<section>`. With reduced motion it is off.
+
 **Smart transitions.** A switch under the transition. A slide without its own transition then gets one by itself: Morph when it shares a part with the slide before, a push into a new chapter, else the usual one. New decks have it on. Older decks keep their transitions until you switch it on (`data-smart-transitions` on `#deck`).
 - **Agenda cards.** A chapter opened from its agenda card grows out of that card to fill the slide (0.6 s). Back closes it into the card again.
 - **Same eyebrow.** Two slides in a row with the same eyebrow in the same chapter (and no transition of their own) keep the eyebrow still. The heading cross-fades in place and only the body comes in.

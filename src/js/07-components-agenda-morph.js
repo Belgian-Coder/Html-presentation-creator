@@ -109,7 +109,7 @@
       const elements = [], items = [];
       for (const element of scene.querySelectorAll(only || (auto ? this.PARTS : '[data-morph]'))) {
         if (elements.length >= 80) break;
-        if (element.closest('.speaker-notes, [data-fx-runtime], [hidden], svg, .scene-opening') || (auto && !element.hasAttribute('data-morph') && element.closest('[class*="fx-"]'))) continue;   // (an effect moves its own parts)
+        if (element.closest('.speaker-notes, [data-fx-runtime], [hidden], svg, .scene-opening, [data-morph="off"]') || (auto && !element.hasAttribute('data-morph') && element.closest('[class*="fx-"]'))) continue;   // (an effect moves its own parts)
         if (live && element.closest('[data-reveal-step]:not(.is-revealed)')) continue;   // (the old slide: only what is on show)
         const text = auto && element.tagName !== 'IMG' ? element.textContent.replace(/\s+/g, ' ').trim() : '';
         const tag = element.tagName.toLowerCase();
@@ -138,8 +138,8 @@
         .filter(pair => pair.box.width && pair.box.height);
     },
     /** After the new slide came on: its paired parts start at the old place and glide to their own; the old ones glide along.
-        `on`: the stage that holds both slides (the editor's transition preview has its own). */
-    play(scene, places, on = stage) {
+        `on`: the stage that holds both slides (the editor's transition preview has its own); `timing`: { duration, easing } of another glide (the chapter morph). */
+    play(scene, places, on = stage, timing = null) {
       scene.querySelectorAll('.is-morphed').forEach(element => element.classList.remove('is-morphed'));   // from an earlier visit
       if (!places || !places.length) return;
       // (a target inside a part still waiting for its entrance, or a click item not shown yet: no glide into nothing)
@@ -150,7 +150,7 @@
       const sizes = pairs.map(({ source, target }) => (target.tagName !== 'IMG' && source.textContent.replace(/\s+/g, ' ').trim() !== target.textContent.replace(/\s+/g, ' ').trim()
         ? parseFloat(getComputedStyle(source).fontSize) / parseFloat(getComputedStyle(target).fontSize) || 1 : 0));
       on.classList.add('is-morphing');
-      const easing = 'cubic-bezier(.45,0,.2,1)';
+      const easing = timing ? timing.easing : 'cubic-bezier(.45,0,.2,1)', duration = timing ? timing.duration : this.durationMs;
       pairs.forEach(({ source, target, box: from }, index) => {
         const to = boxes[index];
         if (!to.width || !to.height) return;
@@ -162,18 +162,18 @@
         if (sizes[index]) {   // other words: the old fade out in the first 30% of the glide, the new in from 30% to 65% (never both at once)
           scaleX = scaleY = sizes[index];
           target.classList.add('is-morph-fade');
-          target.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .65 }, { opacity: 1 }], this.durationMs);
-          source.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration: this.durationMs, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
+          target.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .65 }, { opacity: 1 }], duration);
+          source.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
         }
         const dx = from.left - to.left, dy = from.top - to.top;
         const animation = target.animate([
           { transformOrigin: '0 0', transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scaleX + ',' + scaleY + ')' },
           { transformOrigin: '0 0', transform: 'none' },
-        ], { duration: this.durationMs, easing });
+        ], { duration, easing });
         source.animate([   // the old part goes the same way while its slide fades: one part seems to move
           { transformOrigin: '0 0', transform: 'none' },
           { transformOrigin: '0 0', transform: 'translate(' + (-dx) + 'px,' + (-dy) + 'px) scale(' + (1 / scaleX) + ',' + (1 / scaleY) + ')' },
-        ], { duration: this.durationMs, easing, fill: 'forwards' }).finished.then(animationDone => animationDone.cancel(), () => {});
+        ], { duration, easing, fill: 'forwards' }).finished.then(animationDone => animationDone.cancel(), () => {});
         target.classList.add('is-morphed');   // stays until the next visit: its own entrance animation never plays afterwards
         runSafely('count-up', () => animateCountUps(target, true));   // its numbers glide as they were: their end, not counted again
         const done = () => {

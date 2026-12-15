@@ -87,7 +87,9 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .scene.hero-art { isolation: isolate; }
 .scene.hero-art > .content { box-sizing: border-box; padding-right: 420px; }
 .scene.hero-art > .hero { grid-template-columns: minmax(0, 1fr); }   /* (round 244: the column is the box inside the padding; an auto column grew to the longest line) */
+.scene.hero-art > .hero { container-type: inline-size; }   /* (round 253: the column's width is the tagline's measure, cqi) */
 .scene.hero-art > .hero h1 + .tagline { max-width: 100%; }   /* (the tagline wraps inside that column: it never reaches the shape) */
+.scene.hero-art > .hero > h1 + .tagline { font-size: min(3.6rem, 6.4cqi); }   /* (round 253: a little smaller in a wide theme font such as Studio's, so "Slides · Presenter view · Editor" stays on one line in en, nl and fr) */
 .scene.hero-art::before, .scene.hero-art::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 340px; z-index: -1; pointer-events: none; }
 .scene.hero-art::before { background: radial-gradient(circle 300px at 400px 450px, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent) 70%, transparent 71%),
     radial-gradient(circle 12px at 100px 200px, var(--color-accent) 95%, transparent); }

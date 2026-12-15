@@ -22,6 +22,7 @@
 //      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
 //  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //  21. Round 252 presenting (present252, tests/ui_flows_present252.mjs): a version's own times in the pace words, chapter headings, cue sheet; a rehearsal used as the version's times, its Run of show bar; the French process slide on touch.
+//  22. Round 253 slides (slides253, tests/ui_flows_slides253.mjs): the chapter glide (on, off, data-morph="off", Back, reduced motion), entrance timings, the Studio tagline, quiz badge, odometer sign, zoom spot, benchmark takeaway, Dutch phone words.
 //  20. Round 251 Download a model (aidownload251, tests/ui_flows_aidownload251.mjs): a stand-in fetch; no request before the press, progress, Stop, resume after a reload, the kept file loads.
 //  22. Round 253 AI (ai253, tests/ui_flows_ai253.mjs): notes for every slide one slide at a time (26 rows, existing notes unticked, one undo), "dia 4" opens slide 4, a layout change opens Change layout's search, the tone, a closing slide at the end, lost "press P", the audience card's private list.
 //  21. Round 252 AI (ai252, tests/ui_flows_ai252.mjs): Proofread every slide + Fix all with a destructive stand-in model changes no element or translation, only listed spelling fixes; Fit my talk from the time chip.
@@ -52,6 +53,7 @@ import { aidownload251 } from './ui_flows_aidownload251.mjs';
 import { present252 } from './ui_flows_present252.mjs';
 import { ai252 } from './ui_flows_ai252.mjs';
 import { ai253 } from './ui_flows_ai253.mjs';
+import { slides253 } from './ui_flows_slides253.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -6524,6 +6526,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('ai251', 3, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('present252', 0, () => present252({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, startEditor, folder, page }));   // (round 252: a version's own times: the pace words, the chapter headings, a rehearsal used as the version's times, its Run of show bar, the editor's undo step; the French process slide on touch; tests/ui_flows_present252.mjs)
+    await part('slides253', 8, () => slides253({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }));   // (round 253: the chapter glide, entrance timings, Studio tagline, quiz badge, odometer sign, zoom spot, benchmark takeaway, Dutch phone words; tests/ui_flows_slides253.mjs)
     await part('a11y252', 3, async () => {
     // ---- Round 252 (a11y, a mouse): P5 Settings' page list at 200% text, P8 the hints of the words beside a zoomed slide say click and →, P10 Alt+R reads the slide aloud
     //      on a desktop page and is in the ? list, P11 the key list's title stays at the top of a low window.

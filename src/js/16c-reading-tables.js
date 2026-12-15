@@ -1,6 +1,6 @@
 //@ Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text).
 //@ inside: const readingText = { ... } (from 16c-reading-text; the object ends here)
-//@ uses: deck, stage, state, escapeHtml, ui, documentDecimalMark, percentText, parseWrittenNumber, formatWrittenNumber, chartRowsOf, chartSeriesOf, effectNumber, pollVotes, pollFigures, chartShown, chartNumberText, chartUnitOf, chartTargetWords, chartMultiSetup, chartNotesOf, chartStackTotals, chartText, waterfallRows, slideText, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 04b-languages, 02-state, 03-helpers, 04-texts, 05b-numbers, 07-components-charts, 07-chart-helpers, 07-components-charts-2, 07-components-charts-3, 07-components-charts-4, 07-fx-analysis)
+//@ uses: deck, stage, state, escapeHtml, ui, documentDecimalMark, percentText, parseWrittenNumber, formatWrittenNumber, chartRowsOf, chartSeriesOf, effectNumber, pollVotes, pollFigures, chartShown, chartNumberText, chartUnitOf, chartTargetWords, chartMultiSetup, chartNotesOf, chartStackTotals, chartText, waterfallRows, slideText, slideWordsHtml, uiHtml, englishHtml, interfaceWords, slidesNotEnglish (from 04b-languages, 02-state, 03-helpers, 04-texts, 05b-numbers, 07-components-charts, 07-chart-helpers, 07-components-charts-2, 07-components-charts-3, 07-components-charts-4, 07-fx-analysis)
 //@ where: shared
     /** A table with its structure: head, body groups and foot as written, column and row spans, header scopes. A table with
         no head and no header cell at all gets its first row as the header row (a row that is all header cells too). */
@@ -129,6 +129,8 @@
     mockHtml(element) {
       const address = this.text(element.querySelector('.fx-url'));
       const pictures = Array.from(element.querySelectorAll('img[alt]')).filter(image => image.getAttribute('alt').trim() && !this.skipped(image)).map(image => this.pictureHtml(image)).join('');
+      const before = element.previousElementSibling, described = !!before && before.matches('.sr-only') && !!this.text(before);   // (the slide describes it in its own words, in its own language: no English line after that)
+      if (described) return pictures;
       return '<p>' + uiHtml(element.matches('.fx-browser') ? (address ? 'reading.mockBrowser' : 'reading.mockBrowserBare') : 'reading.mockDevices', { address }) + '</p>\n' + pictures;
     },
     /** A live what-if: the slider's value and every measure with the number the slider gives now (the slide's own live read-outs). */
@@ -188,10 +190,12 @@
       const setup = many && !cut ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words; a story chart part shown has neither: they would name columns not yet shown)
       const totals = setup && /^h?stacked$/.test(kind) && setup.totals && !setup.percent ? chartStackTotals(setup) : null;   // (stacked bars: the sum each bar shows at its end)
       const mark = unit.trim(), inHead = many && mark ? ' (' + mark + ')' : '', bare = text => (inHead && String(text).endsWith(mark) ? String(text).slice(0, -mark.length).trim() : text);   // (several columns: the unit stands once in each header, not in every cell)
-      const columns = [interfaceWords(ui('reading.colItem'))].concat(many ? series.map(item => item.name + inHead + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [interfaceWords(ui('reading.colShare'))] : []).concat(totals ? [interfaceWords(ui('reading.total')) + inHead] : []);
+      const ownHead = this.text(figure.querySelector('table thead th, table tr:first-child > th:first-child'));   // (the table's own first header ("Channel"), in the slide's language; else a slide word, never the English "Item")
+      const itemHead = ownHead || slideText('table.item');
+      const columns = [itemHead].concat(many ? series.map(item => item.name + inHead + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [interfaceWords(ui('reading.colShare'))] : []).concat(totals ? [interfaceWords(ui('reading.total')) + inHead] : []);
       if (setup && setup.target !== null) notes.push(chartTargetWords(figure, setup));
       if (setup && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
-      if (many && !cut && figure.hasAttribute('data-story')) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
+      if (many && !cut && figure.hasAttribute('data-story') && !slidesNotEnglish()) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
       chartNotesOf(rows).filter(item => item.s < series.length).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
       return '<p class="effect">' + englishHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
         this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => bare(chartShown(value, unit))) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? slideText('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [bare(totals[rows.indexOf(row)])] : [])).concat(cut ? [[interfaceWords(ui('reading.chartMore'))].concat(columns.slice(1).map(() => '\u2026'))] : [])) +

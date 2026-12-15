@@ -39,7 +39,7 @@
       const source = el.querySelector(selector);
       if (!source || !source.textContent.trim()) return null;
       const copy = document.createElement('span');
-      copy.className = 'fx-od-affix';
+      copy.className = odometerAffixClass(source.textContent);
       copy.textContent = source.textContent;
       return copy;
     },
@@ -137,6 +137,8 @@
     /** A still copy before the first click: every digit at 0. */
     first(el) { this.stop(el); el.classList.add('fx-first'); },
   });
+  /** The class of an odometer's prefix or suffix (pure): a sign alone (+ % $ €) stands at the digits' cap height, a unit word on their baseline. */
+  function odometerAffixClass(text) { return /^[^\p{L}\p{N}\s]+$/u.test(String(text).trim()) ? 'fx-od-affix fx-od-sign' : 'fx-od-affix'; }
 
   /* ---- fx-donut: a ring chart whose segments sweep in one after another, the total counting up in the middle ---- */
   effects.push({
