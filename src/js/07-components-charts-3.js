@@ -78,6 +78,13 @@
     return { x: clamp(boxes[0].x, bounds.x, Math.max(bounds.x, bounds.x + bounds.w - size.w)), y: clamp(boxes[0].y, bounds.y, Math.max(bounds.y, bounds.y + bounds.h - size.h)), w: size.w, h: size.h };
   }
 
+  /** The pill of a takeaway on bars in rows (pure): starting at the end of its bar (`anchor`: the bar's end, level with its middle), its bottom edge 24 px above that point. */
+  function chartTakeawaySpot(anchor, size) { return { x: anchor.x + 4, y: anchor.y - 24 - size.h, w: size.w, h: size.h }; }
+  /** True when `box` lies inside `bounds` and overlaps none of the `taken` boxes (pure). */
+  function chartBoxFree(box, bounds, taken) {
+    return box.x >= bounds.x && box.y >= bounds.y && box.x + box.w <= bounds.x + bounds.w && box.y + box.h <= bounds.y + bounds.h
+      && taken.every(other => box.x + box.w <= other.x || other.x + other.w <= box.x || box.y + box.h <= other.y || other.y + other.h <= box.y);
+  }
   /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column; a takeaway (`attrs`: its colour and end) at its focus. */
   function chartNotesSvg(items, base, story) {
     return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
@@ -89,10 +96,12 @@
     svg.querySelectorAll('.chart-note').forEach(group => {
       const found = anchors.find(item => item.i === +group.dataset.noteRow && item.s === +group.dataset.noteState);
       if (!found || (only && !only(group))) return;
-      const first = outside(found);
-      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(first, size, bounds, taken, group.classList.contains('is-takeaway') && /^h/.test(figure.getAttribute('data-chart') || ''));
+      const first = outside(found), size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 };
+      const rowsTakeaway = group.classList.contains('is-takeaway') && /^h/.test(figure.getAttribute('data-chart') || '');
+      const pinned = rowsTakeaway ? chartTakeawaySpot(found, size) : null, pin = pinned && chartBoxFree(pinned, bounds, taken);   // (bars in rows: the takeaway's pill sits just above the end of its bar, so it plainly belongs to that bar)
+      const spot = pin ? pinned : chartNotePlace(first, size, bounds, taken, rowsTakeaway);
       const box = found.box, aside = box && spot.y < box.y + box.h && spot.y + spot.h > box.y;   // (after the pill is placed: the leader starts on the side of the number that faces it, never across it)
-      const anchor = !box ? first : aside ? { x: spot.x + spot.w / 2 > box.x + box.w / 2 ? box.x + box.w + 9 : box.x - 9, y: box.y + box.h / 2 } : { x: box.x + box.w / 2, y: spot.y + spot.h <= box.y ? box.y - 4 : box.y + box.h + 4 };
+      const anchor = pin ? { x: found.x, y: found.y } : !box ? first : aside ? { x: spot.x + spot.w / 2 > box.x + box.w / 2 ? box.x + box.w + 9 : box.x - 9, y: box.y + box.h / 2 } : { x: box.x + box.w / 2, y: spot.y + spot.h <= box.y ? box.y - 4 : box.y + box.h + 4 };
       const joint = { x: clamp(anchor.x, spot.x + 20, spot.x + spot.w - 20), y: anchor.y < spot.y ? spot.y : spot.y + spot.h };   // (the leader meets the pill on its top or bottom edge)
       taken.push(spot);
       const set = (selector, values) => Object.entries(values).forEach(([name, value]) => group.querySelector(selector).setAttribute(name, typeof value === 'number' ? value.toFixed(1) : value));

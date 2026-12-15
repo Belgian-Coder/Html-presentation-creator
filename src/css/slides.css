@@ -145,7 +145,7 @@
 .has-frame { position: relative; margin-block: 18px; }
 .context-frame { position: absolute; inset: -18px; width: calc(100% + 36px); height: calc(100% + 36px); overflow: visible; pointer-events: none; }
 .context-frame rect { x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); rx: calc(26px * var(--radius-scale)); fill: none; stroke: color-mix(in srgb, var(--color-teal) 75%, transparent); stroke-width: 2; }
-.scene.is-visible .context-frame { animation: frame-wipe 1.1s var(--ease-in-out) both 1.6s; }
+.scene.is-visible .context-frame { animation-name: frame-wipe; animation-duration: .9s; animation-timing-function: var(--ease-in-out); animation-fill-mode: both; animation-delay: .9s; animation-iteration-count: 1; animation-direction: normal; }   /* (round 253: with the cards, not after them: the slide has settled by 1.8 s) */
 @keyframes frame-wipe { from { opacity: 0; clip-path: inset(0 100% 0 0); } 25% { opacity: 1; } to { opacity: 1; clip-path: inset(0); } }
 
 /* ---------------------------------------------------------------------------
@@ -208,7 +208,7 @@
 .image-frame.is-bleed::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--color-background) 94%, transparent) 0, color-mix(in srgb, var(--color-background) 86%, transparent) 44%, color-mix(in srgb, var(--color-background) 20%, transparent) 72%, transparent); }
 
 /* the highlighted word of a heading gets one light sweep as the heading lands (the shine of the fill-text layout); not with less motion */
-.scene.is-visible .content > :is(h1, h2):not(.drop-in-words) .highlight:not(.split-part, [style*="--text-gradient"]) { animation: highlight-sweep 1.1s cubic-bezier(.5, 0, .2, 1) calc(var(--scene-enter-delay) + 650ms) 1; }
+.scene.is-visible .content > :is(h1, h2):not(.drop-in-words) .highlight:not(.split-part, [style*="--text-gradient"]) { animation-name: highlight-sweep; animation-duration: 700ms; animation-timing-function: cubic-bezier(.5, 0, .2, 1); animation-delay: calc(var(--scene-enter-delay) + 340ms); animation-iteration-count: 1; animation-fill-mode: none; animation-direction: normal; }   /* (round 253: one quick shine as the heading lands, done by about 1.15 s) */
 @keyframes highlight-sweep {
   from { -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text; background-repeat: no-repeat; background-size: 300% 100%, 100% 100%; background-position: 100% 0, 0 0;
     background-image: linear-gradient(100deg, transparent 42%, color-mix(in srgb, white 75%, var(--color-accent)) 50%, transparent 58%), linear-gradient(var(--color-accent), var(--color-accent)); }

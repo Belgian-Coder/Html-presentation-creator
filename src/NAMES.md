@@ -98,14 +98,14 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-qr-code.js: qrEncoder, qrShortLink, followQrLink, drawQrCode
 - js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartAmountText, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, +11 more
 - js/07-components-charts-multi.js: chartColumnRooms, multiColumnScale, multiLineEnd, multiColumnSeries, multiColumnTarget, drawMultiColumns, chartRowLabels, drawMultiHBars, drawMultiChart
-- js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartTakeawaysOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartNotesSvg, +12 more
+- js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartTakeawaysOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartTakeawaySpot, +14 more
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, stackedScale, stackedSections, stackedOutsideLabels, stackedTarget, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, backgroundVideo, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, +1 more
 - js/07-media-trim.js: trimTimeText, trimTimeParse, mediaTrim
 - js/07-components-agenda-morph.js: agenda, slideMorph, cardOpening, stageBoxOf
 - js/07-components-motion.js: EASINGS, animationEasing, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, +10 more
 - js/07-effects-registry.js: effects, fxRuntimeVars, longestWordLength, effectsIn, buildEffect, runEffects, listColumns, LIST_COLUMNS, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, spokenSentences, +14 more
-- js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
+- js/07-fx-charts.js: odometerAffixClass. Effects: odometer, donut, bar-race, waffle
 - js/07-fx-charts-2.js: LINE_FOCUS_MS, lineFocusRange, lineFocusView, lineFocusAt, lineFocusNote, lineDrawPlace, lineDrawSvg, lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS, cycleCentreFit, orbitTurnTo. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js: kineticStop, kineticStep, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, +7 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
@@ -129,6 +129,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_LONG_FLOOR, HERO_LINES_FLOOR, HERO_MAX_LINES, HERO_TWO_LINES_GOOD, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, heroTitleWords, heroTitleGuess, manyLines, fitHeroTitleNow, heroTitleTooBig, +14 more
 - js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, activateScene, +9 more
 - js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, urlHashSet, +4 more
+- js/08-chapter-morph.js: chapterMorph, chapterMorphApplies, chapterMorphPairs
 - js/08-picture-popout.js: picturePopout
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkEnd. Methods: talkEnd.hasCard, talkEnd.hasHint, talkEnd.hasTitle, talkEnd.titleElement, talkEnd.hintElement, talkEnd.cardElement, talkEnd.phoneList, talkEnd.takeNext, talkEnd.tiles, talkEnd.fill, talkEnd.drawTile, talkEnd.firstTiles, talkEnd.prepare, talkEnd.build, talkEnd.watchTiles, talkEnd.unwatch, talkEnd.onKey, talkEnd.zoomOn, talkEnd.open, talkEnd.leave, talkEnd.remove, talkEnd.release, talkEnd.goTo, talkEnd.close
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, phoneScrub, segmentAt, markDenseChapterBar, pointSegment, chapterTipShift, keepTipInView, drawChapterThumb, onChapterBarKey, onChapterSliderKey, syncChapterBarSlider, focusChapterSegment, +17 more

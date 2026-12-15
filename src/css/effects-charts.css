@@ -51,6 +51,7 @@
 .fx-odometer .fx-odometer-prefix, .fx-odometer .fx-odometer-suffix, .fx-odometer .fx-od-affix {
   align-self: flex-end; padding-bottom: .22em; font-size: .4em; line-height: 1; font-weight: 700; white-space: pre; color: var(--color-accent);
 }
+.fx-odometer .fx-od-affix.fx-od-sign { align-self: flex-start; padding-top: .42em; padding-bottom: 0; }   /* (a sign such as + % $ €: its top at the digits' cap height, like a superior; a unit word stays on the floor) */
 .fx-odometer .fx-odometer-label { font-family: var(--font-mono); font-size: 1.6rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
 /* the rolling number (made by the script) replaces the written one while the slide plays */
 .fx-odometer .fx-od-roll { display: none; }

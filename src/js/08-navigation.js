@@ -1,5 +1,5 @@
 //@ Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene.
-//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash, uiParts (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code, 04b-languages, 07-cover-title, 08-navigation-2)
+//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, chapterMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash, uiParts (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code, 04b-languages, 07-cover-title, 08-navigation-2, 08-chapter-morph)
 //@ where: shared
   /* ===========================================================================
      8. NAVIGATION
@@ -163,10 +163,11 @@
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
     cinematicOpening.finish();   // (a title opening still running ends at its end state)
     const leaving = state.currentIndex >= 0 ? currentScene() : null;
-    const header = keepsHeader(leaving, index);   // (the same eyebrow and chapter: only the header glides, the body comes in)
-    const morphPlan = runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index) || header, header ? slideMorph.HEADER : ''), null);
-    const opening = header ? null : runSafely('morph', () => cardOpening.plan(morphPlan), null);   // an agenda card that opens into its chapter, or closes again (section 7)
-    const transition = opening ? 'none' : pickTransition(index, morphPlan, header);
+    const chapterPlan = runSafely('morph', () => (chapterMorph.applies(leaving, index) ? chapterMorph.plan(leaving, scenes[index]) : null), null);   // Next within a chapter: its shared parts glide (08-chapter-morph)
+    const header = !chapterPlan && keepsHeader(leaving, index);   // (the same eyebrow and chapter: only the header glides, the body comes in)
+    const morphPlan = chapterPlan || runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index) || header, header ? slideMorph.HEADER : ''), null);
+    const opening = header || chapterPlan ? null : runSafely('morph', () => cardOpening.plan(morphPlan), null);   // an agenda card that opens into its chapter, or closes again (section 7)
+    const transition = opening ? 'none' : pickTransition(index, morphPlan, header || !!chapterPlan);
     const morphPlaces = runSafely('morph', () => slideMorph.capture(morphPlan, transition === 'morph'), null);   // parts that glide (section 7): measured once
     stage.dataset.transition = transition;
     if (CLIP_TRANSITIONS.includes(transition)) void scenes[index].offsetWidth;   // (its clip first as it waits, so it can open gliding: css/04)
@@ -178,7 +179,7 @@
     state.step = 0;
     ink.render();   // the lines drawn on this slide earlier in the talk (section 9; its click shows them again: showRevealSteps)
     const scene = currentScene();
-    activateScene(scene, GLIDING_TRANSITIONS.includes(transition) || (!!opening && !opening.opens));
+    activateScene(scene, GLIDING_TRANSITIONS.includes(transition) || (!!opening && !opening.opens), !!chapterPlan && transition === 'morph');   // (a quick Next fades instead: then nothing glided)
     stage.dataset.slide = scene.dataset.name;    // used by the CSS (logo size)
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
     updateChapterBar();
@@ -194,7 +195,7 @@
     viewerKeys.onSlide();     // a key hint that waited for a slide without its own key words (section 21b)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
     narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept
-    runSafely('morph', () => slideMorph.play(scene, morphPlaces));
+    runSafely('morph', () => slideMorph.play(scene, morphPlaces, stage, chapterPlan ? chapterMorph.timing() : null));
     if (opening) runSafely('morph', () => cardOpening.play(opening, leaving, scene));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
@@ -203,8 +204,9 @@
   }
 
   /** Puts a slide on as the active one, its state classes cleared so its entrance animations play again. whole: it glides in
-      with its parts in place (a gliding transition, css/04; an agenda a chapter closes into is there at once). */
-  function activateScene(scene, whole) {
+      with its parts in place (a gliding transition, css/04; an agenda a chapter closes into is there at once). glided: its shared parts glide
+      in from the slide before (the chapter morph): the rest of it comes in quicker (css/04 .is-glided). */
+  function activateScene(scene, whole, glided = false) {
     slideComponents.build(scene);   // (its effects, the first time it comes on)
     cancelPendingReset(scene);
     wakeHiddenSlide(scene);   // (its endless animations go on)
@@ -215,6 +217,7 @@
     scene.classList.add('is-active', 'is-visible');
     markHideLogo(stage, scene);   // (css: no logo on this slide)
     scene.classList.toggle('is-whole', whole);
+    scene.classList.toggle('is-glided', glided);
   }
 
   /** What each hidden slide paused when it was reset (see quietHiddenSlide). */
