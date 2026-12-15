@@ -338,17 +338,21 @@
       if (textNode && textNode.textContent !== text) { textNode.textContent = text; textNode.parentElement.title = late + ' ' + text; }
       this.place(panel, box);
     },
-    /** Round 256: on a wide view the box lies over Coming up (its bottom on Coming up's, at least as high as it), so nothing in the column moves when it comes or goes; elsewhere it stays in the column. */
+    /** Round 259 S1: the box lies over a row that is not the notes (Coming up, else the speaker box) with its bottom on that row's, at least as high, so nothing in the reading area changes size when it comes or goes; only a column with neither row keeps it in the flow. */
     place(panel, box) {
-      const side = box.parentElement, up = side.querySelector(':scope > .presenter-upnext');
-      const over = !box.hidden && !!up && up.getClientRects().length > 0 && getComputedStyle(side).display === 'flex' && !matchMedia(PRESENTER_PHONE_LAYOUT).matches;
-      side.classList.toggle('has-recover-card', over);
-      if (!over) { if (box.dataset.at) { box.dataset.at = ''; box.style.bottom = box.style.minHeight = ''; } return; }
-      const bottom = side.clientHeight - up.offsetTop - up.offsetHeight, at = bottom + ',' + up.offsetHeight;
+      const side = box.parentElement, shows = element => !!element && element.getClientRects().length > 0;
+      const up = side.querySelector(':scope > .presenter-upnext'), speaker = side.querySelector(':scope > .presenter-speaker');
+      const anchor = box.hidden ? null : shows(up) ? up : shows(speaker) ? speaker : null;
+      side.classList.toggle('has-recover-card', !!anchor);
+      if (anchor) side.dataset.recoverOver = anchor === up ? 'upnext' : 'speaker'; else delete side.dataset.recoverOver;
+      if (!anchor) { if (box.dataset.at) { box.dataset.at = ''; box.style.bottom = box.style.left = box.style.right = box.style.minHeight = ''; } return; }
+      const parent = box.offsetParent || side, pr = parent.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+      const left = Math.round(ar.left - pr.left - parent.clientLeft + parent.scrollLeft), top = ar.top - pr.top - parent.clientTop + parent.scrollTop;
+      const bottom = Math.round(parent.clientHeight - top - ar.height), right = Math.round(parent.clientWidth - left - ar.width), at = [left, right, bottom, Math.round(ar.height)].join(',');
       if (box.dataset.at === at) return;
       box.dataset.at = at;
-      box.style.bottom = bottom + 'px';
-      box.style.minHeight = up.offsetHeight + 'px';
+      box.style.left = left + 'px'; box.style.right = right + 'px'; box.style.bottom = bottom + 'px';
+      box.style.minHeight = Math.round(ar.height) + 'px';
     },
     /** Wires the buttons of the box (once per presenter view). */
     setUp(panel) {

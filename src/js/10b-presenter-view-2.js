@@ -57,8 +57,8 @@
   function presenterHeadHtml() {
     return (
       '<div class="presenter-head">' +
-        '<button type="button" class="presenter-open-drawer" data-drawer="slides-drawer" aria-expanded="false" data-ui-title="slides.buttonTip">' + uiIcon('grid') + '<span data-ui="slides.title"></span></button>' +
-        '<button type="button" class="presenter-open-drawer" data-drawer="keys-drawer" aria-expanded="false" data-ui-aria-label="keys.title" data-ui-title="keys.buttonTip">' + uiIcon('keyboard') + '</button>' +
+        '<button type="button" class="presenter-open-drawer" data-drawer="slides-drawer" aria-expanded="false" aria-controls="presenter-slides-drawer" data-ui-title="slides.buttonTip">' + uiIcon('grid') + '<span data-ui="slides.title"></span></button>' +
+        '<button type="button" class="presenter-open-drawer" data-drawer="keys-drawer" aria-expanded="false" aria-controls="presenter-keys-drawer" data-ui-aria-label="keys.title" data-ui-title="keys.buttonTip">' + uiIcon('keyboard') + '</button>' +
         '<span class="presenter-route-chip" hidden></span>' +   // (the talk version that plays, when one does)
         (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="presenter.fullscreenTip">' + uiIcon('fullscreen') + '</button>' : '') +
         '<button type="button" class="presenter-exit close-x" data-ui-title="presenter.exitButton" data-ui-aria-label="presenter.exitButton"></button>' +   // (leaving is never hidden in a list)
@@ -245,9 +245,10 @@
 
   /** One drawer: its close button (a phone), its edge tab (an icon; a button for the keyboard) and `inner`. */
   function presenterDrawerHtml(tag, kind, key, inner, icon, tip) {
-    return '<' + tag + ' class="presenter-drawer ' + kind + '" data-ui-aria-label="' + key + '">' +
+    const id = 'presenter-' + kind.split(' ').pop();   // (the id the edge tab and the top-bar button name in aria-controls)
+    return '<' + tag + ' id="' + id + '" class="presenter-drawer ' + kind + '" data-ui-aria-label="' + key + '">' +
       '<button type="button" class="presenter-sheet-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +
-      '<button type="button" class="presenter-drawer-tab" aria-expanded="false" data-ui-aria-label="' + key + '" data-ui-title="' + tip + '">' + uiIcon(icon) + '</button>' + inner + '</' + tag + '>';
+      '<button type="button" class="presenter-drawer-tab" aria-expanded="false" aria-controls="' + id + '" data-ui-aria-label="' + key + '" data-ui-title="' + tip + '">' + uiIcon(icon) + '</button>' + inner + '</' + tag + '>';
   }
 
   /** The four drawers: Chapters (right edge) and Texts (left edge) have an edge tab; Slides and Keys open from the top bar. */
