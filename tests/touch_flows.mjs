@@ -29,6 +29,7 @@ import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { phone255 } from './touch_flows_phone255.mjs';
+import { r257a } from './touch_flows_r257a.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -1941,21 +1942,18 @@ try {
     const bar = await evaluate(`(b => ({ shown: getComputedStyle(b).display !== 'none', w: Math.round(b.getBoundingClientRect().width) }))(document.getElementById('chapterBar'))`);
     if (w < 360) check(!bar.shown, label + ': the phone bar still shows a ' + bar.w + ' px progress strip');
     else check(bar.shown && bar.w >= 44, label + ': the phone bar\'s progress strip is gone or under 44 px ' + JSON.stringify(bar));
-    // P4: a tap on a poll row of the picture is this device's one vote, at once: the row is marked, a ripple runs, the motor ticks, the words follow; the view stays shut
+    // P4 (round 257): a tap on a poll row of the picture only opens the live slide full screen: no vote, no tick, the talk stays; the votes are the answer buttons below
     if (!await device(w, h, '#poll')) { problems.push(label + ': the poll did not start'); continue; }
     await settle(600);
     await evaluate(`window.__ticks = 0; navigator.vibrate = () => { window.__ticks++; return true; }; 1`);
-    const votes0 = await votes(), row = await middle(`document.querySelector('#stage .fx-poll:nth-child(3) .poll-track')`);
-    await touch('touchStart', [row], 0); await sleep(40); await touch('touchEnd', [], 0.05); await sleep(120);
-    const voted = await evaluate(`({ mine: document.querySelector('#stage .fx-poll.is-mine .poll-label')?.textContent, ripple: !!document.querySelector('#stage .fx-poll .poll-ripple'), ticks: window.__ticks, open: !!document.querySelector('.phone-slide-view') })`);
-    await sleep(700);
-    const words = await evaluate(`[...document.querySelectorAll('.phone-text .phone-vote[aria-pressed="true"]')].map(b => b.dataset.label).join()`);
-    check(voted.mine === 'Keynote' && voted.ripple && voted.ticks >= 1 && !voted.open && await votes() !== votes0 && words === 'Keynote', label + ': a tap on a poll row of the picture did not vote at once with a ripple and a tick, or opened the view ' + JSON.stringify({ voted, words, votes0, now: await votes() }));
-    check(!await evaluate(`!!document.querySelector('.poll-ripple')`), label + ': the ripple stays on the row after it ran');
-    // the gap between two rows is a row's too, never a dead strip
+    const votes0 = await votes(), row = await middle(`document.querySelector('#stage .fx-poll:nth-child(3) .poll-track')`), pollAt = (await place()).split('|').slice(0, 2).join();
+    await touch('touchStart', [row], 0); await sleep(40); await touch('touchEnd', [], 0.05); await sleep(500);
+    check(await evaluate(`!!document.querySelector('.phone-slide-view')`) && await votes() === votes0 && (await place()).split('|').slice(0, 2).join() === pollAt && await evaluate(`window.__ticks`) === 0, label + ': a tap on a poll row of the picture did not open the slide full screen, or voted, or moved the talk');
+    await tapOn('.psv-close'); await sleep(400);
     const gap = await evaluate(`(a => (b => [a.left + a.width / 2, (a.bottom + b.top) / 2])(document.querySelector('#stage .fx-poll:nth-child(2)').getBoundingClientRect()))(document.querySelector('#stage .fx-poll:nth-child(1)').getBoundingClientRect())`);
-    await tap(gap[0], gap[1]); await sleep(300);
-    check(await evaluate(`!document.querySelector('.phone-slide-view') && ['PowerPoint', 'Google Slides'].includes(document.querySelector('#stage .fx-poll.is-mine .poll-label')?.textContent)`), label + ': a tap between two poll rows of the picture was no vote');
+    await tap(gap[0], gap[1]); await sleep(500);
+    check(await evaluate(`!!document.querySelector('.phone-slide-view')`) && await votes() === votes0, label + ': a tap between two poll rows of the picture did not open the slide, or voted');
+    await tapOn('.psv-close'); await sleep(400);
     // a tap on the title opens the live slide full screen; P7: a tap on a live row there keeps the focus inside the view
     const title = await middle(`document.querySelector('#stage > section.scene.is-active h2')`);
     await tap(title[0], title[1]); await sleep(500);
@@ -2050,7 +2048,8 @@ try {
     await evaluate(spy);
     const row = await middle(`document.querySelector('#stage .fx-poll:nth-child(3) .poll-track')`);
     await touch('touchStart', [row], 0); await sleep(40); await touch('touchEnd', [], 0.05); await sleep(400);
-    check((await counts()).ticks >= 1, 'reduced motion 245: a tap vote on the picture did not tick');
+    check((await counts()).ticks === 0 && await evaluate(`!!document.querySelector('.phone-slide-view')`), 'reduced motion 245: a tap on the poll picture voted (round 257: it only opens the slide)');
+    await evaluate(`document.querySelector('.psv-close')?.click(); 1`); await sleep(300);
     if (await device(390, 844, '#what-if')) {
       await settle(600);
       await evaluate(spy); await sleep(200);
@@ -2205,17 +2204,14 @@ try {
     const barAfter = { open: await evaluate(`!document.querySelector('.phone-menu').hidden`), index: await index(), counter: await counter(), view: await viewOpen() };
     check(bar && !barAfter.open && barAfter.index === i0 && barAfter.counter === c1 && !barAfter.view, label + ': a tap on the progress bar while the ⋯ menu was open moved the talk (or left the menu open) ' + JSON.stringify({ bar, i0, c1, barAfter }));
   }
-  // P6 and P7: a tap vote on the picture of a poll is said; a tap in the gap between two rows votes for one of them (never opens the view)
+  // P6 and P7 (round 257): a tap in the gap between two rows of the picture opens the view and votes for none (the answer buttons vote)
   if (await device(390, 844, '#poll')) {
     await settle(600);
     const rows = `[...document.querySelectorAll('#stage > section.scene.is-active .fx-poll')]`;
     const gap = await evaluate(`(rows => { const a = rows[1].getBoundingClientRect(), b = rows[2].getBoundingClientRect(); return { x: a.left + a.width * 0.3, y: (a.bottom + b.top) / 2, gap: b.top - a.bottom, names: [rows[1], rows[2]].map(r => r.querySelector('.poll-label').textContent.trim()) }; })(${rows})`);
     await tap(gap.x, gap.y); await sleep(500);
     const voted = await evaluate(`${rows}.map((p, i) => p.classList.contains('is-mine') ? i : -1).filter(i => i >= 0)`);
-    check(gap.gap > 2 && voted.length === 1 && [1, 2].includes(voted[0]) && !await viewOpen(), 'phone 246 poll: a tap in the gap between two rows of the picture did not vote for one of them ' + JSON.stringify({ gap, voted, open: await viewOpen() }));
-    await sleep(300);
-    const said = await evaluate(`(document.getElementById('srAnnouncer') || {}).textContent || ''`), name = voted.length ? gap.names[voted[0] - 1] : '?';
-    check(said === 'Your vote: ' + name, 'phone 246 poll: a tap vote on the picture is not said to a screen reader ' + JSON.stringify({ said, name }));
+    check(gap.gap > 2 && voted.length === 0 && await viewOpen(), 'phone 246 poll: a tap in the gap between two rows of the picture voted, or did not open the slide ' + JSON.stringify({ gap, voted, open: await viewOpen() }));
   } else problems.push('phone 246 poll: the page did not start');
   });
 
@@ -2951,6 +2947,8 @@ try {
   });
 
   await part('phone255', 2, () => phone255({ call, evaluate, sleep, check, problems, device, swipe, index, pageOf: () => page, usePage: file => { page = file; } }));   // (round 255: Enter and Space on the full-screen slide's buttons, the tablet's In this talk, Go on as the main action, Reset forgets the place; tests/touch_flows_phone255.mjs)
+
+  await part('r257a', 2, () => r257a({ call, evaluate, sleep, check, problems, device, tap, goTo }));   // (round 257: a tap on the picture opens the slide full screen; tests/touch_flows_r257a.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {

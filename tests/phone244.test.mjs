@@ -1,38 +1,9 @@
-// Unit tests of round 244's phone fixes: tap to vote on the picture (phoneView.tapVote), the lifted slide read and played in the full-screen view (hideStageWords, lift, putBack),
+// Unit tests of round 244's phone fixes: tap feedback, the lifted slide read and played in the full-screen view (hideStageWords, lift, putBack),
 // the reading view following a link (followHash), All slides giving the keyboard back to ⋯ (slideJump.close), and the keys and pads of the full-screen slide (sources).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load, sourceOf } from './helpers.mjs';
-
-/** A poll row stub: its label words, whether it is its own − / + and the slide it is on. */
-function rowStub(words, scene, adjust = false) {
-  const row = { label: { words } };
-  row.closest = selector => selector === '.fx-poll' ? row : selector === 'section.scene' ? scene : selector === '.fx-adjust' && adjust ? {} : null;
-  row.querySelector = selector => (selector === '.poll-label' ? row.label : null);
-  return row;
-}
-
-test('tapVote: a tap on a row of the picture casts this device\'s one vote at once, with the ripple at the finger and no toast; the words redraw', async () => {
-  const scene = {}, row = rowStub('Keynote', scene), calls = [];
-  const { tapVote } = load([['tapVote', '16c-phone-play.js']], { currentScene: () => scene, cueAccess: { hidden: () => false }, readingText: { text: label => label.words }, setTimeout: (run) => { calls.push('timer'); return 1; }, clearTimeout: () => {} });
-  const self = { castVote: (on, label) => { calls.push(['vote', on === scene, label]); return true; }, tapFeedback: (on, oneVote, point) => calls.push(['feedback', on === row, oneVote, point]), draw() {} };
-  assert.equal(tapVote.call(self, row, 120, 340), true);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['vote', true, 'Keynote'], ['feedback', true, true, [120, 340]], 'timer']);
-});
-
-test('tapVote: no vote for a tap on the row\'s own − or +, on another slide, on a row its click still holds back, or off a row (the tap then opens the slide)', () => {
-  const scene = {}, other = {};
-  let hidden = false;
-  const { tapVote } = load([['tapVote', '16c-phone-play.js']], { currentScene: () => scene, cueAccess: { hidden: () => hidden }, readingText: { text: label => label.words }, setTimeout: () => 1, clearTimeout: () => {} });
-  const self = { castVote: () => { throw new Error('no vote expected'); }, tapFeedback() {}, draw() {} };
-  assert.equal(tapVote.call(self, rowStub('A', scene, true), 0, 0), false);
-  assert.equal(tapVote.call(self, rowStub('A', other), 0, 0), false);
-  hidden = true;
-  assert.equal(tapVote.call(self, rowStub('A', scene), 0, 0), false);
-  assert.equal(tapVote.call(self, { closest: () => null }, 0, 0), false);
-  assert.equal(tapVote.call(self, null, 0, 0), false);
-});
 
 test('tapFeedback: the phone view\'s one vote says nothing in a toast (the words\' hint does); a phone lying down says the first vote was added', () => {
   const toasts = [], row = { closest: () => ({ querySelectorAll: () => [] }), querySelector: () => null, animate() {} };   // (round 246: no label, so nothing to say)
@@ -105,5 +76,5 @@ test('the full-screen slide: PageUp and PageDown on its live slider stay the sli
   assert.match(css, /\.phone-slide-view\.is-live \.fx-what-if \.wi-controls input\[type="range"\] \{ --psv-hit: max\(44px, calc\(44px \/ var\(--stage-scale, 1\)\)\)/);
   assert.match(css, /\.phone-slide-view\.is-live \.psv-stage \.fx-poll::before \{/);
   const touch = sourceOf('tapped', '09-controls-touch.js');
-  assert.ok(touch.indexOf('phoneView.tapVote(control, x, y)') < touch.indexOf('control.closest(PHONE_PLAY)'), 'a poll row votes before a control keeps its own tap');
+  assert.ok(!touch.includes('tapVote') && touch.includes("!control.closest('.fx-poll') && control.closest(PHONE_PLAY)"), 'a poll\'s picture opens the slide and never votes (round 257)');
 });

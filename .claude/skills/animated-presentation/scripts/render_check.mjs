@@ -143,7 +143,9 @@ try {
     if (opened) await waitFor(`document.querySelectorAll('.editor-slide-list > li').length >= ${wanted}`, 8000);   // (the editor paints its bars and slide first, the list a moment later)
     const listed = opened ? await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) : 0;
     report.editor = { opened, slidesListed: listed, errors: errors.slice(before) };
-    if (!opened) report.problems.push('the editor (E) did not open (a file saved without the editor has none: then this is expected)');
+    const hasEditorPart = await evaluate(`!document.getElementById('deck')?.hasAttribute('data-no-editor')`);   // (a copy without the editor says so on #deck: then E opening nothing is right)
+    if (!opened && hasEditorPart) report.problems.push('the editor (E) did not open');
+    else if (!opened) report.editor.leanCopy = true;
     else if (listed !== slides.filter(slide => !withTemplates || !slide.name.startsWith('template-')).length) report.problems.push(`the editor lists ${listed} slides, the file has ${slides.length}`);   // (templates are no slides in the editor)
     if (report.editor.errors.length) report.problems.push('editor: script errors: ' + report.editor.errors.join(' | '));
     if (opened) { const shot = await call('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(out, '00-editor.png'), Buffer.from(shot.result.data, 'base64')); }

@@ -29,6 +29,7 @@
       this.fitSize = area.offsetWidth + 'x' + area.offsetHeight;   // (refitIfResized compares with it)
       const scale = Math.min((area.offsetWidth - 32) / CONFIG.stage.width, (area.offsetHeight - (area.closest('.is-focus') ? 88 : 32)) / CONFIG.stage.height);   // (Focus mode: the floating bar keeps 56 px more below the slide)
       this.scale = Math.max(.1, scale) * this.zoom;
+      area.classList.toggle('is-fitted', this.zoom <= 1);   // (a slide that fits has nothing to scroll: a fraction of a pixel over must not bring a scroll bar, whose width then brings the other one)
       box.style.width = CONFIG.stage.width * this.scale + 'px';
       box.style.height = CONFIG.stage.height * this.scale + 'px';
       this.stageElement.style.transform = 'scale(' + this.scale + ')';

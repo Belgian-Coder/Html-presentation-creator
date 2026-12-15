@@ -61,6 +61,7 @@ import { editor253 } from './ui_flows_editor253.mjs';
 import { editor254 } from './ui_flows_editor254.mjs';
 import { editor255 } from './ui_flows_editor255.mjs';
 import { editor256 } from './ui_flows_editor256.mjs';
+import { r257a } from './ui_flows_r257a.mjs';
 import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
 import { present252 } from './ui_flows_present252.mjs';
@@ -6583,6 +6584,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('editor254', 5, () => editor254({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 254: the slide never smaller in a wider window, chapters in the slide list, and the editor's fixes; tests/ui_flows_editor254.mjs)
     await part('editor255', 6, () => editor255({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 255: the wide slide list with chapters on a large window, the thin list's chapter ticks, and the editor's fixes; tests/ui_flows_editor255.mjs)
     await part('editor256', 4, () => editor256({ call, evaluate, sleep, check, problems, startEditor }));   // (round 256: Paste your notes without AI, and the editor's fixes; tests/ui_flows_editor256.mjs)
+    await part('r257a', 1, () => r257a({ evaluate, sleep, check, problems, startEditor }));   // (round 257: the canvas area has no scroll bar when the slide fits; tests/ui_flows_r257a.mjs)
     await part('ai251', 3, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('present252', 0, () => present252({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, startEditor, folder, page }));   // (round 252: a version's own times: the pace words, the chapter headings, a rehearsal used as the version's times, its Run of show bar, the editor's undo step; the French process slide on touch; tests/ui_flows_present252.mjs)
