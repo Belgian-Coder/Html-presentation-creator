@@ -1,5 +1,5 @@
-//@ Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView).
-//@ uses: presenter, presenterStates, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime (from 10b-presenter-states, 10-timer, 07-components-media, 02-state, 12b-hold-log, 12c-confidence-prompter, 10-stills-print, 01-config, 04-texts, 11b-private-preview, 03-helpers, 09-controls-pointer, 09-controls-ink)
+//@ Section 10b: the presenter view's live break control (breakControl), the small picture of what the audience sees (audienceView) and the ready light (readyLight, round 256).
+//@ uses: presenter, presenterStates, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview, formatClockTime, motion, storage, byId (from 10b-presenter-states, 10-timer, 07-components-media, 02-state, 12b-hold-log, 12c-confidence-prompter, 10-stills-print, 01-config, 04-texts, 11b-private-preview, 03-helpers, 09-controls-pointer, 09-controls-ink)
 //@ where: presenter-only
   /* ---- Live break control ----
      On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every
@@ -58,6 +58,7 @@
       const frame = panel.querySelector('.presenter-live-frame');
       if (!frame) return;
       const room = presenterStates.room();
+      readyLight.paint(panel, room);
       if (room === frame.dataset.room && frame.hidden === !room) return;
       frame.hidden = !room;
       frame.dataset.room = room;
@@ -90,3 +91,66 @@
       box.replaceChildren(holder);
     },
   };
+
+  /* ---- Ready to advance (round 256) ----
+     While the audience screen shows the slide (LIVE), a change of slide or click lights the LIVE frame's inner line and a ring round Next amber,
+     with a small "Building…" by the LIVE tag, until the audience window says its animations ended (slideSettle, section 21; at most
+     CONFIG.presenter.readyMaxMs); then teal. Colour only: nothing moves, the word's room is kept. Off without an audience window, on hold and
+     during the private preview; less motion is ready at once. A screen reader hears the state as Next's description. Settings › Talk ›
+     Ignore Next while a slide builds (off by default): a second Next within CONFIG.presenter.readyDoubleMs of the last is ignored until ready. */
+  const readyLight = {
+    phase: '',   // '' (off), 'building' or 'ready'
+    timer: 0,
+    lastNextAt: -Infinity,
+    /** The presenting window's slide or click changed. */
+    building() {
+      clearTimeout(this.timer);
+      if (!presenter.panel || presenterStates.room() !== 'live') { this.set(''); return; }
+      if (motion.reduced) { this.set('ready'); return; }
+      this.set('building');
+      this.timer = setTimeout(() => this.set('ready'), CONFIG.presenter.readyMaxMs + 1000);   // (an answer that never came: the audience window caps its own wait at readyMaxMs)
+    },
+    /** The audience window's answer: ready when it names the slide and click on show here. */
+    settled(payload) {
+      const scene = currentScene();
+      if (this.phase !== 'building' || !scene || payload.name !== scene.dataset.name || payload.step !== state.step) return;
+      clearTimeout(this.timer);
+      this.set('ready');
+    },
+    /** Keeps the phase and paints it. */
+    set(phase) {
+      this.phase = phase;
+      if (presenter.panel) this.paint(presenter.panel, presenterStates.room());
+    },
+    /** The frame, Next and the word in the colour of the phase (only while the room sees this slide); touches the page only when it changed. */
+    paint(panel, room) {
+      const phase = room === 'live' ? this.phase : '';
+      if (panel.readyPainted === phase) return;
+      panel.readyPainted = phase;
+      panel.querySelectorAll('.presenter-live-frame, .presenter-nav-next, .presenter-ready').forEach(element => { if (phase) element.dataset.ready = phase; else delete element.dataset.ready; });
+      const words = panel.querySelector('.presenter-ready-said'), next = panel.querySelector('.presenter-nav-next');
+      if (words) words.textContent = phase ? ui(phase === 'building' ? 'ready.buildingSaid' : 'ready.readySaid') : '';
+      if (next && words) { if (phase) next.setAttribute('aria-describedby', words.id); else next.removeAttribute('aria-describedby'); }
+    },
+    /** The word's room by the LIVE tag (presenterRoomHtml): "Building…" shows in it, the state for a screen reader is Next's description. */
+    html() {
+      return '<span class="presenter-ready" aria-hidden="true"><span class="presenter-ready-word" data-ui="ready.building"></span></span><span class="presenter-ready-said" id="presenterReadySaid" hidden></span>';
+    },
+    /** True when Ignore Next while a slide builds is on (Settings › Talk). */
+    ignores() { return storage.read(CONFIG.storageKeys.ignoreNextBuilding) === true; },
+    /** True when this Next press is ignored: the option is on, the slide still builds and the last Next was within readyDoubleMs. */
+    holdsNext() {
+      const now = performance.now();
+      if (this.phase === 'building' && this.ignores() && now - this.lastNextAt < CONFIG.presenter.readyDoubleMs) return true;
+      this.lastNextAt = now;
+      return false;
+    },
+    /** Wires the switch in Settings (once, at start-up). */
+    setUp() {
+      const box = byId('ignoreNextBuilding');
+      if (!box) return;
+      box.checked = this.ignores();
+      box.addEventListener('change', () => storage.write(CONFIG.storageKeys.ignoreNextBuilding, box.checked));
+    },
+  };
+  readyLight.setUp();

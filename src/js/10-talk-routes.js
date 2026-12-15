@@ -206,7 +206,7 @@
   function talkLength() { return talkRoutes.sequence ? talkRoutes.sequence.length : mainSlideCount; }
 
   /* ---- Left out for this run (timeRecovery): slides the presenter view skipped while presenting because the talk ran late.
-     Never saved and never written anywhere: a reload, Reset or Put back brings them back. Everything that passes over a slide marked
+     Never saved in the file: Reset or Put back brings them back; a reload of the presenting window keeps them (talkResume, round 256). Everything that passes over a slide marked
      Skip passes over these too (isSkipped). */
   const runSkips = new Set();   // slide elements
   /** True for a slide marked Skip (data-skip) or left out for this run. */

@@ -1,4 +1,4 @@
-/*@ Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row and the pace colours. */
+/*@ Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row, the pace colours and the ready light (round 256). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: presenter-only */
 /* Rehearse: the question "keep a record of each run?" is a small message (js 10b askToRecordRuns) */
@@ -78,3 +78,14 @@
 .deck[data-pace="on-time"], .deck[data-pace="on-time"] :is(.presenter-side, .presenter-drawer) { --pace-color: color-mix(in srgb, var(--color-teal) 70%, var(--color-text)); }
 .deck[data-pace="behind"], .deck[data-pace="behind"] :is(.presenter-side, .presenter-drawer) { --pace-color: var(--color-accent); }
 .deck[data-pace="well-behind"], .deck[data-pace="well-behind"] :is(.presenter-side, .presenter-drawer) { --pace-color: var(--color-rose); }
+/* ==== The ready light (round 256, js readyLight): colour only, nothing moves. The LIVE frame's inner line and a ring round Next are amber while the
+   audience screen builds the slide, teal once it is ready; "Building…" shows in a room kept beside the LIVE tag (empty when ready) ==== */
+.presenter-live-frame[data-ready="building"] { box-shadow: inset 0 0 0 1px #ff9ea1, inset 0 0 0 4px #c62a2f, inset 0 0 0 7px #f4b63f; }
+.presenter-live-frame[data-ready="ready"] { box-shadow: inset 0 0 0 1px #ff9ea1, inset 0 0 0 4px #c62a2f, inset 0 0 0 7px #3cc9b4; }
+.presenter-nav .presenter-nav-next[data-ready="building"] { box-shadow: 0 0 0 2px #0b1a20, 0 0 0 4px #f4b63f; }
+.presenter-nav .presenter-nav-next[data-ready="ready"] { box-shadow: 0 0 0 2px #0b1a20, 0 0 0 4px #3cc9b4; }
+.presenter-ready { flex: none; width: 6.5em; overflow: hidden; white-space: nowrap; font-size: .75rem; font-weight: 600; color: #f4b63f; }
+.deck.is-presenter[data-presenter-look="match"] .presenter-ready { color: var(--color-accent-text, var(--color-accent)); }
+.presenter-room-tag[hidden] + .presenter-ready { display: none; }
+.presenter-ready:not([data-ready="building"]) .presenter-ready-word { visibility: hidden; }
+@media (forced-colors: active) { .presenter-ready { color: CanvasText; } }

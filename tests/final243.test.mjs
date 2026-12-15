@@ -32,7 +32,7 @@ test('the presenter\'s slide is ringed LIVE only while an audience window answer
   const run = ({ status, solo = false, hold = false, qa = false }) => {
     const f = { dataset: {}, hidden: true };
     const { presenterStates } = load([['presenterStates', '10b-presenter-states.js']], { qaPreview: { isOpen: () => qa }, audienceHold: { on: hold, message: '' }, audienceConnection: { status: () => status }, soloMirror: () => solo, ui: key => key });
-    const { audienceView } = load([['audienceView', '10b-presenter-live.js']], { presenterStates });
+    const { audienceView } = load([['audienceView', '10b-presenter-live.js']], { presenterStates, readyLight: { paint() {} } });   // (round 256: the ready light paints with the frame; tests/present-256.test.mjs)
     audienceView.renderFrame({ querySelector: () => f });
     return f.hidden ? '' : f.dataset.room;
   };

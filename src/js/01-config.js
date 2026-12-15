@@ -38,7 +38,7 @@
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
     overlayLabelMs: 5000,                             // the broadcast overlay window names itself this long when it opens (it is blank until a lower third comes)
-    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12, chapterSlice: 40, escAgainMs: 2000, bridgeDueMs: 5000 },   // chapterSlice: chapter rows built per frame after the presenter view opens; placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists; escAgainMs: while the talk runs, the second Esc that closes the view comes within this time; bridgeDueMs: the presenter's written bridge line (→) lights up this long before the slide's planned time is up
+    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12, chapterSlice: 40, escAgainMs: 2000, bridgeDueMs: 5000, readyMaxMs: 4000, readyDoubleMs: 250 },   // chapterSlice: chapter rows built per frame after the presenter view opens; placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists; escAgainMs: while the talk runs, the second Esc that closes the view comes within this time; bridgeDueMs: the presenter's written bridge line (→) lights up this long before the slide's planned time is up; readyMaxMs: the ready light (round 256) waits at most this long for the audience window's animations; readyDoubleMs: with Ignore Next while a slide builds, a second Next this soon after the last is ignored
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often
       notRespondingAfterMs: 4000,                     // no answer for this long: "not responding"
@@ -211,6 +211,7 @@
       touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown
       motionNote: 'motionNote',                       // 'yes' once a touch screen was told that the device reduces the animations
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal
+      ignoreNextBuilding: 'ignoreNextBuilding',       // true: a second Next within readyDoubleMs is ignored while the slide still builds on the audience screen (round 256)
       rehearseCoach: 'rehearseCoach',                 // the Presenter Coach: { on, hint }
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column

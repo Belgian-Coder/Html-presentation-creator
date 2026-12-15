@@ -24,6 +24,8 @@
     const label = presenter.panel.querySelector('.presenter-next-row .presenter-label > span[data-ui]');
     const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
+    const caption = presenter.panel.querySelector('.presenter-preview-caption'), captionKey = step > 0 ? 'presenter.afterClick' : 'presenter.afterNextSlide';   // (round 256: the tablet's caption names what the picture shows, as the label does; none at the end, its room kept)
+    if (caption) { caption.hidden = index < 0; if (caption.getAttribute('data-ui') !== captionKey) { caption.setAttribute('data-ui', captionKey); caption.textContent = ui(captionKey); } }
     if (index < 0 && !talkEnd.element && endsTheTalk(state.currentIndex) && !deck.hasAttribute('data-loop')) { drawAllSlidesPreview(box); return; }   // (round 250 S4: Next opens the closing grid: a small grid of the slides, the last one lit)
     if (index < 0) {
       const text = talkEnd.element ? talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs()) : [ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation')];
@@ -267,7 +269,7 @@
   const counterRoom = { key: '', chars: 5 };
   /** The characters of the longest slide count the talk can show ("26 / 26"; a backup slide's longer "Backup 2 / 3" is left out: it would widen the row for a rare visit), worked out again only when the slides or the talk version change. */
   function widestCounter() {
-    const key = scenes.length + '|' + mainSlideCount + '|' + (talkRoutes.sequence ? talkRoutes.sequence.join(',') : '');
+    const key = scenes.length + '|' + mainSlideCount + '|' + runSkips.size + '|' + (talkRoutes.sequence ? talkRoutes.sequence.join(',') : '');
     if (key !== counterRoom.key) { counterRoom.key = key; counterRoom.chars = longestText(scenes.slice(0, mainSlideCount).map((scene, index) => slideCounterText(index))); }
     return counterRoom.chars;
   }

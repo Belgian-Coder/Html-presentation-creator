@@ -149,6 +149,7 @@
   const isGreeting = type => type === 'hello' || type === 'presence';
   /** Sends a message to the other window (and the extra windows), unless this window must keep quiet now. */
   function sendToPeer(type, payload) {
+    if (type === 'go' || type === 'step') slideSettle.moved();   // (round 256: every slide or click change of this window passes here, also one that follows the other window: the ready light)
     if (sync.applyingRemoteMessage) return;
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
@@ -170,7 +171,7 @@
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation
   let sharedStageScale = 0;
   // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
-  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang', 'camera', 'camera-state'];
+  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang', 'camera', 'camera-state', 'settled'];
   const isForwarded = type => !OWN_MESSAGES.includes(type) && !kindMessages('receive').includes(type) && !kindMessages('reply').includes(type);
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
@@ -275,6 +276,7 @@
     revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
     try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
     selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
+    slideSettle.moved();   // (round 256: the audience window watches this click build)
   }
 
   /** Does in this window what a message from the other window says happened there (a slide, a click, a video, a setting). */
@@ -296,6 +298,9 @@
         break;
       case 'snapshot':
         if (sync.isAudience) applySnapshot(payload);
+        break;
+      case 'settled':   // the audience window's slide and click have finished building (round 256: the ready light)
+        if (!sync.isAudience) presenterSlideSettled(payload);
         break;
       case 'fx-value':   // a number of an effect changed on the slide (section 7, adjustableValues)
         adjustableValues.receive(payload);
@@ -427,7 +432,7 @@
 
   /* ---- A reload of the presenting window keeps the talk's place ----
      The window you present from, when it is reloaded (F5, a crash of the page): the slide's click, where each video is and
-     whether it plays, the break timers' end times, whether the presenter view is open and whether the screen is black are
+     whether it plays, the break timers' end times, whether the presenter view is open, the chapters left out for this run and whether the screen is black are
      kept in this tab's session storage when the page is left and every few seconds meanwhile (CONFIG.presenter.placeSaveMs:
      a crash gives no last word), and put back at start-up. So the videos and the break countdown go on (they do not start
      again), the presenter view is there again and the audience window, which is told by the snapshot (the black screen
@@ -440,7 +445,7 @@
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -451,6 +456,7 @@
       const scene = scenes[index];
       if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < CONFIG.presenter.placeMaxAgeMs)) return null;
       (Array.isArray(place.breaks) ? place.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from its end time)
+      if (Array.isArray(place.skips) && place.skips.length) { applyRunSkips(place.skips); sendRunSkips(); }   // (round 256: the chapters left out for this run stay out; the audience window hears it, and its snapshot carries them)
       const gone = Math.max(0, (Date.now() - place.savedAt) / 1000);
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
       const step = Math.max(0, Math.round(Number(place.step) || 0));

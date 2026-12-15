@@ -129,6 +129,7 @@
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
     if (!scenes.length) { emptyDeck.say(); return; }   // (a file without slides: nothing to go to)
+    if (nextWaitsForSlide(automatic)) return;   // (round 256: a bouncing clicker's second press while the audience screen still builds the slide)
     if (picturePopout.layer && !playsByItself()) { picturePopout.close(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
     picturePopout.close();
     // a quiz of a narrated copy waits for its answer; a second Next within 4 s, booth mode and data-advance pass it as "skipped"
