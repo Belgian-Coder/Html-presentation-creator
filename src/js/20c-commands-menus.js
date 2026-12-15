@@ -1,5 +1,5 @@
 //@ Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips.
-//@ uses: editor, editorCanvas, deck, escapeHtml, editorTouch, editorTools, showToast (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20f-editor-touch-start)
+//@ uses: editor, editorCanvas, deck, escapeHtml, editorTouch, editorTools, showToast, overlayRoom (from 20e-editor-layout-chip, 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20f-editor-touch-start)
 //@ where: editor-only
   /** Round 251: what the link field's words `text` link to: { href } (a web address, mail, a slide "#name"; words that are a slide's title link to it), or { refused: 'scheme' | 'words' }.
       `slides`: [{ name, title }] of this file. Words with a space, or without a dot, are no web address ("Add a language" never became https://Add a language). */
@@ -178,6 +178,7 @@
       bar.style.left = left + 'px';
       bar.style.top = this.textBarTop(bar, range, box, left, view) + 'px';
       editorTouch.updateCues(bar);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
+      if (editor.element.querySelector('.editor-layout-chip, .editor-drop-choice')) overlayRoom.settle();   // (a tip at the top of the slide area steps off the bar)
     },
     /** Where the text bar goes (screen pixels): above the words, else under them, moved past any other text, picture or number in the way
         (the kicker over a title, a card's big number), a few steps at most; no clear room: above the words (no room there: under them). */

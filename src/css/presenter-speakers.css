@@ -28,7 +28,8 @@
 /* round 256: on a wide view the suggestion lies over Coming up (js timeRecovery.place: its bottom on Coming up's, at least as high), so the Next picture and the rows keep their places; words left, buttons right */
 .presenter-side.has-recover-card { position: relative; }
 .presenter-side.has-recover-card > .presenter-upnext { visibility: hidden; }
-.presenter-side.has-recover-card > .presenter-recover { position: absolute; left: 0; right: 0; z-index: 4; box-sizing: border-box; align-content: center; box-shadow: 0 -6px 18px rgb(0 0 0 / .35); }
+.presenter-side.has-recover-card[data-recover-over="speaker"] > .presenter-speaker { visibility: hidden; }   /* (round 259 S1: a phone has no Coming up: the card takes the speaker box's place, so the notes keep their size) */
+.presenter-side.has-recover-card > .presenter-recover { position: absolute; z-index: 4; box-sizing: border-box; align-content: center; box-shadow: 0 -6px 18px rgb(0 0 0 / .35); }
 .presenter-side.has-recover-card > .presenter-recover :is(.presenter-recover-ask, .presenter-recover-done) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
 .presenter-side.has-recover-card > .presenter-recover .presenter-recover-ask > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }   /* (its whole words on hover, and for a screen reader) */
 .presenter-side.has-recover-card > .presenter-recover .presenter-recover-buttons { flex-direction: column; align-items: stretch; gap: 4px; }
@@ -115,3 +116,4 @@
 .cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }
 .cue-cues li { margin: 0 0 2px; }
 .cue-cues span { color: #555; }
+@media (min-width: 700px) and (max-width: 1100px) and (min-height: 521px) and (orientation: portrait) and (pointer: fine) { .presenter-side.has-recover-card > .presenter-recover .presenter-recover-buttons { flex-direction: row; } .presenter-side.has-recover-card > .presenter-recover .presenter-recover-ask > span:first-child { -webkit-line-clamp: 2; line-clamp: 2; } }   /* (round 259 S1: the upright tablet's Coming up is one 52 px line: the card is as low, its buttons side by side) */

@@ -199,7 +199,8 @@
     /** A chip at the top of the slide area goes to its foot while the selection lies under it (and back when that is free again). */
     placeChip(chip) {
       chip.classList.remove('is-low');
-      const box = chip.getBoundingClientRect(), taken = this.selection();
+      const bar = editor.element.querySelector('.editor-textbar:not([hidden])');   // (round 259 E6: the text bar over the words counts as taken too: the tip never hides under it)
+      const box = chip.getBoundingClientRect(), taken = this.selection().concat(bar ? [bar.getBoundingClientRect()] : []);
       if (!this.hits(box.left, box.right, box.top, box.height, taken).length) return;
       chip.classList.add('is-low');
       const low = chip.getBoundingClientRect();

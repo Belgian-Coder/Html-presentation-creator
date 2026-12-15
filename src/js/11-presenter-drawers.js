@@ -48,6 +48,7 @@
      (kept open, hovered by the mouse, or a field in it has the keyboard). A mouse opens a drawer by resting on its tab, or by a click. ---- */
   const drawerAccess = {
     wasOpen: new WeakMap(),   // drawer -> kept open at the last sync
+    returnTo: new WeakMap(),  // drawer -> the control that had the keyboard when its key opened it (Esc gives it back)
     byKey: new WeakSet(),     // drawers its key (G, C, T, K or ?) opened: closing gives the keyboard back to the slides, not to a button
     /** A new presenter view: every drawer follows its state from now on. */
     setUp(panel) {
@@ -72,7 +73,9 @@
       if (byKey) this.byKey.add(drawer); else this.byKey.delete(drawer);
       const drawers = { 'chapters-drawer': chapterDrawer, 'keys-drawer': keysDrawer, 'slides-drawer': slidesDrawer, 'texts-drawer': textsDrawer };
       const kind = Object.keys(drawers).find(name => drawer.classList.contains(name));
+      const from = document.activeElement;
       if (kind) drawers[kind].toggle();
+      if (byKey && drawer.classList.contains('is-open') && from && from !== document.body && !drawer.contains(from)) this.returnTo.set(drawer, from); else if (!drawer.classList.contains('is-open')) setTimeout(() => this.returnTo.delete(drawer), 50);
       if (intoIt && drawer.classList.contains('is-open')) setTimeout(() => {
         this.sync(drawer);
         const first = Array.from(drawer.querySelectorAll('.slide-card.is-current, button.is-current')).find(item => item.getClientRects().length) || Array.from(drawer.querySelectorAll('button, input, textarea, select')).find(item => item.getClientRects().length && !item.matches('.presenter-drawer-tab, .presenter-sheet-close'));
@@ -91,7 +94,7 @@
       if (!presenter.panel) return;   // (the presenter view closed while a late focusout was waiting)
       const tab = drawer.querySelector('.presenter-drawer-tab'), open = drawer.classList.contains('is-open');
       const inside = () => !!document.activeElement && drawer.contains(document.activeElement) && document.activeElement !== tab;
-      if (this.wasOpen.get(drawer) && !open && inside() && !drawer.matches(':hover')) { const opener = this.byKey.has(drawer) ? null : this.opener(drawer); if (opener) opener.focus({ preventScroll: true }); else document.activeElement.blur(); }   // (opened by its key: Space and the arrows go to the slides again)
+      if (this.wasOpen.get(drawer) && !open && inside() && !drawer.matches(':hover')) { const back = this.returnTo.get(drawer), opener = this.byKey.has(drawer) ? (back && back.isConnected && back.getClientRects().length ? back : null) : this.opener(drawer); if (opener) opener.focus({ preventScroll: true }); else document.activeElement.blur(); }   // (opened by its key: the control that had the keyboard gets it back, else Space and the arrows go to the slides again)
       this.wasOpen.set(drawer, open);
       const focused = inside(), shown = open || focused || drawer.matches(':hover:not(.is-hover-off)');
       drawer.classList.toggle('is-focused', focused);
