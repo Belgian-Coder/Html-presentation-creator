@@ -32,10 +32,13 @@ export async function r257a({ call, evaluate, sleep, check, problems, device, ta
     check(live === 0, `r257a S4: ${live} narrow progress buttons take a finger at ${w}x${h}`);
   }
   // S5: the first-visit swipe pill never covers "Tap or swipe for more." on a tablet
+  const seen = (await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.__added = 0; new MutationObserver(records => { for (const rec of records) for (const node of rec.addedNodes) if (node.classList && node.classList.contains('fullscreen-hint')) window.__added++; }).observe(document, { childList: true, subtree: true }); setInterval(() => { const hint = document.querySelector('.fullscreen-hint'); if (!hint || window.__pill) return; const rect = el => { if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }; window.__pill = { hint: rect(hint), more: rect(document.querySelector('.phone-more')) }; }, 50);` })).result?.identifier;
   await evaluate(`localStorage.clear(); 1`);
   if (await device(768, 1024, '?r=1#race')) {
-    for (let i = 0; i < 40 && !await evaluate(`!!document.querySelector('.fullscreen-hint')`); i++) await sleep(150);
-    const box = await evaluate(`(() => { const hint = document.querySelector('.fullscreen-hint'), more = document.querySelector('.phone-more'); if (!hint || !more || !hint.getClientRects().length || !more.getClientRects().length) return null; const a = hint.getBoundingClientRect(), b = more.getBoundingClientRect(); return { hint: [a.left, a.top, a.right, a.bottom].map(Math.round), more: [b.left, b.top, b.right, b.bottom].map(Math.round) }; })()`);
-    if (box) check(box.hint[2] <= box.more[0] || box.hint[0] >= box.more[2] || box.hint[3] <= box.more[1] || box.hint[1] >= box.more[3], 'r257a S5: the swipe pill covers "Tap or swipe for more." ' + JSON.stringify(box));
+    for (let i = 0; i < 40 && !await evaluate(`!!window.__pill`); i++) await sleep(150);
+    const box = await evaluate(`window.__pill || null`);
+    check(!!box, 'r257a S5: the swipe pill never showed on the tablet (added ' + await evaluate(`window.__added`) + ' times)');
+    if (box && box.more) check(box.hint[2] <= box.more[0] || box.hint[0] >= box.more[2] || box.hint[3] <= box.more[1] || box.hint[1] >= box.more[3], 'r257a S5: the swipe pill covers "Tap or swipe for more." ' + JSON.stringify(box));
   } else problems.push('r257a S5: the tablet page did not start');
+  if (seen) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: seen });
 }

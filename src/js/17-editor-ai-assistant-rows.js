@@ -136,7 +136,8 @@
       if (differs) go.title = ui('ai.routeAskFirst'); else go.removeAttribute('title');
       bar.hidden = false;
       const compose = this.panel.querySelector('.ai-compose');
-      if (compose && compose.contains(document.activeElement) && !compose.getClientRects().length) { const heading = this.panel.querySelector('.ai-actions .ai-heading'); if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); } }   // (the folded ask field had the keyboard: it goes to the proposal)
+      if (compose && compose.contains(document.activeElement) && !compose.getClientRects().length && !matchMedia('(max-height: 420px)').matches) this.panel.classList.add('is-composing');   // (round 257: a laptop window folds the field too, but a person typing in it keeps it)
+      else if (compose && compose.contains(document.activeElement) && !compose.getClientRects().length) { const heading = this.panel.querySelector('.ai-actions .ai-heading'); if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); } }   // (the folded ask field had the keyboard: it goes to the proposal)
     },
     /** Round 244: New question, in a short window with a proposal listed: the folded ask field comes back (no longer fixed over the rows) and gets the keyboard. */
     openCompose() {

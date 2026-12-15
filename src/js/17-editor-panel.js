@@ -24,7 +24,7 @@
     /** The welcome's Import (round 256): one picker for a presentation (.html), a PowerPoint or Word file, or notes (.md, .txt), each read its own way. */
     importAny() {
       editorCanvas.pickFile('.html,.htm,.pptx,.docx,.md,.markdown,.txt,text/html,text/plain,text/markdown', file => {
-        const replace = editor.model.getElementById('deck').hasAttribute('data-sample-deck');   // (E2, round 257: the example slides give way to what is imported)
+        const replace = editor.model.getElementById('deck').hasAttribute('data-sample-deck') && !editor.dirty;   // (E2, round 257: the example slides give way to what is imported)
         if (officeImport.isOfficeFile(file)) { officeImport.read(file, replace); return; }
         const notes = /\.(md|markdown|txt)$/i.test(file.name) || /^text\/(plain|markdown)/.test(file.type);
         file.text().then(text => { if (!notes) this.openImportDialog(text, file.name, replace); else if (notesStart.isFreshDeck()) notesStart.open({ text }); else outlineSlides.open({ text }); })

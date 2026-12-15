@@ -134,12 +134,13 @@
         editor.edit(() => {
           const assets = editor.modelAssets();
           const gone = replaceExample ? editor.modelScenes().slice() : [];   // (the example slides of the welcome's Import)
-          gone.forEach(scene => editor.detachSlide(scene));
-          let after = gone.length ? null : editor.selected;
+          let after = gone.length ? gone[gone.length - 1] : editor.selected;   // (the example goes only once a slide has been made: all failing leaves the deck as it was)
           slides.forEach(slide => runSafely('office slide', () => {
             after = editor.insertSlide(this.build(slide, options, assets, pictures, fileName), after);
             inserted.push(after);
           }));
+          if (inserted.length) gone.forEach(scene => editor.detachSlide(scene));
+          else gone.length = 0;
           writeAssetsOf(editor.model, assets);
           this.keepTables(slides, fileName);
           if (gone.length) editorRoutes.dropMissing();

@@ -101,7 +101,7 @@
   const aiCommands = {
     /** Runs the plain command of `route` (route.command) in the editor: one undo step, said in the panel's status line with an Undo button; nothing is asked of the model. */
     run(route, run) {
-      toastGate.quiet = true;   // (E7, round 257: the panel's status line and Undo say it; no second message over the slide)
+      toastGate.quiet = true; toastGate.last = '';   // (E7, round 257: the panel's status line and Undo say it; no second message over the slide)
       try { this.runCommand(route, run); } finally { toastGate.quiet = false; }
     },
     /** The work of run. */
@@ -155,8 +155,9 @@
     /** Says what a command did in the status line, with an Undo button that takes back exactly that step (and says so); `before` ({ length, last }: the history before the command): no Undo when the command added no step. */
     done(run, text, before) {
       const step = editor.history[editor.history.length - 1], log = aiAssistant.panel && aiAssistant.panel.querySelector('.ai-log');
-      run.say(text);
-      if (!log || !step || (before && editor.history.length <= before.length && step === before.last)) return;
+      const changed = !!step && !(before && editor.history.length <= before.length && step === before.last);
+      run.say(changed ? text : toastGate.last ? ui('ai.cmdNothingWhy', { reason: toastGate.last }) : ui('ai.cmdNothing'));   // (a refusal toast was held back: nothing changed, and it says why)
+      if (!log || !changed) return;
       const ask = aiAssistant.panel.querySelector('textarea');
       if (ask && ask.value) { ask.value = ''; ask.dispatchEvent(new Event('input', { bubbles: true })); }   // (E1, round 257: a command that changed slides is done: a second Enter must not run it again on another slide)
       const line = document.createElement('li');

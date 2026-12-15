@@ -191,7 +191,7 @@
     /** True when the deck holds nothing of its own yet: the shipped example, or slides with only a layout's example words. */
     isFreshDeck() {
       const deckElement = editor.model.getElementById('deck'), scenes = editor.modelScenes();
-      return deckElement.hasAttribute('data-sample-deck') || (scenes.length > 0 && scenes.every(scene => this.onlySamples(scene)));
+      return (deckElement.hasAttribute('data-sample-deck') && !editor.dirty) || (scenes.length > 0 && scenes.every(scene => this.onlySamples(scene)));
     },
     /** The tile "From my notes" of the New presentation window (beside Blank): a page of lines as its picture. */
     tileHtml(index) {

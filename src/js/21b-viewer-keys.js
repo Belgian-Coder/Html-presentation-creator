@@ -145,7 +145,7 @@
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
-      if (touch && (this.coveredByTouch() || this.isOpen() || this.coversWords(hint))) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch, an answer strip or an open list: the pill would sit on them; the next slide tries again)
+      if (touch && (this.coveredByTouch() || this.isOpen() || this.liftAboveWords(hint))) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch, an answer strip or an open list: the pill would sit on them; the next slide tries again)
       if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
       deck.classList.add('has-key-hint');   // (a phone's words leave room under the pill: css/phone-view)
@@ -160,10 +160,16 @@
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchstart', dismiss, { once: true, passive: true });   // (a finger on the page: the swipe hint has done its work)
     },
-    /** True when the swipe pill, placed, would lie over a line of the words under the picture ("Tap or swipe for more.", "Up next", the start line): it waits for a slide whose words leave it room (round 257). */
-    coversWords(hint) {
-      const box = hint.getBoundingClientRect();
-      return Array.from(deck.querySelectorAll('.phone-text :is(.phone-more, .phone-next, .phone-start)')).some(line => { const r = line.getClientRects().length ? line.getBoundingClientRect() : null; return !!r && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
+    /** Lifts the swipe pill above the words under the picture when it would lie over a line of them ("Tap or swipe for more.", "Up next", the start line); true only when no words are left under it, so it waits for another slide (round 257). */
+    liftAboveWords(hint) {
+      const lines = () => Array.from(deck.querySelectorAll('.phone-text *')).filter(line => !line.firstElementChild && line.getClientRects().length && line.textContent.trim()).map(line => line.getBoundingClientRect());
+      const over = (box, r) => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top;
+      const first = hint.getBoundingClientRect(), hit = lines().filter(r => over(first, r));
+      if (!hit.length) return false;
+      const top = Math.min(...lines().map(r => r.top)), room = deck.getBoundingClientRect().bottom - top + 8;
+      hint.style.bottom = room + 'px';   // (above the words, over the picture)
+      const moved = hint.getBoundingClientRect();
+      return lines().some(r => over(moved, r)) || moved.top < deck.getBoundingClientRect().top;
     },
     /** True when the swipe pill would sit on the slide's touch controls: a part played by touch, or the lying screen's answer strip. */
     coveredByTouch() { return deck.classList.contains('has-answer-strip') || !!(currentScene() && currentScene().querySelector(PHONE_PLAY)); },
