@@ -85,11 +85,18 @@
       const chapterName = chapter.text ? editorLanguages.titleOf(scene) || scene.getAttribute('data-title') || scene.getAttribute('data-name') : '';
       const head = chapter.text ? '<div class="editor-chapter-head" aria-hidden="true" title="' + escapeHtml(chapter.text + (fold ? ' (' + ui('editor.chapterFoldedTip') + ')' : '')) + '"><span class="editor-chapter-fold">' + uiIcon('chevron') + '</span>' +
         '<span class="editor-chapter-label">' + slideWordsHtml(chapterName, wordsLanguage) + '</span><span class="editor-chapter-count">' + chapter.size + '</span></div>' : '';   // (round 254: fold, name and count; hidden from screen readers, the line's name says it)
-      const hiddenMark = scene.hasAttribute('data-skip') ? '<span class="editor-thumb-hidden">' + uiIcon('eyeOff') + '</span>' : '';   // (round 254: a thin list marks a hidden slide on its picture, without a line more)
+      const hiddenMark = (scene.hasAttribute('data-skip') ? '<span class="editor-thumb-hidden">' + uiIcon('eyeOff') + '</span>' : '') +   // (round 254: a thin list marks a hidden slide on its picture, without a line more)
+        (fold === 'folded' ? '<span class="editor-thumb-more">+' + (chapter.size - 1) + '</span>' : '');   // (round 255: a folded chapter in a thin list: "+3", the slides folded under its picture)
       item.innerHTML = head + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div>' + hiddenMark + '</div>' +
         '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + slideWordsHtml(editorLanguages.headingOf(scene), wordsLanguage) + '</span>' + badges;
       item.title = editorLanguages.headingOf(scene);   // (the thin list of a laptop window shows no names: the pointer finds it here, round 253)
-      item.setAttribute('aria-label', [(chapter.text ? chapterName + ' ' : '') + (index + 1) + ' ' + editorLanguages.headingOf(scene)].concat(chapter.text ? ui('editor.chapterSizeSr', { count: chapter.size }) : [], fold === 'folded' ? ui('editor.chapterFoldedTip') : [], scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+      const spoken = (chapter.text ? chapterName + ' ' : '') + (index + 1) + ' ' + editorLanguages.headingOf(scene);
+      const about = [].concat(chapter.text ? ui('editor.chapterSizeSr', { count: chapter.size }) : [], fold === 'folded' ? ui('editor.chapterFoldedTip') : [], scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []);
+      if (wordsLanguage.split('-')[0] === 'en') { item.removeAttribute('lang'); item.removeAttribute('aria-describedby'); item.setAttribute('aria-label', [spoken].concat(about).join(', ')); return item; }   // (rows out of view draw no text: content-visibility)
+      item.lang = wordsLanguage;   // (round 255: slides in another language: the name in that language, the English words about it a description of their own)
+      item.setAttribute('aria-label', spoken);
+      if (about.length) { item.insertAdjacentHTML('beforeend', '<span class="editor-slide-about" id="editor-slide-about-' + index + '" lang="en" hidden>' + escapeHtml(about.join(', ')) + '</span>'); item.setAttribute('aria-describedby', 'editor-slide-about-' + index); }
+      else item.removeAttribute('aria-describedby');
       return item;
     },
     /** Puts a slide-list line's picture in its box (built first when it is not yet); gives the box, or nothing when it already

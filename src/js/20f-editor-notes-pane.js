@@ -66,7 +66,7 @@
       pane.addEventListener('focusout', event => { if (!pane.contains(event.relatedTarget)) runSafely('notes typing', () => editorCanvas.finishTyping()); });   // (the words go in when the keyboard leaves the notes)
       this.listenToResize(pane.querySelector('.notes-pane-resize'));
       this.shownFor = null;
-      if (!this.listening) { this.listening = true; window.addEventListener('resize', () => { if (this.open && this.element && editor.isOpen()) this.apply(); }); }   // (a smaller window: the row is made lower, the slide keeps half the room)
+      if (!this.listening) { this.listening = true; window.addEventListener('resize', () => { if (this.open && this.element && editor.isOpen()) this.apply(false); }); }   // (a smaller window: the row is made lower, the slide keeps half the room)
       this.apply();
     },
     /** Keeps the open state and height in this browser. */
@@ -75,8 +75,8 @@
     shownHeight() { return parseFloat(editor.element && editor.element.style.getPropertyValue('--notes-height')) || this.height || notesPaneDefaultHeight(window.innerHeight); },
     /** True when the row can show: open, and a window of at least about 760 x 440 (the css hides it below). */
     shown() { return this.open && !!this.element && this.element.isConnected && !!this.element.getClientRects().length; },
-    /** Applies the open state and the height to the editor; the slide is fitted again to the room left. */
-    apply() {
+    /** Applies the open state and the height to the editor; the slide is fitted again to the room left. `redraw` false (a drag of the edge, a window resized): the lines stay as they are. */
+    apply(redraw = true) {
       if (!editor.element || !this.element) return;
       const most = this.tallest(), shown = clamp(this.height || Math.max(notesPaneDefaultHeight(window.innerHeight), this.roomUnder()), 80, most);   // (none chosen: the share of the window, or the room the slide leaves when it is more)
       if (this.height) this.height = clamp(this.height, 80, Math.max(80, Math.round(window.innerHeight * .45)));   // (the height asked for stays for a larger window again)
@@ -88,7 +88,7 @@
       handle.setAttribute('aria-valuenow', String(shown));
       handle.setAttribute('aria-valuemax', String(most));
       requestAnimationFrame(() => { if (editor.isOpen() && editorCanvas.stageElement) editorCanvas.refitIfResized(); });
-      if (this.open) this.render(true);
+      if (this.open) this.render(redraw);   // (round 255: not drawn again at every pixel of a drag)
     },
     /** The room under the slide in the canvas now (notesPaneRoomUnder), 0 when the canvas is not laid out. */
     roomUnder() {
@@ -142,7 +142,7 @@
       if (!force && this.shownFor === scene && noteLinesText(this.collect()) === text) { this.showTime(); this.light(); return; }
       const at = inside ? { line: Array.from(box.querySelectorAll('.notes-text')).indexOf(active), offset: textCaretOffset(active) } : null;
       const lines = noteLinesOf(text);
-      box.innerHTML = lines.map((line, index) => this.lineHtml(line, index)).join('');
+      try { box.innerHTML = lines.map((line, index) => this.lineHtml(line, index)).join(''); } catch (error) { if (error && error.name === 'NotFoundError') return; throw error; }   // (round 255: the blur of the line it replaced ended the typing, which drew the lines already)
       this.shownFor = scene;
       if (at) { const texts = box.querySelectorAll('.notes-text'); placeTextCaret(texts[clamp(at.line, 0, texts.length - 1)], at.offset); }
       this.showTime();
@@ -210,7 +210,7 @@
       const text = event.target.closest('.notes-text');
       if (!text) return;
       const row = text.parentElement, words = text.textContent;
-      if (words.includes('\n')) { this.replaceLines(row, this.typedLines(words)); return; }
+      if (words.includes('\n')) { const lines = this.typedLines(words); lines[0] = { step: Number(row.dataset.step) || lines[0].step, text: lines[0].text }; this.replaceLines(row, lines); return; }   // (round 255: a paste of several lines keeps the line's click, as onPaste does)
       if (words.includes('\t')) { this.replaceLines(row, [{ step: Number(row.dataset.step) || 0, text: notesPlainLine(words) }], notesPlainLine(words.slice(0, textCaretOffset(text))).length); return; }   // (round 252: one line pasted from Word: no "·" and tab)
       const found = !Number(row.dataset.step) && /^(\d{1,2}):\s/.exec(words);
       if (found && Number(found[1]) > 0 && Number(found[1]) <= this.maxStep()) {
@@ -359,7 +359,8 @@
         event.preventDefault();
         handle.setPointerCapture(event.pointerId);
         const startY = event.clientY, startHeight = this.height || this.shownHeight();
-        const move = moved => { this.height = startHeight + startY - moved.clientY; this.apply(); };
+        let frame = 0, last = null;
+        const move = moved => { last = moved.clientY; if (!frame) frame = requestAnimationFrame(() => { frame = 0; this.height = startHeight + startY - last; this.apply(false); }); };   // (round 255: once a frame, the lines not drawn again)
         const up = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); this.remember(); };
         handle.addEventListener('pointermove', move);
         handle.addEventListener('pointerup', up);
@@ -372,7 +373,7 @@
         event.preventDefault();
         event.stopPropagation();
         this.height = this.shownHeight() + by;
-        this.apply();
+        this.apply(false);
         this.remember();
       });
     },

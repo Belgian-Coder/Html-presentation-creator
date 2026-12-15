@@ -92,6 +92,7 @@
       if (this.closeHistory()) return;
       const list = this.historyList = document.createElement('div');
       this.historyButton = button;   // keyboard: Esc gives it the focus back
+      this.historyOpener = document.activeElement;   // (round 255: where the keyboard was, for a list opened from a menu row, whose button cannot take it)
       list.className = 'editor-menu ' + className;
       list.innerHTML = innerHtml;
       list.setAttribute('role', list.querySelector('[role="menuitem"]') ? 'menu' : 'group');   // (a menu has menu items; a gallery or a list of choices is a labelled group)
@@ -130,9 +131,9 @@
         /* a letter typed on a tile of + Add: it goes into the search field */
       } else if (event.key !== 'Enter' && event.key !== ' ') {
         event.preventDefault();
-        const button = this.historyButton;
+        const back = this.focusBackTo();
         this.closeHistory();
-        if (button && button.isConnected) button.focus();
+        if (back) back.focus();
       }
       return true;
     },
@@ -146,10 +147,18 @@
       search.dispatchEvent(new Event('input', { bubbles: true }));
       return true;
     },
+    /** Where the keyboard goes when the open list closes: its button when that can take it, else where the keyboard was when it opened, else the open slide's line in the list. */
+    focusBackTo() {
+      const usable = item => !!item && item.isConnected && item !== document.body && !!item.getClientRects().length && !item.closest('[inert]') && (item.matches('button, input, select, textarea, [tabindex]') && item.tabIndex >= -1);
+      if (usable(this.historyButton) && this.historyButton.matches('button, [tabindex]')) return this.historyButton;
+      if (usable(this.historyOpener) && !(this.historyList && this.historyList.contains(this.historyOpener))) return this.historyOpener;
+      const line = editor.element && editor.element.querySelector('.editor-slide-list > li[tabindex="0"]');
+      return line && line.getClientRects().length ? line : editor.element ? editor.element.querySelector('.editor-canvas-scroll') : null;
+    },
     /** True when the list was open. */
     closeHistory() {
       if (!this.historyList) return false;
-      if (editor.byKeyboard && this.historyList.contains(document.activeElement) && !this.historyList.matches('.editor-insert-menu')) this.historyButton.focus({ preventScroll: true });   // (a choice made with the keyboard: it stays at the button)
+      if (editor.byKeyboard && this.historyList.contains(document.activeElement) && !this.historyList.matches('.editor-insert-menu')) { const back = this.focusBackTo(); if (back) back.focus({ preventScroll: true }); }   // (a choice made with the keyboard: it stays at the button)
       fadeOut(this.historyList);
       this.historyList = null;
       this.historyButton.setAttribute('aria-expanded', 'false');

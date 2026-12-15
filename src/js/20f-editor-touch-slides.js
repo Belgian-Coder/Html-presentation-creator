@@ -1,6 +1,6 @@
 //@ Section 20f: editorTouch, tablets and phones, last part (✓ Done, pan mode, Move to…, Download, the slide menu and holding slides in the slide list). Closes `editorTouch`.
 //@ inside: const editorTouch = { ... } (from 20f-editor-touch-typing; the object ends here)
-//@ uses: slideChapters, applyInterfaceTexts, SCROLL_CUE_ROWS, editor, editorCanvas, editorTools, showToast, ui, editorLayers, escapeHtml, currentFileName, clamp, focusMenuRow (from 04-texts, 20f-editor-touch-start, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 20-editor-extras, 03-helpers, 17-editor-core)
+//@ uses: slideChapters, editorLanguages, slideWordsHtml, applyInterfaceTexts, SCROLL_CUE_ROWS, editor, editorCanvas, editorTools, showToast, ui, editorLayers, escapeHtml, currentFileName, clamp, focusMenuRow (from 04-texts, 17-editor-languages, 04b-languages, 20f-editor-touch-start, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 20-editor-extras, 03-helpers, 17-editor-core)
 //@ where: editor-only
     /* ---- ✓ Done, pan mode, Move to…, Download and the file name, scroll cues ---- */
     /** Once: ✓ Done above the keyboard, ✋ Pan in the status bar, Move to… under the slide list, the cues of rows that scroll. */
@@ -83,8 +83,11 @@
       const anchor = button && button.isConnected && button.getClientRects().length ? button
         : [editor.element.querySelector('.editor-slide-actions [data-action="touch-move-to"]'), editor.element.querySelector('.editor-menubar'), editor.element.querySelector('.editor-bar')].find(item => item && item.getClientRects().length);
       editorLayers.openList(anchor, 'editor-move-menu', '<p class="editor-note">' + escapeHtml(ui('editor.touchMoveToNote', { number: index + 1 })) + '</p>' +
-        scenes.map((scene, place) => '<button data-action="touch-move-go" data-to="' + (place + 1) + '"' + (place === index ? ' disabled aria-current="true"' : '') + '><b>' + (place + 1) + '</b> ' +
-          escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) + '</button>').join(''));
+        scenes.map((scene, place) => {   // (round 255: each slide by its own heading, its chapter muted after it; the chapter's name alone made a chapter's slides look the same)
+          const heading = editorLanguages.headingOf(scene), chapter = editorLanguages.titleOf(scene), words = editorLanguages.code() || editorLanguages.originalCode();
+          return '<button data-action="touch-move-go" data-to="' + (place + 1) + '"' + (place === index ? ' disabled aria-current="true"' : '') + '><b>' + (place + 1) + '</b> ' + slideWordsHtml(heading, words) +
+            (chapter && chapter !== heading ? ' <span class="move-chapter">' + slideWordsHtml(chapter, words) + '</span>' : '') + '</button>';
+        }).join(''));
       const list = editorLayers.historyList;
       const current = list && list.querySelector('[aria-current]');
       if (current) current.scrollIntoView({ block: 'center' });

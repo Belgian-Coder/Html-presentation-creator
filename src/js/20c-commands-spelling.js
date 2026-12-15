@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, editorNotesPane, thinListWins (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, editorNotesPane, listRoomOf (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras)
 //@ where: editor-only
     /* ======== SPELLING (F7, Edit › Check spelling) ========
        Offline there is no dictionary this page can read; the browser's own checker underlines the words of the text that
@@ -101,9 +101,9 @@
       });
       editorTouch.docksChanged();
       runSafely('tray', () => editorTray.apply());   // (round 246: a small window with a mouse: one row under the top bar holds the chips, the bar and the messages)
-      const thinBefore = element.classList.contains('is-thin-list');
-      element.classList.toggle('is-thin-list', !element.classList.contains('left-unpinned') && !editorTouch.compact && this.thinListBetter());   // (the slide list as numbers and pictures while that leaves the larger slide, round 254)
-      if (thinBefore !== element.classList.contains('is-thin-list') && editorNotesPane.open) runSafely('notes pane', () => editorNotesPane.apply());   // (the room under the slide changed)
+      const roomBefore = element.className.includes('is-thin-list') + '|' + element.style.getPropertyValue('--list-left') + '|' + element.style.getPropertyValue('--list-right');
+      this.applyListRoom(!element.classList.contains('left-unpinned') && !editorTouch.compact ? this.listRoom() : { thin: false, left: null, right: null });   // (the slide list thin, between or wide by the slide it leaves, round 255)
+      if (roomBefore !== element.className.includes('is-thin-list') + '|' + element.style.getPropertyValue('--list-left') + '|' + element.style.getPropertyValue('--list-right') && editorNotesPane.open) runSafely('notes pane', () => editorNotesPane.apply(false));   // (the room under the slide changed)
       requestAnimationFrame(() => {
         const box = element.querySelector('.editor-canvas').getBoundingClientRect();
         const mid = box.left + box.width / 2 + 'px';   // (messages are centred over the slide area: written on the messages, never on the deck, where it made the whole page lay out its styles again at every step of a resize)
@@ -113,20 +113,36 @@
         if (focused) requestAnimationFrame(() => this.keepFocus(focused));
       });
     },
-    /** True when the thin slide list leaves a larger slide than the wide one (round 254): the canvas is measured with each, the notes row at its own height; the answer is kept per window size and layout, so a layout applied again lays the page out no extra times. */
-    thinListBetter() {
+    /** The slide list's room (listRoomOf, round 255): the canvas and the docks are measured with the thin list and with the wide one, the notes row at its own height; the answer is
+        kept per window size and layout, so a layout applied again lays the page out no extra times. */
+    listRoom() {
       const element = editor.element, canvas = element.querySelector('.editor-canvas');
-      if (!canvas) return false;
-      const notes = editorNotesPane.baseHeight(), key = window.innerWidth + 'x' + window.innerHeight + '|' + notes + '|' + element.className.replace(/\bis-thin-list\b/, '').replace(/\s+/g, ' ').trim();
+      if (!canvas) return { thin: false, left: null, right: null };
+      const notes = editorNotesPane.baseHeight(), key = window.innerWidth + 'x' + window.innerHeight + '|' + notes + '|' + element.className.replace(/\b(is-thin-list|is-list-room)\b/g, '').replace(/\s+/g, ' ').trim();
       const kept = this.thinKept || (this.thinKept = new Map());
       if (kept.has(key)) return kept.get(key);
-      const measure = thin => { element.classList.toggle('is-thin-list', thin); return { width: canvas.clientWidth, height: canvas.clientHeight }; };
+      const room = element.classList.contains('is-list-room');
+      element.classList.remove('is-list-room');
+      const measure = thin => {
+        element.classList.toggle('is-thin-list', thin);
+        const [left, , right] = getComputedStyle(element).gridTemplateColumns.split(' ').map(parseFloat);
+        return { width: canvas.clientWidth, height: canvas.clientHeight, left: left || 0, right: right || 0 };
+      };
       const thin = measure(true), wide = measure(false);
-      if (!thin.width || !wide.width) return window.innerWidth < 1600;   // (not laid out yet: the rule of round 253, not kept)
-      const better = thinListWins(thin, wide, notes);
+      element.classList.toggle('is-list-room', room);
+      if (!thin.width || !wide.width) return { thin: window.innerWidth < 1600, left: null, right: null };   // (not laid out yet: the rule of round 253, not kept)
+      const answer = listRoomOf(thin, wide, notes);
       if (kept.size > 40) kept.clear();
-      kept.set(key, better);
-      return better;
+      kept.set(key, answer);
+      return answer;
+    },
+    /** Puts the slide list's room `room` ({ thin, left, right }, listRoom) on the editor: the class of the thin list and, between thin and wide, the docks' widths. */
+    applyListRoom(room) {
+      const element = editor.element, between = room.left !== null;
+      element.classList.toggle('is-thin-list', room.thin);
+      element.classList.toggle('is-list-room', between);
+      if (between) { element.style.setProperty('--list-left', room.left + 'px'); element.style.setProperty('--list-right', room.right + 'px'); }
+      else { element.style.removeProperty('--list-left'); element.style.removeProperty('--list-right'); }
     },
     /** After a change of layout: the keyboard lost by `had` goes back to it, or to the button of the side it was in (Slides, Properties), or to the open slide in a list. */
     keepFocus(had) {

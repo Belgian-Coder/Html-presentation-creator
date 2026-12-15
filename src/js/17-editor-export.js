@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: notesWithoutSamples, slideHeadingOf, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
+//@ uses: notesWithoutSamples, slideHeadingOf, editorLanguages, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -48,7 +48,7 @@
         box.querySelector('.scope-count').textContent = now.scenes.length ? ui('scope.count', { count: now.scenes.length }) : ui('scope.empty');
         list.classList.toggle('has-pictures', !!opts.pictures);
         list.innerHTML = now.scenes.map((scene, index) => '<li>' + (opts.pictures ? '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="scope-name"><b>' + (index + 1) + '</b> ' : '') +
-          escapeHtml(slideHeadingOf(scene)) +
+          slideWordsHtml(slideHeadingOf(scene, editorLanguages.code()), editorLanguages.code() || editorLanguages.originalCode()) +   // (round 255: the headings in the language the slides are edited in)
           (scene.hasAttribute('data-backup') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.backupTag')) + '</span>' : '') +
           (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + (opts.pictures ? '</span>' : '') + '</li>').join('');
         if (opts.pictures) this.fillPictures(list, now.scenes, pictures);

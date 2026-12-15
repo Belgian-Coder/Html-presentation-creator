@@ -78,7 +78,8 @@
     },
     /** The boxes of the slides of `surface` in view (and one on each side), in screen pixels, each with its `index` in the list: a long list measures only its rows on show (round 253, the speed rule). */
     boxesOf(surface) {
-      const items = surface.container.querySelectorAll(surface.itemSelector), frame = surface.container.getBoundingClientRect(), margin = 40;
+      const all = surface.container.querySelectorAll(surface.itemSelector), frame = surface.container.getBoundingClientRect(), margin = 40;
+      const shownAt = Array.from(all.length ? all.keys() : []).filter(at => !all[at].classList.contains('is-folded-away')), items = shownAt.map(at => all[at]);   // (round 255: folded-away rows have no box: the halves search the rows on show)
       const view = { top: Math.max(frame.top, 0) - margin, bottom: Math.min(frame.bottom, window.innerHeight) + margin, left: Math.max(frame.left, 0) - margin, right: Math.min(frame.right, window.innerWidth) + margin };
       const before = box => box.bottom < view.top || (box.right < view.left && box.bottom <= view.bottom), after = box => box.top > view.bottom || box.left > view.right;
       let low = 0, high = items.length;   // (the rows are in order: the first one not before the view, by halves)
@@ -86,11 +87,11 @@
       const boxes = [];
       let past = 0;
       for (let at = Math.max(0, low - 1); at < items.length && past < 2; at++) {
-        const box = items[at].getBoundingClientRect();
-        if (!box.width && !box.height) continue;   // (a row not shown: a slide folded away in its chapter)
+        const box = items[at].getBoundingClientRect(), index = shownAt[at];
+        if (!box.width && !box.height) continue;   // (a row not shown)
         const picture = surface.axis === 'y' && items[at].querySelector(':scope > .editor-thumb'), shown = picture && picture.getBoundingClientRect();
-        const last = items[at].classList.contains('is-folded') ? slideChapters.runScenes(at).length - 1 + at : -1;   // (a folded chapter: its gap after is after its last slide)
-        boxes.push(Object.assign({ index: at, last, left: box.left, right: box.right, top: box.top, bottom: box.bottom }, shown && shown.height ? { pictureTop: shown.top, pictureBottom: shown.bottom } : {}));
+        const last = items[at].classList.contains('is-folded') ? slideChapters.runScenes(index).length - 1 + index : -1;   // (a folded chapter: its gap after is after its last slide)
+        boxes.push(Object.assign({ index, last, left: box.left, right: box.right, top: box.top, bottom: box.bottom }, shown && shown.height ? { pictureTop: shown.top, pictureBottom: shown.bottom } : {}));
         if (after(box)) past++;   // (two past the view: the gap after the last row on show has its next row, and the list's own end gap stays only at its end)
       }
       return boxes;
@@ -108,7 +109,8 @@
       const items = Array.from(surface.container.querySelectorAll(surface.itemSelector)), at = items.findIndex(item => item.matches('.is-selected'));
       if (at < 0 || !items[at].getClientRects().length) { surface.button.hidden = true; surface.gap = -1; return; }
       const gaps = slideGapsOf(this.boxesOf(surface), surface.axis, 16);
-      const gap = gaps.find(each => each.index === at + 1);
+      const after = items[at].classList.contains('is-folded') ? at + slideChapters.runScenes(at).length : at + 1;   // (round 255: the open slide heads a folded chapter: its + is after the chapter's last slide)
+      const gap = gaps.find(each => each.index === after);
       if (gap) this.show(surface, gap); else surface.button.hidden = true;
     },
     /** Puts the + of `surface` at `gap` (screen pixels), named after it. */
@@ -163,16 +165,21 @@
       button.title = ui('editor.slideMoreTooltip');
       host.appendChild(button);
       list.slideMore = button;
-      let over = null;
+      let over = null, frame = 0;
       list.addEventListener('pointermove', event => {
         if (event.pointerType === 'touch') return;
-        const item = event.target.closest && event.target.closest('li[data-index]'), thumb = item && item.querySelector('.editor-thumb');
-        if (!thumb) return;
+        const item = event.target.closest && event.target.closest('li[data-index]');
+        if (!item || !item.querySelector('.editor-thumb') || (item === over && !button.hidden)) return;   // (round 255: the same line: nothing measured again)
         over = item;
-        const box = thumb.getBoundingClientRect(), hostBox = host.getBoundingClientRect();
-        button.style.left = Math.round(box.right - hostBox.left - host.clientLeft - 4) + 'px';
-        button.style.top = Math.round(box.top - hostBox.top - host.clientTop + 4) + 'px';
-        button.hidden = false;
+        if (!frame) frame = requestAnimationFrame(() => {   // (once a frame: read the boxes, then write the place)
+          frame = 0;
+          const thumb = over && over.isConnected && over.querySelector('.editor-thumb');
+          if (!thumb) return;
+          const box = thumb.getBoundingClientRect(), hostBox = host.getBoundingClientRect();
+          button.style.left = Math.round(box.right - hostBox.left - host.clientLeft - 4) + 'px';
+          button.style.top = Math.round(box.top - hostBox.top - host.clientTop + 4) + 'px';
+          button.hidden = false;
+        });
       });
       host.addEventListener('pointerleave', () => { button.hidden = true; over = null; });
       list.addEventListener('scroll', () => { button.hidden = true; }, { passive: true });
