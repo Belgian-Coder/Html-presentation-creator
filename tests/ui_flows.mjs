@@ -25,6 +25,7 @@
 //  20. Round 251 Download a model (aidownload251, tests/ui_flows_aidownload251.mjs): a stand-in fetch; no request before the press, progress, Stop, resume after a reload, the kept file loads.
 //  21. Round 252 AI (ai252, tests/ui_flows_ai252.mjs): Proofread every slide + Fix all with a destructive stand-in model changes no element or translation, only listed spelling fixes; Fit my talk from the time chip.
 //  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
+//  20. Round 252 editor (editor252, tests/ui_flows_editor252.mjs): every word of the notes is a line and nothing unseen is deleted, Word bullets in pasted notes, picked slides announced, paste a table and get a chart (outline and canvas), and the editor's fixes.
 //  19. Round 251 presenting (present251): Next after the talk ended, one wording on the last Next, the cue sheet's notes, the Run of show at 3:1 and its ahead/behind band, the hint over Set up, Coming up's captions.
 //  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
 //      Round 251 adds: 200% on a 1366 laptop, docked developer tools and Firefox, the start line and the tip at 400%, Read aloud of the words, the screen reader's languages,
@@ -42,6 +43,7 @@ import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation
 import { sourceOf } from './helpers.mjs';
 import { ai250 } from './ui_flows_ai250.mjs';
 import { editor251 } from './ui_flows_editor251.mjs';
+import { editor252 } from './ui_flows_editor252.mjs';
 import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
 import { present252 } from './ui_flows_present252.mjs';
@@ -6480,6 +6482,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     });
     await part('ai250', 6, () => ai250({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, folder, page }));   // (round 250: the receipt against the written file, Show me, the AI fixes; tests/ui_flows_ai250.mjs)
     await part('editor251', 7, () => editor251({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
+    await part('editor252', 2, () => editor252({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 252: every word of the notes is a line, paste a table and get a chart, and the editor's fixes; tests/ui_flows_editor252.mjs)
     await part('ai251', 3, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('present252', 0, () => present252({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, startEditor, folder, page }));   // (round 252: a version's own times: the pace words, the chapter headings, a rehearsal used as the version's times, its Run of show bar, the editor's undo step; the French process slide on touch; tests/ui_flows_present252.mjs)

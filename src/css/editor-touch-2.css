@@ -84,6 +84,14 @@
 .editor.is-touch :is(.editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
   .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }
+/* round 252: on a touch screen (or a row under 300 px) the name has the whole first line; ▲ ▼ and the click number go to the second, beside what it does */
+.editor .anim-row { container-type: inline-size; }
+.editor.is-touch .anim-row > .anim-label { grid-column: 2 / -1; }
+.editor.is-touch .anim-row > .anim-move, .editor.is-touch .anim-row > :is(.anim-num, span:empty) { grid-row: 2; align-self: center; }
+@container (max-width: 300px) {
+  .editor .anim-row > .anim-label { grid-column: 2 / -1; }
+  .editor .anim-row > .anim-move, .editor .anim-row > :is(.anim-num, span:empty) { grid-row: 2; align-self: center; }
+}
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
 .editor.is-touch .text-style-add { font-size: 13px; }
 .editor.is-touch :is(.anim-pace, .editor-more-text, .code-card) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */

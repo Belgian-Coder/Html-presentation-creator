@@ -111,7 +111,8 @@
       tray.classList.remove('is-tight', 'is-two-rows', 'is-wrapped');   // (measured with the chips' words first)
       room.style.width = '';
       if (toast) this.oneLine(toast);
-      const width = tray.clientWidth - 12, gap = 6, message = toast ? toast.offsetWidth : 0;
+      const width = tray.clientWidth - 12, gap = 6, words = toast && toast.querySelector(':scope > .toast-words');
+      const message = toast ? Math.ceil(parseFloat(getComputedStyle(toast).width) + (words ? Math.max(0, words.scrollWidth - words.clientWidth) : 0)) + 1 : 0;   // (round 252: the whole words by their laid-out width (not scaled by the entrance), never a pixel short, which cut "numbers." to "numbe…")
       const need = () => Array.from(strip.children).filter(node => !node.hidden && node.getClientRects().length)
         .reduce((sum, node) => sum + gap + (node === bar ? TRAY_ROOM.bar : node.matches('.editor-layout-chip') ? Math.min(node.offsetWidth, TRAY_ROOM.tip) : node.offsetWidth), -gap);
       const fits = () => need() + (toast ? gap + message : 0) <= width;

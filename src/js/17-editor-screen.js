@@ -129,7 +129,7 @@
         '<nav class="editor-slides editor-dock" data-dock="left" data-ui-aria-label="editor.slides">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></div>' +
-          '<ol class="editor-slide-list" role="listbox" data-ui-aria-label="editor.slides"></ol>' +
+          '<ol class="editor-slide-list" role="listbox" aria-multiselectable="true" data-ui-aria-label="editor.slides"></ol>' +
           '<div class="editor-slide-actions">' +
             '<button class="is-primary editor-add-slide" data-action="add-slide" data-ui-title="editor.addSlideTooltip">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>' +
             '<button class="editor-slide-more" data-action="touch-slide-more" data-ui-title="editor.slideMoreTooltip">' + uiIcon('more') + '<span data-ui="editor.touchMoreWord"></span></button>' +

@@ -52,3 +52,6 @@
 .oview-chip b { font-weight: 600; color: var(--color-text); }
 .oview-chip.is-more { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .oview-doc.is-entering { animation: none; } }
+/* a line for keys (on-keys: "Press E") and its twin for a finger (on-touch: "Tap ⋯ and choose Edit"): the outline shows the one this screen uses, as the canvas does (round 252) */
+.editor-oview .on-touch { display: none; }
+@media (pointer: coarse) { .editor-oview .on-keys { display: none; } .editor-oview .on-touch { display: revert; } }

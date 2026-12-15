@@ -340,6 +340,7 @@ js/19c-tables.js
 js/19c-tables-changes.js
 js/19c-tables-window.js
 js/19c-grid-data.js
+js/19c-table-text.js
 js/19c-grid.js
 js/19c-grid-window.js
 js/19c-grid-window-cells.js

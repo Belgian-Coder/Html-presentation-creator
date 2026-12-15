@@ -118,14 +118,56 @@
     first.insertData(Math.min(firstOffset, first.nodeValue.length), insert);
     element.querySelectorAll('b, strong, i, em, u, s, mark, span, a, code, small, sub, sup').forEach(inline => { if (!inline.textContent && !inline.querySelector('img, br, svg')) inline.remove(); });   // (an inline part whose words were all deleted)
   }
+  /* ---- Every word of the notes is a line (round 252) ----
+     Notes written by hand or pasted may hold a heading, a quote, a div, bare words or a list item with a sub-list. Each block with no block inside
+     it is a line; words outside any line (bare text, a list item's own words before its sub-list) get a <p> of their own on the first write, so the
+     notes pane and the Notes field show every word and nothing unseen is ever deleted with the lines that were emptied. */
+  const NOTE_LINE_TAGS = /^(p|li|h[1-6]|blockquote|div|dt|dd|pre|figcaption|caption|td|th|address|summary)$/;
+  const NOTE_BOX_TAGS = /^(ul|ol|dl|table|thead|tbody|tfoot|tr|section|article|figure|header|footer|aside|nav|details|main|hr)$/;
+  /** True for a block of the notes (a line or a box of lines), not words inside a line. */
+  function isNoteBlock(node) { return !!node && node.nodeType === 1 && (NOTE_LINE_TAGS.test(node.localName) || NOTE_BOX_TAGS.test(node.localName)); }
+  /** True when `node` holds a block of the notes somewhere inside it. */
+  function holdsNoteBlock(node) { return !!node && node.nodeType === 1 && Array.from(node.childNodes).some(child => isNoteBlock(child) || holdsNoteBlock(child)); }
+  /** Puts the words of the notes `box` that lie outside any line into a line of their own (a <p>, an <li> in a list); returns `box`. */
+  function wrapLooseNoteWords(box) {
+    const kids = Array.from(box.childNodes), blocky = child => isNoteBlock(child) || holdsNoteBlock(child);
+    if (NOTE_LINE_TAGS.test(box.localName) && !kids.some(blocky)) return box;   // (a line: its words are its own)
+    let run = [];
+    const close = () => {
+      const worded = run.map(node => (node.nodeType === 1 || node.nodeType === 3) && !!node.textContent.trim());
+      const first = worded.indexOf(true), last = worded.lastIndexOf(true);
+      if (first >= 0) {
+        const doc = box.ownerDocument, line = doc.createElement(/^(ul|ol)$/.test(box.localName) ? 'li' : 'p'), head = run[first], tail = run[last];
+        box.insertBefore(line, head);
+        const lead = head.nodeType === 3 ? /^\s*/.exec(head.data)[0] : '', trail = tail.nodeType === 3 ? /\s*$/.exec(tail.data)[0] : '';   // (the spaces round the words stay outside the line, as the file was indented)
+        if (lead) { head.data = head.data.slice(lead.length); box.insertBefore(doc.createTextNode(lead), line); }
+        if (trail) { tail.data = tail.data.slice(0, tail.data.length - trail.length); box.insertBefore(doc.createTextNode(trail), line.nextSibling); }
+        run.slice(first, last + 1).forEach(node => line.appendChild(node));
+      }
+      run = [];
+    };
+    kids.forEach(child => { if (blocky(child)) { close(); wrapLooseNoteWords(child); } else run.push(child); });
+    close();
+    return box;
+  }
+  /** The lines of the notes `box`: every line block with no block inside it (an empty one only when it is a paragraph or list item). */
+  function noteLineNodes(box) {
+    return Array.from(box.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, blockquote, div, dt, dd, pre, figcaption, caption, td, th, address, summary'))
+      .filter(node => !holdsNoteBlock(node) && (/^(p|li)$/.test(node.localName) || !!node.textContent.trim()));
+  }
+  /** The lines of the notes `notes` as [{ step, text }] without changing them (a copy gets the loose words wrapped). */
+  function noteLinesOfNotes(notes) {
+    return noteLineNodes(wrapLooseNoteWords(notes.cloneNode(true))).map(line => ({ step: Number(line.getAttribute('data-note-step')) || 0, text: line.textContent.trim() }));
+  }
   /** Writes `lines` ([{ step, text }]) into the notes `notes`: paragraphs and list items kept as they are where their words stay, an edited one changed only where it was typed,
-      a new line made after the line before it (a list item after a list item). Empty lines are left out. */
+      a new line made after the line before it (a list item after a list item). Empty lines are left out; a box (list, quote) left without words goes with them. */
   function mergeSpeakerNotes(notes, lines) {
     const doc = notes.ownerDocument, wanted = lines.filter(line => String(line.text).trim());
-    const nodes = Array.from(notes.querySelectorAll('p, li')).filter(node => !node.querySelector('p, li'));
+    const nodes = noteLineNodes(wrapLooseNoteWords(notes));
     const kept = noteLinesMatch(nodes.map(node => ({ step: Number(node.getAttribute('data-note-step')) || 0, text: node.textContent })), wanted);
-    const used = new Set(kept.filter(index => index >= 0));
-    nodes.forEach((node, index) => { if (used.has(index)) return; const list = node.parentElement; node.remove(); if (list && list !== notes && /^(UL|OL)$/i.test(list.tagName) && !list.children.length) list.remove(); });
+    const used = new Set(kept.filter(index => index >= 0)), emptied = [];
+    nodes.forEach((node, index) => { if (used.has(index)) return; emptied.push(node.parentNode); node.remove(); });
+    emptied.forEach(box => { for (let at = box; at && at !== notes && at.parentNode && !at.textContent.trim() && !(at.querySelector && at.querySelector('img, svg, video, audio, canvas, iframe, hr')); ) { const up = at.parentNode; at.remove(); at = up; } });
     let before = null;
     wanted.forEach((line, index) => {
       let node = kept[index] >= 0 ? nodes[kept[index]] : null;

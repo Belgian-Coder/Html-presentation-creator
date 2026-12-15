@@ -38,6 +38,7 @@
   /* (round 250: Colours and fonts… only: no other pages, chips or search; the look page's other sections stay in Settings) */
   .deck.is-editing .is-side-sheet :is(.settings-now, .settings-side, .settings-find-jump, .settings-search-status, .settings-search-suggest) { display: none !important; }
   .deck.is-editing .is-side-sheet .settings-page[data-page="look"] > :not(#themeSection) { display: none; }
+  .deck.is-editing .is-side-sheet #themeFold { scroll-margin-top: 16px; }   /* (round 252: its heading clear of the 12 px fade at the top of the pages) */
   .deck.is-editing .is-side-sheet .settings-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-bottom: 2px; }   /* (one row that scrolls sideways, as on a phone: the pages keep the height) */
   .deck.is-editing .is-side-sheet .settings-nav::-webkit-scrollbar { display: none; }
   .deck.is-editing .is-side-sheet .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 70px), transparent calc(100% - 22px)); }

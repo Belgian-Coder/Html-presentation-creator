@@ -355,6 +355,10 @@
     setChartSeries(figure, count) {
       const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
       if (count === series.length) return;
+      if (count < series.length) {   // (round 252: fewer series takes columns of numbers out: said, with Undo, never silently)
+        const gone = series.slice(count).map(item => '“' + item.name + '”').join(', ');
+        setTimeout(() => showToast(ui('editor.chartSeriesGone', { names: gone }), undefined, { label: ui('editor.undo'), run: () => editor.undo() }));   // (after the undo step is made)
+      }
       if (count === 1) { this.writeChartRows(figure, rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n')); return; }
       const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
       const names = series.map(item => (item.highlight ? '*' : '') + item.name).slice(0, count);

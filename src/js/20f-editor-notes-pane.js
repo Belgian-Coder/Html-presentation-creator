@@ -16,6 +16,8 @@
     const words = (String(text || '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
     return words ? Math.max(5, Math.ceil(words / wpm * 60 / 5) * 5) : 0;
   }
+  /** A typed or pasted line as plain words (round 252): Word's bullet and tab at its start ("·\tPoint", "o\tSub-point") are left out, other tabs become one space. */
+  function notesPlainLine(line) { return String(line).replace(/^\s*[•·▪◦‣§o*\-–\uF0B7]\t\s*/, '').replace(/[ \t]*\t[ \t]*/g, ' '); }
   /** A click step's name in the list of the chip: "Click 2 · first words…" (the words of the slide's first part shown at that click, up to 40 characters). */
   function notesPaneStepLabel(step, words, clickName) {
     const text = String(words || '').replace(/\s+/g, ' ').trim();
@@ -148,7 +150,7 @@
       if (!text || this.editable === 'plaintext-only') return;
       event.preventDefault();
       const words = ((event.clipboardData && event.clipboardData.getData('text/plain')) || '').replace(/\r\n?/g, '\n');
-      if (!words.includes('\n')) { document.execCommand('insertText', false, words); return; }
+      if (!words.includes('\n')) { document.execCommand('insertText', false, notesPlainLine(words)); return; }
       const selection = window.getSelection(), caret = textCaretOffset(text), end = selection.isCollapsed ? caret : caret + selection.toString().length;
       const before = text.textContent.slice(0, caret), after = text.textContent.slice(end), row = text.parentElement;
       const pasted = this.typedLines(words), last = pasted[pasted.length - 1], lastLength = last.text.length;
@@ -184,7 +186,7 @@
     /** Lines typed or pasted: "2: " makes a line of click 2 only when the slide has that click; else the words stay as typed. */
     typedLines(words) {
       const most = this.maxStep();
-      return noteLinesOf(words).map(line => line.step > most ? { step: 0, text: line.step + ': ' + line.text } : line);
+      return noteLinesOf(String(words).split('\n').map(notesPlainLine).join('\n')).map(line => line.step > most ? { step: 0, text: line.step + ': ' + line.text } : line);
     },
     /** Typed in a line: "2: " at its start makes the chip of click 2 (when the slide has it); a pasted text with several lines becomes several lines. */
     onInput(event) {
@@ -192,6 +194,7 @@
       if (!text) return;
       const row = text.parentElement, words = text.textContent;
       if (words.includes('\n')) { this.replaceLines(row, this.typedLines(words)); return; }
+      if (words.includes('\t')) { this.replaceLines(row, [{ step: Number(row.dataset.step) || 0, text: notesPlainLine(words) }], notesPlainLine(words.slice(0, textCaretOffset(text))).length); return; }   // (round 252: one line pasted from Word: no "·" and tab)
       const found = !Number(row.dataset.step) && /^(\d{1,2}):\s/.exec(words);
       if (found && Number(found[1]) > 0 && Number(found[1]) <= this.maxStep()) {
         this.replaceLines(row, [{ step: Number(found[1]), text: words.slice(found[0].length) }], Math.max(0, textCaretOffset(text) - found[0].length));   // (the caret stays after the words typed with the space)
