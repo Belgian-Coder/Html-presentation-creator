@@ -39,6 +39,7 @@
 /* the AI assistant: what it works on, the rounds of its self-check, the actions to tick */
 .ai-download-ask { display: grid; gap: 6px; padding: 10px 12px; border-width: 1px; border-style: solid; border-color: var(--color-accent); border-radius: 8px; }   /* (the assistant asks before a download of a few gigabytes) */
 .ai-download-ask p { margin: 0; }
+.ai-download-ask:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (round 255: the card has the keyboard, not Download) */
 .ai-log { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .ai-log:empty { display: none; }
 .ai-log .ai-answer { list-style: none; margin-inline-start: -1.2em; color: var(--color-text); }
@@ -108,6 +109,8 @@
 .editor-assistant .ai-body:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }   /* (the conversation scrolls by the keyboard too: it shows when it has the keyboard) */
 .editor-assistant .ai-body > * { min-width: 0; }
 .ai-empty[hidden] { display: none; }
+.editor-assistant.is-fresh .ai-body { flex: none; overflow: visible; min-height: 0; }   /* (round 255: before the first question the intro and the quick-start chips are not a small scroller of their own: the panel is the one scroller) */
+.editor-assistant.is-fresh .ai-foot { display: none; }   /* (no status yet: no empty band under the chips) */
 .ai-empty { display: grid; gap: 10px; }
 .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .editor .ai-chip { border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 4px 12px; white-space: normal; text-align: start; }
@@ -118,17 +121,17 @@
 .ai-row:hover, .ai-row:focus-within { border-color: var(--color-accent); }
 .ai-row.is-failed { border-inline-start-width: 4px; border-inline-start-color: var(--color-rose); background-color: color-mix(in srgb, var(--color-rose) 5%, var(--color-surface)); }
 .ai-row.is-extra:not(.is-failed) { border-style: dashed; }
-.ai-row-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.editor .ai-row-head input { width: 18px; height: 18px; flex: none; min-width: 0; margin: 0; accent-color: var(--color-accent); }
+.ai-row-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
+.editor .ai-row-head input { width: 20px; height: 20px; flex: none; min-width: 0; margin: 0; accent-color: var(--color-accent); }   /* (round 255: 20 px with 8 px clear around it, WCAG 2.5.8) */
 .ai-row-name { flex: 1 1 auto; min-width: 0; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
 .ai-row-tag { flex: none; padding: 1px 8px; border-width: 1px; border-style: solid; border-color: currentColor; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .ai-row-tag.is-failed { color: var(--color-text); border-color: var(--color-rose); }   /* (the deck's rose on the editor's light surface is too faint for words: only the border has it) */
 .ai-row-tag.is-extra { color: var(--color-text-muted); }
-.ai-row-body { padding-inline-start: 26px; font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
-.ai-row-note { margin: 0; padding-inline-start: 26px; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.ai-row-body { padding-inline-start: 28px; font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
+.ai-row-note { margin: 0; padding-inline-start: 28px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ai-row-what { display: block; }
 /* round 242: what was asked against what came back, under each row's words; Try again on one row */
-.ai-row-sum { margin: 0; padding-inline-start: 26px; font-size: var(--fs-xs); line-height: 1.45; color: var(--color-text-muted); position: relative; }
+.ai-row-sum { margin: 0; padding-inline-start: 28px; font-size: var(--fs-xs); line-height: 1.45; color: var(--color-text-muted); position: relative; }
 .ai-sum-got::before { content: "·" / ""; margin-inline: 2px 6px; }   /* (one line in most widths: "Asked: shorter · Result: 12 → 7 words") */
 .ai-row-sum .ic { position: absolute; inset-inline-start: 4px; top: 2px; width: 14px; height: 14px; }
 .ai-row-sum.is-ok .ic { color: var(--color-teal); }
@@ -203,8 +206,8 @@
 /* round 243: a translation text by text: the original as context, the translation it replaces struck through, the new one, Keep mine */
 .ai-tr-item { display: grid; gap: 2px; }
 .ai-tr-source { color: var(--color-text-muted); font-size: var(--fs-xs); }
-.ai-tr-keep { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
-.editor .ai-tr-keep input { width: 16px; height: 16px; margin: 0; flex: none; min-width: 0; accent-color: var(--color-accent); }
+.ai-tr-keep { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; justify-self: start; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+.editor .ai-tr-keep input { width: 18px; height: 18px; margin: 0; flex: none; min-width: 0; accent-color: var(--color-accent); }
 .ai-elapsed { font-size: var(--fs-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .ai-ask { display: inline-flex; align-items: center; gap: 8px; }
 .ai-key { padding: 0 5px; border-width: 1px; border-style: solid; border-color: color-mix(in srgb, currentColor 45%, transparent); border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; font-family: inherit; font-size: var(--fs-xs); line-height: 1.5; opacity: .9; }
@@ -238,3 +241,42 @@
 .fit-talk-plan { display: grid; gap: 6px; }
 .fit-talk-plan .editor-note { margin: 0; }
 @media (forced-colors: active) { .fit-talk { border-color: CanvasText; } .editor .fit-talk [data-fit-choice][aria-pressed="true"] { outline-width: 2px; outline-style: solid; outline-color: Highlight; } }
+/* round 255: many proposal rows: the notes fold into one line; a large review window (js 17-editor-ai-review-sheet) with each slide's picture, old and new words, a tick box per chapter */
+.ai-proposal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.editor .ai-sheet-open { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.ai-sheet-open .ic { width: 16px; height: 16px; }
+.ai-why > summary, .ai-log-fold > summary { cursor: pointer; min-height: 24px; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.ai-why .editor-note { margin-block: 4px 0; }
+.ai-sheet { display: grid; gap: 10px; }
+.ai-sheet-intro { margin: 0; }
+.ai-sheet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-sheet-count { flex: 1 1 auto; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.ai-sheet-list { display: grid; gap: 14px; align-content: start; padding: 2px; }
+.ai-sheet-list:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+.ai-sheet-chapter { display: grid; gap: 8px; }
+.ai-sheet-chapter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: var(--fs-md); }
+.ai-sheet-chapter-head label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
+.ai-sheet-chapter-count { font-weight: 400; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.ai-sheet-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ai-sheet-row { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px 10px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); background-color: var(--color-surface); content-visibility: auto; contain-intrinsic-size: auto 120px; }
+.ai-sheet-row:focus-within { border-color: var(--color-accent); }
+.ai-sheet-row.is-failed { border-inline-start-width: 4px; border-inline-start-color: var(--color-rose); }
+.ai-sheet-text { display: grid; gap: 4px; min-width: 0; }
+.ai-sheet-head { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: var(--fs-sm); font-weight: 700; }
+.ai-sheet-head label { cursor: pointer; overflow-wrap: anywhere; }
+.ai-sheet-number { color: var(--color-text-muted); font-weight: 600; }
+.editor .ai-sheet input[type="checkbox"] { width: 20px; height: 20px; margin: 2px; flex: none; min-width: 0; accent-color: var(--color-accent); }
+.ai-sheet .ai-row-body, .ai-sheet .ai-row-note { padding-inline-start: 0; }
+.ai-sheet .editor-thumb-stage:empty { background-color: color-mix(in srgb, var(--color-text) 8%, var(--color-background)); }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .ai-sheet { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .ai-sheet > * { flex: none; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .ai-sheet > .ai-sheet-list { flex: 1 1 auto; min-height: 0; overflow: auto; }
+@media (max-width: 600px) { .ai-sheet-row { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } }
+@media (forced-colors: active) { .ai-sheet-row { border-color: CanvasText; } }
+/* round 255: the On-device AI window: one plain state line and one action; the parts of the API in a fold */
+.ai-plain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ai-plain-state { margin: 0; flex: 1 1 18em; font-weight: 600; }
+.ai-plain-action { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ai-plain-action:empty { display: none; }
+.ai-box .ai-api-fold > summary { cursor: pointer; min-height: 24px; font-weight: 600; }
+.ai-api-fold[open] { display: grid; gap: 10px; }

@@ -132,12 +132,12 @@ test('fetchModel (round 251 review): another version on resume (a new ETag in a 
     const from = Number(/bytes=(\d+)-/.exec(options.range)[1]);
     return Promise.resolve(new Response(SERVER.slice(from), { status: 206, headers: { 'Content-Range': 'bytes ' + from + '-15/16', 'Content-Length': String(16 - from), ETag: '"new"' } }));
   };
-  const f = load(['AI_DL', 'aiDlKey', 'aiDlKept', 'aiDlVerdict', 'aiDlError', 'fetchModel'], { IDBKeyRange: { bound: (low, high) => ({ low, high }) }, idbRun, fetchOnline, Blob, Response });
+  const f = load(['AI_DL', 'AI_DL_EMPTY_TRIES', 'aiDlChunks', 'aiDlKey', 'aiDlKept', 'aiDlVerdict', 'aiDlError', 'fetchModel'], { IDBKeyRange: { bound: (low, high) => ({ low, high }) }, idbRun, fetchOnline, Blob, Response });
   f.AI_DL.chunk = 4;
   const model = { id: 'g', url: 'https://example.test/g.gguf', size: 16 };
   chunks.set('g 000000', new Blob([OLD.slice(0, 4)])); chunks.set('g 000001', new Blob([OLD.slice(4)]));
   jobs.set('g', { etag: '"old"', size: 16 });
-  const host = { db: async () => ({}), tick() {}, async discard(id) { jobs.delete(id); stores.chunks.delete({ low: id + ' ', high: id + ' ￿' }); } };
+  const host = { sources: f.AI_DL, db: async () => ({}), tick() {}, async discard(id) { jobs.delete(id); stores.chunks.delete({ low: id + ' ', high: id + ' ￿' }); } };
   const job = { stop: { signal: null }, done: 8, from: 0 };
   await f.fetchModel.call(host, model, job, 0);
   assert.deepEqual(asked, ['bytes=8-', 'bytes=0-'], 'the new version is asked again from its first byte');

@@ -65,14 +65,14 @@ test('keepActiveThemeOnly: the THEMES block keeps the active theme; a block with
   const block = { textContent: JSON.stringify({ active: 'Ocean', themes: { Ocean: { a: 1 }, Sand: { b: 2 } } }) };
   const copy = { getElementById: id => (id === 'deckThemes' ? block : null) };
   const dataBlocks = { readable: () => true, read: () => JSON.parse(block.textContent) };
-  const { keepActiveThemeOnly } = load(['keepActiveThemeOnly'], { dataBlocks, hasOwn: blocks.hasOwn });
+  const { keepActiveThemeOnly } = load(['keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor'], { dataBlocks, hasOwn: blocks.hasOwn });
   keepActiveThemeOnly(copy);
   assert.deepEqual(JSON.parse(block.textContent), { active: 'Ocean', themes: { Ocean: { a: 1 } } });
   const odd = { textContent: JSON.stringify({ active: 'Gone', themes: { Sand: {} } }) };
-  load(['keepActiveThemeOnly'], { dataBlocks: { readable: () => true, read: () => JSON.parse(odd.textContent) }, hasOwn: blocks.hasOwn }).keepActiveThemeOnly({ getElementById: () => odd });
+  load(['keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor'], { dataBlocks: { readable: () => true, read: () => JSON.parse(odd.textContent) }, hasOwn: blocks.hasOwn }).keepActiveThemeOnly({ getElementById: () => odd });
   assert.deepEqual(Object.keys(JSON.parse(odd.textContent).themes), ['Sand']);
   const broken = { textContent: '{ not json' };
-  load(['keepActiveThemeOnly'], { dataBlocks: { readable: () => false, read: () => null }, hasOwn: blocks.hasOwn }).keepActiveThemeOnly({ getElementById: () => broken });
+  load(['keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor'], { dataBlocks: { readable: () => false, read: () => null }, hasOwn: blocks.hasOwn }).keepActiveThemeOnly({ getElementById: () => broken });
   assert.equal(broken.textContent, '{ not json');
 });
 

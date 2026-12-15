@@ -1,5 +1,5 @@
 //@ Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, the video and sound that stay and the fonts, sizes before and after, one undo step; copyThemeOnly and packedTextsOf (lean copies for others).
-//@ uses: dataBlocks, root, DECK_ID, storage, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely (from 01b-data-blocks, 02-state, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core-editor, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config)
+//@ uses: dataBlocks, root, DECK_ID, storage, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely, isDarkColor (from 01b-data-blocks, 02-state, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core-editor, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config, 13-themes)
 //@ where: editor-only
   /* ---- File › Make this file smaller… ----
      The pictures already in the deck are saved the way a new picture is (pictureOptimiser: at most 2560 px, 3840 for a background or a
@@ -42,12 +42,19 @@
     set(on) { storage.write(this.key(), !!on); },
   };
 
-  /** Leaves only the active theme (and High contrast, for Settings › Easy reading) in the THEMES block of `copy` (a copy for others: Settings › Look offers those, and usedFontFaces then keeps only their fonts); a block that cannot be read stays as it is. Gives the number of themes taken out. */
+  /** Round 255 (Carbon): the themes a copy for others keeps of `themes` (name to tokens): the active one, one of the other kind (light for a dark one, dark for a light one: "Light" or "Dark" first, so Light, Dark and Auto in the copy each have a theme) and High contrast (Easy reading). */
+  function copyThemeNames(themes, active) {
+    const dark = name => { const theme = themes[name], colour = theme && typeof theme === 'object' ? theme['--color-background'] : ''; return /^#[0-9a-f]{6}$/i.test(String(colour || '')) ? isDarkColor(colour) : name !== 'Light'; };
+    const want = !dark(active), names = Object.keys(themes).filter(name => name !== 'High contrast' && themes[name] && typeof themes[name] === 'object' && !Array.isArray(themes[name]));
+    const other = names.find(name => name === (want ? 'Dark' : 'Light')) || names.find(name => name !== active && dark(name) === want);
+    return [active, other, 'High contrast'].filter((name, at, all) => name && hasOwn(themes, name) && all.indexOf(name) === at);
+  }
+  /** Leaves only the active theme, one of the other kind (copyThemeNames) and High contrast (for Settings › Easy reading) in the THEMES block of `copy` (a copy for others: Settings › Look offers those, and usedFontFaces then keeps only their fonts); a block that cannot be read stays as it is. Gives the number of themes taken out. */
   function keepActiveThemeOnly(copy) {
     const block = copy.getElementById('deckThemes'), data = block && dataBlocks.readable('deckThemes', copy) ? dataBlocks.read('deckThemes', null, copy) : null;
     if (!data || !data.themes || typeof data.active !== 'string' || !hasOwn(data.themes, data.active)) return 0;
     const themes = {};
-    [data.active, 'High contrast'].forEach(name => { if (hasOwn(data.themes, name)) themes[name] = data.themes[name]; });   // (Easy reading switches to High contrast: it stays in every copy)
+    copyThemeNames(data.themes, data.active).forEach(name => { themes[name] = data.themes[name]; });   // (Easy reading switches to High contrast: it stays in every copy; round 255: Light, Dark and Auto each find a theme)
     block.textContent = '\n' + JSON.stringify({ active: data.active, themes }, null, 2).replace(/</g, '\\u003c') + '\n';
     return Object.keys(data.themes).length - Object.keys(themes).length;
   }

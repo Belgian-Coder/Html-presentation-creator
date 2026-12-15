@@ -1786,6 +1786,7 @@ def export_text(deck, kind, stamp):
             for node in deck.nodes:
                 if selector_match(node, row[2]) and not inside(node):
                     removed.append((node.start, node.end))
+    removed = [span for span in removed if not any(other != span and other[0] <= span[0] and span[1] <= other[1] for other in removed)]   # (round 255: a part inside another removed part (a [data-sample] in the notes) goes with it: two cuts of one place would cut the slide after it)
     for row in rows:
         names, only = row[2].split(), (row[3] if len(row) > 3 else '')
         if row[1] not in ('attr', 'attrs'):
@@ -1868,8 +1869,27 @@ def font_names_in(text):
     return names
 
 
+def copy_theme_names(themes, active):
+    """The themes a copy for others keeps (round 255, as the app's copyThemeNames): the active one, one of the other kind ("Light" for a dark one, "Dark" for a light one, else the first of that kind) so Light, Dark and Auto each have a theme, and High contrast."""
+    def dark(name):
+        theme = themes.get(name)
+        colour = str(theme.get('--color-background') or '') if isinstance(theme, dict) else ''
+        if re.match(r'^#[0-9a-fA-F]{6}$', colour):
+            value = int(colour[1:], 16)
+            return (0.299 * ((value >> 16) & 255) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255)) / 255 < 0.5
+        return name != 'Light'
+    want = not dark(active)
+    names = [name for name in themes if name != 'High contrast' and isinstance(themes[name], dict)]
+    other = next((name for name in names if name == ('Dark' if want else 'Light')), None) or next((name for name in names if name != active and dark(name) == want), None)
+    kept = []
+    for name in (active, other, 'High contrast'):
+        if name and name in themes and name not in kept:
+            kept.append(name)
+    return kept
+
+
 def only_used_fonts(text, path):
-    """The text of a copy for others with only the active theme and High contrast in its THEMES block, and only the @font-face rules of the fonts that theme, the slides, the text styles or the kept themes name."""
+    """The text of a copy for others with only the active theme, one of the other kind and High contrast in its THEMES block (copy_theme_names), and only the @font-face rules of the fonts that theme, the slides, the text styles or the kept themes name."""
     copy = Deck.__new__(Deck)
     copy.path, copy.text = path, text
     copy.parse()
@@ -1882,7 +1902,7 @@ def only_used_fonts(text, path):
         except ValueError:
             data = None
         if isinstance(data, dict) and isinstance(data.get('themes'), dict) and data.get('active') in data['themes']:
-            kept = {name: data['themes'][name] for name in (data['active'], 'High contrast') if name in data['themes']}
+            kept = {name: data['themes'][name] for name in copy_theme_names(data['themes'], data['active'])}
             themes_text = json.dumps({'active': data['active'], 'themes': kept}, indent=2, ensure_ascii=False).replace('<', '\\u003c')
             splices.append((themes_node.open_end, themes_node.close_start, '\n' + themes_text + '\n'))
             active = data['themes'][data['active']] if isinstance(data['themes'][data['active']], dict) else {}
@@ -1927,7 +1947,7 @@ def cmd_export(deck, command, rest, options):
     kind, out = options.get('--kind'), options.get('--out')
     if kind not in EXPORT_KINDS:
         raise SystemExit('Give --kind view, no-presenter, slides-only or audience (no editor, no presenter view, no notes: a copy for the audience).')
-    if not out or os.path.abspath(out) == os.path.abspath(deck.path):
+    if not out or same_file(out, deck.path):
         raise SystemExit('Give --out COPY.html (another file: the original stays as it is).')
     stamp = ''
     number = int(time.time() * 1000)
@@ -1938,11 +1958,31 @@ def cmd_export(deck, command, rest, options):
     candidate = Deck.__new__(Deck)
     candidate.path, candidate.text = out, text
     candidate.parse()
-    errors = validate(candidate)[0]
+    errors, had = validate(candidate)[0], validate(deck)[0]
+    made = [error for error in errors if error not in had]
+    if made:   # (round 255: a copy the export itself broke is not written; the errors are listed)
+        print('Not written: the %s copy would have %d validation error(s) the original does not have:' % (kind, len(made)), file=sys.stderr)
+        for error in made:
+            print('  ' + str(error), file=sys.stderr)
+        return 1
     with open(out, 'w', encoding='utf-8', newline='') as handle:
         handle.write(text)
-    print('%s copy written: %s (%d slides%s)' % (kind, os.path.basename(out), len(candidate.slides()), ', %d validation error(s): run validate' % len(errors) if errors else ''))
+    print('%s copy written: %s (%d slides)' % (kind, os.path.basename(out), len(candidate.slides())))
+    if errors:   # (the original's own errors stay in its copy: said, one a line)
+        print('The original has %d validation error(s), and so does the copy:' % len(errors))
+        for error in errors:
+            print('  ' + str(error))
     return 0
+
+
+def same_file(one, other):
+    """True when the paths `one` and `other` name the same file: also through another spelling (case on Windows, ..\\, a link): samefile when both exist, else the normalised real paths."""
+    try:
+        if os.path.exists(one) and os.path.exists(other):
+            return os.path.samefile(one, other)
+    except OSError:
+        pass
+    return os.path.normcase(os.path.realpath(one)) == os.path.normcase(os.path.realpath(other))
 
 
 def cmd_renumber(deck, command, rest, options):

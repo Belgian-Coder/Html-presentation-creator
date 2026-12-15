@@ -19,6 +19,19 @@
       return '<span class="ai-state is-' + escapeHtml(state) + '">' + escapeHtml(words) + internetBadge(aiNetKind(state)) + '</span>' +
         (view.button ? button(view.button === 'try' ? 'models.tryDownload' : 'ai.download') : '') + (raw ? '<small class="ai-raw">' + escapeHtml(raw) + '</small>' : '') + other;
     },
+    /** Round 255: the window's plain line for the browser's own model (the Prompt API, which the assistant uses): its state in words and one action (Download, or Check again), the parts of the API stay in the fold. */
+    drawPlain(box, language) {
+      const line = box.querySelector('.ai-plain-state'), action = box.querySelector('.ai-plain-action');
+      if (!line) return;
+      const share = this.downloads.prompt, state = this.known('prompt', language, this.wantFor('prompt', language)), browser = this.browser();
+      const key = share !== undefined ? '' : !this.any() || browser.mobile || state === 'missing' ? 'ai.plainNone' : !state ? 'ai.stateAsking' : state === 'available' ? 'ai.plainReady' : state === 'unavailable' ? 'ai.plainUnavailable' : 'ai.plainDownload';
+      const text = share !== undefined ? ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) }) : ui(key, { language: LANGUAGE_NAMES[language] || language });
+      if (line.textContent !== text) line.textContent = text;
+      const want = key === 'ai.plainDownload' ? 'download' : ['ai.plainNone', 'ai.plainUnavailable'].includes(key) ? 'recheck' : '';
+      if (action.dataset.want === want) return;   // (the button keeps the keyboard while the line changes)
+      action.dataset.want = want;
+      action.innerHTML = want === 'download' ? '<button type="button" class="is-primary" data-ai-download="prompt">' + escapeHtml(ui('ai.download')) + '</button>' + internetBadge(aiNetKind('downloadable')) : want === 'recheck' ? '<button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button>' : '';
+    },
     /** Round 243: once the On-device AI window closed with the keyboard nowhere (it was opened from Find an action, Ctrl+K), the keyboard goes to the AI menu, else the first menu of the menu bar, else the Menu button of a small screen. */
     focusAfterStatus() {
       const active = document.activeElement;
@@ -31,7 +44,7 @@
         Round 246: `options.back` ({ label, open }), from a window's Set up…: "‹ label" at its top left, the keyboard on the file picker, and that window again after Done, Esc or once the files are kept. */
     openStatus(options = {}) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('ai.statusTitle'), { icon: 'star', done: true }), back = options.back || null;
+      const dialog = editor.openDialog(ui('ai.statusTitle'), { icon: 'star', close: true }), back = options.back || null;   // (round 255: it changes nothing to keep: one way out, the ×)
       const grid = dialog.querySelector('.editor-template-grid');
       const browser = this.browser();
       const deckCodes = [editorLanguages.originalCode()].concat(editorLanguages.list().map(entry => entry.code)).map(aiBaseLanguage);
@@ -39,15 +52,16 @@
       const current = this.language();
       grid.innerHTML = '<div class="ai-box"><p class="editor-note is-tip ai-builtin-part">' + escapeHtml(ui('ai.statusIntro')) + '</p>' +   // (.ai-builtin-part: about the browser's own AI, hidden while the local model is chosen: localAI.drawModel)
         '<div class="ai-provider-box"></div>' +
-        '<p class="ai-browser ai-builtin-part">' + escapeHtml(browser.name ? ui('ai.browserIs', { name: browser.name, version: browser.version }) : ui('ai.browserUnknown')) +
-        (browser.mobile ? ' ' + escapeHtml(ui('ai.noPhones')) : '') + '</p>' +
+        '<div class="ai-plain ai-builtin-part"><p class="ai-plain-state" role="status" aria-live="polite"></p><span class="ai-plain-action"></span></div>' +   // (round 255: one plain state line and one action; the parts of the API in a closed fold)
         '<label class="ai-language"><span>' + escapeHtml(ui('ai.languageLabel')) + '</span><select data-ai-language>' +
         codes.map(code => '<option value="' + escapeHtml(code) + '"' + (code === current ? ' selected' : '') + '>' + escapeHtml(LANGUAGE_NAMES[code] || code) + '</option>').join('') + '</select></label>' +
-        '<div class="ai-table-wrap ai-builtin-part"><table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table></div>' +
-        '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p><p class="editor-note ai-builtin-part">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
-        (this.any() ? '' : '<p class="editor-note is-warning ai-builtin-part">' + escapeHtml(ui('ai.noneHere')) + '</p>') +
-        '<div class="editor-buttons ai-builtin-part"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +
-        '<details class="models-fold ai-builtin-part"><summary>' + escapeHtml(ui('ai.allModels')) + '</summary><div class="models-list"></div></details></div>';
+        '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p>' +
+        '<details class="ai-api-fold ai-builtin-part"><summary>' + escapeHtml(ui('ai.apiDetails')) + '</summary>' +
+        '<p class="ai-browser">' + escapeHtml(browser.name ? ui('ai.browserIs', { name: browser.name, version: browser.version }) : ui('ai.browserUnknown')) + (browser.mobile ? ' ' + escapeHtml(ui('ai.noPhones')) : '') + '</p>' +
+        '<div class="ai-table-wrap"><table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table></div>' +
+        '<p class="editor-note">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
+        '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +
+        '<details class="models-fold"><summary>' + escapeHtml(ui('ai.allModels')) + '</summary><div class="models-list"></div></details></details></div>';
       const box = grid.querySelector('.ai-box');
       box.querySelector('.ai-provider-box').innerHTML = localAI.panelHtml();
       localAI.bindPanel(box);
@@ -65,6 +79,7 @@
       }
       const draw = () => {
         const language = this.language();
+        this.drawPlain(box, language);
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {
           const want = this.wantFor(entry.id, language);
           const found = this.globalOf(entry.id);

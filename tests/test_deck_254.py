@@ -56,10 +56,10 @@ class ExportLikeTheApp(DeckFile):
     def test_a_copy_for_others_keeps_only_the_fonts_it_uses(self):
         for kind in ('view', 'audience'):
             copy = self.export(kind)
-            self.assertEqual(self.families(copy), {'Red Hat Display', 'Red Hat Text', 'Red Hat Mono', 'Bricolage Grotesque', 'Archivo'}, kind + ': the style sheet\'s, Easy reading\'s and the slides\' fonts')
+            self.assertEqual(self.families(copy), {'Red Hat Display', 'Red Hat Text', 'Red Hat Mono', 'Bricolage Grotesque', 'Archivo', 'Fraunces'}, kind + ': the style sheet\'s, Easy reading\'s, the slides\' and the kept themes\' fonts (round 255: Light is kept, with its Fraunces)')
             self.assertLess(len(self.families(copy)), len(self.families(self.read())))
             themes = json.loads(re.search(r'id="deckThemes">([\s\S]*?)</script>', copy).group(1))
-            self.assertEqual(sorted(themes['themes']), ['Dark', 'High contrast'], kind + ': the active theme and High contrast, as keepActiveThemeOnly')
+            self.assertEqual(sorted(themes['themes']), ['Dark', 'High contrast', 'Light'], kind + ': the active theme, one of the other kind (round 255) and High contrast, as keepActiveThemeOnly')
             self.assertEqual(themes['active'], 'Dark')
 
     def test_a_theme_with_its_own_fonts_keeps_them(self):

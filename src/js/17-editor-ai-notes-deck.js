@@ -1,5 +1,5 @@
 //@ Section 17: aiNotesDeck (round 253), Notes for every slide in the AI assistant: "write notes for every slide" asks the model one slide at a time (its texts, round 254: its numbers, charts and tables as the reading view reads them, and its notes now; the deck outline by slide headings; about 130 words a minute of its planned time), says "Slide 7 of 26" with Stop, asks once more when notes lose a fact of the old ones or are stage directions, and lists one row per slide (its notes against the old ones; a slide that has notes starts unticked); Apply is one undo step.
-//@ uses: aiAssistant, aiAssistantSchema, aiCapLengths, aiValidateActions, aiOutlineContext, aiNotesPrompt, aiNotesProblems, aiParseJson, aiAskedOf, AI_LANGUAGE_ENGLISH, editor, editorLanguages, readingText, runSafely, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-assistant, 17-editor-ai-route, 17-editor-ai-text, 17-editor-ai-rows, 17-editor-ai, 17-editor-core-editor, 17-editor-languages, 16c-reading-text, 03-helpers, 04-texts)
+//@ uses: aiFailedText, aiAssistant, aiAssistantSchema, aiCapLengths, aiValidateActions, aiOutlineContext, aiNotesPrompt, aiNotesProblems, aiParseJson, aiAskedOf, AI_LANGUAGE_ENGLISH, editor, editorLanguages, readingText, runSafely, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-assistant, 17-editor-ai-route, 17-editor-ai-text, 17-editor-ai-rows, 17-editor-ai, 17-editor-core-editor, 17-editor-languages, 16c-reading-text, 03-helpers, 04-texts)
 //@ where: editor-only
   const aiNotesDeck = {
     /** Writes notes for every slide of the talk (not the backup or skipped ones), one slide at a time, then lists them as rows of the assistant's proposal. `run`: the assistant's run (say, note, signal). */
@@ -14,22 +14,26 @@
       const heading = scene => editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene);   // (round 254: the slide's own heading, not its chapter title six times over)
       const outline = aiOutlineContext(slides.map(scene => ({ name: name(scene), title: heading(scene), seconds: Number(scene.getAttribute('data-estimate')) || 0 })), '');
       const ctx = Object.assign(assistant.context('deck', request, null), { request, scope: 'deck', point: '', everySlide: true });
+      let failed = null;
       const schema = this.schema(base), actions = [], rejected = [], slideLanguage = AI_LANGUAGE_ENGLISH[language.code] || language.name;
       for (const [at, scene] of slides.entries()) {
         if (signal.aborted) break;
         say(ui('ai.notesSlideOf', { number: at + 1, count: slides.length }));
         const aside = scene.querySelector(':scope > aside.speaker-notes'), old = aside ? assistant.wordsOf(aside, code) : '', keys = aside ? Array.from(aside.querySelectorAll('kbd'), key => key.textContent) : [];
         const prompt = aiNotesPrompt({ number: at + 1, count: slides.length, name: name(scene), title: heading(scene), texts: this.linesOf(scene, code), seconds: Number(scene.getAttribute('data-estimate')) || 0, notes: old }, outline, request, slideLanguage);   // (round 254: numbered as the talk is, the backup slides left out)
-        const notes = await this.askOne(base, prompt, schema, signal, old, keys);
+        let notes = null;
+        try { notes = await this.askOne(base, prompt, schema, signal, old, keys, base.provider); } catch (error) { failed = error; break; }   // (round 255: the model cannot go on (it failed to load, ran out, …): the slides done so far are listed, the reason said)
         if (notes) actions.push(Object.assign(notes.action, { slide: name(scene) }));
         else if (!signal.aborted) rejected.push({ action: { type: 'setNotes', slide: name(scene) }, reason: 'ai.rejectEmpty' });
         if (notes && notes.lost.length) run.note(ui('ai.notesLostFacts', { number: at + 1, facts: notes.lost.join(', ') }));   // (still lost after the second ask: said, the row stays to check)
       }
       if (signal.aborted) run.stoppedText = actions.length ? ui('ai.notesStopped', { done: actions.length, count: slides.length }) : ui('ai.stopped');   // (round 254: the count stays after the local model's last step)
+      if (failed && !actions.length) throw failed;   // (said by the assistant's ask, as any failure)
+      if (failed) run.note(aiFailedText(failed));
       if (!actions.length) { say(signal.aborted ? ui('ai.stopped') : ui('ai.assistantNothing')); return; }
       assistant.result = { actions, rejected, message: '', answer: '', ctx, failing: new Map(), asked: aiAskedOf(request, '') };
       assistant.drawActions();
-      say(signal.aborted ? ui('ai.notesStopped', { done: actions.length, count: slides.length }) : ui('ai.notesDone', { count: actions.length }));
+      say(signal.aborted || failed ? ui('ai.notesStopped', { done: actions.length, count: slides.length }) : ui('ai.notesDone', { count: actions.length }));
     },
     /** The lines of a slide for its notes (round 254): the reading view's words of it, so numbers, charts and tables are in them, one line a block (a table row as its cells); the assistant's texts when a translation is shown or nothing is read. */
     linesOf(scene, code) {
@@ -53,22 +57,24 @@
     },
     /** The setNotes action of an answer, or null. */
     notesIn(answer) { return aiValidateActions((aiParseJson(answer) || {}).actions, { targets: [] }).ok.find(action => action.type === 'setNotes') || null; },
-    /** One slide's notes from a fresh copy of the guide session, asked once more when they lose a fact of the old notes (`old`, `keys`: its <kbd> words) or are stage directions: { action: { type: 'setNotes', text }, lost: [facts still lost] }, or null (no notes came back, an error, or Stop). */
-    async askOne(base, prompt, schema, signal, old, keys) {
+    /** One slide's notes from a fresh copy of the guide session, asked once more when they lose a fact of the old notes (`old`, `keys`: its <kbd> words) or are stage directions: { action: { type: 'setNotes', text }, lost: [facts still lost] }, or null (no notes came back, Stop, this slide too long or over its time: the browser's model gets 90 s a slide). Any other error is thrown: the model cannot go on. */
+    async askOne(base, prompt, schema, signal, old, keys, provider) {
+      const deadline = provider === 'builtin' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function' ? AbortSignal.any([signal, AbortSignal.timeout(90000)]) : signal;   // (round 255: the browser's model has no answer limit of its own)
       const session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
       try {
-        let action = this.notesIn(await session.prompt(prompt, { responseConstraint: schema, signal }));
+        let action = this.notesIn(await session.prompt(prompt, { responseConstraint: schema, signal: deadline }));
         if (!action) return null;
         let problems = aiNotesProblems(old, action.text, keys);
         if ((problems.lost.length || problems.direction) && !signal.aborted) {   // (round 254: "Press P" dropped, or "Introduce the topic." instead of what the speaker says: asked once more)
           const fix = (problems.lost.length ? 'Your notes lost ' + problems.lost.map(fact => '"' + fact + '"').join(', ') + ' of the notes now: keep them. ' : '') + (problems.direction ? 'Your notes are stage directions: write the words the speaker says to the audience, in the first person. ' : '') + 'Give the setNotes action again, as JSON.';
-          const again = this.notesIn(await session.prompt(fix, { responseConstraint: schema, signal }));
+          const again = this.notesIn(await session.prompt(fix, { responseConstraint: schema, signal: deadline }));
           const after = again ? aiNotesProblems(old, again.text, keys) : null, weight = found => found.lost.length + (found.direction ? 1 : 0);
           if (after && weight(after) < weight(problems)) { action = again; problems = after; }
         }
         return { action, lost: problems.lost };
       } catch (error) {
-        return null;   // (Stop, or no answer for this slide: the others still come)
+        if (signal.aborted || (error && ['TimeoutError', 'QuotaExceededError', 'AbortError'].includes(error.name))) return null;   // (Stop, or no answer for this slide: the others still come)
+        throw error;
       } finally {
         if (session !== base.session) runSafely('ai session', () => session.destroy());
       }

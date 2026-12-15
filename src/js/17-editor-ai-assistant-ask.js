@@ -258,7 +258,8 @@
       const say = text => { if (this.askId === mine) progress.textContent = text; };   // (Stop clears the controller first: "Stopped." is still said; a newer question owns the line)
       const note = text => { const line = document.createElement('li'); line.textContent = text; log.appendChild(line); };
       log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; this.drawApply(false); box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = []; this.appliedSkipped = 0;
-      box.querySelector('.ai-empty').hidden = true;
+      const fold = box.querySelector('.ai-log-fold'); if (fold) fold.replaceWith(log);   // (round 255: the notes of the last run were folded: the new run's show as they come)
+      box.querySelector('.ai-empty').hidden = true; box.classList.remove('is-fresh');
       if (document.activeElement === go || (document.activeElement && document.activeElement.matches('[data-ai-point], [data-ai="retry-named"]'))) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard; round 244: nor can a point-and-ask button; round 245: nor the named Try again, which the new question takes away)
       go.disabled = true; box.querySelector('[data-ai="stop"]').hidden = false;
       this.drawModel(); this.drawPoint();

@@ -1,6 +1,6 @@
 # HTML presentation creator
 
-**One HTML file that is a complete presentation tool.** Slides, a presenter view and an editor, with no install and no internet. (Two options go online, only on your click: more icons, and pictures from the web.)
+**One HTML file that is a complete presentation tool.** Slides, a presenter view and an editor, with no install and no internet. (Three options go online, only on your click: more icons, pictures from the web, and **Download a model** in AI › On-device AI…: a local AI model of 1 to 2.8 GB with its 11 MB runtime, downloaded once and then kept in your browser for offline use.)
 
 ![The editor](docs/editor.png)
 

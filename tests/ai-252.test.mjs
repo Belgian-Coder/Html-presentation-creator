@@ -133,7 +133,7 @@ test('A5, A7, A8, A11: the runtime pack named in the progress, the verb of the b
   assert.equal(dl.aiDlVerdict({ status: 206, range, etag: '"' + granite.etag + '"' }, 0, granite.size, '', granite.etag), 'ok');
   assert.equal(dl.aiDlVerdict({ status: 206, range, etag: '"0000"' }, 0, granite.size, '', granite.etag), 'changed', 'another file of the same size');
   assert.equal(dl.aiDlVerdict({ status: 200, length: String(granite.size), etag: '"0000"' }, 0, granite.size, '', granite.etag), 'changed');
-  assert.equal(dl.aiDlVerdict({ status: 206, range, etag: '' }, 0, granite.size, '', granite.etag), 'ok', 'no ETag sent: the size and "GGUF" still check it');
+  assert.equal(dl.aiDlVerdict({ status: 206, range, etag: '' }, 0, granite.size, '', granite.etag), 'changed', 'round 255: no ETag sent is not the pinned one (the CDN always sends and exposes it)');
   assert.equal(dl.aiDlAskToKeep(5e9, 2e9), false);
   assert.equal(dl.aiDlAskToKeep(3e9, 2e9), true);
   assert.match(englishUi('ai.dlIntro'), /Firefox may ask/);

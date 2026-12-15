@@ -7,8 +7,8 @@ test('keepActiveThemeOnly: High contrast (Easy reading) stays beside the active 
   const { hasOwn } = load(['hasOwn']);
   const block = { textContent: JSON.stringify({ active: 'Dark', themes: { Dark: { a: 1 }, Light: { b: 2 }, 'High contrast': { c: 3 } } }) };
   const dataBlocks = { readable: () => true, read: () => JSON.parse(block.textContent) };
-  load(['keepActiveThemeOnly'], { dataBlocks, hasOwn }).keepActiveThemeOnly({ getElementById: () => block });
-  assert.deepEqual(JSON.parse(block.textContent), { active: 'Dark', themes: { Dark: { a: 1 }, 'High contrast': { c: 3 } } });
+  load(['keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor'], { dataBlocks, hasOwn }).keepActiveThemeOnly({ getElementById: () => block });
+  assert.deepEqual(JSON.parse(block.textContent), { active: 'Dark', themes: { Dark: { a: 1 }, Light: { b: 2 }, 'High contrast': { c: 3 } } }, 'round 255: one theme of the other kind stays too, so Light, Dark and Auto work in the copy');
 });
 
 test('usedFontFaces: Easy reading\'s Red Hat fonts always stay; other unused families go', () => {

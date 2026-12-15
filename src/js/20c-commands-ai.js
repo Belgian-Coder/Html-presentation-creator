@@ -6,6 +6,9 @@
      aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
      drawn at the first draw when it has one: the bar never shifts):
      the assistant, Rewrite, Write, Deck, then the status and download window. */
+  /** Round 255: the AI menu's own picture for each row (elsewhere the star says the browser's AI does it). */
+  const AI_ROW_ICONS = { 'ai-assistant': 'star', 'ai-shorter': 'cut', 'ai-clearer': 'eye', 'ai-formal': 'book', 'ai-energetic': 'sparkles', 'ai-proofread': 'check', 'ai-write': 'pen', 'ai-alt': 'image', 'ai-title': 'heading',
+    'ai-takeaway': 'lightbulb', 'ai-speaker-notes': 'comment', 'ai-summary-slide': 'list', 'ai-handout': 'file', 'ai-notes': 'filePlus', 'ai-translate': 'globe', 'ai-status': 'settings' };
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
     const tool = aiWriting.TOOLS[id];

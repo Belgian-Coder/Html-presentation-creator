@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menus)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, smartPlace (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 20e-editor-smart-place)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, AI_ROW_ICONS, editorLayers, smartPlace (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 20e-editor-smart-place, 20c-commands-ai)
 //@ where: editor-only
     /* ======== MENU BAR ======== */
 
@@ -44,6 +44,7 @@
       if (row === '-') return '<hr>';
       if (row.heading) {   // (a heading with a note: one small grey line says what its greyed rows wait for, instead of a tooltip on each)
         const why = row.note ? this.blockedReason(row.note) : '';
+        if (this.aiRows) this.aiRows.note = row.note || '';   // (round 255: a greyed AI row under another heading says its own reason)
         return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>' + (why ? '<p class="editor-menu-note" role="presentation">' + escapeHtml(ui(row.note === 'text' ? 'menu.noteSelectText' : 'menu.noteSelectElement')) + '</p>' : '');
       }
       if (Array.isArray(row)) {
@@ -56,9 +57,10 @@
       const [, label, keys, , needs, hint] = command, short = this.liveLabel(row) || MENU_SHORT_LABELS[row] || label;   // (short: the row's own word; the full sentence is its tooltip)   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
       const reason = this.blockedReason(needs);
       const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
-      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : short !== label ? ' title="' + escapeHtml(ui(label)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] && !this.aiRows ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + this.netBadgeOf(row) +
-        (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+      const own = reason && this.aiRows && needs !== this.aiRows.note ? ui(needs === 'text' ? 'menu.noteSelectText' : needs === 'image' ? 'menu.noteSelectImage' : 'menu.noteSelectElement') : '';   // (round 255: the AI menu: a greyed row the heading's note does not cover says why on a second line)
+      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(own || reason) + '"' + (own ? ' aria-description="' + escapeHtml(own) + '"' : '') : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : short !== label ? ' title="' + escapeHtml(ui(label)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
+        (this.aiRows && AI_ROW_ICONS[row] ? uiIcon(AI_ROW_ICONS[row]) : COMMAND_ICONS[row] && !this.aiRows ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + this.netBadgeOf(row) +
+        (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : own ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(own) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** The Internet mark at the end of a row's label; in the AI menu none: it only notes that some row needs it. */
     netBadgeOf(row) {

@@ -177,6 +177,14 @@
       if (this.wasmUrl) { URL.revokeObjectURL(this.wasmUrl); this.wasmUrl = ''; }
       this.wasmMaking = null; this.wasmLibrary = null;   // (an unpack still running for the old pack keeps its URL to itself)
     },
+    /** Round 255: a downloaded file this browser could not keep (`kind`: model or runtime) is let go from memory too, so the window never says it is kept. */
+    dropUnsaved(kind) {
+      this.unload();
+      this.files[kind] = null;
+      if (kind === 'runtime') this.forgetRuntime(); else { this.modelName = ''; this.ownName = ''; }
+      this.settle();
+      onDeviceAI.changed();
+    },
     /** Removes the kept files and lets the model go. */
     async forget() {
       await this.init();
@@ -323,7 +331,8 @@
     },
     /** One chat request on the loaded model: the text so far goes to `onText`; the share of the prompt read to `onProgress`. An answer that goes quiet (no first word after AI_LOCAL.firstTokenMs, nothing more after AI_LOCAL.quietMs) is stopped with a TimeoutError. */
     async answer(wllama, { messages, schema, signal, onText, onProgress, maxTokens }) {
-      this.slotSystem = messages[0] && messages[0].role === 'system' ? messages[0].content : '';   // (the prompt the one slot holds from now on)
+      const system = messages[0] && messages[0].role === 'system' ? messages[0].content : '';
+      this.slotSystem = '';   // (round 255: while it runs, and after a failure or Stop, what the one slot holds is not known: the guide is put back before the next request)
       const quiet = new AbortController(), activity = this.activity = { phase: 'reading', share: null, chars: 0 };
       let timer = 0;
       const wait = ms => { clearTimeout(timer); timer = setTimeout(() => quiet.abort(), ms); };
@@ -352,6 +361,7 @@
       }
       if (signal && signal.aborted) throw aiStopped();
       if (quiet.signal.aborted) throw new DOMException(ui('ai.localQuiet'), 'TimeoutError');
+      this.slotSystem = system;   // (the prompt the one slot holds from now on)
       return text;
     },
     /** The full answer to `request` ({ messages, schema, signal, onText }): loads the model first, and on a failed GPU run tries once on the CPU. */
@@ -372,6 +382,7 @@
       this.lastError = '';   // (a new request: a load that failed before is tried again)
       this.active++; this.settle();
       try {
+        await this.clearWarm(request);
         let wllama = await this.ensure();
         if (request.signal && request.signal.aborted) throw aiStopped();
         const system = request.messages[0] && request.messages[0].role === 'system' ? request.messages[0].content : '';
@@ -387,6 +398,14 @@
         throw error;
       } finally { this.active--; this.settle(); }
     },
+    /** Round 255: a warm-up still running on the one slot ends before a request uses it: waited for when it reads the same guide (the request then starts from it), called off when the request has another prompt. */
+    async clearWarm(request) {
+      const job = this.warmJob;
+      if (!job) return;
+      const system = request.messages[0] && request.messages[0].role === 'system' ? request.messages[0].content : '';
+      if (system !== this.warmKey && this.warmStop) this.warmStop.abort();
+      await job;
+    },
     /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background; what the model read of it is kept in this browser and put back on the next load (keepGuide, restoreGuide). */
     warm(system) {
       if (!system || (this.warmKey === system && (this.warmingNow || this.slotSystem === system))) return;   // (warm already, unless another prompt has used the slot since)
@@ -394,7 +413,7 @@
       const own = this.generation, stop = this.warmStop = new AbortController(), mine = () => this.generation === own && this.warmStop === stop;   // (unload, Forget or CPU only meanwhile: this warm-up says nothing more)
       this.warmKey = system;
       this.warmingNow = true; this.progress = 0; this.settle();
-      this.ensure().then(async wllama => {
+      const job = this.warmJob = this.ensure().then(async wllama => {
         if (!mine()) throw aiStopped();
         if (await this.restoreGuide(wllama, system)) return;   // (read on an earlier load: put back, not read again)
         if (!mine()) throw aiStopped();
@@ -403,7 +422,7 @@
         if (mine()) await this.keepGuide(wllama, system);
       })
         .catch(() => { if (mine()) this.warmKey = ''; })
-        .finally(() => { if (!mine()) return; this.warmStop = null; this.warmingNow = false; this.progress = null; this.settle(); });
+        .finally(() => { if (this.warmJob === job) this.warmJob = null; if (!mine()) return; this.warmStop = null; this.warmingNow = false; this.progress = null; this.settle(); });
     },
     /** The IndexedDB key of a kept guide: one per model file, runtime pack, device, context size and guide (a guide per language of the slides; its words are kept with it). */
     guideKey(system) {
@@ -422,17 +441,21 @@
         return true;
       } catch (error) { return false; }
     },
-    /** Keeps what the model read of the guide (its slot state) in this browser, so the next load need not read it again; the two guides used last (one per language of the slides, each at most AI_LOCAL.guideBytes) are kept for this model and device, no other. */
+    /** Keeps what the model read of the guide (its slot state) in this browser, so the next load need not read it again; the two guides used last (one per language of the slides, each at most AI_LOCAL.guideBytes) are kept for this model on each device (GPU, CPU), no other model's. */
     async keepGuide(wllama, system) {
       try {
         const state = await wllama.saveSlotState(0);
         if (!state || state.byteLength > AI_LOCAL.guideBytes) return;   // (too big to keep in this browser)
-        const db = await this.db(), key = this.guideKey(system), mine = key.split(' ').slice(0, -1).join(' ') + ' ';
+        const db = await this.db(), key = this.guideKey(system), mine = key.split(' ').slice(0, -1).join(' ') + ' ', model = key.split(' ').slice(0, -4).join(' ') + ' ';   // (round 255: `model` without the device: a guide read on the GPU stays when the model runs on the CPU for a while, and back)
         await idbRun(db, AI_LOCAL.store, 'readwrite', store => {
           const guides = IDBKeyRange.bound('guide ', 'guide \uffff'), all = store.getAll(guides), keys = store.getAllKeys(guides);   // (only the kept guides are read, never the model file in the same store)
-          keys.onsuccess = () => {   // (a guide of another model, device or runtime goes; of this one, the two used last stay)
+          keys.onsuccess = () => {   // (a guide of another model or runtime goes; of this one, the two used last on this device stay, and the two used last on the other)
             const kept = keys.result.map((other, at) => ({ key: other, at: (all.result[at] && all.result[at].at) || 0 })).filter(item => String(item.key).startsWith('guide ') && item.key !== key);
-            kept.filter(item => !String(item.key).startsWith(mine)).concat(kept.filter(item => String(item.key).startsWith(mine)).sort((x, y) => y.at - x.at).slice(AI_LOCAL.guides - 1)).forEach(item => store.delete(item.key));
+            const newest = items => items.sort((x, y) => y.at - x.at);
+            kept.filter(item => !String(item.key).startsWith(model))
+              .concat(newest(kept.filter(item => String(item.key).startsWith(mine))).slice(AI_LOCAL.guides - 1))
+              .concat(newest(kept.filter(item => String(item.key).startsWith(model) && !String(item.key).startsWith(mine))).slice(AI_LOCAL.guides))
+              .forEach(item => store.delete(item.key));
           };
           return store.put({ system, state: new Blob([state]), at: Date.now() }, key);
         });

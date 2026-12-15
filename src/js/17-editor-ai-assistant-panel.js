@@ -1,5 +1,5 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel, first part: its state, the scope chip and what it looked at, the parts a phone sheet covers, the model line, the panel (build, resizer, chips, open, close, the download question, Stop; the point-and-ask bar is in 17-editor-ai-assistant-point). Asking is in 17-editor-ai-assistant-ask, Apply and the change list in 17-editor-ai-assistant-apply.
-//@ uses: SHARE_CARDS, editorShare, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 01-config)
+//@ uses: SHARE_CARDS, editorShare, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiReviewSheet, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 01-config, 17-editor-ai-review-sheet)
 //@ where: editor-only
   const aiAssistant = {
     askId: 0,          // the number of the newest ask (an older one that ends later leaves the buttons alone)
@@ -117,7 +117,7 @@
     /** The panel's box: model line, scope chip, what it looked at, the empty state with quick-start chips, the log, the changes and the ask field. */
     build() {
       const panel = this.panel = document.createElement('aside');
-      panel.className = 'editor-assistant';
+      panel.className = 'editor-assistant is-fresh';   // (round 255: until the first question: editor-ai.css)
       panel.hidden = true;
       panel.tabIndex = -1;
       panel.setAttribute('role', 'region');
@@ -150,6 +150,7 @@
           else if (what.dataset.ai === 'stop') this.stop();
           else if (what.dataset.ai === 'setup') onDeviceAI.openStatus();
           else if (what.dataset.ai === 'apply') this.apply();
+          else if (what.dataset.ai === 'sheet') aiReviewSheet.open();
           else if (what.dataset.ai === 'retry-named') this.retryNamed(Number(what.dataset.aiRowAt));
           else if (what.dataset.ai === 'compose') this.openCompose();
           else if (what.dataset.ai === 'close') this.close();
@@ -278,19 +279,27 @@
     },
     /** True while the panel shows. */
     isOpen() { return !!this.panel && this.panel.isConnected && !this.panel.hidden; },
-    /** The model is not on this computer yet: asks in the panel, with its size and the disk space it needs; true for Download. */
+    /** The model is not on this computer yet: asks in the panel, with its size and the disk space it needs; true for Download (round 255: the card has the keyboard, not Download, so a second Enter never starts gigabytes; the typed request stays). */
     askDownload(signal) {
       return new Promise(resolve => {
         const ask = document.createElement('div');
         ask.className = 'ai-download-ask';
         ask.setAttribute('role', 'group');
-        ask.innerHTML = '<p><b></b></p><p class="editor-note"></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div>';
+        ask.tabIndex = -1;
+        ask.setAttribute('aria-labelledby', 'aiDownloadAskTitle');
+        ask.setAttribute('aria-describedby', 'aiDownloadAskNote');
+        ask.innerHTML = '<p><b id="aiDownloadAskTitle"></b></p><p class="editor-note" id="aiDownloadAskNote"></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div>';
         ask.querySelector('b').textContent = ui('ai.assistantDownloadAsk');
         ask.querySelector('.editor-note').textContent = ui('ai.sizeNote');
         const [yes, no] = ask.querySelectorAll('button');
         yes.textContent = ui('ai.download');
         no.textContent = ui('editor.cancel');
-        const done = answer => { ask.remove(); this.panel.classList.remove('is-asking'); resolve(answer); };
+        const done = answer => {
+          const had = ask.contains(document.activeElement);
+          ask.remove(); this.panel.classList.remove('is-asking');
+          if (had && !answer) { const field = this.panel.querySelector('.ai-compose textarea'); if (field) field.focus({ preventScroll: true }); }   // (Cancel: back to the request, still typed)
+          resolve(answer);
+        };
         yes.addEventListener('click', () => done(true));
         no.addEventListener('click', () => done(false));
         signal.addEventListener('abort', () => done(false), { once: true });
@@ -298,7 +307,8 @@
         this.panel.classList.add('is-asking');
         body.append(ask);
         ask.scrollIntoView({ block: 'nearest' });
-        yes.focus({ preventScroll: true });
+        ask.focus({ preventScroll: true });   // (Tab reaches Download, then Cancel; Enter on the card does nothing; Esc cancels)
+        ask.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); done(false); } });
       });
     },
     /** Show me (round 250): opens the menu that holds the command `id` (its submenu too), puts the keyboard on the item and marks it for 2 s; Enter runs it. A command only Share and export reaches opens that window at its card (round 251), else shows Share and export in the File menu. */

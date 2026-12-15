@@ -1,6 +1,6 @@
 //@ Section 17: aiAssistant continued (round 241): the proposal as rows: each row names its text (Title, Point 2, Card 3 text), shows old and new words as a diff, outlines its text on the slide on hover and focus, marks a change the request did not name, starts unticked when it still fails the check or was not asked for (round 242), and keeps a keys-and-touch pair as one row; each row sums up what was asked against what came back and may offer Try again (17-editor-ai-assistant-point).
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-ask-2)
-//@ uses: AI_RETRY_KINDS, AI_UNTICK_GOT, aiDiffParts, aiDiffHtml, aiTargetName, aiTargetFacts, aiNamedTargets, aiRowAsked, aiFailReason, aiRowSummary, aiTextLanguage, aiBaseLanguage, AI_LANGUAGE_ENGLISH, aiPathIn, aiAtPath, editor, editorCanvas, editorLanguages, machineTranslation, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-assistant, 17-editor-core, 18-editor-canvas, 17-editor-languages, 04-texts, 03-helpers, 17-editor-ai-requests, 16-model-helpers, 17-editor-ai, 17-editor-core-editor, 17-editor-translate-run)
+//@ uses: AI_SHEET_ROWS, uiIcon, AI_RETRY_KINDS, AI_UNTICK_GOT, aiDiffParts, aiDiffHtml, aiTargetName, aiTargetFacts, aiNamedTargets, aiRowAsked, aiFailReason, aiRowSummary, aiTextLanguage, aiBaseLanguage, AI_LANGUAGE_ENGLISH, aiPathIn, aiAtPath, editor, editorCanvas, editorLanguages, machineTranslation, escapeHtml, ui, countText (from 17-editor-ai-rows, 17-editor-ai-assistant, 17-editor-core, 18-editor-canvas, 17-editor-languages, 04-texts, 03-helpers, 17-editor-ai-requests, 16-model-helpers, 17-editor-ai, 17-editor-core-editor, 17-editor-translate-run, 17-editor-ai-review-sheet, 03b-icons)
 //@ where: editor-only
     /** The rows of the proposal `result`: [{ picks (action numbers), name, body (HTML), asked, reason (why it still fails the check, '' when it passes), targets (model elements to outline), facts, type, before, after (the first change's old and new words), retry (Try again can ask for it) }]. */
     rowsOf(result) {
@@ -91,21 +91,32 @@
       const sums = rows.map(row => this.summaryOf(row)), off = rows.map((row, at) => !row.reason && row.asked && !!sums[at] && !sums[at].ok && (AI_UNTICK_GOT.includes(sums[at].got[0]) || (sums[at].named && sums[at].got[0] === 'ai.gotLanguage')));   // (a language problem alone never unticks a row, unless the request named the language (round 250): the detector misreads short texts; nor do notes that are shorter or reworded: said, still ticked)
       const failed = rows.filter(row => row.reason).length, extra = rows.filter(row => !row.reason && !row.asked).length, offCount = off.filter(Boolean).length;
       const noteOf = (row, at) => row.reason ? ui('ai.rowFailed', { reason: row.reason }) + (row.asked ? '' : ' ' + ui('ai.notAskedNote')) : !row.asked ? ui('ai.notAskedUnticked') : row.existing ? ui('ai.notesHaveUnticked') : off[at] ? ui('ai.offUnticked') : '';
-      list.innerHTML = '<h3 class="ai-heading">' + escapeHtml(ui('ai.proposal')) + '</h3>' + (rows.length ? '<ul class="ai-action-list ai-rows">' + rows.map((row, at) => {
+      const why = [result.rejected.length ? countText(result.rejected.length, 'ai.assistantRejectedOne', 'ai.assistantRejected') + ' ' + Array.from(new Set(result.rejected.map(item => ui(item.reason)))).join(' ') : '',
+        failed ? countText(failed, 'ai.failedUntickedOne', 'ai.failedUnticked') : '', extra ? countText(extra, 'ai.extraUntickedOne', 'ai.extraUnticked') : '', offCount ? countText(offCount, 'ai.offUntickedOne', 'ai.offUntickedMany') : '',
+        rows.some(row => row.existing) ? countText(rows.filter(row => row.existing).length, 'ai.notesHaveOne', 'ai.notesHaveMany') : ''].filter(Boolean);
+      const whyHtml = why.length < 2 ? why.map(line => '<p class="editor-note">' + escapeHtml(line) + '</p>').join('') : '<details class="ai-why"><summary>' + escapeHtml(ui('ai.whyFold', { count: why.length })) + '</summary>' + why.map(line => '<p class="editor-note">' + escapeHtml(line) + '</p>').join('') + '</details>';   // (round 255: the notes about the rows are one line, opened on demand: the rows keep the room)
+      list.innerHTML = '<div class="ai-proposal-head"><h3 class="ai-heading">' + escapeHtml(ui('ai.proposal')) + '</h3>' + (rows.length >= AI_SHEET_ROWS ? '<button type="button" class="ai-sheet-open" data-ai="sheet">' + uiIcon('list') + escapeHtml(ui('ai.sheetOpen', { count: rows.length })) + '</button>' : '') + '</div>' + whyHtml + (rows.length ? '<ul class="ai-action-list ai-rows">' + rows.map((row, at) => {
         const note = noteOf(row, at);
         return '<li class="ai-row' + (row.asked ? '' : ' is-extra') + (row.reason ? ' is-failed' : '') + (off[at] ? ' is-off' : '') + '" data-ai-row="' + at + '"><div class="ai-row-head"><input type="checkbox" id="' + id + at + '" data-ai-pick="' + row.picks.join(' ') + '"' + (note ? '' : ' checked') +
           ' aria-describedby="' + id + at + 'b' + (note ? ' ' + id + at + 'n' : '') + (sums[at] ? ' ' + id + at + 's' : '') + '"><label for="' + id + at + '" class="ai-row-name">' + escapeHtml(row.name) + '</label>' +
           (row.asked ? '' : '<span class="ai-row-tag is-extra">' + escapeHtml(ui('ai.notAsked')) + '</span>') + (row.reason ? '<span class="ai-row-tag is-failed">' + escapeHtml(ui('ai.checkFailed')) + '</span>' : '') + this.retryHtml(row, at) + '</div>' +
           '<div class="ai-row-body" id="' + id + at + 'b">' + row.body + '</div>' + this.summaryHtml(row, id + at + 's') +
           (note ? '<p class="ai-row-note" id="' + id + at + 'n">' + escapeHtml(note) + '</p>' : '') + '</li>';
-      }).join('') + '</ul>' : '') +
-        (result.rejected.length ? '<p class="editor-note">' + escapeHtml(countText(result.rejected.length, 'ai.assistantRejectedOne', 'ai.assistantRejected')) + ' ' + escapeHtml(Array.from(new Set(result.rejected.map(item => ui(item.reason)))).join(' ')) + '</p>' : '') +
-        (failed ? '<p class="editor-note">' + escapeHtml(countText(failed, 'ai.failedUntickedOne', 'ai.failedUnticked')) + '</p>' : '') +
-        (extra ? '<p class="editor-note">' + escapeHtml(countText(extra, 'ai.extraUntickedOne', 'ai.extraUnticked')) + '</p>' : '') +
-        (offCount ? '<p class="editor-note">' + escapeHtml(countText(offCount, 'ai.offUntickedOne', 'ai.offUntickedMany')) + '</p>' : '') +
-        (rows.some(row => row.existing) ? '<p class="editor-note">' + escapeHtml(countText(rows.filter(row => row.existing).length, 'ai.notesHaveOne', 'ai.notesHaveMany')) + '</p>' : '');
+      }).join('') + '</ul>' : '');
+      this.foldLog(rows.length >= AI_SHEET_ROWS);
       this.drawApply(rows.length > 0);
       this.drawRetryNamed();
+    },
+    /** Round 255: with many rows, the notes of the run (checks, facts lost on slide 7, …) fold into one line above the rows; `on` false: they show as they are. */
+    foldLog(on) {
+      const log = this.panel.querySelector('.ai-log'), fold = this.panel.querySelector('.ai-log-fold');
+      if (fold && (!on || log.children.length < 2)) { fold.replaceWith(log); return; }
+      if (!on || fold || log.children.length < 2) return;
+      const details = document.createElement('details'), summary = document.createElement('summary');
+      details.className = 'ai-log-fold';
+      summary.textContent = ui('ai.logFold', { count: log.children.length });
+      log.replaceWith(details);
+      details.append(summary, log);
     },
     /** Round 243: Apply in the footer under the rows, beside the status line, so it is in view however long the proposal is (`on` false: it goes). */
     drawApply(on) {
