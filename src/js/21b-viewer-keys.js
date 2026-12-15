@@ -63,13 +63,14 @@
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget)) this.close(true); });
         deck.appendChild(this.element);
       }
-      this.element.setAttribute('aria-label', ui('keys.title'));
+      const touch = !byKey && isTouchScreen();   // (opened by touch on a touch screen: the gestures show as small chips; the ? key shows the keycaps)
+      const title = ui(touch ? 'phone.gestures' : 'keys.title');   // (round 260: the sheet is named like the item that opened it)
+      this.element.setAttribute('aria-label', title);
       markInterface(this.element);   // (the key list is English whatever language the slides are in)
       const head = sheetHead(() => this.close());   // (its title and a Close button: Tab stays between it and the list)
-      head.querySelector('h2').textContent = ui('keys.title');
+      head.querySelector('h2').textContent = title;
       const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      const touch = !byKey && isTouchScreen();   // (opened by touch on a touch screen: the gestures show as small chips; the ? key shows the keycaps)
       this.element.classList.toggle('is-gestures', touch);
       this.element.innerHTML = '<div class="keys-drawer-list">' + (touch ? '<div class="keys-group">' + this.gestureRows().map(this.gestureRowHtml).join('') + '</div>' : this.ROWS.map(group => '<div class="keys-group">' + group.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>').join('')) + '</div>';
       head.querySelector('h2').after(Object.assign(document.createElement('span'), { className: 'keys-try', textContent: ui('keys.tryHint') }));   // (a keyboard only: a touch screen has no keys to press, css hides it)

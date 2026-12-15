@@ -160,6 +160,7 @@
 .toast.has-action:is(:hover, :focus-within)::after { animation-play-state: paused; }
 @keyframes toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .toast.has-action::after { display: none; } }   /* (no running line: the time is still the same) */
+@media (max-height: 420px) { .toast { top: 4px; padding: 4px 12px; max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-sm); } .toast.has-action { gap: 10px; } .toast.has-action button { white-space: nowrap; flex: none; } }   /* (round 260: a lying phone: a message is one slim line at the very top, it no longer covers the slide's words) */
 /* a window open over the page (a dialog, Settings): the message waits under it, unseen, and comes in when it closes (js 3c windowOverPage) */
 .toast.is-waiting { visibility: hidden; animation: none; }
 .toast.is-waiting::after { animation-play-state: paused; }

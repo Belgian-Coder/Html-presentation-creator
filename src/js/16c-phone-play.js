@@ -59,6 +59,7 @@
         if (chip) chip.remove();
         if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.append('\u2713'); const word = document.createElement('span'); word.className = 'phone-word'; markInterface(word); word.textContent = ' ' + ui('phone.yourVote'); mark.appendChild(word); button.insertBefore(mark, button.querySelector('.phone-pct')); }
       });
+      this.takeCard(list, scene, 'poll');
       list.querySelector('.phone-vote-hint').textContent = ui(pointerHintKey(mine ? 'phone.voteChange' : 'phone.voteHint', isTouchScreen()));
     },
     /** A tap on an answer button: this device's one vote goes to that answer. */
@@ -137,6 +138,7 @@
         button.append(letter, ' ', words);   // (a space between: the words of the button read "A A folder", as its name does)
         if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.append(verdict === 'right' ? '\u2713' : '\u2717'); const word = document.createElement('span'); word.className = 'phone-word'; markInterface(word); word.textContent = ' ' + said; chip.appendChild(word); button.appendChild(chip); }
       });
+      if (picked != null) this.takeCard(list, scene, 'quiz');
       list.querySelector('.phone-vote-hint').textContent = picked == null && shown ? '' : ui(picked == null || picked === quiz.rightIndex || !shown ? pointerHintKey(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : 'phone.quizWrong', isTouchScreen()) : 'phone.quizWrongShown');
     },
     /** A tap on a quiz answer: the first one counts; right answers burst confetti out of the button, a wrong one shakes (nothing moves under reduced motion). */

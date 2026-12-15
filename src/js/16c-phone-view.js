@@ -208,7 +208,7 @@
       this.box.setAttribute('role', 'region');
       this.box.tabIndex = 0;   // (a scroll area a keyboard reaches: Tab stops on it, the arrows scroll)
       this.box.setAttribute('aria-label', ui('phone.words'));
-      this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else if (event.target.closest('.phone-choice')) this.choose(event.target.closest('.phone-choice')); else if (event.target.closest('.phone-chapter')) goToSlide(Number(event.target.closest('.phone-chapter').dataset.chapter)); else if (event.target.closest('.phone-resume')) viewerPlace.goOn(); else this.tap(event); });
+      this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else if (event.target.closest('.phone-choice')) this.choose(event.target.closest('.phone-choice')); else if (event.target.closest('.phone-take-add')) this.takeAdd(event.target.closest('.phone-take-add')); else if (event.target.closest('.phone-chapter')) goToSlide(Number(event.target.closest('.phone-chapter').dataset.chapter)); else if (event.target.closest('.phone-resume')) viewerPlace.goOn(); else this.tap(event); });
       this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
       this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
       const bar = byId('btnPrevious').parentElement;
