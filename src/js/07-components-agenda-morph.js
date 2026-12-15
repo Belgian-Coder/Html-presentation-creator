@@ -100,6 +100,8 @@
      each pair glides (transform only, FLIP) while the two slides cross-fade, and the old part glides along as it fades. */
   const slideMorph = {
     durationMs: 700,
+    /** The animations of the glide on the stage now (stop cancels them). */
+    running: [],
     /** What an automatic morph may pair: named parts, pictures, headings and lines of text. */
     PARTS: '[data-morph], img[data-asset], h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, .eyebrow',
     /** The header of a slide's column (eyebrow and heading): all that glides between two slides that share it (keepsHeader, section 8). */
@@ -134,8 +136,16 @@
     capture(plan, morphing) {
       if (!plan) return [];
       return plan.pairs.filter(([, , rule]) => rule === 'name' || morphing)
-        .map(([i, j]) => ({ source: plan.from[i], target: plan.to[j], box: stageBoxOf(plan.from[i]) }))
+        .map(([i, j, rule]) => ({ source: plan.from[i], target: plan.to[j], box: stageBoxOf(plan.from[i]), rule }))
         .filter(pair => pair.box.width && pair.box.height);
+    },
+    /** Ends a glide still running on the stage at once (a slide change during it, such as Back): its animations cancelled, no part left marked or half faded. */
+    stop() {
+      const running = this.running;
+      this.running = [];
+      running.forEach(animation => { try { animation.cancel(); } catch (error) { /* it ended */ } });
+      stage.querySelectorAll('.is-morph-source, .is-morph-target, .is-morph-fade').forEach(element => element.classList.remove('is-morph-source', 'is-morph-target', 'is-morph-fade'));
+      stage.classList.remove('is-morphing');
     },
     /** After the new slide came on: its paired parts start at the old place and glide to their own; the old ones glide along.
         `on`: the stage that holds both slides (the editor's transition preview has its own); `timing`: { duration, easing } of another glide (the chapter morph). */
@@ -146,40 +156,53 @@
       const pairs = places.filter(({ target }) => target.isConnected && !target.parentElement.closest('.reveal:not(.is-morphed)') && !target.closest('[data-reveal-step]:not(.is-revealed)'));
       if (!pairs.length) return;
       const boxes = pairs.map(({ target }) => stageBoxOf(target));   // (all reads first, then the writes)
-      // other words (a heading that changes): they cross-fade in place of a stretch, scaled only as their letters' size changes
-      const sizes = pairs.map(({ source, target }) => (target.tagName !== 'IMG' && source.textContent.replace(/\s+/g, ' ').trim() !== target.textContent.replace(/\s+/g, ' ').trim()
-        ? parseFloat(getComputedStyle(source).fontSize) / parseFloat(getComputedStyle(target).fontSize) || 1 : 0));
+      const same = pairs.map(({ source, target }) => target.tagName === 'IMG' || morphWordsOf(source) === morphWordsOf(target));
+      // other words (a heading that changes): they cross-fade in place of a stretch, scaled only as their letters' size changes;
+      // a card of the chapter morph (rule 'chapter') stays whole as its box glides: only its parts with other words or pictures cross-fade
+      const sizes = pairs.map(({ source, target, rule }, index) => (!same[index] && rule !== 'chapter' ? parseFloat(getComputedStyle(source).fontSize) / parseFloat(getComputedStyle(target).fontSize) || 1 : 0));
+      const childFades = pairs.map(({ source, target, rule }, index) => (!same[index] && rule === 'chapter' ? morphChildFades(Array.from(source.children, morphKeyOf), Array.from(target.children, morphKeyOf)) : null));
+      const keep = animation => { if (on === stage) this.running.push(animation); return animation; };
       on.classList.add('is-morphing');
       const easing = timing ? timing.easing : 'cubic-bezier(.45,0,.2,1)', duration = timing ? timing.duration : this.durationMs;
-      pairs.forEach(({ source, target, box: from }, index) => {
+      pairs.forEach(({ source, target, box: from, rule }, index) => {
         const to = boxes[index];
         if (!to.width || !to.height) return;
         source.classList.add('is-morph-source');
         target.classList.add('is-morph-target');
-        let scaleX = from.width / to.width, scaleY = from.height / to.height;
-        // a box keeps its own shape change; text of another length scales evenly (by its height) so it is not squeezed
-        if (Math.abs(scaleX - scaleY) > .25) scaleX = scaleY;
+        let scaleX = from.width / to.width, scaleY = from.height / to.height, backX = 1 / scaleX, backY = 1 / scaleY;
+        // a box keeps its own shape change; text of another length scales evenly (by its height) so it is not squeezed; a card of the chapter
+        // morph that changes its shape (a row card that grows into a focus card) scales evenly too, never past the other card's box: no card covers its neighbours
+        if (Math.abs(scaleX - scaleY) > .25 && rule === 'chapter') { scaleX = scaleY = Math.min(scaleX, scaleY); backX = backY = Math.min(backX, backY); }
+        else if (Math.abs(scaleX - scaleY) > .25) { scaleX = scaleY; backX = 1 / scaleX; backY = 1 / scaleY; }
+        const fadeOut = element => keep(element.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration, fill: 'forwards' })).finished.then(fadeDone => fadeDone.cancel(), () => {});
+        const fadeIn = element => keep(element.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .65 }, { opacity: 1 }], duration));
         if (sizes[index]) {   // other words: the old fade out in the first 30% of the glide, the new in from 30% to 65% (never both at once)
           scaleX = scaleY = sizes[index];
+          backX = backY = 1 / scaleX;
           target.classList.add('is-morph-fade');
-          target.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .65 }, { opacity: 1 }], duration);
-          source.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration, fill: 'forwards' }).finished.then(fadeDone => fadeDone.cancel(), () => {});
+          fadeIn(target);
+          fadeOut(source);
         }
+        if (childFades[index]) childFades[index].forEach((fades, at) => {   // (the card's frame and its unchanged parts stay; the changed ones cross-fade)
+          if (!fades) return;
+          fadeIn(target.children[at]);
+          if (source.children[at]) fadeOut(source.children[at]);
+        });
         const dx = from.left - to.left, dy = from.top - to.top;
-        const animation = target.animate([
+        const animation = keep(target.animate([
           { transformOrigin: '0 0', transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scaleX + ',' + scaleY + ')' },
           { transformOrigin: '0 0', transform: 'none' },
-        ], { duration, easing });
-        source.animate([   // the old part goes the same way while its slide fades: one part seems to move
+        ], { duration, easing }));
+        keep(source.animate([   // the old part goes the same way while its slide fades: one part seems to move
           { transformOrigin: '0 0', transform: 'none' },
-          { transformOrigin: '0 0', transform: 'translate(' + (-dx) + 'px,' + (-dy) + 'px) scale(' + (1 / scaleX) + ',' + (1 / scaleY) + ')' },
-        ], { duration, easing, fill: 'forwards' }).finished.then(animationDone => animationDone.cancel(), () => {});
+          { transformOrigin: '0 0', transform: 'translate(' + (-dx) + 'px,' + (-dy) + 'px) scale(' + backX + ',' + backY + ')' },
+        ], { duration, easing, fill: 'forwards' })).finished.then(animationDone => animationDone.cancel(), () => {});
         target.classList.add('is-morphed');   // stays until the next visit: its own entrance animation never plays afterwards
-        runSafely('count-up', () => animateCountUps(target, true));   // its numbers glide as they were: their end, not counted again
+        if (same[index]) runSafely('count-up', () => animateCountUps(target, true));   // the same numbers glide as they were (their end, not counted again); new numbers count up as usual
         const done = () => {
           target.classList.remove('is-morph-target', 'is-morph-fade');
           source.classList.remove('is-morph-source');
-          if (!on.querySelector('.is-morph-target')) on.classList.remove('is-morphing');
+          if (!on.querySelector('.is-morph-target')) { on.classList.remove('is-morphing'); if (on === stage) this.running = []; }
         };
         animation.onfinish = done;
         animation.oncancel = done;
@@ -221,6 +244,25 @@
       }
     },
   };
+
+  /** The words of a part as they end: a number that counts up is read as its end number (data-to), whatever it shows now. */
+  function morphWordsOf(element) {
+    let part = element;
+    if (element.querySelector('.count-up')) {
+      part = element.cloneNode(true);
+      part.querySelectorAll('.count-up').forEach(number => { number.textContent = number.getAttribute('data-to') || number.textContent; });
+    }
+    return part.textContent.replace(/\s+/g, ' ').trim();
+  }
+  /** What a part of a card is, to tell whether it changed between two slides: its tag and its words, or its markup when it has none (an icon). */
+  function morphKeyOf(element) {
+    const text = morphWordsOf(element);
+    return element.tagName + ':' + (text || element.innerHTML);
+  }
+  /** Which parts of a gliding card cross-fade (pure): for each key of the new card's parts, true when the old card has no part with that key at that place. */
+  function morphChildFades(fromKeys, toKeys) {
+    return toKeys.map((key, at) => fromKeys[at] !== key);
+  }
 
   /** The box of an element in stage pixels, from the layout (not the animations). */
   function stageBoxOf(element) {

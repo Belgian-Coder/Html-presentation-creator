@@ -27,7 +27,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 212 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
-- css/transitions.css, 208 lines: Section 4: slide transitions
+- css/transitions.css, 209 lines: Section 4: slide transitions
 - css/components.css, 123 lines: Section 5: shared text and components (lists, cards, icons), first part; then components-blocks.css, components-media-charts.css and components-2.css
 - css/components-blocks.css, 177 lines: Section 5: shared components, second part of components.css: generic building blocks of the slide templates (columns, frames, shapes, placeholders, count-ups)
 - css/components-media-charts.css, 131 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
@@ -49,7 +49,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-live-camera.css, 75 lines: Section 5b: live camera (the camera bubble on the stage, shared with Record a take; the fx-webcam element and its placeholder; the presenter view's Camera row) and the applause meter (gauge, peak mark, stamp). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 158 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
 - css/effects-sankey-whatif.css, 206 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
-- css/slides.css, 255 lines: Sections 6-7: shared animations, per-slide styles
+- css/slides.css, 265 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 169 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 93 lines: Section 8: controls bar
 - css/controls-touch.css, 219 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand, keycaps
@@ -57,13 +57,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/talk-end-card.css, 20 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it
 - css/review-narrated.css, 122 lines: Section 8: review copy bar and comment window; continues in review-narrated-play.css
 - css/review-narrated-play.css, 155 lines: Section 8: narrated play (Start screen, pause note, caption box), lesson checkpoints and transcript; second part of review-narrated.css
-- css/presenter.css [presenter], 216 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
+- css/presenter.css [presenter], 217 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-panel.css [presenter], 80 lines: Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row and the pace colours
 - css/presenter-routes.css [presenter], 212 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
 - css/presenter-phone-qa.css [presenter], 215 lines: Section 9: presenter view on a phone or a portrait tablet, first part (the Q&A preview and the tablet lying down are in presenter-qa.css). Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-qa.css [presenter], 58 lines: Section 9: the private Q&A preview (js 11b qaPreview), then the Next button of a tablet lying down and a small low window. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
-- css/presenter-glance.css [presenter], 127 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
-- css/presenter-runshow.css [presenter], 55 lines: Section 9: the Run of show strip above the slide (js 10b-presenter-runshow, round 250): chapters by planned time in their speaker's colour, the now and plan needles, cue diamonds, hatched chapters that can be left out. Inside the PRESENTER-ONLY block
+- css/presenter-glance.css [presenter], 128 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
+- css/presenter-runshow.css [presenter], 59 lines: Section 9: the Run of show strip above the slide (js 10b-presenter-runshow, round 250): chapters by planned time in their speaker's colour, the now and plan needles, cue diamonds, hatched chapters that can be left out. Inside the PRESENTER-ONLY block
 - css/presenter-2.css [presenter], 208 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
 - css/presenter-speakers.css [presenter], 109 lines: Section 9: presenter view: speakers, time recovery, the Tech check, the presenter's side of production cues (cue light, captions row)
 - css/presenter-cues.css [presenter], 171 lines: Section 9: presenter view, last part: the operator and overlay windows, a phone held sideways, two screens, the sheet after a rehearsal. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
@@ -110,7 +110,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-form.css [editor], 129 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 14 lines: Start of #deck and #stage: glows, logo
-- slides/ (26 files, one slide each, order in slides/order.txt): title, three-in-one, agenda, chapter-1, numbers, every-word, what-if, race, every-screen, process, local-ai, quiz, chapter-2, cockpit, coach, captions, languages, poll, in-the-room, versions, chapter-3, share, compare, myth-fact, next, thanks
+- slides/ (27 files, one slide each, order in slides/order.txt): title, three-in-one, agenda, chapter-1, numbers, every-word, what-if, race, every-screen, process, local-ai, quiz, chapter-2, cockpit, cockpit-timer, coach, captions, languages, poll, in-the-room, versions, chapter-3, share, compare, myth-fact, next, thanks
 - shell/stage-end.html, 6 lines: End of the slides: the "new slides go above" marker and the closing of #stage
 - templates/layouts.html [editor], 216 lines: Hidden slide layouts for + New slide (<template>, data-category, data-keywords), part 1: the basics (title, bullets, cards, numbers, quote, quiz, steps, agenda, click effects). Opens the EDITOR-ONLY block
 - templates/layouts-1b.html [editor], 316 lines: Hidden slide layouts for + New slide, part 1b (charts and tables, morph, video, QR code, break timer, backup, odometer, donut, big number, roadmap, thank you)
@@ -157,7 +157,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-components-charts-4.js, 210 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
 - js/07-components-media.js, 498 lines: Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js
 - js/07-media-trim.js, 50 lines: Section 7: mediaTrim, the part of a video or sound that plays (data-trim-start, data-trim-end: Start at, End at), kept in every window; trimTimeText and trimTimeParse
-- js/07-components-agenda-morph.js, 235 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
+- js/07-components-agenda-morph.js, 277 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
 - js/07-components-motion.js, 349 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
 - js/07-effects-registry.js, 360 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 645 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
@@ -182,9 +182,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-effect-settings-2.js [editor], 429 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
 - js/07-cover-title.js, 355 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
-- js/08-navigation.js, 347 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
+- js/08-navigation.js, 348 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
 - js/08-navigation-2.js, 285 lines: Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash
-- js/08-chapter-morph.js, 76 lines: Section 8: the automatic morph within a chapter: Next to the following slide of the same chapter glides the parts both slides share
+- js/08-chapter-morph.js, 98 lines: Section 8: the automatic morph within a chapter: Next to the following slide of the same chapter glides the parts both slides share
 - js/08-picture-popout.js, 173 lines: Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout)
 - js/08-talk-end.js, 339 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
 - js/09-controls-bar.js, 315 lines: Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen
@@ -212,7 +212,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10b-presenter-states.js [presenter], 296 lines: Section 10b: the presenter view's status strip for the room (presenterStates: LIVE / HELD and the live states above the slide), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides')
 - js/10b-presenter-live.js [presenter], 92 lines: Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView)
 - js/10b-presenter-glance.js [presenter], 229 lines: Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar) and the rehearsal ghost (rehearsalGhost: this talk against the last kept run)
-- js/10b-presenter-runshow.js [presenter], 258 lines: Section 10b: the Run of show strip above the slide (runShow, round 250): the chapters by planned time, coloured by speaker, where the talk is and where the plan puts it, the production cues, the chapters that can be left out
+- js/10b-presenter-runshow.js [presenter], 264 lines: Section 10b: the Run of show strip above the slide (runShow, round 250): the chapters by planned time, coloured by speaker, where the talk is and where the plan puts it, the production cues, the chapters that can be left out
 - js/10b-presenter-upnext.js [presenter], 291 lines: Section 10b: the Coming up filmstrip (upNextStrip) and the talk summary (talkSummary, Save report)
 - js/11-presenter-drawers.js [presenter], 249 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
 - js/11b-private-preview.js [presenter], 362 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)

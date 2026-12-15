@@ -131,6 +131,7 @@
 .scene :is(.is-morph-target, .is-morphed) .highlight { animation: none !important; }   /* (a part that glided in has landed: its word gets no second shine) */
 .scene.is-glided { --reveal-stagger: 45ms; --duration-slow: 560ms; }   /* (the chapter morph, js 08-chapter-morph: the header and cards glided over; what is new rises in quicker, the slide settles in about .9 s) */
 .scene .is-morph-source { animation: none !important; transition: none !important; }   /* (it glides along as its slide fades) */
+.scene :is(.is-morph-target, .is-morphed) .card-icon svg * { animation: none !important; stroke-dashoffset: 0; }   /* (a card that glided in keeps its icon drawn: no second draw-stroke) */
 /* Morph (data-transition="morph", js 7 slideMorph): the two slides cross-fade in place (.3 s, what is not paired fades) while the
    paired parts glide (.7 s); with reduced motion the script fades instead */
 .stage[data-transition="morph"] .scene:not(.is-active):not(.is-leaving), .stage[data-transition="morph"] .scene.is-leaving { transform: none; }

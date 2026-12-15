@@ -23,8 +23,9 @@
 //  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //  21. Round 252 presenting (present252, tests/ui_flows_present252.mjs): a version's own times in the pace words, chapter headings, cue sheet; a rehearsal used as the version's times, its Run of show bar; the French process slide on touch.
 //  22. Round 253 slides (slides253, tests/ui_flows_slides253.mjs): the chapter glide (on, off, data-morph="off", Back, reduced motion), entrance timings, the Studio tagline, quiz badge, odometer sign, zoom spot, benchmark takeaway, Dutch phone words.
+//  23. Round 254 slides (slides254, tests/ui_flows_slides254.mjs): Magic Move by matching words frame by frame (no blink, counts, reorder, Back mid-glide, icons), the cockpit-timer demo, the band time beside the band, the 1366x768 presenter view (bigger Next picture and clock; Black, White, Hold, Start, Pause move nothing).
 //  20. Round 251 Download a model (aidownload251, tests/ui_flows_aidownload251.mjs): a stand-in fetch; no request before the press, progress, Stop, resume after a reload, the kept file loads.
-//  22. Round 253 AI (ai253, tests/ui_flows_ai253.mjs): notes for every slide one slide at a time (26 rows, existing notes unticked, one undo), "dia 4" opens slide 4, a layout change opens Change layout's search, the tone, a closing slide at the end, lost "press P", the audience card's private list.
+//  22. Round 253 AI (ai253, tests/ui_flows_ai253.mjs): notes for every slide one slide at a time (27 rows, existing notes unticked, one undo), "dia 4" opens slide 4, a layout change opens Change layout's search, the tone, a closing slide at the end, lost "press P", the audience card's private list.
 //  21. Round 252 AI (ai252, tests/ui_flows_ai252.mjs): Proofread every slide + Fix all with a destructive stand-in model changes no element or translation, only listed spelling fixes; Fit my talk from the time chip.
 //  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
 //  20. Round 252 editor (editor252, tests/ui_flows_editor252.mjs): every word of the notes is a line and nothing unseen is deleted, Word bullets in pasted notes, picked slides announced, paste a table and get a chart (outline and canvas), and the editor's fixes.
@@ -54,6 +55,7 @@ import { present252 } from './ui_flows_present252.mjs';
 import { ai252 } from './ui_flows_ai252.mjs';
 import { ai253 } from './ui_flows_ai253.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
+import { slides254 } from './ui_flows_slides254.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -3846,7 +3848,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(onCard && !moved && !after.inDrawer && !after.onButton, 'present 242 S3: G does not move the keyboard into the slide list and back ' + JSON.stringify({ onCard, moved, after }));
     }
     // S7: the Next picture shows the next slide as it opens (coach: no tick shown) with a chip "4 clicks"
-    if (await openPresenter(1366, 768, '#cockpit')) {
+    if (await openPresenter(1366, 768, '#cockpit-timer')) {   // (round 254: the slide before coach)
       for (let i = 0; i < 8 && await evaluate(`document.querySelector('.presenter-next-row .presenter-label > span[data-ui]').dataset.ui !== 'presenter.nextLabel'`); i++) { await press('ArrowRight'); await sleep(400); }
       await sleep(800);
       const next = await evaluate(`(() => { const box = document.querySelector('.presenter-preview'), copy = box.querySelector(':scope > .presenter-preview-stage:last-of-type > section'), chip = box.querySelector('.presenter-preview-clicks');
@@ -6082,7 +6084,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         counts.push(cue.count); lines.add(cue.lines);
         check(!moved.length, `present 249 hard rule 1280x720 ${query || 'en'}: Next to ${cue.count} moved or resized ` + moved.slice(0, 4).join(' | '));
       }
-      check(counts.includes('10 / 26') && counts.some(text => /^9 \//.test(text)), `present 249 hard rule 1280x720 ${query || 'en'}: the run did not cross 9 -> 10 ` + counts.join(', '));
+      check(counts.includes('10 / 27') && counts.some(text => /^9 \//.test(text)), `present 249 hard rule 1280x720 ${query || 'en'}: the run did not cross 9 -> 10 ` + counts.join(', '));
       if (query) check(lines.size > 1, 'present 249 hard rule 1280x720 fr: no two-line cue after a one-line one on the way (the check proves nothing) ' + [...lines].join(','));
       const rest = await rects(), room = await roomRect();
       const tool = name => evaluate(`document.querySelector('.presenter-${name}').click(); 1`);   // (the buttons: a key would change the closed key list's "last key" box, which is no part of the view on show)
@@ -6198,7 +6200,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const last = await evaluate(`({ chip: document.querySelector('.presenter-clicks-count').textContent, chipShown: !document.querySelector('.presenter-clicks').hidden, next: document.querySelector('.presenter-nav-next').getAttribute('aria-label'),
           tip: document.querySelector('.presenter-nav-next').title, cue: document.querySelector('.presenter-cue').textContent, tiles: document.querySelectorAll('.presenter-preview-all i').length, lit: document.querySelectorAll('.presenter-preview-all i.is-last').length,
           gridName: (g => g && g.getAttribute('aria-label'))(document.querySelector('.presenter-preview-all')), fits: (c => c.scrollWidth <= c.clientWidth + 1)(document.querySelector('.presenter-clicks')) })`);
-        check(last.chipShown && last.chip === 'Show all slides' && last.next === 'Next: show all slides' && last.tip === 'Show all slides' && !/zoom/i.test(last.cue) && last.tiles === 26 && last.lit === 1 && last.gridName === 'Show all slides' && last.fits,
+        check(last.chipShown && last.chip === 'Show all slides' && last.next === 'Next: show all slides' && last.tip === 'Show all slides' && !/zoom/i.test(last.cue) && last.tiles === 27 && last.lit === 1 && last.gridName === 'Show all slides' && last.fits,
           'present 250 S4 1280x720: the last slide does not say Show all slides everywhere ' + JSON.stringify(last));
         await press('ArrowLeft'); await sleep(900);
         check(await evaluate(`document.querySelector('.presenter-nav-next').getAttribute('aria-label')`) === 'Next', 'present 250 S4: back on the slide before, Next is not called Next again');
@@ -6211,7 +6213,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const before = await where(); await press('ArrowRight'); await sleep(1200);
         const index = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.classList.contains('is-active'))`);
         const after = await where();
-        check(index === 25 && before === after, 'present 250 S6 768x1024: Next onto the last slide moved Hold, the time card or the tools ' + JSON.stringify({ index, before, after }));
+        check(index === 26 && before === after, 'present 250 S6 768x1024: Next onto the last slide moved Hold, the time card or the tools ' + JSON.stringify({ index, before, after }));
       } else problems.push('present 250 S6: the presenter view did not open at 768x1024');
       await closeOthers();
       // S7: 1280 x 720: the "Rehearsal started" message lies under the status strip, never over its Rehearsing / Stop chip
@@ -6535,6 +6537,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('present252', 0, () => present252({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, startEditor, folder, page }));   // (round 252: a version's own times: the pace words, the chapter headings, a rehearsal used as the version's times, its Run of show bar, the editor's undo step; the French process slide on touch; tests/ui_flows_present252.mjs)
     await part('slides253', 8, () => slides253({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }));   // (round 253: the chapter glide, entrance timings, Studio tagline, quiz badge, odometer sign, zoom spot, benchmark takeaway, Dutch phone words; tests/ui_flows_slides253.mjs)
+    await part('slides254', 1, () => slides254({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }));   // (round 254: Magic Move by matching words frame by frame, Back during a glide, the cockpit-timer demo, the Run of show's band time, the 1366x768 presenter view; tests/ui_flows_slides254.mjs)
     await part('a11y252', 3, async () => {
     // ---- Round 252 (a11y, a mouse): P5 Settings' page list at 200% text, P8 the hints of the words beside a zoomed slide say click and →, P10 Alt+R reads the slide aloud
     //      on a desktop page and is in the ? list, P11 the key list's title stays at the top of a low window.
