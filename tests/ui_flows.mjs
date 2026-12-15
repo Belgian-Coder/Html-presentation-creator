@@ -1164,17 +1164,35 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const peeking = () => evaluate(`(t => ({ moving: !t.querySelector('.editor-thumb').classList.contains('still-slide'), pressed: !!t.querySelector('.layout-preview-pill[aria-pressed="true"]') }))(${tile})`);
     const at = await middle(tile + `.querySelector('.editor-thumb')`);
     if (!at) { problems.push('wow 225: the layout tile was not found'); return; }
-    await mouse('mouseMoved', at[0] - 40, at[1] - 40, { button: 'none' }); await mouse('mouseMoved', at[0], at[1], { button: 'none' }); await sleep(250);
-    check(!(await peeking()).moving, 'wow 225: a tile played before half a second');
-    await sleep(700);
-    let state = await peeking();
-    check(state.moving && !state.pressed, 'wow 225: the tile did not play its steps after half a second under the pointer (or its Preview button changed): ' + JSON.stringify(state));
-    await sleep(2300);
-    check(!(await peeking()).moving, 'wow 225: the tile did not return to its still after about 1.5 seconds');
-    await mouse('mouseMoved', at[0] - 40, at[1] - 40, { button: 'none' }); await sleep(300);
-    await mouse('mouseMoved', at[0], at[1], { button: 'none' }); await sleep(900);
+    if (!await waitFor(`(g => { const v = g.getBoundingClientRect(); return [...g.querySelectorAll('.layout-tile:not([hidden])')].every(t => { const r = t.getBoundingClientRect(); return r.bottom < v.top - 300 || r.top > v.bottom + 300 || !!t.querySelector('.editor-thumb-stage > *'); }); })(document.querySelector('.editor-template-grid'))`, 15000)) problems.push('wow 225: the layout pictures near the view were not built');
+    await evaluate(`new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => done(1)))))`);   // (the scroll above builds the pictures that came near, a few a frame: the pointer comes when they are drawn)
+    // (timed by the page's own clock, round 252: the pointer comes from outside every tile (the middle less 40 px was still on this 252 px tile, so its half second
+    //  had started a move earlier), and the page notes when the pointer enters and leaves the tile and when its thumbnail starts and stops playing)
+    await mouse('mouseMoved', 5, 5, { button: 'none' });
+    if (!await waitFor(`!document.querySelector('.editor-template-grid .editor-thumb:not(.still-slide)')`, 8000)) problems.push('wow 225: a tile still played with the pointer away from the grid');
+    await evaluate(`(t => { const thumb = t.querySelector('.editor-thumb'), log = window.__peek = { over: [], out: [], play: [], still: [] }; let still = true;
+      t.addEventListener('pointerover', e => { if (!t.contains(e.relatedTarget)) log.over.push(performance.now()); });
+      t.addEventListener('pointerout', e => { if (!t.contains(e.relatedTarget)) log.out.push({ at: performance.now(), moving: !thumb.classList.contains('still-slide') }); });
+      new MutationObserver(() => { const now = thumb.classList.contains('still-slide'); if (now === still) return; still = now; (now ? log.still : log.play).push({ at: performance.now(), pressed: !!t.querySelector('.layout-preview-pill[aria-pressed="true"]') }); }).observe(thumb, { attributes: true, attributeFilter: ['class'] }); })(${tile}); 1`);
+    const peekLog = () => evaluate(`window.__peek`);
+    await mouse('mouseMoved', at[0], at[1], { button: 'none' });
+    const played = await waitFor(`window.__peek.play.length > 0`, 8000);
+    let log = await peekLog();
+    const after = log.over.length && log.play.length ? Math.round(log.play[0].at - log.over[0]) : -1;
+    check(played && log.over.length === 1, 'wow 225: the tile did not play its steps under the pointer: ' + JSON.stringify(log));
+    check(!played || after >= 500, 'wow 225: a tile played ' + after + ' ms after the pointer came, before half a second');
+    check(!played || (after <= 950 && !log.play[0].pressed), 'wow 225: the tile did not play its steps after half a second under the pointer (' + after + ' ms), or its Preview button changed: ' + JSON.stringify(log));
+    const stopped = await waitFor(`window.__peek.still.length > 0`, 8000);
+    log = await peekLog();
+    const ran = stopped && played ? Math.round(log.still[0].at - log.play[0].at) : -1, back = stopped ? Math.round(log.still[0].at - log.over[0]) : -1;
+    check(stopped && ran >= 1000 && back <= 3250 && !log.out.length, 'wow 225: the tile did not play its steps (' + ran + ' ms) and return to its still about 1.5 seconds later (' + back + ' ms after the pointer came): ' + JSON.stringify(log));
     await mouse('mouseMoved', 5, 5, { button: 'none' }); await sleep(300);
-    check(!(await peeking()).moving, 'wow 225: leaving the tile did not stop the peek');
+    await mouse('mouseMoved', at[0], at[1], { button: 'none' });
+    if (!await waitFor(`window.__peek.play.length > 1`, 8000)) problems.push('wow 225: the tile did not play again when the pointer came back: ' + JSON.stringify(await peekLog()));
+    await mouse('mouseMoved', 5, 5, { button: 'none' }); await sleep(300);
+    log = await peekLog();
+    const left = log.out[log.out.length - 1], end = log.still[log.still.length - 1];
+    check(!(await peeking()).moving && log.still.length === 2 && left && left.moving && end.at - left.at < 100, 'wow 225: leaving the tile did not stop the peek: ' + JSON.stringify(log));
     });
 
     await part('editor226', 5, async () => {
