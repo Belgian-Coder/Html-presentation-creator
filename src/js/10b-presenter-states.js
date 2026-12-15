@@ -89,6 +89,7 @@
       if (window.ResizeObserver) {
         this.resizer = new ResizeObserver(() => runSafely('states', () => { if (presenter.panel) this.fold(presenter.panel); }));
         panel.querySelectorAll('.presenter-room, .presenter-room > .presenter-states').forEach(part => this.resizer.observe(part));   // (the states' own width too: the audience picture at the strip's end takes room)
+        presenter.cleanups.push(() => { if (this.resizer) this.resizer.disconnect(); this.resizer = null; });   // (round 252: a kept observer held the closed panel alive through its callback, about 300 elements)
       }
       panel.querySelector('.presenter-window-pop').addEventListener('keydown', event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.togglePop(panel, false); }   // (Esc closes the panel, not the presenter view)

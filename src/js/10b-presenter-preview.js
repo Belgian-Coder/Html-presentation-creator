@@ -443,7 +443,8 @@
     rows.appendChild(line);
     const setup = rows.querySelector(':scope > .presenter-setup');   // (round 251 S4: the hint covers the Set up box: it takes no press or key until the hint goes; the keyboard moves to the hint's button)
     if (setup) { const hadFocus = setup.contains(document.activeElement); setup.inert = true; if (hadFocus) button.focus({ preventScroll: true }); }
-    setTimeout(() => { if (line.isConnected && !line.classList.contains('is-leaving')) endSoloHint(line); }, 12000);
+    const timer = setTimeout(() => { if (line.isConnected && !line.classList.contains('is-leaving')) endSoloHint(line); }, 12000);
+    presenter.cleanups.push(() => clearTimeout(timer));   // (round 252: the waiting timer held the closed panel alive for 12 s)
   }
 
   /** True on a phone or small tablet while no audience window was ever opened: the screen itself is what the audience sees (mirrored or shared). */

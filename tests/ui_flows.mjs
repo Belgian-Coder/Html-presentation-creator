@@ -950,12 +950,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       // round 217: opening and closing the presenter view ten times leaves no panel behind (elements off the page, listeners)
       if (await presenterAt(1366, 768, '')) {
         const memory = async () => {   // (taken with the view closed, and the list of elements the browser hands over is let go again: a held list keeps what was on the page alive)
+          await evaluate(`new Promise(done => setTimeout(() => requestAnimationFrame(() => setTimeout(done, 0)), 400))`);   // (round 252: the same settle before both counts: the page's short timers (a fade out) have run, however slow the machine is)
           await call('HeapProfiler.collectGarbage'); await sleep(250); await call('HeapProfiler.collectGarbage');
           const proto = (await call('Runtime.evaluate', { expression: 'HTMLElement.prototype' })).result.result;
           const found = (await call('Runtime.queryObjects', { prototypeObjectId: proto.objectId })).result.objects;
-          const counted = await call('Runtime.callFunctionOn', { objectId: found.objectId, functionDeclaration: 'function () { let n = 0; for (const e of this) { try { if (!e.isConnected) n++; } catch (x) { /* a prototype object */ } } return n; }', returnByValue: true });
+          const counted = await call('Runtime.callFunctionOn', { objectId: found.objectId, functionDeclaration: 'function () { let n = 0, views = 0; for (const e of this) { try { if (!e.isConnected) { n++; if (e.classList.contains(\'presenter-view\')) views++; } } catch (x) { /* a prototype object */ } } return { n, views }; }', returnByValue: true });
           await call('Runtime.releaseObject', { objectId: found.objectId });
-          return { detached: counted.result.result.value, listeners: (await call('Memory.getDOMCounters')).result.jsEventListeners };
+          const { n, views } = counted.result.result.value || {};
+          return { detached: n, views, listeners: (await call('Memory.getDOMCounters')).result.jsEventListeners };
         };
         const cycle = async () => { await press('Escape'); await sleep(500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(900); };
         await cycle(); await cycle(); await press('Escape'); await sleep(500);   // (the first openings fill the caches that stay)
@@ -963,6 +965,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         for (let i = 0; i < 10; i++) { await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(900); await press('Escape'); await sleep(500); }
         const last = await memory();
         check(Number.isFinite(first.detached) && last.detached <= first.detached + 40, 'presenter leak: ' + (last.detached - first.detached) + ' more elements off the page after 10 more openings (' + JSON.stringify([first, last]) + ')');
+        check(last.views === 0, 'presenter leak: ' + last.views + ' closed presenter views still held in memory (round 252: an observer or a timer of the closed view keeps it alive)');
         check(last.listeners <= first.listeners + 60, 'presenter leak: ' + (last.listeners - first.listeners) + ' more listeners after 10 more openings');
       }
     }
