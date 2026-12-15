@@ -82,6 +82,8 @@
         const off = this.blockOffSlide(copy);
         if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
       }
+      const heavy = !found.length && this.topHeavyOf(copy);   // (round 256: content that ends high with empty room below; Centre in the free room)
+      if (heavy) found.push([twin(content), ui('editor.checkTopHeavy', { percent: heavy }), ['centre'], 'heavy']);
       const overImagery = [];
       this.contrastProblems(copy, overImagery).forEach(({ element, ratio, need }, target) => {
         const words = this.textOf(element), model = twin(target);
@@ -93,6 +95,17 @@
         found.push([twin(element), ui('editor.checkByEye', { text: words.length > 30 ? words.slice(0, 28) + '…' : words }), [], 'eye']);
       });
       return found;
+    },
+    /** A top-heavy slide (round 256): under a heading at its place (css 4), what follows it ends above CONFIG.editor.topHeavyShare of the slide's height.
+        Its share in percent, or 0. Not counted: cover, closing and statement slides, a column that holds a freely placed part or is centred already. */
+    topHeavyOf(copy) {
+      const content = copy.querySelector(':scope > .content');
+      if (!content || content.matches('.hero, .closing, .statement, .holds-free, .centre-room') || !content.querySelector(':scope > :is(.eyebrow, h2):first-child')
+        || content.querySelector(':scope > :is(h1, .section-number, .quote, .break-timer)') || copy.querySelector(':scope > .is-free')) return 0;
+      const blocks = Array.from(content.children).filter(block => !block.matches('.speaker-notes, style, script, template, .eyebrow, h2, .subtitle') && block.getClientRects().length && getComputedStyle(block).position !== 'absolute');
+      if (!blocks.length) return 0;
+      const slide = copy.getBoundingClientRect(), share = (Math.max(...blocks.map(block => block.getBoundingClientRect().bottom)) - slide.top) / slide.height;
+      return share > 0 && share < CONFIG.editor.topHeavyShare ? Math.round(share * 100) : 0;
     },
     /** What every slide's measurement depends on besides its own HTML: the theme's colours and fonts, the custom CSS,
         the deck's settings and the interface language. */

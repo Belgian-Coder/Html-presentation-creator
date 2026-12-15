@@ -27,7 +27,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 212 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
-- css/transitions.css, 209 lines: Section 4: slide transitions
+- css/transitions.css, 213 lines: Section 4: slide transitions
 - css/components.css, 123 lines: Section 5: shared text and components (lists, cards, icons), first part; then components-blocks.css, components-media-charts.css and components-2.css
 - css/components-blocks.css, 177 lines: Section 5: shared components, second part of components.css: generic building blocks of the slide templates (columns, frames, shapes, placeholders, count-ups)
 - css/components-media-charts.css, 131 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
@@ -125,7 +125,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 396 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7341 lines, 446 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7346 lines, 446 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 114 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -133,7 +133,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/fonts.html, 1.3 MB, 43 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 8 KB, 11 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
 - shell/script-open.html, 20 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
-- js/01-config.js, 242 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
+- js/01-config.js, 243 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/01b-data-blocks.js, 89 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
 - js/02-state.js, 160 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 382 lines: Section 3: small helpers, first part: safe calls, slide timeouts, the click steps of a slide, shown text, times and dates, file names, storage, picture credits, escapeHtml, hasEditor and hasPresenterView
@@ -261,7 +261,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-transcript-keeper.js, 450 lines: Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text)
 - js/16-voice-follow.js, 197 lines: Section 16: voiceFollow, the slides follow your voice while live captions run: the note line you say lights up (presenter view, teleprompter), a quiet "Next?" after the last line, and an optional spoken phrase for Next
 - js/16b-custom-code.js, 133 lines: Section 16b: customCode (your own JavaScript through hooks)
-- js/16c-reading-text.js, 293 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
+- js/16c-reading-text.js, 297 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
 - js/16c-reading-tables.js, 213 lines: Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text)
 - js/16c-reading-view.js, 396 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 450 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide, of the reading view, or of the words under or beside the slide with the word being said underlined) and their pure helpers
@@ -360,10 +360,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-editor-canvas.js [editor], 322 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show
 - js/18-editor-canvas-show.js [editor], 106 lines: Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas
 - js/18-editor-canvas-2.js [editor], 315 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
-- js/18-editor-canvas-3.js [editor], 280 lines: Section 18: editorCanvas methods for writing the canvas back into the model, typing and bullet points, third part of 18-editor-canvas
+- js/18-editor-canvas-3.js [editor], 281 lines: Section 18: editorCanvas methods for writing the canvas back into the model, typing and bullet points, third part of 18-editor-canvas
 - js/18-canvas-select.js [editor], 273 lines: Section 18: editorCanvas methods for selecting an element, the counting-number and chart fields; continues in 18-canvas-select-numbers
 - js/18-canvas-select-numbers.js [editor], 246 lines: Section 18: editorCanvas methods for numbers typed in place, picture placeholders, double-click, marquee and body drag, second half of 18-canvas-select
-- js/18-canvas-outline.js [editor], 281 lines: Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout)
+- js/18-canvas-outline.js [editor], 286 lines: Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout)
 - js/18-canvas-select-2.js [editor], 157 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout, reordering by a drag), second half of 18-canvas-select
 - js/18-canvas-drag.js [editor], 350 lines: Section 18: editorCanvas methods for dragging a free element (move, resize, rotate) and snapping it to guides and equal gaps
 - js/18-canvas-element.js [editor], 250 lines: Section 18: editorCanvas methods for your own guides, moves by keys, and the top of the Element tab (kind, path, panel builders)
@@ -397,9 +397,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-animations-2.js [editor], 384 lines: Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts
 - js/19-tools-style.js [editor], 274 lines: Section 19: editorTools methods for the Style section of the Element tab, arranging, copy to slides and fitting text
 - js/19-tools-style-picture.js [editor], 160 lines: Section 19: editorTools methods for a picture's fit, focus, adjustments, frame and zoom, and marking example texts
-- js/19-tools-check-fit.js [editor], 379 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
+- js/19-tools-check-fit.js [editor], 392 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
 - js/19-tools-check-findings.js [editor], 303 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, reading order, pictures and the deck's findings
-- js/19-tools-check-result.js [editor], 381 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts
+- js/19-tools-check-result.js [editor], 391 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts
 - js/19-tools-panel.js [editor], 317 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 344 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
 - js/19-tools-buttons.js [editor], 226 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks

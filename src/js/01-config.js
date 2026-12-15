@@ -113,6 +113,7 @@
       usedColoursShown: 8,                            // Style: how many of the presentation's own colours are offered
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
       largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
+      topHeavyShare: 0.65,                            // Check my slides: a slide whose content under its heading ends above this share of its height is top-heavy
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
       backgroundVideoWarnMb: 3,                       // a background clip this big or bigger: a note that it makes the file bigger
       previewUrlMs: 60000,                            // a preview tab's blob address lives this long

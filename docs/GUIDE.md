@@ -587,6 +587,8 @@ The slide list and the panel are pinned beside the slide from 1100 px wide. The 
 
 ### The 99 layouts
 
+**Composition.** The heading stays at its place. A short list, a row of cards or a short effect under it stands at the optical centre of the room that is left, never more than 120 px lower, and nothing is pushed off the slide. A table, two columns, a QR code, the answers of a quiz and a column that holds a freely placed part stay close under the heading.
+
 **Basics** (10, plus Empty slide). Empty slide. Title slide. Hero split. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you. *Hero split* puts a big title beside a soft half of colour made from the theme’s own colours; it follows every theme.
 
 **Text** (11). Quote. Quote with portrait. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
@@ -1154,6 +1156,7 @@ Choose the whole talk or one version, and one zip or separate downloads. If the 
 - videos and sounds without captions (a quiet row; **Add captions…** opens the file chooser);
 - planned times longer than the talk length.
 - a slide that moves on by itself too quickly to read (**Give it time** sets a wait that fits its words).
+- a top-heavy slide: what follows the heading ends above two thirds of the slide with empty room below (**Centre in the free room** moves it to the middle of that room, at most 120 px lower; one undo step).
 
 ![Check my slides](editor-check.png)
 

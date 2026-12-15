@@ -221,6 +221,11 @@
         ['--x', '--y', '--w', '--h'].forEach(name => element.style.removeProperty(name));
       }
       if (!element.getAttribute('style')) element.removeAttribute('style');
+      this.markFreeHolder(element.parentElement);
+    },
+    /** A slide's layout column holding a freely placed part gets the saved class holds-free (css 4: its list stays close under the heading, by that part); without one it goes. */
+    markFreeHolder(column) {
+      if (column && column.matches('section.scene > .content')) column.classList.toggle('holds-free', !!column.querySelector(':scope > .is-free'));
     },
     /** A free element's --x, --y, --w or --h in slide pixels (0 when not set). */
     freeValue(element, name) { return parseFloat(element.style.getPropertyValue(name)) || 0; },

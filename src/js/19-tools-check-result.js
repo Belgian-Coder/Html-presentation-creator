@@ -3,11 +3,11 @@
 //@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, uiIcon, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda, followQrLink, qrShortLink, editorLanguages, onlyLittleWords (from 17-editor-core-editor, 17-editor-core, 02-state, 04-texts, 03-helpers, 03b-icons, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-qr-code, 07-components-agenda-morph, 17-editor-languages)
 //@ where: editor-only
     CHECK_MAX_WORDS: 70,
-    CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', video: 'editor.checkFixVideo', big: 'editor.checkFixBig', advance: 'editor.checkFixAdvance' },
+    CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', video: 'editor.checkFixVideo', big: 'editor.checkFixBig', advance: 'editor.checkFixAdvance', centre: 'editor.checkFixCentre' },
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll', big: 'editor.checkFixBig' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', qr: 'editor.checkGroupQr', note: 'editor.checkGroupNote', advance: '', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', tip: '', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', qr: 'editor.checkGroupQr', note: 'editor.checkGroupNote', advance: '', title: '', eye: 'editor.checkGroupEye', heavy: '', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', tip: '', sample: 'editor.checkGroupSample' },
     /** True when a QR code's text is a link or an address a phone can open (https://…, www.site.be, mailto:, tel:, WIFI:, an e-mail address); deck.py validate has the same rule. */
     qrIsLink(text) {
       return /^(?:wifi:.+|[a-z][a-z0-9+.-]*:\S+|[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/:?#]\S*)?)$/i.test(text);
@@ -28,7 +28,7 @@
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
       const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video', 'advance']), notes = count(['note']), untitled = count(['title']);
-      const translations = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0), samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
+      const translations = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0), samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), heavy = count(['heavy']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => countText(number, one, many);
       const tips = groups.filter(group => group.kind === 'tip').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (starter tips still in the notes)
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
@@ -36,6 +36,7 @@
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
         empty ? part(empty, 'editor.checkEmptyOne', 'editor.checkGroupEmpty') : '',
         eye ? part(eye, 'editor.checkSummaryEye', 'editor.checkSummaryEyes') : '',
+        heavy ? part(heavy, 'editor.checkSummaryHeavy', 'editor.checkSummaryHeavies') : '',
         translations ? part(translations, 'editor.checkSummaryTranslation', 'editor.checkSummaryTranslations') : '',
         captionless ? part(captionless, 'editor.checkSummaryCaption', 'editor.checkSummaryCaptions') : '',
         unspoken ? part(unspoken, 'editor.checkSummaryNarration', 'editor.checkSummaryNarrations') : '',
@@ -165,8 +166,9 @@
       const entry = this.groupFixes(group).find(([name]) => name === fix);
       const items = entry ? entry[1].filter(item => item[1] && item[1].isConnected) : [];
       if (!items.length) { editor.renderPanel(); return; }
-      if (fix === 'big') { mediaInventory.open(); mediaShrink.open(); return; }
-      if (fix === 'advance') { this.fixAdvance(group.scene); return; }   // (the slide's own wait: no element to select)   // (the tool shows every big picture)
+      if (fix === 'big') { mediaInventory.open(); mediaShrink.open(); return; }   // (the tool shows every big picture)
+      if (fix === 'advance') { this.fixAdvance(group.scene); return; }   // (the slide's own wait: no element to select)
+      if (fix === 'centre') { this.centreInRoom(group.scene); this.backToCheck(index); return; }   // (the slide's column: no element to select)
       if (fix === 'alt' || fix === 'split' || fix === 'video' || items.length === 1) {   // one finding (or Describe it: the first)
         this.goToFinding(group.scene, items[0][1]);
         if (!editorCanvas.selected) return;
@@ -209,6 +211,14 @@
         if (message) showToast(message);
       }
       this.backToCheck(index);
+    },
+    /** Check my slides' Centre in the free room (round 256): the slide's column gets the saved class centre-room (css 4: what follows the heading
+        stands at the optical centre of the free room, at most 120 px lower). One undo step. */
+    centreInRoom(scene) {
+      const column = scene.querySelector(':scope > .content');
+      if (!column) return;
+      editor.settingsEdit(ui('editor.checkFixCentre'), () => { editor.changedNodes.add(scene); column.classList.add('centre-room'); });
+      showToast(ui('editor.checkCentred'));
     },
     /** The list drawn again after a Fix (the panel keeps its scroll: js 17 deckScroll); the keyboard goes to the next row's first button, else to the summary. */
     backToCheck(index) {

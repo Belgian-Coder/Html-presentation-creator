@@ -35,6 +35,7 @@
       copy.querySelectorAll('.qr-code').forEach(element => { element.innerHTML = ''; });
       copy.querySelectorAll(':scope > style[data-element-css]').forEach(block => { if (!copy.querySelector('[data-css="' + CSS.escape(block.getAttribute('data-element-css')) + '"]')) block.remove(); });   // its element is gone (section 20e)
       copy.querySelectorAll('[data-asset]').forEach(element => element.removeAttribute('src'));
+      copy.querySelectorAll(':scope > .content').forEach(column => this.markFreeHolder(column));   // (a saved class: the column that holds a freely placed part keeps its list close under the heading, css 4)
       copy.querySelectorAll('[data-asset-poster]').forEach(element => element.removeAttribute('poster'));
       [copy].concat(Array.from(copy.querySelectorAll('[data-asset-background]'))).forEach(element => {
         element.style.removeProperty('--asset-background');   // put in by resolveAssets; the file names the asset
