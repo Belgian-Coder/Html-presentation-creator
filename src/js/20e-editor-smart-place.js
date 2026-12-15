@@ -1,5 +1,5 @@
 //@ Section 20e: smart placement on Insert (round 249): freeSpot, the biggest free part of the slide for a new shape or icon (pure), and smartPlace: the block placed there, a Make room chip when the slide has no room, a short ghost from the menu to the spot.
-//@ uses: editor, editorCanvas, editorLayoutChip, overlayRoom, CONFIG, ui, escapeHtml, uiIcon, motion, root, runSafely, announce (from 17-editor-core-editor, 18-editor-canvas, 20e-editor-layout-chip, 01-config, 03c-interface, 03-helpers, 05-sync, 02-state)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLayoutChip, overlayRoom, CONFIG, ui, escapeHtml, uiIcon, motion, root, runSafely, announce (from 17-editor-core-editor, 18-editor-canvas, 20e-editor-layout-chip, 01-config, 03c-interface, 03-helpers, 05-sync, 02-state)
 //@ where: editor-only
   /* ---- Smart placement on Insert (round 249) ----
      Insert › Rectangle (a shape, an icon) on a full slide used to land in the middle, over the words. Now the block goes in the middle of the biggest free part of the
@@ -130,11 +130,26 @@
       }
       return false;
     },
+    /** True when the slide's content still fits on the slide as Make room's left column (tried on the canvas and put back at once; content that ran off already does not count). */
+    roomFits() {
+      const content = editorCanvas.scene && editorCanvas.scene.querySelector(':scope > .content');
+      if (!content || editorCanvas.contentOverflows()) return true;
+      const slide = editorCanvas.boxInStage(editorCanvas.scene), padding = parseFloat(getComputedStyle(editorCanvas.scene).paddingLeft) || 64, style = content.getAttribute('style');
+      content.style.setProperty('width', Math.round((slide.width - padding * 2 - 48) / 2) + 'px');
+      content.style.setProperty('justify-self', 'start');
+      const fits = !editorCanvas.contentOverflows();
+      if (style === null) content.removeAttribute('style'); else content.setAttribute('style', style);
+      return fits;
+    },
     /** Make room: the slide's content becomes the left column (half the slide less a gap) and the block at `path` goes to the free right part, as one undo step named Make room. */
     makeRoom(name, path) {
       if (!editorCanvas.scene || !editor.selected || editor.selected.getAttribute('data-name') !== name) return;
       const first = editorCanvas.elementAtPath(path);
       if (!first || !editorCanvas.scene.querySelector(':scope > .content') || !this.takes(first)) return;
+      if (!this.roomFits()) {   // (round 255: three cards or numbers in half the width ran off the slide: the block goes to a slide of its own instead, on a click)
+        showToast(ui('editor.roomNoFit'), null, { label: ui('cmd.overflowNewSlide'), run: () => { const block = editorCanvas.scene && editor.selected && editor.selected.getAttribute('data-name') === name && editorCanvas.elementAtPath(path); if (block) editorTools.moveToNewSlide(block); } });
+        return;
+      }
       editor.nextLabel = ui('editor.roomMake');
       try {
         editorCanvas.change(() => {

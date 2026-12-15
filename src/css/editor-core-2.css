@@ -19,7 +19,7 @@
 .editor .editor-canvas:focus-visible { outline: none; }   /* (focused by the editor's own code after a click and a key: no frame round the whole slide area) */
 .editor .editor-canvas.is-key-arrival:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }   /* (Tab or F6 brought the keyboard here: js 17 focusRegion) */
 .editor.has-menu-open .editor-canvas.is-key-arrival:focus-visible { outline: none; }   /* (a menu has the eye: no frame round the whole slide area behind it) */
-.editor-panel-body .editor-section { display: grid; gap: inherit; }
+.editor-panel-body .editor-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; }   /* (round 255: one column no wider than the card: a long row, "100 % · 147 px", made the Style card's content wider than the card at 300 px) */
 .editor-panel-body .editor-section[hidden] { display: none; }
 /* the path at the top of the Element tab: plain words, each part a button that selects it */
 .editor-path button { all: unset; cursor: pointer; color: var(--color-teal); border-radius: var(--r-sm); padding: 0 2px; }

@@ -1,5 +1,5 @@
 //@ Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel.
-//@ uses: toastCentre, editor, editorCommands, editorTour, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core-editor, 20c-commands-menus, 20c-editor-commands-2, 11-presenter-drawers, 04-texts, 03b-icons, 03c-interface, 03-helpers)
+//@ uses: hasPresenterView, toastCentre, editor, editorCommands, editorTour, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core-editor, 20c-commands-menus, 20c-editor-commands-2, 11-presenter-drawers, 04-texts, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. HELP AND LEARNING (editorHelp; css/13 "Help and learning")
@@ -36,7 +36,7 @@
       const dialog = editor.openDialog(ui('editor.shortcutsTitle'), { done: true, icon: 'keyboard' });
       const grid = dialog.querySelector('.editor-template-grid');
       const groups = SHORTCUT_GROUPS.map(([title, names]) => [title, names.map(name => this.shortcutRowHtml(name)).join('')]);
-      groups.push(['editor.shortcutsPresenting', keyListHtml()]);   // (the Keys drawer's list, section 11: the pen, the spotlight, a black screen…)
+      if (hasPresenterView()) groups.push(['editor.shortcutsPresenting', keyListHtml()]);   // (the Keys drawer's list, section 11: the pen, the spotlight, a black screen…; round 255: a copy without the presenter view has none)
       grid.innerHTML = '<div class="shortcuts-sheet"><div class="shortcuts-top"><label class="shortcuts-find">' + uiIcon('search') +
         '<input type="search" autocomplete="off" data-ui-placeholder="editor.keysFind" aria-label="' + escapeHtml(ui('editor.keysFind')) + '"></label>' +
         '<span class="shortcuts-system">' + escapeHtml(ui(IS_MAC ? 'editor.keysForMac' : 'editor.keysForPc')) + '</span></div>' +

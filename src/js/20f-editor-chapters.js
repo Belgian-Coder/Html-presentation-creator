@@ -117,46 +117,51 @@
       requestAnimationFrame(() => { const line = editor.element.querySelector('.editor-slide-list > li[tabindex="0"]'); if (line && !editor.element.querySelector('.editor-chapter-rename')) line.focus({ preventScroll: false }); });
       return true;
     },
-    /** Rename: a field over the head of the chapter of slide `index` (or over its line); Enter or leaving it renames every slide of the chapter (one undo step), Esc keeps the name. */
+    /** Rename: a field over the head of the chapter of slide `index` (or over its line); Enter or leaving it renames every slide of the chapter (one undo step), Esc keeps the name;
+        Enter on an emptied field clears the chapter's name (as emptying the Slide tab's Chapter field), leaving it empty keeps the name. */
     rename(index) {
       const list = editor.element.querySelector('.editor-slide-list'), host = list.parentElement, runs = this.runs(), run = runs[chapterRunAt(runs, index)];
       if (!run) return;
       host.querySelectorAll('.editor-chapter-rename').forEach(old => old.remove());
       const scenes = editor.modelScenes(), first = scenes[run.first], line = list.children[run.first], head = line && (line.querySelector('.editor-chapter-head') || line);
       if (!head) return;
+      head.scrollIntoView({ block: 'nearest' });   // (round 255: measured where it shows)
       const field = document.createElement('input');
       field.className = 'editor-chapter-rename';
+      field.lang = editorLanguages.code() || editorLanguages.originalCode();   // (the chapter's name is slide words, in the language shown)
       field.value = editorLanguages.titleOf(first) || first.getAttribute('data-title') || '';
       field.setAttribute('aria-label', ui('editor.chapterRenameLabel', { count: run.last - run.first + 1 }));
       const box = head.getBoundingClientRect(), hostBox = host.getBoundingClientRect();
-      Object.assign(field.style, { left: Math.round(box.left - hostBox.left - host.clientLeft) + 'px', top: Math.round(box.top - hostBox.top - host.clientTop + host.scrollTop) + 'px', width: Math.max(96, Math.round(box.width)) + 'px' });
+      const left = Math.max(2, Math.round(box.left - hostBox.left - host.clientLeft));
+      Object.assign(field.style, { left: left + 'px', top: Math.round(box.top + box.height / 2 - 14 - hostBox.top - host.clientTop + host.scrollTop) + 'px', width: Math.max(96, Math.min(host.clientWidth - left - 2, Math.max(160, Math.round(box.width)))) + 'px' });
       host.appendChild(field);
       let finished = false;
-      const finish = keep => {
+      const finish = (keep, byKey) => {
         if (finished) return;
         finished = true;
         const value = field.value.replace(/\s+/g, ' ').trim();
         field.remove();
-        if (keep && value) runSafely('rename chapter', () => this.renameRun(first, value));
+        if (keep && (value || byKey)) runSafely('rename chapter', () => this.renameRun(first, value));
         const back = editor.element.querySelector('.editor-slide-list > li[tabindex="0"]');
-        if (back) back.focus({ preventScroll: true });
+        if (back && (byKey || !document.activeElement || document.activeElement === document.body)) back.focus({ preventScroll: true });   // (round 255: a click elsewhere keeps the keyboard where it went)
       };
       field.addEventListener('keydown', event => {
         event.stopPropagation();   // (the editor's keys stay out of the field)
-        if (event.key === 'Enter') { event.preventDefault(); finish(true); } else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+        if (event.key === 'Enter') { event.preventDefault(); finish(true, true); } else if (event.key === 'Escape') { event.preventDefault(); finish(false, true); }
       });
-      field.addEventListener('blur', () => finish(true));
+      field.addEventListener('blur', () => setTimeout(() => finish(true, false)));   // (after the blur: the keyboard's new place is known)
       field.focus();
       field.select();
     },
-    /** Gives every slide of the chapter of slide `scene` the name `value` (its data-title, in the language shown), as one undo step "Rename chapter"; a name the chapter before or after has joins them, said in a toast with Undo. */
+    /** Gives every slide of the chapter of slide `scene` the name `value` (its data-title, in the language shown; '' clears it), as one undo step "Rename chapter"; a name the chapter
+        before or after has joins them, said in a toast with Undo (not in a translation: the chapters are the original's, round 255). */
     renameRun(scene, value) {
       const scenes = editor.modelScenes(), runs = this.runs(), at = chapterRunAt(runs, scenes.indexOf(scene)), run = runs[at];
       if (!run) return;
       const slides = scenes.slice(run.first, run.last + 1), first = slides[0];
       if (slides.every(scene => (editorLanguages.titleOf(scene) || '') === value)) return;
       const label = editor.nextLabel, wasFolded = this.folds().has(first.getAttribute('data-name'));
-      const neighbour = [runs[at - 1], runs[at + 1]].find(other => other && (editorLanguages.titleOf(scenes[other.first]) || '') === value);   // (round 254: the same name as the chapter next to it makes one chapter of both)
+      const neighbour = value && !editorLanguages.code() && [runs[at - 1], runs[at + 1]].find(other => other && (editorLanguages.titleOf(scenes[other.first]) || '') === value);   // (round 254: the same name as the chapter next to it makes one chapter of both)
       editor.nextLabel = ui('editor.historyRenameChapter');
       try { editor.edit(() => slides.forEach(slide => { editorLanguages.writeTitle(slide, value); editor.changed(slide); }), { node: first }); } finally { editor.nextLabel = label; }
       if (wasFolded) { this.folds().add(first.getAttribute('data-name')); this.remember(); }
@@ -175,13 +180,14 @@
       if (name && !(choice && choice.value === 'slide')) { this.renameRun(scene, name); return; }
       editor.edit(() => editorLanguages.writeTitle(scene, name ? name : value), { node: scene });
     },
-    /** Once a slide list: a press on a chapter's fold opens or folds it, a double-click on its head renames it; a press on the head is remembered, so a drag from it moves the whole chapter. */
+    /** Once a slide list: a press on a chapter's fold (a thin list: its tick) opens or folds it, a double-click on its head renames it; a press on the head is remembered, so a drag from it moves the whole chapter. */
     attach(list) {
       if (!list || list.chapterHeads) return;
       list.chapterHeads = true;
       list.addEventListener('pointerdown', event => { list.pressedHead = event.target.closest && event.target.closest('.editor-chapter-head'); }, true);
       list.addEventListener('click', event => {
-        const fold = event.target.closest && event.target.closest('.editor-chapter-fold'), item = fold && fold.closest('li[data-index]');
+        const thin = editor.element.classList.contains('is-thin-list');   // (round 255: a thin list's tick is the whole head: a click on it folds or opens)
+        const fold = event.target.closest && event.target.closest(thin ? '.editor-chapter-head' : '.editor-chapter-fold'), item = fold && fold.closest('li[data-index]');
         if (!item) return;
         event.preventDefault();
         event.stopImmediatePropagation();   // (not also: open the slide)

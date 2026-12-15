@@ -8,7 +8,7 @@ import { load, plain } from './helpers.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const CONFIG = { stage: { width: 1600, height: 900 } };
-const { slideScaleIn, thinListWins } = load(['slideScaleIn', 'thinListWins'], { CONFIG });
+const { slideScaleIn, listRoomOf } = load(['slideScaleIn', 'LIST_ROOM_SCALE', 'LIST_NAMES_WIDTH', 'listRoomOf'], { CONFIG });   // (round 255: thinListWins became listRoomOf, thin, between or wide)
 const { notesPaneRoomUnder } = load(['notesPaneRoomUnder']);
 const { chapterRunsOf, chapterRunAt, chapterMoveTarget, chapterDropIndex } = load(['chapterRunsOf', 'chapterRunAt', 'chapterMoveTarget', 'chapterDropIndex']);
 const { slideGapsOf, slideGapNear } = load(['slideGapsOf', 'slideGapNear']);
@@ -21,21 +21,29 @@ test('E1: the slide scale of a canvas is what editorCanvas.fit gives (16 px arou
 });
 
 test('E1: the thin list wins while it leaves the larger slide; a tie goes to the wide list', () => {
+  const thinOf = (width, height) => ({ width, height, left: 132, right: 300 }), wideOf = (width, height) => ({ width, height, left: 236, right: 420 });
   // 1600 x 900: the thin list's canvas 1168 wide, the wide one's 944, both 720 high: the thin list gives the larger slide
-  assert.equal(thinListWins({ width: 1168, height: 720 }, { width: 944, height: 720 }), true);
+  assert.equal(listRoomOf(thinOf(1168, 720), wideOf(944, 720)).thin, true);
   // 2000 x 768: both slides reach the height: the same slide, the wide list (with names) wins
-  assert.equal(thinListWins({ width: 1568, height: 690 }, { width: 1344, height: 690 }), false);
+  assert.equal(listRoomOf(thinOf(1568, 690), wideOf(1344, 690)).thin, false);
   // the notes row under the slide counts: with 500 px of notes both are limited by the height
-  assert.equal(thinListWins({ width: 1168, height: 900 }, { width: 944, height: 900 }, 500), false);
-  assert.equal(thinListWins({ width: 0, height: 0 }, { width: 944, height: 720 }), false, 'not laid out: no answer');
+  assert.equal(listRoomOf(thinOf(1168, 900), wideOf(944, 900), 500).thin, false);
+  assert.equal(listRoomOf({ width: 0, height: 0 }, wideOf(944, 720)).thin, false, 'not laid out: no answer');
 });
+
+/** The slide's width for a window `width` x `height` (canvas `height` high), by the docks listRoomOf gives (the wide docks as the style sheet has them). */
+function slideAt(width, height, below = 0) {
+  const left = width < 1400 ? 184 : 236, right = width <= 1440 ? Math.min(420, Math.max(300, width * 0.26)) : 420;
+  const room = listRoomOf({ width: width - 432, height, left: 132, right: 300 }, { width: width - left - right, height, left, right }, below);
+  const canvas = room.left !== null ? width - room.left - room.right : room.thin ? width - 432 : width - left - right;
+  return slideScaleIn(canvas, height, below) * 1600;
+}
 
 test('E1: the slide given by the better of thin and wide never gets smaller as the window grows (1100 to 2000 px, three heights)', () => {
   for (const height of [560, 690, 900]) {
     let before = 0;
     for (let width = 1100; width <= 2000; width += 20) {
-      const thin = { width: width - 432, height }, wide = { width: width - (width < 1400 ? 184 : 236) - (width <= 1440 ? Math.min(420, Math.max(300, width * 0.26)) : 420), height };
-      const chosen = thinListWins(thin, wide) ? thin : wide, slide = slideScaleIn(chosen.width, chosen.height) * 1600;
+      const slide = slideAt(width, height);
       assert.ok(slide >= before - 1e-6, `smaller at ${width} x ${height}: ${slide} < ${before}`);
       before = slide;
     }

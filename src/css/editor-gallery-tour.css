@@ -21,8 +21,9 @@
 .gallery-slide-now { aspect-ratio: 16 / 9; padding: 0; }
 .gallery-slide-now :is(.editor-thumb, .editor-thumb-stage) { display: block; }
 .gallery-slide-now .editor-thumb { height: 100%; border: 0; border-radius: 0; }
-.gallery-choose { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.gallery-choose > span { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gallery-choose { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin-bottom: 10px; }
+.gallery-choose > button { flex: none; max-width: 100%; }   /* (round 255: a narrow panel puts the button under the name, never past the card) */
+.gallery-choose > span { display: flex; align-items: center; gap: 8px; flex: 1 1 8em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gallery-choose .gallery-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--color-line); }
 /* a panel field with pictured choices (editorGallery.upgradeFields): a button with the value that opens a small gallery */
 .editor-pick-menu { width: 430px; }

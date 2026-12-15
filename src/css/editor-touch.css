@@ -140,6 +140,7 @@
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) button { flex: none; }
 /* messages and the spelling bar: in the middle, never wider than the screen */
 .deck.is-editing > .editor.is-compact:not([hidden]) ~ .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: var(--toast-room, 64px); box-sizing: border-box; }   /* (above the strip, the bar and any open sheet: js 20f placeToasts) */
+.deck.is-editing > .editor.is-compact.has-assistant:not(.is-sheet, .is-narrow, [hidden]) ~ .toast { left: calc(50% - 190px); max-width: calc(100vw - 404px); }   /* (round 255: the AI assistant docked at the right, 380 px (css editor-ai): a message stays over the slide, left of it) */
 .editor.is-compact .editor-spellbar { left: 50%; max-width: calc(100vw - 16px); }
 /* dialogs on a phone: the whole screen; the layouts in two columns (three on a tablet upright) */
 .editor.is-phone .editor-dialog-card, .editor.is-phone .editor-dialog-card.is-fixed-size { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; align-content: start; }
@@ -171,7 +172,8 @@
 /* Move to…: the places, one per row with its number */
 .editor-move-menu { max-height: min(60vh, 520px); overflow: auto; }
 .editor-move-menu button b { display: inline-block; min-width: 2.2em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
-.editor-move-menu button[aria-current] { opacity: 1; outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.editor-move-menu button[aria-current] { opacity: 1; font-weight: 600; background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }   /* (round 255: the open slide tinted; the focus ring alone is a ring) */
+.editor-move-menu .move-chapter { margin-left: 6px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 /* the selection bar on a small screen: ⋯ More stays at its right end while the rest scrolls under it */
 .editor .quickbar-more-word { display: none; }
 .editor.is-compact .editor-quickbar [data-action="bar-more"] { width: auto; padding: 0 9px; position: sticky; right: -4px; margin-right: -4px; gap: 4px; background: var(--color-presenter-background); box-shadow: -14px 0 12px -6px var(--color-presenter-background); }

@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste.
 //@ inside: const editorTools = { ... } (from 19-tools-buttons)
-//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
+//@ uses: editor, editorCanvas, editorCommands, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
 //@ where: editor-only
     /* ---- Clipboard and keys (called by editor.onKeyDown when no text has the keyboard) ---- */
     copy(cut) {
@@ -170,11 +170,22 @@
     /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new picture placed freely; a dropped one goes near `at` (slide pixels, the drop point). */
     pasteImage(file, at = null, dropped = false) {
       if (editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
-      editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl, at, dropped), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
+      const slide = editor.selected.getAttribute('data-name');
+      editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl, at, dropped, slide), { kind: 'paste', slide });
     },
-    /** The pasted picture becomes a new image block (one undo step "Paste"; `dropped`: "Add picture"); a dropped one (`at`, slide pixels) after the block above the drop point, or placed freely at it. */
-    pasteImageData(file, dataUrl, at = null, dropped = false) {
-      editorCanvas.decodePicture(dataUrl).then(shown => shown && this.pasteChange(() => {   // (decoded first: its size is known when it is fitted on the slide; one it cannot show is not pasted)
+    /** Round 255: before a picture read for slide `name` goes in, that slide is the open one again (another one was opened while it was read); false when it is gone. */
+    backToSlide(name) {
+      if (!name || (editor.selected && editor.selected.getAttribute('data-name') === name)) return !!editor.selected;
+      const scene = editor.modelScenes().find(each => each.getAttribute('data-name') === name);
+      if (!scene) return false;
+      editor.select(scene);
+      return !!editorCanvas.scene && editor.selected === scene;
+    },
+    /** The pasted picture becomes a new image block (one undo step "Paste"; `dropped`: "Add picture"); a dropped one (`at`, slide pixels) after the block above the drop point, or placed freely at it.
+        `slide`: the name of the slide it was pasted on (round 255: it lands there, even when another slide was opened while it was read). A pasted picture without words gets a message with Describe this picture (a dropped one has its own tip). */
+    pasteImageData(file, dataUrl, at = null, dropped = false, slide = '') {
+      const home = slide || (editor.selected && editor.selected.getAttribute('data-name'));
+      editorCanvas.decodePicture(dataUrl).then(shown => { if (!shown || !this.backToSlide(home)) return; this.pasteChange(() => {   // (decoded first: its size is known when it is fitted on the slide; one it cannot show is not pasted)
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));   // (a dropped file keeps its name; a clipboard "image.png" stays "pasted")
         writeAssetsOf(editor.model, assets);
@@ -192,7 +203,13 @@
         editorCanvas.selected = frame;
         editorCanvas.placeNear = at;   // (placed freely: at the drop point when that leaves the words free)
         try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.naturalWidthOf(frame) * 1.5))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
-      }, dropped ? ui('editor.historyAddPicture') : null)).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
+      }, dropped ? ui('editor.historyAddPicture') : null); if (!dropped) this.askToDescribe(); }).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
+    },
+    /** Round 255: a picture just pasted with no words (a screenshot: alt ""): a message with Describe this picture, which opens its description field in the Element tab. */
+    askToDescribe() {
+      const image = editorCanvas.selected && editorCanvas.selected.querySelector('img');
+      if (!image || (image.getAttribute('alt') || '').trim()) return;
+      showToast(ui('editor.picturePastedDescribe'), null, { label: ui('editor.pictureDescribe'), run: () => editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 }) });
     },
     /** Several pictures dropped together (any number from 2): read first, then put where they fit best (galleryChoice.placeFor): a tidy gallery in the
         empty part of the slide (near `at`, the drop point), or, when it has no room off the words, a new slide right after it; one undo step.

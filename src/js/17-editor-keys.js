@@ -125,6 +125,7 @@
         if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
         return;
       }
+      if (onSlide && this.picksInHand && this.listKeyAfterClick(event)) return;
       if (this.arrowKey(event, onSlide, withModifier)) return;
       if (event.key === 'PageDown' || event.key === 'PageUp') {
         event.preventDefault();
@@ -132,6 +133,17 @@
         const index = list.indexOf(this.selected) + (event.key === 'PageDown' ? 1 : -1);
         if (list[index]) this.select(list[index]);
       }
+    },
+    /** Round 255: a slide just clicked in the list (no element selected): ↑ ↓ Home End go to another slide, ← → fold and open its chapter, F2 renames the chapter, as with the
+        keyboard in the list, which gets it now. True when the key was one of them. */
+    listKeyAfterClick(event) {
+      if (editorCanvas.selected || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'F2'].includes(event.key)) return false;
+      const list = this.element.querySelector('.editor-slide-list'), line = list && list.querySelector(':scope > li[tabindex="0"]');
+      if (!line || !line.getClientRects().length) return false;
+      line.focus({ preventScroll: true });
+      this.onSlideListKey({ key: event.key, target: line, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault: () => event.preventDefault(), stopPropagation: () => event.stopPropagation() }, list);
+      event.preventDefault();
+      return true;
     },
     /** Typing on the selected element by key (onCanvasKey): Enter or F2 starts typing in its text, a letter on a selected item goes into its first text; true when it took the key. */
     typeByKey(event, onSlide, withModifier) {

@@ -1,5 +1,5 @@
 //@ Section 20f: editorFilmstrip, the slide strip for tablets and phones.
-//@ uses: editor, editorCanvas, editorCommands, editorTouch, scenes, runSafely, stage, slideHeadingOf, titleOf, slideSpokenName, ui, uiIcon, slideGaps (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch-start, 02-state, 03-helpers, 04-texts, 03b-icons)
+//@ uses: editor, editorCanvas, editorCommands, editorTouch, scenes, runSafely, stage, slideHeadingOf, editorLanguages, ui, uiIcon, slideGaps (from 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch-start, 02-state, 03-helpers, 04-texts, 03b-icons)
 //@ where: editor-only
   /* ===========================================================================
      20f. TABLETS AND PHONES (editorTouch; css/13 "Tablets and phones")
@@ -78,8 +78,8 @@
         its number and heading (and the chapter's name over the first slide of a chapter, after `previous`) and its picture renewed only when they changed, its marks (open, skipped) set. */
     filmLine(scene, index, previous) {
       // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
-      const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = slideHeadingOf(scene), chapter = titleOf(scene);
-      const opens = !previous || titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
+      const words = editorLanguages.code(), markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = slideHeadingOf(scene, words), chapter = editorLanguages.titleOf(scene);   // (round 255: in the language the slides are edited in)
+      const opens = !previous || editorLanguages.titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
       let line = this.kept.get(name);
       if (!line) {
         // a list item holds a box with the picture and the short title (read by no screen reader) and, over all of it, the slide's own empty button: its name is the label, never the mini slide's words
@@ -92,14 +92,17 @@
         line = { markup, index: -1, item, cell, title: null, opens: null };
         this.kept.set(name, line);
       }
-      if (line.index !== index || line.title !== title || line.opens !== opens) {
+      const lang = words || editorLanguages.originalCode();
+      if (line.index !== index || line.title !== title || line.opens !== opens || line.lang !== lang) {
         line.index = index;
+        line.lang = lang;
+        line.cell.lang = lang;   // (the chapter's name over the picture and the caption are slide words)
         line.title = title;
         line.opens = opens;
         line.cell.dataset.chapter = opens;
         line.cell.classList.toggle('opens-chapter', !!opens && index > 0);
         line.item.dataset.index = index;
-        line.item.querySelector('.film-hit').setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: slideSpokenName(scene) }));
+        line.item.querySelector('.film-hit').setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: chapter && chapter !== title ? title + ', ' + chapter : title }));
         line.item.querySelector('.film-number').textContent = index + 1;
         line.item.querySelector('.film-title').textContent = title;
       }
