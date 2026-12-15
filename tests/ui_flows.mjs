@@ -464,7 +464,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- 10. Round 213: Share and export and Settings, at every size
     // (round 253: a card lists only what the deck holds: the deck gets a kept transcript and an editor comment, so the audience card has more than four private things and its "+N more")
     const sharePage = join(folder, 'share253.html');
-    writeFileSync(sharePage, readFileSync(page, 'utf8').replace('<div id="deck"', '<div id="deck" data-transcripts=\'[{"id":"t253","at":1,"lines":[]}]\'').replace(/(<section class="scene" data-name="title"[^>]*)>/, '$1 data-editor-note="Check this">'));
+    writeFileSync(sharePage, readFileSync(page, 'utf8').replace(' id="deck"', ' id="deck" data-transcripts=\'[{"id":"t253","at":1,"lines":[]}]\'').replace(/(<section class="scene[^"]*" data-name="title"[^>]*)>/, '$1 data-editor-note="Check this">'));
     const shareAt = async (width, height, query, touch) => {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);   // (the flows before leave the presenter view open in storage)
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
@@ -4321,11 +4321,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const answer = (text, schema) => {
         const request = ask(text), round = /Your last try/.test(text);
         if (/^Write speaker notes/.test(request)) { const notes = (/\\nNotes: (.*)/.exec(text) || [0, ''])[1]; return { message: '', actions: [{ type: 'setNotes', text: notes.replace(/\\u2019/g, "'") }] }; }
-        if (/^Make the selected text shorter/.test(request)) return { message: '', actions: idsOf(text, 'Selected').map(id => ({ type: 'rewrite', target: id, text: 'Short ' + id })) };
+        if (/^Make the selected text shorter/.test(request)) return { message: '', actions: idsOf(text, 'Selected').map(id => ({ type: 'rewrite', target: id, text: /Press E/.test(textOf(text, id)) ? 'Press E: short ' + id : 'Short ' + id })) };   // (round 253: a good answer keeps the key to press)
         if (/^same244/.test(request)) { const id = idsOf(text, 'Named')[0] || 't0'; __ai244.same = [id, textOf(text, id)]; return { message: '', actions: [{ type: 'rewrite', target: id, text: round ? 'Your talk' : textOf(text, id) }] }; }
         if (!request && __ai244.same) return { message: '', actions: [{ type: 'rewrite', target: __ai244.same[0], text: __ai244.same[1] }] };   // (a fix round of the same ask: the same words again)
         if (/^long244/.test(request)) return { message: '', actions: ['t0', 't1', 't2', 't4'].map(id => ({ type: 'rewrite', target: id, text: 'A longer line for ' + id + ' that says much more about this demo than before, and then some more words' })) };
-        const ok = allowed(schema); return { message: '', actions: [{ type: 'rewrite', target: ok.length ? ok[0] : 't0', text: 'Your talk' }] };   // (the first text the schema allows: before round 244 that was the eyebrow)
+        const ok = allowed(schema), id = ok.length ? ok[0] : 't0'; return { message: '', actions: [{ type: 'rewrite', target: id, text: /Press E/.test(textOf(text, id)) ? 'Press E for your talk' : 'Your talk' }] };   // (the first text the schema allows: before round 244 that was the eyebrow; round 253: a good answer keeps the key to press)
       };
       const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: (text, options) => { __ai244.prompts.push(text); __ai244.targets.push(allowed(options && options.responseConstraint)); return Promise.resolve(JSON.stringify(answer(text, options && options.responseConstraint))); } };
       window.LanguageModel = { availability: async () => 'available', create: async () => session, params: async () => ({}) };
