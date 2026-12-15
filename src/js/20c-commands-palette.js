@@ -242,12 +242,13 @@
         if (count) rows[state.textFirst ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();
-      rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));
+      const shown = rows.slice(0, 60), later = query ? shown.filter(row => row.reason) : [];   // (a search: greyed rows come after every row that can run, in groups of their own)
+      shown.filter(row => !later.includes(row)).concat(later).forEach(row => { const key = later.includes(row) ? row.group + ' off' : row.group; groups.set(key, (groups.get(key) || []).concat(row)); });
       state.rows = [...groups.values()].flat();
       state.index = query ? 0 : Math.max(0, state.rows.findIndex(row => !row.reason));   // (a greyed first row: Enter says what it needs)
       let at = 0;
       state.list.innerHTML = state.rows.length ? [...groups].map(([group, items]) => {
-        const [icon, heading] = PALETTE_GROUPS[group];
+        const [icon, heading] = PALETTE_GROUPS[group.replace(/ off$/, '')];
         return '<div class="palette-group" role="group" aria-label="' + escapeHtml(ui(heading)) + '"><p class="palette-heading" aria-hidden="true">' + escapeHtml(ui(heading)) + '</p>' + items.map(row => {
           const index = at++;
           return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(COMMAND_ICONS[row.id] || icon) +
@@ -261,11 +262,11 @@
       this.highlight(state.index);
     },
     /** The rows that fit `query`, best first. A setting counts by its own name, its place and everyday words; an action by its name and everyday words.
-        Best tier first; then one that can run now (a greyed one says what it needs), the closer fit, an action before a setting. */
+        One that can run now first (a greyed one says what it needs, and comes after them all); then the best tier, the closer fit, an action before a setting. */
     matchRows(all, query) {
       return all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
         .map(item => ({ row: item.row, score: this.rankScore(item.row, item.score) }))
-        .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+        .sort((a, b) => (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || Math.floor(b.score / 100) - Math.floor(a.score / 100) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
     },
     /** The score that orders the rows: a match through the everyday words (every typed word is in the name or its words) counts as one tier better, and a match of word starts inside a long name (a sentence) one tier worse, so "new slide" finds Add a slide before a long setting that happens to say it. */
     rankScore(row, score) {

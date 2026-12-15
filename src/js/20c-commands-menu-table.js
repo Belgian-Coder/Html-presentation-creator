@@ -104,7 +104,7 @@
     'insert-slide-number': 'page number slide number numbering footer', 'insert-footer': 'footer bottom text every slide name date',
     'print-handout': 'print handout notes paper speaker notes',
     'print-lines': 'print handout students audience writing lines paper no notes worksheet',
-    'shortcuts': 'keyboard shortcuts keys hotkeys key list', 'accent': 'accent highlight colour color amber stand out', 'bold': 'bold strong heavy thick fat', 'pen-help': 'pen draw drawing highlighter annotate mark ink write on slide presenting',
+    'shortcuts': 'help keyboard shortcuts keys hotkeys key list', welcome: 'help start tour guide getting started', 'accent': 'accent highlight colour color amber stand out', 'bold': 'bold strong heavy thick fat', 'pen-help': 'pen draw drawing highlighter annotate mark ink write on slide presenting',
     'data-tables': 'data table tables numbers spreadsheet excel csv paste shared chart values linked update all slides', 'make-reusable': 'reusable block component symbol master instance keep reuse same everywhere', 'insert-reusable': 'reusable block component instance insert master reuse', 'reusable-blocks': 'reusable blocks components masters instances manage edit master', 'update-reusable': 'update all reusable block instances share changes master', 'detach-reusable': 'detach reusable block instance independent unlink',
     'slide-backup': 'backup extra spare slide hidden appendix only when asked questions',
     'theme-colours': 'theme colours colors fonts palette look',

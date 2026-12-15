@@ -12,7 +12,9 @@
       dialog.querySelector('.editor-dialog-card').classList.add('is-layouts-card');   // (a big screen: a wider window, more tiles a row)
       const pictures = new Map();   // layout button -> what its picture is made from, until it is built
       const lang = editorLanguages.originalCode(), translated = this.sampleWords().languages.includes(lang.split('-')[0]);
-      const layouts = [[this.blankSlide(), '', ui('editor.blankSlide'), 'basics']].concat(this.layoutScenes().map(layout => {
+      const blank = this.blankSlide();
+      blank.setAttribute('data-keywords', 'blank empty clean nothing scratch own free leeg zonder niets eigen vrij vide rien libre propre');   // (the search finds it by everyday words in English, Dutch and French)
+      const layouts = [[blank, '', ui('editor.blankSlide'), 'basics']].concat(this.layoutScenes().map(layout => {
         const scene = translated ? layout.cloneNode(true) : layout;   // (a French or Dutch deck: the tile shows the example words of the slide it adds)
         if (translated) this.translateSamples(scene, lang);
         return [scene, scene.getAttribute('data-name'), (scene.getAttribute('data-title') || '').replace(/^Template: /, '').replace(/^./, letter => letter.toUpperCase()), LEGACY_CATEGORY[scene.getAttribute('data-category')] || scene.getAttribute('data-category') || 'mine'];
@@ -169,6 +171,7 @@
       grid.classList.remove('is-layouts', 'is-starters', 'has-notes-tile');   // (+ New slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.remove('is-layouts-card');
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
+      dialog.querySelector('.editor-dialog-card').classList.toggle('is-short-card', !!(options && options.short));   // (a window of a few lines, Ready to present: a narrow card, not the full width)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-wide', !!(options && options.wide));   // (Share and export: room for four or five cards a row)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-xl', !!(options && options.xl));   // (Translations, Talk versions: on a big screen up to 85% of its width and nearly its height)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)

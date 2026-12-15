@@ -36,6 +36,6 @@
     'ai-alt': 'ai alt text alternative text picture image description accessibility screen reader', 'ai-title': 'ai title headline name slide suggest',
     'ai-takeaway': 'ai key takeaway message conclusion main point summary', 'ai-speaker-notes': 'ai speaker notes draft what to say script',
     'ai-summary-slide': 'ai summary slide recap conclusion key points deck', 'ai-handout': 'ai handout summary text export abstract',
-    'ai-assistant': 'ai assistant chat ask help copilot gemini improve slide make slides suggest actions',
+    'ai-assistant': 'ai assistant chat ask copilot gemini improve slide make slides suggest actions',
     'ai-status': 'ai on device artificial intelligence gemini nano phi edge chrome model download status private offline',
   });

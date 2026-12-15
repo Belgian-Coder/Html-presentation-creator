@@ -73,8 +73,8 @@
 .data-uses small { color: var(--color-text-muted); }
 .data-grid input.is-bad-number { outline: 2px solid var(--color-rose); outline-offset: -2px; background: color-mix(in srgb, var(--color-rose) 12%, transparent); }
 /* the grid window's tools, picked range, drop target, row and series tools */
-.data-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.data-tools { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 1 1 18em; }
+.data-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; gap: 10px 16px; }   /* (the preview sits right after the tools: no blank stretch between them) */
+.data-tools { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 0 1 auto; min-width: min(100%, 18em); }
 .grid-preview { flex: 0 0 min(100%, 260px); pointer-events: none; border: 1px solid var(--color-line); border-radius: var(--r-sm); overflow: hidden; }
 @media (max-width: 700px) { .grid-preview { display: none; } }
 .data-tools button { display: inline-flex; align-items: center; gap: 6px; }
