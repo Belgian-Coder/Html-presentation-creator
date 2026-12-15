@@ -67,7 +67,8 @@
       item.dataset.index = index;
       item.draggable = true;
       item.setAttribute('role', 'option');
-      item.setAttribute('aria-selected', String(selected));
+      item.setAttribute('aria-selected', String(selected || picked));   // (round 252: picked slides are selected for a screen reader; the open one is current)
+      if (selected) item.setAttribute('aria-current', 'true');
       item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
       item.classList.toggle('is-selected', selected);
       item.classList.toggle('is-picked', picked);
@@ -154,6 +155,7 @@
         Object.assign(picture, { selected: on });
         picture.item.classList.toggle('is-selected', on);
         picture.item.setAttribute('aria-selected', String(on));
+        if (on) picture.item.setAttribute('aria-current', 'true'); else picture.item.removeAttribute('aria-current');
         picture.item.tabIndex = on ? 0 : -1;
       });
       this.showOpenLine(list, hadKeyboard);

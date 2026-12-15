@@ -84,6 +84,14 @@
 .editor.is-touch :is(.editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
   .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }
+/* round 252: on a touch screen (or a row under 300 px) the name has the whole first line; ▲ ▼ and the click number go to the second, beside what it does */
+.editor .anim-row { container-type: inline-size; }
+.editor.is-touch .anim-row > .anim-label { grid-column: 2 / -1; }
+.editor.is-touch .anim-row > .anim-move, .editor.is-touch .anim-row > :is(.anim-num, span:empty) { grid-row: 2; align-self: center; }
+@container (max-width: 300px) {
+  .editor .anim-row > .anim-label { grid-column: 2 / -1; }
+  .editor .anim-row > .anim-move, .editor .anim-row > :is(.anim-num, span:empty) { grid-row: 2; align-self: center; }
+}
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
 .editor.is-touch .text-style-add { font-size: 13px; }
 .editor.is-touch :is(.anim-pace, .editor-more-text, .code-card) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
@@ -149,6 +157,8 @@
 .deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray { position: fixed; bottom: auto; transform: none; translate: none; width: max-content; box-sizing: border-box; display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; padding-top: 6px; padding-bottom: 6px; font-size: var(--fs-sm); box-shadow: none; pointer-events: auto; }   /* (round 246: beats the compact editor's message rule; round 247: one line, js 20e placeMessage gives its width; it lies in the row, never on the slide, so it may show its tooltip) */
 .deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray > .toast-words { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray > :is(.ic, button) { flex: none; }
+.deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray.is-two-lines { padding-top: 3px; padding-bottom: 3px; }   /* (round 252: a message short of room takes two lines inside the row's height before its words are cut, js 20e placeMessage) */
+.deck.is-editing > .editor.is-tray:not([hidden]) ~ .toast.in-tray.is-two-lines > .toast-words { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; }
 .editor-tray-strip > .editor-quickbar.is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (more buttons to the right: a fade says so; it scrolls) */
 .editor-tray-strip > .editor-quickbar.is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 .editor-tray-strip > .editor-quickbar.is-cut-left:not(.is-cut-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px); mask-image: linear-gradient(to right, transparent, #000 40px); }

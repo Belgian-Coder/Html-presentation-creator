@@ -111,7 +111,8 @@
       tray.classList.remove('is-tight', 'is-two-rows', 'is-wrapped');   // (measured with the chips' words first)
       room.style.width = '';
       if (toast) this.oneLine(toast);
-      const width = tray.clientWidth - 12, gap = 6, message = toast ? toast.offsetWidth : 0;
+      const width = tray.clientWidth - 12, gap = 6, words = toast && toast.querySelector(':scope > .toast-words');
+      const message = toast ? Math.ceil(parseFloat(getComputedStyle(toast).width) + (words ? Math.max(0, words.scrollWidth - words.clientWidth) : 0)) + 1 : 0;   // (round 252: the whole words by their laid-out width (not scaled by the entrance), never a pixel short, which cut "numbers." to "numbe…")
       const need = () => Array.from(strip.children).filter(node => !node.hidden && node.getClientRects().length)
         .reduce((sum, node) => sum + gap + (node === bar ? TRAY_ROOM.bar : node.matches('.editor-layout-chip') ? Math.min(node.offsetWidth, TRAY_ROOM.tip) : node.offsetWidth), -gap);
       const fits = () => need() + (toast ? gap + message : 0) <= width;
@@ -134,6 +135,7 @@
       if (!toast) { cues(); return; }
       if (two) cap = width;
       toast.style.maxWidth = Math.max(0, Math.floor(cap)) + 'px';
+      toast.classList.toggle('is-two-lines', !two && cap < message);   // (round 252: words that do not fit take a second line in the row before they are cut)
       const shown = Math.min(toast.offsetWidth, Math.max(0, cap)), height = toast.offsetHeight;
       if (!two) room.style.width = Math.ceil(shown) + 'px';
       const at = room.getBoundingClientRect();
@@ -145,6 +147,7 @@
     /** A message in the row: one line, its words in a part of their own that ends in "…" when cut, the whole message as its tooltip. */
     oneLine(toast) {
       toast.classList.add('in-tray');
+      toast.classList.remove('is-two-lines');   // (measured on one line first)
       toast.style.maxWidth = 'none';
       let words = toast.querySelector(':scope > .toast-words');
       if (!words) {

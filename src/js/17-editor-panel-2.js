@@ -148,7 +148,7 @@
         const fold = byId('themeFold');
         if (!fold || panel.hidden) return;
         fold.scrollIntoView({ block: 'start' });
-        if (!panel.contains(document.activeElement)) { const tile = panel.querySelector('.gallery-tile.is-current') || panel.querySelector('.gallery-tile') || fold.querySelector('button, summary'); if (tile) tile.focus({ preventScroll: true }); }   // (round 251: the keyboard on the theme in use, never left on the page)
+        if (!panel.contains(document.activeElement)) { const tile = panel.querySelector('.gallery-tile.is-current') || panel.querySelector('.gallery-tile') || fold.querySelector('button, summary'); if (tile) { tile.scrollIntoView({ block: 'nearest' }); tile.focus({ preventScroll: true }); } }   // (round 251: the keyboard on the theme in use, never left on the page; round 252: in sight, WCAG 2.4.11)
       });
     },
     /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
@@ -236,16 +236,18 @@
       if (!notes) return '';
       const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes)
       if (inLanguage) return inLanguage.join('\n');
-      return noteLinesText(Array.from(notes.querySelectorAll('p, li')).filter(line => !line.querySelector('p, li')).map(line => ({ step: Number(line.getAttribute('data-note-step')) || 0, text: line.textContent.trim() })));
+      return noteLinesText(noteLinesOfNotes(notes));   // (round 252: every word of the notes is a line, also bare words, headings and quotes)
     },
     /** Writes the speaker notes from the Notes field ("2: text" lights up on click 2). */
     textToNotes(scene, text) { this.writeNoteLines(scene, noteLinesOf(text)); },
-    /** Writes the speaker notes from `lines` ([{ step, text }]): unchanged lines keep their formatting (mergeSpeakerNotes); no words left, the notes go. */
+    /** Writes the speaker notes from `lines` ([{ step, text }]): unchanged lines keep their formatting (mergeSpeakerNotes); the notes go only when no word at all is left in them. */
     writeNoteLines(scene, lines) {
       if (editorLanguages.writeNotes(scene, noteLinesText(lines))) return;   // (another language shown: the notes are its translation)
-      if (!lines.some(line => String(line.text).trim())) { removeSpeakerNotes(scene); return; }
+      const words = lines.some(line => String(line.text).trim());
+      if (!words && !speakerNotesOf(scene)) return;
       const notes = ensureSpeakerNotes(scene, created => { if (editorLanguages.code()) created.setAttribute('data-tr-orig', ''); });   // (the canvas in another language: the notes made now are its translation)
       mergeSpeakerNotes(notes, lines);
+      if (!words && !notes.textContent.trim() && !notes.querySelector('img, svg, video, audio, canvas, iframe')) removeSpeakerNotes(scene);   // (round 252: never while words the lines did not show are in them)
     },
     /** A panel field changed: a number is kept within its limits, and the undo step is named after the field. */
     onPanelChange(event) {

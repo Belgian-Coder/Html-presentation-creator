@@ -7,6 +7,7 @@ class Txt {
   get data() { return this.text; }
   set data(value) { this.text = value; }
   get nodeType() { return 3; }
+  get parentNode() { return this.parent || null; }
   get textContent() { return this.text; }
   get previousSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) - 1] || null; }
   get nextSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) + 1] || null; }
@@ -22,7 +23,8 @@ class El {
   hasAttribute(name) { return this.attrs.has(name); }
   removeAttribute(name) { this.attrs.delete(name); }
   remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); this.parent = null; }
-  append(...nodes) { nodes.forEach(child => { child.parent = this; this.children.push(child); }); return nodes[0]; }
+  append(...nodes) { nodes.forEach(child => { if (child.parent) child.remove(); child.parent = this; this.children.push(child); }); return nodes[0]; }   // (a node that is somewhere moves, as in the browser)
+  insertBefore(node, before) { if (node.parent) node.remove(); const at = before ? this.children.indexOf(before) : -1; node.parent = this; if (at < 0) this.children.push(node); else this.children.splice(at, 0, node); return node; }
   appendChild(child) { return this.append(child); }
   get ownerDocument() { return this.doc; }
   get className() { return this.getAttribute('class') || ''; }
@@ -39,6 +41,7 @@ class El {
   get firstChild() { return this.children[0] || null; }
   get childNodes() { return this.children; }
   get nodeType() { return this.tag === '#fragment' ? 11 : 1; }   // (a template's content is a fragment)
+  get parentNode() { return this.parent || null; }
   getRootNode() { let node = this; while (node.parent) node = node.parent; return node; }
   get attributes() { return [...this.attrs].map(([name, value]) => ({ name, value })); }
   get parentElement() { return this.parent && !this.parent.tag.startsWith('#') ? this.parent : null; }
