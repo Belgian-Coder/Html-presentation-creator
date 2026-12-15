@@ -88,7 +88,7 @@ const TABLE = [
   ['Add a closing slide with a call to action', { has: ['addSlide'], not: ['addPoint'], closing: true }],
   ['Ajoute une diapositive de conclusion avec un appel à l’action', { has: ['addSlide'], not: ['addPoint'], closing: true }],
   ["Voeg twee tussendia's toe", { has: ['addSlide'], not: ['addPoint'], closing: false }],
-  ['Voeg een titeldia toe', { has: ['addSlide'], not: ['addPoint'] }],
+  ['Voeg een titeldia over prijzen toe', { has: ['addSlide'], not: ['addPoint'] }],   // (round 260: "Voeg een titeldia toe" alone is a plain command of a layout, tests/ai-260.test.mjs)
   ['Add a point about pricing', { kinds: ['addPoint'] }],
   ['Voeg een punt toe over prijzen', { kinds: ['addPoint'] }],
   ['Add a slide about pricing', { has: ['addSlide'], closing: false }],

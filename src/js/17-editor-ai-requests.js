@@ -46,7 +46,7 @@
   /** True when a request is about the planned time of slides ("timing plan", "tijdsplan", "minutage", "planned time", "plan a 10-minute talk"); never on "time" alone ("te duur" is expensive). */
   function aiAsksTiming(request) {
     const text = String(request || '');
-    return /(?<![\p{L}])(?:timing|time plan|time planning|planned times?|how long|time per slide|divide the time|verdeel de tijd|spreektijd verdelen|répartis le temps|repartis le temps|tijdsplan(?:ning)?|tijdsindeling|geplande(?: tijd)?|tijd per dia|geplande tijden|minutage|temps prévus?|durée prévue|temps par diapositive|spreektijd)(?![\p{L}])/iu.test(text) ||
+    return /(?<![\p{L}])(?:timing|plan(?:ning)?(?:\s+out)?\s+(?:the\s+)?(?:times?|timings?)|plan\s+(?:de\s+)?tijd(?:en)?|planifie\p{L}*\s+(?:le|les)\s+(?:temps|durées)|time plan|time planning|planned times?|how long|time per slide|divide the time|verdeel de tijd|spreektijd verdelen|répartis le temps|repartis le temps|tijdsplan(?:ning)?|tijdsindeling|geplande(?: tijd)?|tijd per dia|geplande tijden|minutage|temps prévus?|durée prévue|temps par diapositive|spreektijd)(?![\p{L}])/iu.test(text) ||
       (aiTotalSeconds(text) > 0 && /(?<![\p{L}])(?:plan|planning|planifie\p{L}*)(?![\p{L}])[^.?!]{0,40}?(?<![\p{L}])(?:talk|presentation|presentatie|exposé|expose|présentation|deck|toespraak|speech|lezing|voordracht)(?![\p{L}])/iu.test(text));   // (the noun "plan" of a talk needs a total: "rewrite the plan for the talk" is no timing plan)
   }
   /** True when a request asks for a timing plan of the whole talk ("Plan a 10-minute talk", "Verdeel de tijd over 10 minuten"): a total and the timing words, never about this slide only. */

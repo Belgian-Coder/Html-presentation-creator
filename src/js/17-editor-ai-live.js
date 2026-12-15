@@ -27,7 +27,7 @@
       const panel = aiAssistant.panel, box = panel && panel.querySelector('.ai-live');
       if (!box) return;
       const request = panel.querySelector('textarea').value.trim();
-      if (!request || panel.hidden || aiAssistant.controller || !editor.isOpen()) { box.hidden = true; box.innerHTML = ''; this.say(''); return; }
+      if (!request || panel.hidden || aiAssistant.controller || request === aiAssistant.lastAsked || !editor.isOpen()) { box.hidden = true; box.innerHTML = ''; this.say(''); return; }
       const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup'), chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
       const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: aiAssistant.chosenScope || '', selection: !!aiAssistant.pick }), route = aiUnderstood.fixedRoute(request, slides, words) || words;
       const kind = aiLiveKind(route, request), badge = ui(kind === 'instant' ? 'ai.liveInstant' : 'ai.liveModel'), text = this.words(route, slides, scenes.length);

@@ -9,6 +9,7 @@
     base: null,        // { key, provider, session, layouts } the session that holds the guide (cloned for each request)
     controller: null,
     request: '',
+    lastAsked: '',   // the request asked last (its Understood as line is in the conversation: the live line stays away)
     chosenScope: null, // the scope the person picked on the chip (null: it follows the selection and the words)
     result: null,      // { actions, rejected, message, ctx } the proposal not applied yet
     applied: [],       // the changes the last Apply made: [{ kind, slide, title, text, path, undone, ... }]
@@ -50,7 +51,7 @@
       const inside = panel.contains(document.activeElement);
       if (!inside || !this.pick || this.pick.scene !== editor.selected) this.pick = this.readPick();
       this.drawPoint();
-      const scope = this.scopeNow(), select = panel.querySelector('.ai-scope-select'), scene = editor.selected;
+      const scope = this.result && this.result.scope || this.scopeNow(), select = panel.querySelector('.ai-scope-select'), scene = editor.selected;
       const name = scene ? editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name') : '', number = scene ? editor.modelScenes().indexOf(scene) + 1 : 0;   // (the slide's own heading and number: the slides of a chapter share a title)
       const looked = scope === 'selection' && this.pick ? aiFillHtml('ai.lookedSelection', { name, number, what: this.pick.label }, this.pick.quoted ? ['name', 'what'] : ['name']) : scope === 'deck' ? aiFillHtml('ai.lookedDeck', { count: editor.modelScenes().length }, []) : aiFillHtml('ai.lookedSlide', { name, number }, ['name']);
       const key = [scope, !!this.pick, looked].join('|');
@@ -111,6 +112,10 @@
       reason.textContent = line.reason && state !== 'ready' && !checking ? line.reason : ''; reason.hidden = !reason.textContent;
       const setup = panel.querySelector('.ai-model-setup');   // (not set up: a button to the On-device AI window, not words about a menu)
       setup.hidden = state !== 'not-set-up';
+      const bare = state === 'not-set-up';   // (round 260: no model set up: instant commands first, the model card shrinks to one line until a request needs it)
+      if (bare !== !!this.noModel) { this.noModel = bare; this.drawChips(); panel.querySelector('textarea').placeholder = ui(bare ? 'ai.assistantPlaceholderInstant' : 'ai.assistantPlaceholder'); }
+      panel.classList.toggle('is-no-model', bare); panel.querySelector('.ai-model-instant').hidden = !bare;
+      if (!bare) panel.classList.remove('is-model-wanted');
     },
 
     /* ---- The docked panel ---- */
@@ -127,7 +132,7 @@
         '<span class="ai-width-pair" role="group" aria-label="' + escapeHtml(ui('ai.widthGroup')) + '"><button type="button" class="ai-width" data-ai="wider" aria-label="' + escapeHtml(ui('ai.wider')) + '" title="' + escapeHtml(ui('ai.wider')) + '">' + uiIcon('back') + '</button><button type="button" class="ai-width" data-ai="narrower" aria-label="' + escapeHtml(ui('ai.narrower')) + '" title="' + escapeHtml(ui('ai.narrower')) + '">' + uiIcon('chevron') + '</button></span>' +
         '<button type="button" data-ai="close" aria-label="' + escapeHtml(ui('ai.close')) + '" title="' + escapeHtml(ui('ai.close')) + '">' + uiIcon('close') + '</button></span></header>' +
         '<div class="ai-model"><span class="ai-model-name"></span><span class="ai-model-device" hidden></span><span class="ai-model-state" role="status" aria-live="polite"></span>' +
-        '<progress class="ai-model-bar" max="1" hidden aria-label="' + escapeHtml(ui('ai.modelProgress')) + '"></progress><span class="ai-model-reason" hidden></span><button type="button" class="ai-model-setup" data-ai="setup" hidden>' + escapeHtml(ui('ai.modelSetUp')) + '</button></div>' +
+        '<span class="ai-model-instant" hidden>' + escapeHtml(ui('ai.modelInstant')) + '</span><progress class="ai-model-bar" max="1" hidden aria-label="' + escapeHtml(ui('ai.modelProgress')) + '"></progress><span class="ai-model-reason" hidden></span><button type="button" class="ai-model-setup" data-ai="setup" hidden>' + escapeHtml(ui('ai.modelSetUp')) + '</button></div>' +
         '<div class="ai-body" tabindex="0" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
         '<ul class="ai-log"></ul><div class="ai-actions"></div><div class="ai-changes"></div></div>' +
         '<div class="ai-foot"><div class="ai-status"><p class="ai-progress" role="status" aria-live="polite"></p><span class="ai-elapsed" hidden></span><span class="ai-retry-named" hidden></span></div><div class="ai-apply-bar" hidden></div></div>' +
@@ -206,10 +211,10 @@
         set(now() + by);
       });
     },
-    /** The quick-start chips of the empty state: write notes, make shorter, translate into another language of the talk. */
+    /** The quick-start chips of the empty state: write notes, make shorter, translate into another language of the talk; with no model set up (round 260) four commands that work without one. */
     drawChips() {
       const original = editorLanguages.originalCode().split('-')[0], other = ['nl', 'fr', 'en'].find(code => code !== original) || 'en';
-      const chips = [[ui('ai.chipNotes'), ui('ai.chipNotesAsk')], [ui('ai.chipShorter'), ui('ai.chipShorterAsk')], [ui('ai.chipTranslate', { language: AI_LANGUAGE_ENGLISH[other] }), ui('ai.chipTranslateAsk', { language: AI_LANGUAGE_ENGLISH[other] })]];
+      const chips = this.noModel ? [ui('ai.chipHide'), ui('ai.chipDuplicate'), ui('ai.chipPlan'), ui('ai.chipLayout')].map(text => [text, text]) : [[ui('ai.chipNotes'), ui('ai.chipNotesAsk')], [ui('ai.chipShorter'), ui('ai.chipShorterAsk')], [ui('ai.chipTranslate', { language: AI_LANGUAGE_ENGLISH[other] }), ui('ai.chipTranslateAsk', { language: AI_LANGUAGE_ENGLISH[other] })]];
       this.panel.querySelector('.ai-chips').innerHTML = chips.map(([label, ask]) => '<button type="button" class="ai-chip" data-ai-chip="' + escapeHtml(ask) + '">' + escapeHtml(label) + '</button>').join('');
     },
     /** Opens the panel beside the slide (AI › AI assistant…); the keyboard goes to the ask field, and Esc gives it back. */

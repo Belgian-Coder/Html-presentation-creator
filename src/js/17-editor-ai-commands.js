@@ -52,10 +52,13 @@
   function aiNewLayoutAsked(request) {
     const text = aiFixLayoutTypos(String(request || '').trim());
     if (aiIsQuestion(text)) return '';   // (the pattern below holds the verb: "Voeg een tijdlijndia toe" is one word aiAsksNewSlide does not read)
-    const noun = '(' + AI_LAYOUT_NOUNS + ')', place = '(?:\\s+(?:at\\s+the\\s+end|here|after\\s+(?:this(?:\\s+one|\\s+slide)?|slide\\s+\\d{1,3})|aan\\s+het\\s+einde|hier|na\\s+(?:deze(?:\\s+dia)?|dia\\s+\\d{1,3})|à\\s+la\\s+fin|ici|après\\s+(?:celle-ci|cette\\s+diapositive|la\\s+diapositive\\s+\\d{1,3})))?';
+    const noun = '(' + AI_LAYOUT_NOUNS + '|titles?|titel|titre|(?:two|2|three|3|twee|drie|deux|trois)[-\\s]+(?:columns?|kolommen?|colonnes?))', place = '(?:\\s+(?:at\\s+the\\s+end|here|after\\s+(?:this(?:\\s+one|\\s+slide)?|slide\\s+\\d{1,3})|aan\\s+het\\s+einde|hier|na\\s+(?:deze(?:\\s+dia)?|dia\\s+\\d{1,3})|à\\s+la\\s+fin|ici|après\\s+(?:celle-ci|cette\\s+diapositive|la\\s+diapositive\\s+\\d{1,3})))?';
     const found = new RegExp('^\\W*(?:please\\s+)?(?:add|insert|create|make|voeg|maak|ajoute[rz]?|insère|insere[rz]?|crée|cree[rz]?)' + place + '\\s+(?:me\\s+)?(?:a|an|one|een|une?)\\s+(?:new\\s+|nieuwe\\s+|nouvelle\\s+|extra\\s+|other\\s+)?' +
       '(?:' + noun + '[-\\s]?(?:slide|dia)|(?:slide|dia|diapositive|diapo)\\s+(?:(?:with|using)\\s+(?:a|an|the)\\s+|met\\s+(?:een|de)\\s+|avec\\s+(?:une?|la|le)\\s+|de\\s+|en\\s+)?' + noun + '(?:\\s+(?:layout|lay-out|indeling|mise\\s+en\\s+page))?)' + place + '(?:\\s+(?:toe|in))?' + place + '\\W*$', 'iu').exec(text);
-    return found ? (found[1] || found[2]).replace(/\s+/g, ' ').toLowerCase() : '';
+    if (!found) return '';
+    const words = (found[1] || found[2]).replace(/\s+/g, ' ').toLowerCase();
+    const columns = /^(two|2|three|3|twee|drie|deux|trois)[-\s]+(?:columns?|kolommen?|colonnes?)$/.exec(words);   // (round 260: "a two column slide" searches the layout as + New slide names it)
+    return columns ? ({ two: 'two columns', 2: 'two columns', twee: 'two columns', deux: 'two columns' }[columns[1]] || 'three columns') : /^(?:titles?|titel|titre)$/.test(words) ? 'title' : words;
   }
   /** True when a request asks to proofread ("Proofread this slide", "Fix the typos", "Check the spelling", "Controleer de spelling", "Verbeter de spelfouten", "Corrige les fautes", "Relis cette diapositive"): only mistakes change, and no change is a fine answer. */
   function aiProofreadAsked(request) {
@@ -100,7 +103,9 @@
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', tail = '(?:\\s+(?:in|from|during|uit|tijdens)\\s+(?:the|my|de|het)\\s+(?:talk|presentation|show|deck|presentatie))?(?:\\s+(?:please|graag|svp|alsjeblieft|s[\'’]il\\s+(?:te|vous)\\s+pla[iî]t))?[\\s.!?]*$';
     const layout = aiNewLayoutAsked(text);
     if (layout) return { kind: 'newLayout', layout, slide: 0, missing: false };
-    if (new RegExp(lead + '(?:undo|revert|ongedaan(?:\\s+maken)?|maak\\s+(?:dat|het|dit)\\s+ongedaan|annule[rz]?|défais|défaire|defais|defaire|take\\s+(?:that|it)\\s+back|zet\\s+(?:dat|het)\\s+terug)(?:\\s+(?:that|this|it|the\\s+last\\s+(?:change|step|action)|dat|dit|het|de\\s+laatste\\s+(?:wijziging|stap|actie)|ça|cela|ceci|le\\s+dernier\\s+(?:changement|pas)|la\\s+dernière\\s+(?:modification|action)))?' + tail, 'iu').test(text)) return { kind: 'undo', slide: 0, missing: false, missingName: '' };   // (round 258: the last change of the panel, taken back)
+    if (new RegExp(lead + '(?:undo|revert|ongedaan(?:\\s+maken)?|maak\\s+(?:dat|het|dit)\\s+ongedaan|annule[rz]?|annuleer|défais|défaire|defais|defaire|take\\s+(?:that|it)\\s+back|zet\\s+(?:dat|het)\\s+terug)(?:\\s+(?:that|this|it|the\\s+last\\s+(?:change|step|action)|dat|dit|het|de\\s+laatste\\s+(?:wijziging|stap|actie)|ça|cela|ceci|le\\s+dernier\\s+(?:changement|pas)|la\\s+dernière\\s+(?:modification|action)))?' + tail, 'iu').test(text)) return { kind: 'undo', slide: 0, missing: false, missingName: '' };   // (round 258: the last change of the panel, taken back)
+    const everyHidden = new RegExp(lead + '(?:(?:show|toon|affiche[rz]?|montre[rz]?|put)\\s+(?:me\\s+)?(?:all|every|alle|toutes?|tous)\\s+(?:the\\s+|de\\s+|les\\s+)?(?:(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s)\\s+(?:slides|dia[\'’]?s|diapositives|diapos)|(?:slides|dia[\'’]?s|diapositives|diapos)\\s+(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s))|(?:unhide|unskip|réaffiche[rz]?|reaffiche[rz]?)\\s+(?:all|every|alle|toutes?|tous)(?:\\s+(?:the|de|les))?(?:\\s+(?:hidden|skipped|verborgen|masquées|cachées))?(?:\\s+(?:slides|dia[\'’]?s|diapositives|diapos))?)' + tail, 'iu').test(text);
+    if (everyHidden) return { kind: 'show', slide: 0, missing: false, missingName: '', all: true };   // (round 260: "Show all hidden slides": the slides the talk skips, found when it runs)
     const ref = words => aiSlideRef(words, list, current);
     const made = (kind, found, extra) => (found ? Object.assign({ kind, slide: found.number, missing: !!found.missing, missingName: found.name || '' }, extra || {}) : null);
     /* several slides ("slides 3 to 5", "slides 3 and 7", "dia 4 tot en met 6"): { number, missing, numbers }, or null */
@@ -142,7 +147,8 @@
       if (!group && !one) continue;
       if (kind === 'delete' && !aiAsksDelete(text)) continue;   // (aiAsksDelete's rule: only a whole slide is deleted)
       if (kind === 'duplicate' && !copies.times) return null;   // (more than 10 copies: not a plain command)
-      return made(kind, group || one, Object.assign(group ? { slides: group.numbers } : {}, kind === 'duplicate' ? { times: copies.times } : {}));
+      const shows = kind === 'goto' && new RegExp(lead + '(?:show|toon|affiche[rz]?|montre(?:-moi)?)(?:\\s+me)?\\s', 'iu').test(text);   // (round 260: "Show this slide" on a hidden slide puts it back in the talk)
+      return made(kind, group || one, Object.assign(group ? { slides: group.numbers } : {}, kind === 'duplicate' ? { times: copies.times } : {}, shows ? { shows: true } : {}));
     }
     return null;
   }
@@ -157,7 +163,11 @@
     },
     /** The work of run. */
     runCommand(route, run) {
-      const command = route.command, scenes = editor.modelScenes(), scene = scenes[command.slide - 1] || editor.selected;
+      const scenes = editor.modelScenes(), opened = scenes[route.command.slide - 1] || editor.selected;
+      const command = route.command.shows && opened && opened.hasAttribute('data-skip') ? Object.assign({}, route.command, { kind: 'show' }) : route.command;   // (round 260: "Show this slide" on a hidden slide shows it again)
+      if (command.all) command.slides = scenes.map((each, at) => (each.hasAttribute('data-skip') ? at + 1 : 0)).filter(Boolean);   // ("Show all hidden slides": the hidden ones now)
+      if (command.all && !command.slides.length) { run.say(ui('ai.cmdNoneHidden')); return; }
+      const scene = command.all ? scenes[command.slides[0] - 1] : opened;
       const before = { length: editor.history.length, last: editor.history[editor.history.length - 1] };   // (done offers Undo only when this command added a step)
       const number = scenes.indexOf(scene) + 1, title = () => editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name');
       if (command.kind === 'newLayout') return this.newSlide(command, route, run);

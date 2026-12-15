@@ -6,7 +6,7 @@
     async askModelFor(request, run) {
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
-      if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow')); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
+      if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { this.panel.classList.add('is-model-wanted'); say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow')); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
       const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
       const language = await this.languageOf();
@@ -65,7 +65,7 @@
       const word = this.base ? '' : await onDeviceAI.check('prompt', language.ask);
       if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop during the check: no download card opens afterwards)
       if (!this.base && ['downloadable', 'unknown'].includes(word)) {   // (a download of a few gigabytes: only when asked for)
-        say('');
+        say(''); this.panel.classList.add('is-model-wanted');
         run.note(ui('ai.noModelWorksNow'));   // (round 255: what works now without a model, said before the download is offered)
         if (!(await this.askDownload(signal))) { if (signal.aborted) say(ui('ai.stopped')); return null; }
         say(ui('ai.working'));
@@ -239,8 +239,9 @@
         return { slide: scene.getAttribute('data-name'), seconds: 10 + words * 0.4 + aiWordCount(notes ? notes.textContent : '') * 0.6 + scene.querySelectorAll('[data-reveal-step]').length * 2 };
       });
       const ctx = this.context('deck', '');
-      this.result = { actions: aiScaleTimes(times, total).map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })), rejected: [], message: '', ctx };
+      this.result = { actions: aiScaleTimes(times, total).map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })), rejected: [], message: '', ctx, scope: 'deck' };
       const minutes = Math.round(total / 6) / 10;
       say(ui('ai.planMade', { time: total < 60 ? ui('ai.planSeconds', { count: total }) : ui(minutes === 1 ? 'ai.planMinuteOne' : 'ai.planMinutes', { count: minutes }), count: live.length }));
       this.drawActions();
+      this.signature = ''; this.refresh();   // (the scope chip says Whole talk while the plan is on show)
     },

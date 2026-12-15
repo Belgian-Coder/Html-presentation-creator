@@ -8,7 +8,7 @@
   /** The interface text of each COPY_POLICY row, by the row's "what" (a 'remove' row: its selector; other rows: their first name). Rows only for slideCopy have none (no file copy reaches them), nor the row for every file (an old table that is no one's work). */
   const COPY_RECEIPT_KEYS = {
     'data-rehearsal-audio': 'copy.receipt.recordings', 'data-transcripts': 'copy.receipt.transcripts', 'data-cues': 'copy.receipt.cues',
-    'data-talk-minutes': 'copy.receipt.talkMinutes', 'data-languages': 'copy.receipt.languageList', 'data-routes': 'copy.receipt.routes', 'data-optional-chapters': 'copy.receipt.optional',
+    'data-talk-minutes': 'copy.receipt.talkMinutes', 'data-languages': 'copy.receipt.languageList', 'data-routes': 'copy.receipt.routes', 'data-optional-chapters': 'copy.receipt.optional', 'data-estimate': 'copy.receipt.estimates',
     'data-editor-note': 'copy.receipt.comments', 'data-trans-state': 'copy.receipt.transState', 'data-glossary': 'copy.receipt.glossary', 'data-rid': 'copy.receipt.reviewIds',
     'data-from-table': 'copy.receipt.links', '.speaker-notes [data-sample]': 'copy.receipt.sampleTips', 'data-sample': 'copy.receipt.sampleMarks', 'data-note-step': 'copy.receipt.speakers',
     'data-narration-tts': 'copy.receipt.narrationWords', 'data-narration': 'copy.receipt.narration', deckTables: 'copy.receipt.tables', deckAnimations: 'copy.receipt.animations',

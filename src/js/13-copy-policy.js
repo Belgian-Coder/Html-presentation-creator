@@ -82,6 +82,7 @@
     ['new', 'attr', 'data-languages'],   // (the old slides' translations: a new deck starts in one language)
     ['new slidesOnly', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer, a learner or an audience copy without notes (round 249: slidesOnly also covers review and narrated))
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
+    ['review', 'attr', 'data-estimate', 'section.scene'],   // (round 260: a reviewer's copy has no timer and no presenter view, so its planned seconds are the author's planning; a narrated or slides-only copy keeps them: Play and the timer read them)
     ['view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
     ['view new slideCopy', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
     ['view', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)

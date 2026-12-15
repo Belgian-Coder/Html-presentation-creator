@@ -39,6 +39,7 @@
 //  23. Round 254 editor (editor254, tests/ui_flows_editor254.mjs): the slide never smaller in a wider window, chapters as sections of the slide list, and the editor's fixes.
 //  24. Round 255 editor (editor255, tests/ui_flows_editor255.mjs): a large window shows the wide slide list with its chapters, the thin list's chapter ticks, and the editor's fixes.
 //  27. Round 257 editor (r257b, tests/ui_flows_r257b.mjs): a plain AI command clears the ask box and shows no toast, the welcome's Import replaces the example, Spread over N min says the 5 s floor, the talk length follows the notes, the syntax folds on touch, slide pictures with times and set-apart chapters in the notes window.
+//  30. Round 260 AI panel (ai260b, tests/ui_flows_ai260b.mjs): with no model set up the panel shows instant-command chips and a one-line model card until a request needs the model; Show this slide on a hidden slide; Delete slides 3 and 4 leaves the open slide.
 //  29. Round 259 editor (r259b, tests/ui_flows_r259b.mjs): Present ▾ lists Ready to present… and Rehearse, Ctrl+K "fit my talk" ranks Talk length first, Alt+↓ after a click on a thumbnail moves the slide, the Ready to present window.
 //  28. Round 258 AI panel (r258b, tests/ui_flows_r258b.mjs): Undo, a swap, hide/show/duplicate of several slides or twice, an open by title as plain commands; "Understood as" under the ask box while typing (Instant, no model / Needs the AI model, said once by a polite status); the scope row folds while a proposal is listed.
 //  25. Round 256 editor (editor256, tests/ui_flows_editor256.mjs): Paste your notes without AI (welcome tile, New presentation tile, no model, a Word paste, a layout picked), a 10-minute deck in 2 clicks and one undo step, and the editor's fixes.
@@ -78,6 +79,7 @@ import { ai253 } from './ui_flows_ai253.mjs';
 import { ai254 } from './ui_flows_ai254.mjs';
 import { aipanel255 } from './ui_flows_aipanel255.mjs';
 import { ai255 } from './ui_flows_ai255.mjs';
+import { ai260b } from './ui_flows_ai260b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -6660,6 +6662,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('ai254', 2, () => ai254({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 254: notes with numbers, old notes and the first person, Stop's count, the "Understood as" chips, the last slide, a slide at the end, Delete; tests/ui_flows_ai254.mjs)
     await part('aipanel255', 6, () => aipanel255({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 255: the download question, one scroller, the large review window, On-device AI… in plain words, the AI menu; tests/ui_flows_aipanel255.mjs)
     await part('ai255', 6, () => ai255({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 255: what works without a model, courtesy, plain commands with Undo, a talk version said as words, proofreading with nothing to fix, ids as points dropped, chips that stop Apply, the keyboard on a chip; tests/ui_flows_ai255.mjs)
+    await part('ai260b', 6, () => ai260b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 260, fixer B: with no model the panel shows instant chips and a one-line model card; Show this slide on a hidden slide; Delete slides 3 and 4 leaves the open slide)
     await part('zoom250', 4, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

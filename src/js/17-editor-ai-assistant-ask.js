@@ -235,12 +235,12 @@
       if (translate) route.translate = AI_LANGUAGE_ENGLISH[translate] || LANGUAGE_NAMES[translate] || translate;
       aiUnderstood.draw(run, request, route, slides);
       if (route.command && !fixed) { aiCommands.run(route, run); return true; }   // (round 255: a plain command runs here, one undo step, no model)
+      if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 260: asked before any slide is opened, nothing moves; round 254: more than one slide, or none named: Slide › Delete this slide does it, with Undo; round 255: "Delete slide 4" is a plain command)
       if (route.slide) {
         const scene = scenes[route.slide - 1];
         if (scene !== editor.selected) { editor.select(scene); run.note(ui('ai.slideOpened', { number: route.slide, title: slides[route.slide - 1].title || slides[route.slide - 1].name })); }
         run.pick = this.pick = null; run.scope = route.scope;
       } else if (fixed) { run.scope = route.scope; if (route.scope !== 'selection') run.pick = this.pick = null; }
-      if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 254: more than one slide, or none named: Slide › Delete this slide does it, with Undo; round 255: "Delete slide 4" is a plain command)
       if (route.range) run.note(ui('ai.slideRange', { first: route.range[0], last: route.range[1] }));
       if (route.list) run.note(ui('ai.slideList', { first: route.list[0], second: route.list[1] }));   // (round 255: "slides 3 and 7" is two slides, never 3 to 7)
       if (!route.layout && aiRouteAction(route) !== 'layout') return false;
@@ -259,7 +259,7 @@
     },
     /** The start of a question: the old one stops, the panel is cleared, Ask waits and Stop shows; gives the run: { request, scope, controller, signal, mine, say, note, session, pick, point }. `point`: { point (the button's kind), pick } for point and ask. */
     beginAsk(request, point) {
-      this.request = request;
+      this.request = request; this.lastAsked = request;   // (round 260: aiLive shows no second Understood as line for it)
       this.stop();
       if (onDeviceAI.usingLocal()) runSafely('ai retry', () => localAI.retry());   // (a load that failed before is tried again: one failure never blocks every later question)
       this.pick = point ? point.pick : this.panel.contains(document.activeElement) && this.pick ? this.pick : this.readPick();   // (point and ask: the text selected when the button was pressed, always)

@@ -64,6 +64,8 @@
       if (action === 'timing') return ui('ai.routeTiming', { time: time(route.timing) });
       const keys = { delete: 'ai.routeCmdDelete', hide: 'ai.routeCmdHide', show: 'ai.routeCmdShow', duplicate: 'ai.routeCmdDuplicate', move: 'ai.routeCmdMove', goto: 'ai.routeCmdGoto', newLayout: 'ai.routeCmdNewLayout', undo: 'ai.routeCmdUndo', swap: 'ai.routeCmdSwap' };
       const command = route.command, slides = command && aiSlideNumbers(command.slides || [number]);
+      const where = command && command.where, moved = command && command.kind === 'move' && where && (where.after ? ['ai.routeCmdMoveAfter', where.after] : where.before ? ['ai.routeCmdMoveBefore', where.before] : where.end ? ['ai.routeCmdMoveEnd', 0] : where.start ? ['ai.routeCmdMoveStart', 0] : where.position ? ['ai.routeCmdMovePosition', where.position] : null);
+      if (moved) return ui(moved[0], { number, target: moved[1] });   // (round 260: the move says where it goes)
       if (command && command.times > 1) return ui('ai.routeCmdDuplicateTimes', { slides, times: command.times });   // (round 258: a slide copied more than once)
       if (command && command.slides && command.slides.length > 1) return ui({ hide: 'ai.routeCmdHideMany', show: 'ai.routeCmdShowMany', duplicate: 'ai.routeCmdDuplicateMany' }[action], { slides });
       return keys[action] && command ? ui(keys[action], { number, second: command.second || '', layout: command.layout || '' }) : '';   // (round 255: only a plain command is said as words)

@@ -290,3 +290,6 @@
 .ai-plain-action:empty { display: none; }
 .ai-box .ai-api-fold > summary { cursor: pointer; min-height: 24px; font-weight: 600; }
 .ai-api-fold[open] { display: grid; gap: 10px; }
+.ai-model-instant { color: var(--color-text-muted); }
+.editor-assistant.is-no-model:not(.is-model-wanted) .ai-model > :is(.ai-model-name, .ai-model-device, .ai-model-state, .ai-model-bar, .ai-model-reason) { display: none; }   /* (round 260: no model set up: one line, "Instant commands work without a model", and the Set up button) */
+.ai-model-instant[hidden] { display: none; }
