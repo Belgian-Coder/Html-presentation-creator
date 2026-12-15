@@ -9,7 +9,7 @@
 /* a finger: every button 44 px; the chapter bar is one 44 px strip a finger can also drag along (js 9 buildChapterBar), as the segments of a long talk are narrower than a finger */
 @media (pointer: coarse), (hover: none) {
   .controls > button, .controls button.slide-counter { height: 44px; }
-  .controls > button:not(.slide-counter) { width: 44px; }
+  .controls > button:not(.slide-counter) { width: 44px; flex: none; }   /* (round 252: a lying 667 px phone squeezed them to 39 px) */
   .controls button.slide-counter { min-width: 9ch; }   /* (room for "121 / 121": the bar never moves between 2 and 3 digits, and `all: unset` of the buttons keeps no nowrap from the class above) */
   .controls .chapter-bar { height: 44px; touch-action: none; cursor: pointer; }
   .controls .chapter-bar button { pointer-events: none; }   /* (the strip is one scrub area for a finger: a segment narrower than a finger is never the target; the bar's own click goes to the nearest one) */
@@ -188,6 +188,7 @@
 .viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .viewer-keys > .sheet-head { margin-bottom: 4px; }
 .viewer-keys > .sheet-head { align-items: baseline; }
+.viewer-keys > .sheet-head { position: sticky; top: -14px; z-index: 1; margin-top: -14px; margin-inline: -16px; padding: 14px 16px 6px; border-top-left-radius: inherit; border-top-right-radius: inherit; background-color: var(--color-surface); }   /* (round 252: a low window scrolls the list under the title and Close, never them away) */
 .viewer-keys .keys-try { flex: 1; margin-left: 10px; color: var(--color-text-muted); font-size: var(--fs-sm); }
 @media (pointer: coarse) { .viewer-keys .keys-try { display: none; } }   /* (a touch screen has no keys to press) */
 .viewer-keys .keys-group > div.is-pressed { background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: var(--r-sm); }   /* ("press to try": the pressed key's row and keycap light up a moment, js viewerKeys.light) */

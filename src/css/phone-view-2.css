@@ -61,9 +61,9 @@
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: var(--r-xl); }
   .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar, .slide-counter) { display: none; }
   /* the chapter bar is a thin scrubber: a finger dragged along it goes slide by slide (js buildChapterBar), a tap goes to that place; "5 / 26" opens All slides */
-  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { position: relative; order: 0; flex: 1 1 auto; height: 44px; gap: 0; touch-action: none; pointer-events: auto; cursor: pointer; }
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { position: relative; order: 0; flex: 1 1 auto; min-width: 72px; height: 44px; gap: 0; touch-action: none; pointer-events: auto; cursor: pointer; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-bar button { pointer-events: none; }   /* (the bar is the one target, never a segment narrower than a finger) */
-  .deck.is-phone-view:not(.is-editing) .controls .slide-counter { order: 1; width: auto; min-width: 44px; height: 44px; padding: 0 4px; border-radius: var(--r-pill); font-size: var(--fs-sm); white-space: nowrap; }
+  .deck.is-phone-view:not(.is-editing) .controls .slide-counter { order: 1; display: block; flex: 0 1 auto; width: auto; min-width: 44px; max-width: 34vw; height: 44px; padding: 0 4px; border-radius: var(--r-pill); font-size: var(--fs-sm); line-height: 44px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (round 252: at 200% text the counter gives way, never the scrubber: the bar keeps 72 px and the ⋯ stays on screen) */
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
   .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-scrub { position: absolute; bottom: calc(100% + 14px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; width: max-content; max-width: min(260px, 80vw); box-sizing: border-box; padding: 8px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: var(--shadow-pop); color: var(--color-text); font-size: var(--fs-base); pointer-events: none; }   /* (the bubble over the finger: the number and the title of the slide it would go to) */
@@ -152,6 +152,12 @@
   .phone-strip .phone-vote > span:first-child, .phone-strip .phone-choice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .phone-strip :is(.phone-vote, .phone-choice) b .phone-word { display: none; }   /* (only the check or cross of "Your vote" and "Correct" fits a strip: the colours and aria say the rest) */
   .phone-strip .phone-vote-hint { display: none; }
+}
+/* a small phone lying down (568 x 320, round 252): the bar is one row, as on a wider one, so the answer strip and the slide's foot keep clear of it (two rows were 108 px high) */
+@media screen and (pointer: coarse) and (orientation: landscape) and (max-width: 600px) and (max-height: 500px) {
+  .deck:not(.is-phone-view, .is-editing, .is-presenter) .controls { flex-wrap: nowrap; }
+  .deck:not(.is-phone-view, .is-editing, .is-presenter) .controls .chapter-bar { flex: 1 1 0; min-width: 40px; height: 44px; }
+  .deck:not(.is-phone-view, .is-editing, .is-presenter) .controls .slide-counter { min-width: 0; padding-inline: 4px; }
 }
 /* a phone lying down (round 250, P6): a Colours button in the bar opens the comfort row's Auto / Light / Dark as a small menu above the bar (js phoneView.toggleMenu('btnComfort')) */
 @media screen and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {

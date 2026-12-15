@@ -74,8 +74,9 @@
     return word ? [at, at + word[0].length] : null;
   }
   /** The words to say of a block's text parts [{ text, hidden }] (in order): a part hidden from screen readers (aria-hidden="true", such as a myth or fact tag
-      that its words say again) becomes spaces of its length, so it is not said and the offsets still match the block's text (the word mark). */
-  function spokenTextOf(parts) { return (parts || []).map(part => (part.hidden ? ' '.repeat(String(part.text).length) : String(part.text))).join(''); }
+      that its words say again) becomes spaces of its length, so it is not said and the offsets still match the block's text (the word mark); a `pause` part
+      (the space after a quiz answer's letter) starts with a comma in place of its first space: "A, Un dossier", the same length. */
+  function spokenTextOf(parts) { return (parts || []).map(part => (part.hidden ? ' '.repeat(String(part.text).length) : part.pause && /^\s/.test(part.text) ? ',' + String(part.text).slice(1) : String(part.text))).join(''); }
   /** The next of `speeds` after `now` (round again after the last; the first when `now` is not one of them). */
   function nextReadingSpeed(speeds, now) { const at = speeds.indexOf(now); return speeds[at < 0 ? 0 : (at + 1) % speeds.length]; }
 
@@ -172,14 +173,14 @@
 
   /** Read aloud: the slide on screen (its words as the reading view reads them, the sentence as a caption) or the reading view's page (the sentence marked). */
   const readAloud = {
-    BLOCKS: 'h2, h3, h4, h5, p, li, dt, dd, th, td, figcaption, caption, blockquote',
+    BLOCKS: 'h2, h3, h4, h5, p, li, dt, dd, th, td, figcaption, caption, blockquote, .phone-choice, .phone-vote',   // (round 252: the quiz and poll answers of the words are buttons, read too)
     token: 0,
     where: '',            // 'slide' or 'page' while reading
     scene: null,          // the slide being read
     sentences: [],        // [{ text, range, block }] (range: on the page, for the mark); the words': [{ text, start, block, lang }] (start: in the block's text)
     marked: null,         // the block of the sentence being read (page)
     SPEEDS: [.8, 1, 1.25],   // the words' speeds (round 251), kept in CONFIG.storageKeys.readAloud
-    SKIP: '.phone-read, .phone-next, .phone-more, .phone-start, .phone-rotate-row, .phone-upcoming, [aria-hidden="true"]',   // (the words' own hints and what is still to come: not read)
+    SKIP: '.phone-read, .phone-next, .phone-more, .phone-start, .phone-rotate-row, .phone-upcoming, .phone-vote-hint, [aria-hidden="true"]',   // (the words' own hints and what is still to come: not read)
     follow: false,        // Read aloud of the words is on: every new click or slide is read too, until Stop
     wordsKey: '',         // the slide and click whose words were read last ("3:1")
     spoken: null,         // the span round the word being said (.is-spoken)
@@ -370,7 +371,8 @@
       const parts = [], walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const hidden = node.parentElement && node.parentElement.closest('[aria-hidden="true"]');
-        parts.push({ text: node.data, hidden: !!hidden && block.contains(hidden) });
+        const pause = block.matches('.phone-choice') && !!node.previousSibling && node.previousSibling.nodeName === 'I';   // (the space after the letter)
+        parts.push({ text: node.data, hidden: !!hidden && block.contains(hidden), pause });
       }
       return spokenTextOf(parts);
     },

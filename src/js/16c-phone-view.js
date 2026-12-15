@@ -12,6 +12,8 @@
     return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
   }
 
+  /** The interface text key of a hint of the words for this device (round 252): `key` on a touch screen, its "Pointer" twin with a mouse ("Click your answer", the words beside a zoomed slide). */
+  function pointerHintKey(key, touch) { return touch ? key : key + 'Pointer'; }
   /** "Label: value" as the slides' language `lang` writes it (round 249: French puts a no-break space before the colon, "Secondes par diapositive : 35 s"); no label gives the value alone. */
   function labelledValue(label, text, lang) { return label ? label + (String(lang || '').toLowerCase().split('-')[0] === 'fr' ? '\u00a0: ' : ': ') + text : String(text); }
   /** The size of the words under the slide after one A− (way -1) or A+ (way 1) from `scale`, kept within `limits` ({ minScale, maxScale, scaleStep }) and rounded to 0.01. */
@@ -220,7 +222,7 @@
       if (stood) reading.title = stood;   // (a layout preview without a heading: its own words, not "Template: quote")
       this.box.classList.toggle('is-chapter', chapter);
       this.box.innerHTML = (reading.title ? '<h2 aria-level="1"' + (onSlide ? ' class="sr-only"' : '') + '>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
-        (more ? '<p class="phone-more">' + englishHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
+        (more ? '<p class="phone-more">' + englishHtml(ui(pointerHintKey('phone.moreComes', isTouchScreen()))) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.replace(/\s+/g, ' ').trim() === this.said(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }

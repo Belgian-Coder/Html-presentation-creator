@@ -95,6 +95,7 @@
       this.timer = 0;
       this.dropSlide();
       deck.classList.remove('is-narrated');
+      captionStage.paint();
       this.showStatus('');
       if (message) showToast(ui(message));
     },
@@ -161,6 +162,7 @@
           if (!this.captionsHidden) this.display(sentence.text);
           narratedTranscript.speaking(scene, sentence.text);
         },
+        onWord: (at, index, length) => { if (this.scene === scene && this.tts && this.tts[from + at]) captionStage.sayWord(this.tts[from + at].text, index, length); },   // (an upright phone: the word being said is underlined)
         onEnd: error => {
           if (this.scene !== scene || !this.tts) return;
           if (error === 'not-allowed') { this.blocked(); return; }
@@ -226,6 +228,7 @@
       }
       if (!this.tts) {   // (a spoken narration shows each sentence and marks its line as it starts: speakFrom)
         narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken)
+        captionStage.follow(position);   // (an upright phone: the word due now is underlined)
         this.showCaptions(position);
       }
       if (this.tts ? this.ttsDone : this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
@@ -313,6 +316,7 @@
       this.shown = text;
       sendToPeer('caption', { text, hold: true });   // (the audience window shows the same words)
       mediaCaptions.setExtra(text);   // (one caption region: the clips' words and the narration's share the box of the stage)
+      captionStage.paint();   // (an upright phone: the caption stage shows or hides with the captions)
     },
     /** The pause note (empty text: gone). */
     showStatus(text) {
@@ -342,6 +346,7 @@
       box.setAttribute('aria-label', ui('narrated.button'));
       box.innerHTML = '<h2></h2><p class="narrated-start-facts"></p><p></p><button type="button">' + uiIcon('play') + '<span></span></button>';
       box.querySelector('h2').textContent = shownTitle();
+      if (slidesNotEnglish()) box.querySelector('h2').setAttribute('lang', shownLanguage());   // (round 252: the deck's title is slide words, in the English Start screen)
       box.querySelector('.narrated-start-facts').textContent = this.facts();
       box.querySelector('p:not(.narrated-start-facts)').textContent = ui('narrated.startNote');
       const button = box.querySelector('button'), label = button.querySelector('span');

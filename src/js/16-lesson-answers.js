@@ -1,6 +1,6 @@
 //@ Section 16 (part 2): narratedLesson, the answers, feedback box, summary, bar and keys (second half).
 //@ inside: const narratedLesson = { ... } (from 16-lesson-paths; the object ends here)
-//@ uses: narratedLesson, scenes, state, currentScene, deck, CONFIG, cueAccess, burstConfettiNow, markInterface (from 16-lesson-paths and earlier parts, 16-lesson-paths, 02-state, 03-helpers, 01-config, 06-behaviours, 03c-interface)
+//@ uses: narratedLesson, scenes, state, currentScene, deck, CONFIG, cueAccess, burstConfettiNow, markInterface, slideWordsSpan, uiHtml, shownLanguage (from 04b-languages, 16-lesson-paths and earlier parts, 16-lesson-paths, 02-state, 03-helpers, 01-config, 06-behaviours, 03c-interface)
 //@ where: shared
     /** Whether an element that celebrates (data-confetti) may do so now: on a quiz slide of a narrated copy only after the RIGHT answer was chosen. */
     allowsCelebration(element) {
@@ -52,7 +52,9 @@
       const [first, more] = this.box.querySelectorAll('p');
       first.textContent = text;
       first.hidden = !text;
-      more.textContent = answer.right ? '' : ui('lesson.rightAnswerIs', { answer: this.answerText(quiz.right) });
+      const ownLang = own ? (translated ? shownLanguage() : deckLanguages.originalCode || shownLanguage()) : 'en';
+      if (ownLang.split('-')[0] !== 'en') first.setAttribute('lang', ownLang); else first.removeAttribute('lang');   // (round 252: the author's feedback is slide words, in the English box)
+      if (answer.right) more.textContent = ''; else more.innerHTML = uiHtml('lesson.rightAnswerIs', { answer: this.answerText(quiz.right) });   // (the answer's words say their own language)
       more.hidden = answer.right;
       this.box.hidden = false;
       this.markSheet();
@@ -106,9 +108,9 @@
         if (cueAccess.hidden(card)) return;   // (an answer still to come by its click)
         const button = document.createElement('button'), letter = card.querySelector('b');
         button.type = 'button';
-        button.innerHTML = '<b></b><span></span>';
+        button.innerHTML = '<b></b>';
         button.firstChild.textContent = (letter && countedMark(letter)) || String(at + 1);
-        button.lastChild.textContent = this.answerText(card);
+        button.appendChild(slideWordsSpan(this.answerText(card)));   // (round 252: the answer's words in the slides' language, inside the English sheet)
         button.addEventListener('click', () => this.choose(at));
         list.appendChild(button);
       });

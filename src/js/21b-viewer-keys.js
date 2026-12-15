@@ -46,7 +46,7 @@
     shows(action) {
       if (action === 'notebook' || action === 'bookmark') return audienceNotebook.available();
       if (action === 'goTo') return goToBox.available();
-      if (action === 'readAloud') return speech.supported() && deck.classList.contains('is-phone-view');   // (round 251: Alt+R reads the words under or beside the slide)
+      if (action === 'readAloud') return speech.supported();   // (Alt+R reads the words under or beside the slide, round 251, else the slide itself, round 252)
       return action === 'presenter' ? hasPresenterView() : action === 'editor' ? hasEditor() : true;
     },
     /** Opens the key list (built once). */

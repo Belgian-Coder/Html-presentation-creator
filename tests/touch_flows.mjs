@@ -15,6 +15,7 @@
 //  18. Round 226: on a phone, Enter on a focused ⋯ item or quiz answer acts on it, the menu takes ArrowUp and ArrowDown, a held-back quiz question stays hidden.
 //  phone250. Round 250: the agenda said once (chapter buttons in the words), Light after Dark back to Editorial, the lying phone's Colours button.
 //  phone251. Round 251: ⋯ › Read aloud (a stand-in voice): the words read block by block, the word being said underlined, the row on top with Stop and the speed (44 px), a swipe reads the new click, ⋯ › Stop reading; the first slide still says Swipe left.
+//  phone252. Round 252: a narrated copy in French on a phone: the caption stage (the line large, the word underlined, the line before fading, a tap plays from a line, the lesson sheet over it), its language marks, one slider and 44 px; 200% text, quiz answers read aloud, 568x320 and 667x375 lying, forced colours on the poll.
 //  phone249. Round 249: the ⋯ sheet's Reading comfort row (44 px, roving keys, Auto follows the device, Dark stays, the words' size survives a reload, reduced motion), the lying title's one hint, French "label : value".
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
@@ -2614,6 +2615,108 @@ try {
   await tapOn('.phone-menu [data-do="readAloud"]'); await sleep(400);
   check(await evaluate(`!document.querySelector('.phone-text .phone-read') && !document.querySelector('.phone-text .is-spoken') && __cancels > 0`), 'phone 251: Stop reading did not stop, or left its row or mark');
   await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+  });
+
+  await part('phone252', 4, async () => {
+  // ---- Round 252 (phone, narrated, a11y): a stand-in narrated copy in French (data-narrated, spoken narration per language, data-transcript, a quiz's data-feedback; a stand-in voice
+  //      that names each word) on an upright phone: the caption stage (the line large under the slide, the word underlined, the line before fading above, a tap plays from a line,
+  //      the lesson's sheet over it), the language marks (P3), the bar's slider and 44 px targets (P9); then the phone view at 200% text (P4), the quiz answers read aloud (P2),
+  //      the lying 568x320 strip (P6) and 667x375 bar (P7), forced colours on the poll (P1).
+  const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+  const folder = mkdtempSync(join(tmpdir(), 'deck-narrated-')), copy = join(folder, 'Narrated.html'), before = page;
+  const attr = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const TTS = { title: ['Welcome to this short lesson. It shows one file that does it all.\n@1 Every slide can move.', 'Bienvenue dans cette courte leçon. Elle montre un fichier qui fait tout.\n@1 Chaque diapositive peut bouger.'],
+    quiz: ['How many files does this demo need? Choose your answer.', 'De combien de fichiers cette démo a-t-elle besoin ? Choisissez votre réponse.'] };
+  let html = readFileSync(page, 'utf8').replace('<div class="deck" id="deck" data-sample-deck', '<div class="deck" id="deck" data-narrated="" data-narrated-id="t252"');
+  for (const [name, [en, fr]] of Object.entries(TTS)) html = html.replace(new RegExp('(<section class="scene[^"]*" data-name="' + name + '")'), `$1 data-narration-tts="${attr(en)}" data-narration-tts-fr="${attr(fr)}" data-transcript-fr="${attr(fr)}"`);
+  html = html.replace('<div class="card"><b data-no-edit></b><span data-tr-nl="Een map met 40 bestanden"', '<div class="card" data-feedback="Not quite: one file holds it all." data-feedback-fr="Pas tout à fait : un seul fichier contient tout."><b data-no-edit></b><span data-tr-nl="Een map met 40 bestanden"');
+  writeFileSync(copy, html);
+  const VOICE = `(() => { window.__spoken = []; let busy = null; const fire = (u, name, extra) => { const ev = Object.assign({ name: 'word', charIndex: 0, charLength: 0, utterance: u }, extra || {}); if (u['on' + name]) u['on' + name](ev); };
+    const fake = { speaking: false, paused: false, pending: false, speak(u) { __spoken.push({ text: u.text, lang: u.lang }); setTimeout(() => { busy = u; fire(u, 'start'); const words = [...u.text.matchAll(/\\S+/g)]; let i = 0;
+      const next = () => { if (busy !== u) return; if (i < words.length) { const m = words[i++]; fire(u, 'boundary', { charIndex: m.index, charLength: m[0].length }); setTimeout(next, window.__wordMs || 300); } else { busy = null; fire(u, 'end'); } }; next(); }, 20); },
+      cancel() { const u = busy; busy = null; if (u) fire(u, 'error', { error: 'interrupted' }); }, pause() {}, resume() {}, getVoices() { return []; }, addEventListener() {}, removeEventListener() {} };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: fake }); window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; })();`;
+  const voice = (await call('Page.addScriptToEvaluateOnNewDocument', { source: VOICE })).result?.identifier;
+  try {
+    page = copy;
+    if (!await device(390, 844, '?lang=fr')) { problems.push('phone 252: the narrated copy did not start'); return; }
+    const start = await evaluate(`(b => b ? [b.getAttribute('lang'), b.querySelector('h2').getAttribute('lang'), b.querySelector('button').textContent.trim()] : null)(document.querySelector('.narrated-start'))`);
+    check(start && start[0] === 'en' && start[1] === 'fr', 'phone 252 P3: the Start screen is not English with the deck title in French ' + JSON.stringify(start));
+    await tapOn('.narrated-start button'); await sleep(1600);
+    const stage = await evaluate(`(() => { const box = document.querySelector('.caption-stage'), now = box && box.querySelector('.is-now'), slide = document.getElementById('stage').getBoundingClientRect(), bar = document.querySelector('.controls').getBoundingClientRect();
+      if (!box || box.hidden || !now) return null; const r = box.getBoundingClientRect(), s = now.querySelector('.is-spoken');
+      return { on: document.getElementById('deck').classList.contains('has-caption-stage'), lang: now.getAttribute('lang'), group: box.getAttribute('lang'), size: parseFloat(getComputedStyle(now).fontSize), text: now.textContent.slice(0, 30), spoken: s ? s.textContent : '', underline: s ? getComputedStyle(s).textDecorationLine : '',
+        under: r.top >= slide.bottom - 1 && r.bottom <= bar.top + 1, small: getComputedStyle(document.querySelector('#stage .media-captions') || document.body).visibility, height: Math.round(now.getBoundingClientRect().height) }; })()`);
+    check(stage && stage.on && stage.lang === 'fr' && stage.group === 'en' && stage.size >= 22 && /^Bienvenue/.test(stage.text) && stage.spoken && /underline/.test(stage.underline) && stage.under && stage.small === 'hidden' && stage.height >= 44,
+      'phone 252 FEATURE: the narrated copy on a phone has no caption stage under the slide with the line in French, 22 px or more, the word being said underlined ' + JSON.stringify(stage));
+    await waitFor(`!!document.querySelector('.caption-stage .is-before1')`, 9000);
+    const lines = await evaluate(`[...document.querySelectorAll('.caption-stage-line')].map(b => [b.className.replace('caption-stage-line ', ''), b.textContent.slice(0, 20), +getComputedStyle(b).opacity])`);
+    check(lines.length === 2 && lines[0][0] === 'is-before1' && lines[0][2] < 1 && lines[1][0] === 'is-now' && /^Chaque/.test(lines[1][1]), 'phone 252 FEATURE: the line before does not fade above the one being said ' + JSON.stringify(lines));
+    await evaluate(`__spoken = []; 1`);
+    await tapOn('.caption-stage .is-before1'); await sleep(700);
+    check(await evaluate(`__spoken.length > 0 && /^Bienvenue/.test(__spoken[0].text) && __spoken[0].lang === 'fr'`), 'phone 252 FEATURE: a tap on the line before does not play from it, in French ' + JSON.stringify(await evaluate(`__spoken.slice(0, 2)`)));
+    // P9: the bar of a narrated copy under a finger: one slider, CC and the speed 44 px
+    const bar = await evaluate(`(c => [c.getAttribute('role'), c.tabIndex, [...c.querySelectorAll('li')].every(li => li.inert)])(document.querySelector('.chapter-bar'))`);
+    check(bar[0] === 'slider' && bar[1] === 0 && bar[2], 'phone 252 P9: the narrated copy progress bar on a phone is not one slider ' + JSON.stringify(bar));
+    const small = await tooSmall('.controls > button:not([hidden])');
+    check(!small.length, 'phone 252 P9: a button of the narrated bar is under 44 px ' + JSON.stringify(small));
+    // P3 and P9: the transcript is English, its lines French; Close and the search 44 px
+    await tapOn('.narrated-transcript-button'); await sleep(600);
+    const panel = await evaluate(`(p => { const close = p.querySelector('.transcript-close').getBoundingClientRect(), search = p.querySelector('input').getBoundingClientRect(), line = p.querySelector('.transcript-line span'), head = p.querySelector('h3 span[lang="fr"]');
+      return { lang: p.getAttribute('lang'), button: document.querySelector('.narrated-transcript-button').getAttribute('lang'), line: line && (line.closest('[lang]') || {}).getAttribute?.('lang'), head: head ? head.getAttribute('lang') : '', close: [Math.round(close.width), Math.round(close.height)], search: Math.round(search.height) }; })(document.getElementById('narratedTranscript'))`);
+    check(panel.lang === 'en' && panel.button === 'en' && panel.line === 'fr' && panel.head === 'fr' && panel.close[0] >= 44 && panel.close[1] >= 44 && panel.search >= 44, 'phone 252 P3/P9: the transcript is not English with French lines, or Close and the search are under 44 px ' + JSON.stringify(panel));
+    await tapOn('.transcript-close'); await sleep(500);
+    // P3: the quiz: the big answers say their language, the feedback and the right answer too; the sheet slides over the caption stage
+    await goTo('quiz', 1200);
+    const choices = await evaluate(`[...document.querySelectorAll('.lesson-choices button')].map(b => [b.querySelector('b').textContent, (b.querySelector('span') || {}).getAttribute?.('lang') || ''])`);
+    check(choices.length >= 2 && choices.every(choice => choice[1] === 'fr'), 'phone 252 P3: the big answers of the quiz are not marked French ' + JSON.stringify(choices));
+    if (choices.length) {
+      const over = await evaluate(`(() => { const sheet = document.querySelector('.lesson-feedback'), r = sheet.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return !!hit && sheet.contains(hit); })()`);
+      check(over, 'phone 252 FEATURE: the lesson answer sheet is not over the caption stage');
+      await tapOn('.lesson-choices button'); await sleep(800);
+      const feedback = await evaluate(`(box => { const [first, more] = box.querySelectorAll('p'); return { box: box.getAttribute('lang'), first: first.getAttribute('lang'), text: first.textContent, more: more.innerHTML }; })(document.querySelector('.lesson-feedback'))`);
+      check(feedback.box === 'en' && feedback.first === 'fr' && /^Pas tout/.test(feedback.text) && /<span lang="fr">Un seul/.test(feedback.more), 'phone 252 P3: the feedback or the right answer is not marked French in the English box ' + JSON.stringify(feedback));
+    }
+    page = before;
+    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: voice }).catch(() => {});
+    // P4: the phone view at 200% text: the scrubber keeps 72 px, the ⋯ stays on screen
+    await call('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    try {
+      if (!await device(390, 844)) { problems.push('phone 252 P4: the page did not start'); return; }
+      const big = await evaluate(`(() => { const chap = document.querySelector('.chapter-bar').getBoundingClientRect(), more = document.getElementById('btnPhoneMore').getBoundingClientRect(); return { chap: Math.round(chap.width), more: Math.round(more.right), width: innerWidth, rem: getComputedStyle(document.documentElement).fontSize }; })()`);
+      check(big.rem === '32px' && big.chap >= 72 && big.more <= big.width, 'phone 252 P4: at 200% text the scrubber is under 72 px or the ⋯ is off screen ' + JSON.stringify(big));
+    } finally { await call('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } }); }
+    // P2: the quiz answers are read aloud ("A, …"), the hint is not
+    if (!await device(390, 844, '#quiz')) { problems.push('phone 252 P2: the page did not start'); return; }
+    await evaluate(`(() => { window.__spoken = []; const fake = { speak(u) { __spoken.push(u.text); window.__u = u; }, cancel() {}, pause() {}, resume() {}, getVoices() { return []; }, addEventListener() {}, removeEventListener() {} };
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: fake }); window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; })(); 1`);
+    await tapOn('#btnPhoneMore'); await sleep(500);
+    await tapOn('.phone-menu [data-do="readAloud"]'); await sleep(400);
+    const said = await evaluate(`(() => { for (let i = 0; i < 30 && window.__u; i++) { const before = __spoken.length; if (__u.onend) __u.onend(); if (__spoken.length === before) break; } return __spoken.slice(); })()`);
+    check(said.some(text => /^A,\s?A folder of 40 files/.test(text)) && !said.some(text => /^Tap your answer/.test(text)), 'phone 252 P2: Read aloud skips the quiz answers or reads the hint ' + JSON.stringify(said));
+    await tapOn('#btnPhoneMore'); await sleep(400); await tapOn('.phone-menu [data-do="readAloud"]'); await sleep(300);
+    // P6: a 568x320 phone lying down: one bar row, the answer strip above it
+    if (!await device(568, 320, '#quiz')) { problems.push('phone 252 P6: the page did not start'); return; }
+    await tap(284, 120); await sleep(500);
+    const lying = await evaluate(`(() => { const strip = document.querySelector('.phone-strip'), bar = document.querySelector('.controls').getBoundingClientRect(), s = strip && strip.getClientRects().length ? strip.getBoundingClientRect() : null; return { strip: s ? Math.round(s.bottom) : null, bar: [Math.round(bar.top), Math.round(bar.height)] }; })()`);
+    check(lying.strip !== null && lying.strip <= lying.bar[0] && lying.bar[1] <= 66, 'phone 252 P6: at 568x320 the answer strip overlaps the bar, or the bar is two rows ' + JSON.stringify(lying));
+    // P7: 667x375: every button of the bar 44x44
+    if (!await device(667, 375)) { problems.push('phone 252 P7: the page did not start'); return; }
+    await tap(333, 150); await sleep(500);
+    const squeezed = await tooSmall('.controls > button:not(.slide-counter)');
+    check(!squeezed.length, 'phone 252 P7: a bar button of a 667x375 phone lying down is under 44 px ' + JSON.stringify(squeezed));
+    // P1: forced colours: the poll's bars are drawn in text colours, the winner in Highlight
+    if (!await device(390, 844, '#poll')) { problems.push('phone 252 P1: the page did not start'); return; }
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] }); await sleep(300);
+    const fills = await evaluate(`[...document.querySelectorAll('#stage .fx-poll .poll-fill')].map(f => [getComputedStyle(f).backgroundColor, getComputedStyle(f.parentElement).backgroundColor, f.parentElement.classList.contains('is-winner')])`);
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'none' }] });
+    check(fills.length && fills.every(([fill, track]) => fill !== track), 'phone 252 P1: a poll bar has the colour of its track in forced colours ' + JSON.stringify(fills.slice(0, 3)));
+    await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+  } finally {
+    page = before;
+    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: voice }).catch(() => {});
+    rmSync(folder, { recursive: true, force: true });
+  }
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

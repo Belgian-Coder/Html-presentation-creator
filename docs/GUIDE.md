@@ -904,6 +904,7 @@ Click a counting number and the **Counts up to** field in the Element tab has th
 - **Keys.** **Space** (or the play / pause button on the controls bar) pauses and resumes, **Esc** stops, **C** hides the captions. **Next** and **Back** still work and start that slide's narration again.
 
 **Narrated copy.** *File › Share and export… › Save a narrated copy…* makes `<name>-narrated.html`. It plays by itself with sound. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays through the talk. The Start screen says how long it takes, how many slides and quizzes it has.
+On a phone held upright, the line being spoken shows in large type under the slide, with the word being said underlined and the two lines before it fading above. Tap a line to play from there. **CC** turns it off with the captions.
 - **Player.** A mouse move or a tap shows the controls bar: play / pause, the slide bar with its chapters, **CC** for the captions and the speed (**1×**, **1.25×**, **1.5×**).
 - **Stopped.** **Esc** stops the narration; **Space** or **▶** plays it again from the slide on screen.
 
@@ -1171,7 +1172,7 @@ Choose the whole talk or one version, and one zip or separate downloads. If the 
 **Alt text.** Select a picture and fill *Alt text (what the picture shows, for screen readers)* in the Element tab. Check my slides lists pictures without one.
 
 **Read aloud.** *Settings › Voice and captions › Read aloud and voice › Read this slide aloud* reads the words the audience can see on the current slide, with the browser's own voice. Each sentence shows as a caption. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**.
-**Read the words aloud.** On a phone, *⋯ › Read aloud* reads the words under the slide; beside the slide at high zoom, the **Read aloud** button at the top of the words (or **Alt+R**) does it. Each block is read in its own language and the word being said is underlined. Next or a swipe reads the new click's lines, **Space** pauses and goes on, the speed button switches between 0.8×, 1× and 1.25× (kept in this browser), and **Stop reading** ends it.
+**Read the words aloud.** On a phone, *⋯ › Read aloud* reads the words under the slide; beside the slide at high zoom, the **Read aloud** button at the top of the words (or **Alt+R**) does it. On any other page **Alt+R** reads the slide itself aloud, with the sentence as a caption. Each block is read in its own language and the word being said is underlined. Next or a swipe reads the new click's lines, **Space** pauses and goes on, the speed button switches between 0.8×, 1× and 1.25× (kept in this browser), and **Stop reading** ends it.
 - **Voices** differ per browser and operating system. Add voices in your system's speech settings (Windows: *Settings › Time & language › Speech*).
 - **Offline.** A voice marked *on this device* works offline. A voice marked *online* (such as Edge's natural voices) needs the internet and sends the words to the browser maker. The automatic choice prefers a voice on this device.
 - **Sentence mark.** It needs a recent browser (Chrome, Edge, Safari 17.2, Firefox 140); older ones mark the whole paragraph.
@@ -1418,7 +1419,7 @@ Presenting:
 | F5 | Full screen, as in PowerPoint |
 | B or . | Black screen (again: back) |
 | Alt+D | Say the words of this slide (for a screen reader) |
-| Alt+R | Read the words under or beside the slide aloud (phone view and high zoom; Space pauses) |
+| Alt+R | Read the words under or beside the slide aloud (phone view and high zoom; Space pauses), else the slide itself |
 | W | White screen (again: back) |
 | Ctrl (held) or Ctrl+L | Laser pointer (Esc: off) |
 | Shift+H | Hold screen for the audience (presenter view) |
