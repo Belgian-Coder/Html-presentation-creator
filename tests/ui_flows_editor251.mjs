@@ -96,7 +96,8 @@ export async function editor251({ call, evaluate, sleep, check, problems, startE
     await evaluate(`document.querySelector('.notes-pane-resize').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); 1`); await sleep(400);
     const lowAgain = await pane();
     const usual = await evaluate(`Math.round(Math.min(240, Math.max(120, innerHeight * 0.18)))`);   // (round 253: the row starts at 18% of the window, from 120 to 240 px)
-    check(edge.height >= 16 && low === usual && tall > 250 && lowAgain === usual, 'editor251: the notes resize edge is too thin, or a double-click does not switch its height ' + JSON.stringify({ edge, low, tall, lowAgain }));
+    check(edge.height >= 16 && low >= usual && low <= usual + 80 && tall > 250 && lowAgain === low,   // (round 254, E13: the first height is the 18% share or the room under the slide, whichever is more)
+      'editor251: the notes resize edge is too thin, or a double-click does not switch its height ' + JSON.stringify({ edge, low, tall, lowAgain }));
     // 9. E10: the link field: words are refused (no "https://Some words"), a slide's title links to that slide
     await evaluate(`(async () => { const h = document.querySelector('.editor-canvas section.scene h2'); h.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise(r => setTimeout(r, 400)); const r = document.createRange(); r.selectNodeContents(h); getSelection().removeAllRanges(); getSelection().addRange(r); return 1; })()`);
     // (under load the text bar can come late: wait for the heading to be in typing, then for the link field, up to 4 s)

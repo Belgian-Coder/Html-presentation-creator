@@ -14,11 +14,11 @@ const { notesPaneDefaultHeight } = load(['notesPaneDefaultHeight'], { clamp });
 const { slideGapsOf, slideGapNear, slideGapLabel, layoutNameFor } = load(['slideGapsOf', 'slideGapNear', 'slideGapLabel', 'layoutNameFor']);
 const { stepMessageText } = load(['stepMessageText']);
 
-test('E1: the slide list is pinned from 1100 px, thin below 1600 px; the settings from 1100 px', () => {
-  assert.deepEqual(plain(defaultDocks(1099)), { left: false, right: false, thin: true });
-  assert.deepEqual(plain(defaultDocks(1100)), { left: true, right: true, thin: true });
-  assert.deepEqual(plain(defaultDocks(1366)), { left: true, right: true, thin: true });
-  assert.deepEqual(plain(defaultDocks(1600)), { left: true, right: true, thin: false });
+test('E1: the slide list is pinned from 1100 px; the settings from 1100 px (round 254: thin or wide is chosen by the slide it leaves, tests/editor-254.test.mjs)', () => {
+  assert.deepEqual(plain(defaultDocks(1099)), { left: false, right: false });
+  assert.deepEqual(plain(defaultDocks(1100)), { left: true, right: true });
+  assert.deepEqual(plain(defaultDocks(1366)), { left: true, right: true });
+  assert.deepEqual(plain(defaultDocks(1600)), { left: true, right: true });
 });
 
 test('E2: cssAlpha reads the opacity of computed colours', () => {

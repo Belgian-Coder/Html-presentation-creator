@@ -1,17 +1,43 @@
 /*@ Section 13: the slide list on a laptop window, the + between slides and the ⋯ of a slide (round 253, js 20f slideGaps, js 20c applyLayout) */
 /*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
 /*@ where: editor-only */
-/* ==== The thin slide list (round 253): from 1100 to 1599 px wide the list stays in sight as numbers and pictures (the names are its tooltips and its
+/* ==== The thin slide list (round 253): while it leaves a larger slide than the wide list (js thinListWins, round 254) the list stays in sight as numbers and pictures (the names are its tooltips and its
    screen-reader names), beside a settings panel of 300 px, so the slide keeps two thirds of the window ==== */
 .editor.is-thin-list:not(.left-unpinned) { --left-width: 132px; }
 .editor.is-thin-list:not(.right-unpinned) { --right-width: 300px; }
-.editor.is-thin-list .editor-slide-list { padding: 6px 4px; gap: 4px; }
+.editor.is-thin-list .editor-slide-list { padding: 6px 4px; gap: 10px; }   /* (round 254: 10 px between pictures: room for the + between slides, which never sits on a picture) */
 .editor.is-thin-list .editor-slide-list > li { grid-template-columns: 16px minmax(0, 1fr); gap: 2px 3px; padding: 3px 3px 3px 2px; contain-intrinsic-block-size: auto 62px; }
-.editor.is-thin-list .editor-slide-list :is(.editor-slide-title, .editor-chapter-label) { display: none; }
+.editor.is-thin-list .editor-slide-list .editor-slide-title { display: none; }
 .editor.is-thin-list .editor-badge { padding: 0 4px; font-size: .6875rem; }
 .editor.is-thin-list .editor-slides .editor-dock-head { padding: 4px 4px 4px 8px; letter-spacing: .03em; }
 .editor.is-thin-list .editor-slide-actions { padding: 6px; }
 .editor.is-thin-list .editor-slide-actions .editor-add-slide { padding-inline: 6px; }
+/* ==== Chapters as sections (round 254, js slideChapters): a head over a chapter's first slide (fold, name, count); a thin list keeps a gap and an accent tick there ==== */
+.editor-slide-list > li.is-folded-away { display: none; }
+.editor-chapter-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 24px; margin-left: -6px; font-size: var(--fs-xs); color: var(--color-text-muted); cursor: grab; }
+.editor-chapter-head .editor-chapter-label { flex: 1 1 auto; min-width: 0; }
+.editor-chapter-fold { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-sm); cursor: pointer; }
+.editor-chapter-fold:hover { color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.editor-chapter-fold .ic { width: 14px; height: 14px; rotate: 90deg; transition-property: rotate; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
+.editor-slide-list > li.is-folded .editor-chapter-fold .ic { rotate: 0deg; }
+.editor-chapter-count { flex: none; min-width: 20px; box-sizing: border-box; padding: 0 6px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-pill); text-align: center; font-variant-numeric: tabular-nums; }
+.editor-slide-list > li.is-folded .editor-thumb { box-shadow: 4px 4px 0 -1px var(--color-surface), 4px 4px 0 0 var(--color-text-muted); }   /* (a folded chapter: a stack of pictures) */
+.editor.is-thin-list .editor-slide-list > li.is-chapter-start:not(:first-child) { margin-top: 4px; }
+.editor.is-thin-list .editor-chapter-head { position: relative; min-height: 0; height: 6px; margin-left: 0; cursor: grab; }
+.editor.is-thin-list .editor-chapter-head > * { display: none; }
+.editor.is-thin-list .editor-chapter-head::before { content: ""; position: absolute; left: 0; top: 0; width: 32px; height: 3px; border-radius: 2px; background-color: var(--color-accent); }
+@media (forced-colors: active) { .editor.is-thin-list .editor-chapter-head::before { background-color: CanvasText; } }
+/* a hidden slide in a thin list: an eye on its picture instead of a badge line (round 254) */
+.editor-thumb-hidden { display: none; }
+.editor.is-thin-list .editor-slide-list .is-hidden-badge { display: none; }
+.editor.is-thin-list .editor-thumb-hidden { position: absolute; right: 7px; bottom: 7px; z-index: 2; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
+.editor.is-thin-list .editor-thumb-hidden .ic { width: 12px; height: 12px; }
+/* a touch screen's + after the open slide of a thin list: a gap of its own, so it covers no picture (round 254) */
+.editor.is-touch.is-thin-list .editor-slide-list > li.is-selected { margin-bottom: 24px; }
+.editor.is-touch.is-thin-list .slide-gap-add { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
+/* the Overview: a chapter's name once, on its first slide (round 254) */
+.editor-template-grid.is-overview button { position: relative; }
+.overview-chapter { position: absolute; z-index: 2; left: 12px; top: 12px; max-width: calc(100% - 24px); box-sizing: border-box; padding: 1px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--on-accent); background-color: var(--color-accent); }
 /* the list's ⋯ in its head: the open slide's menu (a tablet's drawer keeps its labelled ⋯ under the list) */
 .editor .editor-slides .editor-dock-more { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent; background-color: transparent; color: var(--color-text-muted); }
 .editor .editor-slides .editor-dock-more:is(:hover, :focus-visible):not(:disabled) { color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 9%, transparent); }

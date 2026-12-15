@@ -21,15 +21,23 @@
       .map(part => part.html).join('');
   }
 
-  /** Which docks are pinned at first for a window `width` px wide: the settings and the slide list from 1100 px; below 1600 px the slide list is a thin one (`thin`: numbers and
-      pictures, no names) and the settings 300 px wide, so the slide keeps its room (round 253; rounds 227 and 237 folded the list below 1600 px, leaving no list in sight on a laptop). */
-  function defaultDocks(width) { return { left: width >= 1100, right: width >= 1100, thin: width < 1600 }; }
+  /** Which docks are pinned at first for a window `width` px wide: the settings and the slide list from 1100 px. Whether the list is thin (numbers and pictures, no names, beside a
+      300 px panel) is decided by the slide it leaves (thinListWins, round 254; round 253 made it thin below 1600 px, and the slide shrank by a fifth at 1600). */
+  function defaultDocks(width) { return { left: width >= 1100, right: width >= 1100 }; }
+  /** The slide's scale in a canvas `width` x `height` px with `below` px of the notes row under it (editorCanvas.fit at zoom 1: 16 px around the slide). */
+  function slideScaleIn(width, height, below = 0) { return Math.max(.1, Math.min((width - 32) / CONFIG.stage.width, (height - below - 32) / CONFIG.stage.height)); }
+  /** True when the thin slide list gives a larger slide than the wide one: `thin` and `wide` are the canvas ({ width, height }) of each, `below` the notes row's height.
+      A tie goes to the wide list (its names), so the slide never gets smaller when the window grows (round 254). */
+  function thinListWins(thin, wide, below = 0) {
+    if (!thin.width || !wide.width) return false;
+    return slideScaleIn(thin.width, thin.height, below) > slideScaleIn(wide.width, wide.height, below) + 1e-6;
+  }
 
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
-    // the settings and the slide list from 1100 px wide, the list thin below 1600 px (defaultDocks); 📌 shows or hides one (remembered: only the side you chose, the other follows the window width)
+    // the settings and the slide list from 1100 px wide, the list thin while that leaves a larger slide (thinListWins); 📌 shows or hides one (remembered: only the side you chose, the other follows the window width)
     layout: defaultDocks(window.innerWidth),
     chosen: {},        // the sides pinned or unpinned by hand: { left, right } (a side not in it follows the window width)
 

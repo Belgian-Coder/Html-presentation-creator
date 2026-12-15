@@ -1,12 +1,13 @@
 //@ Section 19: editorTools methods for the right-click menu on the slide and the Find and replace button.
 //@ inside: const editorTools = { ... } (from 19-tools-groups; the object ends here)
-//@ uses: editor, ui, SHAPES, uiIcon, COMMAND_ICONS, escapeHtml, editorCanvas, editorLayers, editorCommands, editorTouch, aiWriting, placeMenuAt, CLIPBOARD_MARK, FREE_TEXTS, runSafely, showToast, editorFind (from 17-editor-core-editor, 17-editor-core, 04-texts, 19-tools-animations, 03b-icons, 20c-editor-commands-2, 03-helpers, 18-editor-canvas, 20-editor-extras, 20c-commands-menus, 17-editor-ai-writing, 03c-interface, 20-editor-find, 20f-editor-touch-start)
+//@ uses: slideChapters, editor, ui, SHAPES, uiIcon, COMMAND_ICONS, escapeHtml, editorCanvas, editorLayers, editorCommands, editorTouch, aiWriting, placeMenuAt, CLIPBOARD_MARK, FREE_TEXTS, runSafely, showToast, editorFind (from 17-editor-core-editor, 17-editor-core, 04-texts, 19-tools-animations, 03b-icons, 20c-editor-commands-2, 03-helpers, 18-editor-canvas, 20-editor-extras, 20c-commands-menus, 17-editor-ai-writing, 03c-interface, 20-editor-find, 20f-editor-touch-start)
 //@ where: editor-only
     /* ---- Right-click menu on the slide ---- */
     /** The one box of the right-click menus, looking like the menus of the menu bar. */
     contextMenu() {
       const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu editor-menubar-menu is-context' }));
       menu.setAttribute('role', 'menu');
+      this.menuReturn = null;   // (a menu that knows where the keyboard came from sets it after this: openSlideMenu)
       return menu;
     },
     /** One row of a right-click menu: its icon (or a drawn shape), the name and its key, if the text ends in one in brackets, in a <kbd>. */
@@ -88,7 +89,9 @@
       if (!this.menu || this.menu.hidden) return false;
       const hadFocus = this.menu.contains(document.activeElement);
       this.menu.hidden = true;
-      if (hadFocus) editor.focusRegion(0, true);   // (the keyboard stays on the slide, not on the page)
+      const back = this.menuReturn;
+      this.menuReturn = null;
+      if (hadFocus && !(back && back())) editor.focusRegion(0, true);   // (the keyboard goes back where the menu came from (a slide's menu: the slide in the list, round 254), else it stays on the slide)
       return true;
     },
     /** Right-click on an empty spot: a text box or shape there, or paste. */
@@ -131,6 +134,8 @@
         'slide-up': () => editor.withCommandLabel('slide-up', () => editor.moveSelectedBy(-1)), 'slide-down': () => editor.withCommandLabel('slide-down', () => editor.moveSelectedBy(1)), overview: () => editorLayers.openOverview(),   // (round 253: the slide list's ⋯ holds what its row of icons held)
         'add-slide': () => editor.openTemplateDialog(), 'change-layout': () => editor.openTemplateDialog(true), 'slide-move-to': () => editorTouch.openMoveTo(),   // (the slide list's right-click menu: the slide is the open one)
         'skip-slide': () => { editor.edit(() => editor.selected.toggleAttribute('data-skip'), { node: editor.selected }); editor.renderAll(); },
+        'chapter-fold': () => { const at = editor.modelScenes().indexOf(editor.selected), line = editor.element.querySelector('.editor-slide-list').children[at]; slideChapters.fold(at, !!line && line.classList.contains('is-folded')); },   // (round 254)
+        'chapter-rename': () => slideChapters.rename(editor.modelScenes().indexOf(editor.selected)),
         'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
         'table-add-row': () => editorCanvas.editTable('add-row'), 'table-add-column': () => editorCanvas.editTable('add-column'),
         'table-remove-row': () => editorCanvas.editTable('remove-row'), 'table-remove-column': () => editorCanvas.editTable('remove-column'),

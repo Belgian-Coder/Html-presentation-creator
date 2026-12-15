@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for drawing the slide list, its pictures, the open line and focus regions, second half of 17-editor-slides-2.
 //@ inside: const editor = { ... } (from 17-editor-slides-2)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml, slideGaps (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 04b-languages, 03-helpers-slide-refs, 20f-editor-touch-start)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml, slideGaps, slideChapters, uiIcon (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 04b-languages, 03-helpers-slide-refs, 20f-editor-touch-start)
 //@ where: editor-only
     /** Draws the slide list again: a small picture of each slide, its number and marks. */
     renderSlideList() {
@@ -13,6 +13,7 @@
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
       // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
       const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
+      const folds = slideChapters.statesOf(scenesNow, chapters, openAt);   // (round 254: '' shown, 'folded' the first slide of a folded chapter, 'hidden' folded away)
       let waiting = false;
       scenesNow.forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
@@ -23,7 +24,7 @@
         const stamp = this.slideChanged.get(scene);   // (the same slide element, not changed since its line was drawn: its HTML is not written out to compare)
         const markup = picture && picture.node === scene && picture.stamp === stamp ? picture.markup : scene.outerHTML;
         // nothing changed in this slide's line (its slide, its number, selected or picked): the same line stays in the list
-        if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked && picture.chapter === chapters[index].size + chapters[index].text) {
+        if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked && picture.chapter === chapters[index].size + chapters[index].text + folds[index]) {
           picture.item.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging', 'is-lifted');   // (marks of a drag that is over)
           Object.assign(picture, { node: scene, stamp });
           items.push(picture.item);
@@ -31,10 +32,10 @@
         }
         const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
         if (newCopy) { picture = { markup, copy: null }; if (!repeated) this.listPictures.set(pictureKey, picture); }
-        const item = this.slideLine(scene, index, chapters[index], selected, picked);
-        Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
+        const item = this.slideLine(scene, index, chapters[index], selected, picked, folds[index]);
+        Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text + folds[index] });
         item.listPicture = picture;
-        if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
+        if (folds[index] === 'hidden') { /* (folded away: its picture is made when its chapter opens) */ } else if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
         items.push(item);
       });
       // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
@@ -61,8 +62,8 @@
         if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
       }, true);
     },
-    /** One line of the slide list: number, picture box, title and badges (the picture is put in by the caller). */
-    slideLine(scene, index, chapter, selected, picked) {
+    /** One line of the slide list: the head of its chapter (on a chapter's first slide), number, picture box, title and badges (the picture is put in by the caller); `fold`: '', 'folded' or 'hidden'. */
+    slideLine(scene, index, chapter, selected, picked, fold = '') {
       const item = document.createElement('li');
       item.dataset.index = index;
       item.draggable = true;
@@ -74,14 +75,21 @@
       item.classList.toggle('is-picked', picked);
       item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
       item.classList.toggle('is-in-chapter', chapter.size > 1);
+      item.classList.toggle('is-chapter-start', !!chapter.text);   // (round 254: the head of a chapter; a thin list keeps a gap and an accent tick there)
+      item.classList.toggle('is-folded', fold === 'folded');
+      item.classList.toggle('is-folded-away', fold === 'hidden');
       const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
-        (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
+        (scene.hasAttribute('data-skip') ? '<span class="editor-badge is-hidden-badge" data-ui="editor.badgeSkipped"></span>' : '') +
         (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
       const wordsLanguage = editorLanguages.code() || editorLanguages.originalCode();   // (the language the list shows, as the canvas does)
-      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label" title="' + escapeHtml(chapter.text) + '">' + slideWordsHtml(chapter.text, wordsLanguage) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div></div>' +
+      const chapterName = chapter.text ? editorLanguages.titleOf(scene) || scene.getAttribute('data-title') || scene.getAttribute('data-name') : '';
+      const head = chapter.text ? '<div class="editor-chapter-head" aria-hidden="true" title="' + escapeHtml(chapter.text + (fold ? ' (' + ui('editor.chapterFoldedTip') + ')' : '')) + '"><span class="editor-chapter-fold">' + uiIcon('chevron') + '</span>' +
+        '<span class="editor-chapter-label">' + slideWordsHtml(chapterName, wordsLanguage) + '</span><span class="editor-chapter-count">' + chapter.size + '</span></div>' : '';   // (round 254: fold, name and count; hidden from screen readers, the line's name says it)
+      const hiddenMark = scene.hasAttribute('data-skip') ? '<span class="editor-thumb-hidden">' + uiIcon('eyeOff') + '</span>' : '';   // (round 254: a thin list marks a hidden slide on its picture, without a line more)
+      item.innerHTML = head + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div>' + hiddenMark + '</div>' +
         '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + slideWordsHtml(editorLanguages.headingOf(scene), wordsLanguage) + '</span>' + badges;
       item.title = editorLanguages.headingOf(scene);   // (the thin list of a laptop window shows no names: the pointer finds it here, round 253)
-      item.setAttribute('aria-label', [(chapter.text ? chapter.text + ' ' : '') + (index + 1) + ' ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+      item.setAttribute('aria-label', [(chapter.text ? chapterName + ' ' : '') + (index + 1) + ' ' + editorLanguages.headingOf(scene)].concat(chapter.text ? ui('editor.chapterSizeSr', { count: chapter.size }) : [], fold === 'folded' ? ui('editor.chapterFoldedTip') : [], scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
       return item;
     },
     /** Puts a slide-list line's picture in its box (built first when it is not yet); gives the box, or nothing when it already
@@ -112,7 +120,7 @@
         this.listFilling = false;
         const until = performance.now() + Math.max(4, deadline ? deadline.timeRemaining() - 2 : 8), assets = this.modelAssets();
         for (const item of list.children) {
-          if (!item.listPicture || item.listPicture.copy) continue;
+          if (!item.listPicture || item.listPicture.copy || item.classList.contains('is-folded-away')) continue;
           this.buildListPicture(item.listPicture, assets);
           if (performance.now() > until) { this.fillListPictures(list); return; }
         }
@@ -150,7 +158,7 @@
         return index >= 0 && picture && picture.item === list.children[index] && picture.node === scene && picture.stamp === this.slideChanged.get(scene) && picture.index === index ? picture : null;
       };
       const before = from && line(from), now = this.selected && line(this.selected);
-      if (list.children.length !== scenes.length || this.slidePicks || list.querySelector('.is-picked') || (from && !before) || !now) return false;
+      if (list.children.length !== scenes.length || this.slidePicks || list.querySelector('.is-picked') || (from && !before) || !now || now.item.classList.contains('is-folded-away')) return false;   // (a slide folded away: its chapter opens, the list is drawn again)
       const hadKeyboard = list.contains(document.activeElement);
       [[before, false], [now, true]].forEach(([picture, on]) => {
         if (!picture) return;

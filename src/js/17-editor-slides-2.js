@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides.
 //@ inside: const editor = { ... } (from 17-editor-screen)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, slideChapters, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start)
 //@ where: editor-only
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -146,11 +146,23 @@
       this.setUpSlideDrag(list);
       slideGaps.attach(list, list.parentElement, 'y', ':scope > li[data-index]');   // (round 253: + between slides, and the ⋯ of the slide under the pointer)
       slideGaps.attachMore(list, list.parentElement);
+      slideChapters.attach(list);   // (round 254: a chapter's head folds, renames and drags the chapter)
     },
-    /** With the keyboard in the slide list (F6): ↑ ↓ Home End choose a slide, Enter goes to it, Alt+↑/↓ moves it. */
+    /** With the keyboard in the slide list (F6): ↑ ↓ Home End choose a slide, Enter goes to it, Alt+↑/↓ moves it; Shift+↑/↓ and Ctrl+Space pick slides; ← → F2 Alt+Shift+↑/↓ for its chapter. */
     onSlideListKey(event, list) {
-      const onSlide = event.target.matches('li[data-index]');
-      if (onSlide && slideGaps.onKey(event, Number(event.target.dataset.index))) return;   // Insert or Ctrl+M: a new slide after this one, Shift+Ctrl+M before it (round 253)
+      const onSlide = event.target.matches('li[data-index]'), at = onSlide ? Number(event.target.dataset.index) : -1;
+      if (onSlide && slideGaps.onKey(event, at)) return;   // Insert or Ctrl+M: a new slide after this one, Shift+Ctrl+M before it (round 253)
+      if (onSlide && slideChapters.onKey(event, at)) return;   // (round 254: ← folds the chapter, → opens it, F2 renames it, Alt+Shift+↑/↓ moves it)
+      if (onSlide && this.selected && ((event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) || ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === ' '))) {
+        event.preventDefault();   // (round 254: the list is multi-select: Shift+↑/↓ picks from the open slide to the next line, Ctrl+Space picks or drops the focused one)
+        event.stopPropagation();
+        const to = event.key === ' ' ? at : slideChapters.shownStep(at, event.key === 'ArrowUp' ? -1 : 1), scene = this.modelScenes()[to];
+        if (!scene) return;
+        this.pickSlide(scene, event.key !== ' ');
+        const line = list.children[to];
+        if (line) line.focus({ preventScroll: false });
+        return;
+      }
       if (onSlide && (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !event.ctrlKey && !event.altKey))) { event.preventDefault(); event.stopPropagation(); editorTouch.openSlideMenu(event.target); return; }   // (the slide's menu, above it)
       if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it
         event.preventDefault();
@@ -163,12 +175,12 @@
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
-      const scenes = this.modelScenes(), index = scenes.indexOf(this.selected);
-      const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: scenes.length - 1 }[event.key];
+      const scenes = this.modelScenes(), index = at >= 0 ? at : scenes.indexOf(this.selected);   // (from the focused line: after Shift+↑/↓ it may be another than the open one)
+      const next = { ArrowDown: slideChapters.shownStep(index, 1), ArrowUp: slideChapters.shownStep(index, -1), Home: 0, End: slideChapters.shownStep(scenes.length, -1) }[event.key];   // (folded-away slides are passed)
       if (next !== undefined) {
         event.preventDefault();
         event.stopPropagation();   // (not also: move the selected element)
-        if (scenes[next] && next !== index) this.select(scenes[next]);
+        if (scenes[next] && (next !== index || scenes[next] !== this.selected)) { this.slidePicks = null; this.select(scenes[next]); }
       } else if (event.key === 'Enter') {
         event.preventDefault();
         event.stopPropagation();
@@ -192,22 +204,25 @@
     },
     /** Dragging slides in the list: a picture follows the pointer, a line shows where it lands, a drop moves it (picked slides go together). */
     setUpSlideDrag(list) {
-      let dragged = null;
+      let dragged = null, chapter = null;   // (chapter: the slides of a chapter dragged by its head, or by the line of a folded chapter, round 254)
       list.addEventListener('dragstart', event => {
         const item = event.target.closest('li[data-index]');
         if (!item) return;
         dragged = this.modelScenes()[Number(item.dataset.index)];
+        const byHead = !!list.pressedHead && item.contains(list.pressedHead);
+        chapter = byHead || item.classList.contains('is-folded') ? slideChapters.runScenes(Number(item.dataset.index)) : null;
+        if (chapter && chapter.length < 2) chapter = null;
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData('text/plain', item.dataset.index);
         // the picture that follows the pointer: the slide's own small picture with its number (made off screen, gone at once)
         const thumb = item.querySelector('.editor-thumb'), ghost = thumb.cloneNode(true);
         ghost.classList.add('editor-drag-ghost');
         ghost.style.width = thumb.offsetWidth + 'px';
-        const group = this.pickedSlides() && this.pickedSlides().includes(dragged) ? this.pickedSlides().length : 0;   // (picked slides go together: the picture says how many)
+        const group = chapter ? chapter.length : this.pickedSlides() && this.pickedSlides().includes(dragged) ? this.pickedSlides().length : 0;   // (picked slides, or a chapter, go together: the picture says how many)
         ghost.dataset.number = item.querySelector('.editor-slide-number').textContent + (group ? ' +' + (group - 1) : '');
         this.element.appendChild(ghost);
         event.dataTransfer.setDragImage(ghost, 24, 24);
-        setTimeout(() => { ghost.remove(); (group ? list.querySelectorAll('.is-picked') : [item]).forEach(each => each.classList.add('is-dragging')); });
+        setTimeout(() => { ghost.remove(); (chapter ? chapter.map(scene => list.children[this.modelScenes().indexOf(scene)]).filter(Boolean) : group ? list.querySelectorAll('.is-picked') : [item]).forEach(each => each.classList.add('is-dragging')); });
       });
       // where the dragged slide would land: before the line the pointer is on, or (its lower half) before the next one
       const landing = event => {
@@ -231,11 +246,18 @@
         if (!dragged) return;
         event.preventDefault();
         const all = this.modelScenes();
+        if (chapter) {   // (a chapter: dropped at the nearest chapter boundary, one undo step "Move chapter")
+          const index = spot ? Number(spot.item.dataset.index) + (spot.after ? 1 : 0) : all.length, run = chapter;
+          dragged = chapter = null;
+          const goesBefore = slideChapters.dropTarget(index, run), staysPut = goesBefore === all[all.indexOf(run[run.length - 1]) + 1] || (!goesBefore && all[all.length - 1] === run[run.length - 1]);
+          if (!staysPut) slideChapters.moveRun(run, goesBefore);
+          return;
+        }
         const target = spot ? spot.target : null;
         const group = this.pickedSlides(), moving = group && group.includes(dragged) ? group : null;   // (a picked slide dragged: all the picked slides go, in their order)
         const staysPut = !moving && (target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged));
         if (!staysPut) this.moveSlide(moving || dragged, target);
         dragged = null;
       });
-      list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
+      list.addEventListener('dragend', () => { dragged = chapter = null; clearMarks(); });
     },

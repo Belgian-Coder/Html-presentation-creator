@@ -29,6 +29,7 @@
 //  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
 //  20. Round 252 editor (editor252, tests/ui_flows_editor252.mjs): every word of the notes is a line and nothing unseen is deleted, Word bullets in pasted notes, picked slides announced, paste a table and get a chart (outline and canvas), and the editor's fixes.
 //  22. Round 253 editor (editor253, tests/ui_flows_editor253.mjs): a thin slide list on a laptop window, + between slides (mouse, Alt, keys, Overview, touch), one ⋯ for the slide's actions, and the editor's fixes.
+//  23. Round 254 editor (editor254, tests/ui_flows_editor254.mjs): the slide never smaller in a wider window, chapters as sections of the slide list, and the editor's fixes.
 //  19. Round 251 presenting (present251): Next after the talk ended, one wording on the last Next, the cue sheet's notes, the Run of show at 3:1 and its ahead/behind band, the hint over Set up, Coming up's captions.
 //  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
 //      Round 251 adds: 200% on a 1366 laptop, docked developer tools and Firefox, the start line and the tip at 400%, Read aloud of the words, the screen reader's languages,
@@ -48,6 +49,7 @@ import { ai250 } from './ui_flows_ai250.mjs';
 import { editor251 } from './ui_flows_editor251.mjs';
 import { editor252 } from './ui_flows_editor252.mjs';
 import { editor253 } from './ui_flows_editor253.mjs';
+import { editor254 } from './ui_flows_editor254.mjs';
 import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
 import { present252 } from './ui_flows_present252.mjs';
@@ -1308,7 +1310,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (!await openEditor()) { problems.push('editor 227: the editor did not open'); return; }
     const share = await evaluate(`document.querySelector('.editor-canvas').getBoundingClientRect().width / innerWidth`);
     check(share >= 0.68, `editor 227: at 1366x768 the slide area takes ${Math.round(share * 100)} percent of the width (68 or more expected: a thin slide list and a 300 px panel since round 253)`);
-    check(await evaluate(`(b => !!b && b.textContent.trim() !== 'Insert' && b.textContent.trim() !== '')(document.querySelector('.editor-bar [data-action="insert-menu"]'))`), 'editor 227: the bar button is named like the Insert menu');
+    check(await evaluate(`(b => !!b && b.textContent.trim() === 'Insert')(document.querySelector('.editor-bar [data-action="insert-menu"]'))`), 'editor 227: the bar button is not named Insert, as the menu is (round 254, E11: one wording, never "Add" beside "Insert")');
     // the selection bar never lies on the box it belongs to
     await evaluate(`document.querySelector('.editor-stage')?.scrollIntoView(); 1`);
     const targets = await evaluate(`[...document.querySelectorAll('.editor-stage .scene *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 80 && r.height > 30 && r.top > 60 && r.bottom < innerHeight - 60 && e.children.length && e.getClientRects().length; }).slice(0, 8).map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 8]; })`);
@@ -6531,6 +6533,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('editor251', 7, () => editor251({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('editor252', 2, () => editor252({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 252: every word of the notes is a line, paste a table and get a chart, and the editor's fixes; tests/ui_flows_editor252.mjs)
     await part('editor253', 4, () => editor253({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 253: the thin slide list, + between slides, one ⋯ for the slide's actions, and the editor's fixes; tests/ui_flows_editor253.mjs)
+    await part('editor254', 5, () => editor254({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 254: the slide never smaller in a wider window, chapters in the slide list, and the editor's fixes; tests/ui_flows_editor254.mjs)
     await part('ai251', 3, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('present252', 0, () => present252({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, startEditor, folder, page }));   // (round 252: a version's own times: the pace words, the chapter headings, a rehearsal used as the version's times, its Run of show bar, the editor's undo step; the French process slide on touch; tests/ui_flows_present252.mjs)

@@ -162,7 +162,7 @@
       const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true, icon: 'deck' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
-      const assets = editor.modelAssets(), byName = new Map();
+      const assets = editor.modelAssets(), byName = new Map(), chapters = editor.chapterRuns();
       editor.modelScenes().forEach((scene, index) => {
         byName.set(scene.getAttribute('data-name'), scene);
         const item = document.createElement('button');
@@ -171,8 +171,10 @@
         item.draggable = true;
         item.classList.toggle('is-selected', scene === editor.selected);
         item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-        item.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
-        item.querySelector('span').textContent = (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')) + (scene.hasAttribute('data-backup') ? ' · ' + ui('editor.badgeBackup') : '');
+        const chapter = chapters[index] && chapters[index].text ? editorLanguages.titleOf(scene) || scene.getAttribute('data-title') : '';   // (round 254: the chapter's name once, at its first slide; each caption its own slide's heading)
+        item.innerHTML = (chapter ? '<b class="overview-chapter"></b>' : '') + '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="overview-caption"></span>';
+        if (chapter) item.querySelector('.overview-chapter').textContent = chapter;
+        item.querySelector('.overview-caption').textContent = (index + 1) + '. ' + editorLanguages.headingOf(scene) + (scene.hasAttribute('data-backup') ? ' · ' + ui('editor.badgeBackup') : '') + (scene.hasAttribute('data-skip') ? ' · ' + ui('editor.badgeSkipped') : '');
         grid.appendChild(item);
       });
       this.watchOverviewPictures(grid, card, byName, assets);   // (each picture made as it comes near: 300 slides open at once)

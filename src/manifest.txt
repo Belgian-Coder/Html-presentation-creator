@@ -419,6 +419,7 @@ js/20f-editor-touch-slides.js
 js/20f-editor-focus.js
 js/20f-editor-notes-pane.js
 js/20f-editor-slide-gaps.js
+js/20f-editor-chapters.js
 js/20h-brand-kit.js
 js/20h-brand-kit-window.js
 js/20g-editor-form.js

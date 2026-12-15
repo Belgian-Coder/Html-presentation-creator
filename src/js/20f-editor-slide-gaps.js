@@ -1,28 +1,30 @@
 //@ Section 20f: slideGaps, the + between slides (round 253): in the slide list, the upright tablet's slide row and the Overview a round + shows at the gap the pointer is near (on a touch screen: at the gap after the open slide, always); a click opens + New slide for that gap, Alt+click adds a slide of the layout above at once; and the slide list's ⋯ of the slide under the pointer (its menu). Pure helpers slideGapsOf, slideGapNear, slideGapLabel, layoutNameFor.
-//@ uses: editor, editorTouch, ui, uiIcon, escapeHtml, isTouchScreen, runSafely (from 17-editor-core-editor, 20f-editor-touch-start, 03c-interface, 03-helpers)
+//@ uses: editor, editorTouch, ui, uiIcon, escapeHtml, isTouchScreen, runSafely, slideChapters (from 17-editor-core-editor, 20f-editor-touch-start, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ---- + between slides (round 253) ----
      One round + a surface (never one per slide: the lists stay calm), placed in the gap the pointer comes near; outside the slide list's listbox, so the list's
      options hold no buttons. Its name says the gap ("New slide between 4 and 5"). The keyboard has Insert or Ctrl+M (after the focused slide) and Shift+Ctrl+M (before it).
      A click opens + New slide for that gap: the new slide joins the chapter above (insertSlide); Alt+click adds a slide of the layout above at once. One undo step, "New slide". */
   /** The gaps of a list of slide boxes `boxes` ({ left, top, right, bottom }, in the slides' order) laid out along `axis` ('y': one under the other; 'x': side by side, a grid
-      wraps them in rows): gap k (k slides before it) at { index, x, y } with the zone { left, top, right, bottom } a pointer finds it in (`reach` px around it). */
+      wraps them in rows): gap k (k slides before it) at { index, x, y } with the zone { left, top, right, bottom } a pointer finds it in (`reach` px around it). A box may give
+      `index` (its slide's index; `last`: the last slide it stands for, a folded chapter) and `pictureTop` / `pictureBottom` (its picture: the zone never reaches onto a picture, round 254). */
   function slideGapsOf(boxes, axis, reach) {
     return boxes.map((box, at) => {
-      const next = boxes[at + 1], sameRow = !!next && Math.abs(next.top - box.top) < (box.bottom - box.top) / 2;
+      const next = boxes[at + 1], sameRow = !!next && Math.abs(next.top - box.top) < (box.bottom - box.top) / 2, index = (box.last >= 0 ? box.last : box.index >= 0 ? box.index : at) + 1;
       if (axis === 'y') {
         const y = next ? (box.bottom + next.top) / 2 : box.bottom + reach / 2;
-        return { index: (box.index >= 0 ? box.index : at) + 1, x: (box.left + box.right) / 2, y, zone: { left: box.left, right: box.right, top: y - reach, bottom: y + reach } };
+        const top = Math.max(y - reach, box.pictureBottom === undefined ? -Infinity : box.pictureBottom), bottom = Math.min(y + reach, next && next.pictureTop !== undefined ? next.pictureTop : Infinity);
+        return { index, x: (box.left + box.right) / 2, y, zone: { left: box.left, right: box.right, top, bottom } };
       }
       const x = sameRow ? (box.right + next.left) / 2 : box.right + reach / 2;
-      return { index: (box.index >= 0 ? box.index : at) + 1, x, y: (box.top + box.bottom) / 2, zone: { left: x - reach, right: x + reach, top: box.top, bottom: box.bottom } };
+      return { index, x, y: (box.top + box.bottom) / 2, zone: { left: x - reach, right: x + reach, top: box.top, bottom: box.bottom } };
     });
   }
   /** The gap among `gaps` (slideGapsOf) whose zone holds the point (`x`, `y`), the nearest when two do; null when none. */
   function slideGapNear(gaps, x, y) {
     let best = null, bestDistance = Infinity;
     gaps.forEach(gap => {
-      if (x < gap.zone.left || x > gap.zone.right || y < gap.zone.top || y > gap.zone.bottom) return;
+      if (gap.zone.top > gap.zone.bottom || x < gap.zone.left || x > gap.zone.right || y < gap.zone.top || y > gap.zone.bottom) return;
       const distance = Math.hypot(gap.x - x, gap.y - y);
       if (distance < bestDistance) { best = gap; bestDistance = distance; }
     });
@@ -71,7 +73,7 @@
       host.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') { surface.at = null; this.settle(surface); } });
       container.addEventListener('scroll', () => this.settle(surface), { passive: true });
       button.addEventListener('pointerdown', event => event.stopPropagation());   // (not a press on the slide row under it: no drag, no slide opened)
-      button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); const gap = surface.gap; runSafely('new slide in a gap', () => this.add(gap, event.altKey)); });
+      button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); const gap = surface.gap; runSafely('new slide in a gap', () => this.add(gap, event.altKey, event.shiftKey)); });   // (Alt: the layout above at once; Shift: a new chapter, round 254)
       return surface;
     },
     /** The boxes of the slides of `surface` in view (and one on each side), in screen pixels, each with its `index` in the list: a long list measures only its rows on show (round 253, the speed rule). */
@@ -85,15 +87,17 @@
       let past = 0;
       for (let at = Math.max(0, low - 1); at < items.length && past < 2; at++) {
         const box = items[at].getBoundingClientRect();
-        if (!box.width && !box.height) continue;   // (a row not shown)
-        boxes.push({ index: at, left: box.left, right: box.right, top: box.top, bottom: box.bottom });
+        if (!box.width && !box.height) continue;   // (a row not shown: a slide folded away in its chapter)
+        const picture = surface.axis === 'y' && items[at].querySelector(':scope > .editor-thumb'), shown = picture && picture.getBoundingClientRect();
+        const last = items[at].classList.contains('is-folded') ? slideChapters.runScenes(at).length - 1 + at : -1;   // (a folded chapter: its gap after is after its last slide)
+        boxes.push(Object.assign({ index: at, last, left: box.left, right: box.right, top: box.top, bottom: box.bottom }, shown && shown.height ? { pictureTop: shown.top, pictureBottom: shown.bottom } : {}));
         if (after(box)) past++;   // (two past the view: the gap after the last row on show has its next row, and the list's own end gap stays only at its end)
       }
       return boxes;
     },
     /** The pointer at (`x`, `y`) over the slides: the + at the gap it is near, else none (a touch screen keeps its + after the open slide). */
     follow(surface, x, y) {
-      const reach = surface.axis === 'y' ? 12 : 16;
+      const reach = surface.axis === 'y' ? (editor.element.classList.contains('is-thin-list') ? 6 : 12) : 16;   // (round 254: a thin list's gaps are near its pictures: a shorter reach, never on a picture)
       const gap = slideGapNear(slideGapsOf(this.boxesOf(surface), surface.axis, reach), x, y);
       if (gap) this.show(surface, gap); else this.settle(surface);
     },
@@ -119,8 +123,8 @@
     },
     /** After the slides were drawn again: each + where it rests (surfaces of an editor that was closed are let go). */
     refresh() { this.surfaces = this.surfaces.filter(surface => surface.container.isConnected); this.surfaces.forEach(surface => this.settle(surface)); },
-    /** A new slide at gap `index` (the slides before it): + New slide for that gap, or (`copyLayout`, Alt+click) a slide of the layout of the slide above at once. */
-    add(index, copyLayout) {
+    /** A new slide at gap `index` (the slides before it): + New slide for that gap, or (`copyLayout`, Alt+click) a slide of the layout of the slide above at once; `newChapter` (Shift+click): it starts a chapter of its own. */
+    add(index, copyLayout, newChapter) {
       const scenes = editor.modelScenes();
       if (index < 0 || index > scenes.length) return;
       const above = scenes[index - 1] || null;
@@ -129,13 +133,13 @@
         const layout = name && layouts.find(each => each.getAttribute('data-name') === name);
         if (layout) {
           if (editor.overviewOpen()) editor.closeDialog();
-          editor.addGap = { after: above };
+          editor.addGap = { after: above, newChapter: !!newChapter };
           editor.withCommandLabel('add-slide', () => editor.addSlide(layout));
           return;
         }
       }
       editor.openTemplateDialog();
-      editor.addGap = { after: above };   // (after the window opened: opening it ends an older gap)
+      editor.addGap = { after: above, newChapter: !!newChapter };   // (after the window opened: opening it ends an older gap)
     },
     /** Insert or Ctrl+M on a slide of a list (Shift: before it): + New slide for that gap; true when the key was one of them. */
     onKey(event, index) {

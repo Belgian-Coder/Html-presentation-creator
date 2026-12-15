@@ -49,7 +49,7 @@
       return texts.length > 0 && texts.every(text => known.has(text) || editorTools.isSampleText(text));
     },
     /** Puts a copy of `source` (a layout or a slide) after `after` in the model; returns the new slide. `detached`: made the same way but not put in (a design idea's preview). */
-    insertSlide(source, after, detached) {
+    insertSlide(source, after, detached, ownChapter) {
       const scene = this.model.importNode(source, true);
       // (a layout's notes are only an example of what to say: a new slide starts with none)
       if (/^template-/.test(source.getAttribute('data-name') || '')) scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });
@@ -64,7 +64,7 @@
       const fromLayout = /^template-/.test(source.getAttribute('data-name') || '');   // (a copy, an import or a split keeps its own title)
       const ownTitle = title.charAt(0).toUpperCase() + title.slice(1), lang = editorLanguages.originalCode();
       scene.setAttribute('data-title', (fromLayout && headingText && !this.isSampleHeading(heading) && headingText) || (fromLayout && this.sampleWord(ownTitle, lang)) || ownTitle);   // (a heading that is still the layout's example words is no title: the layout's own name, in the slide language)
-      const chapter = (fromLayout || source.hasAttribute('data-blank-layout')) && !detached && after ? this.chapterAround(after) : '';
+      const chapter = (fromLayout || source.hasAttribute('data-blank-layout')) && !detached && !ownChapter && after ? this.chapterAround(after) : '';   // (ownChapter: Shift+click on a + starts a chapter, round 254)
       if (chapter && !/^template-(section|title|thanks|agenda)$/.test(source.getAttribute('data-name'))) scene.setAttribute('data-title', chapter);   // (put between two slides of one chapter: it joins that chapter, not splits it; a divider starts its own)
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
       scene.removeAttribute('data-blank-layout');   // (the empty slide's mark: it only lets it join the chapter)
@@ -257,14 +257,25 @@
       const gap = this.addGap, after = gap ? gap.after : this.selected, label = this.nextLabel;
       this.addGap = null;
       this.nextLabel = ui('cmd.addSlide');   // (History and Undo: "New slide", whatever layout it came from)
-      try { this.edit(() => { added = this.insertSlide(source, after); if (gap && !after) this.putFirst(added); if (then) this.insertSlide(then, added); }, { render: false }); }   // (then: the second slide of a pair, the morph's "after", right behind it)
+      const ownChapter = !!(gap && gap.newChapter);
+      try { this.edit(() => { added = this.insertSlide(source, after, false, ownChapter); if (ownChapter) this.startChapter(added, after); if (gap && !after) this.putFirst(added); if (then) this.insertSlide(then, added); }, { render: false }); }   // (then: the second slide of a pair, the morph's "after", right behind it)
       finally { this.nextLabel = label; }
       this.stepAt(added);
       this.select(added);
       this.closeDialog();
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
+      if (ownChapter) showToast(ui('editor.newChapterStarted'));   // (round 254: Shift+click on a +)
       setTimeout(() => this.welcomeNewSlide(added), 80);   // (once the window has given the keyboard back)
       if (source) editorLayoutChip.show(added, source.getAttribute('data-name'));   // (a layout with repeated items: what Enter, Ctrl+D and a drag do there, once)
+    },
+    /** A new slide `scene` put after `after` that starts a chapter of its own (round 254): a title no neighbour has ("New chapter", "New chapter 2" …, in the slide language), so it is a chapter from the start. */
+    startChapter(scene, after) {
+      const scenes = this.modelScenes(), next = scenes[scenes.indexOf(scene) + 1], word = this.sampleWord('New chapter', editorLanguages.originalCode()) || 'New chapter';
+      const taken = new Set([after, next].filter(Boolean).map(other => other.getAttribute('data-title')));
+      if (!taken.has(scene.getAttribute('data-title')) && scene.getAttribute('data-title') !== this.chapterAround(after || scene)) return;
+      let title = word;
+      for (let number = 2; taken.has(title) || scenes.some(other => other !== scene && other.getAttribute('data-title') === title); number++) title = word + ' ' + number;
+      scene.setAttribute('data-title', title);
     },
     /** Moves the slide `scene` (with its banner) before the first other slide: a + before slide 1 (round 253). */
     putFirst(scene) {
