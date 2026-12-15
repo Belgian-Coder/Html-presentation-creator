@@ -125,7 +125,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 402 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7478 lines, 455 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7479 lines, 455 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 114 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -212,7 +212,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10b-presenter-more.js [presenter], 407 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/10b-presenter-states.js [presenter], 296 lines: Section 10b: the presenter view's status strip for the room (presenterStates: LIVE / HELD and the live states above the slide), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides')
 - js/10b-presenter-live.js [presenter], 156 lines: Section 10b: the presenter view's live break control (breakControl), the small picture of what the audience sees (audienceView) and the ready light (readyLight, round 256)
-- js/10b-presenter-glance.js [presenter], 268 lines: Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar) and the rehearsal ghost (rehearsalGhost: this talk against the last kept run)
+- js/10b-presenter-glance.js [presenter], 270 lines: Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar) and the rehearsal ghost (rehearsalGhost: this talk against the last kept run)
 - js/10b-presenter-runshow.js [presenter], 267 lines: Section 10b: the Run of show strip above the slide (runShow, round 250): the chapters by planned time, coloured by speaker, where the talk is and where the plan puts it, the production cues, the chapters that can be left out
 - js/10b-presenter-upnext.js [presenter], 291 lines: Section 10b: the Coming up filmstrip (upNextStrip) and the talk summary (talkSummary, Save report)
 - js/11-presenter-drawers.js [presenter], 252 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
@@ -442,7 +442,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-skill.js [editor], 123 lines: Section 20e: editorSkill, Help › Use with an AI assistant…: how to add the animated-presentation skill to Claude, Codex, Gemini CLI and Antigravity, and the skill itself as a .zip (from the deckAiSkill block)
 - js/20e-editor-welcome.js [editor], 195 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks
 - js/20e-editor-first-run.js [editor], 63 lines: Section 20e: editorFirstRun, the checklist pill beside the save state for a new talk: Title, 1 picture, 5 slides, Saved, then Share it
-- js/20e-editor-ready.js [editor], 119 lines: Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a play from the first slide
+- js/20e-editor-ready.js [editor], 120 lines: Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a play from the first slide
 - js/20e-editor-layout-chip.js [editor], 382 lines: Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost
 - js/20e-editor-tray.js [editor], 161 lines: Section 20e: editorTray, the one row under the top bar that holds the floating parts on a small window with a mouse (round 246): the photo chooser, the layout tip, the Ctrl+D fill chip, the selection bar and the messages, never over the slide
 - js/20e-editor-smart-place.js [editor], 169 lines: Section 20e: smart placement on Insert (round 249): freeSpot, the biggest free part of the slide for a new shape or icon (pure), and smartPlace: the block placed there, a Make room chip when the slide has no room, a short ghost from the menu to the spot

@@ -19,3 +19,10 @@ test('a screenshot name in English, Dutch, German, French or Spanish says nothin
   for (const name of ['Screenshot 2024-01-02.png', 'Schermafbeelding 2024.png', 'Bildschirmfoto 2024.png', 'Capture d’écran 2024.png', 'Captura de pantalla 2024.png', 'WhatsApp Image 2024.jpeg'])
     assert.equal(alt(name), '', name);
 });
+
+test('a real description with a number keeps its words; a camera name with words after the number is still empty', () => {
+  assert.equal(alt('Photo of our 2024 team.jpg'), 'Photo of our 2024 team');
+  assert.equal(alt('image of chart 2023.png'), 'image of chart 2023');
+  assert.equal(alt('IMG_1234 edited.jpg'), '');
+  assert.equal(alt('DSC_0012 copy.jpg'), '');
+});

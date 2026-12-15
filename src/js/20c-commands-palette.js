@@ -248,8 +248,8 @@
       state.index = query ? 0 : Math.max(0, state.rows.findIndex(row => !row.reason));   // (a greyed first row: Enter says what it needs)
       let at = 0;
       state.list.innerHTML = state.rows.length ? [...groups].map(([group, items]) => {
-        const [icon, heading] = PALETTE_GROUPS[group.replace(/ off$/, '')];
-        return '<div class="palette-group" role="group" aria-label="' + escapeHtml(ui(heading)) + '"><p class="palette-heading" aria-hidden="true">' + escapeHtml(ui(heading)) + '</p>' + items.map(row => {
+        const [icon, name] = PALETTE_GROUPS[group.replace(/ off$/, '')], heading = / off$/.test(group) ? ui('cmd.groupOff', { group: ui(name) }) : ui(name);   // (a greyed group says so: the same heading twice read as a repeat)
+        return '<div class="palette-group" role="group" aria-label="' + escapeHtml(heading) + '"><p class="palette-heading" aria-hidden="true">' + escapeHtml(heading) + '</p>' + items.map(row => {
           const index = at++;
           return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(COMMAND_ICONS[row.id] || icon) +
             '<span class="palette-text"><span class="palette-label">' + escapeHtml(row.label) + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' +

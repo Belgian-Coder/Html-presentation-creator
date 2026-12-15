@@ -11,6 +11,7 @@
     /** Whether a slide has texts and every one is still an example word: an unfinished slide the clean-up must not empty. */
     isUnfinished(scene) {
       const texts = Array.from(scene.querySelectorAll('*')).filter(element => !element.children.length && !element.closest('.speaker-notes, svg, math, script, style, .quiz-correct') && element.textContent.trim());
+      if (scene.querySelector('video, audio, iframe, canvas, .ink-kept, [data-drawing], img[data-asset]:not([data-sample])')) return false;   // (round 261: the author's own picture, video or drawing makes it a slide worth keeping)
       return texts.length > 0 && texts.every(element => element.closest('[data-sample]') || editorTools.isSampleText(element.textContent.trim(), true));
     },
     /** The slides that are still all example words (the shipped deck's own words are never matched). */

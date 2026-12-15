@@ -50,6 +50,24 @@ export async function r261b({ call, evaluate, waitFor, sleep, press, check, prob
   check(await undoSteps() === before + 1, 'r261b: E4 Delete unfinished slides is not one undo step');
   await key('Escape', 'Escape', 27); await sleep(300);
 
+  // ---- G1: an unfinished slide with the author's own picture is kept ----
+  await command('New slide'); await waitFor(`!!document.querySelector('.editor-dialog:not([hidden]) .layout-tile')`, 8000);
+  await evaluate(`document.querySelector('.editor-template-grid button[data-template="template-title-bullets"]').click(); 1`); await sleep(1200);
+  await evaluate(`(() => { const s = document.querySelector('.editor-canvas .scene.is-active, .editor-canvas .scene'); const i = document.createElement('img'); i.setAttribute('data-asset', 'img/mine.png'); i.setAttribute('alt', 'mine'); i.style.width = '40px'; (s.querySelector('.slide-body, .content') || s).appendChild(i); const t = s.querySelector('[contenteditable="true"]'); if (t) t.focus(); return !!t; })()`);
+  await call('Input.insertText', { text: ' x' }); await sleep(500);
+  await evaluate(`document.activeElement && document.activeElement.blur(); 1`); await sleep(500);
+  await command('Ready to present');
+  await waitFor(`!!document.querySelector('.editor-dialog:not([hidden]) .editor-ready')`, 8000);
+  const own = await evaluate(`!!document.querySelector('[data-ready="delete-unfinished"]')`);
+  check(!own, 'r261b: G1 Ready to present offers to delete a slide that holds the author\'s own picture');
+  await key('Escape', 'Escape', 27); await sleep(300);
+
+  // ---- G4: greyed groups have their own heading ----
+  await command('slide', false);
+  const heads = await evaluate(`[...document.querySelectorAll('.editor-palette .palette-heading')].map(h => h.textContent.trim())`);
+  check(new Set(heads).size === heads.length, 'r261b: G4 Ctrl+K repeats a group heading: ' + JSON.stringify(heads));
+  await key('Escape', 'Escape', 27); await sleep(300);
+
   // ---- E9: Edit as a grid has no blank column left of the preview ----
   await command('Insert chart'); await sleep(1200);
   const opened = await evaluate(`(b => { if (!b) return false; b.click(); return true; })(document.querySelector('.editor .editor-grid-open'))`);

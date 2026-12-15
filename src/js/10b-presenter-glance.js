@@ -208,7 +208,9 @@
     runs.forEach(run => {
       const names = Object.keys(run.slides || {}).filter(name => Number(run.slides[name].ms) > 0 && plannedOf(name) > 0);
       if (names.length < 2) return;
-      const planned = names.reduce((sum, name) => sum + plannedOf(name), 0), spent = names.reduce((sum, name) => sum + Number(run.slides[name].ms), 0), score = Math.abs(spent - planned) / planned;
+      const planned = names.reduce((sum, name) => sum + plannedOf(name), 0), total = [...new Set(runs.flatMap(other => Object.keys(other.slides || {})))].reduce((sum, name) => sum + Math.max(0, plannedOf(name)), 0);
+      if (planned < total * 0.8) return;   // (round 261: a partial rehearsal that timed few slides never wins)
+      const score = names.reduce((sum, name) => sum + Math.abs(Number(run.slides[name].ms) - plannedOf(name)), 0) / planned;   // (per slide, so a long and a short slide do not cancel out)
       if (score <= bestScore) { best = run; bestScore = score; }
     });
     return best;

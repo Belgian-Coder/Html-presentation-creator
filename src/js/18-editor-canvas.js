@@ -313,7 +313,7 @@
     enterInText(event) {
       event.preventDefault();
       const point = event.target.closest('li'), text = event.target;
-      if (!point && editorTools.tabToText(text, false)) return;   // (round 261: Enter in a one-line text goes on to the next text, as Tab does)
+      if (!point && editorTools.tabToText(text, false)) { if (!document.activeElement || document.activeElement === document.body) editor.focusRegion(0, true); return; }   // (round 261: Enter in a one-line text goes on to the next text, as Tab does)
       event.target.blur();
       editor.keyTravel = false;
       if (!point && (!document.activeElement || document.activeElement === document.body)) editor.focusRegion(0, true);   // (the last text: the keys stay on the slide, not on the page behind it)
