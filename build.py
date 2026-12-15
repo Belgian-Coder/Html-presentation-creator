@@ -323,9 +323,10 @@ def unpack_code_text(packed):
     return gzip.decompress(base64.b85decode(packed.translate(FROM_PACKED))).decode('utf-8')
 
 
-def code_pieces(text):
+def code_pieces(text, page=''):
     """The text cut at its EDITOR-ONLY / PRESENTER-ONLY marks: [(kind or None, piece)], a marked piece from the start of its START
-    comment to the end of its END comment (what markedPart cuts), no empty pieces."""
+    comment to the end of its END comment (what markedPart cuts), no empty pieces. With `page` (the plain page the style sheet `text` is
+    part of), an effect's own block of the style sheet (fx_css_cuts) is a piece of its own too, of kind 'fx:NAME' (round 256: lean copies)."""
     pieces, at = [], 0
     for mark in CODE_MARK.finditer(text):
         if mark.group(1):
@@ -334,27 +335,166 @@ def code_pieces(text):
             pieces.append((mark.group(2), text[at:mark.end()]))
         at = mark.start() if mark.group(1) else mark.end()
     pieces.append((None, text[at:]))
+    if page:
+        cuts, split, offset = fx_css_cuts(text, page), [], 0
+        for kind, piece in pieces:
+            start, end = offset, offset + len(piece)
+            offset = end
+            inside = [cut for cut in cuts if start <= cut[0] and cut[1] <= end] if kind is None else []
+            for cut_start, cut_end, fx in inside:
+                split += [(None, text[start:cut_start]), ('fx:' + fx, text[cut_start:cut_end])]
+                start = cut_end
+            split.append((kind, text[start:end]))
+        pieces = split
     return [piece for piece in pieces if piece[1]]
 
 
-def stripped_pieces(text, name):
-    """code_pieces of `text` (data-pack `name`), each without comments (strip_js or strip_css), and 'space' as the kind of a piece of white
-    space only between two marked parts (it stays as it is, between the pieces)."""
+def stripped_pieces(text, name, page=''):
+    """code_pieces of `text` (data-pack `name`; `page`: the plain page, for the effects' blocks of the style sheet), each without comments
+    (strip_js or strip_css), and 'space' as the kind of a piece of white space only between two marked parts (it stays as it is, between the pieces)."""
     strip = strip_js if name == 'js' else strip_css
-    return [(kind, strip(piece)) if kind or piece.strip() else ('space', piece) for kind, piece in code_pieces(text)]
+    return [(kind, strip(piece)) if kind or piece.strip() else ('space', piece) for kind, piece in code_pieces(text, page if name == 'css' else '')]
 
 
-def packed_pieces(text, name):
-    """The HTML of the packed pieces of `text` (data-pack `name`, stripped_pieces), the marked ones between HTML comment marks; a piece of
+def packed_pieces(text, name, page=''):
+    """The HTML of the packed pieces of `text` (data-pack `name`, stripped_pieces), the marked ones between HTML comment marks, an effect's
+    own block with data-fx="fx-NAME" (a copy without the editor drops the ones no slide uses: dropUnusedEffectCss); a piece of
     white space only (a newline between two marked parts) stays as it is, between the pieces (no script of its own)."""
     html = ''
-    for kind, piece in stripped_pieces(text, name):
+    for kind, piece in stripped_pieces(text, name, page):
         if kind == 'space':
             html += piece
             continue
-        tag = '<script type="%s" data-pack="%s">%s</script>' % (PACK_TYPE, name, pack_code_text(piece))
-        html += '<!-- %s-ONLY-START -->%s<!-- %s-ONLY-END -->' % (kind, tag, kind) if kind else tag
+        fx = kind[3:] if kind and kind.startswith('fx:') else ''
+        tag = '<script type="%s" data-pack="%s"%s>%s</script>' % (PACK_TYPE, name, ' data-fx="%s"' % fx if fx else '', pack_code_text(piece))
+        html += '<!-- %s-ONLY-START -->%s<!-- %s-ONLY-END -->' % (kind, tag, kind) if kind and not fx else tag
     return html
+
+
+# ---- lean copies: each effect's own block of the style sheet is a piece of its own (round 256) ----
+# Inside the EFFECTS CSS block, a block from a "/* ---- fx-NAME" header to the next section header ("/* ----", "/* ====") is the effect's
+# own when every rule in it styles .fx-NAME or a part of it (.fx-NAME-legend: its selectors all hold such a class), its braces close, and
+# the @keyframes and @property it defines are named nowhere else in the page. build.py packs such a block as its own piece, data-fx="fx-NAME"; a copy without the editor (the app's
+# dropUnusedEffectCss, deck.py's drop_unused_effect_css) drops the pieces of the effects nothing in the copy names. A block that is not
+# the effect's own alone stays in the shared pieces: it is in every copy.
+FX_REGION = ('/* ==== EFFECTS CSS START ==== */', '/* ==== EFFECTS CSS END ==== */')
+FX_HEADER = re.compile(r'/\* ---- (fx-[a-z0-9-]+)\b')
+SECTION_HEADER = re.compile(r'/\* (?:----|====)')
+
+
+def css_rules(text):
+    """The rules of a style sheet without comments: [(prelude, depth)] for every block opened, or None when its braces do not close."""
+    rules, depth, start, at, size = [], 0, 0, 0, len(text)
+    while at < size:
+        char = text[at]
+        if char in '\'"':
+            at = string_end(text, at) + 1
+            continue
+        if char == '{':
+            rules.append((text[start:at].strip(), depth))
+            depth += 1
+            start = at + 1
+        elif char == '}':
+            depth -= 1
+            if depth < 0:
+                return None
+            start = at + 1
+        elif char == ';':
+            start = at + 1
+        at += 1
+    return rules if depth == 0 else None
+
+
+def selector_parts(selector):
+    """A selector list cut at its top-level commas."""
+    parts, depth, current = [], 0, ''
+    for char in selector:
+        depth += (char == '(') - (char == ')')
+        if char == ',' and not depth:
+            parts.append(current)
+            current = ''
+        else:
+            current += char
+    return [part.strip() for part in parts + [current] if part.strip()]
+
+
+def required_part(selector):
+    """A selector without its groups that do not require their classes: :not(...), and :is / :where / :matches / :has with a choice
+    (a comma) in them; what is left must all match for the rule to apply."""
+    out, at = '', 0
+    for found in re.finditer(r':(not|is|where|matches|has)\(', selector):
+        if found.start() < at:
+            continue
+        depth, end = 0, found.end() - 1
+        for end in range(found.end() - 1, len(selector)):
+            depth += (selector[end] == '(') - (selector[end] == ')')
+            if not depth:
+                break
+        inner = selector[found.end():end]
+        out += selector[at:found.start()]
+        if found.group(1) != 'not' and len(selector_parts(inner)) == 1:
+            out += ':' + found.group(1) + '(' + required_part(inner) + ')'
+        at = end + 1
+    return out + selector[at:]
+
+
+def named_in(name, text):
+    """True when `text` holds `name` as a whole word (no letter, digit, _ or - on either side)."""
+    at = text.find(name)
+    while at >= 0:
+        before, after = text[at - 1:at], text[at + len(name):at + len(name) + 1]
+        if not re.match(r'[\w-]', before) and not re.match(r'[\w-]', after):
+            return True
+        at = text.find(name, at + 1)
+    return False
+
+
+def fx_block_problem(block, fx, elsewhere):
+    """Why the style sheet block `block` is not effect `fx`'s own alone (None when it is): `elsewhere` is the rest of the plain page."""
+    rules = css_rules(strip_css(block))
+    if rules is None:
+        return 'its braces do not close'
+    own = re.compile(r'\.' + re.escape(fx) + r'(?:-[\w-]*)?(?![\w-])')   # (.fx-NAME or one of its own parts, .fx-NAME-legend: a copy keeps the block when it names either)
+    in_keyframes = -1
+    for prelude, depth in rules:
+        if in_keyframes >= 0 and depth > in_keyframes:
+            continue
+        in_keyframes = -1
+        if prelude.startswith('@'):
+            frames = re.match(r'@(?:-webkit-)?keyframes\s+([\w-]+)', prelude)
+            if frames:
+                in_keyframes = depth
+                if named_in(frames.group(1), elsewhere):
+                    return '@keyframes %s is named elsewhere' % frames.group(1)
+            elif prelude.startswith('@property '):
+                if named_in(prelude.split()[1], elsewhere):
+                    return '%s is used elsewhere' % prelude
+                in_keyframes = depth
+            elif not re.match(r'@(media|supports|container)\b', prelude):
+                return 'it holds %s' % prelude.split()[0]
+            continue
+        for part in selector_parts(prelude):
+            if not own.search(required_part(part)):
+                return 'a rule styles %s' % part
+    return None
+
+
+def fx_css_cuts(css, page):
+    """[(start, end, fx)] in the plain style sheet `css` of the effects' own blocks (see above; `page`: the whole plain page, for the names used elsewhere)."""
+    begin, finish = css.find(FX_REGION[0]), css.find(FX_REGION[1])
+    if begin < 0 or finish < begin:
+        return []
+    cuts = []
+    for header in FX_HEADER.finditer(css, begin, finish):
+        following = SECTION_HEADER.search(css, header.end(), finish)
+        end = following.start() if following else finish
+        block, fx = css[header.start():end], header.group(1)
+        at = page.find(block)
+        elsewhere = page[:at] + page[at + len(block):] if at >= 0 else page
+        if CODE_MARK.search(block) or fx_block_problem(block, fx, elsewhere):
+            continue
+        cuts.append((header.start(), end, fx))
+    return cuts
 
 
 def code_spans(html):
@@ -366,7 +506,7 @@ def code_spans(html):
 
 def code_is_current(html, source):
     """True when the style sheet and main script of an unpacked page (`html`) are those of `source` (a plain page from src/) as the build packs them."""
-    return all(html[start:end] == ''.join(piece for kind, piece in stripped_pieces(source[at:to], name))
+    return all(html[start:end] == ''.join(piece for kind, piece in stripped_pieces(source[at:to], name, source))
                for (start, end), (at, to), name in zip(code_spans(html), code_spans(source), ('css', 'js')))
 
 
@@ -384,13 +524,13 @@ def restore_code(html, source):
 
 def pieces_run(name):
     """A regular expression for a run of packed pieces (with their marks and the white space between them) of data-pack `name`."""
-    item = r'(?:<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="%s" data-pack="%s">[^<]*</script>)' % (re.escape(PACK_TYPE), name)
+    item = r'(?:<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="%s" data-pack="%s"(?: data-fx="[a-z0-9-]+")?>[^<]*</script>)' % (re.escape(PACK_TYPE), name)
     return re.compile(item + r'(?:\s*' + item + ')*')
 
 
 def joined_pieces(run, name):
     """The text of a run of packed pieces, joined in order (the white space between them too)."""
-    token = re.compile(r'<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="%s" data-pack="%s">([^<]*)</script>|(\s+)' % (re.escape(PACK_TYPE), name))
+    token = re.compile(r'<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->|<script type="%s" data-pack="%s"(?: data-fx="[a-z0-9-]+")?>([^<]*)</script>|(\s+)' % (re.escape(PACK_TYPE), name))
     return ''.join(unpack_code_text(m.group(1)) if m.group(1) is not None else (m.group(2) or '') for m in token.finditer(run))
 
 
@@ -399,7 +539,7 @@ def pack_code(html):
     start = html.index('<style>')
     end = html.index('</style>', start)
     loader = '<script data-deck-unpack="">%s</script>' % read_part(os.path.join(SRC, UNPACK_PART)).decode('utf-8')
-    html = html[:start] + packed_pieces(html[start + 7:end], 'css') + loader + html[end + 8:]
+    html = html[:start] + packed_pieces(html[start + 7:end], 'css', html) + loader + html[end + 8:]
     start = html.index(MAIN_SCRIPT_BANNER) + len(MAIN_SCRIPT_BANNER)
     if not html.startswith('<script>', start):
         raise SystemExit('build: no <script> after the MAIN SCRIPT banner')

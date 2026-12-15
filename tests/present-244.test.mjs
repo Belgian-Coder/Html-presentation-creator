@@ -53,13 +53,14 @@ test('slides: the cover tagline wraps inside the hero padding; High contrast has
 
 test('start-up: the main script loads from a blob URL (compiled off the main thread), in place when a blob cannot load; the hold goes in the script\'s own task', () => {
   const unpack = read('src/shell/unpack.js');
-  assert.match(unpack, /url = URL\.createObjectURL\(new Blob\(\[text\], \{ type: 'text\/javascript' \}\)\)/);
-  assert.match(unpack, /script\.onerror = function \(\) \{ done = true; window\.removeEventListener\('error', listen\); URL\.revokeObjectURL\(url\); script\.remove\(\); run\(code, unpacked, last, true\); \}/);
+  assert.match(unpack, /url = URL\.createObjectURL\(new Blob\(\[head\]\.concat\(blobs, \[tail\]\), \{ type: 'text\/javascript' \}\)\)/);   // (round 256: the pieces' Blobs as they are, no string in between)
+  assert.match(unpack, /Promise\.all\(\[unpackAll\(jsPieces, true\), unpackAll\(blocks\), styled\]\)/);
+  assert.match(unpack, /script\.onerror = function \(\) \{ done = true; window\.removeEventListener\('error', listen\); URL\.revokeObjectURL\(url\); script\.remove\(\); run\(blobs, unpacked, last, true\); \}/);
   assert.match(unpack, /script\.deckRun = function \(\) \{ begun = true; hold\.remove\(\); \}/);
   assert.match(unpack, /setTimeout\(function \(\) \{ if \(!done\) fail\(new Error\('The main script did not load within 15 s\.'\), 'slow'\); \}, 15000\);/);   // (review 244: a load that never ends gets the message; round 246: "Still starting…", which a late start takes away)
   assert.match(unpack, /\(url && event\.filename === url\) \|\| \/presentation-main\\\.js\$\/\.test\(event\.filename/);   // (review 244: a syntax error in the script is named)
-  assert.match(unpack, /var text = 'document\.currentScript\.deckRun\(\);' \+ code;/);
-  assert.match(unpack, /if \(!url\) \{ script\.text = text; last\.after\(script\); finish\(\); return; \}/);   // (in place: the code runs from the element)
+  assert.match(unpack, /var head = 'document\.currentScript\.deckRun\(\);'/);
+  assert.match(unpack, /if \(!url\) \{[^\n]*\n\s+new Blob\(blobs\)\.text\(\)\.then\(function \(code\) \{ script\.text = head \+ code \+ tail; last\.after\(script\); finish\(\); \}/);   // (in place: the code runs from the element)
 });
 
 test('start-up (round 245): after the main script ran, its element keeps only a short marker; 15 s without an answer says "Still starting"', () => {
@@ -80,5 +81,7 @@ test('every style sheet part stays under 38 KB', () => {
 });
 
 test('N2 (final review 245): the unpacked main script carries its sourceURL, so the developer tools name it', () => {
-  assert.match(read('src/shell/unpack.js'), /run\(done\[0\]\.join\(''\) \+ '\\n\/\/# sourceURL=presentation-main\.js\\n', unpacked, jsPieces\[jsPieces\.length - 1\]\);/);
+  const unpack = read('src/shell/unpack.js');
+  assert.match(unpack, /tail = '\\n\/\/# sourceURL=presentation-main\.js\\n';/);
+  assert.match(unpack, /run\(done\[0\], unpacked, jsPieces\[jsPieces\.length - 1\]\);/);
 });

@@ -20,7 +20,7 @@ export function unpackFunction(name) {
 
 const fromBase85 = unpackFunction('fromBase85');
 const MARK = '<!-- (?:EDITOR|PRESENTER)-ONLY-(?:START|END) -->';
-const pieceOf = name => `<script type="application/x-gzip-base85" data-pack="${name}">([^<]*)</script>`;
+const pieceOf = name => `<script type="application/x-gzip-base85" data-pack="${name}"(?: data-fx="[a-z0-9-]+")?>([^<]*)</script>`;   // (round 256: an effect's own piece of the style sheet carries data-fx)
 const PACKED_IDS = ['deckStarters', 'deckSampleWords', 'deckIconLibrary', 'deckUiTexts'];   // (build.py PACKED_IDS)
 const PACKED_BLOCK = new RegExp(`<script type="application/x-gzip-base64" id="(${PACKED_IDS.join('|')})">([A-Za-z0-9+/=\\s]*)</script>`, 'g');
 

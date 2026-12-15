@@ -51,12 +51,13 @@
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
     // the settings and the slide list from 1100 px wide, the list thin, between or wide by the slide it leaves (listRoomOf); 📌 shows or hides one (remembered: only the side you chose, the other follows the window width)
-    layout: defaultDocks(window.innerWidth),
+    layout: null,      // (round 256: made when the editor is built, setUp: a window size read while the script starts made the browser style the whole page before the start-up wrote to it)
     chosen: {},        // the sides pinned or unpinned by hand: { left, right } (a side not in it follows the window width)
 
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
       const element = editor.element;
+      if (!this.layout) this.layout = defaultDocks(window.innerWidth);
       editorTip.watch(element);   // (the quick label of the bars' buttons and the tabs, 20c-editor-commands.js)
       editorA11y.watch(element);   // (names for the fields the panels and windows draw)
       editorHelp.setUp(element);   // (the pop-ups of the ⓘ in the panel, section 20e)

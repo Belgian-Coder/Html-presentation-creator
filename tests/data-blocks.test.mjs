@@ -81,7 +81,7 @@ function pipeline() {
   const blocks = load([...DATA_BLOCK_PIECES], { parseJsonOr: base.parseJsonOr, document: parseDocument('') });
   return load(
     ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
-      'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'applyGlobalSettingsTo', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize', 'buildPresentationCopy', 'keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor'],
+      'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'applyGlobalSettingsTo', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize', 'buildPresentationCopy', 'keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor', 'effectNamesIn', 'dropUnusedEffectCss'],
     {
       parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks: blocks.dataBlocks, Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math, JSON,
       rehearsalAudio: { keptNamesOf: () => [] }, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },

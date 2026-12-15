@@ -221,7 +221,6 @@
       effectsIn(stage).forEach(([effect, element]) => { if (effect.buildMakesClicks) buildEffect(effect, element); });   // (the others in build: as each slide comes on, is copied, or in a free moment; a deck of 300 slides starts 0.7 s sooner)
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       this.measureAgain();   // (each slide fits its cover title when it comes, is copied or printed, or in a free moment: no pass over every slide at start-up)
-      this.whenFontsCome();   // (the fonts came: other widths, so the charts measure their texts again)
       window.addEventListener('beforeprint', () => { if (this.fontsPending) this.fontsPending.forEach(scene => this.settle(scene)); });   // (printing shows every slide: all measured first)
       agenda.setUp();
       runSafely('chapter morph', () => chapterMorph.setUp());   // (Settings › Calm motion › Glide shared parts between slides)
@@ -263,14 +262,14 @@
     },
     built: new WeakSet(),   // live slides whose effects are built
     /** Builds a live slide's effects and long lists once, the first time it comes on, is copied or warmed, or in a free moment. stepsOf
-        never waits for it: an effect whose build makes click items (buildMakesClicks) was built at start-up. A slide not on screen stays quiet. */
-    build(scene) {
+        never waits for it: an effect whose build makes click items (buildMakesClicks) was built at start-up. A slide not on screen stays quiet, unless it is `coming` on now (round 256: its loops are not paused only to be played again: a forced style pass less per slide change). */
+    build(scene, coming) {
       if (!scene || this.built.has(scene)) return;
       this.built.add(scene);
       scene.querySelectorAll('[data-split], .qr-code').forEach(element => this.buildPart(element));
       listColumns(scene);
       effectsIn(scene).forEach(([effect, element]) => { if (!effect.buildMakesClicks) buildEffect(effect, element); });
-      if (!scene.classList.contains('is-active')) quietHiddenSlide(scene, true);   // (its endless loops wait for its visit)
+      if (!coming && !scene.classList.contains('is-active')) quietHiddenSlide(scene, true);   // (its endless loops wait for its visit)
     },
     /** Splits a text by word or letter (data-split) or draws a QR code, once. */
     buildPart(element) {
@@ -278,9 +277,9 @@
       else runSafely('text by word', () => splitText(element));
     },
     /** A slide measured again for the fonts (its cover title and charts), once; its effects built first. While the slides wait unseen
-        for the fonts it waits too (whenFontsCome). True when it measured. */
-    settle(scene) {
-      this.build(scene);
+        for the fonts it waits too (whenFontsCome). True when it measured. `coming`: the slide comes on now (build). */
+    settle(scene, coming) {
+      this.build(scene, coming);
       if (scene && this.fontsPending && this.fontsPending.has(scene) && fontsStillComing()) { this.whenFontsCome(); return false; }
       if (!scene || !this.fontsPending || !this.fontsPending.delete(scene)) return false;
       fitHeroTitles(scene);

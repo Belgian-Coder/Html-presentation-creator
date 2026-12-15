@@ -88,8 +88,8 @@
     }
     return bytes;
   }
-  /** The text a packed element holds (a promise; never throws: an error is a rejected failure()). */
-  function unpack(element) {
+  /** The text a packed element holds (a promise; never throws: an error is a rejected failure()); `asBlob`: as a Blob, never turned into a string (round 256: the main script goes to its blob URL as bytes). */
+  function unpack(element, asBlob) {
     var bytes, gunzip;
     try {
       var text = element.textContent.replace(/\s+/g, '');
@@ -97,31 +97,50 @@
     } catch (error) { return failure(error, 'damaged'); }
     try { gunzip = new DecompressionStream('gzip'); } catch (error) { return failure(error, 'browser'); }   // (an extension or a policy that blocks it)
     try {
-      return new Response(new Blob([bytes]).stream().pipeThrough(gunzip)).text().catch(function (error) { return failure(error, 'damaged'); });
+      var response = new Response(new Blob([bytes]).stream().pipeThrough(gunzip));
+      return (asBlob ? response.blob() : response.text()).catch(function (error) { return failure(error, 'damaged'); });
     } catch (error) { return failure(error, 'damaged'); }
   }
-  /** The texts of the packed elements `list` (a promise of a list). */
-  function unpackAll(list) {
-    return Promise.all(list.map(unpack));
+  /** The texts of the packed elements `list` (a promise of a list; `asBlob`: of Blobs). */
+  function unpackAll(list, asBlob) {
+    return Promise.all(list.map(function (element) { return unpack(element, asBlob); }));
   }
   // the style sheet at once (the pieces are right in front of this script), so it is in while the rest of the page is read;
-  // the main script and the interface texts once the page is read, then the script runs, after the style sheet
+  // the main script and the interface texts once the page is read, then the script runs, after the style sheet.
+  // Round 256: the editor's part (a piece between EDITOR-ONLY marks) is unpacked but held back: an empty <style> keeps its place in the order, and
+  // this script element's deckEditorCss() fills it (the main script calls it when the editor comes near, addEditorStyles); a viewer's page is styled without it.
+  var loader = document.currentScript, held = [];
   var cssPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="css"]'));
+  /** True when a packed piece is the editor's (its EDITOR-ONLY-START mark right before it). */
+  function editorPiece(element) {
+    var before = element.previousSibling;
+    return !!before && before.nodeType === 8 && /EDITOR-ONLY-START/.test(before.data);
+  }
+  loader.deckEditorCss = function () {   // (sync: the text is unpacked already; once)
+    held.splice(0).forEach(function (item) { item.style.textContent = item.text; });
+    return true;
+  };
   var styled = unpackAll(cssPieces).then(function (texts) {
-    if (cssPieces.length) {
+    var runs = [];   // (a style element per run of pieces, in their order: the cascade stays as one sheet's)
+    cssPieces.forEach(function (piece, i) {
+      var editorPart = editorPiece(piece), last = runs[runs.length - 1];
+      if (last && last.editor === editorPart) last.text += texts[i]; else runs.push({ editor: editorPart, text: texts[i] });
+    });
+    runs.forEach(function (run) {
       var style = document.createElement('style');
       style.setAttribute('data-deck-unpacked', '');
-      style.textContent = texts.join('');
+      if (run.editor) { style.setAttribute('data-deck-editor-css', ''); held.push({ style: style, text: run.text }); } else style.textContent = run.text;
       cssPieces[0].before(style);
-    }
+    });
   });
   styled.catch(failWith);
   var MARKER = '/* presentation-main.js: the unpacked main script ran from here; its text is not kept (shell/unpack.js). */';
-  /** Runs the unpacked main script `code` right after `last` (its last packed piece), with the unpacked data blocks `unpacked`. It loads from a blob URL,
+  /** Runs the unpacked main script (`blobs`, its pieces as Blobs) right after `last` (its last packed piece), with the unpacked data blocks `unpacked`. It loads from a blob URL,
       so the browser compiles it off the main thread while the page waits (round 244: the first slide about 1 s sooner at 6x CPU); `inline` (or a
       browser that loads no blob script) runs it in place, as before. Its first statement takes the hold away, in the same task that runs it, so no
-      frame shows the page before the script set it up. The page shows when the script marked its element deckStarted (end of its start-up), else the message. */
-  function run(code, unpacked, last, inline) {
+      frame shows the page before the script set it up. The page shows when the script marked its element deckStarted (end of its start-up), else the message.
+      Round 256: the blob URL is made of the pieces' Blobs as they are (no string of the whole script in between); only the in-place run reads them as text. */
+  function run(blobs, unpacked, last, inline) {
     var script = document.createElement('script'), url = '', begun = false;
     script.setAttribute('data-deck-unpacked', '');
     script.deckUnpacked = unpacked;   // (dataBlocks reads the unpacked blocks from here)
@@ -139,15 +158,18 @@
       fail(thrown || new Error('The main script did not finish its start-up.'), 'start');   // (the code unpacked whole and this browser can unpack: the script stopped on its own)
     };
     window.addEventListener('error', listen);
-    var text = 'document.currentScript.deckRun();' + code;
+    var head = 'document.currentScript.deckRun();', tail = '\n//# sourceURL=presentation-main.js\n';   // (the sourceURL: the browser's developer tools name it)
     if (!inline) {
-      try { url = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })); } catch (error) { url = ''; }
+      try { url = URL.createObjectURL(new Blob([head].concat(blobs, [tail]), { type: 'text/javascript' })); } catch (error) { url = ''; }
     }
-    if (!url) { script.text = text; last.after(script); finish(); return; }   // (runs at once; an error in it is reported to the window, not thrown here; finish then keeps only the marker)
+    if (!url) {   // (runs at once; an error in it is reported to the window, not thrown here; finish then keeps only the marker)
+      new Blob(blobs).text().then(function (code) { script.text = head + code + tail; last.after(script); finish(); }, function (error) { window.removeEventListener('error', listen); fail(error, 'damaged'); });
+      return;
+    }
     script.text = MARKER;   // (the browser runs the blob; the element never holds the code)
     script.src = url;
     script.onload = finish;
-    script.onerror = function () { done = true; window.removeEventListener('error', listen); URL.revokeObjectURL(url); script.remove(); run(code, unpacked, last, true); };   // (a policy or browser that loads no blob script: in place, as before; it never loaded, so it never runs twice)
+    script.onerror = function () { done = true; window.removeEventListener('error', listen); URL.revokeObjectURL(url); script.remove(); run(blobs, unpacked, last, true); };   // (a policy or browser that loads no blob script: in place, as before; it never loaded, so it never runs twice)
     last.after(script);
     setTimeout(function () { if (!done) fail(new Error('The main script did not load within 15 s.'), 'slow'); }, 15000);   // (neither load nor error: "Still starting…", never a blank page; round 246: a slow device's script may still start (14 s at 20x CPU), which takes it away in finish, and a real failure replaces it)
   }
@@ -162,14 +184,14 @@
     try {
       var jsPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="js"]'));
       var blocks = Array.prototype.slice.call(document.querySelectorAll('script#deckUiTexts[type="application/x-gzip-base64"]'));
-      Promise.all([unpackAll(jsPieces), unpackAll(blocks), styled]).then(function (done) {
+      Promise.all([unpackAll(jsPieces, true), unpackAll(blocks), styled]).then(function (done) {
         if (!jsPieces.length) { ran = true; hold.remove(); root.removeAttribute('aria-busy'); return; }
         var unpacked = new Map();
         blocks.forEach(function (element, i) { unpacked.set(element.textContent, done[1][i]); });
         ran = true;
         clearSlow();   // (the 15 s message of a slow unpack: it goes on; a load that stalls after this gets run's own message)
         if (failed) return;
-        run(done[0].join('') + '\n//# sourceURL=presentation-main.js\n', unpacked, jsPieces[jsPieces.length - 1]);   // (the sourceURL: the browser's developer tools name it)
+        run(done[0], unpacked, jsPieces[jsPieces.length - 1]);
       }).catch(failWith);
     } catch (error) { failWith(error); }
   }

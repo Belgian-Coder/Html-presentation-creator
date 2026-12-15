@@ -102,7 +102,7 @@
     ['noPresenter', 'remove', '[data-needs="presenter"]'],   // (a line about the presenter view, "press P": a copy without it has no P)
     ['slidesOnly', 'remove', '.speaker-notes'],
     ['noInk slideCopy', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)
-    ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
+    ['view', 'texts', 'editor. cmd. fx.set. fx.hint. ai.'],   // (shared texts, like the chart kinds of the reading view, have other keys; round 256: the AI texts (ai.) only the editor's code asks for)
   ];
 
   /** A copy of a slide's notes (`aside`) for an export others read (reading version, PowerPoint notes, the show pack's cue sheet): without the starter's example tips (data-sample, as COPY_POLICY drops them from copies) and, round 246, without the bridge lines (→, the presenter's private cue); null when there are no notes. */
@@ -133,6 +133,42 @@
     const named = fontNamesIn(['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(',') + ',' + block('deck') + ',' + block('deckTextStyles') + ',' + block('deckThemes'));
     ['Red Hat Display', 'Red Hat Text', 'Red Hat Mono'].forEach(name => named.add(name));   // (Settings › Look can still switch to any theme the copy keeps; Easy reading's fonts always stay)
     return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.has(family) ? rule : ''; });
+  }
+
+  /** The effects a copy names, from `texts` (its attributes, and the texts of its scripts, styles and templates that are not packed): a Set of the
+      words "fx-..." in them (fx-poll, fx-poll-row); null when its own code builds such a name ('fx-' + a name: then every effect may be used). */
+  function effectNamesIn(texts) {
+    const named = new Set();
+    for (const text of texts) {
+      if (/fx-['"`$]/.test(text)) return null;
+      (String(text).match(/fx-[a-z0-9-]+/g) || []).forEach(token => named.add(token));
+    }
+    return named;
+  }
+  /** Round 256 (lean copies): the style sheet pieces of the effects that nothing in a copy names, out of the copy (`copy`: a document; `extra`: texts of
+      it held out of the document, editor.buildCopy). build.py packs each effect's own block of the style sheet as a piece with data-fx="fx-NAME";
+      a copy without the editor drops the pieces whose effect (or a part of it, fx-NAME-...) no attribute, script or style of the copy names, as it
+      drops the editor's code. Returns { count, bytes } of what left. */
+  function dropUnusedEffectCss(copy, extra = []) {
+    const pieces = Array.from(copy.querySelectorAll('script[data-fx]')).filter(piece => piece.hasAttribute('data-pack'));
+    if (!pieces.length) return { count: 0, bytes: 0 };
+    const texts = extra.slice();
+    copy.querySelectorAll('*').forEach(element => {
+      if (element.hasAttribute('data-pack')) return;   // (the packed code itself, and the pieces' own data-fx)
+      for (const attribute of element.attributes) texts.push(attribute.value);
+      if (/^(script|style|template)$/.test(element.localName) && !/gzip/.test(element.getAttribute('type') || '')) texts.push(element.innerHTML);   // (packed code and data hold no names: never read)
+    });
+    const named = effectNamesIn(texts);
+    if (!named) return { count: 0, bytes: 0 };
+    const used = fx => named.has(fx) || Array.from(named).some(token => token.startsWith(fx + '-'));
+    let count = 0, bytes = 0;
+    pieces.forEach(piece => {
+      if (used(piece.getAttribute('data-fx'))) return;
+      count++;
+      bytes += piece.outerHTML.length;
+      piece.remove();
+    });
+    return { count, bytes };
   }
 
   /** The destinations of a copy (the names COPY_POLICY uses) from serialize's options. */

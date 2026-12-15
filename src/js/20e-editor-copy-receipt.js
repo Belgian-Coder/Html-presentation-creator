@@ -26,6 +26,7 @@
     if (notes && kept) notes.count -= kept;   // (round 250: a narrated slide without captions keeps its notes, as its transcript)
     if (left && left.translations) out.push({ key: 'copy.receipt.translations', count: left.translations, names: left.languages });
     if (left && left.themes) out.push({ key: 'copy.receipt.themes', count: left.themes });
+    if (left && left.effects) out.push({ key: 'copy.receipt.effects', count: left.effects, size: fileSizeText(left.effectBytes || 0) });   // (round 256, lean copies)
     return out.filter(item => item.count > 0).map(item => Object.assign(item, { own: !COPY_RECEIPT_EDITOR_PARTS.includes(item.key) }));
   }
 
@@ -50,7 +51,7 @@
     },
     /** The receipt as HTML: slides, files, languages, the language it opens in, what is left out (the person's work by name, the editor's own parts in one line), and the list of slides in a fold. */
     html(receipt) {
-      const mine = receipt.out.filter(item => item.own).map(item => ui(item.key, { count: item.count, list: (item.names || []).join(', ') })), editorOnly = receipt.out.some(item => !item.own), files = receipt.files;
+      const mine = receipt.out.filter(item => item.own).map(item => ui(item.key, { count: item.count, list: (item.names || []).join(', '), size: item.size || '' })), editorOnly = receipt.out.some(item => !item.own), files = receipt.files;
       const out = mine.length ? '<p class="copy-receipt-out"><b>' + escapeHtml(ui('copy.receipt.leftOut')) + '</b> ' + escapeHtml(mine.concat(editorOnly ? [ui('copy.receipt.editorParts')] : []).join(', ')) + '</p>'
         : '<p class="copy-receipt-out">' + escapeHtml(ui(editorOnly ? 'copy.receipt.onlyEditorParts' : 'copy.receipt.nothingLeftOut')) + '</p>';
       return '<ul class="copy-receipt-list"><li>' + escapeHtml(countText(receipt.slides.length, 'copy.receipt.slidesOne', 'copy.receipt.slides')) + '</li>' +

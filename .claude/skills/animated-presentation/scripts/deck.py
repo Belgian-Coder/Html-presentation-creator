@@ -1735,7 +1735,7 @@ COPY_POLICY = [
     ('noPresenter', 'remove', '[data-needs="presenter"]'),
     ('slidesOnly', 'remove', '.speaker-notes'),
     ('noInk slideCopy', 'remove', 'svg[data-ink]'),
-    ('view', 'texts', 'editor. cmd. fx.set. fx.hint.'),
+    ('view', 'texts', 'editor. cmd. fx.set. fx.hint. ai.'),
 ]
 EXPORT_KINDS = {   # --kind -> the destinations of the app's copyDestinations: view = withoutEditor, no-presenter = withoutPresenter, slides-only = withoutNotes
     'view': {'all', 'view', 'share'},
@@ -1830,6 +1830,8 @@ def export_text(deck, kind, stamp):
     text = deck.text
     for start, end, new in sorted(splices, key=lambda splice: (splice[0], splice[1]), reverse=True):
         text = text[:start] + new + text[end:]
+    if 'view' in destinations:
+        text = drop_unused_effect_css(text, deck.path)[0]   # (round 256, lean copies: as the app's dropUnusedEffectCss, before the marked parts go)
     for part in (['EDITOR'] if 'view' in destinations else []) + (['PRESENTER'] if 'noPresenter' in destinations else []):
         text = re.sub(r'/\* ' + part + r'-ONLY-START[\s\S]*?' + part + r'-ONLY-END \*/|<!-- ' + part + r'-ONLY-START -->[\s\S]*?<!-- ' + part + r'-ONLY-END -->', '', text)
     if 'view' in destinations:
@@ -1922,6 +1924,42 @@ def only_used_fonts(text, path):
     for start, end, new in sorted(splices, reverse=True):
         text = text[:start] + new + text[end:]
     return text
+
+
+def effect_names_in(texts):
+    """The words "fx-..." the texts name, as a set; None when a text builds such a name ('fx-' and a quote, a backtick or $), as the app's effectNamesIn."""
+    named = set()
+    for text in texts:
+        if re.search(r"fx-['\"`$]", text):
+            return None
+        named.update(re.findall(r'fx-[a-z0-9-]+', text))
+    return named
+
+
+def drop_unused_effect_css(text, path):
+    """(text, count, bytes): the text of a copy without the style sheet pieces (data-fx="fx-NAME", packed by build.py) of the effects nothing in it names,
+    as the app's dropUnusedEffectCss (round 256, lean copies): the names are read from every attribute and from the scripts, styles and templates that are not packed."""
+    copy = Deck.__new__(Deck)
+    copy.path, copy.text = path, text
+    copy.parse()
+    pieces = [n for n in copy.nodes if n.tag == 'script' and n.get('data-pack') == 'css' and n.get('data-fx')]
+    if not pieces:
+        return text, 0, 0
+    texts = []
+    for node in copy.nodes:
+        if 'data-pack' in node.attrs:
+            continue   # (the packed code itself, and the pieces' own data-fx)
+        texts += [value for value in node.attrs.values() if value]
+        if node.tag in ('script', 'style', 'template') and 'gzip' not in (node.get('type') or '') and node.close_start is not None:
+            texts.append(text[node.open_end:node.close_start])
+    named = effect_names_in(texts)
+    if named is None:
+        return text, 0, 0
+    used = lambda fx: fx in named or any(token.startswith(fx + '-') for token in named)
+    gone = [node for node in pieces if not used(node.get('data-fx'))]
+    for node in sorted(gone, key=lambda n: n.start, reverse=True):
+        text = text[:node.start] + text[node.end:]
+    return text, len(gone), sum(node.end - node.start for node in gone)
 
 
 def without_unused_assets(text, path):
