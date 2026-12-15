@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, zoomReading, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump, readAloud, viewerPlace, chaptersSeen, runSafely (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 16c-reading-text, 01-config, 03b-icons, 04b-languages, 16c-phone-slide-view, 16c-read-aloud, 10-talk-routes, 08-navigation-2, 03c-interface, 05b-numbers, 09-controls-bar, 16c-notebook, 16-lesson-paths, 06-behaviours, 07-components-agenda-morph, 07-effects-registry)
+//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, zoomReading, narratedLesson, cueAccess, hapticTick, windowSize, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump, readAloud, viewerPlace, chaptersSeen, runSafely (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 16c-reading-text, 01-config, 03b-icons, 04b-languages, 16c-phone-slide-view, 16c-read-aloud, 10-talk-routes, 08-navigation-2, 03c-interface, 05b-numbers, 09-controls-bar, 16c-notebook, 16-lesson-paths, 06-behaviours, 07-components-agenda-morph, 07-effects-registry)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -85,7 +85,7 @@
 
     /** Turns the phone view on or off for this window's size (fitStageToWindow calls it), and keeps the slide's height for the css. */
     check() {
-      const phone = phoneViewApplies({ coarse: isTouchScreen(), width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
+      const size = windowSize(), phone = phoneViewApplies({ coarse: isTouchScreen(), width: size.width, height: size.height, follows: sync.kind.follows || sync.isAudience,
         presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review') });
       const zoom = !phone && zoomReading.applies(), on = phone || zoom;   // (round 250: a laptop zoomed in gets the same words, beside a small slide)
       zoomReading.mark(zoom);
@@ -110,7 +110,7 @@
         this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); readAloud.stopWords();   // (no words on screen: their reading stops)
       }
       this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
-      deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth * zoomReading.share() / CONFIG.stage.width + 'px' : '');
+      deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * size.width * zoomReading.share() / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
       if (on === this.on) return;
       this.closeMenu();   // (the phone turned: a menu of the other way round closes)

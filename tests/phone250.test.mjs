@@ -56,7 +56,7 @@ test('the switch, its texts and its wiring: Settings › Talk › Reading view a
   assert.match(readRepo('src/js/13-settings-panel-2.js'), /byId\('zoomReading'\)\.checked = zoomReading\.isOn\(\);/);
   assert.match(readRepo('src/js/16c-zoom-reading.js'), /isOn\(\) \{ return storage\.read\(CONFIG\.storageKeys\.zoomReading\) !== false; \}/, 'on until turned off');
   for (const key of ['settings.zoomReading', 'settings.zoomReadingHint', 'zoomReading.tip']) assert.ok(uiText(key) && !/[À-ÿ]/.test(uiText(key)), key + ' has an English text');
-  assert.match(readRepo('src/js/21-audience-window.js'), /window\.innerWidth\) \* zoomReading\.share\(\) : container\.clientWidth;/, 'beside the words the slide takes its share of the width');
+  assert.match(readRepo('src/js/21-audience-window.js'), /size\.width\) \* zoomReading\.share\(\) : container\.clientWidth;/, 'beside the words the slide takes its share of the width');
 });
 
 test('P5: the agenda becomes buttons in the words and the slide\'s own is hidden; P6: the lying Colours button opens the colour choices only; P1: the transparent outline', () => {

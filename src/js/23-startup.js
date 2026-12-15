@@ -1,5 +1,5 @@
 //@ Section 23: init() and start-up.
-//@ uses: dataBlocks, deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts, storage, toggleForcedMotion (from 01b-data-blocks, 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction, 09-controls-ink)
+//@ uses: dataBlocks, deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts, storage, toggleForcedMotion, whenIdle, addEditorStyles, slideComponents (from 01b-data-blocks, 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction, 09-controls-ink)
 //@ where: shared
   /* ===========================================================================
      23. START-UP
@@ -15,6 +15,7 @@
     initWindows();
     initStage();
     initTalk();
+    runSafely('fonts', () => slideComponents.whenFontsCome());   // (the fonts came: other widths, so the charts measure their texts again; round 256: asked once the first slide is set up, as asking styles the page)
     if (document.currentScript) document.currentScript.deckStarted = true;   // (the first slide is up: the unpack script (shell/unpack.js) shows the page; a later step that fails is reported, never a "cannot start" screen)
     runSafely('reopening the editor', reopenEditorAfterSave);
     root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
@@ -191,6 +192,7 @@
     if (hasEditor()) offerEarlierDrafts();
     settingsPanel.warmUp();
     if (hasEditor()) prepareEditorOnApproach();   // the editor's copy of the file, made when the Edit button is approached (17)
+    if (hasEditor()) setTimeout(() => whenIdle(addEditorStyles), CONFIG.startUpQuietMs);   // (round 256: the editor's style sheet, held back at start, in a free moment after the start-up at the latest)
   }
 
   /** Starts prepareEditorSoon (17) when the pointer, the keyboard or a finger comes to the Edit button: the editor's copy of the file

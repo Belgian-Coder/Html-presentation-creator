@@ -89,6 +89,11 @@
 
   /** True when a finger is the main pointer (a phone or tablet): the one touch check; callers outside the core parts may use it too. */
   function isTouchScreen() { return matchMedia('(pointer: coarse)').matches; }
+  /** The window's inner size { width, height }, read once per task (round 256: each read after a write to the page laid it out again; the page never scrolls, so the size holds within a task). */
+  function windowSize() {
+    if (!windowSize.kept) { windowSize.kept = { width: innerWidth, height: innerHeight }; queueMicrotask(() => { windowSize.kept = null; }); }
+    return windowSize.kept;
+  }
   /** A short tick of the phone's vibration motor (a swipe, Black, Hold; a pattern of milliseconds for a double pulse), where the device has one and the screen is touched. */
   function hapticTick(pattern) {
     const now = performance.now();
@@ -105,7 +110,15 @@
   function slideHeadingOf(scene, code) {
     const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest('.speaker-notes, .chart, table, nav, button, [data-fx-runtime], [hidden]'));
     const translated = heading && code ? heading.getAttribute('data-tr-' + code) : null;
-    return (heading ? shownText(translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content : heading) : '') || titleOf(scene);   // (round 247: "line one<br>line two" is two words, CO<sub>2</sub> one)
+    return (heading ? headingText(translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content : heading, !scene.classList.contains('is-active')) : '') || titleOf(scene);   // (round 247: "line one<br>line two" is two words, CO<sub>2</sub> one)
+  }
+  /** shownText of a heading, without asking the browser for its parts' styles when they cannot change it (round 256: that styled each waiting slide, about 1 s at start-up on a slow phone):
+      when a space at every part's edge gives the same words as none (each edge already has a space next to it, or is the heading's own edge), every way the parts can be laid out gives those words.
+      Else a heading of a `waiting` slide (not on screen) is read by its tags ("need</span>?" as one word, as the inline tags show it), the one on screen by its style. */
+  function headingText(heading, waiting) {
+    const glued = shownTextBlocks(heading, null, child => (child.localName === 'br' ? 'space' : 'glue')).join(' ');
+    if (glued === shownTextBlocks(heading, null, () => 'space').join(' ')) return glued;
+    return waiting ? shownTextBlocks(heading, null, child => textJoinOf(child, () => '')).join(' ') : shownText(heading);
   }
   /** Tags of inline formatting: their text runs on with the text around them ("Quick<b>silver</b>ish" is one word, CO<sub>2</sub> is CO2). */
   const INLINE_TEXT_TAGS = new Set(['a', 'abbr', 'b', 'bdi', 'bdo', 'cite', 'code', 'data', 'del', 'dfn', 'em', 'i', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'tspan', 'wbr']);
@@ -122,8 +135,8 @@
     return 'block';
   }
   /** The text of `root` (an element or a fragment) as the slide shows it, one string per block, spaces cleaned: the ONE way the presenter's search (Ctrl+F), Go to (Ctrl+K) and the slide headings join words.
-      `skip`: a selector of parts left out with all they hold (notes, run-time parts). */
-  function shownTextBlocks(root, skip) {
+      `skip`: a selector of parts left out with all they hold (notes, run-time parts); `joinAs(element)`: how each part joins, instead of its style (headingText). */
+  function shownTextBlocks(root, skip, joinAs) {
     const blocks = [], styles = new Map();
     let text = '';
     const end = () => { const words = text.replace(/[ \t\r\n\f]+/g, ' ').trim(); if (words) blocks.push(words); text = ''; };
@@ -135,7 +148,7 @@
       for (let child = node.firstChild; child; child = child.nextSibling) {
         if (child.nodeType === 3) { text += child.data; continue; }
         if (child.nodeType !== 1 || (skip && child.matches(skip))) continue;
-        const how = textJoinOf(child, displayOf);
+        const how = joinAs ? joinAs(child) : textJoinOf(child, displayOf);
         if (how === 'block') end(); else if (how === 'space') text += ' ';
         walk(child);
         if (how === 'block') end(); else if (how === 'space') text += ' ';
@@ -185,6 +198,13 @@
   function whenIdle(work, timeout = 3000) {
     if (window.requestIdleCallback) requestIdleCallback(work, { timeout });
     else setTimeout(work, 200);
+  }
+
+  /** Puts in the editor's style sheet, which the unpack script holds back at start (round 256, shell/unpack.js: a viewer's page is styled without it): before the
+      editor or anything of it shows (editor.open, editor.prepare) and, at the latest, in a free moment after the start-up. Nothing to do in a copy without the editor. */
+  function addEditorStyles() {
+    const loader = document.querySelector('script[data-deck-unpack]');
+    if (loader && typeof loader.deckEditorCss === 'function') loader.deckEditorCss();
   }
 
   /** Runs `work` in a task of its own once the first slide is on screen (round 249: start-up work nobody sees, such as the chapter bar's names, no longer holds the first slide back). */

@@ -18,7 +18,7 @@ test('fromBase85 reads Python b85 (with "." for "<"), short last groups too', ()
 });
 
 test('the packed page has no "<" inside a piece and unpacks to one style sheet and one main script', () => {
-  const pieces = [...builtPage.matchAll(/<script type="application\/x-gzip-base85" data-pack="(css|js)">([^<]*)<\/script>/g)];
+  const pieces = [...builtPage.matchAll(/<script type="application\/x-gzip-base85" data-pack="(css|js)"(?: data-fx="[a-z0-9-]+")?>([^<]*)<\/script>/g)];
   assert.ok(pieces.some(m => m[1] === 'css') && pieces.some(m => m[1] === 'js'), 'the page is packed');
   const plain = plainPage(builtPage);
   assert.ok(!plain.includes('data-pack='), 'every piece is unpacked');
@@ -49,12 +49,12 @@ test('plainPage and build.py unpack_page agree: the data blocks are plain too (t
 });
 
 test('a piece of white space only between two marked parts is not packed: no piece holds only white space', () => {
-  const pieces = [...builtPage.matchAll(/<script type="application\/x-gzip-base85" data-pack="(css|js)">([^<]*)<\/script>/g)];
+  const pieces = [...builtPage.matchAll(/<script type="application\/x-gzip-base85" data-pack="(css|js)"(?: data-fx="[a-z0-9-]+")?>([^<]*)<\/script>/g)];
   assert.deepEqual(pieces.filter(m => !unpackPiece(m[2]).trim()).map(m => m[1]), []);
 });
 
 test('the unpack script parses and sits right after the style sheet pieces', () => {
   const loader = /<script data-deck-unpack(?:="")?>([\s\S]*?)<\/script>/.exec(builtPage);
   assert.doesNotThrow(() => new Function(loader[1]));
-  assert.match(builtPage.slice(0, loader.index), /data-pack="css">[^<]*<\/script>(?:<!-- (?:EDITOR|PRESENTER)-ONLY-END -->)?\s*$/);
+  assert.match(builtPage.slice(0, loader.index), /data-pack="css"(?: data-fx="[a-z0-9-]+")?>[^<]*<\/script>(?:<!-- (?:EDITOR|PRESENTER)-ONLY-END -->)?\s*$/);
 });

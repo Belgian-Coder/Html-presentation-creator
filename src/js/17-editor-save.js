@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
+//@ uses: dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -42,11 +42,11 @@
       return copyMade ? editorLanguages.code() : '';
     },
     /** The copy for `options` as serialize writes it, before it becomes text: buildCopy, then the language baked in, the unused files, the marks of the destination, the other themes and fonts.
-        Gives buildCopy's answer plus `assets` (the files kept; null: an ASSETS block that could not be read keeps them all) and `left` (what these steps took out: { translations, languages, themes, faces, transcripts }); the receipt reads it (editorCopyReceipt). */
+        Gives buildCopy's answer plus `assets` (the files kept; null: an ASSETS block that could not be read keeps them all) and `left` (what these steps took out: { translations, languages, themes, faces, transcripts, effects, effectBytes }); the receipt reads it (editorCopyReceipt). */
     finishCopy(options) {
       const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
       const built = this.buildCopy(options), { copy, held, parts, destinations, broken } = built;
-      const bakedLanguage = this.bakedLanguageOf(options), left = { translations: 0, languages: [], themes: 0, faces: 0, transcripts: 0 };
+      const bakedLanguage = this.bakedLanguageOf(options), left = { translations: 0, languages: [], themes: 0, faces: 0, transcripts: 0, effects: 0, effectBytes: 0 };
       if (narrated && options.notesTranscript) left.transcripts = copy.querySelectorAll('#stage > section.scene[data-transcript]').length - this.model.querySelectorAll('#stage > section.scene[data-transcript]').length;   // (notes kept as the transcript of a narration without captions)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
@@ -78,6 +78,7 @@
       if (view && copyThemeOnly.on()) left.themes = keepActiveThemeOnly(copy);   // (a copy for others: Look offers the theme it was made with, and only that theme's fonts go with it)
       const faces = text => (text.match(/@font-face\s*\{/g) || []).length;
       if (view) parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) { const all = faces(part[1]); part[1] = usedFontFaces(part[1], copy); left.faces = all - faces(part[1]); } });   // (only the fonts it uses; the icons go with the editor)
+      if (view) { const effects = dropUnusedEffectCss(copy, held.filter(item => !/gzip/.test(item.element.getAttribute('type') || '')).map(item => item.data)); left.effects = effects.count; left.effectBytes = effects.bytes; }   // (round 256, lean copies: the looks of the effects no slide uses go, as the editor's code does)
       return Object.assign(built, { assets: assets || null, left });
     },
     /** The model as an HTML file for a destination (finishCopy), unused files dropped. */

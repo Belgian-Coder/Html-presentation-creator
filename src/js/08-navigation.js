@@ -166,7 +166,7 @@
     logPresenterEvent('slide', index);   // (the presenter view's event log)
     clearSlideTimeouts();
     slideWarmUp.stop(scenes[index]);   // (a slide being warmed is put back first)
-    slideComponents.settle(scenes[index]);   // (its cover title fitted before the glide measures its parts)
+    slideComponents.settle(scenes[index], true);   // (its cover title fitted before the glide measures its parts; it comes on now: its loops are not paused first)
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
@@ -275,7 +275,8 @@
       clearTimeout(this.timer);
       const next = nextSlideIndex(index);
       if (next < 0 || this.warmed.has(scenes[next])) return;
-      this.timer = setTimeout(() => whenIdle(() => this.warm(scenes[next]), 2000), this.delayFor(scenes[index]));
+      const scene = scenes[index], warm = () => whenIdle(() => this.warm(scenes[next]), 2000);
+      this.timer = setTimeout(() => { this.timer = setTimeout(warm, Math.max(0, this.delayFor(scene) - CONFIG.warmUpAfterMs)); }, CONFIG.warmUpAfterMs);   // (round 256: the slide's timings are read once it is on screen (delayFor is never less than warmUpAfterMs): read as it came on, they styled the page once more before its first frame)
     },
     /** How long after a slide came on its own entrance is over (the last rising part's delay and run, + a short margin), never less than warmUpAfterMs: the warm-up never lands a frame inside the entrance. */
     delayFor(scene) {

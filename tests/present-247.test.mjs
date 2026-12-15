@@ -39,7 +39,9 @@ test('S1: Ctrl+F, Ctrl+K and the slide headings use the one joining function', (
   assert.match(sourceOf('textsOf', '11b-private-preview.js'), /shownText\(scene, '\.speaker-notes, script, style, template, \[data-fx-runtime\], \[aria-hidden="true"\]', ' · '\)/);
   assert.match(sourceOf('buildEntries', '11b-private-preview.js'), /notes \? shownText\(notes\) : ''/);
   assert.match(sourceOf('wordsOf', '21c-goto.js'), /shownText\(scene, '\.speaker-notes, script, style, \[hidden\], \[data-fx-runtime\]'\)/);
-  assert.match(sourceOf('slideHeadingOf'), /shownText\(/);
+  assert.match(sourceOf('slideHeadingOf'), /headingText\(/);   // (round 256: headingText joins through shownTextBlocks, and shownText when the style can change the words)
+  assert.match(sourceOf('headingText'), /shownTextBlocks\(heading, null, /);
+  assert.match(sourceOf('headingText'), /: shownText\(heading\);/);
   assert.doesNotMatch(read('src/js/11b-private-preview.js'), /function joinBlockTexts|function blockOfText|const INLINE_TEXT_TAGS/);
 });
 

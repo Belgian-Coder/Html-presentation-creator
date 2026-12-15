@@ -1,5 +1,5 @@
 //@ Section 21: the audience window (?audience=1).
-//@ uses: deck, root, CONFIG, sync, stage, phoneView, editorIsOpen, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui, markInterface (from 02-state, 01-config, 05-sync, 10-timer, 04-texts, 03-helpers, 03c-interface, 16c-phone-view)
+//@ uses: deck, root, CONFIG, sync, stage, phoneView, editorIsOpen, windowSize, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui, markInterface (from 02-state, 01-config, 05-sync, 10-timer, 04-texts, 03-helpers, 03c-interface, 16c-phone-view)
 //@ where: shared
   /* ===========================================================================
      21. AUDIENCE WINDOW (opened by the presenter view with ?audience=1)
@@ -166,13 +166,14 @@
 
   /** Scales the 1600 x 900 stage to fit its container (the window, or the presenter's main area). */
   function fitStageToWindow() {
+    const size = windowSize();   // (round 256: read once, before the writes below: one layout pass, not five)
     phoneView.check();   // (a phone held upright: the slide at the top, its words below)
     if (editorIsOpen()) return;   // (the editor draws its own slide: the hidden stage is fitted when the editor closes; two values on the deck made every step of a window drag style the whole page again, 3 s for 40 steps with 150 slides)
-    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));   // (a phone lying down: how far the slide shrinks to leave the bar its room)
-    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--strip-fit', Math.max(.4, 1 - 138 / window.innerHeight));   // (the same with the answer strip of a quiz or poll above the bar's place; a phone lying down: how far the slide shrinks while the bar shows, css/controls)
+    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / size.height));   // (a phone lying down: how far the slide shrinks to leave the bar its room)
+    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--strip-fit', Math.max(.4, 1 - 138 / size.height));   // (the same with the answer strip of a quiz or poll above the bar's place; a phone lying down: how far the slide shrinks while the bar shows, css/controls)
     const container = stage.parentElement;
-    const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) * zoomReading.share() : container.clientWidth;   // (the transcript beside the slide takes room; round 250: beside the words, the slide takes its share of the width)
-    const height = container === deck ? window.innerHeight : container.clientHeight;
+    const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : size.width) * zoomReading.share() : container.clientWidth;   // (the transcript beside the slide takes room; round 250: beside the words, the slide takes its share of the width)
+    const height = container === deck ? size.height : container.clientHeight;
     stage.style.setProperty('--stage-scale', sharedStageScale || Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
     if (presenter.panel && presenter.panel.dataset.previewFor) scalePreview();
     if (hasPresenterView()) slidesDrawer.rescale();

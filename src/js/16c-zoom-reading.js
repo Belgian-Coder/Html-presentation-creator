@@ -1,5 +1,5 @@
 //@ Section 16c (part 4): zoomReading, the words beside the slide on a laptop zoomed in (round 250): the phone view's words, at the side of a small slide.
-//@ uses: phoneView, deck, stage, sync, storage, CONFIG, showToast, dropToast, ui, fitStageToWindow, isTouchScreen (from 16c-phone-view, 02-state, 05-sync, 03-helpers, 01-config, 03c-interface, 04-texts, 21-audience-window)
+//@ uses: phoneView, deck, stage, sync, storage, CONFIG, showToast, dropToast, ui, fitStageToWindow, isTouchScreen, windowSize (from 16c-phone-view, 02-state, 05-sync, 03-helpers, 01-config, 03c-interface, 04-texts, 21-audience-window)
 //@ where: shared
   /* ==== Words beside the slide ====
      A mouse window at most CONFIG.zoomReading.maxWidth px wide and zoomed in (the smaller of outer over inner width and outer over inner height at least
@@ -32,18 +32,20 @@
     applies() {
       let framed = true;
       try { framed = window.top !== window; } catch (error) { /* a frame of another site: framed */ }
-      return zoomReadingApplies({ on: this.isOn(), fine: matchMedia('(pointer: fine)').matches, coarse: isTouchScreen(), width: innerWidth, height: innerHeight, zoom: pageZoom(outerWidth, innerWidth, outerHeight, innerHeight),
+      const size = windowSize();
+      return zoomReadingApplies({ on: this.isOn(), fine: matchMedia('(pointer: fine)').matches, coarse: isTouchScreen(), width: size.width, height: size.height, zoom: pageZoom(outerWidth, size.width, outerHeight, size.height),
         gecko: /\bGecko\/\d/.test(navigator.userAgent), framed, follows: sync.kind.follows || sync.isAudience, presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review'),
         editing: deck.classList.contains('is-editing') }, CONFIG.zoomReading.maxWidth, CONFIG.zoomReading.minZoom, CONFIG.zoomReading.smallHeight, CONFIG.zoomReading.smallWidth);
     },
     /** The share of the window's width the slide takes: beside the words CONFIG.zoomReading.slideShare (lowShare in a window under lowHeight px, so the words keep their room), else all of it. */
-    share() { return deck.classList.contains('is-zoom-beside') ? zoomSlideShare(innerHeight, CONFIG.zoomReading) : 1; },
+    share() { return deck.classList.contains('is-zoom-beside') ? zoomSlideShare(windowSize().height, CONFIG.zoomReading) : 1; },
     tip: null,   // the first-time tip while it may be on screen (it goes when the words beside the slide go, such as when the editor opens)
     /** Marks the deck for the css (is-zoom-reading, is-zoom-beside) and, the first time in this browser, says what happened in a short tip. */
     mark(on) {
       deck.classList.toggle('is-zoom-reading', on);
-      deck.classList.toggle('is-zoom-beside', on && zoomReadingPlace(innerWidth, innerHeight) === 'beside');
-      deck.style.setProperty('--zoom-share', on ? zoomSlideShare(innerHeight, CONFIG.zoomReading) * 100 + '%' : '');   // (css zoom-reading: the slide's column)
+      const size = windowSize();
+      deck.classList.toggle('is-zoom-beside', on && zoomReadingPlace(size.width, size.height) === 'beside');
+      deck.style.setProperty('--zoom-share', on ? zoomSlideShare(size.height, CONFIG.zoomReading) * 100 + '%' : '');   // (css zoom-reading: the slide's column)
       if (!on && this.tip) { dropToast(this.tip); this.tip = null; }   // (the tip speaks of words that are gone)
       if (!on || storage.read(CONFIG.storageKeys.zoomReadingSeen)) return;
       storage.write(CONFIG.storageKeys.zoomReadingSeen, true);
