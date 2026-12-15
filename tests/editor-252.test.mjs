@@ -14,7 +14,7 @@ const notes = load(['NOTE_LINE_TAGS', 'NOTE_BOX_TAGS', 'isNoteBlock', 'holdsNote
 const { notesPlainLine } = load(['notesPlainLine']);
 const tables = load([...DATA, ...TABLES], { ui: (key, vars) => (key === 'chart.seriesName' ? 'Series ' + vars.n : key) });
 const outline = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', ...DATA, ...TABLES, 'pastedTables',
-  ['parse', OUTLINE], ['skipper', OUTLINE], ['addLine', OUTLINE], ['clean', OUTLINE], ['numberOf', OUTLINE], ['decide', OUTLINE], ['fitLayout', OUTLINE]],
+  'notesBulletOf', 'notesInCapitals', 'notesCalm', 'notesPrepass', 'outlineWhenOf', 'outlineLooseFigure', 'OUTLINE_COMPARE_WORDS', 'OUTLINE_COLUMN_HEADS', 'OUTLINE_THANKS', 'outlineAutoKind', 'outlineVary', ['parse', OUTLINE], ['skipper', OUTLINE], ['addLine', OUTLINE], ['clean', OUTLINE], ['numberOf', OUTLINE], ['decide', OUTLINE], ['fitLayout', OUTLINE]],
   { ...pageStub('en'), MAX: 60, LAYOUTS: ['chapter', 'statement', 'quote', 'numbers', 'bignumber', 'cards', 'points', 'steps', 'timeline', 'agenda', 'compare', 'chart'] });
 
 const aside = html => parseDocument('<aside class="speaker-notes">' + html + '</aside>').children[0];

@@ -1,5 +1,5 @@
 //@ Section 17: aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI) and aiDeckEngine.
-//@ uses: onDeviceAI, localAI, aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, countText, runSafely, machineTranslation, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03-helpers, 17-editor-translate-run, 17-editor-ai, 17-editor-ai-local, 17-editor-ai-text, 03c-interface)
+//@ uses: notesStart, onDeviceAI, localAI, aiJoinChunk, aiChunks, aiParseJson, editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, countText, runSafely, machineTranslation, translationMarks (from 17-editor-outline-notes, 17-editor-core-editor, 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03-helpers, 17-editor-translate-run, 17-editor-ai, 17-editor-ai-local, 17-editor-ai-text, 03c-interface)
 //@ where: editor-only
   /* ---- The browser's own AI, behind one object ----
      Every call goes through the shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the
@@ -207,13 +207,17 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box ai-deck"><p class="editor-note is-tip"></p><textarea class="outline-text" rows="12" spellcheck="true"></textarea>' +
         '<p class="editor-note ai-deck-lang" hidden></p><p class="editor-note ai-deck-status" role="status" aria-live="polite"></p><progress max="1" hidden></progress>' +
-        '<div class="editor-buttons"><button type="button" class="is-primary ai-deck-go"></button><button type="button" class="ai-deck-stop" hidden></button></div></div>';
+        '<div class="editor-buttons"><button type="button" class="is-primary ai-deck-go"></button><button type="button" class="ai-deck-plain"></button><button type="button" class="ai-deck-stop" hidden></button></div></div>';
       const box = grid.querySelector('.ai-deck'), textarea = box.querySelector('textarea'), go = box.querySelector('.ai-deck-go'), lang = box.querySelector('.ai-deck-lang');
       box.querySelector('.is-tip').textContent = ui('editor.aiNotesIntro');
       textarea.placeholder = ui('editor.aiNotesPlaceholder');
       textarea.setAttribute('aria-label', ui('editor.aiNotesTitle'));
       textarea.value = this.notes;
       go.textContent = ui('editor.aiNotesGo');
+      const plain = box.querySelector('.ai-deck-plain');   // (round 256: no model needed: the notes as an outline, by its own rules)
+      plain.textContent = ui('notesStart.withoutAi');
+      plain.title = ui('notesStart.withoutAiTip');
+      plain.addEventListener('click', () => { if (this.controller) this.controller.abort(); if (notesStart.isFreshDeck()) notesStart.open({ text: textarea.value }); else outlineSlides.open({ text: textarea.value }); });
       box.querySelector('.ai-deck-stop').textContent = ui('editor.aiCancel');
       box.querySelector('.ai-deck-stop').addEventListener('click', () => { if (this.controller) this.controller.abort(); });
       const view = this.view(box);
@@ -223,7 +227,12 @@
       go.disabled = !textarea.value.trim();
       go.addEventListener('click', () => runSafely('ai notes', () => this.makeOutline(textarea.value, detected, view)));
       if (textarea.value.trim()) check();
-      this.ready('prompt', this.promptOptions(editorLanguages.originalCode().split('-')[0]), view).then(ok => { if (!ok && view.alive() && !box.querySelector('.ai-deck-status').textContent) view.say(ui('editor.aiUnavailable')); });
+      this.ready('prompt', this.promptOptions(editorLanguages.originalCode().split('-')[0]), view).then(ok => {
+        if (ok || !view.alive()) return;
+        if (!box.querySelector('.ai-deck-status').textContent) view.say(ui('editor.aiUnavailable'));
+        go.classList.remove('is-primary'); plain.classList.add('is-primary');   // (no model here: making slides without it is the way on)
+        plain.after(go);
+      });
     },
     /** Reads the notes part by part, streaming (the slides so far show), then opens Slides from an outline with the result. */
     async makeOutline(text, detected, view) {

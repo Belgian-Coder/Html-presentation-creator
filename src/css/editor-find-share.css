@@ -33,6 +33,12 @@
 /* ==== Outline, Translations and Talk versions polish ==== */
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .outline-keys { margin: 0; font-size: var(--fs-xs); }
+.editor.is-touch .outline-keys { display: none; }   /* (round 256: a finger has no Tab, Alt+Up or Ctrl+Enter) */
+.outline-actions { flex-wrap: wrap; align-items: center; }
+.outline-actions .outline-start-note { flex: 1 1 100%; margin: 0; }
+.outline-length { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font-size: var(--fs-md); }
+.editor .outline-length input { width: 5.5em; min-height: 32px; box-sizing: border-box; }
+.editor .outline-list select.outline-kind { min-height: 24px; max-width: 12em; padding-block: 1px; padding-inline: 6px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: transparent; background-color: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)); color: var(--color-accent-text, var(--color-accent)); font: inherit; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }   /* (round 256: a slide's layout, a menu of the ones its words fit) */
 .outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: slide; }
 .outline-list li { counter-increment: slide; display: grid; grid-template-columns: 2ch 18px auto minmax(0, 1fr); gap: 2px 8px; align-items: baseline; padding: 8px 10px; overflow-wrap: anywhere; cursor: pointer;
   border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface, var(--color-background)); transition: var(--state-transition); }
@@ -195,7 +201,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor .starter-themes .starter-swatch[aria-checked="true"] .gallery-demo { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text); }
 .editor .starter-themes .starter-swatch:focus-visible { outline: none; }
 .editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* (the keyboard's place among the themes keeps its ring) */
-.editor .starter-langs .starter-lang { min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
+.editor .starter-langs .starter-lang { display: inline-grid; place-content: center; min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border-width: 2px; border-style: solid; border-color: var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
 .editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
 /* step 2, how to start: the chosen starter and the talk length on one line, then the two ways as two large cards (the first is the main one) */
 .new-how { grid-column: 1 / -1; display: grid; gap: 18px; min-width: 0; }

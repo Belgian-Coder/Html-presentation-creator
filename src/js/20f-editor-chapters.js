@@ -117,6 +117,24 @@
       requestAnimationFrame(() => { const line = editor.element.querySelector('.editor-slide-list > li[tabindex="0"]'); if (line && !editor.element.querySelector('.editor-chapter-rename')) line.focus({ preventScroll: false }); });
       return true;
     },
+    /** True when slide `index` can start a chapter of its own: it is not the first slide of its chapter already. */
+    canStartAt(index) {
+      const runs = this.runs(), run = runs[chapterRunAt(runs, index)];
+      return !!run && index > run.first;
+    },
+    /** Start a new chapter here (round 256, the slide menu): slide `index` and the rest of its chapter get a new chapter name ("New chapter", in the slide language), one undo step; then the name can be typed. */
+    startHere(index) {
+      const runs = this.runs(), run = runs[chapterRunAt(runs, index)], scenes = editor.modelScenes();
+      if (!run || index <= run.first) { showToast(ui('editor.chapterStartsHere')); return; }
+      const word = editor.sampleWord('New chapter', editorLanguages.originalCode()) || 'New chapter', taken = new Set(scenes.map(scene => scene.getAttribute('data-title')));
+      let title = word;
+      for (let number = 2; taken.has(title); number++) title = word + ' ' + number;
+      const moving = scenes.slice(index, run.last + 1);
+      editor.nextLabel = ui('editor.historyChapterStart');
+      try { editor.edit(() => moving.forEach(scene => scene.setAttribute('data-title', title))); } finally { editor.nextLabel = null; }
+      announce(ui('editor.chapterStarted'), true);
+      requestAnimationFrame(() => runSafely('chapter name', () => this.rename(index)));   // (its name typed at once; F2 renames it later)
+    },
     /** Rename: a field over the head of the chapter of slide `index` (or over its line); Enter or leaving it renames every slide of the chapter (one undo step), Esc keeps the name;
         Enter on an emptied field clears the chapter's name (as emptying the Slide tab's Chapter field), leaving it empty keeps the name. */
     rename(index) {

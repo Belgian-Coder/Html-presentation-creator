@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2).
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, themeLibrary, CONFIG, fileSlug, uiIcon, escapeHtml, scaleThumbnails, colorSettings (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20f-editor-touch-start)
+//@ uses: notesStart, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, themeLibrary, CONFIG, fileSlug, uiIcon, escapeHtml, scaleThumbnails, colorSettings (from 17-editor-outline-notes, 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20f-editor-touch-start)
 //@ where: editor-only
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
         Each starter is a small fan of three of its slides (its title and its two most typical ones), in the chosen theme and language. */
@@ -39,7 +39,9 @@
       const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
       let blank = title ? blankScene() : null;
       if (title) add('', [blank]);
-      const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
+      grid.insertAdjacentHTML('beforeend', notesStart.tileHtml(grid.children.length));
+      grid.classList.add('has-notes-tile');   // (round 256: From my notes, beside Blank)
+      const redraw = () => grid.querySelectorAll('.starter-tile:not(.is-notes)').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
         const id = tile.dataset.starter;
         this.labelStarterTile(tile);
         if (!id) { blank = blankScene(); show(tile, [blank]); return; }

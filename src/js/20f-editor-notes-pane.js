@@ -38,6 +38,8 @@
     editable: 'true', // the lines' contenteditable: 'plaintext-only' where the browser has it (plainTextEditable)
     /** Reads the open state and height kept in this browser and builds the row in the editor `editorElement` (each time the editor is built). */
     setUp(editorElement) {
+      let chosen = true;   // (round 256: open or closed by hand once in this browser; else the row opens by itself where the slide leaves room for it)
+      try { chosen = localStorage.getItem(NOTES_PANE_KEY) !== null; } catch (e) { /* no storage: as chosen */ }
       try { const kept = JSON.parse(localStorage.getItem(NOTES_PANE_KEY) || '{}'); this.open = !!kept.open; if (Number(kept.height) > 0 && !(Number(kept.height) === 120 && !kept.v)) this.height = Number(kept.height); } catch (e) { /* the defaults */ }   // (round 253: a height of 120 kept before v 2 is the old default, not a choice: once, the new default instead)
       this.editable = plainTextEditable();
       const pane = this.element = document.createElement('section');
@@ -68,6 +70,16 @@
       this.shownFor = null;
       if (!this.listening) { this.listening = true; window.addEventListener('resize', () => { if (this.open && this.element && editor.isOpen()) this.apply(false); }); }   // (a smaller window: the row is made lower, the slide keeps half the room)
       this.apply();
+      if (!chosen && !this.open) requestAnimationFrame(() => requestAnimationFrame(() => runSafely('notes row at first', () => this.openWhenRoom())));
+    },
+    /** The first time (round 256): the row opens by itself when at least 140 px are free under the slide (a large window), and that is kept as the choice. */
+    openWhenRoom() {
+      if (this.open || !this.element || !editor.isOpen() || this.roomUnder() < 140) return;
+      this.open = true;
+      this.apply();
+      if (!this.shown()) { this.open = false; this.apply(); return; }   // (a window too small for the row: it stays closed, and nothing is kept)
+      this.remember();
+      runSafely('dock layout', () => editorCommands.applyLayout());
     },
     /** Keeps the open state and height in this browser. */
     remember() { try { localStorage.setItem(NOTES_PANE_KEY, JSON.stringify({ open: this.open, height: this.height, v: 2 })); } catch (e) { /* not kept */ } },

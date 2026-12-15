@@ -10,7 +10,7 @@
   /** The mark that splits `line` into cells: '|' (a Markdown row), '\t' (a spreadsheet), ';' or ',' (CSV); '' for a line that is no row (a point, a heading, a quote). */
   function tableMarkOf(line) {
     const text = String(line).trim();
-    if (!text || /^([-*+•]\s|#|>)/.test(text)) return '';
+    if (!text || /^([-*+•·●○◦▪■§–]\s|o\t|\d{1,3}[.)]\s|[a-z][.)]\t|#|>)/.test(text)) return '';   // (round 256: a point of a Word or Outlook list, "1.<tab>One" or "·<tab>One", is no row of cells)
     if (/^\|.+\|$/.test(text) || / \| /.test(text)) return '|';
     if (/\S\t+\S/.test(text)) return '\t';
     return text.includes(';') ? ';' : text.includes(',') ? ',' : '';

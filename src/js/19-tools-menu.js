@@ -136,6 +136,7 @@
         'skip-slide': () => { editor.edit(() => editor.selected.toggleAttribute('data-skip'), { node: editor.selected }); editor.renderAll(); },
         'chapter-fold': () => { const at = editor.modelScenes().indexOf(editor.selected), line = editor.element.querySelector('.editor-slide-list').children[at]; slideChapters.fold(at, !!line && line.classList.contains('is-folded')); },   // (round 254)
         'chapter-rename': () => slideChapters.rename(editor.modelScenes().indexOf(editor.selected)),
+        'chapter-start': () => slideChapters.startHere(editor.modelScenes().indexOf(editor.selected)),   // (round 256: Start a new chapter here)
         'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
         'table-add-row': () => editorCanvas.editTable('add-row'), 'table-add-column': () => editorCanvas.editTable('add-column'),
         'table-remove-row': () => editorCanvas.editTable('remove-row'), 'table-remove-column': () => editorCanvas.editTable('remove-column'),

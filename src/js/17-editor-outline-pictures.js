@@ -1,5 +1,5 @@
 //@ Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures).
-//@ uses: editor, pastedTables, tableRunsOf, outlineLayouts, countText, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon (from 17-editor-core-editor, 19c-table-text, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons, 17-editor-outline-layouts)
+//@ uses: editor, pastedTables, tableRunsOf, notesPrepass, outlineAutoKind, outlineVary, notesStart, officeImport, outlineLayouts, countText, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon (from 17-editor-core-editor, 19c-table-text, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons, 17-editor-outline-layouts, 17-editor-outline-notes, 17-editor-office-import)
 //@ where: editor-only
   /* ---- Slide › Slides from an outline… ----
      People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number
@@ -11,12 +11,14 @@
      the right can be dragged (by its grip) to put the slides in another order, and a click on a slide finds its lines. */
   const outlineSlides = {
     MAX: 60,
-    SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40, bignumber: 25, steps: 45, timeline: 40, agenda: 30, compare: 45, chart: 40, table: 45 },
+    SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40, bignumber: 25, steps: 45, timeline: 40, agenda: 30, compare: 45, chart: 40, table: 45, title: 30, thanks: 20 },
     LAYOUTS: ['chapter', 'statement', 'quote', 'numbers', 'bignumber', 'cards', 'points', 'steps', 'timeline', 'agenda', 'compare', 'chart'],   // what a "layout:" line may ask for
     text: '',   // what was typed (it comes back if the window is closed and opened again)
-    /** Opens the window: the outline on the left, the slides it makes on the right. */
-    open() {
-      const dialog = editor.openDialog(ui('editor.outlineTitle'), { icon: 'list' });
+    /** Opens the window: the outline on the left, the slides it makes on the right. `options` (round 256): text (what to start with), start ({ theme, lang, minutes }: a new talk, notesStart). */
+    open(options = {}) {
+      if (typeof options.text === 'string') this.text = options.text;
+      this.start = options.start || null;
+      const dialog = editor.openDialog(ui(this.start ? 'notesStart.title' : 'editor.outlineTitle'), { icon: 'list' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="outline-box"><p class="editor-note is-tip outline-intro"></p><div class="outline-columns">' +
         '<div class="outline-edit"><textarea class="outline-text" spellcheck="true"></textarea><p class="editor-note outline-keys"></p></div>' +
@@ -29,11 +31,12 @@
       textarea.setAttribute('aria-label', ui('editor.outlineTitle'));
       textarea.value = this.text;
       let result = null;
+      const start = this.start;
       const update = () => {
         this.text = textarea.value;
         result = this.parse(textarea.value);
         this.drawPreview(box, result);
-        go.textContent = countText(result.slides.length, 'editor.outlineInsertOne', 'editor.outlineInsert');
+        go.textContent = start ? countText(notesStart.withTitle(result.slides).length, 'notesStart.goOne', 'notesStart.go') : countText(result.slides.length, 'editor.outlineInsertOne', 'editor.outlineInsert');
         go.disabled = !result.slides.length;
       };
       textarea.addEventListener('input', update);
@@ -42,7 +45,9 @@
         else this.onKey(event, textarea, result);
       });
       box.querySelector('.outline-list').addEventListener('pointerdown', event => this.onDrag(event, textarea, () => result));
+      notesStart.wire(box, textarea, () => result, start);
       box.querySelector('.outline-list').addEventListener('click', event => {
+        if (event.target.closest('select')) return;   // (a slide's layout menu: the text keeps its place)
         const as = event.target.closest('[data-table-as]'), row = event.target.closest('li');
         if (as && row) { pastedTables.choose(result.slides[Number(row.dataset.index)], as.dataset.tableAs); update(); const again = box.querySelector('.outline-list > li[data-index="' + row.dataset.index + '"] [data-table-as="' + as.dataset.tableAs + '"]'); if (again) again.focus(); return; }   // (round 252: Chart or Table for rows of cells)
         if (row) this.findLines(textarea, result.slides[Number(row.dataset.index)]);
@@ -167,10 +172,10 @@
     /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
     parse(text) {
       const slides = [];
-      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, at = 0;
+      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, at = 0, cover = null;
       const pendingNotes = [], skips = this.skipper();
-      const start = title => { open = { kind: '', title, chapter, line: at, points: [], numbers: [], levels: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
-      const all = String(text || '').split(/\r?\n/), tables = tableRunsOf(all);
+      const start = title => { open = { kind: '', title, titled: !!title, chapter, line: at, points: [], numbers: [], levels: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; cover = null; return open; };
+      const all = notesPrepass(String(text || '').split(/\r?\n/)), tables = tableRunsOf(all);   // (round 256: plain notes and Word's lists read as an outline, line for line)
       let tableEnd = -1;
       all.forEach((raw, lineNumber) => {
         const line = raw.trim();
@@ -186,7 +191,7 @@
           open = null; quote = null;
           return;
         }
-        if (!line) { quote = null; return; }   // (an empty line ends a quote)
+        if (!line) { quote = null; cover = null; return; }   // (an empty line ends a quote, and the title slide's subtitle)
         if ((found = /^notes?\s*:\s*(.*)$/i.exec(line))) {   // speaker notes: for the slide just made (none yet: the next one)
           const note = this.clean(found[1]);
           if (note) (last ? last.notes : pendingNotes).push(note);
@@ -199,12 +204,18 @@
           return;
         }
         if (/^(```|~~~|<!--|-->|!\[)/.test(line) || !/[\p{L}\p{N}]/u.test(line)) { skipped++; return; }   // code fences, pictures, only signs
+        if ((found = /^title\s*:\s*(.*\S)\s*$/i.exec(line))) {   // "title: Our talk": the title slide (round 256; the lines right under it are its subtitle)
+          last = cover = { kind: 'title', title: this.clean(found[1]), chapter: '', line: at, points: [], numbers: [], notes: pendingNotes.splice(0), subtitle: '' };
+          slides.push(last);
+          open = null; quote = null;
+          return;
+        }
         if ((found = /^#\s+(.*)$/.exec(line))) {
           chapter = this.clean(found[1]);
           chapters++;
           last = { kind: 'chapter', title: chapter, chapter, line: at, number: chapters, points: [], numbers: [], notes: pendingNotes.splice(0) };
           slides.push(last);
-          open = null; quote = null;
+          open = null; quote = null; cover = null;
           return;
         }
         if ((found = /^#{2,6}\s+(.*)$/.exec(line))) { start(this.clean(found[1])); return; }
@@ -224,17 +235,21 @@
         }
         if (quote && (found = /^(?:—|–)\s*(.+)$/.exec(line))) { quote.source = this.clean(found[1]); return; }   // "— Name" under a quote: its source
         quote = null;
-        const bullet = /^(?:[-*+•]|\d+[.)])\s+(.*)$/.exec(line);
+        const bullet = /^(?:[-*+•·●○◦▪–]|\d+[.)])\s+(.*)$/.exec(line);
         const words = this.clean(bullet ? bullet[1] : line);
         if (!words) { skipped++; return; }
+        if (cover && !bullet && !open && cover.subtitle.split(' · ').length < 2) { cover.subtitle = cover.subtitle ? cover.subtitle + ' · ' + words : words; return; }   // (the title slide's subtitle: the lines right under its title)
+        cover = null;
         const number = !bullet && this.numberOf(words);
         if (!open) start('');   // points with no slide title before them: a slide of their own
         const indent = /^[ \t]*/.exec(raw)[0].replace(/\t/g, '  ').length;   // (round 252: a point indented under the one before is its sub-point)
         const sub = !!bullet && open.points.length > 0 && open.indent !== undefined && indent > open.indent;
         if (bullet && !sub) open.indent = indent;
+        if (!sub) open.ordered = !!bullet && /^\d/.test(line) && open.ordered !== false;   // (round 256: only numbered points: steps)
         this.addLine(open, words, number, sub);
       });
       slides.forEach(slide => this.decide(slide));
+      outlineVary(slides);   // (round 256)
       const total = slides.length;
       return { slides: slides.slice(0, this.MAX), total, capped: total > this.MAX, skipped };
     },
@@ -252,11 +267,11 @@
       slide.levels = [];   // (a layout a "layout:" line asks for has no levels: sub-points are points of their own there)
       if (slide.layout && this.fitLayout(slide)) return;
       if (slide.numbers.length > 4) { slide.points.unshift(...slide.numbers.map(item => item.text)); slide.numbers = []; }
-      if (slide.numbers.length) { slide.kind = 'numbers'; return; }
-      if (!slide.title && slide.points.length) slide.title = slide.points.length >= 2 || !slide.chapter ? slide.points.shift() : slide.chapter;
-      if (!slide.points.length) slide.kind = 'statement';
-      else if (slide.points.length >= 3 && slide.points.length <= 5 && slide.points.every(point => point.length <= 60)) slide.kind = 'cards';
-      else slide.kind = 'points';
+      slide.auto = true;   // (round 256: the layout its words fit, outlineAutoKind; outlineVary may change it)
+      const figure = slide.points.length === 2 && !slide.numbers.length && this.numberOf(slide.points[0]);
+      if (figure && !this.numberOf(slide.points[1])) { slide.numbers = [figure]; slide.points = slide.points.slice(1); }   // (a figure and the line that explains it: a big number)
+      if (!slide.numbers.length && !slide.title && slide.points.length) slide.title = slide.points.length >= 2 || !slide.chapter ? slide.points.shift() : slide.chapter;
+      slide.kind = outlineAutoKind(slide, text => this.numberOf(text));
     },
     /** A slide that asks for a layout ("layout:" line) gets it when what it holds fits; true when it did. */
     fitLayout(slide) {
@@ -285,8 +300,8 @@
     /** The list on the right: "12 slides, about 7 min", one line a slide, and what was left out. */
     drawPreview(box, result) {
       const summary = box.querySelector('.outline-summary'), list = box.querySelector('.outline-list'), warn = box.querySelector('.outline-warn');
-      const seconds = result.slides.reduce((sum, slide) => sum + this.SECONDS[slide.kind], 0);
-      summary.textContent = result.slides.length ? countText(result.slides.length, 'editor.outlineSummaryOne', 'editor.outlineSummary', { minutes: Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
+      const seconds = result.slides.reduce((sum, slide) => sum + (this.SECONDS[slide.kind] || 40), 0), asked = this.start && this.start.minutes;
+      summary.textContent = result.slides.length ? countText(result.slides.length, 'editor.outlineSummaryOne', 'editor.outlineSummary', { minutes: asked || Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
       list.innerHTML = '';
       result.slides.forEach(slide => {
         const item = document.createElement('li');
@@ -294,6 +309,7 @@
         item.dataset.index = String(list.children.length);
         item.innerHTML = '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span><b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
+        notesStart.kindPill(item.querySelector('b'), slide, list.children.length);
         const line = item.querySelector('span:not(.outline-grip)'), title = document.createElement('bdi');   // (a right-to-left title keeps its place)
         title.textContent = this.titleOf(slide);
         line.append(title, (extra ? (slide.table ? ' · ' : ' + ') + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : ''));
@@ -313,6 +329,7 @@
       const short = text => (text.length > 70 ? text.slice(0, 70).replace(/\s+\S*$/, '') + '…' : text);
       if (slide.kind === 'numbers') return slide.numbers.map(number => number.prefix + number.value + number.suffix + ' ' + short(number.label)).join(' · ');
       if (slide.kind === 'quote') return '“' + short(slide.quote) + '”' + (slide.source ? ' — ' + slide.source : '');
+      if (slide.kind === 'title') return slide.subtitle || '';
       if (slide.kind === 'bignumber') return slide.numbers.map(number => number.prefix + number.value + number.suffix + ' ' + short(number.label)).join('') + (slide.points.length ? ' · ' + short(slide.points[0]) : '');
       if (slide.table) return pastedTables.contentOf(slide);
       if (slide.points.length) return slide.points.slice(0, 6).map((point, index) => ((slide.levels || [])[index] ? '◦ ' : '• ') + short(point)).join('  ') + (slide.points.length > 6 ? '  …' : '');
@@ -322,7 +339,8 @@
     setText(element, text) { if (element) element.textContent = text; },
     /** One slide made from its layout (a copy of the template, texts filled in), ready for editor.insertSlide. */
     build(slide) {
-      const LAYOUT = { chapter: 'template-section', statement: 'template-quote', quote: 'template-quote', numbers: 'template-stats', cards: 'template-cards', points: 'template-title-bullets',
+      if (slide.kind === 'title') { const cover = officeImport.buildTitle(slide); cover.setAttribute('data-estimate', String(this.SECONDS.title)); return cover; }
+      const LAYOUT = { thanks: 'template-thanks', chapter: 'template-section', statement: 'template-quote', quote: 'template-quote', numbers: 'template-stats', cards: 'template-cards', points: 'template-title-bullets',
         bignumber: 'template-big-number', steps: 'template-process', timeline: 'template-roadmap', agenda: 'template-agenda', compare: 'template-compare', chart: 'template-chart', table: 'template-table' };
       const templates = editor.templateScenes();
       const template = templates.find(scene => scene.getAttribute('data-name') === LAYOUT[slide.kind]) || templates.find(scene => scene.getAttribute('data-name') === 'template-title-bullets');
@@ -334,7 +352,8 @@
       const heading = one('h1, h2');
       if (slide.table && pastedTables.fill(kind, scene, slide, { one, eyebrow, heading })) {   // (round 252: a chart or table from rows of cells, js 19c-table-text)
       } else if (outlineLayouts.fill(kind, scene, slide, { one, setText, eyebrow, refill, heading })) {   // the layouts a "layout:" line asks for (17-editor-ai-deck.js)
-      } else if (kind === 'chapter') {
+      } else if (kind === 'thanks') notesStart.fillThanks(scene, slide);   // (round 256)
+      else if (kind === 'chapter') {
         setText(one('.section-number'), String(slide.number).padStart(2, '0'));
         setText(heading, slide.title);
       } else if (kind === 'quote' || kind === 'statement') {
@@ -432,13 +451,15 @@
       let name = slugOf(title);
       if (name.length > 32) { const cut = Array.from(name).slice(0, 32).join(''); name = cut.replace(/-[^-]*$/, '') || cut; }   // (a short name, cut at a word)
       scene.setAttribute('data-name', name || 'slide');
-      scene.setAttribute('data-title', title);
-      scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind]));
+      scene.setAttribute('data-title', slide.chapter && slide.kind !== 'thanks' ? slide.chapter : title);   // (round 256: a chapter's slides share its title)
+      scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind] || 40));
     },
     /** Insert: the slides after the selected one, as one undo step; the first one is selected. */
     insert(slides) {
+      if (this.start) { const start = this.start; this.start = null; this.text = ''; editor.closeDialog(); notesStart.insertNew(slides, start); return; }   // (round 256: a new talk from notes)
       let first = null;
-      const inserted = [];
+      const inserted = [], cover = notesStart.coverToFill(slides);   // (round 256: a title slide of example words is replaced)
+      slides = cover.slides;
       editor.closeDialog();
       pastedTables.pending = [];   // (the charts made now keep their rows as data tables: keepPending)
       editor.nextLabel = ui('editor.historyOutline');
@@ -451,6 +472,7 @@
             inserted.push(scene);
             if (!first) first = scene;
           }));
+          if (cover.scene && inserted.length) editor.detachSlide(cover.scene);
           runSafely('outline agenda', () => outlineLayouts.linkAgenda(inserted));   // (agenda lines go to the chapters of the same name)
           runSafely('outline tables', () => pastedTables.keepPending(inserted));   // (round 252: the rows of a chart become a data table of the file, linked to it)
         }, { render: false });
@@ -458,6 +480,7 @@
       this.text = '';
       if (first) editor.select(first); else editor.renderAll();
       showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
+      notesStart.showNotes();
     },
   };
   /* ---- File › Share and export… › Pictures ----
