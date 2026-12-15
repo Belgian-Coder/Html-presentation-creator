@@ -354,7 +354,7 @@
         handle.addEventListener('pointerup', up);
         handle.addEventListener('pointercancel', up);
       });
-      handle.addEventListener('dblclick', () => { const tall = clamp(Math.round(window.innerHeight * .4), 120, this.tallest()); this.height = this.shownHeight() > (120 + tall) / 2 ? 120 : tall; this.apply(); this.remember(); });   // (a double-click: low, or tall)
+      handle.addEventListener('dblclick', () => { const low = notesPaneDefaultHeight(window.innerHeight), tall = clamp(Math.round(window.innerHeight * .4), low, this.tallest()); this.height = this.shownHeight() > (low + tall) / 2 ? 0 : tall; this.apply(); this.remember(); });   // (a double-click: low, or tall)
       handle.addEventListener('keydown', event => {
         const by = { ArrowUp: 16, ArrowDown: -16, PageUp: 64, PageDown: -64 }[event.key];
         if (!by) return;

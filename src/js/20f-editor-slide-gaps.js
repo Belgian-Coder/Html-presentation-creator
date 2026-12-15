@@ -59,11 +59,16 @@
       button.hidden = true;
       button.innerHTML = uiIcon('plus');
       host.appendChild(button);
-      const surface = { container, host, axis, itemSelector, button, gap: -1 };
+      const surface = { container, host, axis, itemSelector, button, gap: -1, at: null };
       container.slideGaps = surface;
       this.surfaces.push(surface);
-      container.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') this.follow(surface, event.clientX, event.clientY); });
-      host.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') this.settle(surface); });
+      host.addEventListener('pointermove', event => {   // (the host: a gap after the last tile of a row lies past the grid's edge; once a frame: a long list measures its lines once)
+        if (event.pointerType === 'touch' || button.contains(event.target)) return;
+        const first = !surface.at;
+        surface.at = [event.clientX, event.clientY];
+        if (first) requestAnimationFrame(() => { const point = surface.at; surface.at = null; if (point) this.follow(surface, point[0], point[1]); });
+      });
+      host.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') { surface.at = null; this.settle(surface); } });
       container.addEventListener('scroll', () => this.settle(surface), { passive: true });
       button.addEventListener('pointerdown', event => event.stopPropagation());   // (not a press on the slide row under it: no drag, no slide opened)
       button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); const gap = surface.gap; runSafely('new slide in a gap', () => this.add(gap, event.altKey)); });

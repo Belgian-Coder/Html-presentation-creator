@@ -397,12 +397,12 @@ Press **E** (or click the pencil button). The editor changes the file itself. It
 
 | Area | What it holds |
 |---|---|
-| Left: slides list | Click a slide to edit it. Drag to reorder. **+ New slide**, **Duplicate**, **Glide**, **Overview** (**O**), **Delete**, ↑ ↓, **Move to…** |
+| Left: slides list | Click a slide to edit it. Drag to reorder. **+ New slide** under the list; **⋯** in its head (or on the slide under the pointer, or a right-click) for **Duplicate**, **Duplicate to glide**, **Change layout…**, **Move up**, **Move down**, **Move to…**, **Overview** (**O**), **Hide slide** and **Delete** |
 | Middle: the slide | Click a text and type. Click anything else to select it |
 | Right: panel | Seven tabs in one row of icons (the open one shows its name): Element, Layers, Animations, Slide, All slides, Comments, Code |
 | Top bar | Menus (File, Edit, Insert, Format, Slide, Animate, Arrange, View, AI, Help; AI only when the browser has on-device AI), Undo and Redo, **+ Add**, **Find**, the language switcher, **Present from this slide**, **Save**, **Close (Esc)** |
 
-The slide list is pinned beside the slide from 1600 px wide, the panel from 1100 px. Below that they hide at the edge, so the slide keeps its room: point at the tab (or click it, or press Enter on it) to open one; a click on the slide closes it. The tab shows whether its list is open, and opening the slide list from its tab puts the keyboard on the slide on show. The pin button keeps one open; a side you pinned by hand stays as you chose it, the other follows the window width.
+The slide list and the panel are pinned beside the slide from 1100 px wide. On a laptop window (1100 to 1599 px) the slide list is thin: numbers and pictures, the names in their tooltips, beside a 300 px panel, so the slide keeps two thirds of the window. Below 1100 px they hide at the edge, so the slide keeps its room: point at the tab (or click it, or press Enter on it) to open one; a click on the slide closes it. The tab shows whether its list is open, and opening the slide list from its tab puts the keyboard on the slide on show. The pin button keeps one open; a side you pinned by hand stays as you chose it, the other follows the window width.
 
 **Esc and an empty deck.** With nothing selected and no window open, Esc closes an editor you have not changed yet; after a change, press Esc twice (a hint says so). A file without slides shows "This deck has no slides" on the canvas with a **+ New slide** button. A very long cover title shrinks, down to 44 px, until all of it shows.
 
@@ -430,7 +430,7 @@ The slide list is pinned beside the slide from 1600 px wide, the panel from 1100
 
 ![File › New presentation](editor-new-presentation.png)
 
-**Slide list.** **+ New slide** adds a slide from a layout. **Duplicate** copies one. **Move to…** moves the selected slide to a number you pick, handy in a long talk. **Overview** (**O**) shows all slides large: click to open, drag to move.
+**Slide list.** **+ New slide** adds a slide from a layout. **+ between slides:** point between two slides in the list (or the Overview) and a round **+** shows; click it to add a slide in that gap (it joins the chapter above), or **Alt+click** it to add a slide of the layout above at once. On a touch screen the **+** waits after the open slide. With a slide of the list in focus, **Insert** or **Ctrl+M** adds after it, **Shift+Ctrl+M** before it. **Duplicate** copies one. **Move to…** moves the selected slide to a number you pick, handy in a long talk. **Overview** (**O**) shows all slides large: click to open, drag to move.
 - **What it shows.** The open slide has a bar and a tinted number. Slides in a row with the same title show as one chapter (a heading and a line at the edge). A drag leaves a gap with a glowing line where the slide will land. The list starts open from 1400 px of window width.
 - **Labels.** Icon-only buttons and tabs show their name and shortcut in a quick label on hover and focus.
 - **Status bar.** It groups zoom, grid, snap, guides and the timeline. A small dot shows saved (green), unsaved (amber, breathing) or saving (turning).
@@ -499,7 +499,7 @@ The slide list is pinned beside the slide from 1600 px wide, the panel from 1100
 
 ![Find box](editor-find.png)
 
-**Notes under the slide.** *View › Notes under the slide* (**Ctrl+Alt+N**) opens the open slide's speaker notes in a row under the slide, as in PowerPoint. Drag its top edge to make it taller, or double-click the edge to switch between low and tall. Type *2:* and a space at the start of a line to show it at click 2 (only when the slide has a click 2, so *10:30 coffee break* stays words): the line gets an *At click 2* chip, which lights up while ▶ Play or the Animations timeline shows that click; **Backspace** at the start of the line takes the chip away. Press the chip, or **Alt+↓** at the start of a line, for a list of the slide's clicks, each with its first words; pointing at one outlines what that click shows on the slide, and picking one is one undo step. A chip with a dot names a click the slide does not have. Bold words, links and lists in the notes stay as they are while you type. The head says how long the notes take to say (at 140 words a minute) and turns amber when that is longer than the slide's planned time. **F6** reaches the notes; one **Ctrl+Z** takes back each pause in the typing. *Slide › Speaker notes of this slide…* opens the row too. Small windows (below about 760 × 440, or a tablet lower than 700) leave the row out; the Slide tab's Speaker notes field has the same notes.
+**Notes under the slide.** *View › Notes under the slide* (**Ctrl+Alt+N**) opens the open slide's speaker notes in a row under the slide, as in PowerPoint. It starts at about a fifth of the window's height; drag its top edge (the grip in its middle) to make it taller, or double-click the edge to switch between low and tall. While it shows, the Slide tab folds its own notes field. Type *2:* and a space at the start of a line to show it at click 2 (only when the slide has a click 2, so *10:30 coffee break* stays words): the line gets an *At click 2* chip, which lights up while ▶ Play or the Animations timeline shows that click; **Backspace** at the start of the line takes the chip away. Press the chip, or **Alt+↓** at the start of a line, for a list of the slide's clicks, each with its first words; pointing at one outlines what that click shows on the slide, and picking one is one undo step. A chip with a dot names a click the slide does not have. Bold words, links and lists in the notes stay as they are while you type. The head says how long the notes take to say (at 140 words a minute) and turns amber when that is longer than the slide's planned time. **F6** reaches the notes; one **Ctrl+Z** takes back each pause in the typing. *Slide › Speaker notes of this slide…* opens the row too. Small windows (below about 760 × 440, or a tablet lower than 700) leave the row out; the Slide tab's Speaker notes field has the same notes.
 
 **Form view.** *View › More views › Form view*, or by default on a phone. All slides show as one scrolling page, a card each with a small picture and one field per text in reading order. Each card also holds the effect's settings (the same controls as the Element tab) and the speaker notes.
 - **Follows the list.** The card of the chosen slide is marked and follows the slide list. Touching a field of another card chooses that slide.
@@ -1452,7 +1452,7 @@ Editor:
 | Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste (an element, an image or text) |
 | Ctrl+D | Duplicate the selected element |
 | Ctrl+Shift+D | Duplicate this slide |
-| Ctrl+M | A new slide (choose its layout) |
+| Ctrl+M | A new slide (choose its layout); in the slide list: after the focused slide, Shift+Ctrl+M before it |
 | Delete | Delete the selected element |
 | Enter or F2 | Type in the selected text |
 | Enter / Shift+Enter | Finish the text / new line |

@@ -23,7 +23,7 @@
         const head = event.target.closest('.is-context .menu-sub-head'), command = event.target.closest('.is-context [data-command]');   // (the Align submenu of the right-click menu)
         if (head) { editorCommands.toggleSubmenu(head); return; }
         if (command) { this.closeMenu(); editorCommands.runCommand(command.dataset.command); return; }
-        if (!event.target.closest('.editor-menu, [data-action="bar-more"]')) this.closeMenu();   // ⋯ in the selection bar opens it (section 20c)
+        if (!event.target.closest('.editor-menu, [data-action="bar-more"], [data-action="touch-slide-more"]')) this.closeMenu();   // ⋯ in the selection bar opens it (section 20c), the slide list's ⋯ the slide's menu
       });
       editor.element.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-menu')) this.closeMenu(); }, true);
       editor.element.querySelector('.editor-panel-body').addEventListener('scroll', () => this.closeMenu());
