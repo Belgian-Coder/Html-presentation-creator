@@ -29,6 +29,7 @@ export async function r260a({ call, evaluate, sleep, check, problems, device, pa
     check(again === note, 'r260a F: a second tap added the note twice');
     // P1: the ⋯ menu
     await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
+    check(await evaluate(`getComputedStyle(document.querySelector('.phone-menu')).backgroundImage !== 'none'`), 'r260a G4: the open menu has no scroll-edge shadows (background-image is none)');
     await evaluate(`document.querySelector('.phone-menu [data-do="gestures"]').click(); 1`); await sleep(500);
     const sheet = await evaluate(`(s => s ? { label: s.getAttribute('aria-label'), h2: s.querySelector('h2')?.textContent } : null)(document.querySelector('.viewer-keys:not([hidden])'))`);
     check(sheet && sheet.label === 'Gestures' && sheet.h2 === 'Gestures', 'r260a P1: the gestures sheet is not named Gestures ' + JSON.stringify(sheet));

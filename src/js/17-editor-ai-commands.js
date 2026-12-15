@@ -56,6 +56,7 @@
     const found = new RegExp('^\\W*(?:please\\s+)?(?:add|insert|create|make|voeg|maak|ajoute[rz]?|insère|insere[rz]?|crée|cree[rz]?)' + place + '\\s+(?:me\\s+)?(?:a|an|one|een|une?)\\s+(?:new\\s+|nieuwe\\s+|nouvelle\\s+|extra\\s+|other\\s+)?' +
       '(?:' + noun + '[-\\s]?(?:slide|dia)|(?:slide|dia|diapositive|diapo)\\s+(?:(?:with|using)\\s+(?:a|an|the)\\s+|met\\s+(?:een|de)\\s+|avec\\s+(?:une?|la|le)\\s+|de\\s+|en\\s+)?' + noun + '(?:\\s+(?:layout|lay-out|indeling|mise\\s+en\\s+page))?)' + place + '(?:\\s+(?:toe|in))?' + place + '\\W*$', 'iu').exec(text);
     if (!found) return '';
+    if (found[2] && /^(?:titles?|titel|titre)$/i.test(found[2]) && /(?<![\p{L}])slide\s+titles?(?![\p{L}])/iu.test(text)) return '';   // (round 260: "Add a slide title" asks for words of a title, not a title slide)
     const words = (found[1] || found[2]).replace(/\s+/g, ' ').toLowerCase();
     const columns = /^(two|2|three|3|twee|drie|deux|trois)[-\s]+(?:columns?|kolommen?|colonnes?)$/.exec(words);   // (round 260: "a two column slide" searches the layout as + New slide names it)
     return columns ? ({ two: 'two columns', 2: 'two columns', twee: 'two columns', deux: 'two columns' }[columns[1]] || 'three columns') : /^(?:titles?|titel|titre)$/.test(words) ? 'title' : words;
@@ -147,7 +148,7 @@
       if (!group && !one) continue;
       if (kind === 'delete' && !aiAsksDelete(text)) continue;   // (aiAsksDelete's rule: only a whole slide is deleted)
       if (kind === 'duplicate' && !copies.times) return null;   // (more than 10 copies: not a plain command)
-      const shows = kind === 'goto' && new RegExp(lead + '(?:show|toon|affiche[rz]?|montre(?:-moi)?)(?:\\s+me)?\\s', 'iu').test(text);   // (round 260: "Show this slide" on a hidden slide puts it back in the talk)
+      const shows = kind === 'goto' && new RegExp(lead + '(?:show|toon|affiche[rz]?|montre)\\s+(?!me(?![\\p{L}])|moi(?![\\p{L}])|mij(?![\\p{L}]))', 'iu').test(text);   // (round 260: "Show this slide" on a hidden slide puts it back in the talk)
       return made(kind, group || one, Object.assign(group ? { slides: group.numbers } : {}, kind === 'duplicate' ? { times: copies.times } : {}, shows ? { shows: true } : {}));
     }
     return null;

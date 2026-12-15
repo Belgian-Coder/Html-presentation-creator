@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ROUTE = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
+const ROUTE = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_NOT_A_LIST_COUNT', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
   'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'aiThanksSlideAsked', 'aiChapterEndPlace', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'AI_ROUTE_KINDS',
   'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts',
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
@@ -180,7 +180,7 @@ test('Astra: a correction of the slide chip is kept by the slide name; a reorder
   const route = r.aiRouteWith(r.aiRoute('Make it punchier', { slides: SLIDES, chosen: '', selection: false }), 'slide', '7', SLIDES);
   const kept = plain(r.aiRememberFix([], 'Make it punchier', route, SLIDES));
   assert.equal(kept[0].route.slideName, 's7'); assert.equal(kept[0].route.slideFixed, true);
-  const u = load([['fixedRoute', '17-editor-ai-understood.js'], 'aiRouteFixKey', 'aiSlideOfRequest', 'aiAsksNewSlide', 'AI_SLIDE_WORD', 'AI_NOT_A_DURATION', 'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'AI_SLIDE_NUMBER', 'AI_ORDINAL_WORDS', 'AI_SLIDE_END']);
+  const u = load([['fixedRoute', '17-editor-ai-understood.js'], 'aiRouteFixKey', 'aiSlideOfRequest', 'aiAsksNewSlide', 'AI_SLIDE_WORD', 'AI_NOT_A_DURATION', 'AI_NOT_A_LIST_COUNT', 'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'AI_SLIDE_NUMBER', 'AI_ORDINAL_WORDS', 'AI_SLIDE_END']);
   const moved = SLIDES.slice(); moved.splice(1, 0, moved.splice(6, 1)[0]);   // (Pricing, s7, is slide 2 now)
   const words = { slide: 0, scope: 'slide' }, owner = { forced: null, list: () => kept };
   assert.equal(u.fixedRoute.call(owner, 'Make it punchier', moved, words).slide, 2, 'found by its name');

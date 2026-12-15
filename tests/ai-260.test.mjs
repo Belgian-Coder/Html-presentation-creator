@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ROUTE = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
+const ROUTE = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_NOT_A_LIST_COUNT', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
   'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'aiThanksSlideAsked', 'aiChapterEndPlace', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'AI_ROUTE_KINDS',
   'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts',
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
@@ -43,4 +43,14 @@ test('"slide 3 and 4" is two slides, "move slide 3 to 5" still a move', () => {
 });
 test('Annuleer takes the last change back', () => {
   assert.equal(routeOf('Annuleer').command.kind, 'undo');
+});
+test('final fixes: a slide title is no title slide, French columns are no list, show-all words, Show me opens', () => {
+  assert.equal(r.aiNewLayoutAsked('Add a slide title'), '');
+  assert.equal(r.aiNewLayoutAsked('Add a slide with a title'), 'title');
+  assert.equal(r.aiNewLayoutAsked('Add a title slide'), 'title');
+  const fr = r.aiSlideOfRequest('Mets la diapositive 3 en 2 colonnes', SLIDES);
+  assert.equal(fr.number, 3); assert.equal(fr.list, undefined);
+  assert.deepEqual(Array.from(r.aiSlideOfRequest('Hide slides 3 and 4', SLIDES).list), [3, 4]);
+  assert.equal(routeOf('Show me slide 3').command.shows, undefined);
+  assert.equal(routeOf('Show all hidden slides').command.all, true);
 });

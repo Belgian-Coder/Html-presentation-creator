@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, englishUi, readRepo } from './helpers.mjs';
 
-const route = load(['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
+const route = load(['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_NOT_A_LIST_COUNT', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
   'aiSlideOfRequest', 'aiLayoutAsked', 'aiClosingAsked', 'aiRoute', 'aiLostFacts', 'aiNotesWords', 'aiNotesPrompt', 'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope',
   'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace',
   'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiAsksDelete', 'aiThanksSlideAsked', 'aiChapterEndPlace', 'aiCourtesy', 'AI_COURTESY', 'aiNumbersOf', 'aiCopiesAsked', 'aiPlainCommand', 'aiSlideRef', 'aiMoveWhere', 'AI_COMMAND_VERBS', 'aiNewLayoutAsked', 'aiProofreadAsked', 'aiPlansTalk', 'aiShorterAsk', 'aiRouteAction']);   // (round 254: the helpers these use now)

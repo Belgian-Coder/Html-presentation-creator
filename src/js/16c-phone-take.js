@@ -4,6 +4,7 @@
 //@ where: shared
     /** The card under a poll or quiz after this device answered (round 260, "Take this slide with you"): the answer, the room's split or right or not, and one Add to My notes. Run-time only, never saved; the lying screen's strip has none. */
     takeCard(list, scene, kind) {
+      const hadFocus = !!list.querySelector('.phone-take-add:focus');   // (round 260: a vote that repaints the card keeps the keyboard on Add to My notes)
       list.querySelectorAll('.phone-take').forEach(card => card.remove());
       if (!list.closest('.phone-text')) return;
       const name = scene.dataset.name, lines = [];
@@ -37,6 +38,7 @@
         card.appendChild(add);
       }
       list.appendChild(card);
+      if (hadFocus && card.querySelector('.phone-take-add')) card.querySelector('.phone-take-add').focus({ preventScroll: true });
     },
     /** The index of the right card of a quiz slide. */
     quizRightIndex(scene) { const quiz = narratedLesson.quizOf(scene); return quiz ? quiz.rightIndex : -1; },
