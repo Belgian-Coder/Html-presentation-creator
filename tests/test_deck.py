@@ -290,3 +290,22 @@ class Commands(DeckFile):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ExampleTexts252(DeckFile):
+    """Round 252 (A15): a layout's example words (data-sample) are not offered for translation, and validate warns about them."""
+
+    def test_samples_left_out_and_warned(self):
+        body = '<h2>Our plan</h2><p data-sample="">Type your point here</p><p>Real words</p>'
+        deck = self.open(page([slide('one', body=body)]))
+        rows = deckpy.translation_rows(deck, 'nl', [])
+        originals = [row['original'] for row in rows]
+        self.assertNotIn('Type your point here', originals)
+        self.assertIn('Real words', originals)
+        self.assertEqual([row['id'] for row in rows if row['original'] == 'Real words'], ['one#4'], 'the ids of the other texts stay as they were')
+        _, warnings = deckpy.validate(deck)
+        self.assertTrue(any('slide one: 1 example text of the layout left (data-sample)' in warning for warning in warnings), warnings)
+
+    def test_no_warning_without_samples(self):
+        _, warnings = deckpy.validate(self.open(page([slide('one', body='<h2>Hi</h2><p>Words</p>')])))
+        self.assertFalse(any('example text' in warning for warning in warnings), warnings)

@@ -25,19 +25,25 @@
     } catch (error) { return Promise.reject(error); }   // (not base64, or no DecompressionStream in this browser)
   }
 
-  /** The bytes of base85 text in build.py's alphabet (Python's b85 with "." for "<"): 5 letters hold 4 bytes, a short last group fewer; throws on a letter outside it. */
-  function fromBase85(text) {
-    const letters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;.=>?@^_`{|}~', table = new Map(Array.from(letters, (letter, at) => [letter, at]));
-    const digits = Array.from(text.replace(/\s+/g, ''), letter => { if (!table.has(letter)) throw new Error('Not base85: ' + letter); return table.get(letter); });
-    const rest = digits.length % 5, bytes = [];
+  /** The bytes of base85 text in build.py's alphabet (Python's b85 with "." for "<"): 5 letters hold 4 bytes, a short last group fewer; throws on a letter outside it. Round 252: the typed-array loop of shell/unpack.js (2 MB in a few ms, not 120). */
+  function fromBase85(packed) {
+    const letters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;.=>?@^_`{|}~', table = new Uint8Array(128).fill(255);
+    for (let at = 0; at < 85; at++) table[letters.charCodeAt(at)] = at;
+    const text = String(packed).replace(/\s+/g, ''), digit = at => { const code = text.charCodeAt(at), value = code < 128 ? table[code] : 255; if (value === 255) throw new Error('Not base85: ' + text.charAt(at)); return value; };
+    const full = Math.floor(text.length / 5), rest = text.length % 5;
     if (rest === 1) throw new Error('Not base85: a group of one letter');
-    for (let at = 0; at < digits.length; at += 5) {
-      const group = digits.slice(at, at + 5), size = group.length - 1;
-      while (group.length < 5) group.push(84);
-      const value = group.reduce((sum, digit) => sum * 85 + digit, 0);
-      for (let k = 0; k < size; k++) bytes.push(Math.floor(value / 2 ** (24 - 8 * k)) % 256);
+    const bytes = new Uint8Array(full * 4 + (rest ? rest - 1 : 0));
+    let at = 0, i = 0;
+    for (; i < full * 5; i += 5) {
+      const value = (((digit(i) * 85 + digit(i + 1)) * 85 + digit(i + 2)) * 85 + digit(i + 3)) * 85 + digit(i + 4);
+      bytes[at++] = value / 16777216; bytes[at++] = value >>> 16; bytes[at++] = value >>> 8; bytes[at++] = value;
     }
-    return Uint8Array.from(bytes);
+    if (rest) {
+      let value = 0;
+      for (let k = 0; k < 5; k++) value = value * 85 + (k < rest ? digit(i + k) : 84);
+      for (let k = 0; k < rest - 1; k++) bytes[at++] = value >>> (24 - 8 * k);
+    }
+    return bytes;
   }
 
   /** The JSON of block `id` in `doc` (the page by default, or the editor's model), packed or plain; `fallback` when it is missing or damaged. */

@@ -126,8 +126,9 @@
         const words = aiWordCount((answer.ok.find(action => action.type === 'setNotes') || {}).text || ctx.notes || '');
         if (words) answer.ok.push({ type: 'setTime', slide: '', seconds: Math.max(15, Math.round((words * 60 / 130 + 5) / 5) * 5) });
       }
-      const place = aiNewSlidePlace(ctx.request), scenes = editor.modelScenes();
-      if (place > 0 && place <= scenes.length) answer.ok.forEach(action => { if (action.type === 'addSlide' || action.type === 'suggestChart') action.at = scenes[place - 1].getAttribute('data-name'); });   // (round 251: "after slide 3": the new slide goes there, not after the current one)
+      const place = aiNewSlidePlace(ctx.request), scenes = editor.modelScenes(), added = answer.ok.filter(action => action.type === 'addSlide' || action.type === 'suggestChart');
+      if (place && added.length && place.slide > scenes.length) answer.message = ui('ai.placeMissing', { number: place.slide, count: scenes.length }) + (answer.message ? ' ' + answer.message : '');   // (round 252: "after slide 99" is said, not dropped in silence)
+      else if (place) added.forEach(action => { if (place.after) action.at = scenes[place.after - 1].getAttribute('data-name'); else action.first = true; });   // (round 251: "after slide 3": the new slide goes there, not after the current one; round 252: "before slide 1": at the start)
       if (typed && answer.message && aiRequestLanguage(answer.message) && aiRequestLanguage(answer.message) !== typed) answer.message = '';   // (a reply in another language than the request's: the panel's own words instead)
       return answer;
     },

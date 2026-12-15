@@ -1,5 +1,5 @@
 //@ Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text (the prompts and text helpers are in 17-editor-ai-text).
-//@ uses: AI_LANGUAGE_ENGLISH, aiParseJson, onDeviceAI, aiFailedText, aiPreview, aiChunks, aiShrinkToFit, aiNetKind, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, LANGUAGE_NAMES, AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiRangeAt, aiFixRanges, aiOffsetIn (from 17-editor-ai, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages, 17-editor-ai-text, 17-editor-ai-preview)
+//@ uses: AI_LANGUAGE_ENGLISH, aiParseJson, onDeviceAI, aiFailedText, aiPreview, aiChunks, aiShrinkToFit, aiNetKind, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, LANGUAGE_NAMES, AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiRangeAt, aiFixRanges, aiOffsetIn, aiProofUnit, aiProofNarrow, aiProofInParts, aiProofSafe, aiProofSpelling, AI_PROOF_SKIP, aiBaseLanguage, editorLanguages (from 17-editor-ai, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages, 17-editor-ai-text, 17-editor-ai-preview)
 //@ where: editor-only
   const aiWriting = {
     /** The tools: id -> { label (interface text), apis (the first that works is used), needs ('text', 'image', 'slide', 'deck') }. */
@@ -91,7 +91,7 @@
     },
     /** A model slide's words, one text a line (its title first when it has one that the slide does not show). */
     slideText(scene) {
-      const lines = this.textsOf(scene).map(element => element.textContent.replace(/\s+/g, ' ').trim());
+      const lines = this.textsOf(scene).map(element => aiProofUnit(element).text.replace(/\s+/g, ' ').trim());   // (round 252: parts glued letter to letter are read apart)
       const title = (scene.getAttribute('data-title') || '').trim();
       return (title && !lines.includes(title) ? [title] : []).concat(lines).join('\n');
     },
@@ -140,7 +140,7 @@
         if (!target) task.accept = text => this.insertText(text, name);
       } else if (id === 'ai-proofread') {
         let found = [];
-        task.make = hooks => this.proofread(original, api, hooks).then(items => { found = items; return { text: aiApplyCorrections(original, items), detailsHtml: this.correctionsHtml(items) }; });
+        task.make = hooks => this.proofread(original, api, hooks).then(items => { found = items.map(aiProofNarrow).filter(item => aiProofSafe(item, original) && this.inOneNode(target, item)); return { text: aiApplyCorrections(original, found), detailsHtml: this.correctionsHtml(found) }; });   // (round 252: only the safe corrections are shown and made)
         task.accept = text => text === aiApplyCorrections(original, found) ? this.correctText(target, found, name) : this.replaceText(target, text, name);   // (changed by hand: the whole text is replaced)
         task.acceptLabel = ui('ai.acceptCorrections');
       } else {
@@ -153,16 +153,22 @@
       }
       aiPreview.open(task);
     },
-    /** Corrections of `text`: [{ start, end, from, to, explanation }] (Proofreader, else the Prompt API with a JSON answer). */
-    async proofread(text, api, hooks = {}) {
+    /** Corrections of `text`: [{ start, end, from, to, explanation }] (Proofreader, else the Prompt API with a JSON answer); `language`: the text's language code (else the AI's language). */
+    async proofread(text, api, hooks = {}, language = '') {
       if (api === 'proofreader') {
-        const result = await onDeviceAI.run({ api, method: 'proofread', input: text, onProgress: hooks.onProgress, signal: hooks.signal });
+        const result = await onDeviceAI.run(Object.assign({ api, method: 'proofread', input: text, onProgress: hooks.onProgress, signal: hooks.signal }, language ? { language } : {}));
         return aiProofItems(text, result);
       }
-      const prompt = aiPromptFor('proofread', { language: this.languageName(), text });
-      const answer = await onDeviceAI.prompt(prompt.system, prompt.user, { schema: AI_PROOF_SCHEMA, onProgress: hooks.onProgress, signal: hooks.signal });
+      const prompt = aiPromptFor('proofread', { language: language ? AI_LANGUAGE_ENGLISH[language] || LANGUAGE_NAMES[language] || language : this.languageName(), text });
+      const answer = await onDeviceAI.prompt(prompt.system, prompt.user, Object.assign({ schema: AI_PROOF_SCHEMA, onProgress: hooks.onProgress, signal: hooks.signal }, language ? { language } : {}));
       const parsed = aiParseJson(answer);
       return aiChangesToCorrections(text, parsed && parsed.changes);
+    },
+    /** True when correction `item` of the words worked on falls inside one text node of the canvas (round 252: never across a bold word or a key). */
+    inOneNode(target, item) {
+      if (!target || !target.host) return true;
+      const range = aiRangeAt(target.host, item.start + target.start, item.end + target.start);
+      return range.collapsed || range.startContainer === range.endContainer;
     },
     /** The corrections as a list: wrong words struck, the right ones, the reason. */
     correctionsHtml(items) {
@@ -329,7 +335,7 @@
       if (action === 'ai-proof-stop') { if (this.proof && this.proof.controller) this.proof.controller.abort(); return true; }
       if (action === 'ai-proof-go') { const item = this.proof && this.proof.items[Number(button.dataset.index)]; if (item) editorTools.goToFinding(item.scene, item.element); return true; }
       if (action === 'ai-proof-fix') { this.fixProof([Number(button.dataset.index)]); return true; }
-      if (action === 'ai-proof-fix-all') { this.fixProof(this.proof ? this.proof.items.map((item, at) => at) : []); return true; }
+      if (action === 'ai-proof-fix-all') { this.fixProof(this.proof ? this.proof.items.map((item, at) => (item.spelling ? at : -1)).filter(at => at >= 0) : []); return true; }
       return false;
     },
 
@@ -345,26 +351,36 @@
       const items = proof.items;
       if (!proof.running && !items.length && !proof.error) html += '<p class="editor-note">' + escapeHtml(ui('ai.checkNone')) + '</p>';
       html += items.map((item, index) => '<div class="ai-check-item"><p><b>' + escapeHtml((item.scene.getAttribute('data-title') || '').trim() || item.scene.getAttribute('data-name')) + '</b> <del>' + escapeHtml(item.from) + '</del> → <ins>' + escapeHtml(item.to || '∅') + '</ins>' +
-        (item.explanation ? '<br><span class="editor-note">' + escapeHtml(item.explanation) + '</span>' : '') + '</p><div class="editor-buttons"><button data-action="ai-proof-go" data-index="' + index + '">' + escapeHtml(ui('editor.checkGo')) + '</button><button data-action="ai-proof-fix" data-index="' + index + '">' + escapeHtml(ui('ai.checkFix')) + '</button></div></div>').join('');
-      if (!proof.running) html += '<div class="editor-buttons">' + (items.length > 1 ? '<button data-action="ai-proof-fix-all">' + escapeHtml(countText(items.length, 'ai.checkFixAllOne', 'ai.checkFixAll')) + '</button>' : '') + '<button data-action="ai-proof-deck">' + escapeHtml(ui('ai.checkRunAgain')) + '</button></div>';
+        (item.explanation ? '<br><span class="editor-note">' + escapeHtml(item.explanation) + '</span>' : '') + (item.spelling ? '' : '<br><span class="editor-note is-warning">' + escapeHtml(ui('ai.checkBigger')) + '</span>') + '</p><div class="editor-buttons"><button data-action="ai-proof-go" data-index="' + index + '">' + escapeHtml(ui('editor.checkGo')) + '</button><button data-action="ai-proof-fix" data-index="' + index + '">' + escapeHtml(ui('ai.checkFix')) + '</button></div></div>').join('');
+      const small = items.filter(item => item.spelling).length;   // (round 252: Fix all makes only the spelling-sized fixes shown above; a bigger one is fixed by its own Fix)
+      if (!proof.running) html += '<div class="editor-buttons">' + (small && items.length > 1 ? '<button data-action="ai-proof-fix-all">' + escapeHtml(countText(small, 'ai.checkFixAllOne', 'ai.checkFixAll')) + '</button>' : '') + '<button data-action="ai-proof-deck">' + escapeHtml(ui('ai.checkRunAgain')) + '</button></div>' +
+        (small && small < items.length && items.length > 1 ? '<p class="editor-note">' + escapeHtml(ui('ai.checkFixAllNote')) + '</p>' : '');
       return html + '</div>';
     },
-    /** Proofreads every slide, one slide a request (its texts joined by newlines), drawing the findings as they come. */
+    /** The texts Check my slides proofreads on a model slide: its word texts, not the parts of an effect. */
+    proofUnits(scene) { return this.textsOf(scene).filter(element => !element.closest(AI_PROOF_SKIP)); },
+    /** Proofreads every slide, one slide a request (its texts joined by newlines, each text's parts apart), in the language the texts are written in, drawing the findings as they come. */
     async proofDeck() {
       const api = this.apiFor('ai-proofread');
       if (!api) return;
       if (this.proof && this.proof.controller) this.proof.controller.abort();
-      const scenes = editor.modelScenes();
+      const scenes = editor.modelScenes(), language = aiBaseLanguage(editorLanguages.originalCode());   // (round 252: the model holds the original texts, whatever language the canvas shows)
       const proof = this.proof = { running: true, done: 0, total: scenes.length, items: [], controller: new AbortController() };
       editor.renderPanel();
       try {
         for (const scene of scenes) {
           if (proof.controller.signal.aborted || this.proof !== proof) break;
-          const units = this.textsOf(scene), texts = units.map(element => element.textContent);
+          const units = this.proofUnits(scene).map(element => Object.assign({ element }, aiProofUnit(element))), texts = units.map(unit => unit.text);
           if (texts.join('').trim()) {
-            const found = await this.proofread(texts.join('\n'), api, { signal: proof.controller.signal, onProgress: share => { proof.progress = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); editor.renderPanel(); } });
+            const found = await this.proofread(texts.join('\n'), api, { signal: proof.controller.signal, onProgress: share => { proof.progress = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); editor.renderPanel(); } }, language);
             proof.progress = '';
-            aiSplitCorrections(texts.map(text => text.length), found).forEach((list, at) => list.forEach(item => proof.items.push(Object.assign({ scene, element: units[at], text: texts[at] }, item))));
+            aiSplitCorrections(texts.map(text => text.length), found).forEach((list, at) => {
+              const unit = units[at];
+              aiProofInParts(unit.parts, list.map(aiProofNarrow)).filter(item => aiProofSafe(item, unit.text)).forEach(item => {
+                const node = unit.nodes[item.part];
+                proof.items.push(Object.assign({ scene, element: unit.element, node, nodeText: node.data, spelling: aiProofSpelling(item) }, item));
+              });
+            });
           }
           proof.done++;
           if (this.proof === proof) editor.renderPanel();
@@ -376,21 +392,27 @@
       proof.controller = null;
       if (this.proof === proof) editor.renderPanel();
     },
-    /** Makes the corrections `indexes` in the slides (one undo step); a text changed since is left alone. */
+    /** Finding `item` after the corrections `done` in its text node: its place moved by what they changed before it; null when one of them touched its words. */
+    movedBy(item, done) {
+      if (!done.length) return item;
+      if (done.some(fix => fix.start < item.end && item.start < fix.end)) return null;
+      const shift = done.filter(fix => fix.end <= item.start).reduce((sum, fix) => sum + fix.to.length - (fix.end - fix.start), 0);
+      const moved = Object.assign({}, item, { start: item.start + shift, end: item.end + shift, nodeText: item.node.data });
+      return moved.nodeText.slice(moved.start, moved.end) === moved.from ? moved : null;
+    },
+    /** Makes the corrections `indexes` in the slides (one undo step), each inside its own text node (round 252: never across an element); a text changed since is left alone. */
     fixProof(indexes) {
       const proof = this.proof;
       if (!proof || proof.running) return;
-      const chosen = indexes.map(at => proof.items[at]).filter(item => item && item.element.isConnected && item.element.textContent === item.text);
+      const chosen = indexes.map(at => proof.items[at]).filter(item => item && item.node.isConnected && item.node.data === item.nodeText && item.node.data.slice(item.start, item.end) === item.from);
       if (!chosen.length) { showToast(ui('ai.textGone')); return; }
       editor.nextLabel = ui('ai.history', { tool: ui('ai.checkHeading') });
       try {
         editor.edit(() => {
-          const byText = new Map();
-          chosen.forEach(item => { if (!byText.has(item.element)) byText.set(item.element, []); byText.get(item.element).push(item); });
-          byText.forEach((list, element) => { aiFixRanges(element, list); editor.changedNodes.add(list[0].scene); });
+          chosen.slice().sort((a, b) => b.start - a.start).forEach(item => { item.node.replaceData(item.start, item.end - item.start, item.to); editor.changedNodes.add(item.scene); });   // (from the end of each node, so the places before stay right)
         });
       } finally { editor.nextLabel = null; }
-      proof.items = proof.items.filter(item => !chosen.includes(item) && item.element.isConnected && !chosen.some(done => done.element === item.element));   // (other findings in a changed text: their places moved, check again)
+      proof.items = proof.items.filter(item => !chosen.includes(item) && item.node.isConnected).map(item => this.movedBy(item, chosen.filter(done => done.node === item.node))).filter(Boolean);   // (a finding left in a changed text node moves with the words before it)
       editor.renderPanel();
       showToast(countText(chosen.length, 'ai.fixedOne', 'ai.fixed'));
     },

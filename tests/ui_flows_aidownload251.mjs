@@ -26,6 +26,7 @@ const sha = data => createHash('sha256').update(data).digest('hex');
 
 /** The stand-in fetch (on every new page): the download URLs are answered from memory, as a slow stream that can be held at a byte; everything else goes to the real fetch. */
 const FAKE_FETCH = `(() => {
+  window.__deckTestHooks = true;   // (round 252: the page installs window.__deckAiDownload only for a test)
   const real = window.fetch.bind(window), SIZE = ${SIZE}, GLUE = ${JSON.stringify(GLUE)}, WASM = new Uint8Array(${JSON.stringify(WASM)});
   window.__dlLog = []; window.__dlHoldAt = 0;
   const byteAt = i => i < 4 ? 'GGUF'.charCodeAt(i) : (i * 31 + 7) & 255;
@@ -61,7 +62,7 @@ const FAKE_FETCH = `(() => {
 })(); 1`;
 
 /** Gives the page's download list the stand-in files' sizes and hashes, and small chunks. */
-const SMALL = `(d => { if (!d) return false; d.sources.chunk = ${CHUNK}; d.sources.models[0].size = ${SIZE};
+const SMALL = `(d => { if (!d) return false; d.sources.chunk = ${CHUNK}; d.sources.models[0].size = ${SIZE}; d.sources.models[0].etag = 'fake251';
   d.sources.runtime.parts[0].size = ${Buffer.byteLength(GLUE)}; d.sources.runtime.parts[0].sha256 = '${sha(GLUE)}';
   d.sources.runtime.parts[1].size = ${WASM.length}; d.sources.runtime.parts[1].sha256 = '${sha(Buffer.from(WASM))}'; return true; })(window.__deckAiDownload)`;
 

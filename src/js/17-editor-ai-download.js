@@ -15,10 +15,10 @@
       { url: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/index.js', size: 196172, sha256: '062c3fbaa266dea3ee991c699c176c21cf22e7199b0cac6481182b8708fc703b' },
       { url: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/wasm/wllama.wasm', size: 10838652, sha256: 'b012436a101ede8c877f2d26644c3181429d4fb8da4fd90c356110d86bfd74a6' },
     ] },
-    models: [   // (each repository pinned to a commit: the file can never change under a download; the size is checked too)
-      { id: 'granite', name: 'Granite 4.0 1b Q4_K_M', file: 'granite-4.0-1b-Q4_K_M.gguf', size: 1023645440, strength: 'ai.dlGraniteStrength',
+    models: [   // (each repository pinned to a commit: the file can never change under a download; the size is checked too, and round 252: the ETag of the CDN's answer (*.cdn.hf.co, the file's Xet hash))
+      { id: 'granite', name: 'Granite 4.0 1b Q4_K_M', file: 'granite-4.0-1b-Q4_K_M.gguf', size: 1023645440, strength: 'ai.dlGraniteStrength', etag: 'b2f736998ee5f69adb8a77155f4732e2fd87bdc3f8b341db6ba0a0d76d489f69',
         url: 'https://huggingface.co/ibm-granite/granite-4.0-1b-GGUF/resolve/638f3dd95f5183fadecdc7b57064b5f7eb6f8b87/granite-4.0-1b-Q4_K_M.gguf' },
-      { id: 'gemma', name: 'Gemma 4 E2B-it Q4_0', file: 'gemma-4-E2B-it-Q4_0.gguf', size: 2841481184, strength: 'ai.dlGemmaStrength',
+      { id: 'gemma', name: 'Gemma 4 E2B-it Q4_0', file: 'gemma-4-E2B-it-Q4_0.gguf', size: 2841481184, strength: 'ai.dlGemmaStrength', etag: '424921f1fc149888b7a368d73e95af5fea8c94c0e7d065711965e5fd50ac40ce',
         url: 'https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/2a8538c2e2d4687953a86c422c7c623cfd022880/gemma-4-E2B-it-Q4_0.gguf' },
     ],
   };
@@ -36,9 +36,12 @@
     }
     return { done, next };
   }
-  /** What an answer to a range request means: 'ok' (the bytes from `done` of the expected file), 'restart' (the whole file from byte 0, or another version of it: start again), 'changed' (not the expected file) or 'server' (an error). */
-  function aiDlVerdict(answer, done, size, keptEtag) {
+  /** An ETag without its weak mark and quotes ('W/"abc"' is 'abc'). */
+  function aiDlEtag(etag) { return String(etag || '').trim().replace(/^W\//i, '').replace(/^"|"$/g, ''); }
+  /** What an answer to a range request means: 'ok' (the bytes from `done` of the expected file), 'restart' (the whole file from byte 0, or another version of it: start again), 'changed' (not the expected file: also, round 252, an ETag other than the model's pinned `expected` one) or 'server' (an error). */
+  function aiDlVerdict(answer, done, size, keptEtag, expected) {
     const { status, range, length, etag } = answer;
+    if ((status === 206 || status === 200) && expected && etag && aiDlEtag(etag) !== expected) return 'changed';
     if (status === 206) {
       const parts = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(String(range || '').trim());
       if (!parts || Number(parts[3]) !== size) return 'changed';
@@ -51,6 +54,8 @@
     }
     return 'server';
   }
+  /** Round 252: true when this browser should be asked to keep the files (persistent storage): less than twice the bytes needed are free. */
+  function aiDlAskToKeep(free, need) { return free < 2 * need; }
   /** The free bytes a download needs: what is still to come, a second copy of the whole model (the join), and the runtime pack (`extra`). */
   function aiDlSpaceNeed(size, have, extra) { return Math.max(0, size - (have || 0)) + size + (extra || 0); }
   /** Seconds still to go at `rate` bytes a second, or null while the rate is not known. */
@@ -62,10 +67,10 @@
     const minutes = Math.ceil(seconds / 60);
     return minutes < 60 ? ui('ai.dlLeftMinutes', { minutes }) : ui('ai.dlLeftHours', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
   }
-  /** The progress in words: "412 MB of 1.02 GB · 40% · about 3 min left" (no time while it is not known). */
-  function aiDlProgressText(done, total, seconds) {
+  /** The progress in words: "412 MB of 1.02 GB · 40% · about 3 min left" (no time while it is not known); round 252: with `runtime` bytes in the total, it says so ("of 1.03 GB with the 11 MB runtime pack"). */
+  function aiDlProgressText(done, total, seconds, runtime) {
     const percent = total > 0 ? Math.floor((done / total) * 100) : 0, time = aiDlTimeText(seconds);
-    return ui('ai.dlProgress', { done: aiLocalSize(done), total: aiLocalSize(total), percent }) + (time ? ' · ' + time : '');
+    return ui(runtime ? 'ai.dlProgressRuntime' : 'ai.dlProgress', { done: aiLocalSize(done), total: aiLocalSize(total), percent, runtime: aiLocalSize(runtime || 0) }) + (time ? ' · ' + time : '');
   }
   /** The runtime pack's script from wllama's ES module `code`: its worker made classic (a file:// page cannot start a module worker from a blob URL), its export a global
       LocalAiRuntime, all in one function (as tools/build_ai_runtime.mjs makes it). Throws when the code does not hold the lines this needs. */
@@ -129,7 +134,7 @@
         '<p class="ai-dl-runtime" hidden><button type="button" data-ai-dl="runtime">' + escapeHtml(ui('ai.dlRuntimeOnly', { size: aiLocalSize(runtimeSize) })) + '</button></p>' +
         '<div class="ai-dl-run" hidden><p class="ai-dl-now" id="aiDlNow"></p><div class="ai-dl-bar-row"><progress class="ai-dl-bar" max="1" value="0" aria-labelledby="aiDlNow"></progress>' +
         '<button type="button" data-ai-dl-stop>' + escapeHtml(ui('ai.dlStop')) + '</button></div><p class="ai-dl-figures"></p></div>' +
-        '<p class="editor-note ai-dl-note" role="status"></p><p class="sr-only ai-dl-live" role="status"></p></section>';
+        '<p class="editor-note ai-dl-note"></p></section>';   // (round 252: no live region of its own: say() speaks through the window's one status line)
     },
     /** Draws the cards, the progress and the result in the window `box` (when it is open). */
     draw(box) {
@@ -160,7 +165,7 @@
         part.querySelector('.ai-dl-now').textContent = ui({ checking: 'ai.dlChecking', runtime: 'ai.dlGettingRuntime', model: 'ai.dlGettingModel', joining: 'ai.dlJoining' }[job.phase], { name: model ? model.name : '' });
         const bar = part.querySelector('.ai-dl-bar');
         bar.value = job.total ? job.done / job.total : 0;
-        part.querySelector('.ai-dl-figures').textContent = job.total ? aiDlProgressText(job.done, job.total, job.phase === 'joining' ? null : aiDlTimeLeft(job.total - job.done, rate)) : '';
+        part.querySelector('.ai-dl-figures').textContent = job.total ? aiDlProgressText(job.done, job.total, job.phase === 'joining' ? null : aiDlTimeLeft(job.total - job.done, rate), model ? job.runtime : 0) : '';
         part.querySelector('[data-ai-dl-stop]').disabled = job.phase === 'joining';
       }
       const note = part.querySelector('.ai-dl-note');
@@ -176,8 +181,8 @@
       if (wait <= 0) this.redraw();
       else if (!this.drawTimer) this.drawTimer = setTimeout(() => { this.drawTimer = 0; this.redraw(); }, wait);   // (the last bytes before a pause are drawn too)
     },
-    /** Says `text` once to a screen reader (the window's own line for it). */
-    say(text) { const live = document.querySelector('.ai-dl-live'); if (live) live.textContent = text; },
+    /** Says `text` once to a screen reader, through the window's one status line (round 252: the window has one live region, not five). */
+    say(text) { const live = document.querySelector('.ai-provider .ai-model-live'); if (live) live.textContent = text; },
     /** Wires the window's buttons (called by localAI.bindPanel). */
     bind(box) {
       box.addEventListener('click', event => {
@@ -203,7 +208,9 @@
       if (!model && id !== 'runtime') return;
       await localAI.init();
       if (this.job || (model && this.kept(model)) || (!model && localAI.files.runtime)) return;   // (kept already: nothing to download)
-      const job = this.job = { id, phase: 'checking', done: 0, total: 0, stop: new AbortController(), from: 0, began: Date.now(), said: 0 };
+      const job = this.job = { id, phase: 'checking', done: 0, total: 0, runtime: 0, stop: new AbortController(), from: 0, began: Date.now(), said: 0 };
+      job.finished = new Promise(done => { job.end = done; });   // (round 252: Forget waits for the last chunk a Stop still writes)
+      let failure = null;
       this.note = '';
       const box = document.querySelector('.ai-provider');
       this.redraw();
@@ -213,6 +220,7 @@
         await Promise.all([this.init(), localAI.init()]);
         const runtime = !localAI.files.runtime, have = model ? (this.paused[id] || { done: 0 }).done : 0;
         job.total = (runtime ? runtimeSize : 0) + (model ? model.size : 0);
+        job.runtime = runtime ? runtimeSize : 0;
         job.done = job.from = have;
         job.said = job.total ? Math.floor((have / job.total) * 4) : 0;   // (a resumed download does not say the quarters it had already)
         await this.checkSpace(model ? aiDlSpaceNeed(model.size, have, runtime ? runtimeSize * 3 : 0) : runtimeSize * 3);
@@ -236,24 +244,28 @@
         this.note = model ? ui('ai.dlDone', { name: model.name }) : ui('ai.dlRuntimeDone');
         if (localAI.files.runtime && localAI.files.model) runSafely('ai download load', () => localAI.ensure().catch(() => { /* the window shows why */ }));   // (loads at once: the first question needs no wait)
       } catch (error) {
-        const stopped = error && error.name === 'AbortError';
-        const percent = job.total ? Math.floor((job.done / job.total) * 100) : 0;
-        this.note = stopped ? ui('ai.dlStopped', { percent }) : ui(aiDlReason(error), Object.assign({ name: model ? model.name : AI_DL.runtime.name, percent }, error && error.values));
+        failure = error || new Error('download');
       } finally {
         this.job = null;
         await this.init(true);
+        if (failure) {   // (round 252: the button named is the one the card shows now: Resume when a part is kept, else Download)
+          const percent = job.total ? Math.floor((job.done / job.total) * 100) : 0, verb = ui(model && this.paused[id] ? 'ai.dlResume' : 'ai.dlDownload');
+          this.note = failure.name === 'AbortError' ? ui('ai.dlStopped', { percent }) : ui(aiDlReason(failure), Object.assign({ name: model ? model.name : AI_DL.runtime.name, percent, verb }, failure.values));
+          this.redraw();
+        }
         this.say(this.note);
         if (box && box.isConnected) this.focusIn(box);
+        job.end();
       }
     },
-    /** Fails with 'space' when this browser says it cannot keep `need` more bytes; asks to keep the files when space is short (persistent storage). */
+    /** Fails with 'space' when this browser says it cannot keep `need` more bytes; asks to keep the files (persistent storage) only when space is short: less than twice the need free (round 252: not at every start; Firefox asks the person). */
     async checkSpace(need) {
-      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ }
       let estimate = null;
       try { estimate = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (error) { /* not known: the download tries */ }
       if (!estimate || !estimate.quota) return;
       const free = Math.max(0, estimate.quota - (estimate.usage || 0));
       if (free < need) throw aiDlError('space', { need: aiLocalSize(need), free: aiLocalSize(free) });
+      if (aiDlAskToKeep(free, need)) try { if (navigator.storage.persist && !(navigator.storage.persisted && await navigator.storage.persisted())) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ }
     },
     /** The bytes of one file of the runtime pack, counted into the job's progress, checked by size and SHA-256. */
     async runtimePart(part, job) {
@@ -290,7 +302,7 @@
       while (done < model.size) {
         const response = await fetchOnline(model.url, 'response', 0, { signal: job.stop.signal, range: 'bytes=' + done + '-' });
         const answer = { status: response.status, range: response.headers.get('Content-Range'), length: response.headers.get('Content-Length'), etag: response.headers.get('ETag') || '' };
-        const verdict = aiDlVerdict(answer, done, model.size, etag);
+        const verdict = aiDlVerdict(answer, done, model.size, etag, model.etag);
         if (verdict === 'server') throw aiDlError('server', { status: response.status });
         if (verdict === 'changed' || !response.body) throw aiDlError('changed');
         if (verdict === 'restart') {
@@ -328,11 +340,13 @@
         await flush();
       }
     },
-    /** The kept chunks of `model` joined into one File, checked (its size, and "GGUF" at the start). */
+    /** The kept chunks of `model` joined into one File, checked (its size, and "GGUF" at the start); round 252: only the chunks in a row from the first (aiDlKept), never a stray one. */
     async joined(model) {
-      const db = await this.db();
-      const blobs = await idbRun(db, 'chunks', 'readonly', store => store.getAll(IDBKeyRange.bound(model.id + ' ', model.id + ' ￿')));
-      const file = new File(blobs, model.file, { type: 'application/octet-stream' });
+      const db = await this.db(), bound = IDBKeyRange.bound(model.id + ' ', model.id + ' ￿');
+      const keys = await idbRun(db, 'chunks', 'readonly', store => store.getAllKeys(bound));
+      const blobs = await idbRun(db, 'chunks', 'readonly', store => store.getAll(bound));
+      const { next } = aiDlKept(keys.map((key, at) => [key, blobs[at] ? blobs[at].size : 0]), model.id);
+      const file = new File(blobs.slice(0, next), model.file, { type: 'application/octet-stream' });
       const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
       if (file.size !== model.size || String.fromCharCode(...head) !== 'GGUF') { await this.discard(model.id); throw aiDlError('changed'); }
       return file;
@@ -343,12 +357,14 @@
       if (db) await idbRun(db, ['chunks', 'jobs'], 'readwrite', (chunks, jobs) => { jobs.delete(id); return chunks.delete(IDBKeyRange.bound(id + ' ', id + ' ￿')); }).catch(() => {});
       delete this.paused[id];
     },
-    /** Stops a download and deletes every part kept (Forget both files). */
+    /** Stops a download and deletes every part kept (Forget both files); round 252: after the stopped download wrote its last chunk, so none is left behind. */
     async discardAll() {
+      const job = this.job;
       this.stop();
+      if (job && job.finished) await job.finished;
       for (const model of AI_DL.models) await this.discard(model.id);
       this.note = '';
       this.redraw();
     },
   };
-  window.__deckAiDownload = modelDownload;   // (checking tool: tests/ui_flows_aidownload251.mjs gives it small stand-in files)
+  if (window.__deckTestHooks) window.__deckAiDownload = modelDownload;   // (checking tool: tests/ui_flows_aidownload251.mjs gives it small stand-in files; round 252: only when a test set the flag before the page started)

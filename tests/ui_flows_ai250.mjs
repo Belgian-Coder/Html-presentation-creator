@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 /** A stand-in model that answers the round's questions, and a stand-in translator. */
 const FAKE_250 = `(() => {
+  window.__deckTestHooks = true;   // (round 252: the page installs window.__deckCopyReceipt only for a test)
   const ask = text => (/Request[^:\\n]*: (.*)/s.exec(text) || [0, text])[1];
   const answer = text => /diapositive/i.test(ask(text)) ? { message: 'Voilà.', answer: 'Choisissez Fichier › Ajouter une diapositive.', actions: [] }
     : /delen/i.test(ask(text)) ? { message: 'Zo deel je.', answer: 'Kies File › Share and export… en kies daar hoe je deelt.', actions: [] }

@@ -107,6 +107,6 @@
     },
   };
   document.addEventListener('toggle', event => { if (event.target.matches && event.target.matches('details.copy-receipt') && event.target.open) editorCopyReceipt.fill(event.target); }, true);   // (toggle does not bubble: caught on its way down; a share card is drawn from its HTML, so no listener of its own)
-  window.__deckCopyReceipt = options => { const receipt = editorCopyReceipt.of(options); return { receipt, text: editorCopyReceipt.html(receipt), html: editor.serialize(options), own: editor.serialize() }; };   // (checking tool: tests/ui_flows.mjs ai250 holds the receipt against the file written with the same options)
+  if (window.__deckTestHooks) window.__deckCopyReceipt = options => { const receipt = editorCopyReceipt.of(options); return { receipt, text: editorCopyReceipt.html(receipt), html: editor.serialize(options), own: editor.serialize() }; };   // (checking tool: tests/ui_flows.mjs ai250 holds the receipt against the file written with the same options; round 252: only when a test set the flag before the page started)
   const shareCardRefresh = editorShare.refresh;
   editorShare.refresh = function (element, card) { shareCardRefresh.call(this, element, card); runSafely('copy receipt', () => editorCopyReceipt.decorateShareCard(element, card)); };   // (the card's choice changed: an open receipt follows it)

@@ -39,7 +39,7 @@
         } else if (action.type === 'addSlide' || action.type === 'suggestChart') {
           const lines = action.type === 'addSlide' ? action.texts : action.data.map(row => row.label + ': ' + row.value);
           const at = action.at ? this.sceneNamed(action.at) : null, where = at ? { number: editor.modelScenes().indexOf(at) + 1, title: editorLanguages.headingOf(at) || action.at } : null;   // (round 251: the row says where the new slide goes)
-          item.name = action.type === 'addSlide' ? ui(where ? 'ai.tNewSlideAt' : 'ai.tNewSlide', Object.assign({ layout: action.layout }, where)) : ui(where ? 'ai.tNewChartAt' : 'ai.tNewChart', where || {});
+          item.name = action.first ? ui(action.type === 'addSlide' ? 'ai.tNewSlideFirst' : 'ai.tNewChartFirst', { layout: action.layout }) : action.type === 'addSlide' ? ui(where ? 'ai.tNewSlideAt' : 'ai.tNewSlide', Object.assign({ layout: action.layout }, where)) : ui(where ? 'ai.tNewChartAt' : 'ai.tNewChart', where || {});
           item.body = '<div class="ai-new-slide" lang="' + escapeHtml(lang) + '">' + (action.title ? '<ins class="ai-new-title"><span class="sr-only" lang="en">' + escapeHtml(ui('ai.added')) + ' </span>' + escapeHtml(action.title) + '</ins>' : '') +
             (lines.length ? '<ul>' + lines.map(line => '<li><ins><span class="sr-only" lang="en">' + escapeHtml(ui('ai.added')) + ' </span>' + escapeHtml(line) + '</ins></li>').join('') + '</ul>' : '') + '</div>';
         } else {

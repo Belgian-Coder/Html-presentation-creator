@@ -309,6 +309,7 @@ js/17-editor-ai-assistant-apply.js
 js/17-editor-ai-requests.js
 js/17-editor-ai-help.js
 js/17-editor-ai-shorter.js
+js/17-editor-fit-talk.js
 js/17-editor-translate-text.js
 js/17-editor-translate-run.js
 js/17-editor-translate-review.js

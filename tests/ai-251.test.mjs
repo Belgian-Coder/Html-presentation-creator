@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, englishUi } from './helpers.mjs';
 
 // (AI_HELP_WORDS brings AI_HELP_SKIP, aiHelpFold, aiHelpStem, aiHelpSame, aiHelpTerms and aiHelpItems with it: sourceOf reads on to the next closing line)
-const ai = load(['AI_HELP_WORDS', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiIsQuestion', 'aiSplitTranslation', 'aiNewSlidePlace',
+const ai = load(['AI_HELP_WORDS', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiIsQuestion', 'aiCarryObject', 'aiSplitTranslation', 'aiNewSlidePlace',
   'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'aiShorterAsk', 'aiShorterPlan', 'aiShortGuide', 'aiAssistantGuide', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS']);
 const unescaped = (key, values) => englishUi(key, values).replace(/\\u([0-9a-f]{4})/gi, (all, hex) => String.fromCharCode(parseInt(hex, 16)));   // (the page reads the texts as JSON)
 const receipt = load([['html', '20e-editor-copy-receipt.js']], { ui: unescaped, escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'), countText: (count, one, many, values) => unescaped(count === 1 ? one : many, Object.assign({ count }, values)),
@@ -122,22 +122,22 @@ test('FEATURE: the plan leaves out optional chapters first, never more than need
 
 test('M3: a translation and more is cut in two; "en anglais" is no joining word', () => {
   const split = text => plain(ai.aiSplitTranslation(text));
-  assert.deepEqual(split('Translate the notes to Dutch and make the title shorter'), { translation: 'Translate the notes to Dutch', rest: 'make the title shorter' });
-  assert.deepEqual(split('Vertaal de notities naar het Frans en maak de titel korter'), { translation: 'Vertaal de notities naar het Frans', rest: 'maak de titel korter' });
-  assert.deepEqual(split('Traduis les notes en anglais et raccourcis le titre'), { translation: 'Traduis les notes en anglais', rest: 'raccourcis le titre' });
-  assert.deepEqual(split('Make the title shorter, then translate the notes to French'), { translation: 'translate the notes to French', rest: 'Make the title shorter' });
-  assert.deepEqual(split('Translate the title and the notes to French'), { translation: 'Translate the title and the notes to French', rest: '' });
-  assert.deepEqual(split('Übersetze die Notizen ins Französische und kürze den Titel'), { translation: 'Übersetze die Notizen ins Französische', rest: 'kürze den Titel' });
+  assert.deepEqual(split('Translate the notes to Dutch and make the title shorter'), { translation: 'Translate the notes to Dutch', rest: 'make the title shorter', restFirst: false });
+  assert.deepEqual(split('Vertaal de notities naar het Frans en maak de titel korter'), { translation: 'Vertaal de notities naar het Frans', rest: 'maak de titel korter', restFirst: false });
+  assert.deepEqual(split('Traduis les notes en anglais et raccourcis le titre'), { translation: 'Traduis les notes en anglais', rest: 'raccourcis le titre', restFirst: false });
+  assert.deepEqual(split('Make the title shorter, then translate the notes to French'), { translation: 'translate the notes to French', rest: 'Make the title shorter', restFirst: true });
+  assert.deepEqual(split('Translate the title and the notes to French'), { translation: 'Translate the title and the notes to French', rest: '', restFirst: false });
+  assert.deepEqual(split('Übersetze die Notizen ins Französische und kürze den Titel'), { translation: 'Übersetze die Notizen ins Französische', rest: 'kürze den Titel', restFirst: false });
 });
 
 test('M4: "after slide 3" in English, Dutch, French and German', () => {
-  assert.equal(ai.aiNewSlidePlace('add a slide about pricing after slide 3'), 3);
-  assert.equal(ai.aiNewSlidePlace('voeg een dia over prijzen toe na dia 3'), 3);
-  assert.equal(ai.aiNewSlidePlace('ajoute une diapositive sur les prix après la diapositive 3'), 3);
-  assert.equal(ai.aiNewSlidePlace('Füge nach Folie 3 eine Folie hinzu'), 3);
-  assert.equal(ai.aiNewSlidePlace('add a slide before slide 4'), 3);
-  assert.equal(ai.aiNewSlidePlace('add a slide about pricing'), 0);
-  assert.equal(ai.aiNewSlidePlace('add a slide after this one'), 0);
+  assert.deepEqual(plain(ai.aiNewSlidePlace('add a slide about pricing after slide 3')), { after: 3, slide: 3 });
+  assert.deepEqual(plain(ai.aiNewSlidePlace('voeg een dia over prijzen toe na dia 3')), { after: 3, slide: 3 });
+  assert.deepEqual(plain(ai.aiNewSlidePlace('ajoute une diapositive sur les prix après la diapositive 3')), { after: 3, slide: 3 });
+  assert.deepEqual(plain(ai.aiNewSlidePlace('Füge nach Folie 3 eine Folie hinzu')), { after: 3, slide: 3 });
+  assert.deepEqual(plain(ai.aiNewSlidePlace('add a slide before slide 4')), { after: 3, slide: 4 });
+  assert.equal(ai.aiNewSlidePlace('add a slide about pricing'), null);
+  assert.equal(ai.aiNewSlidePlace('add a slide after this one'), null);
 });
 
 test('L4: German requests: their language, the language they name, a translation', () => {

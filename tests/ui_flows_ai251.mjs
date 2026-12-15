@@ -7,6 +7,7 @@
 
 /** A stand-in model for the round's requests, and a stand-in translator. */
 const FAKE_251 = `(() => {
+  window.__deckTestHooks = true;   // (round 252: the page installs window.__deckCopyReceipt only for a test)
   const ask = text => (/Request[^:\\n]*: (.*)/s.exec(text) || [0, text])[1];
   const answer = text => { const q = ask(text);
     if (/delen|teilen/i.test(q)) return { message: '', answer: '', actions: [] };
