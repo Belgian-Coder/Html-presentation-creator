@@ -48,10 +48,10 @@ test('E5: Replace all on several slides names how many in its undo step', () => 
   assert.match(texts, /"editor\.historySlides": "\{count\} slides"/);
 });
 
-test('E6: Move up and Move down are next to each other on the second row of the slide actions', () => {
-  const screen = read('src/js/17-editor-screen.js');
-  const order = [...screen.slice(screen.indexOf('editor-icon-strip')).matchAll(/data-action="([a-z-]+)"/g)].slice(0, 7).map(m => m[1]);
-  assert.deepEqual(order, ['duplicate-slide', 'duplicate-glide', 'overview', 'touch-move-to', 'slide-up', 'slide-down', 'delete-slide']);
+test('E6: Move up and Move down are next to each other in the slide\'s menu (round 253: the row of icons became the ⋯ menu)', () => {
+  const menu = read('src/js/20f-editor-touch-slides.js');
+  const rows = [...menu.slice(menu.indexOf('openSlideMenu(item, x, y)')).matchAll(/row\('([a-z-]+)'/g)].slice(0, 10).map(m => m[1]);
+  assert.deepEqual(rows, ['add-slide', 'duplicate-slide', 'duplicate-glide', 'change-layout', 'slide-up', 'slide-down', 'slide-move-to', 'overview', 'skip-slide', 'delete-slide']);
 });
 
 test('F3: an open editor window keeps the app keys (Ctrl+B, Ctrl+M) from the slide behind it', () => {

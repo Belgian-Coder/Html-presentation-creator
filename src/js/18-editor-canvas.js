@@ -21,6 +21,21 @@
 
   const INLINE_TAGS = new Set(['SPAN', 'B', 'I', 'EM', 'STRONG', 'SMALL', 'BR', 'SUP', 'SUB', 'MARK', 'CODE', 'A', 'S', 'U']);
   const INK_WHOLE_BOXES = '.image-placeholder, .image-frame, .video-frame, .card, table, figure, img, svg, video, canvas, math, .chart, .fx-webcam';   // what a free picture keeps away from as a whole box, not by its words (inkBoxesOf)
+  /** The opacity (0 to 1) of a computed CSS colour `colour` ("rgba(0, 0, 0, 0)", "color(srgb 1 0 0 / 0.5)", "transparent"); 1 when it names none. */
+  function cssAlpha(colour) {
+    const text = String(colour || '').trim();
+    if (!text || text === 'transparent') return 0;
+    const slash = /\/\s*([\d.]+)(%?)\s*\)$/.exec(text);
+    if (slash) return parseFloat(slash[1]) / (slash[2] ? 100 : 1);
+    const legacy = /^rgba\(([^)]*)\)$/.exec(text), parts = legacy ? legacy[1].split(',') : [];
+    return parts.length === 4 ? parseFloat(parts[3]) : 1;
+  }
+  /** True when a computed style `style` paints a box of its own (round 253): a background colour or picture, a shadow, or a frame of three or four visible sides (a card, a quiz answer, a step). One rule line or an inline mark is no box. */
+  function paintsBox(style) {
+    if (!style || style.display === 'inline' || style.display === 'contents' || style.visibility === 'hidden') return false;
+    if ((style.backgroundImage && style.backgroundImage !== 'none') || cssAlpha(style.backgroundColor) > 0.05 || (style.boxShadow && style.boxShadow !== 'none')) return true;
+    return ['Top', 'Right', 'Bottom', 'Left'].filter(side => parseFloat(style['border' + side + 'Width']) > 0 && style['border' + side + 'Style'] !== 'none' && cssAlpha(style['border' + side + 'Color']) > 0.05).length >= 3;
+  }
 
   /** The deck's --scene-enter-delay in ms (a preset with the slide starts with the slide's own items), read once on first use: reading it at load forced a style pass before the first frame (round 250). */
   function presetEnterDelay() { if (presetEnterDelay.ms === undefined) presetEnterDelay.ms = Math.round(cssTimeMs(deck, '--scene-enter-delay')) || 0; return presetEnterDelay.ms; }

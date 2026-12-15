@@ -127,21 +127,13 @@
       return '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
         '<button class="editor-edge-tab is-right" data-dock="right" data-ui-title="editor.dockPanelTooltip"><span data-ui="editor.dockPanel"></span></button>' +
         '<nav class="editor-slides editor-dock" data-dock="left" data-ui-aria-label="editor.slides">' +
-          '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
-            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></div>' +
+          '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><span class="editor-dock-tools"><button class="editor-dock-more" data-action="touch-slide-more" aria-haspopup="menu" data-ui-title="editor.slideMoreTooltip" data-ui-aria-label="editor.slideActionsGroup">' + uiIcon('more') + '</button>' +   // (round 253: the slide's actions are one ⋯ menu, also on the ⋯ of each slide under the pointer)
+            '<button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
+            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></span></div>' +
           '<ol class="editor-slide-list" role="listbox" aria-multiselectable="true" data-ui-aria-label="editor.slides"></ol>' +
           '<div class="editor-slide-actions">' +
             '<button class="is-primary editor-add-slide" data-action="add-slide" data-ui-title="editor.addSlideTooltip">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>' +
-            '<button class="editor-slide-more" data-action="touch-slide-more" data-ui-title="editor.slideMoreTooltip">' + uiIcon('more') + '<span data-ui="editor.touchMoreWord"></span></button>' +
-            '<div class="editor-icon-strip" role="group" data-ui-aria-label="editor.slideActionsGroup">' +
-              '<button data-action="duplicate-slide" data-ui-title="editor.duplicateSlide" data-ui-aria-label="editor.duplicateSlide">' + uiIcon('copy') + '</button>' +
-              '<button data-action="duplicate-glide" data-ui-title="editor.duplicateGlideTooltip" data-ui-aria-label="editor.glideName">' + uiIcon('repeat') + '</button>' +
-              '<button data-action="overview" data-ui-title="editor.overviewTooltip" data-ui-aria-label="editor.overview">' + uiIcon('deck') + '</button>' +
-              '<button data-action="touch-move-to" data-ui-title="editor.touchMoveToTooltip" data-ui-aria-label="editor.touchMoveTo">' + uiIcon('move') + '</button>' +
-              '<button data-action="slide-up" data-ui-title="editor.slideUp" data-ui-aria-label="editor.slideUp">' + uiIcon('arrowUp') + '</button>' +
-              '<button data-action="slide-down" data-ui-title="editor.slideDown" data-ui-aria-label="editor.slideDown">' + uiIcon('arrowDown') + '</button>' +
-              '<button class="is-danger" data-action="delete-slide" data-ui-title="editor.deleteSlide" data-ui-aria-label="editor.deleteSlide">' + uiIcon('trash') + '</button>' +
-            '</div>' +
+            '<button class="editor-slide-more" data-action="touch-slide-more" aria-haspopup="menu" data-ui-title="editor.slideMoreTooltip">' + uiIcon('more') + '<span data-ui="editor.touchMoreWord"></span></button>' +   // (a tablet's drawer: the labelled ⋯ under the list)
           '</div>' +
         '</nav>' +
         '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll" role="region" tabindex="-1" data-ui-aria-label="editor.regionSlideScroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
@@ -195,8 +187,7 @@
           '<span class="status-group status-view" role="group" data-ui-aria-label="editor.viewGroup">' +
           '<button class="editor-view-toggle" data-action="view-grid" aria-pressed="false" data-ui-title="editor.gridTooltip" data-ui-aria-label="editor.grid">' + uiIcon('grid') + '</button>' +
           '<button class="editor-view-toggle" data-action="view-snap" aria-pressed="true" data-ui-title="editor.snapTooltip" data-ui-aria-label="editor.snap">' + uiIcon('snap') + '</button>' +
-          '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideVertical">' + uiIcon('guideV') + '</button>' +
-          '<button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideHorizontal">' + uiIcon('guideH') + '</button></span>' +
+          '</span>' +   // (guides: View › Guides, round 253; two look-alike icons here only repeated it)
           '<span class="status-group status-view" role="group" data-ui-aria-label="editor.tlTitle"><button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui-title="editor.tlToggleTooltip" data-ui-aria-label="editor.tlTitle">' + uiIcon('timeline') + '</button></span></span>' +
         '</footer>';
     },

@@ -104,7 +104,6 @@
 .editor .editor-slide-more { display: none; }
 .editor:not(.is-compact) .editor-slide-actions .editor-slide-more { display: none !important; }
 .editor.is-touch.is-compact .editor-slide-actions { grid-template-columns: minmax(0, 1fr) auto; }
-.editor.is-touch.is-compact .editor-slide-actions .editor-icon-strip { display: none; }
 .editor.is-touch.is-compact .editor-slide-actions .editor-slide-more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; }
 .editor.is-compact:not(.is-touch) .editor-slide-actions .editor-slide-more { display: none !important; }
 /* the move grip of a finger sits on the bottom edge of the selected element, mostly outside it, never in the middle of its words */

@@ -98,14 +98,14 @@ export async function ai250({ call, evaluate, waitFor, sleep, press, check, prob
     await askNow('Comment ajouter une diapositive ?');
     await waitFor(`!!document.querySelector('.editor-assistant .ai-answer')`, 10000);
     const fr = await evaluate(`(a => a ? { text: a.innerText, buttons: [...a.querySelectorAll('.ai-show-me')].map(b => ({ text: b.textContent, id: b.dataset.aiShowMe, lang: b.lang, h: b.getBoundingClientRect().height })) } : null)(document.querySelector('.editor-assistant .ai-answer'))`);
-    check(fr && !/Fichier ›/.test(fr.text) && /Slide › Add a slide/.test(fr.text) && fr.buttons.length === 1 && fr.buttons[0].id === 'add-slide' && fr.buttons[0].lang === 'en' && fr.buttons[0].h >= 24,
-      'ai250 A2/feature: a made-up menu path ("Fichier › Ajouter une diapositive") should become Slide › Add a slide with one Show me button: ' + JSON.stringify(fr));
+    check(fr && !/Fichier ›/.test(fr.text) && /Slide › New slide/.test(fr.text) && fr.buttons.length === 1 && fr.buttons[0].id === 'add-slide' && fr.buttons[0].lang === 'en' && fr.buttons[0].h >= 24,
+      'ai250 A2/feature: a made-up menu path ("Fichier › Ajouter une diapositive") should become Slide › New slide with one Show me button: ' + JSON.stringify(fr));
     if (fr && fr.buttons.length) {
       await evaluate(`document.querySelector('.editor-assistant .ai-show-me').click(); 1`); await sleep(400);
       const shown = await evaluate(`(f => ({ command: f && f.dataset.command, marked: !!f && f.classList.contains('is-shown-me'), menu: document.querySelector('.editor-menubar [aria-expanded="true"]')?.dataset.menuId || '' }))(document.activeElement)`);
       await sleep(2200);
       const later = await evaluate(`!!document.querySelector('.editor-menu .is-shown-me')`);
-      check(shown.command === 'add-slide' && shown.marked && shown.menu === 'slide' && !later, 'ai250 feature: Show me should open the Slide menu with the keyboard on Add a slide, marked for 2 s: ' + JSON.stringify({ shown, later }));
+      check(shown.command === 'add-slide' && shown.marked && shown.menu === 'slide' && !later, 'ai250 feature: Show me should open the Slide menu with the keyboard on New slide, marked for 2 s: ' + JSON.stringify({ shown, later }));
       await press('Escape'); await sleep(400);
     }
     // a Dutch question with a real path: Show me opens File at Share and export…

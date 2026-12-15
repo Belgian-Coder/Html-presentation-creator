@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for drawing the slide list, its pictures, the open line and focus regions, second half of 17-editor-slides-2.
 //@ inside: const editor = { ... } (from 17-editor-slides-2)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 04b-languages, 03-helpers-slide-refs, 20f-editor-touch-start)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml, slideGaps (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 04b-languages, 03-helpers-slide-refs, 20f-editor-touch-start)
 //@ where: editor-only
     /** Draws the slide list again: a small picture of each slide, its number and marks. */
     renderSlideList() {
@@ -80,6 +80,7 @@
       const wordsLanguage = editorLanguages.code() || editorLanguages.originalCode();   // (the language the list shows, as the canvas does)
       item.innerHTML = (chapter.text ? '<span class="editor-chapter-label" title="' + escapeHtml(chapter.text) + '">' + slideWordsHtml(chapter.text, wordsLanguage) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div></div>' +
         '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + slideWordsHtml(editorLanguages.headingOf(scene), wordsLanguage) + '</span>' + badges;
+      item.title = editorLanguages.headingOf(scene);   // (the thin list of a laptop window shows no names: the pointer finds it here, round 253)
       item.setAttribute('aria-label', [(chapter.text ? chapter.text + ' ' : '') + (index + 1) + ' ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
       return item;
     },
@@ -137,7 +138,8 @@
       const tab = this.element.querySelector('.editor-edge-tab.is-left'), at = this.selected ? this.modelScenes().indexOf(this.selected) + 1 : 0;
       if (tab) tab.dataset.at = at > 0 ? String(at) : '';   // (a folded list's tab names the open slide's number, so the list is easy to find)
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
-      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());
+      requestAnimationFrame(() => runSafely('slide gaps', () => slideGaps.refresh()));   // (a touch screen: the + after the open slide follows it, round 253)   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
     },
     /** Another slide was opened (`from`: the one before): the two lines swap their marks, the other lines stay. False when the list
         is not as drawn (a slide added, moved or changed since): it must be drawn again. */

@@ -21,14 +21,15 @@
       .map(part => part.html).join('');
   }
 
-  /** Which docks are pinned at first for a window `width` px wide: the settings from 1100 px, the slide list from 1600 px (below that the slide keeps the room and the list is one click away on its tab; round 227). */
-  function defaultDocks(width) { return { left: width >= 1600, right: width >= 1100 }; }
+  /** Which docks are pinned at first for a window `width` px wide: the settings and the slide list from 1100 px; below 1600 px the slide list is a thin one (`thin`: numbers and
+      pictures, no names) and the settings 300 px wide, so the slide keeps its room (round 253; rounds 227 and 237 folded the list below 1600 px, leaving no list in sight on a laptop). */
+  function defaultDocks(width) { return { left: width >= 1100, right: width >= 1100, thin: width < 1600 }; }
 
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
-    // the settings from 1100 px wide, the slide list too from 1600 px (defaultDocks); 📌 shows or hides one (remembered: only the side you chose, the other follows the window width)
+    // the settings and the slide list from 1100 px wide, the list thin below 1600 px (defaultDocks); 📌 shows or hides one (remembered: only the side you chose, the other follows the window width)
     layout: defaultDocks(window.innerWidth),
     chosen: {},        // the sides pinned or unpinned by hand: { left, right } (a side not in it follows the window width)
 

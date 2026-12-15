@@ -18,6 +18,11 @@
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
     },
     /** A named field: its label, the control, an optional note that describes it and an optional Needs internet mark ('always' or 'first'). */
+    /** The Slide tab's notes field; folded under one line while the notes show under the slide (round 253: one place to type them at a time). */
+    notesFieldHtml(scene) {
+      const field = this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote'));
+      return editorNotesPane.shown() ? '<details class="editor-more-text" data-more="slideNotesField"><summary>' + escapeHtml(ui('editor.notesFieldFolded')) + '</summary>' + field + '</details>' : field;
+    },
     field(label, inputHtml, note, internet) {
       const number = inputHtml.match(/<input type="number"[^>]*>/), scrubs = number && !/disabled|data-step-by/.test(number[0]);   // (a number's name can be dragged; a stepper's cannot)
       const name = '<span>' + escapeHtml(ui(label)) + internetBadge(internet) + '</span>';
@@ -88,7 +93,7 @@
         this.slideLookHtml(scene) +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
-        this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
+        this.notesFieldHtml(scene) +
         '<details class="editor-more-text" data-more="slideTalk"' + (['data-skip', 'data-backup', 'data-speaker', 'data-cues'].some(name => scene.hasAttribute(name)) || scene.hasAttribute('data-routes') ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreSlideOptions')) + '</summary>' +
         '<label class="editor-check" title="' + escapeHtml(ui('editor.slideSkipTip')) + '"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check" title="' + escapeHtml(ui('editor.slideBackupTip')) + '"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +

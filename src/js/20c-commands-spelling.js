@@ -94,6 +94,7 @@
       if (this.menu && this.menu.sheet !== this.menuSheetKind()) { const id = this.menu.id; this.closeMenu(); this.openMenu(id); }   // (a menu open while the window became a sheet's size, or back: drawn again as that, with its header and close)
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
       element.classList.toggle('right-unpinned', !this.layout.right || window.innerWidth < 760 || drawers.right);
+      element.classList.toggle('is-thin-list', docks.thin && !element.classList.contains('left-unpinned') && !editorTouch.compact);   // (a laptop window: the slide list as numbers and pictures, round 253)
       element.querySelectorAll('.editor-pin').forEach(pin => {
         const on = !!this.layout[pin.dataset.action === 'pin-left' ? 'left' : 'right'];
         pin.setAttribute('aria-pressed', String(on));

@@ -27,6 +27,7 @@
 //  21. Round 252 AI (ai252, tests/ui_flows_ai252.mjs): Proofread every slide + Fix all with a destructive stand-in model changes no element or translation, only listed spelling fixes; Fit my talk from the time chip.
 //  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
 //  20. Round 252 editor (editor252, tests/ui_flows_editor252.mjs): every word of the notes is a line and nothing unseen is deleted, Word bullets in pasted notes, picked slides announced, paste a table and get a chart (outline and canvas), and the editor's fixes.
+//  22. Round 253 editor (editor253, tests/ui_flows_editor253.mjs): a thin slide list on a laptop window, + between slides (mouse, Alt, keys, Overview, touch), one ⋯ for the slide's actions, and the editor's fixes.
 //  19. Round 251 presenting (present251): Next after the talk ended, one wording on the last Next, the cue sheet's notes, the Run of show at 3:1 and its ahead/behind band, the hint over Set up, Coming up's captions.
 //  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
 //      Round 251 adds: 200% on a 1366 laptop, docked developer tools and Firefox, the start line and the tip at 400%, Read aloud of the words, the screen reader's languages,
@@ -45,6 +46,7 @@ import { sourceOf } from './helpers.mjs';
 import { ai250 } from './ui_flows_ai250.mjs';
 import { editor251 } from './ui_flows_editor251.mjs';
 import { editor252 } from './ui_flows_editor252.mjs';
+import { editor253 } from './ui_flows_editor253.mjs';
 import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
 import { present252 } from './ui_flows_present252.mjs';
@@ -416,7 +418,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await viewport(1366, 768); await sleep(300);
     // ---- 8. A message raised while an editor dialog is open stays a small card (round 209: it was a tall empty card covering the dialog)
     const ctrlKey = async (k, code, vk) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, modifiers: 2 }); };
-    await evaluate(`(b => b && !b.disabled && b.click())(document.querySelector('[data-action="duplicate-slide"]'))`); await sleep(300);
+    await evaluate(`document.querySelector('.editor-dock-head .editor-dock-more').click(); document.querySelector('.editor-menu:not([hidden]) [data-menu="duplicate-slide"]').click(); 1`); await sleep(300);   // (Duplicate: in the slide list's ⋯ since round 253)
     await evaluate(`(b => b && !b.disabled && b.click())(document.querySelector('[data-action="add-slide"]'))`); await sleep(600);
     for (let k = 0; k < 4; k++) { await ctrlKey('z', 'KeyZ', 90); await sleep(40); await ctrlKey('y', 'KeyY', 89); await sleep(40); }
     await sleep(250);
@@ -1099,7 +1101,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     });
 
     await part('editor225', 0, async () => {
-    // ---- round 225 editor desk: Undo back to the opened file says so at once; the slide list buttons share one four-column grid; the View menu's two panel rows have different icons; More options rows have space between them
+    // ---- round 225 editor desk: Undo back to the opened file says so at once; the slide list has + New slide and one ⋯ (round 253); the View menu's two panel rows have different icons; More options rows have space between them
     await viewport(1366, 768);
     if (!await freshPage()) { problems.push('editor 225: the page did not start clean'); return; }
     await sleep(1500);
@@ -1107,12 +1109,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(!await evaluate(`!!document.querySelector('.draft-ask')`), 'editor 225: the editor asks about a draft a part before left');
     await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(500);
     const status = () => evaluate(`document.querySelector('.editor-status').classList.contains('is-unsaved')`);
-    await evaluate(`document.querySelector('[data-action=duplicate-slide]').click(); 1`); await sleep(600);
+    await evaluate(`document.querySelector('.editor-dock-head .editor-dock-more').click(); 1`); await sleep(300);   // (round 253: Duplicate is in the slide list's ⋯ menu)
+    await evaluate(`document.querySelector('.editor-menu:not([hidden]) [data-menu="duplicate-slide"]').click(); 1`); await sleep(600);
     check(await status(), 'editor: a change did not show as not saved');
     await evaluate(`document.activeElement && document.activeElement.blur(); document.querySelector('[data-action=undo]').click(); 1`); await sleep(500);
     check(!await status(), 'editor: Undo back to the opened file still says Not saved yet half a second later');
-    const widths = await evaluate(`[...document.querySelectorAll('.editor-slide-actions .editor-icon-strip > button')].map(b => Math.round(b.getBoundingClientRect().width))`);
-    check(widths.length === 7 && Math.max(...widths) - Math.min(...widths) <= 1, 'editor: the slide list buttons are not one even grid: ' + JSON.stringify(widths));
+    const actions = await evaluate(`({ bottom: [...document.querySelectorAll('.editor-slide-actions button')].filter(b => b.getClientRects().length).map(b => b.dataset.action), more: document.querySelectorAll('.editor-dock-head .editor-dock-more').length })`);
+    check(actions.bottom.join() === 'add-slide' && actions.more === 1, 'editor: the slide list has not + New slide and one ⋯ for the slide actions (round 253): ' + JSON.stringify(actions));
     const gap = await evaluate(`(d => { d.open = true; const [a, b] = [...d.querySelectorAll(':scope > label.editor-check')].slice(0, 2).map(e => e.getBoundingClientRect()); return b.top - a.bottom; })(document.querySelector('details[data-more=slideTalk]'))`);
     check(gap >= 6, 'editor: the More options rows touch (' + gap + ' px between Hide and Extra slide)');
     await evaluate(`[...document.querySelectorAll('.editor-menubar button')].find(b => b.textContent.trim() === 'View')?.click(); 1`); await sleep(400);
@@ -1296,7 +1299,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     };
     if (!await openEditor()) { problems.push('editor 227: the editor did not open'); return; }
     const share = await evaluate(`document.querySelector('.editor-canvas').getBoundingClientRect().width / innerWidth`);
-    check(share >= 0.68, `editor 227: at 1366x768 the slide area takes ${Math.round(share * 100)} percent of the width (68 or more expected: the slide list folds to its tab)`);
+    check(share >= 0.68, `editor 227: at 1366x768 the slide area takes ${Math.round(share * 100)} percent of the width (68 or more expected: a thin slide list and a 300 px panel since round 253)`);
     check(await evaluate(`(b => !!b && b.textContent.trim() !== 'Insert' && b.textContent.trim() !== '')(document.querySelector('.editor-bar [data-action="insert-menu"]'))`), 'editor 227: the bar button is named like the Insert menu');
     // the selection bar never lies on the box it belongs to
     await evaluate(`document.querySelector('.editor-stage')?.scrollIntoView(); 1`);
@@ -1322,10 +1325,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(cards.count > 3 && cards.icons === 0 && cards.outlined === 0, 'editor 227: Share and export cards have two icons or more than one option style: ' + JSON.stringify(cards));
     await press('Escape'); await sleep(400);
     // a slide list name takes two lines and its tooltip is the whole name
-    await evaluate(`document.querySelector('.editor [data-action="pin-left"]')?.click(); 1`); await sleep(600);
+    await viewport(1700, 900); await sleep(700);   // (round 253: below 1600 px the pinned list is thin, without names)
     const names = await evaluate(`[...document.querySelectorAll('.editor-slide-list .editor-slide-title')].map(e => [e.title, getComputedStyle(e).whiteSpace, e.textContent]).filter(t => t[0] !== t[2])`);
     check(!names.length, 'editor 227: a slide list name has no tooltip with the whole name');
     check(await evaluate(`getComputedStyle(document.querySelector('.editor-slide-list .editor-slide-title')).whiteSpace === 'normal'`), 'editor 227: a slide list name is still cut to one line');
+    await viewport(1366, 768); await sleep(500);
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: aiStub }); stubOn = false;
     // the form view chosen on a phone: back to the slide when the window grows to desktop size
     await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -1349,16 +1353,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const room = await evaluate(`document.querySelector('.editor-canvas').getBoundingClientRect().width / innerWidth`);
       check(room >= 0.68, `editor 227: at ${width}x${height} the slide area takes ${Math.round(room * 100)} percent of the width (68 or more expected)`);
     }
-    // the tab of a folded list says whether it is open and the keyboard goes into the list
-    await viewport(1366, 768); await sleep(700);
+    // the tab of a folded list (below 1100 px since round 253) says whether it is open and the keyboard goes into the list
+    await viewport(1050, 768); await sleep(700);
     check(await evaluate(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'false'`), 'editor 227: the folded slide list tab has no aria-expanded false');
     await evaluate(`document.querySelector('.editor-edge-tab.is-left').click(); 1`); await sleep(700);
     check(await evaluate(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'true' && document.activeElement.matches('.editor-slide-list > li')`), 'editor 227: opening the slide list from its tab does not say expanded or move the keyboard into the list');
     // pinning the panel narrow stores only that side: a wide window still shows the list
     await evaluate(`document.querySelector('.editor [data-action="pin-right"]').click(); 1`); await sleep(500);
-    check(await evaluate(`!('left' in JSON.parse(localStorage.getItem('presentation-editor.layout') || '{}'))`), 'editor 227: pinning the panel at 1366 also stored the slide list as unpinned');
+    check(await evaluate(`!('left' in JSON.parse(localStorage.getItem('presentation-editor.layout') || '{}'))`), 'editor 227: pinning the panel at 1050 also stored the slide list as unpinned');
     await viewport(1920, 1080); await sleep(900);
-    check(await evaluate(`!document.querySelector('.editor').classList.contains('left-unpinned')`), 'editor 227: at 1920 the slide list is folded after the panel was unpinned at 1366');
+    check(await evaluate(`!document.querySelector('.editor').classList.contains('left-unpinned')`), 'editor 227: at 1920 the slide list is folded after the panel was pinned at 1050');
     // a tablet held upright: the form view picked by hand stays when it turns to landscape
     await call('Emulation.setDeviceMetricsOverride', { width: 768, height: 1024, deviceScaleFactor: 1, mobile: true });
     await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -2703,13 +2707,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(await evaluate(`!document.querySelector('.ai-download-ask')`), 'editor237: Stop during the availability check still opened the download card');
     }
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: noModel });
-    // the slide list at 1366x768 is folded to its tab (round 227), at 2560x1440 the open slide (22) is in view
+    // the slide list folded to its tab (below 1100 px since round 253) names the open slide (22); at 1366x768 the thin list shows it (round 253), at 2560x1440 it is in view
     const slides = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(s => s.dataset.name)`);
     const at22 = slides[21];
-    if (await startEditor(1366, 768, false, page, at22)) {
+    if (await startEditor(1050, 768, false, page, at22)) {
       const list = await rect('.editor-slides');
       const tabAt = await evaluate(`getComputedStyle(document.querySelector('.editor-edge-tab.is-left'), '::after').content`);
-      check(list && tabAt === '"22"' && await evaluate(`document.querySelector('.editor').classList.contains('left-unpinned')`), 'editor237: at 1366x768 the slide list is folded to its tab (round 227) and the tab names the open slide ' + JSON.stringify({ width: list && Math.round(list.width), tabAt }));
+      check(list && tabAt === '"22"' && await evaluate(`document.querySelector('.editor').classList.contains('left-unpinned')`), 'editor237: at 1050x768 the slide list is folded to its tab and the tab names the open slide ' + JSON.stringify({ width: list && Math.round(list.width), tabAt }));
+    } else problems.push('editor237: the editor did not open at 1050x768');
+    if (await startEditor(1366, 768, false, page, at22)) {
+      await sleep(900);
+      const thin = await evaluate(`(() => { const item = document.querySelector('.editor-slide-list li.is-selected'), list = document.querySelector('.editor-slide-list'); if (!item) return null; const a = item.getBoundingClientRect(), b = list.getBoundingClientRect(); return { thin: document.querySelector('.editor').classList.contains('is-thin-list'), inView: a.top >= b.top - 1 && a.bottom <= b.bottom + 1, index: item.dataset.index }; })()`);
+      check(thin && thin.thin && thin.inView && thin.index === '21', 'editor237: at 1366x768 the thin slide list does not show the open slide 22 (round 253) ' + JSON.stringify(thin));
     } else problems.push('editor237: the editor did not open at 1366x768');
     if (await startEditor(2560, 1440, false, page, at22)) {
       await sleep(1500);
@@ -5336,7 +5345,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         tips: [...document.querySelectorAll('#deck > .toast:not(.is-leaving)')].length, content: content.getAttribute('style'), shapes: s.querySelectorAll('.shape.is-free').length, ghosts: window.__ghosts || 0 }; })()`);
     // 1. E1: at 683x384 with a change not saved, the status bar fits: its last button inside the window, the short words shown and the whole sentence in the tooltip
     if (await startEditor(683, 384, false, deckFile, 'e249-text')) {
-      await evaluate(`document.querySelector('[data-action="duplicate-slide"]').click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('.editor-dock-head .editor-dock-more').click(); document.querySelector('.editor-menu:not([hidden]) [data-menu="duplicate-slide"]').click(); 1`); await sleep(900);   // (Duplicate: in the slide list's ⋯ since round 253)
       const bar = await evaluate(`(() => { const b = document.querySelector('.editor-statusbar'), s = b.querySelector('.editor-status'), shown = [...s.children].filter(c => c.getClientRects().length), last = [...b.querySelectorAll('button')].filter(x => x.getClientRects().length).pop();
         return { over: b.scrollWidth - b.clientWidth, lastRight: last && Math.round(last.getBoundingClientRect().right), width: innerWidth, shown: shown.map(c => c.textContent), title: s.title, unsaved: s.classList.contains('is-unsaved') }; })()`);
       check(bar.unsaved && bar.over <= 0 && bar.lastRight <= bar.width && bar.shown.join('|') === 'Not saved' && /^Not saved yet/.test(bar.title), 'editor249: at 683x384 the status bar runs off the window or does not say Not saved ' + JSON.stringify(bar));
@@ -5439,8 +5448,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         found.swot.first === 'template-matrix' && found.risk.first === 'template-matrix' && found.gantt.first === 'template-roadmap', 'editor250: the + New slide search puts the wrong layout first ' + JSON.stringify(found));
       for (let i = 0; i < 3 && await evaluate(`!document.querySelector('.editor-dialog').hidden`); i++) { await press('Escape'); await sleep(500); }   // (the first Esc empties the search)
       // 2. E6: Move up and Move down share a row of the slide actions
-      const row = await evaluate(`[...document.querySelectorAll('.editor-icon-strip > button')].filter(b => b.dataset.action === 'slide-up' || b.dataset.action === 'slide-down').map(b => Math.round(b.getBoundingClientRect().top))`);
-      check(row.length === 2 && row[0] === row[1], 'editor250: Move up and Move down are on different rows ' + JSON.stringify(row));
+      await evaluate(`document.querySelector('.editor-dock-head .editor-dock-more').click(); 1`); await sleep(400);   // (round 253: the slide's actions are one ⋯ menu)
+      const row = await evaluate(`[...document.querySelectorAll('.editor-menu:not([hidden]) [data-menu]')].map(b => b.dataset.menu)`);
+      check(row.indexOf('slide-down') === row.indexOf('slide-up') + 1 && row.includes('slide-up'), 'editor250: Move up and Move down are not next to each other in the slide\'s menu ' + JSON.stringify(row));
+      await press('Escape'); await sleep(300);
       // 3. E10: ▾ beside Present from this slide: a menu of the narrated play and the room's tools, Enter runs a row
       await click(`document.querySelector('.editor-present-more')`); await sleep(400);
       const menu = await evaluate(`({ role: document.querySelector('.editor-present-menu')?.getAttribute('role'), rows: [...document.querySelectorAll('.editor-present-menu [data-command]')].map(b => b.dataset.command), focus: document.activeElement.dataset.command, expanded: document.querySelector('.editor-present-more').getAttribute('aria-expanded') })`);
@@ -5488,7 +5499,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('[data-find="replace-all"]').click(); 1`); await sleep(700);
       await evaluate(`document.activeElement.blur(); 1`); await keyDown('z', 'KeyZ', 90, 2); await sleep(500);
       const undone = await evaluate(`[...document.querySelectorAll('#deck > .toast')].map(t => t.textContent).join(' | ')`);
-      check(/Replace text \([2-9] slides\)/.test(undone), 'editor250: the undo of Replace all does not say on how many slides ' + JSON.stringify(undone));
+      check(/Replace text, [2-9] slides/.test(undone), 'editor250: the undo of Replace all does not say on how many slides ' + JSON.stringify(undone));
     } else problems.push('editor250: the editor did not open for Colours and fonts');
     // 9. F1 + Make room as a command: Insert › Rectangle on a full slide offers Make room; another selection takes the chip away (no timer); Arrange › Make room still does it
     if (await startEditor(1366, 768, false, deckFile, 'e250-packed')) {
@@ -6509,6 +6520,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('ai250', 6, () => ai250({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, folder, page }));   // (round 250: the receipt against the written file, Show me, the AI fixes; tests/ui_flows_ai250.mjs)
     await part('editor251', 7, () => editor251({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('editor252', 2, () => editor252({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 252: every word of the notes is a line, paste a table and get a chart, and the editor's fixes; tests/ui_flows_editor252.mjs)
+    await part('editor253', 4, () => editor253({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 253: the thin slide list, + between slides, one ⋯ for the slide's actions, and the editor's fixes; tests/ui_flows_editor253.mjs)
     await part('ai251', 3, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('present252', 0, () => present252({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, startEditor, folder, page }));   // (round 252: a version's own times: the pace words, the chapter headings, a rehearsal used as the version's times, its Run of show bar, the editor's undo step; the French process slide on touch; tests/ui_flows_present252.mjs)

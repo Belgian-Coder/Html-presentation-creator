@@ -124,7 +124,7 @@
       if (!scene) return;
       if (scene !== editor.selected) editor.select(scene);
       const menu = editorTools.contextMenu(), row = (action, label) => editorTools.menuItemHtml(action, label);
-      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('change-layout', 'editor.changeLayout') + row('slide-up', 'editor.slideUp') + row('slide-down', 'editor.slideDown') + row('slide-move-to', 'editor.touchMoveTo') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
+      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('duplicate-glide', 'editor.glideName') + row('change-layout', 'editor.changeLayout') + row('slide-up', 'editor.slideUp') + row('slide-down', 'editor.slideDown') + row('slide-move-to', 'editor.touchMoveTo') + row('overview', 'editor.overview') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
       editor.element.appendChild(menu);
       menu.hidden = false;
       const box = item.getBoundingClientRect(), atPointer = Number.isFinite(y);   // (a right-click: at the pointer; a long press: above the slide)
@@ -138,7 +138,7 @@
     slideMore(button) {
       const item = editor.element.querySelector('.editor-slide-list > li.is-selected') || editor.element.querySelector('.editor-slide-list > li');
       const box = button && button.getBoundingClientRect();
-      if (item) this.openSlideMenu(item, box ? box.left : undefined, box ? box.top : undefined);
+      if (item) this.openSlideMenu(item, box ? box.left : undefined, box ? (button.closest('.editor-dock-head') ? box.bottom + 2 : box.top) : undefined);   // (the list's ⋯ at its top: the menu hangs under it)
     },
     /* ---- The slide list and the slide row: hold a slide, then drag it to another place ---- */
     /** The direction of a slide list: 'x' (the tablet's row) or 'y' (the drawer's list): the pointer's place along it, a box's start and end, and its slides. */
