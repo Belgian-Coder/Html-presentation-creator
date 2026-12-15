@@ -99,8 +99,7 @@
       else if (deck.classList.contains('is-phone-view') && phoneEdgeSide(x, innerWidth)) { if (x < 24) goBack(); else goNext(); return true; }   // (a phone held upright: the screen's edge still goes back and on)
       else if (deck.classList.contains('is-phone-view')) {   // (a phone held upright: a tap on the picture never moves the talk)
         const control = target && target.closest ? target.closest('button, input, label, li, select, [role="button"], .fx-poll') : null;
-        if (control && phoneView.tapVote(control, x, y)) return true;   // (round 244: a poll row is this device's one vote, at once)
-        if (control && control.closest(PHONE_PLAY)) return false;   // (another control played by touch keeps its own tap)
+        if (control && !control.closest('.fx-poll') && control.closest(PHONE_PLAY)) return false;   // (another control played by touch keeps its own tap; a poll's picture only opens the slide, its answers are the buttons below: round 257)
         phoneSlideView.open(); return true;   // (the rest of the picture opens the slide full screen, live for a slide played by touch)
       }
       else if (this.onStartHint(x, y)) { goNext(); return true; }

@@ -200,15 +200,6 @@
       const done = () => clip.remove();
       dot.animate([{ transform: 'translate(-50%, -50%) scale(0)', opacity: .45 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 }], { duration: 550, easing: 'cubic-bezier(.2, .7, .4, 1)' }).finished.then(done, done);
     },
-    /** A tap on the phone view's picture of a poll (round 244): on a row (not its own − or +) this device's one vote goes there at once, with the row's ripple and a tick; false when it was no row, so the tap opens the slide full screen. */
-    tapVote(target, x, y) {
-      const row = target && target.closest ? target.closest('.fx-poll') : null, scene = row && row.closest('section.scene'), label = row && row.querySelector('.poll-label');
-      if (!row || !label || target.closest('.fx-adjust') || scene !== currentScene() || cueAccess.hidden(row)) return false;
-      if (!this.castVote(scene, readingText.text(label))) return false;
-      this.tapFeedback(row, true, [x, y]);
-      clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 120);   // (the words' answer buttons mark the vote too)
-      return true;
-    },
     /** A what-if upright (round 241): its slider and preset buttons in the words, finger-sized, moving the slide's own (the miniature's are too small); true when it has them. */
     whatIfControls(scene) {
       const el = scene.querySelector('.fx-what-if'), wi = el && el._wi;

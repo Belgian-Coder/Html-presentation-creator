@@ -120,6 +120,7 @@
   :is(.phone-text, .phone-strip) .phone-vote > span:first-child { flex: 1 1 auto; min-width: 0; }
   :is(.phone-text, .phone-strip) .phone-vote .phone-pct { flex: none; margin-left: auto; font-style: normal; font-weight: 700; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (a poll's answer once the results show: its share on the right, a thin bar along its foot) */
   :is(.phone-text, .phone-strip) .phone-vote .phone-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(100% * var(--w, 0)); background-color: color-mix(in srgb, var(--color-accent) 70%, transparent); border-radius: 0 2px 0 0; pointer-events: none; }
+  .deck.is-phone-view:not(.is-editing) > .stage .fx-poll { pointer-events: none; }   /* (round 257: a tap on a poll's picture opens the slide full screen; the answers are the buttons below) */
   .deck.is-phone-view:not(.is-editing) > .stage .fx-poll > .fx-adjust { display: none; }   /* (a viewer votes with the answer buttons below: the slide's own tiny - 42 + stay away) */
   :is(.phone-text, .phone-strip) .phone-vote b { flex: none; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; color: var(--color-accent-text, var(--color-accent)); }
   :is(.phone-text, .phone-strip) .phone-vote.is-voted { animation-name: phone-vote, phone-vote-fill; animation-duration: .35s, .7s; animation-timing-function: var(--ease-out); }
