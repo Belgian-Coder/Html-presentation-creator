@@ -857,6 +857,8 @@ Click a counting number and the **Counts up to** field in the Element tab has th
 - **Use my average times as the plan** lists the proposed plan (old → new per slide). In the editor it then writes it into the file (Undo takes it back).
 - A copy without the presenter view has no Rehearsals section.
 
+**Rehearse a talk version.** While a talk version is presented, a rehearsal is kept for that version: the sheet and *Settings › Talk › Rehearsals* show only its slides, with a thin Run of show bar (the plan solid, the last rehearsal as a dashed ghost; *Settings › Talk › Talk version* shows one per version). **Use as the times of …** gives the version its own times (in the editor: in the file, one Undo step); the full talk keeps its plan, and the pace, countdown and cue sheet of the version follow.
+
 **Hear what you said.** Tick **Record my voice while I rehearse** (*Settings › Talk › Rehearsals*, or **Record voice** in the presenter More list). The next rehearsal also records your voice, with a mark at every slide and click. The browser asks for the microphone only then.
 - **While it records** the *Rehearsing* state in the presenter view's time card shows **REC 0:12**. Its **Stop** ends the rehearsal. The Voice dot swells with your voice.
 - **Play back.** In the Rehearsals report a press on a slide card, a run's bar or a click time plays what you said there. The report ends with a list of recordings to play or delete.

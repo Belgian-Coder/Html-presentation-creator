@@ -26,6 +26,11 @@
       if (Number.isFinite(seconds)) section.setAttribute('data-estimate', seconds);
     });
     const talk = storage.read(CONFIG.storageKeys.talkMinutes), copyDeck = copy.getElementById('deck');
+    const routes = copyDeck && parseJsonOr(copyDeck.getAttribute('data-routes'), null), versionTimes = route => route && typeof route.id === 'string' && talkRoutes.cleanTimes(storage.read(timePlan.routeKey(route.id)));
+    if (Array.isArray(routes) && routes.some(versionTimes)) {   // (round 252: a version's times this browser kept (a rehearsal used as its times) go into its "times")
+      routes.forEach(route => { const kept = versionTimes(route); if (kept) route.times = Object.assign({}, route.times, kept); });
+      copyDeck.setAttribute('data-routes', JSON.stringify(routes));
+    }
     if (Number.isFinite(talk) && copyDeck) { if (talk) copyDeck.setAttribute('data-talk-minutes', talk); else copyDeck.removeAttribute('data-talk-minutes'); }
     slideTexts.writeInto(copy);
     imageSwaps.writeInto(copy);

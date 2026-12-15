@@ -123,6 +123,16 @@
       });
       if (changed) deckElement.setAttribute('data-routes', JSON.stringify(raw.map(entry => (entry && entry.id ? Object.assign({ id: entry.id }, entry) : entry))));
     },
+    /** Times of version `id` ({ name: seconds }, its slides only: a rehearsal of the version used as its times) into its "times" of data-routes: ONE undo step named `label` (none when nothing changes). */
+    writeTimes(id, secondsByName, label) {
+      const routes = this.routes(), route = routes.find(one => one.id === id);
+      if (!route) return;
+      const times = Object.assign({}, route.times, secondsByName);
+      if (JSON.stringify(times) === JSON.stringify(route.times || {})) return;
+      route.times = times;
+      editor.nextLabel = label || ui('rehearse.historyVersion', { version: route.name });
+      try { editor.edit(() => this.write(routes)); } finally { editor.nextLabel = null; }
+    },
     /** Writes `routes` as ONE undo step, named by the interface text `labelKey`. */
     save(routes, labelKey) {
       editor.nextLabel = ui(labelKey);

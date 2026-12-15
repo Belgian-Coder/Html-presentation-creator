@@ -1,5 +1,5 @@
 //@ Section 10: presenter timer, time plan, pace tracker, addNode.
-//@ uses: timerSecondsOf, isSkipped, mainSlideCount, editorIsOpen, state, firstSlideOfTalk, logPresenterEvent, putBackRunSkips, isBackupSlide, ui, scenes, storage, CONFIG, talkRoutes, hasOwn (from 02-state, 10-talk-routes, 10-presenter-bridges, 04-texts, 03-helpers, 01-config)
+//@ uses: timerSecondsOf, isSkipped, mainSlideCount, editorIsOpen, state, firstSlideOfTalk, logPresenterEvent, putBackRunSkips, isBackupSlide, ui, scenes, storage, CONFIG, talkRoutes, hasOwn, editorRoutes (from 02-state, 10-talk-routes, 10-presenter-bridges, 04-texts, 03-helpers, 01-config)
 //@ where: shared
   /* ===========================================================================
      10. TIME PLAN, TIMER AND STILL COPIES (always in the file)
@@ -140,21 +140,40 @@
     },
     /** The planned seconds of every slide when talk version `route` is presented (null: the full talk): its own times, else the plan's. */
     secondsFor(route) {
-      const own = route && route.times;
+      const own = this.ownTimes(route);
       return scenes.map((scene, index) => (hasOwn(own, scene.dataset.name) ? own[scene.dataset.name] : this.base[index]));
+    },
+    /** The browser key of talk version `id`'s own times ("<deck>-deck.estimates:<id>"): a rehearsal used as the version's times is kept there. */
+    routeKey(id) { return CONFIG.storageKeys.estimates + ':' + id; },
+    /** A version's own planned seconds by slide name ({ name: seconds }): this browser's over the file's ("times" of data-routes); null when it has none. */
+    ownTimes(route) {
+      if (!route) return null;
+      const own = Object.assign({}, route.times, talkRoutes.cleanTimes(storage.read(this.routeKey(route.id))));
+      return Object.keys(own).length ? own : null;
     },
     /** Sets the planned seconds of one slide. */
     set(index, seconds) { this.setMany({ [scenes[index].dataset.name]: seconds }); },
-    /** Plans slides by name ({ name: seconds }) in this browser; with the editor open also in its slides (ONE undo step: Save writes them). */
-    setMany(secondsByName, label) {
-      storage.write(CONFIG.storageKeys.estimates, Object.assign(storage.read(CONFIG.storageKeys.estimates) || {}, secondsByName));
-      if (editorIsOpen()) editor.writeEstimates(secondsByName, label);
+    /** Plans slides by name ({ name: seconds }) in this browser; with the editor open also in its slides (ONE undo step: Save writes them).
+        While a talk version is presented that has times of its own (or `toVersion` asks for it: a rehearsal of the version), the times go to that version
+        (this browser's key, and with the editor open its data-routes, ONE undo step), only for its slides: the full talk keeps its plan. Returns that version, or null. */
+    setMany(secondsByName, label, toVersion) {
+      const route = talkRoutes.active && (toVersion || this.ownTimes(talkRoutes.active)) ? talkRoutes.active : null;
+      if (route) {
+        const own = versionTimes(secondsByName, talkRoutes.sequence.map(at => scenes[at].dataset.name));
+        storage.write(this.routeKey(route.id), Object.assign(storage.read(this.routeKey(route.id)) || {}, own));
+        if (editorIsOpen()) editorRoutes.writeTimes(route.id, own, label);
+      } else {
+        storage.write(CONFIG.storageKeys.estimates, Object.assign(storage.read(CONFIG.storageKeys.estimates) || {}, secondsByName));
+        if (editorIsOpen()) editor.writeEstimates(secondsByName, label);
+      }
       this.load();
+      return route;
     },
-    /** The times of the file again (with the editor open: in its slides too). */
+    /** The times of the file again (with the editor open: in its slides too); the versions' times kept in this browser go too. */
     reset() {
       if (editorIsOpen()) editor.writeEstimates(Object.fromEntries(scenes.map((scene, index) => [scene.dataset.name, this.defaultSeconds[index]])));
       storage.write(CONFIG.storageKeys.estimates, null);
+      talkRoutes.list.forEach(route => storage.write(this.routeKey(route.id), null));
       this.load();
     },
     /** The length of the whole talk in minutes (0: none): the editor's file, else this browser's, else data-talk-minutes. */
@@ -190,6 +209,25 @@
     /** The planned length of the whole talk in ms. */
     totalMs() { return this.startMs(mainSlideCount); },   // backup slides are not part of the plan
   };
+
+  /** The times of `secondsByName` ({ name: seconds }) for the slides `names` of a talk version only, as whole seconds (0 to 36000): what the version keeps. */
+  function versionTimes(secondsByName, names) {
+    const wanted = new Set(names);
+    return Object.fromEntries(Object.entries(secondsByName || {}).filter(([name, seconds]) => wanted.has(name) && Number.isFinite(seconds) && seconds >= 0 && seconds <= 36000).map(([name, seconds]) => [name, Math.round(seconds)]));
+  }
+
+  /** The thin Run of show bar of a talk version (round 252): its slides ([{ name, chapter, seconds }] in the order presented) grouped into chapters (a row of slides with the
+      same chapter title), each with its planned seconds and the seconds a kept run (`runSlides`: { name: { ms } }, or null) spent on them; `scale` is the longer of the two totals. */
+  function versionBarParts(slides, runSlides) {
+    const chapters = [];
+    slides.forEach(slide => {
+      const ran = runSlides && runSlides[slide.name] ? (Number(runSlides[slide.name].ms) || 0) / 1000 : 0, last = chapters[chapters.length - 1];
+      if (last && last.title === slide.chapter) { last.planSeconds += slide.seconds; last.runSeconds += ran; } else chapters.push({ title: slide.chapter, planSeconds: slide.seconds, runSeconds: ran });
+    });
+    chapters.forEach(chapter => { chapter.runSeconds = Math.round(chapter.runSeconds); });
+    const planSeconds = chapters.reduce((sum, chapter) => sum + chapter.planSeconds, 0), runSeconds = chapters.reduce((sum, chapter) => sum + chapter.runSeconds, 0);
+    return { chapters, planSeconds, runSeconds, scale: Math.max(1, planSeconds, runSeconds) };
+  }
 
   /** The total line of the time plan: "Total 23:55", or against the talk length "Total 23:55 of 20:00 · 3:55 over" (as [key, values] for ui). */
   function planTotalText(totalSeconds, talkMinutes) {

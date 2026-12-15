@@ -1,5 +1,5 @@
 //@ Section 10: rehearsals (kept runs): recording, the report view, average times as the plan.
-//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, slideNumberText, scenes, mainSlideCount, timePlan, addNode, rehearsalCoach, showToast, talkLength (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface, 10-talk-routes, 10-stills-print)
+//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, slideNumberText, scenes, mainSlideCount, timePlan, addNode, rehearsalCoach, showToast, talkLength, talkRoutes, versionBarParts, titleOf, updatePresenterView (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface, 10-talk-routes, 10-stills-print)
 //@ where: shared
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
@@ -42,7 +42,7 @@
     /** Starts recording a run ('rehearsal' or 'run') from the slide and click shown now. */
     start(kind) {
       if (!this.allowed() || !currentScene()) return;
-      this.run = { at: Date.now(), kind, slides: {} };
+      this.run = { at: Date.now(), kind, slides: {}, route: talkRoutes.activeId() };
       this.endKept = null;   // (a new run: the last closing grid's kept line goes)
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
       this.startNote = null;
@@ -139,7 +139,7 @@
       });
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
-      const kept = { at: run.at, kind: run.kind, totalMs, slides };
+      const kept = { at: run.at, kind: run.kind, totalMs, slides, ...(run.route ? { route: run.route } : {}) };   // (round 252: the talk version rehearsed, so its report and times stay its own)
       if (coached) { kept.coach = { lang: coached.lang }; Object.keys(slides).forEach(name => { slides[name].coach = coached.slides[name] || { words: 0 }; }); }
       const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id)
       if (voice) kept.audio = voice;
@@ -184,14 +184,15 @@
     /** The plan times (seconds per slide name) one kept run proposes: only visits of passMs or more count; a slide passed through has none. */
     planTimes(kept) {
       const measured = this.measured([kept]), times = {};
-      Object.keys(measured).forEach(name => { if (measured[name].planCount > 0) times[name] = Math.max(1, Math.round(measured[name].planMs / 1000)); });
+      const shown = talkRoutes.sequence && new Set(talkRoutes.sequence.map(at => scenes[at].dataset.name));   // (a version: only its slides)
+      Object.keys(measured).forEach(name => { if (measured[name].planCount > 0 && (!shown || shown.has(name))) times[name] = Math.max(1, Math.round(measured[name].planMs / 1000)); });
       return times;
     },
     /** The sheet after a kept rehearsal: its time against the plan, the three slides furthest from the plan, and a button that takes its times as the plan. */
     showSheet(host, kept, voice) {
       const old = host.querySelector('.rehearsal-sheet');
       if (old) old.remove();
-      const rows = scenes.map((scene, index) => ({ scene, index, ms: kept.slides[scene.dataset.name] ? kept.slides[scene.dataset.name].ms : 0 })).filter(row => row.ms > 0 && row.index < mainSlideCount);
+      const rows = scenes.map((scene, index) => ({ scene, index, ms: kept.slides[scene.dataset.name] ? kept.slides[scene.dataset.name].ms : 0 })).filter(row => row.ms > 0 && row.index < mainSlideCount && !talkRoutes.isLeftOut(row.index));
       const planMs = rows.reduce((sum, row) => sum + timePlan.durationMs(row.index), 0);
       const sheet = addNode(host, 'div', 'rehearsal-sheet');
       sheet.setAttribute('role', 'dialog');
@@ -211,12 +212,15 @@
       const actions = addNode(sheet, 'div', 'rehearsal-sheet-actions');
       const close = () => { sheet.remove(); const again = presenter.panel && [presenter.panel.querySelector('.presenter-rehearse'), presenter.panel.querySelector('.presenter-more')].find(button => button && button.getClientRects().length); if (again) again.focus(); };   // (Rehearse, or the More button when Rehearse sits in the closed More list)
       const times = this.planTimes(kept), count = Object.keys(times).length;   // (the slides the plan would change: the button says how many)
-      const use = addNode(actions, 'button', partial ? '' : 'is-primary', ui(count === 1 ? 'rehearse.sheetUseOne' : 'rehearse.sheetUse', { count }));
+      const version = talkRoutes.activeName();   // (round 252: a version's rehearsal becomes that version's times; the full talk keeps its plan)
+      if (version) this.drawVersionBar(sheet, talkRoutes.active, kept, actions);
+      const use = addNode(actions, 'button', partial ? '' : 'is-primary', version ? ui(count === 1 ? 'rehearse.sheetUseVersionOne' : 'rehearse.sheetUseVersion', { count, version }) : ui(count === 1 ? 'rehearse.sheetUseOne' : 'rehearse.sheetUse', { count }));
       use.hidden = !count;   // (round 250 S8: no slide stayed long enough to time: nothing to take as the plan)
       use.addEventListener('click', () => {
-        timePlan.setMany(times);
+        const route = timePlan.setMany(times, undefined, true);
         close();
-        showToast(ui(count === 1 ? 'rehearse.sheetUsedOne' : 'rehearse.sheetUsed', { count }));
+        showToast(route ? ui(count === 1 ? 'rehearse.sheetUsedVersionOne' : 'rehearse.sheetUsedVersion', { count, version: route.name }) : ui(count === 1 ? 'rehearse.sheetUsedOne' : 'rehearse.sheetUsed', { count }));
+        updatePresenterView();
       });
       const report = addNode(actions, 'button', partial ? 'is-primary' : '', ui('rehearse.seeReport'));
       report.addEventListener('click', () => { close(); settingsPanel.openAt('rehearsalView'); });
@@ -264,15 +268,58 @@
       if (kind) this.start(kind);
     },
 
-    /** The slides of the plan: the editor's (inEditor, while it is open) or the shown deck's, without backup slides. */
+    /** The slides of the plan: the editor's (inEditor, while it is open) or the shown deck's, without backup slides. While a talk version is presented: only
+        its slides, in its order, with its own times (round 252). */
     slideList(inEditor) {
       if (inEditor && editorIsOpen()) {
         const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')), names = speakers.namesOf(talk);
-        return talk.map((scene, index) => ({
+        const route = talkRoutes.active && talkRoutes.find(talkRoutes.activeId(), talkRoutes.parse(editor.model.getElementById('deck'))), own = timePlan.ownTimes(route);
+        const list = talk.map((scene, index) => ({
           name: scene.getAttribute('data-name') || '', number: index + 1, speaker: names[index],
-          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', heading: slideHeadingOf(scene), planSeconds: plannedSeconds(scene) }));
+          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', heading: slideHeadingOf(scene), planSeconds: hasOwn(own, scene.getAttribute('data-name')) ? own[scene.getAttribute('data-name')] : plannedSeconds(scene) }));
+        if (!route) return list;
+        const played = list.filter((slide, index) => route.slides.includes(slide.name) && !talk[index].hasAttribute('data-skip'));
+        return (route.order ? route.slides.map(name => played.find(slide => slide.name === name)).filter(Boolean) : played).map((slide, at) => ({ ...slide, number: at + 1 }));
       }
-      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, speaker: speakers.of(index), title: titleOf(scene), heading: slideHeadingOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
+      const order = talkRoutes.sequence || scenes.slice(0, mainSlideCount).map((scene, index) => index);
+      return order.map((index, at) => ({ name: scenes[index].dataset.name, number: talkRoutes.sequence ? at + 1 : index + 1, speaker: speakers.of(index), title: titleOf(scenes[index]), heading: slideHeadingOf(scenes[index]), planSeconds: timePlan.seconds[index] || 0 }));
+    },
+    /** The kept runs the report shows: those of the talk version presented (a run kept before versions were noted, or of the full talk, has none). */
+    shownRuns() { return this.saved().filter(run => (run.route || '') === talkRoutes.activeId()); },
+    /** Round 252, Settings › Talk versions: one thin Run of show bar per version of the page (not over the editor: its talk may differ), drawn again each time. */
+    drawVersionBars(section) {
+      section.querySelectorAll('.version-runshow').forEach(bar => bar.remove());
+      if (section.hidden || editorIsOpen()) return;
+      talkRoutes.list.forEach(route => this.drawVersionBar(section, route));
+    },
+    /** Round 252: the thin Run of show bar of talk version `route` in `host` (before `before`): its chapters by planned time (solid), and the last kept rehearsal of the version
+        (`run`, else the newest kept one of it) as a ghost row on the same scale. Says it all in its label; nothing without slides. */
+    drawVersionBar(host, route, run, before) {
+      const sequence = talkRoutes.sequenceOf(route), seconds = timePlan.secondsFor(route);
+      if (!sequence.length) return null;
+      const last = run || this.saved().filter(one => one.route === route.id).pop() || null;
+      const bar = versionBarParts(sequence.map(index => ({ name: scenes[index].dataset.name, chapter: titleOf(scenes[index]), seconds: seconds[index] || 0 })), last && last.slides);
+      const box = document.createElement('div');
+      box.className = 'version-runshow';
+      box.setAttribute('role', 'img');
+      box.setAttribute('aria-label', ui(last ? 'rehearse.versionBarRun' : 'rehearse.versionBar', { version: route.name, plan: formatMinutesSeconds(bar.planSeconds), run: formatMinutesSeconds(bar.runSeconds) }));
+      box.dataset.route = route.id;
+      const name = addNode(box, 'span', 'version-runshow-name', route.name);
+      name.setAttribute('aria-hidden', 'true');
+      [['plan', 'planSeconds'], ['ghost', 'runSeconds']].forEach(([kind, key]) => {
+        if (kind === 'ghost' && !last) return;
+        const row = addNode(box, 'span', 'version-runshow-row is-' + kind);
+        row.setAttribute('aria-hidden', 'true');
+        bar.chapters.forEach(chapter => {
+          const seg = addNode(row, 'i', 'version-runshow-seg');
+          seg.style.width = (chapter[key] / bar.scale * 100).toFixed(2) + '%';
+          seg.title = chapter.title + ' · ' + formatMinutesSeconds(chapter[key]);
+        });
+      });
+      const sum = addNode(box, 'span', 'version-runshow-sum', formatMinutesSeconds(bar.planSeconds) + (last ? ' · ' + formatMinutesSeconds(bar.runSeconds) : ''));
+      sum.setAttribute('aria-hidden', 'true');
+      host.insertBefore(box, before || null);
+      return box;
     },
     /** Per slide name what the runs measured: { count, meanMs } over every kept run, and { planCount, planMs } over the runs in
         which the slide had a real visit: a visit shorter than passMs was passing through and is left out BEFORE a run's visits

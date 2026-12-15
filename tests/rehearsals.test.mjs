@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const { rehearsals } = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], { CONFIG: { pace: { slideMarginMs: 10000 } } });
+const route = { sequence: null };   // (talkRoutes: the full talk, unless a test presents a version)
+const { rehearsals } = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], { CONFIG: { pace: { slideMarginMs: 10000 } }, talkRoutes: route, scenes: ['a', 'b', 'c', 'd'].map(name => ({ dataset: { name } })) });
 
 test('measured: a slide seen under half a second is left out', () => {
   const result = rehearsals.measured([{ slides: { a: { ms: 499 }, b: { ms: 500 } } }]);
@@ -63,4 +64,10 @@ test('shortTime: tenths of a second under 10 s, minutes from 10 s', () => {
 test('planTimes: only visits of passMs or more count; a slide passed through in seconds has no plan time', () => {
   const kept = { slides: { a: { ms: 9000, visits: [2000, 2000, 5000] }, b: { ms: 4000, visits: [1000, 1000, 1000, 1000] }, c: { ms: 1000 }, d: { ms: 12000 } } };
   assert.deepEqual(plain(rehearsals.planTimes(kept)), { a: 5, d: 12 });
+});
+
+test('planTimes (round 252): while a talk version is presented only its slides get a time', () => {
+  const kept = { slides: { a: { ms: 9000, visits: [9000] }, b: { ms: 8000, visits: [8000] }, d: { ms: 12000 } } };
+  route.sequence = [0, 3];
+  try { assert.deepEqual(plain(rehearsals.planTimes(kept)), { a: 9, d: 12 }); } finally { route.sequence = null; }
 });

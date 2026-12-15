@@ -14,6 +14,7 @@
           chapterHead.className = 'presenter-chapter-head';
           chapterHead.dataset.first = index;
           chapterHead.innerHTML = '<span class="chapter-name"></span><span class="chapter-sum"></span>';
+          chapterHead.hidden = !!talkRoutes.sequence;   // (round 252 S3: a heading made after the version was chosen (the rows come in slices) is hidden too, as routeChanged hides the others)
           chapterList.appendChild(chapterHead);
         }
         if (index < mainSlideCount) chapterHead.dataset.last = index;

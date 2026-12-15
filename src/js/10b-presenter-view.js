@@ -64,7 +64,7 @@
     });
     panel.querySelectorAll('.presenter-chapter-head').forEach(head => {   // a chapter's heading: the time used against its plan ("1:10 of 2:00"), or its plan before it started
       let plannedMs = 0, usedMs = 0;
-      for (let index = +head.dataset.first; index <= +head.dataset.last; index++) { plannedMs += timePlan.durationMs(index); usedMs += paceTracker.spentOn(index); }
+      for (let index = +head.dataset.first; index <= +head.dataset.last; index++) { if (!talkRoutes.isLeftOut(index) && !isSkipped(scenes[index])) plannedMs += timePlan.durationMs(index); usedMs += paceTracker.spentOn(index); }   // (round 252 S3: a slide the version or this run leaves out is not planned)
       const planned = formatMinutesSeconds(plannedMs / 1000), sum = head.querySelector('.chapter-sum');
       const text = usedMs >= 1000 ? ui('timebar.used', { used: formatMinutesSeconds(usedMs / 1000), planned }) : ui('timebar.planned', { planned });
       if (sum.textContent !== text) sum.textContent = text;

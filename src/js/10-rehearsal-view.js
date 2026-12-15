@@ -1,6 +1,6 @@
 //@ Section 10: rehearsals methods that draw the report view (second half of 10-rehearsals).
 //@ inside: const rehearsals = { ... } (from 10-rehearsals; the object ends here)
-//@ uses: storage, CONFIG, presenter, editorIsOpen, state, rehearsalAudio, timePlan, addNode, rehearsalCoach, showToast
+//@ uses: storage, CONFIG, presenter, editorIsOpen, state, rehearsalAudio, timePlan, addNode, rehearsalCoach, showToast, talkRoutes
 //@ where: shared
     /** No runs yet: a small picture, a title, one line and (with a presenter view) the Start rehearsal button. */
     renderEmpty(box) {
@@ -21,12 +21,13 @@
         clicks pressed before the slide had finished. */
     renderView(box, inEditor) {
       if (!box) return;
-      const runs = this.saved();
+      const runs = this.shownRuns(), version = talkRoutes.activeName();   // (round 252: a talk version presented shows its own runs and slides)
       const slides = this.slideList(inEditor || editorIsOpen());   // (Settings while the editor is open: the slides and speakers of its talk)
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
       rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn)
-      if (runs.length) addNode(box, 'p', noteClass, ui('rehearse.note'));
+      if (runs.length || version) addNode(box, 'p', noteClass, version ? ui('rehearse.noteVersion', { version }) : ui('rehearse.note'));
+      if (version) this.drawVersionBar(box, talkRoutes.active, runs[runs.length - 1]);
       this.renderSpeakers(box, slides, runs);   // (the time per speaker)
       if (!runs.length) { this.renderEmpty(box); this.renderOptions(box); return; }
       this.drawPicked(addNode(box, 'div', 'rehearsal-picked'), runs, slides, box);
@@ -257,7 +258,7 @@
     },
     /** "Use my average times as the plan" (the editor's Rehearsals…): the proposed plan, old → new per slide, with a button that writes it. */
     usePlan(box) {
-      const averages = this.averages(this.saved());
+      const averages = this.averages(this.shownRuns()), version = talkRoutes.activeName();
       const slides = this.slideList(true).filter(slide => hasOwn(averages, slide.name));
       if (!slides.length) { showToast(ui('rehearse.noTimes')); return; }
       const changes = slides.filter(slide => slide.planSeconds !== averages[slide.name]);
@@ -275,8 +276,8 @@
       button.textContent = ui(changes.length === 1 ? 'rehearse.writePlan1' : 'rehearse.writePlan', { count: changes.length });
       button.addEventListener('click', () => {
         if (!editorIsOpen()) return;
-        timePlan.setMany(averages, ui('rehearse.historyPlan'));   // (the file and this browser's plan, ONE undo step)
-        showToast(ui('rehearse.planWritten', { count: changes.length }));
+        const route = timePlan.setMany(averages, version ? ui('rehearse.historyVersion', { version }) : ui('rehearse.historyPlan'), true);   // (the file and this browser's plan, ONE undo step; a version presented: its own times in data-routes)
+        showToast(route ? ui('rehearse.planWrittenVersion', { count: changes.length, version: route.name }) : ui('rehearse.planWritten', { count: changes.length }));
         this.renderView(box, true);
       });
       numbers.hidden = false;

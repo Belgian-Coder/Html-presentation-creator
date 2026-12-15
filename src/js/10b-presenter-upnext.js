@@ -225,7 +225,7 @@
             if (plan.classList.contains('presenter-summary-report')) settingsPanel.openAt('rehearsalView');
             else if (plan.classList.contains('presenter-summary-useplan')) this.usePlan(plan);
             else {
-              if (plan.classList.contains('presenter-summary-planyes')) { const changes = this.planChanges(); timePlan.setMany(changes); const count = Object.keys(changes).length; showToast(ui(count === 1 ? 'rehearse.sheetUsedOne' : 'rehearse.sheetUsed', { count })); }
+              if (plan.classList.contains('presenter-summary-planyes')) { const changes = this.planChanges(), route = timePlan.setMany(changes, undefined, true), count = Object.keys(changes).length; showToast(route ? ui(count === 1 ? 'rehearse.sheetUsedVersionOne' : 'rehearse.sheetUsedVersion', { count, version: route.name }) : ui(count === 1 ? 'rehearse.sheetUsedOne' : 'rehearse.sheetUsed', { count })); }   // (round 252: a version's rehearsal becomes its own times)
               this.show(presenter.panel);
             }
             return;

@@ -1,5 +1,5 @@
 // Unit tests of the production cues at the desk (operatorDesk.plan, operatorDesk.stateOf), the speakers of the chapters
-// (speakers.namesOf, planOf, handoffAfter) and the lines of a lower third (broadcastOverlay.linesFor).
+// (speakers.namesOf, handoffAfter; round 252 removed the unused planOf) and the lines of a lower third (broadcastOverlay.linesFor).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, slideStub } from './helpers.mjs';
@@ -65,12 +65,6 @@ function speakersOf(list) {
 test('speakers.namesOf: a name holds until the next one; tidied; none before the first', () => {
   const { speakers, scenes } = speakersOf([['a', null], ['b', 'Anna'], ['c', null], ['d', '  Bob   Smith '], ['e', '']]);
   assert.deepEqual(plain(speakers.namesOf(scenes)), ['', 'Anna', 'Anna', 'Bob Smith', 'Bob Smith']);
-});
-
-test('speakers.planOf: planned seconds per speaker in the order they first speak; skipped slides and slides without a speaker count nothing', () => {
-  const { speakers, scenes } = speakersOf([['a', null, 30], ['b', 'Bob', 60], ['c', 'Anna', 20], ['d', null, 40, true], ['e', 'Bob', 10], ['f', null]]);
-  assert.deepEqual(plain(speakers.planOf(scenes)), [{ name: 'Bob', seconds: 70 }, { name: 'Anna', seconds: 20 }]);
-  assert.deepEqual(plain(speakers.planOf(scenes, () => 1)), [{ name: 'Bob', seconds: 3 }, { name: 'Anna', seconds: 1 }]);
 });
 
 test('speakers.handoffAfter: the next slide with another speaker and how far it is; none at the last speaker', () => {

@@ -187,7 +187,7 @@
     const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes, CONFIG.storageKeys.themeAuto];   // (Match the system on or off, or its two themes, in the other window)
     if (colorKeys.includes(event.key)) colorSettings.apply();
     if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
-    if (event.key === CONFIG.storageKeys.estimates) {
+    if (event.key === CONFIG.storageKeys.estimates || String(event.key).startsWith(CONFIG.storageKeys.estimates + ':')) {   // (round 252: a talk version's own times too)
       timePlan.load();
       updatePresenterView();
     }

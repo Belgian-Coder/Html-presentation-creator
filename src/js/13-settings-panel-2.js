@@ -282,6 +282,7 @@
       this.renderStorageNote();
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
+      rehearsals.drawVersionBars(byId('routeSection'));   // (round 252: each version's plan and its last rehearsal as a thin bar)
       if (this.page === 'look' || byId('settingsSections').classList.contains('is-searching')) this.renderLook();
       else this.lookStale = true;   // (the tiles are drawn when the Look page shows: showPage)
       byId('btnPrintInk').hidden = !ink.anyOnSlides(); byId('btnClearInk').hidden = !ink.any();   // (only after something was drawn in the talk; the PDF prints the slides' lines, not a board's)

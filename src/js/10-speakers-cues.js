@@ -54,16 +54,6 @@
       const first = Array.from(holder.querySelectorAll('p, li')).map(line => line.textContent.replace(/\s+/g, ' ').trim()).find(Boolean) || holder.textContent.replace(/\s+/g, ' ').trim();
       return first.length > CONFIG.speakers.openingLetters ? first.slice(0, CONFIG.speakers.openingLetters - 1).trimEnd() + '…' : first;
     },
-    /** Per speaker, in the order they first speak: [{ name, seconds }] of the planned time of the slides given (slide elements of the talk in file order; a skipped one has no time).
-        `secondsOf(scene)`: the seconds of a slide (default: plannedSeconds). */
-    planOf(list, secondsOf) {
-      const names = this.namesOf(list), totals = new Map();
-      list.forEach((scene, at) => {
-        if (!names[at] || scene.hasAttribute('data-skip')) return;
-        totals.set(names[at], (totals.get(names[at]) || 0) + (secondsOf || plannedSeconds)(scene));
-      });
-      return Array.from(totals, ([name, seconds]) => ({ name, seconds }));
-    },
   };
 
   /* ---- Production cues: private cues for the person who runs sound, lights or a demo ----
