@@ -22,3 +22,11 @@ test('altIsFileName: empty or made from the file name (asset slide-file); a writ
   assert.equal(ctx.altIsFileName(picture({ alt: 'Team photo', 'data-asset': 'img/intro-team-photo-2.jpg' })), true);
   assert.equal(ctx.altIsFileName(picture({ alt: 'Our team at the 2026 kick-off', 'data-asset': 'img/intro-team-photo.jpg' })), false);
 });
+
+test('altIsFileName with a slide (Check my slides): the slide the picture is on decides, not the one being edited', () => {
+  const editor = { selected: { getAttribute: () => 'other' } };
+  const ctx = load(['fileSlug', 'altIsFileName'], { editor }), scene = { getAttribute: () => 'team-slide' };
+  assert.equal(ctx.altIsFileName(picture({ alt: 'team', 'data-asset': 'img/team-slide-team.png' }), scene), true);
+  assert.equal(ctx.altIsFileName(picture({ alt: 'team', 'data-asset': 'img/team-slide-team.png' })), false);
+  assert.equal(ctx.altIsFileName(picture({ alt: 'Five people at a table', 'data-asset': 'img/team-slide-team.png' }), scene), false);
+});

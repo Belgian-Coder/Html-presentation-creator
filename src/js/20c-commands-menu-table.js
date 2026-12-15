@@ -32,7 +32,7 @@
     ['slide', 'menu.slide', ['add-slide', 'duplicate-slide', 'delete-slide', ['menu.subAddMore', ['duplicate-glide', 'import-slides', 'outline-slides', 'ai-notes']], '-',
       'change-layout', 'design-ideas', 'reset-layout', 'slide-background', 'slide-notes', 'slide-transition', 'preview-transition', '-',
       ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
-      ['menu.subTalk', ['slide-time', 'talk-length', 'chapter-start', 'narration', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions']],
+      ['menu.subTalk', ['slide-time', 'talk-length', 'chapter-start', 'narration', 'rehearse', 'rehearsals', 'ready', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions']],
       ['menu.subLanguages', ['translations', 'language-add', 'ai-translate']], ['menu.subLinksData', ['link-map', 'data-tables']],
       ['menu.subInk', ['keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink']]]],   // (kept drawings change the open file: not under Save a copy)
     ['animate', 'menu.animate', ['animate-quick', 'draw-path', 'morph-pair', '-', 'copy-appear', 'paste-appear', '-', 'play-slide', 'record', '-', 'tab-animations']],
@@ -90,7 +90,7 @@
     'ai-notes': 'ai notes text paste generate write slides automatic outline gemini copilot', 'ai-translate': 'ai translate translation language dutch french english whole deck automatic',
     'view-outline': 'outline titles points text restructure reorder writer document mode bullets', 'add-slide': 'new slide page', 'outline-slides': 'outline markdown paste text bullets import many slides notes word', 'talk-length': 'talk length minutes duration time spread fit 10 15 20', 'chapter-start': 'chapter section new start divide group', 'duplicate-slide': 'copy slide', 'delete-slide': 'remove slide', 'slide-up': 'move slide earlier reorder', 'slide-down': 'move slide later reorder',
     'insert-image': 'picture photo logo screenshot', 'insert-video': 'movie film clip', 'insert-sound': 'audio music sound mp3 voice voiceover background music song', 'insert-list': 'bullet points bullets', 'insert-textbox': 'text box write type',
-    'insert-chart': 'graph diagram bars', 'insert-table': 'rows columns cells grid spreadsheet data', 'play': 'present presentation slideshow start show run',
+    'insert-chart': 'graph diagram bars', 'insert-table': 'rows columns cells grid spreadsheet data', 'talk-length': 'fit my talk length minutes duration time spread times', 'ready': 'ready to present check clean finish prepare final before the talk', 'rehearse': 'rehearse practise practice run through timing dry run', 'play': 'present presentation slideshow start show run',
     'free': 'resize smaller bigger size width height move anywhere', 'slide-transition': 'transition between slides effect', 'change-layout': 'layout design template arrange slide', 'design-ideas': 'designer design ideas suggestions looks layouts my words make it look good', 'slide-notes': 'speaker notes what to say script talk cue cards presenter', 'slide-time': 'planned time duration minutes seconds',
     'slide-advance': 'auto advance automatic next by itself timer seconds kiosk autoplay auto play loop repeat forever slideshow unattended', 'slide-skip': 'hide hidden skip slide', 'slide-background': 'background picture image wallpaper photo',
     'line-up-top': 'align top side by side', 'line-up-centre': 'center centre horizontally middle of the slide', 'line-up-middle': 'center centre vertically middle of the slide',

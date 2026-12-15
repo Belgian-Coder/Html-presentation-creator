@@ -64,10 +64,10 @@
       const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
       return /^(?:(?:image|images|img|dsc|dscn|pxl|photo|picture|scan|untitled|unnamed|download)[\s\d()]*|(?:img \d+ wa\d+|whatsapp image|image from \w+|untitled design|screen ?shot|schermafbeelding|bildschirmfoto|capture d.?écran|captura de pantalla)\b.*|[\s\d()]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
-    /** True when the picture's alt is empty or was made from the name of its file (the asset is named slide-file). */
-    altIsFileName(image) {
+    /** True when the picture's alt is empty or was made from the name of its file (the asset is named slide-file); scene: the slide it is on (Check my slides), else the slide being edited. */
+    altIsFileName(image, scene) {
       const alt = (image.getAttribute('alt') || '').trim(), base = (image.getAttribute('data-asset') || '').replace(/^img\//, '').replace(/\.[^.]+$/, '');
-      const made = fileSlug((editor.selected ? editor.selected.getAttribute('data-name') : '') + '-' + alt);
+      const made = fileSlug(((scene || editor.selected) ? (scene || editor.selected).getAttribute('data-name') : '') + '-' + alt);
       return !alt || base === made || new RegExp('^' + made + '-\\d+$').test(base);
     },
     /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content

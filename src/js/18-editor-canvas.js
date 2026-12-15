@@ -209,6 +209,7 @@
       canvas.addEventListener('focusout', event => {
         if (!event.target.isContentEditable) return;
         this.finishTyping();
+        if (editorGrid.freshRow) setTimeout(() => editorGrid.dropFreshRow());   // (a row added with Tab and left empty goes when the keyboard leaves the table)
         if (!document.hasFocus()) return;   // (another window or tab: the new point waits)
         const fresh = this.freshPoint;   // (a point made with Enter and left empty: it goes again, no empty click in the talk)
         this.freshPoint = null;

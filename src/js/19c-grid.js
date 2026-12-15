@@ -100,10 +100,25 @@
       event.preventDefault();
       const cells = Array.from(cell.closest('table').querySelectorAll('td, th')), at = cells.indexOf(cell) + (event.shiftKey ? -1 : 1);
       let next = cells[at];
-      if (!next && !event.shiftKey) { editorCanvas.editTable('add-row'); next = editorCanvas.selected && editorCanvas.selected.closest('tr') && editorCanvas.selected.closest('tr').cells[0]; }
+      if (!next && !event.shiftKey) { editorCanvas.editTable('add-row'); next = editorCanvas.selected && editorCanvas.selected.closest('tr') && editorCanvas.selected.closest('tr').cells[0]; this.freshRow = next ? editorCanvas.pathOf(next) : null; }
       if (!next) return;
+      editorCanvas.tabbed = null;   // (the new row's cell is not a Tab from outside the slide: the old cell is gone, so the focus has no source to tell)
       next.focus();
       getSelection().selectAllChildren(next);
+    },
+    /** The keyboard left the table (a moment after the focus went): a row that Tab added and nobody typed in goes again, with the undo step that made it. */
+    dropFreshRow() {
+      const path = this.freshRow, active = document.activeElement;
+      if (!path) return;
+      const cell = editorCanvas.elementAtPath(path), row = cell && cell.closest('tr');
+      if (!row || !row.isConnected) { this.freshRow = null; return; }
+      if (active && row.closest('table').contains(active)) return;   // (still in the table: the row may be typed in)
+      this.freshRow = null;
+      if (Array.from(row.cells).some(item => item.textContent.trim())) return;
+      editorCanvas.selectElement(cell);
+      editorCanvas.editTable('remove-row');
+      const last = editor.history[editor.history.length - 2];
+      if (last && last.label === ui('editor.tableAddRow') && editor.history.length > 2) editor.history.splice(-2);   // (the add-row step and the remove just made: the table is as it was before both)
     },
     /** Cells pasted from Excel (text with tabs) into a cell of a slide's table fill the table from that cell, in one undo step; what falls outside the table is said. True when used. */
     pasteIntoTable(event) {

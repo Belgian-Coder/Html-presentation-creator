@@ -81,6 +81,15 @@
 .editor-check-summary > .ic { flex: none; width: 20px; height: 20px; }
 .editor-check-summary.is-warn > .ic { color: var(--color-accent-text, var(--color-accent)); }
 .editor-check-summary.is-good > .ic { color: var(--color-teal); }
+/* Ready to present (section 20e): its summary line, the list of what is left and its buttons */
+.editor-ready { display: grid; gap: 8px; }
+.editor-ready p { margin: 0; }
+.editor-ready .editor-ready-summary { font-size: var(--fs-md); }
+.editor-ready .editor-ready-summary.is-good { color: var(--color-teal); }
+.editor-ready h4 { margin: 6px 0 0; }
+.editor-ready-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.editor-ready-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.editor-ready-list li > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .editor-check-item.is-go { cursor: pointer; }
 .editor-check-item.is-go:hover { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .editor .editor-check-summary:focus { outline: none; box-shadow: none; }   /* (a place the keyboard is put after a check, never tabbed to: no focus box) */

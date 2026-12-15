@@ -17,7 +17,7 @@
       const rows = Array.from(scene.querySelectorAll('.content *')).filter(node => !INLINE_TAGS.has(node.tagName) && !/^(P|H[1-6])$/.test(node.tagName) && !node.closest('table, svg, .speaker-notes') && node.textContent.trim() && editorCanvas.hasAlikeSibling(node));
       if (!rows.length) return '';
       const actions = [], touch = isTouchScreen();
-      if (rows.some(node => node.matches('li'))) actions.push(ui('editor.chipEnter'));
+      if (rows.some(node => node.matches('li'))) actions.push(ui('editor.chipEnter'), ui('editor.chipTab'));
       if (rows.some(node => !node.matches('li'))) actions.push(touch ? ui('editor.chipDuplicateTouch') : ui('editor.chipDuplicate', { key: ui('editor.key_ctrlD') }));
       actions.push(ui('editor.chipReorder'));
       if (scene.querySelector('.count-up')) actions.push(ui(touch ? 'editor.chipNumberTouch' : 'editor.chipNumber'));

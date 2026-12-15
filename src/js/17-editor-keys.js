@@ -137,15 +137,16 @@
     /** Round 255: a slide just clicked in the list (no element selected): ↑ ↓ Home End go to another slide, ← → fold and open its chapter, F2 renames the chapter, as with the
         keyboard in the list, which gets it now. True when the key was one of them. */
     listKeyAfterClick(event) {
-      if (editorCanvas.selected || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'F2'].includes(event.key)) return false;
+      const moves = event.altKey && !event.shiftKey && ['ArrowUp', 'ArrowDown'].includes(event.key);   // (Alt+↑ / Alt+↓ right after a click moves the slide)
+      if (editorCanvas.selected || event.ctrlKey || event.metaKey || (event.altKey && !moves) || event.shiftKey || !['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'F2'].includes(event.key)) return false;
       const list = this.element.querySelector('.editor-slide-list'), line = list && list.querySelector(':scope > li[tabindex="0"]');
       if (!line || !line.getClientRects().length) return false;
       line.focus({ preventScroll: true });
-      this.onSlideListKey({ key: event.key, target: line, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault: () => event.preventDefault(), stopPropagation: () => event.stopPropagation() }, list);
+      this.onSlideListKey({ key: event.key, target: line, shiftKey: false, ctrlKey: false, metaKey: false, altKey: moves, preventDefault: () => event.preventDefault(), stopPropagation: () => event.stopPropagation() }, list);
       event.preventDefault();
       return true;
     },
-    /** Typing on the selected element by key (onCanvasKey): Enter or F2 starts typing in its text, a letter on a selected item goes into its first text; true when it took the key. */
+    /** Typing on the selected element by key (onCanvasKey): Enter or F2 starts typing in its text, a letter on a selected item goes into its first text, a letter on a selected table cell replaces its words; true when it took the key. */
     typeByKey(event, onSlide, withModifier) {
       const picked = editorCanvas.selected;
       if (!onSlide || !picked || event.defaultPrevented || withModifier || event.altKey || editorTools.group.length > 1) return false;
@@ -165,6 +166,21 @@
           return true;
         }
         if (picked.matches('.count-up') && !event.defaultPrevented) { event.preventDefault(); editorCanvas.focusNumberField(picked); return true; }   // (a counting number: Enter puts the cursor in Counts up to)
+      }
+      // a letter typed on a selected table cell (as in a spreadsheet): the cell is typed in, and the letter replaces what it held
+      if (event.key.length === 1 && event.key !== ' ' && picked.matches('table.data-table :is(td, th)') && picked.isContentEditable && document.activeElement !== picked) {
+        event.preventDefault();
+        const letter = event.key;
+        picked.focus();
+        setTimeout(() => {
+          if (document.activeElement !== picked) return;
+          const range = document.createRange();
+          range.selectNodeContents(picked);
+          window.getSelection().removeAllRanges();
+          window.getSelection().addRange(range);
+          document.execCommand('insertText', false, letter);
+        });
+        return true;
       }
       // a letter typed on a selected item (a card, a step: editorCanvas.itemOf): it goes into the item's first text, at its end (example words: it replaces them)
       if (event.key.length === 1 && event.key !== ' ' && !picked.isContentEditable) {

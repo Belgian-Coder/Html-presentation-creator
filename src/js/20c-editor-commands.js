@@ -120,6 +120,8 @@
     ['remove-kept-ink-slide', 'cmd.removeKeptInkSlide', '', () => editorInk.remove(true)],   // only the selected slide's
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
+    ['ready', 'cmd.readyToPresent', '', () => editorReady.open()],   // (round 259: Present ▾ › Ready to present…: Check, the safe fixes, the talk length, a preview)
+    ['rehearse', 'cmd.rehearse', '', () => { if (hasPresenterView()) rehearsals.startFromFirstSlide(); else openRehearsalsInEditor(); }],   // (round 259: Present ▾ › Rehearse: the presenter view opens and the rehearsal runs, a message says so)
     ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
     ['whats-new', 'cmd.whatsNew', '', () => editorHelp.whatsNew(true)],   // (section 20e)
     ['ai-skill', 'cmd.aiSkill', '', () => editorSkill.open(), '', 'cmd.aiSkillHint'],   // Use with an AI assistant… (20e-editor-skill)

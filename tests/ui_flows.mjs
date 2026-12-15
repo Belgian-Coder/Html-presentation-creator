@@ -39,6 +39,7 @@
 //  23. Round 254 editor (editor254, tests/ui_flows_editor254.mjs): the slide never smaller in a wider window, chapters as sections of the slide list, and the editor's fixes.
 //  24. Round 255 editor (editor255, tests/ui_flows_editor255.mjs): a large window shows the wide slide list with its chapters, the thin list's chapter ticks, and the editor's fixes.
 //  27. Round 257 editor (r257b, tests/ui_flows_r257b.mjs): a plain AI command clears the ask box and shows no toast, the welcome's Import replaces the example, Spread over N min says the 5 s floor, the talk length follows the notes, the syntax folds on touch, slide pictures with times and set-apart chapters in the notes window.
+//  29. Round 259 editor (r259b, tests/ui_flows_r259b.mjs): Present ▾ lists Ready to present… and Rehearse, Ctrl+K "fit my talk" ranks Talk length first, Alt+↓ after a click on a thumbnail moves the slide, the Ready to present window.
 //  28. Round 258 AI panel (r258b, tests/ui_flows_r258b.mjs): Undo, a swap, hide/show/duplicate of several slides or twice, an open by title as plain commands; "Understood as" under the ask box while typing (Instant, no model / Needs the AI model, said once by a polite status); the scope row folds while a proposal is listed.
 //  25. Round 256 editor (editor256, tests/ui_flows_editor256.mjs): Paste your notes without AI (welcome tile, New presentation tile, no model, a Word paste, a layout picked), a 10-minute deck in 2 clicks and one undo step, and the editor's fixes.
 //  19. Round 251 presenting (present251): Next after the talk ended, one wording on the last Next, the cue sheet's notes, the Run of show at 3:1 and its ahead/behind band, the hint over Set up, Coming up's captions.
@@ -65,6 +66,7 @@ import { editor255 } from './ui_flows_editor255.mjs';
 import { editor256 } from './ui_flows_editor256.mjs';
 import { r257b } from './ui_flows_r257b.mjs';
 import { r258b } from './ui_flows_r258b.mjs';
+import { r259b } from './ui_flows_r259b.mjs';
 import { r257a } from './ui_flows_r257a.mjs';
 import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
@@ -6590,6 +6592,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('editor256', 4, () => editor256({ call, evaluate, sleep, check, problems, startEditor }));   // (round 256: Paste your notes without AI, and the editor's fixes; tests/ui_flows_editor256.mjs)
     await part('r257b', 1, () => r257b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel }));   // (round 257: E1-E9 of the editor and slide pictures in the notes window's preview; tests/ui_flows_r257b.mjs)
     await part('r258b', 1, () => r258b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel }));   // (round 258, fixer B: Undo, swap, several slides, twice, by title as AI commands, the "Understood as" line while typing, the scope row folds with a proposal; tests/ui_flows_r258b.mjs)
+    await part('r259b', 1, () => r259b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 259, fixer B: Present ▾ Ready to present and Rehearse, Ctrl+K fit my talk, Alt+↓ after a click, the Ready to present window)
     await part('r257a', 1, () => r257a({ evaluate, sleep, check, problems, startEditor }));   // (round 257: the canvas area has no scroll bar when the slide fits; tests/ui_flows_r257a.mjs)
     await part('ai251', 3, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)

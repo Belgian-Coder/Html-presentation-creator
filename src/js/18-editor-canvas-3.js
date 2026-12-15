@@ -211,12 +211,13 @@
       this.freshPoint = copy;
       text.focus();
     },
-    /** Tab in a point of a simple list: it becomes a sub-point of the one above (data-level="2"); Shift+Tab brings it back. One undo step, the cursor stays in it. True when the key was used. */
+    /** Tab in a point you wrote in a simple list (not the first, not an example line): it becomes a sub-point of the one above (data-level="2"); Shift+Tab brings it back. One undo step, the cursor stays in it. True when the key was used. */
     indentPoint(event) {
       const point = event.target.closest('li');
       if (!point || !point.matches('.big-list > li, ul:not([class]) > li, ol:not([class]) > li') || point.closest('table')) return false;
       const sub = point.getAttribute('data-level') === '2';
       if (event.shiftKey ? !sub : !point.previousElementSibling && !sub) return false;   // (nothing to take out, or no point above: Tab goes on to the next element)
+      if (!sub && !event.shiftKey && [point, ...point.querySelectorAll('[contenteditable="true"]')].some(part => part.matches('[data-sample], .is-sample-text'))) return false;   // (one rule: Tab indents a point you wrote; an example line waiting to be typed over is passed, Tab goes on to the next text)
       event.preventDefault();
       if (!event.shiftKey && sub) return true;
       this.finishTyping();

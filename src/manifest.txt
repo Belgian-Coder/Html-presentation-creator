@@ -414,6 +414,7 @@ js/20e-editor-help.js
 js/20e-editor-skill.js
 js/20e-editor-welcome.js
 js/20e-editor-first-run.js
+js/20e-editor-ready.js
 js/20e-editor-layout-chip.js
 js/20e-editor-tray.js
 js/20e-editor-smart-place.js
