@@ -55,11 +55,12 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
     return { frame: f && f.dataset.ready || '', next: n && n.dataset.ready || '', word: !!w && w.getClientRects().length > 0 && getComputedStyle(w.firstElementChild).visibility === 'visible' ? w.textContent : '', said: said ? said.textContent : '', described: n ? n.getAttribute('aria-describedby') || '' : '' }; })()`;
   /** One Next with the ready light watched: the ms from the press to teal, whether amber came first, and the boxes while building and once ready. */
   const timedNext = async () => {
-    await evaluate(`window.__ready = []; window.__readyWatch && window.__readyWatch.disconnect(); window.__readyWatch = new MutationObserver(() => window.__ready.push([performance.now(), document.querySelector('.presenter-nav-next').dataset.ready || ''])); window.__readyWatch.observe(document.querySelector('.presenter-nav-next'), { attributes: true, attributeFilter: ['data-ready'] }); window.__readyFrom = performance.now(); 1`);
+    await evaluate(`window.__ready = []; window.__readyBuilding = null; window.__readyWatch && window.__readyWatch.disconnect(); window.__readyWatch = new MutationObserver(() => { const phase = document.querySelector('.presenter-nav-next').dataset.ready || ''; window.__ready.push([performance.now(), phase]); if (phase === 'building' && !window.__readyBuilding) window.__readyBuilding = ${LIGHT}; }); window.__readyWatch.observe(document.querySelector('.presenter-nav-next'), { attributes: true, attributeFilter: ['data-ready'] }); window.__readyFrom = performance.now(); 1`);
     const before = await evaluate(BOXES);
     await press('ArrowRight');
-    const building = await evaluate(LIGHT), during = await evaluate(BOXES);
+    const during = await evaluate(BOXES);
     await waitFor(`document.querySelector('.presenter-nav-next').dataset.ready === 'ready'`, 7000);
+    const building = await evaluate(`window.__readyBuilding`) || await evaluate(LIGHT);   // (the light as it was the moment amber came: a build that is quick ends before a later look)
     const log = await evaluate(`window.__ready.map(([t, phase]) => [Math.round(t - window.__readyFrom), phase])`);
     const ready = log.find(([, phase]) => phase === 'ready');
     return { ms: ready ? ready[0] : -1, amber: log.some(([, phase]) => phase === 'building'), building, after: await evaluate(LIGHT), moved: changes(JSON.parse(before), JSON.parse(during)).concat(changes(JSON.parse(during), JSON.parse(await evaluate(BOXES)))), log };
@@ -109,6 +110,7 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
         await evaluate(`location.hash = '#numbers'; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'numbers'`, 8000); await sleep(600);
         await evaluate(`location.hash = '#what-if'; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'what-if'`, 8000); await sleep(2500);
         const from = await evaluate(`(() => { const s = document.querySelector('#stage > section.scene.is-active'); return s.dataset.name + ':' + [...s.querySelectorAll('.is-revealed')].length; })()`);
+        await audience.run(`document.getElementById('stage').animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1500 }); 1`);   // (the audience window builds for 1.5 s whatever the machine's speed: the second press must come while it builds, not after a quick build ended)
         await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
         await sleep(60);
         await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });

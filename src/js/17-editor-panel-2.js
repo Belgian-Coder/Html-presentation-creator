@@ -149,11 +149,21 @@
       settingsPanel.open();
       byId('settingsTitle').textContent = ui('cmd.themeColours').replace(/…$/, '');   // (round 252: named as Format › Colours and fonts…; All slides says Theme and colours…)   // (after open: it writes the panel's texts)
       byId('themeFold').open = true;
+      const keepInSight = () => {   // (the focused tile 12 px clear of the sections' top and inside their bottom; said again when the layout moved after the first scroll)
+        const tile = document.activeElement, box = byId('settingsSections');
+        if (panel.hidden || !tile || !panel.contains(tile) || !tile.classList.contains('gallery-tile')) return;
+        const r = tile.getBoundingClientRect(), b = box.getBoundingClientRect();
+        if (r.top < b.top + 12 || r.bottom > b.bottom) box.scrollTop += r.top - (b.top + 12);
+      };
       requestAnimationFrame(() => {
         const fold = byId('themeFold');
         if (!fold || panel.hidden) return;
         fold.scrollIntoView({ block: 'start' });
         if (!panel.contains(document.activeElement)) { const tile = panel.querySelector('.gallery-tile.is-current') || panel.querySelector('.gallery-tile') || fold.querySelector('button, summary'); if (tile) { tile.scrollIntoView({ block: 'nearest' }); tile.focus({ preventScroll: true }); } }   // (round 251: the keyboard on the theme in use, never left on the page; round 252: in sight, WCAG 2.4.11)
+        keepInSight();
+        const again = () => requestAnimationFrame(keepInSight);   // (fonts and tile pictures that arrive late move the page: look again once they are in)
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(again); else setTimeout(again, 300);
+        setTimeout(again, 400);
       });
     },
     /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */

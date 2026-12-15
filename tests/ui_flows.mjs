@@ -211,7 +211,7 @@ try {
   await call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
   if (!await openDeck({ call, waitFor }, page)) { console.log('ui_flows: the presentation did not start'); process.exitCode = 2; }
   else {
-    await part('captions', 7, async () => {
+    await part('captions', 3, async () => {
     // ---- 0. Round 209: in a poll's number field the arrow keys move on to the + and − buttons (a number field has no caret to keep)
     await evaluate(`location.hash = 'poll'; 1`); await sleep(1800); await press('ArrowRight'); await sleep(2800);
     await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input')?.focus(); 1`);
@@ -676,7 +676,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await viewport(1366, 768);
     });
 
-    await part('final221', 0, async () => {
+    await part('final221', 2, async () => {
     // ---- 10b. Round 221 final: a new talk in the editor (status bar at every width, First steps, a pasted table as a chart)
     const clickWord = (selector, word) => evaluate(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].filter(x => x.getClientRects().length).find(x => (x.getAttribute('aria-label') || x.textContent).trim().toLowerCase().includes(${JSON.stringify(word.toLowerCase())})); if (!e) return false; e.click(); return true; })()`);
     const freshEditor = async width => {
@@ -742,7 +742,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('repeat223', 8, async () => {
+    await part('repeat223', 1, async () => {
     // ---- 12. Round 223 repeated rows: Duplicate, Delete and Move on the text of a bullet, a stat or a card act on the row, tile or card; the Counts up to field has the cursor after Enter on a number (a click leaves the keyboard on the slide); the layout tip shows once
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('presentation-editor.toured', '1'); } catch (e) {} 1`);
     await viewport(1366, 768);
@@ -1073,7 +1073,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await viewport(1366, 768);
     });
 
-    await part('present227', 3, async () => {
+    await part('present227', 1, async () => {
     // ---- round 227: Coming up fills a tall presenter column (no dead band under the Speaker row), the black-screen label is one line at the bottom, a struck-out line is drawn above the words, the thank-you slide's words sit above the fireworks
     const open227 = async (width, height) => {
       await viewport(width, height);
@@ -1306,7 +1306,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(await evaluate(`(b => b.matches(':hover') && getComputedStyle(b.querySelector('.chapter-tip')).opacity === '1')(document.querySelectorAll('.controls .chapter-bar button')[3])`), 'final 226: hovering a chapter bar segment shows no card');
     });
 
-    await part('final227', 0, async () => {
+    await part('final227', 2, async () => {
     // ---- round 227 final: the pace tick and the chapter fill agree with the pace words (a talk 4 minutes in on the first slide of chapter 2 is behind: the tick is past the fill),
     //      Coming up fills the strip at large sizes (no wide empty band, nothing past the right edge, captions inside) and Hold moves nothing
     const presenterAt = async (width, height) => {
@@ -1586,7 +1586,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(cover === 0, 'presenter 228: a message covers ' + cover + ' controls of the side column');
     });
 
-    await part('slides229', 2, async () => {
+    await part('slides229', 0, async () => {
     // ---- round 229 slides (the layouts shown with ?templates=1): the chat's oldest bubble is never cut by the header, the poll's - and + have a name each, the before/after divider is a slider that Left and Right move
     await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -1611,7 +1611,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(moved.slide === 'template-before-after' && Number(moved.now) === 55, 'slides 229: Right on the divider did not move it by 5% (value ' + moved.now + ', slide ' + moved.slide + ')');
     });
 
-    await part('presenter229', 7, async () => {
+    await part('presenter229', 8, async () => {
     // ---- round 229 presenter: the reading window opened from the presenter (More > Connect > Reading view) shows the words of the slide, not "no text to read"
     await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
@@ -1671,7 +1671,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
-    await part('final229', 0, async () => {
+    await part('final229', 8, async () => {
     // ---- Round 229 final: a mouse drag on the before/after divider leaves no focus there (the arrow keys go on changing slides); the divider's spoken place follows the sweep
     await call('Page.navigate', { url: pathToFileURL(page).href + '?templates=1#template-before-after' });
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('final 229: the page did not load the layouts'); return; }
@@ -1707,7 +1707,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('presenter230', 3, async () => {
+    await part('presenter230', 1, async () => {
     // ---- Round 230 deferred: a slide change, Start and opening an extra window (the teleprompter, the reading window) move and resize nothing in the presenter view, at eight window sizes (Hold: the part above; phones: touch_flows).
     // The Extra windows chip appears with its Controls button, the panel stays shut until it is pressed, and then it floats over the column inside the screen.
     const frameNames = ['.presenter-view', '.presenter-main', '.presenter-notes-pane', '.presenter-notes', '.presenter-side', '.presenter-head', '.presenter-next-row', '.presenter-next-head', '.presenter-preview-box', '.presenter-top', '.presenter-setup-slot', '.presenter-rows', '.presenter-speaker', '.presenter-controls', '.presenter-nav', '.presenter-tools'];
@@ -2335,7 +2335,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await press('Escape'); await sleep(300);
     });
 
-    await part('layout233', 7, async () => {
+    await part('layout233', 0, async () => {
     // ---- Round 233: the chapter bar's ticks have a 24 px square of their own (2.5.8); at 683x384 (1366x768 at 200% zoom) the editor's top and status bars fit the width (1.4.10); a section heading's button is 24 px high
     const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
@@ -2366,7 +2366,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(toggles.length > 0 && toggles.every(h => h >= 24), 'layout 233: a section heading button is under 24 px high ' + JSON.stringify(toggles.slice(0, 6)));
     });
 
-    await part('goto234', 4, async () => {
+    await part('goto234', 6, async () => {
     // ---- Round 234 Settings: Ctrl+K "Go to…" (slides and settings in one box, keyboard and touch), the settings search's chosen result, folds kept, the time table's slide headings, the tall screen
     const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html\?/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId });
@@ -2576,7 +2576,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('pictures236', 7, async () => {
+    await part('pictures236', 3, async () => {
     // ---- Round 236 pictures: a pasted photo is saved small; File › Make this file smaller… (one window, one undo step)
     const overflow = () => evaluate(`(b => b ? ({ box: b.scrollWidth - b.clientWidth, card: (c => Math.round(c.right - innerWidth))(b.closest('.editor-dialog-card').getBoundingClientRect()), wide: [...b.querySelectorAll('p, button, li, b, span')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length }) : null)(document.querySelector('.shrink-file-box'))`);
     const ctrlZ = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90 }); await sleep(900); };
@@ -3592,7 +3592,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
     });
 
-    await part('present241', 4, async () => {
+    await part('present241', 1, async () => {
     // ---- Round 241 presenting: the board on B / W, the tablet confidence monitor, reconnect on a short screen, 24 px targets, the venn glow, the reading view, Settings at 200%
     const openAt = async (width, height, query = '', hash = '', touch = false, screen = null) => {
       await call('Emulation.setDeviceMetricsOverride', Object.assign({ width, height, deviceScaleFactor: 1, mobile: touch }, screen ? { screenWidth: screen[0], screenHeight: screen[1] } : {}));
@@ -4113,7 +4113,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.removeItem('deck-local-ai.provider'); indexedDB.deleteDatabase('deck-local-ai'); } catch (e) {} 1`);
     });
 
-    await part('phone242', 1, async () => {
+    await part('phone242', 3, async () => {
     // ---- Round 242 Settings on a phone: the tab list says its direction and drops the panel roles while searching, the compact header keeps a small title, a tab's focus ring is not cut off, Esc from the phone menu's Settings goes back to the ⋯ button
     const openAt = async (width, height, touch) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
@@ -5276,7 +5276,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor246: the editor did not open at 1366x768');
     });
 
-    await part('editor247', 3, async () => {
+    await part('editor247', 0, async () => {
     // ---- Round 247 editor: a tray that adapts instead of clipping (icon chips, one-line messages, a second line only when needed, laid out again when its width changes),
     // one undo model (the Form view as slide texts; the caret back where the undone typing began), the grip and turn dot of a small box, the ghost's words, the bar after a new selection
     const deckFile = join(folder, 'editor247.html');
@@ -5637,7 +5637,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor250: the editor did not open at 683x384');
     });
 
-    await part('present244', 3, async () => {
+    await part('present244', 7, async () => {
     // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)
     const openAt = async (width, height, query = '', before = '') => {
@@ -5728,7 +5728,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     });
 
-    await part('present245', 1, async () => {
+    await part('present245', 7, async () => {
     // ---- Round 245 slides and presenting: the one status strip for the room above the slide (S1, S2: its room always kept; Hold, Release, Start, Black, White and the first Next move nothing at four sizes;
     //      readable at 768 x 1024 and 683 x 384), no HELD without an audience window (S3), "After this slide" (S6), the private search's notes outside its listbox and its English labels (S8, S9), the rehearsal ghost
     const openAt = async (width, height, query = '', before = '') => {
@@ -5845,7 +5845,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await viewport(1366, 768);
     });
 
-    await part('present246', 1, async () => {
+    await part('present246', 7, async () => {
     // ---- Round 246 slides and presenting: short words before the dot (S1, S2), the hard rule at 683 x 384, the audience picture in the strip (S5),
     //      the strip watched again after a reopen (S7), the notes' room at 768 x 1024 (S9), the bridge line lit at the last click
     const openAt = async (width, height, query = '', before = '') => {
@@ -6225,12 +6225,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await reset();
     };
     await part('present249', 8, () => present249(1));   // (the hard rule at five sizes, the phone's thumb bar)
-    await part('present249b', 2, () => present249(2));   // (S2 to S8 and the phone view's words)
+    await part('present249b', 0, () => present249(2));   // (S2 to S8 and the phone view's words)
     await part('present249c', 8, () => present249(3));   // (round 250: the hard rule across 9 -> 10 and the French titles at 1280 x 720)
 
     /** Round 250 slides and presenting: the translated default title (S3), one wording on the last slide (S4), Coming up keeps its room (S6), the rehearsal message under the strip (S7),
         a phone's side column without scrolling (S9), the Run of show strip (press, leave out, put back; hidden at 768 and 390). */
-    await part('present250', 6, async () => {
+    await part('present250', 8, async () => {
       const openAt = async (width, height, query = '', touch = false) => {
         await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
         await touchScreen(touch);
@@ -6356,7 +6356,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
 
     /** Round 251 slides and presenting: Next after the talk ended (S1) and the one wording on the last Next (S5), the cue sheet's notes column (S2), the Run of show's past and left-out
         chapters at 3:1 (S3, both looks), the no-audience hint over Set up (S4), Coming up's two-line captions at 1280 x 720 (S6), and the ahead/behind band without motion when less motion is asked. */
-    await part('present251', 8, async () => {
+    await part('present251', 6, async () => {
       const openAt = async (width, height, query = '', screen = null) => {
         await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: screen ? screen[0] : Math.max(width, 1920), screenHeight: screen ? screen[1] : Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });
         await touchScreen(false);
@@ -6584,7 +6584,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
     await viewport(1366, 768);
     });
-    await part('ai250', 6, () => ai250({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, folder, page }));   // (round 250: the receipt against the written file, Show me, the AI fixes; tests/ui_flows_ai250.mjs)
+    await part('ai250', 1, () => ai250({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, folder, page }));   // (round 250: the receipt against the written file, Show me, the AI fixes; tests/ui_flows_ai250.mjs)
     await part('editor251', 7, () => editor251({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('editor252', 2, () => editor252({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 252: every word of the notes is a line, paste a table and get a chart, and the editor's fixes; tests/ui_flows_editor252.mjs)
     await part('editor253', 4, () => editor253({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 253: the thin slide list, + between slides, one ⋯ for the slide's actions, and the editor's fixes; tests/ui_flows_editor253.mjs)
@@ -6596,11 +6596,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r259b', 1, () => r259b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 259, fixer B: Present ▾ Ready to present and Rehearse, Ctrl+K fit my talk, Alt+↓ after a click, the Ready to present window)
     await part('r259a', 3, () => r259a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 259, fixer A: the recovery card never resizes the reading area, the Chapters drawer gives the keyboard back, edge tabs name their drawer; tests/ui_flows_r259a.mjs)
     await part('r257a', 1, () => r257a({ evaluate, sleep, check, problems, startEditor }));   // (round 257: the canvas area has no scroll bar when the slide fits; tests/ui_flows_r257a.mjs)
-    await part('ai251', 3, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
+    await part('ai251', 7, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('present252', 0, () => present252({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, startEditor, folder, page }));   // (round 252: a version's own times: the pace words, the chapter headings, a rehearsal used as the version's times, its Run of show bar, the editor's undo step; the French process slide on touch; tests/ui_flows_present252.mjs)
     await part('slides253', 8, () => slides253({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }));   // (round 253: the chapter glide, entrance timings, Studio tagline, quiz badge, odometer sign, zoom spot, benchmark takeaway, Dutch phone words; tests/ui_flows_slides253.mjs)
-    await part('slides254', 1, () => slides254({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }));   // (round 254: Magic Move by matching words frame by frame, Back during a glide, the cockpit-timer demo, the Run of show's band time, the 1366x768 presenter view; tests/ui_flows_slides254.mjs)
+    await part('slides254', 3, () => slides254({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }));   // (round 254: Magic Move by matching words frame by frame, Back during a glide, the cockpit-timer demo, the Run of show's band time, the 1366x768 presenter view; tests/ui_flows_slides254.mjs)
     await part('present256', 3, () => present256({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 256: presenting live: a typed number on Next, no key lines on the projector, the ready light, the recovery card, skipped chapters kept over a reload; tests/ui_flows_present256.mjs)
     await part('slides255', 6, () => slides255({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 255: Glide off, the before/after at 0 %, 200 % zoom on big screens, the Keys list, Go to…, Settings › Quick, the progress line's target, the next speaker's line once; tests/ui_flows_slides255.mjs)
     await part('slides256', 7, () => slides256({ call, evaluate, waitFor, sleep, check, problems, leavePage, touchScreen, startEditor, folder, page }));   // (round 256: the composition rule, the opt-outs, the French process slide, Check my slides' top-heavy row; tests/ui_flows_slides256.mjs)
@@ -6657,10 +6657,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
 
     await part('ai252', 1, () => ai252({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, folder, page }));   // (round 252: Proofread every slide + Fix all never crosses an element, deletes, doubles or makes up words; Fit my talk from the time chip; tests/ui_flows_ai252.mjs)
     await part('ai253', 2, () => ai253({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, folder, page }));   // (round 253: notes for every slide, a slide named by its number, Change layout's search, the tone, a closing slide, lost instructions, the private list; tests/ui_flows_ai253.mjs)
-    await part('ai254', 5, () => ai254({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 254: notes with numbers, old notes and the first person, Stop's count, the "Understood as" chips, the last slide, a slide at the end, Delete; tests/ui_flows_ai254.mjs)
+    await part('ai254', 2, () => ai254({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 254: notes with numbers, old notes and the first person, Stop's count, the "Understood as" chips, the last slide, a slide at the end, Delete; tests/ui_flows_ai254.mjs)
     await part('aipanel255', 6, () => aipanel255({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 255: the download question, one scroller, the large review window, On-device AI… in plain words, the AI menu; tests/ui_flows_aipanel255.mjs)
     await part('ai255', 6, () => ai255({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 255: what works without a model, courtesy, plain commands with Undo, a talk version said as words, proofreading with nothing to fix, ids as points dropped, chips that stop Apply, the keyboard on a chip; tests/ui_flows_ai255.mjs)
-    await part('zoom250', 1, async () => {
+    await part('zoom250', 4, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;
     //      never in the presenter view, the editor or a narrated copy; Settings › Reading turns it off; 1366 is the normal page. Also P1 (the settings fields' ring in forced colours) and P4 (the search).
