@@ -27,9 +27,10 @@
     const text = String(request || ''), list = slides || [], found = number => ({ number, missing: number > list.length });
     if (aiAsksNewSlide(text)) return null;   // (the place of a new slide is aiNewSlidePlace's)
     const range = new RegExp('(?<![\\p{L}])(?:slides|dia[\'’]s|diapositives|diapos|folien)\\s+(\\d{1,3})\\s*(to|through|-|–|and|&|tot(?:\\s+en\\s+met)?|t/m|en|à|a|et|bis|und)\\s*(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION, 'iu').exec(text);   // (round 254: "slides 3 to 5"; round 255: "slides 3 and 7", "dia's 3 en 7" are two slides, no range)
-    const pair = range && /^(?:and|&|en|et|und)$/i.test(range[2]), first = range ? Number(range[1]) : 0, second = range ? Number(range[3]) : 0;
+    const through = range ? null : new RegExp('(?<![\\p{L}])(?:slide|dia|diapositive|diapo|folie)\\s+(\\d{1,3})\\s*(through|thru|tot\\s+en\\s+met|t/m|bis)\\s*(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION, 'iu').exec(text);   // (round 258: "hide slide 3 through 5", "dia 4 tot en met 6": one slide word, a connector that cannot mean a place)
+    const pair = range && /^(?:and|&|en|et|und)$/i.test(range[2]), first = range || through ? Number((range || through)[1]) : 0, second = range || through ? Number((range || through)[3]) : 0;
     if (pair && first > 0 && second > 0 && second !== first) return Object.assign(found(first), { missing: Math.max(first, second) > list.length, list: [first, second] });
-    if (range && !pair && first > 0 && second >= first) return Object.assign(found(first), { missing: second > list.length, range: [first, second] });
+    if ((range || through) && !pair && first > 0 && second >= first) return Object.assign(found(first), { missing: second > list.length, range: [first, second] });
     const number = new RegExp('(?<![\\p{L}])(?<!(?<![\\p{L}])(?:this|that|deze|die|dit|cette|cet|ce)\\s+)' + AI_SLIDE_WORD + '(?:' + AI_SLIDE_NUMBER + ')' + AI_NOT_A_DURATION, 'iu').exec(text);   // (round 253: "this slide 10 seconds shorter" names no slide 10)
     if (number && (number[1] ? Number(number[1]) > 0 : true)) return found(number[1] ? Number(number[1]) : AI_NUMBER_WORDS[number[2].toLowerCase()]);
     const ordinal = new RegExp('(?<![\\p{L}\\p{N}])(?:(\\d{1,2})(?:st|nd|rd|th|e|de|ste|ème|eme)|(' + Object.keys(AI_ORDINAL_WORDS).join('|') + '))\\s+' + AI_SLIDE_WORD + '(?![\\p{L}])', 'iu').exec(text);   // (round 254: "the 4th slide", "de vierde dia", "la 4e diapositive")

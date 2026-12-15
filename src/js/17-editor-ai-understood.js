@@ -1,5 +1,5 @@
 //@ Section 17: aiUnderstood (round 254), the AI assistant's "Understood as" line: before the model runs, the route of a request as chips (Slide, Action, Place), each a short menu; a correction asks again with that route (no guess from the words) and is kept for the same request (the last 20, in this browser, per presentation); Enter on a chip or Ask again asks, Forget drops a kept correction.
-//@ uses: aiAssistant, aiActionsFor, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
+//@ uses: aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** Where the kept corrections of this presentation live in this browser (localStorage, per deck id): [{ request, route }], the newest first. */
   const AI_ROUTE_FIXES_KEY = DECK_ID + '-deck.ai.routeFixes';
@@ -56,10 +56,17 @@
     fixedWords(route) {
       const action = aiRouteAction(route), number = route.slide || route.number, time = seconds => formatMinutesSeconds(Math.round(seconds));
       if (route.translate) return ui('ai.routeTranslate', { language: route.translate });
-      if (action === 'version') return ui('ai.routeVersion', { time: route.version.fit ? time(route.version.fit) : '−' + time(route.version.by) });
+      if (action === 'version') {   // (round 258: "10:00 shorter, 4:30 in all" for a request by an amount; the plan itself says "A plan for 4:30")
+        if (route.version.fit) return ui('ai.routeVersion', { time: time(route.version.fit) });
+        const total = aiShorter.total(), left = total - route.version.by;
+        return left > 0 ? ui('ai.routeVersionBy', { by: time(route.version.by), time: time(left) }) : ui('ai.routeVersionByOnly', { by: time(route.version.by) });
+      }
       if (action === 'timing') return ui('ai.routeTiming', { time: time(route.timing) });
-      const keys = { delete: 'ai.routeCmdDelete', hide: 'ai.routeCmdHide', show: 'ai.routeCmdShow', duplicate: 'ai.routeCmdDuplicate', move: 'ai.routeCmdMove', goto: 'ai.routeCmdGoto', newLayout: 'ai.routeCmdNewLayout' };
-      return keys[action] && route.command ? ui(keys[action], { number, layout: route.command.layout || '' }) : '';   // (round 255: only a plain command is said as words)
+      const keys = { delete: 'ai.routeCmdDelete', hide: 'ai.routeCmdHide', show: 'ai.routeCmdShow', duplicate: 'ai.routeCmdDuplicate', move: 'ai.routeCmdMove', goto: 'ai.routeCmdGoto', newLayout: 'ai.routeCmdNewLayout', undo: 'ai.routeCmdUndo', swap: 'ai.routeCmdSwap' };
+      const command = route.command, slides = command && aiSlideNumbers(command.slides || [number]);
+      if (command && command.times > 1) return ui('ai.routeCmdDuplicateTimes', { slides, times: command.times });   // (round 258: a slide copied more than once)
+      if (command && command.slides && command.slides.length > 1) return ui({ hide: 'ai.routeCmdHideMany', show: 'ai.routeCmdShowMany', duplicate: 'ai.routeCmdDuplicateMany' }[action], { slides });
+      return keys[action] && command ? ui(keys[action], { number, second: command.second || '', layout: command.layout || '' }) : '';   // (round 255: only a plain command is said as words)
     },
     /** Shows the route at the top of the conversation as chips, before the model runs; a question gets none, nor a slide that is missing or courtesy; round 255: a route without chips (a plain command, a talk version, a timing plan, a translation) is said as words. */
     draw(run, request, route, slides) {

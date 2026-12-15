@@ -187,6 +187,13 @@
 .editor .ai-scope-select { width: auto; max-width: 100%; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 2px 10px; }
 .ai-looked { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .ai-compose textarea { width: 100%; resize: vertical; max-height: 30vh; }
+.ai-live { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.ai-live[hidden] { display: none; }
+.ai-live-words { color: var(--color-text); overflow-wrap: anywhere; }
+.ai-live-badge { padding-block: 0; padding-inline: 8px; border-width: 1px; border-style: dashed; border-color: var(--color-line); border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); font-size: var(--fs-xs); color: var(--color-text-muted); }
+.ai-live-badge.is-instant { border-style: solid; color: var(--color-text); }
+/* round 258: a proposal listed: the scope row and the "looked at" line fold away until the ask field is chosen (is-composing), so the rows get the room (a tall window too); nothing moves when the keyboard leaves a field */
+.editor-assistant.has-proposal:not(.is-composing) .ai-scope-row { display: none; }
 .editor-assistant .ai-progress { margin: 0; }
 .ai-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 /* round 243: the footer under the rows: the status line and Apply, always in view however long the proposal is */

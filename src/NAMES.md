@@ -294,8 +294,9 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-ai-requests.js: aiTotalSeconds, aiScaleTimes, aiRequestLanguage, aiAsksTiming, aiPlansTalk, aiAnswerLines, aiTrimToAsked, aiAsksNewSlide, aiActionsFor, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiIsQuestion, +10 more
 - js/17-editor-ai-route.js: AI_SLIDE_WORD, AI_LAYOUT_NOUNS, AI_NOT_A_DURATION, AI_NUMBER_WORDS, AI_ORDINAL_WORDS, AI_NOT_A_COUNT, AI_SLIDE_NUMBER, AI_SLIDE_END, AI_SLIDE_ITSELF, AI_CHART_NOUNS, aiSlideOfRequest, aiLayoutWords, aiOneEdit, aiFixLayoutTypos, +18 more
 - js/17-editor-ai-guard.js: aiGuardText, aiNotesAreDirections, aiGuardProblems, aiSmallFix
-- js/17-editor-ai-commands.js: AI_COURTESY, aiCourtesy, aiSlideRef, aiMoveWhere, aiMoveTarget, aiNewLayoutAsked, aiProofreadAsked, AI_COMMAND_VERBS, aiPlainCommand, aiCommands
+- js/17-editor-ai-commands.js: AI_COURTESY, aiCourtesy, aiSlideRef, aiMoveWhere, aiMoveTarget, aiNewLayoutAsked, aiProofreadAsked, AI_COMMAND_VERBS, aiNumbersOf, aiSlideNumbers, aiCopiesAsked, aiPlainCommand, aiCommands
 - js/17-editor-ai-understood.js: AI_ROUTE_FIXES_KEY, AI_ROUTE_PART_LABELS, aiUnderstood
+- js/17-editor-ai-live.js: aiLiveKind, aiLive
 - js/17-editor-ai-notes-deck.js: aiNotesDeck
 - js/17-editor-ai-proof-deck.js: AI_PROOF_LINE, aiProofDeck
 - js/17-editor-ai-review-sheet.js: AI_SHEET_ROWS, aiReviewSheet
