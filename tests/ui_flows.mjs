@@ -4168,7 +4168,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       if (!await startEditor(1366, 768, false, page, 'title') || !await openPanel()) { problems.push('ai242: the editor or the AI assistant did not open'); return; }
       // A1: a fix round is said as a count, never as the words the check gave the model; A3: a message that only repeats the request is left out
       if (!await askAndWait('fix242 make the title shorter')) { problems.push('ai242: the fix round asked nothing back: ' + await status()); return; }
-      const log = await evaluate(`[...document.querySelectorAll('.ai-log li')].map(li => li.textContent)`);
+      const log = await evaluate(`[...document.querySelectorAll('.ai-log li:not(.ai-understood)')].map(li => li.textContent)`);   // (round 255: the "Understood as" chips list slide titles, "don’t15 · …"; their menus are checked in ai254 and ai255)
       check(log.some(line => /^Fixed \d problems?\.$/.test(line)) && !log.some(line => /(?<![\p{L}\d])t\d|same words|change them as asked/iu.test(line)), 'ai242: the log should say "Fixed 2 problems." and never the check\'s words to the model: ' + JSON.stringify(log));
       check(/^Done\./.test(await status()), 'ai242: a message that only repeats the request ("Shorter title.") should be left out of the status line: ' + await status());
       let rows = await rowsNow();
