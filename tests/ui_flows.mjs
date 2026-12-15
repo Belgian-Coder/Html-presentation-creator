@@ -23,6 +23,7 @@
 //  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //  21. Round 252 presenting (present252, tests/ui_flows_present252.mjs): a version's own times in the pace words, chapter headings, cue sheet; a rehearsal used as the version's times, its Run of show bar; the French process slide on touch.
 //  22. Round 253 slides (slides253, tests/ui_flows_slides253.mjs): the chapter glide (on, off, data-morph="off", Back, reduced motion), entrance timings, the Studio tagline, quiz badge, odometer sign, zoom spot, benchmark takeaway, Dutch phone words.
+//  24. Round 255 slides (slides255, tests/ui_flows_slides255.mjs): Glide off, before/after at 0 %, 200 % zoom on 1920 and 2560, the presenter Keys list, Go to… (inert page, slides first, matched word), Settings › Quick (no chips, Easy reading switch, forced colours), the progress line's target, the next speaker's line once.
 //  23. Round 254 slides (slides254, tests/ui_flows_slides254.mjs): Magic Move by matching words frame by frame (no blink, counts, reorder, Back mid-glide, icons), the cockpit-timer demo, the band time beside the band, the 1366x768 presenter view (bigger Next picture and clock; Black, White, Hold, Start, Pause move nothing).
 //  20. Round 251 Download a model (aidownload251, tests/ui_flows_aidownload251.mjs): a stand-in fetch; no request before the press, progress, Stop, resume after a reload, the kept file loads.
 //  22. Round 253 AI (ai253, tests/ui_flows_ai253.mjs): notes for every slide one slide at a time (27 rows, existing notes unticked, one undo), "dia 4" opens slide 4, a layout change opens Change layout's search, the tone, a closing slide at the end, lost "press P", the audience card's private list.
@@ -64,6 +65,7 @@ import { aipanel255 } from './ui_flows_aipanel255.mjs';
 import { ai255 } from './ui_flows_ai255.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
+import { slides255 } from './ui_flows_slides255.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -6574,6 +6576,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('present252', 0, () => present252({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, startEditor, folder, page }));   // (round 252: a version's own times: the pace words, the chapter headings, a rehearsal used as the version's times, its Run of show bar, the editor's undo step; the French process slide on touch; tests/ui_flows_present252.mjs)
     await part('slides253', 8, () => slides253({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }));   // (round 253: the chapter glide, entrance timings, Studio tagline, quiz badge, odometer sign, zoom spot, benchmark takeaway, Dutch phone words; tests/ui_flows_slides253.mjs)
     await part('slides254', 1, () => slides254({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }));   // (round 254: Magic Move by matching words frame by frame, Back during a glide, the cockpit-timer demo, the Run of show's band time, the 1366x768 presenter view; tests/ui_flows_slides254.mjs)
+    await part('slides255', 6, () => slides255({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 255: Glide off, the before/after at 0 %, 200 % zoom on big screens, the Keys list, Go to…, Settings › Quick, the progress line's target, the next speaker's line once; tests/ui_flows_slides255.mjs)
     await part('a11y252', 3, async () => {
     // ---- Round 252 (a11y, a mouse): P5 Settings' page list at 200% text, P8 the hints of the words beside a zoomed slide say click and →, P10 Alt+R reads the slide aloud
     //      on a desktop page and is in the ? list, P11 the key list's title stays at the top of a low window.
@@ -6785,7 +6788,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const found = async words => { await evaluate(`(i => { i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(500); return evaluate(`[...document.querySelectorAll('#settingsSections section')].filter(c => c.getClientRects().length && !c.classList.contains('is-filtered-out')).map(c => c.id || c.querySelector('h3')?.dataset.ui)`); };
     const animations = await found('animations'), reader = await found('screen reader');
     check(animations.includes('settings.calmHeading') && reader.includes('readingSection'), 'zoom 251 P8: the settings search for "animations" or "screen reader" misses its card ' + JSON.stringify({ animations, reader }));
-    await found(''); await evaluate(`document.getElementById('settingsSearch').focus(); 1`);
+    await found(''); await evaluate(`document.querySelector('#settingsNav button[data-page=look]').click(); document.getElementById('settingsSearch').focus(); 1`); await sleep(300);   // (round 255: Quick shows no chips (its tiles say the states): the order is checked on a page with chips)
     const tab = async back => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: back ? 8 : 0 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: back ? 8 : 0 }); await sleep(100); return evaluate(`(e => e.getAttribute('role') === 'tab' ? 'tab' : e.id === 'btnCloseSettings' ? 'close' : e.closest('#settingsNow') ? 'chip' : e.id === 'settingsSearch' ? 'search' : e.closest('.settings-page') ? 'page' : e.id || e.className)(document.activeElement)`); };
     const forward = []; for (let i = 0; i < 12; i++) { forward.push(await tab(false)); if (forward[forward.length - 1] === 'page') break; }
     const chips = forward.filter(name => name === 'chip').length, closeAt = forward.indexOf('close'), tabAt = forward.indexOf('tab');

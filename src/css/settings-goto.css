@@ -27,3 +27,5 @@
 .goto-hint { margin: 0; padding: 0 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
 @media (pointer: coarse), (max-width: 600px) { .goto-box { padding-top: max(8px, env(safe-area-inset-top, 0px)); padding-inline: 8px; } .goto-card { border-radius: var(--r-lg); max-height: calc(100% - 8px); } .goto-hint { display: none; } .goto-option { min-height: 52px; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.goto-box, .goto-card) { animation: none; } }
+.goto-why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--color-text-muted); }   /* (round 255: the words around the match, when the name does not hold it) */
+.goto-why > mark { background-color: transparent; color: var(--color-text); font-weight: 600; text-decoration-line: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 2px; }

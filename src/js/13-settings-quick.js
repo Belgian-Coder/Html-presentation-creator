@@ -94,14 +94,15 @@
     },
     /** The HTML of one tile: its picture, name and state; a tile of several choices (Theme, Size of the words) is a group with a button for each. */
     tileHtml([id, icon, key, , kind]) {
-      const head = uiIcon(icon) + '<span class="quick-name">' + escapeHtml(ui(key)) + '</span><span class="quick-state" data-state="' + id + '"></span>';
+      const more = id === 'language' ? '<span class="sr-only"> ' + escapeHtml(ui('settings.quickLanguageMore').replace(/^\S+\s*/, '')) + '</span>' : '';   // (round 255: "Language of the slides" for a screen reader and the tooltip, never the interface's; one line on a small phone)
+      const head = uiIcon(icon) + '<span class="quick-name">' + escapeHtml(ui(key)) + more + '</span><span class="quick-state" data-state="' + id + '"></span>';
       if (kind === 'theme' || kind === 'size') {
         const choices = kind === 'theme'
           ? [['auto', '', 'phone.comfortAuto'], ['light', 'sun', 'phone.comfortLight'], ['dark', 'moon', 'phone.comfortDark']].map(([mode, picture, name]) => '<button type="button" data-quick="theme-' + mode + '" aria-pressed="false">' + (picture ? uiIcon(picture) : '') + '<span>' + escapeHtml(ui(name)) + '</span></button>').join('')
           : [['-1', 'A−', 'phone.textSmaller'], ['1', 'A+', 'phone.textBigger']].map(([way, text, name]) => '<button type="button" data-quick="size' + way + '" aria-label="' + escapeHtml(ui(name)) + '"><span aria-hidden="true">' + text + '</span></button>').join('<span class="quick-sample" aria-hidden="true">Aa</span>');   // (round 254: a sample of the words between A− and A+, at their size: the words themselves are under the sheet)
         return '<div class="quick-tile is-choices is-' + kind + (kind === 'theme' ? ' is-wide' : '') + '" role="group" aria-labelledby="quickName-' + id + '"><span class="quick-head" id="quickName-' + id + '">' + head + '</span><span class="quick-choices">' + choices + '</span></div>';
       }
-      return '<button type="button" class="quick-tile" data-quick="' + id + '"' + (kind === 'switch' ? ' role="switch" aria-checked="false"' : '') + '><span class="quick-head">' + head + '</span></button>';
+      return '<button type="button" class="quick-tile" data-quick="' + id + '"' + (kind === 'switch' || kind === 'easy' ? ' role="switch" aria-checked="false"' : '') + (id === 'language' ? ' title="' + escapeHtml(ui('settings.quickLanguageMore')) + '"' : '') + '><span class="quick-head">' + head + '</span></button>';
     },
     /** The words under each tile's name, by tile id ('' says nothing). */
     stateOf(id) {
@@ -139,9 +140,9 @@
       box.querySelectorAll('.quick-sample').forEach(sample => { sample.style.fontSize = scale + 'rem'; });
       box.querySelectorAll('[data-quick^="size"]').forEach(button => { const off = button.dataset.quick === 'size1' ? scale >= CONFIG.phoneText.maxScale : scale <= CONFIG.phoneText.minScale; if (off) button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled'); });
       const easyTile = box.querySelector('[data-quick="easy"]');
-      if (easyTile) easyTile.classList.toggle('is-on', easy);
+      if (easyTile) { easyTile.classList.toggle('is-on', easy); easyTile.setAttribute('aria-checked', String(easy)); easyTile.querySelector('.quick-state').setAttribute('aria-hidden', 'true'); }   // (round 255: a switch, on and off, as the others)
     },
-    /** A press on a tile: a switch turns its card's input (with the card's Undo message), Theme and Size change at once, Easy reading puts itself on (once on, it opens its card), a button tile presses its button, the others open their card. */
+    /** A press on a tile: a switch turns its card's input (with the card's Undo message), Theme and Size change at once, Easy reading turns on and off, a button tile presses its button, the others open their card. */
     press(button) {
       const name = button.dataset.quick, panel = settingsPanel;
       if (name.startsWith('theme-')) { phoneView.useComfort(name.slice(6)); panel.render(); return; }
@@ -154,9 +155,9 @@
         this.paint();
         return;
       }
-      if (kind === 'easy' && !this.easyOn()) { panel.easyReading(); return; }
+      if (kind === 'easy') { if (this.easyOn()) panel.easyReadingOff(); else panel.easyReading(); return; }
       if (kind === 'button') { byId(target).click(); return; }
       if (kind === 'switch') { panel.reveal(byId(target).closest('section')); return; }   // (a switch that cannot turn here opens its own card: Calm motion held on by the system opens Calm motion, round 253)
-      panel.reveal(panel.headOf(kind === 'card' ? target : 'settings.easyHeading'));
+      panel.reveal(panel.headOf(target));
     },
   };

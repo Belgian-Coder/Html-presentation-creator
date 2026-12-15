@@ -179,6 +179,7 @@ js/10-stills-print.js
 js/10-presenter-bridges.js
 js/10b-presenter-view.js
 js/10b-presenter-preview.js
+js/10b-presenter-open.js
 js/10b-presenter-view-2.js
 js/10b-presenter-view-3.js
 js/10b-presenter-more.js

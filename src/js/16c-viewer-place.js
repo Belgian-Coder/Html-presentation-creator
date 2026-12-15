@@ -98,14 +98,14 @@
     },
     /** True when a place is kept (⋯ › Forget my place shows). */
     kept() { return this.applies() && !!this.place; },
-    /** ⋯ › Forget my place: the place and the slides seen are gone from this browser; the words drop the row and the ticks. */
-    forget() {
+    /** ⋯ › Forget my place: the place and the slides seen are gone from this browser; the words drop the row and the ticks. `quiet`: no message (Reset everything kept in this browser says it). */
+    forget(quiet) {
       storage.write(this.KEY, null);
       this.place = null;
       this.offer = null;
       this.moved = false;
       this.start = state.currentIndex >= 0 ? currentScene().dataset.name + ':' + state.step : '';
-      showToast(ui('place.forgotten'));
+      if (!quiet) showToast(ui('place.forgotten'));
       phoneView.drawnKey = '';
       phoneView.update();
     },

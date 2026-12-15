@@ -1,5 +1,5 @@
 //@ Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key.
-//@ uses: settingsMatch, settingsScore, foldSearchText, settingsPanel, SETTINGS_GROUPS, KEYS, keyLabel, viewerKeys, slideJump, talkRoutes, scenes, slideHeadingOf, shownText, titleOf, slideCounterText, goToSlide, state, deckLanguages, deck, sync, presenter, editorIsOpen, audienceIsHeld, focusReturn, trapTab, markInterface, ui, byId (from 13-settings-panel, 09-controls-input, 21b-viewer-keys, 09-controls-modal, 10-talk-routes, 03-helpers, 08-navigation, 02-state, 04b-languages, 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges)
+//@ uses: settingsMatch, settingsScore, settingsSearchWords, foldSearchText, settingsPanel, SETTINGS_GROUPS, KEYS, keyLabel, viewerKeys, slideJump, talkRoutes, scenes, slideHeadingOf, shownText, titleOf, slideCounterText, goToSlide, state, deckLanguages, deck, sync, presenter, editorIsOpen, audienceIsHeld, focusReturn, trapTab, markInterface, ui, byId (from 13-settings-panel, 09-controls-input, 21b-viewer-keys, 09-controls-modal, 10-talk-routes, 03-helpers, 08-navigation, 02-state, 04b-languages, 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges)
 //@ where: shared
   /* ===========================================================================
      21c. GO TO… (Ctrl+K)
@@ -10,8 +10,8 @@
      =========================================================================== */
 
   /** The results for `query`: groups [{ kind: 'slide' | 'setting', items }], the group with the best fit first, best fit first inside (a slide's number typed whole is the best fit; no words: the slides from `current` on and the first settings).
-      `slides`: [{ index, number (0 for a backup slide), name, chapter, text }], `settings`: [{ key, name, text }]; `limits`: how many of each. */
-  function goToResults(query, slides, settings, current, limits) {
+      `slides`: [{ index, number (0 for a backup slide), name, chapter, text }], `settings`: [{ key, name, text }]; `limits`: how many of each; `slidesFirst` (while presenting): the slides lead unless a whole typed word names a setting. */
+  function goToResults(query, slides, settings, current, limits, slidesFirst) {
     const cap = limits || { slides: 12, settings: 6 }, words = foldSearchText(query);
     if (!words) {
       const at = Math.max(0, slides.findIndex(slide => slide.index === current)), from = slides.slice(at).concat(slides.slice(0, at));
@@ -22,7 +22,22 @@
     const rank = (items, score, count) => items.map((item, order) => ({ item, order, score: score(item) })).filter(entry => entry.score > 0)
       .sort((a, b) => (b.score - a.score) || (a.order - b.order)).slice(0, count);
     const found = [['slide', rank(slides, slideScore, cap.slides)], ['setting', rank(settings, setting => settingsScore(query, { label: setting.name, text: setting.text }), cap.settings)]];
-    return found.filter(([, entries]) => entries.length).sort((a, b) => b[1][0].score - a[1][0].score).map(([kind, entries]) => ({ kind, items: entries.map(entry => entry.item) }));
+    const lead = ([kind, entries]) => (slidesFirst && kind === 'setting' && entries[0].score < 6 ? -1 : entries[0].score);   // (while presenting a setting leads only when a whole typed word names it: "theme", not "capt")
+    return found.filter(([, entries]) => entries.length).sort((a, b) => lead(b) - lead(a)).map(([kind, entries]) => ({ kind, items: entries.map(entry => entry.item) }));
+  }
+  /** Why a result matched `query` when its name and place do not show it: { before, word, after } around the first word of `text` that a typed word starts (folded as the search folds), at most about `room` signs; null when none. */
+  function goToWhy(query, text, room = 48) {
+    const typed = foldSearchText(query).split(' ').filter(word => word.length > 1 && !/^\d+$/.test(word));
+    if (!typed.length) return null;
+    for (const found of String(text || '').matchAll(/[\p{L}\p{N}]+/gu)) {
+      const folded = foldSearchText(found[0]);
+      if (!typed.some(word => folded.startsWith(word))) continue;
+      const start = found.index, end = start + found[0].length, side = Math.max(8, Math.floor((room - found[0].length) / 2));
+      const cut = start - side > 0, more = end + side < text.length;
+      const before = text.slice(Math.max(0, start - side), start).replace(cut ? /^\S*\s+/ : /^/, ''), after = text.slice(end, end + side).replace(more ? /\s+\S*$/ : /$/, '');   // (whole words only at a cut end)
+      return { before: (cut ? '\u2026' : '') + before.replace(/\s+/g, ' '), word: found[0], after: after.replace(/\s+/g, ' ') + (more ? '\u2026' : '') };
+    }
+    return null;
   }
 
   const goToBox = {
@@ -36,6 +51,7 @@
     returnTo: null,     // where the keyboard goes back to
     slides: [],         // the slides and settings searched, read when the box opens
     settings: [],
+    inerted: [],        // the page parts made inert while the box is open
 
     /** True while the box is open. */
     isOpen() { return !!this.element && !this.element.hidden; },
@@ -72,6 +88,8 @@
       this.card.querySelector('.goto-hint').textContent = ui('goto.hint');
       this.input.value = '';
       this.element.hidden = false;
+      this.inerted = Array.from(deck.children).filter(part => part !== this.element && !part.inert);   // (round 255: the page behind is out of reach of Tab and a screen reader's virtual cursor)
+      this.inerted.forEach(part => { part.inert = true; });
       this.input.setAttribute('aria-expanded', 'true');
       this.render('');
       this.input.focus({ preventScroll: true });
@@ -80,6 +98,8 @@
     close(focusMoved) {
       if (!this.isOpen()) return;
       this.element.hidden = true;
+      this.inerted.forEach(part => { part.inert = false; });
+      this.inerted = [];
       this.input.setAttribute('aria-expanded', 'false');
       const target = this.returnTo; this.returnTo = null;
       if (!focusMoved) focusReturn.restore(target);
@@ -121,6 +141,7 @@
     /** The Settings cards to search: [{ key (the heading's text key), name, page, text, keys }]; a card of a tool this copy lacks is left out. */
     settingSource() {
       const ownKeys = { 'settings.spotlightHeading': 'spotlight', 'settings.calmHeading': 'motion' };   // (a card with a key of its own; the others open with S)
+      if (!settingsPanel.rendered) settingsPanel.render();   // (round 255: Ctrl+K before Settings was ever drawn: the cards this copy hides are hidden first)
       return Array.from(settingsPanel.element.querySelectorAll('#settingsSections section')).filter(card => !card.hidden && card.querySelector(':scope > .settings-head > h3[data-ui]')).map(card => {
         const key = card.querySelector(':scope > .settings-head > h3').dataset.ui, group = SETTINGS_GROUPS.find(([page]) => card.closest('.settings-page') && page === card.closest('.settings-page').dataset.page);
         const words = Array.from(card.querySelectorAll('[data-ui]')).map(part => ui(part.dataset.ui)).join(' ') + ' ' + (card.dataset.keywords ? ui(card.dataset.keywords) : '');
@@ -129,7 +150,7 @@
     },
     /** Draws the results of `query`: a group of slides and a group of settings, each result its name, its chapter or page, and its key. */
     render(query) {
-      const groups = goToResults(query, this.slides, this.settings, state.currentIndex);
+      const groups = goToResults(query, this.slides, this.settings, state.currentIndex, null, !!document.fullscreenElement || state.currentIndex > 0);   // (round 255: while presenting, the slides come first)
       const code = deckLanguages.code || deckLanguages.originalCode;
       this.list.replaceChildren();
       this.options = [];
@@ -143,6 +164,12 @@
           option.id = 'gotoOption' + this.options.length;
           const main = addNode(option, 'span', 'goto-main'), name = addNode(main, 'span', 'goto-name', item.name), sub = addNode(main, 'span', 'goto-sub', group.kind === 'slide' ? item.chapter : item.page);
           if (group.kind === 'slide') { name.lang = code; sub.lang = code; if (item.index === state.currentIndex) option.classList.add('is-current'); }
+          const shown = foldSearchText(item.name + ' ' + (group.kind === 'slide' ? item.chapter : '')), why = settingsSearchWords(query).every(word => shown.includes(word)) ? null : goToWhy(query, item.text);
+          if (why) {   // (round 255: the matched word, when the name does not hold it)
+            const line = addNode(main, 'span', 'goto-why');
+            if (group.kind === 'slide') line.lang = code;
+            line.append(why.before, Object.assign(document.createElement('mark'), { textContent: why.word }), why.after);
+          }
           const keys = addNode(option, 'span', 'goto-keys');
           (group.kind === 'slide' ? [item.label] : item.keys).forEach(cap => addNode(keys, 'kbd', '', cap));
           this.options.push({ item, kind: group.kind, element: option });

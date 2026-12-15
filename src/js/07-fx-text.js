@@ -456,6 +456,8 @@
   });
 
   /* ---- fx-before-after: click 1 sweeps the divider across with a bounce; the divider can be dragged ---- */
+  /** The divider's place in percent: its own (`own`), else the one the style sheet gives (`shown`), else the middle; 0 is a place too (round 255: it was read as none, and 0% jumped to 55%). */
+  function beforeAfterPlace(own, shown) { return [parseFloat(own), parseFloat(shown)].find(Number.isFinite) ?? 50; }
   effects.push({
     name: 'before-after',
     selector: '.fx-before-after',
@@ -496,7 +498,7 @@
         if (!move || event.altKey || event.ctrlKey || event.metaKey) return;
         event.preventDefault(); event.stopPropagation();
         cancelAnimationFrame(fx.frame);
-        const now = parseFloat(el.style.getPropertyValue('--ba-pos')) || parseFloat(getComputedStyle(el).getPropertyValue('--ba-pos')) || 50;
+        const now = beforeAfterPlace(el.style.getPropertyValue('--ba-pos'), getComputedStyle(el).getPropertyValue('--ba-pos'));
         setPlace(clamp(Math.round(now / 5) * 5 + move, 0, 100), true);
       });
       on('pointerdown', event => {
@@ -514,7 +516,7 @@
     /** The divider's spoken place follows its drawn one (the start place, the sweep's end, Back). */
     announce(el) {
       const divider = el.querySelector('.ba-divider');
-      if (divider && el._fx) divider.setAttribute('aria-valuenow', String(Math.round(parseFloat(el.style.getPropertyValue('--ba-pos')) || parseFloat(getComputedStyle(el).getPropertyValue('--ba-pos')) || 50)));
+      if (divider && el._fx) divider.setAttribute('aria-valuenow', String(Math.round(beforeAfterPlace(el.style.getPropertyValue('--ba-pos'), getComputedStyle(el).getPropertyValue('--ba-pos')))));
     },
     /** The other window's divider position (a drag there). */
     message(el, data) {

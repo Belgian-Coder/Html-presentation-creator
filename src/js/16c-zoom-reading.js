@@ -9,9 +9,9 @@
      On by default; Settings › Talk › Reading view and notes turns it off. phoneView.check turns it on and off (css/zoom-reading: .is-zoom-reading). */
 
   /** True when the words beside the slide apply: the switch on, a mouse or pen (no finger), a window at most `maxWidth` px wide that is zoomed in
-      (`zoom` at least `minZoom`; a narrow window at 100 % is no zoom) or, in Firefox (`gecko`: no zoom signal), at most `smallHeight` px high; the page itself (not in a frame), and a plain viewing window. */
-  function zoomReadingApplies(view, maxWidth, minZoom, smallHeight) {
-    const zoomed = view.zoom >= minZoom || (!!view.gecko && view.height > 0 && view.height <= smallHeight);
+      (`zoom` at least `minZoom`; a narrow window at 100 % is no zoom) or, in Firefox (`gecko`: no zoom signal), at most `smallWidth` px wide and `smallHeight` px high; the page itself (not in a frame), and a plain viewing window. */
+  function zoomReadingApplies(view, maxWidth, minZoom, smallHeight, smallWidth = maxWidth) {
+    const zoomed = view.zoom >= minZoom || (!!view.gecko && view.width <= smallWidth && view.height > 0 && view.height <= smallHeight);
     return !!view.on && !!view.fine && !view.coarse && view.width <= maxWidth && zoomed && !view.framed && !view.follows && !view.presenter && !view.narrated && !view.review && !view.editing;
   }
   /** How far the page is zoomed in: the smaller of outer over inner width and outer over inner height (developer tools docked at the side narrow only the
@@ -34,7 +34,7 @@
       try { framed = window.top !== window; } catch (error) { /* a frame of another site: framed */ }
       return zoomReadingApplies({ on: this.isOn(), fine: matchMedia('(pointer: fine)').matches, coarse: isTouchScreen(), width: innerWidth, height: innerHeight, zoom: pageZoom(outerWidth, innerWidth, outerHeight, innerHeight),
         gecko: /\bGecko\/\d/.test(navigator.userAgent), framed, follows: sync.kind.follows || sync.isAudience, presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review'),
-        editing: deck.classList.contains('is-editing') }, CONFIG.zoomReading.maxWidth, CONFIG.zoomReading.minZoom, CONFIG.zoomReading.smallHeight);
+        editing: deck.classList.contains('is-editing') }, CONFIG.zoomReading.maxWidth, CONFIG.zoomReading.minZoom, CONFIG.zoomReading.smallHeight, CONFIG.zoomReading.smallWidth);
     },
     /** The share of the window's width the slide takes: beside the words CONFIG.zoomReading.slideShare (lowShare in a window under lowHeight px, so the words keep their room), else all of it. */
     share() { return deck.classList.contains('is-zoom-beside') ? zoomSlideShare(innerHeight, CONFIG.zoomReading) : 1; },

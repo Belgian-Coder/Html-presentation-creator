@@ -20,6 +20,7 @@
 //  phone249. Round 249: the ⋯ sheet's Reading comfort row (44 px, roving keys, Auto follows the device, Dark stays, the words' size survives a reload, reduced motion), the lying title's one hint, French "label : value".
 //  settings254. Round 254: Settings › Quick at 360x640 and lying down (fits, three a row, no All settings), the tiles in reading order and arrow order, a viewer's captions, the Word size sample, Easy reading's Theme state, the arrow not read, Calm motion held by the device, forced colours, reduced motion, 200% text.
 //  place254. Round 254: Go on where you left off in a copy for viewing (swipe to 5, open again, the row, the chapters seen, a tap goes back, Forget my place, a computer's message, nothing in the presenter's file).
+//  phone255. Round 255: Enter and Space on the full-screen slide's Turn, chevron and Close; In this talk on a tablet; Go on as the main action with a picture tick; Reset forgets the viewer's place.
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
@@ -27,6 +28,7 @@
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { phone255 } from './touch_flows_phone255.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -2947,6 +2949,8 @@ try {
     rmSync(folder, { recursive: true, force: true });
   }
   });
+
+  await part('phone255', 2, () => phone255({ call, evaluate, sleep, check, problems, device, swipe, index, pageOf: () => page, usePage: file => { page = file; } }));   // (round 255: Enter and Space on the full-screen slide's buttons, the tablet's In this talk, Go on as the main action, Reset forgets the place; tests/touch_flows_phone255.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {

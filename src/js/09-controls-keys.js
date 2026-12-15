@@ -229,7 +229,7 @@
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin, .phone-menu button, .phone-text button, .phone-strip button')) return true;   // (a phone: the ⋯ menu or a quiz answer takes its own key press)
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin, .phone-menu button, .phone-text button, .phone-strip button, .phone-slide-view :is(button, [role="button"])')) return true;   // (a phone: the ⋯ menu, a quiz answer or the full-screen slide's Turn, Close and chevrons take their own key press)
     // (the keyboard is on a control of the bar or the presenter view, by Tab or back after Settings: Space or Enter is that control's, also a switch, a fold, a list or a tile;
     //  a button only clicked with the mouse has no visible focus, and Space goes on to the next slide, as a presenter expects)
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches(':is(.controls, .presenter-side, .presenter-notes-pane) :is(button, summary, select, input:is([type="checkbox"], [type="radio"]), a[href], [role="button"], [role="tab"], [role="switch"]):focus-visible')) return true;
