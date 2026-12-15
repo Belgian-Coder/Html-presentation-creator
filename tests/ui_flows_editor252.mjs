@@ -1,7 +1,7 @@
 // ui_flows part editor252 (round 252, the editor): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=editor252 node tests/ui_flows.mjs).
 //   E1: notes with a heading, bare words, a nested list, a quote and a div show every word as a line; emptying some lines keeps the others, nothing unseen goes.
 //   E4: "·<tab>" bullets pasted from Word become plain lines. E3: picked slides are aria-selected in a multi-select list, the open one aria-current.
-//   E2 and E8: Format › Colours and fonts… puts the keyboard on a theme tile in sight, titled "Theme and colours"; All slides says "Theme and colours…".
+//   E2 and E8: Format › Colours and fonts… puts the keyboard on a theme tile in sight, titled as the command; All slides says "Theme and colours…".
 //   E9: the Outline view shows "Press E" without its touch twin. E10: fewer chart series says which went, with Undo. E11: one line left out says "1 line".
 //   The feature and E5/E6: Slides from an outline turns a Markdown table into a chart (Chart / Table buttons, a linked data table, one undo step) and keeps
 //   sub-points; a paste of rows on the canvas with nothing selected asks "Make a chart from these 3 rows?" (Chart, Table, Esc), one undo step.
@@ -63,10 +63,10 @@ export async function editor252({ call, evaluate, sleep, check, problems, startE
     const picks = await evaluate(`(l => ({ multi: l.getAttribute('aria-multiselectable'), selected: [...l.children].filter(li => li.getAttribute('aria-selected') === 'true').length, current: [...l.children].filter(li => li.getAttribute('aria-current') === 'true').map(li => li.classList.contains('is-selected')) }))(document.querySelector('.editor-slide-list'))`);
     check(picks.multi === 'true' && picks.selected === 2 && picks.current.join() === 'true', 'editor252: picked slides are not announced as selected in a multi-select list ' + JSON.stringify(picks));
     await keyDown('Escape', 'Escape', 27); await sleep(400);
-    // 4. E2 and E8: Format › Colours and fonts… : the keyboard on a theme tile in sight under the pages' top; the sheet and the All slides button say "Theme and colours"
+    // 4. E2 and E8: Format › Colours and fonts… : the keyboard on a theme tile in sight under the pages' top; the sheet keeps the command's name, the All slides button says "Theme and colours…"
     const label = await menu('format', 'theme-colours'); await sleep(1100);
     const look = await evaluate(`(() => { const a = document.activeElement, r = a.getBoundingClientRect(), box = document.getElementById('settingsSections').getBoundingClientRect(); return { tile: a.classList.contains('gallery-tile'), inSight: r.top >= box.top + 12 - 1 && r.bottom <= box.bottom + 1, title: document.getElementById('settingsTitle').textContent }; })()`);
-    check(label === 'Colours and fonts…' && look.tile && look.inSight && look.title === 'Theme and colours', 'editor252: Colours and fonts… leaves the focused theme out of sight, or is titled wrongly ' + JSON.stringify({ label, look }));
+    check(label === 'Colours and fonts…' && look.tile && look.inSight && look.title === 'Colours and fonts', 'editor252: Colours and fonts… leaves the focused theme out of sight, or is titled wrongly ' + JSON.stringify({ label, look }));
     await keyDown('Escape', 'Escape', 27); await sleep(500);
     await evaluate(`document.querySelector('.editor-tabs button[data-tab="deck"]').click(); 1`); await sleep(500);
     const allSlides = await evaluate(`document.querySelector('.editor-panel-body [data-action="theme-settings"]')?.textContent || null`);

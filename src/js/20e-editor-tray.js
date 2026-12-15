@@ -135,7 +135,6 @@
       if (!toast) { cues(); return; }
       if (two) cap = width;
       toast.style.maxWidth = Math.max(0, Math.floor(cap)) + 'px';
-      toast.classList.toggle('is-two-lines', !two && cap < message);   // (round 252: words that do not fit take a second line in the row before they are cut)
       const shown = Math.min(toast.offsetWidth, Math.max(0, cap)), height = toast.offsetHeight;
       if (!two) room.style.width = Math.ceil(shown) + 'px';
       const at = room.getBoundingClientRect();
@@ -147,7 +146,6 @@
     /** A message in the row: one line, its words in a part of their own that ends in "…" when cut, the whole message as its tooltip. */
     oneLine(toast) {
       toast.classList.add('in-tray');
-      toast.classList.remove('is-two-lines');   // (measured on one line first)
       toast.style.maxWidth = 'none';
       let words = toast.querySelector(':scope > .toast-words');
       if (!words) {

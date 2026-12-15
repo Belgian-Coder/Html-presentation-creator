@@ -142,7 +142,7 @@
       panel.classList.add('is-side-sheet');
       panel.style.setProperty('--sheet-top', (bar && bar.getClientRects().length ? Math.round(bar.getBoundingClientRect().bottom) : 0) + 'px');
       settingsPanel.open();
-      byId('settingsTitle').textContent = ui('editor.themeButton').replace(/…$/, '');   // (after open: it writes the panel's texts)
+      byId('settingsTitle').textContent = ui('cmd.themeColours').replace(/…$/, '');   // (round 252: named as Format › Colours and fonts…; All slides says Theme and colours…)   // (after open: it writes the panel's texts)
       byId('themeFold').open = true;
       requestAnimationFrame(() => {
         const fold = byId('themeFold');
