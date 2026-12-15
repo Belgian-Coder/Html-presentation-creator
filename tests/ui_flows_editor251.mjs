@@ -99,8 +99,11 @@ export async function editor251({ call, evaluate, sleep, check, problems, startE
     check(edge.height >= 16 && low === usual && tall > 250 && lowAgain === usual, 'editor251: the notes resize edge is too thin, or a double-click does not switch its height ' + JSON.stringify({ edge, low, tall, lowAgain }));
     // 9. E10: the link field: words are refused (no "https://Some words"), a slide's title links to that slide
     await evaluate(`(async () => { const h = document.querySelector('.editor-canvas section.scene h2'); h.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise(r => setTimeout(r, 400)); const r = document.createRange(); r.selectNodeContents(h); getSelection().removeAllRanges(); getSelection().addRange(r); return 1; })()`);
-    await keyDown('k', 'KeyK', 75, 2); await sleep(400);
-    const field2 = await evaluate(`document.activeElement.classList.contains('editor-textbar-link')`);
+    // (under load the text bar can come late: wait for the heading to be in typing, then for the link field, up to 4 s)
+    for (let i = 0; i < 20 && !(await evaluate(`document.querySelector('.editor-canvas section.scene h2').isContentEditable`)); i++) await sleep(200);
+    await keyDown('k', 'KeyK', 75, 2);
+    let field2 = false;
+    for (let i = 0; i < 20 && !(field2 = await evaluate(`document.activeElement.classList.contains('editor-textbar-link')`)); i++) await sleep(200);
     await type('Some words here'); await enter(); await sleep(300);
     const refused = await evaluate(`({ h2: document.querySelector('.editor-canvas section.scene h2').innerHTML, open: document.activeElement.classList.contains('editor-textbar-link') })`);
     await evaluate(`(i => { i.value = 'add a language'; })(document.querySelector('.editor-textbar-link')); 1`); await enter(); await sleep(400);
