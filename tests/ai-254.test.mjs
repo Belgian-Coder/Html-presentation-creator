@@ -9,7 +9,7 @@ const route = load(['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI
   'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'aiThanksSlideAsked', 'aiChapterEndPlace', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'AI_ROUTE_KINDS',
   'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts', 'aiNotesWords', 'aiNotesPrompt', 'aiNotesProblems',
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
-  'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace']);
+  'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace', 'aiCourtesy', 'AI_COURTESY', 'aiPlainCommand', 'aiSlideRef', 'aiMoveWhere', 'AI_COMMAND_VERBS', 'aiNewLayoutAsked', 'aiProofreadAsked', 'aiPlansTalk', 'aiShorterAsk', 'aiNotesAreDirections']);
 
 /** A deck of 26 slides: slide 7 is "Pricing", slide 25 "Next steps", slide 26 "Thanks". */
 const SLIDES = Array.from({ length: 26 }, (unused, at) => ({ name: 's' + (at + 1), title: at === 6 ? 'Pricing' : at === 24 ? 'Next steps' : at === 25 ? 'Thanks' : 'Topic ' + (at + 1) }));
@@ -77,9 +77,9 @@ const TABLE = [
   ['Rends la quatrième diapositive plus courte', { slide: 4, kinds: ['rewrite'] }],
   ['Rends la diapositive quatre plus courte', { slide: 4, kinds: ['rewrite'] }],
   ['Make slide twelve clearer', { slide: 12, kinds: ['rewrite'] }],
-  ['Make slide thirty clearer', { slide: 0, kinds: ['rewrite'] }],
+  ['Make slide forty clearer', { slide: 0, kinds: ['rewrite'] }],   // (round 255: the words go to thirty now; forty is still no slide number)
   ['Make slides 3 to 5 shorter', { slide: 3, range: [3, 5], kinds: ['rewrite'] }],
-  ['Make slides 3 and 4 shorter', { slide: 3, range: [3, 4], kinds: ['rewrite'] }],
+  ['Make slides 3 and 4 shorter', { slide: 3, range: null, kinds: ['rewrite'] }],   // (round 255: two slides, no range: tests/ai-255.test.mjs checks the list)
   ["Maak dia's 3 tot 5 korter", { slide: 3, range: [3, 5], kinds: ['rewrite'] }],
   ['Rends les diapositives 3 à 5 plus courtes', { slide: 3, range: [3, 5], kinds: ['rewrite'] }],
   ['Make slides 25 to 30 shorter', { slide: 0, missing: true, range: [25, 30] }],

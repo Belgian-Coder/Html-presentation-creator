@@ -8,26 +8,28 @@
   const AI_LAYOUT_NOUNS = 'comparisons?|compare|vergelijking(?:en)?|comparaisons?|timelines?|tijdlijn(?:en)?|chronologies?|frises?(?:\\s+chronologiques?)?|charts?|graphs?|grafiek(?:en)?|graphiques?|diagrammes?|diagrams?|quotes?|citaat|citations?|cards?|kaart(?:en|jes)?|cartes?|agendas?|steps|stappen|étapes|etapes|process(?:us)?|proces|statements?|big\\s+numbers?|groot\\s+getal|grand\\s+nombre|chapter(?:\\s+slide)?|hoofdstuk(?:dia)?|chapitre|tables?|tabel(?:len)?|tableaux?|tableau|before[-\\s]and[-\\s]after|voor\\s+en\\s+na|avant[-\\s]après|quiz|poll|peiling|sondage|roadmap|funnel|trechter|entonnoir|matrix|matrice|venn(?:\\s+diagram)?|cycle|cyclus|pyramid|piramide|pyramide|two\\s+columns|twee\\s+kolommen|deux\\s+colonnes|title\\s+slide|titeldia|kanban|checklist|mind\\s+map|mindmap|carte\\s+mentale|team|map|kaart|carte|ranking|rangschikking|classement|versus';
   /** After a number: not a unit of time, a share or a count of times ("10 seconds", "2 min", "90 seconden", "50 %", "2x", "3 keer"), for the patterns below (round 253). */
   const AI_NOT_A_DURATION = '(?!\\s*(?:s|secs?|seconds?|seconden|secondes?|min|mins|minutes?|minuten|minuut|%|x|times|keer|fois)(?![\\p{L}]))';
-  /** The numbers one to twenty as words, in English, Dutch and French, by their value (round 254: "slide four", "dia vier", "la diapositive quatre"); "one", "een", "un" and "une" are left out: they are articles and pronouns too ("the slide one by one"). */
-  const AI_NUMBER_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10, elf: 11, twaalf: 12, dertien: 13, veertien: 14, vijftien: 15, zestien: 16, zeventien: 17, achttien: 18, negentien: 19, twintig: 20, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20 };
+  /** The numbers one to thirty as words, in English, Dutch and French, by their value (round 255: the compound ones, "dix-sept", "vingt-et-un", "eenentwintig", "twenty-one"; round 254: "slide four", "dia vier", "la diapositive quatre"); "one", "een", "un" and "une" are left out: they are articles and pronouns too ("the slide one by one"). */
+  const AI_NUMBER_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, 'twenty-one': 21, 'twenty-two': 22, 'twenty-three': 23, 'twenty-four': 24, 'twenty-five': 25, 'twenty-six': 26, 'twenty-seven': 27, 'twenty-eight': 28, 'twenty-nine': 29, thirty: 30, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10, elf: 11, twaalf: 12, dertien: 13, veertien: 14, vijftien: 15, zestien: 16, zeventien: 17, achttien: 18, negentien: 19, twintig: 20, eenentwintig: 21, tweeëntwintig: 22, tweeentwintig: 22, drieëntwintig: 23, drieentwintig: 23, vierentwintig: 24, vijfentwintig: 25, zesentwintig: 26, zevenentwintig: 27, achtentwintig: 28, negenentwintig: 29, dertig: 30, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, 'dix-sept': 17, 'dix-huit': 18, 'dix-neuf': 19, vingt: 20, 'vingt-et-un': 21, 'vingt-deux': 22, 'vingt-trois': 23, 'vingt-quatre': 24, 'vingt-cinq': 25, 'vingt-six': 26, 'vingt-sept': 27, 'vingt-huit': 28, 'vingt-neuf': 29, trente: 30 };
   /** The ordinal words first to tenth, in English, Dutch and French, by their value (round 254: "the fourth slide", "de vierde dia", "la quatrième diapositive"). */
   const AI_ORDINAL_WORDS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eerste: 1, tweede: 2, derde: 3, vierde: 4, vijfde: 5, zesde: 6, zevende: 7, achtste: 8, negende: 9, tiende: 10, première: 1, premiere: 1, deuxième: 2, deuxieme: 2, troisième: 3, troisieme: 3, quatrième: 4, quatrieme: 4, cinquième: 5, cinquieme: 5, sixième: 6, sixieme: 6, septième: 7, septieme: 7, huitième: 8, huitieme: 8, neuvième: 9, neuvieme: 9, dixième: 10, dixieme: 10 };
   /** After a number: not a count of things or a manner ("the slide two more points", "de dia twee kolommen", "two by two", "two at a time"), for a number word in AI_SLIDE_NUMBER (round 254; digits stay a slide number: "give slide 3 more points"). */
   const AI_NOT_A_COUNT = '(?!\\s+(?:by|more|at\\s+a\\s+time|columns?|kolommen|kolom|colonnes?|rows?|rijen|lignes?|points?|punten|slides|dia[\'’]s|diapositives|diapos|folien|parts?|delen|parties|meer|de\\s+plus|par)(?![\\p{L}]))';
-  /** The number after a slide word: digits ("slide 4", "slide3", "slide #4", "dia nr. 4") or a number word ("slide four"), for the patterns below (round 254). */
-  const AI_SLIDE_NUMBER = '(?:\\s*#\\s*|\\s+n[or°]\\.?\\s*|\\s*)(\\d{1,3})(?![\\p{N}])|\\s+(' + Object.keys(AI_NUMBER_WORDS).join('|') + ')(?![\\p{L}])' + AI_NOT_A_COUNT;
+  /** The number after a slide word: digits ("slide 4", "slide3", "slide #4", "dia nr. 4") or a number word ("slide four"; round 255: the longest word first, so "dix-sept" is never "dix"), for the patterns below (round 254). */
+  const AI_SLIDE_NUMBER = '(?:\\s*#\\s*|\\s+n[or°]\\.?\\s*|\\s*)(\\d{1,3})(?![\\p{N}])|\\s+(' + Object.keys(AI_NUMBER_WORDS).sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}])' + AI_NOT_A_COUNT;
   /** The last slide of the talk ("the last slide", "the closing slide", "de laatste dia", "de slotdia", "la dernière diapositive") and the first ("the first slide", "de eerste dia", "la première diapositive"), for aiSlideOfRequest (round 254). */
   const AI_SLIDE_END = '(?<![\\p{L}])(?:(last|closing|final|laatste|dernière|derniere)\\s+' + AI_SLIDE_WORD + '|(slotdia)|' + AI_SLIDE_WORD + '\\s+(?:de\\s+)?(?:(conclusion|fin)))(?![\\p{L}])';
   /** The slide itself as the object of a change of layout ("it", "this", "er", "this slide", "slide 4", "slide #4", "la diapositive 4", "deze dia", round 254: "the slide called Next steps", "the last slide"), for aiLayoutAsked (round 253). */
   const AI_SLIDE_ITSELF = '(?:(?:(?:this|that|the|deze|die|de|het|la|cette|cet|ce|le)\\s+|l[\'’]\\s*)?(?:(?:last|first|closing|final|laatste|eerste|dernière|première)\\s+)?' + AI_SLIDE_WORD + '(?:(?:\\s*#\\s*|\\s+n[or°]\\.?\\s*|\\s*)\\d{1,3}|\\s+(?:called|named|titled|met de (?:naam|titel)|genaamd|getiteld|intitulée|appelée|nommée)\\s+["“‘\'«]?[^"”’»,.;:!?]{1,40}?["”’»]?)?|it|this|that|dit|deze|die|het|ça|cela|er)';
   /** Chart words: a chart of numbers is suggestChart's, a change of layout only when "layout" is said (round 253). */
   const AI_CHART_NOUNS = '(?:charts?|graphs?|grafiek(?:en)?|graphiques?)(?![\\p{L}])';
-  /** The slide a request names: { number (from 1), missing (true when the deck has fewer slides), range ([first, last] for "slides 3 to 5") }, or null ("slide 4", "dia 4", "la diapositive 4", "Folie 4", "slide #4", "slide four", "the 4th slide", "the last slide", "the slide called Pricing", "de dia met de titel Prijzen", "la diapositive intitulée Prix"); never the place of a new slide ("add a slide after slide 3"). `slides`: [{ name, title, backup }] in order. */
+  /** The slide a request names: { number (from 1), missing (true when the deck has fewer slides), range ([first, last] for "slides 3 to 5"), list (round 255: [3, 7] for "slides 3 and 7") }, or null ("slide 4", "dia 4", "la diapositive 4", "Folie 4", "slide #4", "slide four", "the 4th slide", "the last slide", "the slide called Pricing", "de dia met de titel Prijzen", "la diapositive intitulée Prix"); never the place of a new slide ("add a slide after slide 3"). `slides`: [{ name, title, backup }] in order. */
   function aiSlideOfRequest(request, slides) {
     const text = String(request || ''), list = slides || [], found = number => ({ number, missing: number > list.length });
     if (aiAsksNewSlide(text)) return null;   // (the place of a new slide is aiNewSlidePlace's)
-    const range = new RegExp('(?<![\\p{L}])(?:slides|dia[\'’]s|diapositives|diapos|folien)\\s+(\\d{1,3})\\s*(?:to|through|-|–|and|&|tot(?:\\s+en\\s+met)?|t/m|en|à|a|et|bis|und)\\s*(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION, 'iu').exec(text);   // (round 254: "slides 3 to 5", "dia's 3 en 4")
-    if (range && Number(range[1]) > 0 && Number(range[2]) >= Number(range[1])) return Object.assign(found(Number(range[1])), { missing: Number(range[2]) > list.length, range: [Number(range[1]), Number(range[2])] });
+    const range = new RegExp('(?<![\\p{L}])(?:slides|dia[\'’]s|diapositives|diapos|folien)\\s+(\\d{1,3})\\s*(to|through|-|–|and|&|tot(?:\\s+en\\s+met)?|t/m|en|à|a|et|bis|und)\\s*(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION, 'iu').exec(text);   // (round 254: "slides 3 to 5"; round 255: "slides 3 and 7", "dia's 3 en 7" are two slides, no range)
+    const pair = range && /^(?:and|&|en|et|und)$/i.test(range[2]), first = range ? Number(range[1]) : 0, second = range ? Number(range[3]) : 0;
+    if (pair && first > 0 && second > 0 && second !== first) return Object.assign(found(first), { missing: Math.max(first, second) > list.length, list: [first, second] });
+    if (range && !pair && first > 0 && second >= first) return Object.assign(found(first), { missing: second > list.length, range: [first, second] });
     const number = new RegExp('(?<![\\p{L}])(?<!(?<![\\p{L}])(?:this|that|deze|die|dit|cette|cet|ce)\\s+)' + AI_SLIDE_WORD + '(?:' + AI_SLIDE_NUMBER + ')' + AI_NOT_A_DURATION, 'iu').exec(text);   // (round 253: "this slide 10 seconds shorter" names no slide 10)
     if (number && (number[1] ? Number(number[1]) > 0 : true)) return found(number[1] ? Number(number[1]) : AI_NUMBER_WORDS[number[2].toLowerCase()]);
     const ordinal = new RegExp('(?<![\\p{L}\\p{N}])(?:(\\d{1,2})(?:st|nd|rd|th|e|de|ste|ème|eme)|(' + Object.keys(AI_ORDINAL_WORDS).join('|') + '))\\s+' + AI_SLIDE_WORD + '(?![\\p{L}])', 'iu').exec(text);   // (round 254: "the 4th slide", "de vierde dia", "la 4e diapositive")
@@ -108,16 +110,21 @@
     return list.some(slide => slide && slide.chapter) && place.chapter > 0 ? Object.assign({}, place, { missing: true, count: runs.length }) : place;
   }
   /** The route a request takes (round 253): { slide (the number it names, 0: the current one), missing, layout (search words for Change layout, ''), scope ('slide', 'selection', 'deck'), kinds (the kinds of action, aiActionsFor), notesEvery (notes for every slide, one slide at a time), closing,
-      round 254: range ([first, last] for "slides 3 to 5", or null), remove (a slide to delete: said, not done), place (where a new slide goes: aiNewSlidePlace, or null) }.
+      round 254: range ([first, last] for "slides 3 to 5", or null), remove (a slide to delete), place (where a new slide goes: aiNewSlidePlace, or null);
+      round 255: list ([3, 7] for "slides 3 and 7"), courtesy (aiCourtesy), command (a plain command: aiPlainCommand), version (a talk version: aiShorterAsk), timing (the seconds of a timing plan), proofread (aiProofreadAsked) }.
       `info`: { slides: [{ name, title, backup, chapter (round 254: its chapter's title) }], current (round 254: the number of the slide on show), chosen (the scope the person chose, ''), selection (true when a text is selected) }. */
   function aiRoute(request, info) {
     const text = String(request || ''), named = aiIsQuestion(text) ? null : aiSlideOfRequest(text, info.slides);   // (a question about slide 4 is answered, the editor stays where it is)
     const scope = named && !info.chosen ? 'slide' : aiChooseScope(info.chosen || '', !!info.selection && !named, text);   // (a named slide: that slide, never the selection on this one)
-    const remove = !aiIsQuestion(text) && aiAsksDelete(text), layout = scope === 'selection' || remove ? '' : aiLayoutAsked(text), kinds = layout || remove ? [] : aiActionsFor(text, scope);
+    const question = aiIsQuestion(text), courtesy = question ? '' : aiCourtesy(text), remove = !question && aiAsksDelete(text), layout = scope === 'selection' || remove || courtesy ? '' : aiLayoutAsked(text);
+    const command = question || courtesy || layout ? null : aiPlainCommand(text, info.slides, info.current || 0), version = question || command || aiPlansTalk(text) ? null : aiShorterAsk(text);   // (round 255: plain commands and talk versions need no model)
+    const timing = question || command || version ? 0 : aiPlansTalk(text) ? aiTotalSeconds(text) : 0, proofread = !command && !layout && aiProofreadAsked(text);
+    const kinds = layout || remove || courtesy || command || version || timing ? [] : proofread ? ['rewrite'] : aiActionsFor(text, scope);
     const asked = kinds.includes('addSlide') ? aiNewSlidePlace(text) : null, closing = kinds.includes('addSlide') && !(asked && asked.chapter) && aiClosingAsked(text);   // (round 254: "at the end of chapter 2" is no closing slide)
     const place = asked && asked.chapter ? aiChapterEndPlace(asked, info.slides, info.current) : asked || (closing ? { end: true, after: 0, slide: 0 } : null);
-    return { slide: named && !named.missing ? named.number : 0, missing: !!(named && named.missing), missingName: named && named.name || '', number: named ? named.number : 0, range: named && named.range || null, layout, scope, kinds,
-      notesEvery: scope === 'deck' && kinds.includes('setNotes'), closing, remove, place };
+    const target = command && command.kind !== 'newLayout' ? command : named;   // (a command's own slide: "Move slide 3 after slide 7" works on slide 3)
+    return { slide: target && !target.missing ? (target.number || target.slide) : 0, missing: !!(target && target.missing), missingName: target && (target.name || target.missingName) || '', number: target ? (target.number || target.slide) : 0, range: named && named.range || null, list: named && named.list || null, layout, scope: command || version || timing ? 'deck' : scope, kinds,
+      notesEvery: scope === 'deck' && kinds.includes('setNotes'), closing, remove, place, courtesy, command, version, timing, proofread };
   }
   /** Key names a note may tell to press (round 254: "press release", "type of chart", "hit the ground" name no key). */
   const AI_KEY_NAMES = ['enter', 'return', 'esc', 'escape', 'space', 'spacebar', 'tab', 'ctrl', 'control', 'shift', 'alt', 'option', 'cmd', 'command', 'home', 'end', 'delete', 'del', 'backspace', 'pageup', 'pagedown', 'up', 'down', 'left', 'right', 'spatie', 'spatiebalk', 'espace', 'entrée', 'entree', 'échap', 'echap', 'retour', 'pijl', 'flèche'];
@@ -140,17 +147,23 @@
       (old ? '\nNotes now (keep their facts, numbers and key presses):\n' + old.replace(/\n{2,}/g, '\n') : '') +
       '\n\nRequest: ' + request + '\nWrite the speaker notes for this slide only: the words the speaker says to the audience, in the first person ("I", "we"), about ' + words + ' words, in ' + (language || 'English') + ', in short paragraphs. Name the numbers of the slide. Never write stage directions such as "Introduce…" or "Explain…".\nExample: "Last year we cut the waiting time from 12 to 4 days. Here is how." One setNotes action.';
   }
-  /** What is wrong with new notes (round 254): the facts of the old notes they lost (aiLostFacts) and a stage direction ("Introduce the topic.", "Explain…", "Leg uit…", "Présentez…") instead of the speaker's own words; { lost: [facts], direction: true/false }. */
+  /** What is wrong with new notes (round 254): the facts of the old notes they lost (aiLostFacts) and a stage direction ("Introduce the topic.", "Explain…", "Leg uit…", "Présentez…", round 255: "This slide shows…", aiNotesAreDirections) instead of the speaker's own words; { lost: [facts], direction: true/false }. */
   function aiNotesProblems(old, fresh, keys) {
-    const direction = /^\W*(?:introduce|explain|describe|discuss|present|highlight|mention|talk\s+about|summari[sz]e|emphasi[sz]e|outline|review|welcome\s+the|thank\s+the|show\s+the|walk\s+(?:the\s+audience\s+)?through|the\s+speaker|introduceer|leg\s+uit|bespreek|presenteer|benadruk|vertel\s+over|beschrijf|vat\s+samen|de\s+spreker|présente[rz]?|presentez|explique[rz]?|décri(?:s|vez)|souligne[rz]?|mentionne[rz]?|résume[rz]?|l['’]orateur)(?![\p{L}])/iu.test(String(fresh || ''));
+    const direction = aiNotesAreDirections(fresh);   // (round 255: one rule with the output guard: "This slide shows…" and a direction after the first sentence too)
     return { lost: aiLostFacts(old, fresh, keys), direction };
   }
   /* ---- "Understood as" (round 254): the route said as chips, and a correction of it (pure helpers, unit-tested in tests/ai-254.test.mjs) ---- */
-  /** The action of a route, for its chip: 'layout', 'slide' (a new slide), 'split', 'notes', 'time', 'rewrite', 'answer' (a question or ideas: no change), or route.action when a correction set it. */
+  /** The action of a route, for its chip: 'layout', 'slide' (a new slide), 'split', 'notes', 'time', 'rewrite', 'answer' (a question or ideas: no change), or route.action when a correction set it;
+      round 255: 'proofread', 'courtesy', a plain command's kind ('delete', 'hide', 'show', 'duplicate', 'move', 'goto', 'newLayout'), 'version' (a talk version) and 'timing' (a timing plan), which have no chips. */
   function aiRouteAction(route) {
     if (route.action) return route.action;
     const kinds = route.kinds || [];
+    if (route.courtesy) return 'courtesy';
+    if (route.command) return route.command.kind;
+    if (route.version) return 'version';
+    if (route.timing) return 'timing';
     if (route.layout) return 'layout';
+    if (route.proofread) return 'proofread';
     if (kinds.includes('addSlide')) return 'slide';
     if (kinds.includes('splitSlide')) return 'split';
     if (kinds.includes('setNotes') && !kinds.includes('rewrite')) return 'notes';
@@ -164,19 +177,21 @@
     const place = !route.place || route.place.here ? 'here' : route.place.end ? 'end' : String(route.place.after);
     return action === 'slide' ? [{ part: 'action', value: action }, { part: 'place', value: place }] : [{ part: 'slide', value: slide }, { part: 'action', value: action }];
   }
-  /** The kinds of action each chip action asks the model for. */
-  const AI_ROUTE_KINDS = { rewrite: ['rewrite'], notes: ['setNotes'], time: ['setTime'], slide: ['addSlide', 'suggestChart'], split: ['splitSlide'], layout: [] };
-  /** A route changed by a correction of one chip (`part` 'slide': 'selection', 'current', 'last', 'all' or a number; 'action': a key of AI_ROUTE_KINDS; 'place': 'here', 'end' or the number of the slide it comes after); a new object, the old one stays. */
+  /** The kinds of action each chip action asks the model for (round 255: Proofread and Answer, a plain answer with no change). */
+  const AI_ROUTE_KINDS = { rewrite: ['rewrite'], proofread: ['rewrite'], notes: ['setNotes'], time: ['setTime'], slide: ['addSlide', 'suggestChart'], split: ['splitSlide'], layout: [], answer: [] };
+  /** A route changed by a correction of one chip (`part` 'slide': 'selection', 'current', 'last', 'all' or a number; 'action': a key of AI_ROUTE_KINDS; 'place': 'here', 'end' or the number of the slide it comes after); a new object, the old one stays (round 255: `slideFixed` when the slide chip was set). */
   function aiRouteWith(route, part, value, slides) {
-    const next = Object.assign({}, route, { missing: false, range: null, remove: false }), list = slides || [];
+    const next = Object.assign({}, route, { missing: false, range: null, list: null, remove: false, courtesy: '', command: null, version: null, timing: 0 }), list = slides || [];
     if (part === 'slide') {
       const talk = list.map((slide, at) => (slide && slide.backup ? 0 : at + 1)).filter(Boolean);
       next.slide = value === 'last' ? (talk.length ? talk[talk.length - 1] : list.length) : ['current', 'all', 'selection'].includes(value) ? 0 : Math.max(0, Math.min(list.length, Number(value) || 0));
       next.number = next.slide;
       next.scope = value === 'all' ? 'deck' : value === 'selection' ? 'selection' : 'slide';
+      next.slideFixed = true;
     } else if (part === 'action' && AI_ROUTE_KINDS[value]) {
       next.action = value;
       next.kinds = AI_ROUTE_KINDS[value].slice();
+      next.proofread = value === 'proofread';
       if (value !== 'layout') next.layout = '';
       if (value === 'slide' && !next.place) next.place = { here: true, after: 0, slide: 0 };
       if (value !== 'slide') { next.place = null; next.closing = false; }
@@ -184,13 +199,15 @@
     } else if (part === 'place') {
       next.place = value === 'end' ? { end: true, after: 0, slide: 0 } : value === 'here' ? { here: true, after: 0, slide: 0 } : { after: Number(value) || 0, slide: Number(value) || 0 };
     }
+    if (['layout', 'split'].includes(aiRouteAction(next)) && next.scope !== 'slide') { next.scope = 'slide'; next.slide = next.slide || 0; }   // (round 255: a layout or a split is one slide's: never All slides or the selection)
     next.notesEvery = next.scope === 'deck' && next.kinds.includes('setNotes');
     return next;
   }
   /** A request as the key of its kept correction: lower case, spaces made one, no full stop at the end. */
   function aiRouteFixKey(request) { return String(request || '').toLowerCase().replace(/\s+/g, ' ').replace(/[\s.!]+$/, '').trim(); }
-  /** The kept corrections with this one first (one per request, the last 20): [{ request, route }]. */
-  function aiRememberFix(list, request, route) {
-    const key = aiRouteFixKey(request), kept = { request: key, route: { slide: route.slide, scope: route.scope, layout: route.layout || '', kinds: (route.kinds || []).slice(), action: route.action || '', place: route.place || null, closing: !!route.closing } };
+  /** The kept corrections with this one first (one per request, the last 20): [{ request, route }]; round 255: a slide set by its chip is kept by its name too (`slides`: [{ name }]), so a reorder never points it at another slide. */
+  function aiRememberFix(list, request, route, slides) {
+    const named = route.slideFixed && route.slide && (slides || [])[route.slide - 1], key = aiRouteFixKey(request);
+    const kept = { request: key, route: { slide: route.slide, slideName: named ? named.name : '', slideFixed: !!route.slideFixed, scope: route.scope, layout: route.layout || '', kinds: (route.kinds || []).slice(), action: route.action || '', proofread: !!route.proofread, place: route.place || null, closing: !!route.closing } };
     return [kept].concat((Array.isArray(list) ? list : []).filter(item => item && item.request !== key)).slice(0, 20);
   }

@@ -152,12 +152,15 @@
           const element = twin(action.target), before = ctx.texts[Number(action.target.slice(1))] || '';
           if (element) element.textContent = action.text;
           const was = before.replace(/\s+/g, ' ').trim();
+          if (action.text === was && ctx.proofread) return;   // (round 255: proofreading: the same words are a fine answer; the row is dropped later)
           if (action.text === was) problems.push({ action: at + 1, target: action.target, subject: action, text: action.target + ' has the same words as before: ' + (aiWantsEvery(ctx.request) ? 'the request asks for new words for every text, so write new words for it too' : 'change them as asked, or leave this action out') });
           else if (ctx.keepLength && action.text.length > Math.ceil(was.length * 1.15) + 2) problems.push({ action: at + 1, target: action.target, subject: action, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': keep it as short as before' });
-          const element0 = ctx.elements[Number(action.target.slice(1))], lost = aiLostFacts(was, action.text, element0 ? Array.from(element0.querySelectorAll('kbd'), key => key.textContent) : []);
-          if (lost.length) problems.push({ action: at + 1, target: action.target, subject: action, text: action.target + ' lost ' + lost.map(fact => '"' + fact + '"').join(', ') + ': keep the keys, the key to press and the numbers of the old words' });   // (round 253: "press P" or a number left out is an instruction lost)
+          const element0 = ctx.elements[Number(action.target.slice(1))];
+          aiGuardProblems(action, was, element0 ? Array.from(element0.querySelectorAll('kbd'), key => key.textContent) : [], ctx.proofread).forEach(found => problems.push({ action: at + 1, target: action.target, subject: action, text: found.text }));   // (round 253: "press P" or a number left out is an instruction lost; round 255: the output guard, one for every kind; a proofreading fix that rewrote more)
           if (ctx.shorter && action.text.length >= was.length) problems.push({ action: at + 1, target: action.target, subject: action, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': make it shorter, at most ' + Math.max(2, Math.floor(aiWordCount(was) * 0.75)) + ' words' });   // (a small model counts words better than letters)
         }
+        if (action.type === 'addSlide' && action.notes) aiGuardProblems({ type: 'setNotes', text: action.notes }, '', [], false).forEach(found => problems.push({ action: at + 1, subject: action, text: 'the new slide\'s ' + found.text.replace(/^the /, '') }));   // (round 255: a new slide's notes get the same guard)
+        if (action.type === 'setNotes') aiGuardProblems(action, ctx.point === 'notes' ? '' : ctx.notes, [], false).forEach(found => problems.push({ action: at + 1, subject: action, text: found.text }));   // (round 255: the notes of one slide get the guard of Notes for every slide: stage directions, "This slide shows…", lost keys and numbers; point and ask's Notes keeps the old notes itself)
         const words = [action.title, action.text].concat(action.texts || []).filter(Boolean);
         words.forEach(item => { if (item.split(/\s+/).length > (action.type === 'setNotes' ? 140 : 30)) problems.push({ action: at + 1, subject: action, text: 'a text has ' + item.split(/\s+/).length + ' words: make it shorter' }); });
       }));
@@ -207,7 +210,7 @@
           if (split.rest && !signal.aborted) this.offerRest(split.rest, run);
           return;
         }
-        const shorter = aiShorterAsk(request);
+        const shorter = aiPlansTalk(request) ? null : aiShorterAsk(request);   // (round 255: "fit the planned times to 20 minutes" plans the times; a talk version is "a 20-minute version")
         if (shorter) { aiShorter.propose(shorter, run); return; }   // (round 251: "10 minutes shorter", "fit in 5 minutes": a talk version the app works out, not the model)
         if ((run.scope === 'deck' && aiAsksTiming(request) && aiTotalSeconds(request)) || aiPlansTalk(request)) { this.planTimes(aiTotalSeconds(request), say); return; }   // (a timing plan is sums: the app makes it from what each slide has to say)
         await this.askModelFor(request, run);
@@ -218,21 +221,27 @@
       }
     },
     /** Round 253: the route of a request: the slide it names is opened (its texts are then the ones asked about; the selection on the slide before is let go), a slide the deck does not have is said, a change of layout opens Change layout with the layout searched for; true when the request was handled here.
-        Round 254: a route corrected by the "Understood as" chips (aiUnderstood) is used instead of the words; the route is shown as chips first; a slide to delete is left to Slide › Delete this slide; a range of slides opens the first. */
+        Round 254: a route corrected by the "Understood as" chips (aiUnderstood) is used instead of the words; the route is shown as chips first; a range of slides opens the first.
+        Round 255: courtesy is answered and a plain command (delete, hide, duplicate, move or open a slide, a new slide of a layout) is run here, without the model (aiCommands). */
     routeTo(request, run) {
       const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup'), chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
       const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: this.chosenScope || '', selection: !!run.pick }), fixed = aiUnderstood.fixedRoute(request, slides, words);
       aiUnderstood.use(request, fixed);
       const route = run.route = fixed || words;
+      if (route.courtesy) { run.say(ui({ thanks: 'ai.courtesyThanks', hello: 'ai.courtesyHello' }[route.courtesy] || 'ai.courtesyOk')); return true; }   // (round 255: courtesy is answered here, the model is never asked)
       if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
+      const translate = !fixed && aiTranslateTarget(request);
+      if (translate) route.translate = AI_LANGUAGE_ENGLISH[translate] || LANGUAGE_NAMES[translate] || translate;
       aiUnderstood.draw(run, request, route, slides);
+      if (route.command && !fixed) { aiCommands.run(route, run); return true; }   // (round 255: a plain command runs here, one undo step, no model)
       if (route.slide) {
         const scene = scenes[route.slide - 1];
         if (scene !== editor.selected) { editor.select(scene); run.note(ui('ai.slideOpened', { number: route.slide, title: slides[route.slide - 1].title || slides[route.slide - 1].name })); }
         run.pick = this.pick = null; run.scope = route.scope;
       } else if (fixed) { run.scope = route.scope; if (route.scope !== 'selection') run.pick = this.pick = null; }
-      if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 254: the assistant never deletes a slide; Slide › Delete this slide does, with Undo)
+      if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 254: more than one slide, or none named: Slide › Delete this slide does it, with Undo; round 255: "Delete slide 4" is a plain command)
       if (route.range) run.note(ui('ai.slideRange', { first: route.range[0], last: route.range[1] }));
+      if (route.list) run.note(ui('ai.slideList', { first: route.list[0], second: route.list[1] }));   // (round 255: "slides 3 and 7" is two slides, never 3 to 7)
       if (!route.layout && aiRouteAction(route) !== 'layout') return false;
       editor.openTemplateDialog(true);
       const input = editor.element && editor.element.querySelector('.editor-dialog .layout-find');
@@ -257,10 +266,12 @@
       const progress = box.querySelector('.ai-progress'), log = box.querySelector('.ai-log'), go = box.querySelector('[data-ai="ask"]');
       const say = text => { if (this.askId === mine) progress.textContent = text; };   // (Stop clears the controller first: "Stopped." is still said; a newer question owns the line)
       const note = text => { const line = document.createElement('li'); line.textContent = text; log.appendChild(line); };
+      const fromLog = !!document.activeElement && log.contains(document.activeElement);   // (round 255: a button in the conversation, such as Ask again or Forget, goes with it)
       log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; this.drawApply(false); box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = []; this.appliedSkipped = 0;
       const fold = box.querySelector('.ai-log-fold'); if (fold) fold.replaceWith(log);   // (round 255: the notes of the last run were folded: the new run's show as they come)
       box.querySelector('.ai-empty').hidden = true; box.classList.remove('is-fresh');
       if (document.activeElement === go || (document.activeElement && document.activeElement.matches('[data-ai-point], [data-ai="retry-named"]'))) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard; round 244: nor can a point-and-ask button; round 245: nor the named Try again, which the new question takes away)
+      else if (fromLog || document.activeElement === document.body) box.querySelector('textarea').focus({ preventScroll: true });   // (round 255: nor a button in the conversation, such as Ask again or Forget, which the new question clears)   // (a disabled button cannot keep the keyboard; round 244: nor can a point-and-ask button; round 245: nor the named Try again, which the new question takes away)
       go.disabled = true; box.querySelector('[data-ai="stop"]').hidden = false;
       this.drawModel(); this.drawPoint();
       const run = { request, scope: point ? 'selection' : aiChooseScope(this.chosenScope, !!this.pick, request), controller, signal: controller.signal, mine, say, note, session: null, began: Date.now(), pick: this.pick, point: point ? point.point : '' };

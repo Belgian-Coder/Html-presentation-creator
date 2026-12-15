@@ -3,7 +3,7 @@
 //   "Slide 7 of 27" (the talk's own numbers), the outline by slide headings; notes that are stage directions or lose "Press X" are asked once more, and the rows end up in the
 //   first person with the keys kept. A11: Stop keeps "Stopped: notes for N of 27 slides.". Feature: "Understood as" chips (Slide · Action, New slide · At the end · closing),
 //   keyboard and size; a changed chip asks again with that route and is kept for the same request. A1: "Make slide 5 a comparison" opens Change layout. A2: "the last slide".
-//   A3: "Voeg aan het einde een dankdia toe" goes after the last slide. A9: "Delete slide 12" is left to Slide › Delete this slide.
+//   A3: "Voeg aan het einde een dankdia toe" goes after the last slide. A9: "Delete slide 12" deletes it without the model (round 255), Undo brings it back.
 
 /** A stand-in Prompt API: notes first as a stage direction, then (asked again) in the first person with the facts the check named; a closing slide; every prompt logged in window.__ai254Log. */
 const FAKE_254 = `(() => {
@@ -99,11 +99,13 @@ export async function ai254({ call, evaluate, waitFor, sleep, press, check, prob
     const forgot = await evaluate(`({ rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent), kept: JSON.parse(localStorage.getItem('presentation-deck.ai.routeFixes') || '[]').length, other: localStorage.getItem('deck-ai.routeFixes') })`);
     check(/after slide 27\b/.test(forgot.rows.join()) && forgot.kept === 0 && forgot.other === null, 'ai254 final: Forget this correction asks again from the words and keeps nothing; corrections are kept per presentation: ' + JSON.stringify(forgot));
     await evaluate(`localStorage.removeItem('presentation-deck.ai.routeFixes'); 1`);
-    // ---- A9: a slide to delete is left to the Slide menu ----
-    const count = await evaluate(`document.querySelectorAll('.editor-slide-list [data-index], .editor-slide-list li').length`);
-    await ask('Delete slide 12', `/does not delete slides/.test(document.querySelector('.editor-assistant .ai-progress').textContent)`);
-    const a9 = await evaluate(`({ said: document.querySelector('.editor-assistant .ai-progress').textContent, asked: window.__ai254Log.length, count: document.querySelectorAll('.editor-slide-list [data-index], .editor-slide-list li').length })`);
-    check(/Slide › Delete this slide/.test(a9.said) && a9.asked === 0 && a9.count === count, 'ai254 A9: "Delete slide 12" says to use Slide › Delete this slide and asks no model: ' + JSON.stringify(a9));
+    // ---- A9 (round 255: a plain command): "Delete slide 12" deletes it without the model, one undo step, and the panel's Undo brings it back ----
+    const count = await evaluate(`document.querySelectorAll('.editor-slide-list [data-index]').length`);
+    await ask('Delete slide 12', `/^Deleted slide 12/.test(document.querySelector('.editor-assistant .ai-progress').textContent)`);
+    const a9 = await evaluate(`({ said: document.querySelector('.editor-assistant .ai-progress').textContent, asked: window.__ai254Log.length, count: document.querySelectorAll('.editor-slide-list [data-index]').length })`);
+    await evaluate(`document.querySelector('.editor-assistant [data-ai-command-undo]').click(); 1`); await sleep(400);
+    const undone = await evaluate(`document.querySelectorAll('.editor-slide-list [data-index]').length`);
+    check(a9.asked === 0 && a9.count === count - 1 && undone === count, 'ai254 A9 (round 255): "Delete slide 12" deletes it, asks no model, and Undo brings it back: ' + JSON.stringify({ a9, count, undone }));
   } finally {
     await evaluate(`localStorage.removeItem('presentation-deck.ai.routeFixes'); 1`).catch(() => {});
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub });

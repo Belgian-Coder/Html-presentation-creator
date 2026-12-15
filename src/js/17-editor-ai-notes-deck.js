@@ -1,5 +1,5 @@
 //@ Section 17: aiNotesDeck (round 253), Notes for every slide in the AI assistant: "write notes for every slide" asks the model one slide at a time (its texts, round 254: its numbers, charts and tables as the reading view reads them, and its notes now; the deck outline by slide headings; about 130 words a minute of its planned time), says "Slide 7 of 26" with Stop, asks once more when notes lose a fact of the old ones or are stage directions, and lists one row per slide (its notes against the old ones; a slide that has notes starts unticked); Apply is one undo step.
-//@ uses: aiFailedText, aiAssistant, aiAssistantSchema, aiCapLengths, aiValidateActions, aiOutlineContext, aiNotesPrompt, aiNotesProblems, aiParseJson, aiAskedOf, AI_LANGUAGE_ENGLISH, editor, editorLanguages, readingText, runSafely, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-assistant, 17-editor-ai-route, 17-editor-ai-text, 17-editor-ai-rows, 17-editor-ai, 17-editor-core-editor, 17-editor-languages, 16c-reading-text, 03-helpers, 04-texts)
+//@ uses: aiFailedText, aiAssistant, aiAssistantSchema, aiCapLengths, aiValidateActions, aiOutlineContext, aiNotesPrompt, aiGuardProblems, aiParseJson, aiAskedOf, AI_LANGUAGE_ENGLISH, editor, editorLanguages, readingText, runSafely, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-assistant, 17-editor-ai-route, 17-editor-ai-text, 17-editor-ai-rows, 17-editor-ai, 17-editor-core-editor, 17-editor-languages, 16c-reading-text, 03-helpers, 04-texts)
 //@ where: editor-only
   const aiNotesDeck = {
     /** Writes notes for every slide of the talk (not the backup or skipped ones), one slide at a time, then lists them as rows of the assistant's proposal. `run`: the assistant's run (say, note, signal). */
@@ -64,14 +64,14 @@
       try {
         let action = this.notesIn(await session.prompt(prompt, { responseConstraint: schema, signal: deadline }));
         if (!action) return null;
-        let problems = aiNotesProblems(old, action.text, keys);
-        if ((problems.lost.length || problems.direction) && !signal.aborted) {   // (round 254: "Press P" dropped, or "Introduce the topic." instead of what the speaker says: asked once more)
-          const fix = (problems.lost.length ? 'Your notes lost ' + problems.lost.map(fact => '"' + fact + '"').join(', ') + ' of the notes now: keep them. ' : '') + (problems.direction ? 'Your notes are stage directions: write the words the speaker says to the audience, in the first person. ' : '') + 'Give the setNotes action again, as JSON.';
+        let problems = aiGuardProblems(action, old, keys, false);   // (round 255: the output guard, the same for the notes of one slide)
+        if (problems.length && !signal.aborted) {   // (round 254: "Press P" dropped, or "Introduce the topic." instead of what the speaker says: asked once more)
+          const fix = 'Your notes have problems: ' + problems.map(found => found.text).join('; ') + '. Give the setNotes action again, as JSON.';
           const again = this.notesIn(await session.prompt(fix, { responseConstraint: schema, signal: deadline }));
-          const after = again ? aiNotesProblems(old, again.text, keys) : null, weight = found => found.lost.length + (found.direction ? 1 : 0);
+          const after = again ? aiGuardProblems(again, old, keys, false) : null, weight = found => found.reduce((all, item) => all + Math.max(1, item.facts.length), 0);
           if (after && weight(after) < weight(problems)) { action = again; problems = after; }
         }
-        return { action, lost: problems.lost };
+        return { action, lost: [].concat(...problems.filter(found => found.kind === 'lost').map(found => found.facts)) };
       } catch (error) {
         if (signal.aborted || (error && ['TimeoutError', 'QuotaExceededError', 'AbortError'].includes(error.name))) return null;   // (Stop, or no answer for this slide: the others still come)
         throw error;

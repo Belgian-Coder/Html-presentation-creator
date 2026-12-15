@@ -6,14 +6,16 @@
     async askModelFor(request, run) {
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
-      if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
+      if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow')); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
       const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
       const language = await this.languageOf();
       const base = await this.readySession(language, run);
       if (!base) return;
       if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask works on the text selected then: another slide now is never asked about instead)
-      const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: aiWantsShorter(request) || run.point === 'shorter', keepLength: aiKeepsLength(request) });   // (read after the download question: the slide may have changed while it waited)
+      const proofread = !run.point && !!(run.route && run.route.proofread);   // (round 255: proofreading: only mistakes change, no change is a fine answer)
+      const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: !proofread && (aiWantsShorter(request) || run.point === 'shorter'), keepLength: aiKeepsLength(request), proofread });
+      if (proofread) ctx.text += '\nProofread: fix only spelling, grammar and typing mistakes. Give a rewrite only for a text with a mistake, every other word kept. No mistakes: no actions.';   // (read after the download question: the slide may have changed while it waited)
       ctx.known.layouts = base.layouts;
       const absent = kinds.length === 1 && kinds[0] === 'rewrite' ? this.absentNamed(ctx) : [];
       if (absent.length) { say(ui('ai.noSuchText', { name: absent.map(aiAbsentName).join(', ') })); return; }   // (round 245: "make point 2 shorter" on a slide without point 2: said, and the model is not asked, so no other text changes)
@@ -24,7 +26,7 @@
       say(base.provider === 'local' && localAI.warmingNow ? ui('ai.readingGuide') : ui('ai.assistantThinking'));   // (round 251: the first question waits for the guide the model reads once)
       const typed = aiRequestLanguage(request), question = aiIsQuestion(request) || aiWantsIdeas(request);
       let answer = await asker.ask(this.firstPrompt(ctx, request, language, typed));
-      if (!question && !answer.ok.length && kinds.length && !signal.aborted) {   // (words came back but no change: asked once more, for the actions)
+      if (!question && !answer.ok.length && kinds.length && !proofread && !signal.aborted) {   // (words came back but no change: asked once more, for the actions)
         say(ui('ai.assistantFixing'));
         const again = await asker.ask('No action came back. Give the actions that do the request (' + kinds.join(', ') + '), as JSON.');
         if (again.ok.length) answer = again;
@@ -48,13 +50,14 @@
       answer.ok = this.fitLayouts(answer.ok, ctx);   // (a layout with more or fewer places than the texts: one of the offered layouts that fits them, before any fix round)
       const checked = await this.checkAndFix(answer, askAgain, { ctx, language, signal, say, note, provider: base.provider });
       answer = this.finishAnswer(checked.answer, kinds, ctx, typed);
+      if (proofread) answer.ok = answer.ok.filter(action => !(action.type === 'rewrite' && action.text === String(ctx.texts[Number(action.target.slice(1))] || '').replace(/\s+/g, ' ').trim()) && !(action.type === 'rewrite' && !aiSmallFix(String(ctx.texts[Number(action.target.slice(1))] || ''), action.text)));   // (round 255: a text given back as it was is no change; one rewritten more than its mistakes is no fix)
       if (checked.fixed.length) note(countText(new Set(checked.fixed).size, 'ai.assistantFixedOne', 'ai.assistantFixed'));   // (how many, never the check's own words to the model)
       if (run.point === 'notes') this.keepOldNotes(answer.ok, ctx);
       if (answer.answer && (question || !answer.ok.length || aiWantsIdeas(request))) this.showAnswer(answer.answer, answer.helped ? 'en' : typed, answer.paths);
       else answer.answer = '';
       this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx, failing: checked.failing, asked: aiAskedOf(request, run.point) };
       this.drawActions();
-      say(answer.ok.length ? this.doneLine(answer.message, request) : answer.answer ? (base.provider === 'local' ? ui('ai.answerShown') : answer.message || ui('ai.answerShown')) : asker.timedOut() ? (base.provider === 'local' ? ui('ai.localTimedOut', { seconds: Math.round((Date.now() - (run.began || Date.now())) / 1000) }) : ui('ai.assistantTimedOut')) : ui('ai.assistantNothing'));   // (round 250: the local model has no 90 s deadline: the seconds it really took; its own message is often a broken echo, "Answer the question in English.": the plain line)   // (the status line is the live region: it says an answer is there)
+      say(answer.ok.length ? this.doneLine(answer.message, request) : proofread && !signal.aborted && !asker.timedOut() ? ui('ai.proofClean', { number: editor.modelScenes().indexOf(editor.selected) + 1 }) : answer.answer ? (base.provider === 'local' ? ui('ai.answerShown') : answer.message || ui('ai.answerShown')) : asker.timedOut() ? (base.provider === 'local' ? ui('ai.localTimedOut', { seconds: Math.round((Date.now() - (run.began || Date.now())) / 1000) }) : ui('ai.assistantTimedOut')) : ui('ai.assistantNothing'));   // (round 250: the local model has no 90 s deadline: the seconds it really took; its own message is often a broken echo, "Answer the question in English.": the plain line)   // (the status line is the live region: it says an answer is there)
     },
     /** The guide session (a download only when the person says yes) and this question's copy of it in `run.session`; null when the person said no. */
     async readySession(language, run) {
@@ -63,6 +66,7 @@
       if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop during the check: no download card opens afterwards)
       if (!this.base && ['downloadable', 'unknown'].includes(word)) {   // (a download of a few gigabytes: only when asked for)
         say('');
+        run.note(ui('ai.noModelWorksNow'));   // (round 255: what works now without a model, said before the download is offered)
         if (!(await this.askDownload(signal))) { if (signal.aborted) say(ui('ai.stopped')); return null; }
         say(ui('ai.working'));
       }
