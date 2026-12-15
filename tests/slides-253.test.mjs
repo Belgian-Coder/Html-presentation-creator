@@ -17,10 +17,11 @@ test('chapterMorphApplies: off for another chapter, Back, reduced motion, the op
   }
 });
 
-test('chapterMorphPairs: the eyebrow and heading pair only with the same words; row items by their place', () => {
+test('chapterMorphPairs: the eyebrow and heading pair only with the same words; row items by their place when both rows are as long (round 254: not when they differ)', () => {
   const from = [{ kind: 'eyebrow', index: 0, text: 'Q3' }, { kind: 'heading', index: 0, text: 'Our year' }, { kind: 'row0', index: 0, text: 'A' }, { kind: 'row0', index: 1, text: 'B' }, { kind: 'row1', index: 0, text: 'Step' }];
   const to = [{ kind: 'eyebrow', index: 0, text: 'Q3' }, { kind: 'heading', index: 0, text: 'Another title' }, { kind: 'row0', index: 0, text: 'C' }, { kind: 'row0', index: 1, text: 'D' }, { kind: 'row0', index: 2, text: 'E' }];
-  assert.deepEqual(plain(ctx.chapterMorphPairs(from, to)), [[0, 0, 'chapter'], [2, 2, 'chapter'], [3, 3, 'chapter']]);
+  assert.deepEqual(plain(ctx.chapterMorphPairs(from, to)), [[0, 0, 'chapter']]);
+  assert.deepEqual(plain(ctx.chapterMorphPairs(from, to.slice(0, 4))), [[0, 0, 'chapter'], [2, 2, 'chapter'], [3, 3, 'chapter']]);
 });
 
 test('chapterMorphPairs: an empty eyebrow never pairs; nothing in common gives no pairs', () => {

@@ -104,7 +104,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, stackedScale, stackedSections, stackedOutsideLabels, stackedTarget, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, backgroundVideo, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, +1 more
 - js/07-media-trim.js: trimTimeText, trimTimeParse, mediaTrim
-- js/07-components-agenda-morph.js: agenda, slideMorph, cardOpening, stageBoxOf
+- js/07-components-agenda-morph.js: agenda, slideMorph, cardOpening, morphWordsOf, morphKeyOf, morphChildFades, stageBoxOf
 - js/07-components-motion.js: EASINGS, animationEasing, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, +10 more
 - js/07-effects-registry.js: effects, fxRuntimeVars, longestWordLength, effectsIn, buildEffect, runEffects, listColumns, LIST_COLUMNS, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, spokenSentences, +14 more
 - js/07-fx-charts.js: odometerAffixClass. Effects: odometer, donut, bar-race, waffle
@@ -159,7 +159,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10b-presenter-states.js: presenterStates, foldLevels, PHONE_PRESENTER_QUERY, presenterSetup, closeSetUpBox, presenterLook
 - js/10b-presenter-live.js: breakControl, audienceView
 - js/10b-presenter-glance.js: chapterRuns, chapterSegment, paceTickOf, ghostPositionOf, chapterOffWords, chapterTimeWords, chapterShown, shownPlanOf, plannedChapters, chapterTimeBar, ghostArrivalMs, ghostDeltaText, ghostRunName, rehearsalGhost
-- js/10b-presenter-runshow.js: runShowLayout, runShowPlace, cueSpotInSlide, runShowGap, runShowOrder, runShow
+- js/10b-presenter-runshow.js: runShowLayout, runShowPlace, cueSpotInSlide, runShowGap, runShowLabelLeft, runShowOrder, runShow
 - js/10b-presenter-upnext.js: upNextStrip, talkSummary
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, drawerAccess, chapterDrawer, keysDrawer, KEY_HELP, PRESENTER_KEYLESS, showLastKey, keyListHtml, textsDrawer, slidesDrawer
 - js/11b-private-preview.js: foldForSearch, qaPreview. Methods: qaPreview.element, qaPreview.isOpen, qaPreview.setUp, qaPreview.openSearch, qaPreview.closeAll, qaPreview.buildEntries, qaPreview.textsOf, qaPreview.runSearch, qaPreview.renderResults, qaPreview.renderAll, qaPreview.snippetHtml, qaPreview.highlight, qaPreview.stillOf, qaPreview.openPreview, qaPreview.renderPreviewLabel, qaPreview.scale, qaPreview.backToResults, qaPreview.showToAudience, qaPreview.goBack, qaPreview.render, qaPreview.onKey

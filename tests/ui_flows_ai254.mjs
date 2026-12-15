@@ -1,7 +1,7 @@
 // ui_flows part ai254 (round 254, AI / copies / skill): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=ai254 node tests/ui_flows.mjs).
 //   A4-A7: "Write speaker notes for every slide" with a stand-in model that first writes stage directions: each prompt has the slide's numbers (the count-up 99), its notes now,
-//   "Slide 7 of 26" (the talk's own numbers), the outline by slide headings; notes that are stage directions or lose "Press X" are asked once more, and the rows end up in the
-//   first person with the keys kept. A11: Stop keeps "Stopped: notes for N of 26 slides.". Feature: "Understood as" chips (Slide · Action, New slide · At the end · closing),
+//   "Slide 7 of 27" (the talk's own numbers), the outline by slide headings; notes that are stage directions or lose "Press X" are asked once more, and the rows end up in the
+//   first person with the keys kept. A11: Stop keeps "Stopped: notes for N of 27 slides.". Feature: "Understood as" chips (Slide · Action, New slide · At the end · closing),
 //   keyboard and size; a changed chip asks again with that route and is kept for the same request. A1: "Make slide 5 a comparison" opens Change layout. A2: "the last slide".
 //   A3: "Voeg aan het einde een dankdia toe" goes after the last slide. A9: "Delete slide 12" is left to Slide › Delete this slide.
 
@@ -45,9 +45,9 @@ export async function ai254({ call, evaluate, waitFor, sleep, press, check, prob
     const log = await evaluate(`window.__ai254Log.map(l => l.text)`), firsts = log.filter(text => /Write the speaker notes for this slide only/.test(text));
     const rows = await evaluate(`[...document.querySelectorAll('.editor-assistant .ai-row')].map(r => r.querySelector('.ai-row-body').textContent)`);
     const numbers = firsts.find(text => /"numbers"/.test(text)) || '';
-    check(listed && firsts.length === 26 && /Slide 7 of 26 /.test(firsts[6] || '') && !firsts.some(text => /of 27/.test(text)), 'ai254 A7: 26 slides, numbered as the talk is ("Slide 7 of 26"): ' + JSON.stringify({ listed, count: firsts.length, seventh: (/Slide 7 of \d+[^\n]*/.exec(firsts[6] || '') || [''])[0] }));
+    check(listed && firsts.length === 27 && /Slide 7 of 27 /.test(firsts[6] || '') && !firsts.some(text => /of 28/.test(text)), 'ai254 A7: 27 slides, numbered as the talk is ("Slide 7 of 27"): ' + JSON.stringify({ listed, count: firsts.length, seventh: (/Slide 7 of \d+[^\n]*/.exec(firsts[6] || '') || [''])[0] }));
     const outline = (firsts[0] || '').split('\n\nSlide')[0], titles = outline.split('\n').filter(line => /^\d+\./.test(line));
-    check(titles.length === 26 && new Set(titles.map(line => line.replace(/^\d+\.\s*\S+:?\s*/, '').replace(/\s*\(.*$/, ''))).size >= 20, 'ai254 A7: the outline names each slide by its heading, not its chapter six times over: ' + JSON.stringify(titles.slice(0, 8)));
+    check(titles.length === 27 && new Set(titles.map(line => line.replace(/^\d+\.\s*\S+:?\s*/, '').replace(/\s*\(.*$/, ''))).size >= 20, 'ai254 A7: the outline names each slide by its heading, not its chapter six times over: ' + JSON.stringify(titles.slice(0, 8)));
     check(/- 99\b/.test(numbers) || /\b99\b[^\n]*layouts/.test(numbers), 'ai254 A4: the numbers slide\'s prompt has its count-up numbers (99 layouts): ' + numbers.split('Texts:')[1]?.slice(0, 300));
     const withOld = firsts.filter(text => /Notes now \(keep their facts, numbers and key presses\):/.test(text));
     check(withOld.length >= 10 && firsts.every(text => /in the first person/.test(text) && /Never write stage directions/.test(text)) && /It is the last slide: it closes the talk/.test(firsts[25] || ''),
@@ -55,14 +55,14 @@ export async function ai254({ call, evaluate, waitFor, sleep, press, check, prob
     const again = log.filter(text => /^Your notes/.test(text));
     const pressed = firsts.map(text => { const old = (text.split('Notes now (keep their facts, numbers and key presses):\n')[1] || '').split('\n\nRequest:')[0]; return [...old.matchAll(/(?<![\p{L}])[Pp]ress (\p{Lu})(?![\p{L}])/gu)].map(found => found[1]); });
     const keptKeys = pressed.every((keys, at) => keys.every(key => new RegExp('press ' + key + '\\b').test(rows[at] || '')));
-    check(again.length === 26 && rows.length === 26 && rows.every(body => /I walk you through/.test(body) && !/Introduce the/.test(body)) && pressed.some(keys => keys.length) && keptKeys,
+    check(again.length === 27 && rows.length === 27 && rows.every(body => /I walk you through/.test(body) && !/Introduce the/.test(body)) && pressed.some(keys => keys.length) && keptKeys,
       'ai254 A5/A6: stage directions and lost keys are asked once more; every row is in the first person and keeps "press X": ' + JSON.stringify({ again: again.length, rows: rows.slice(0, 3), pressed: pressed.filter(keys => keys.length) }));
     // ---- A11: Stop keeps the count ----
     await evaluate(`window.__ai254Slow = 250; 1`);
-    await ask('Write speaker notes for every slide', `/slide 4 of 26/.test(document.querySelector('.editor-assistant .ai-progress').textContent)`, 20000);
+    await ask('Write speaker notes for every slide', `/slide 4 of 27/.test(document.querySelector('.editor-assistant .ai-progress').textContent)`, 20000);
     await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]').click(); 1`);
     await waitFor(`!document.querySelector('.editor-assistant [data-ai="ask"]').disabled`, 8000); await sleep(400);
-    check(/^Stopped: notes for \d+ of 26 slides\.$/.test(await status()), 'ai254 A11: Stop keeps the count of the notes done: ' + await status());
+    check(/^Stopped: notes for \d+ of 27 slides\.$/.test(await status()), 'ai254 A11: Stop keeps the count of the notes done: ' + await status());
     await evaluate(`window.__ai254Slow = 40; 1`);
     // ---- A1 + feature: "Make slide 5 a comparison" opens Change layout; the chips say Slide 5 · Change layout → comparison ----
     await ask('Make slide 5 a comparison', `!!document.querySelector('.editor-dialog:not([hidden]) .layout-find')`);
@@ -76,12 +76,12 @@ export async function ai254({ call, evaluate, waitFor, sleep, press, check, prob
     // ---- A2: the last slide ----
     await ask('Make the last slide shorter', applyReady);
     const a2 = await evaluate(`({ log: [...document.querySelectorAll('.editor-assistant .ai-log li')].map(li => li.textContent).join(' | '), chips: ${chips} })`);
-    check(/Opened slide 26/.test(a2.log) && a2.chips[0] && a2.chips[0].value === 'last', 'ai254 A2: "the last slide" opens slide 26, the chip says Last slide: ' + JSON.stringify({ log: a2.log.slice(0, 200), chips: a2.chips.map(chip => chip.value) }));
+    check(/Opened slide 27/.test(a2.log) && a2.chips[0] && a2.chips[0].value === 'last', 'ai254 A2: "the last slide" opens slide 27, the chip says Last slide: ' + JSON.stringify({ log: a2.log.slice(0, 200), chips: a2.chips.map(chip => chip.value) }));
     // ---- A3 + feature: a thank-you slide at the end; a corrected Place is asked again and kept ----
     await evaluate(`location.hash = '#title'; 1`); await sleep(400);
     await ask('Voeg aan het einde een dankdia toe', applyReady);
     const a3 = await evaluate(`({ rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent), chips: ${chips}, tag: (document.querySelector('.editor-assistant .ai-understood-tag') || {}).textContent || '' })`);
-    check(/after slide 26/.test(a3.rows.join()) && JSON.stringify(a3.chips.map(chip => chip.value)) === '["slide","end"]' && a3.tag === 'closing', 'ai254 A3/feature: "Voeg aan het einde een dankdia toe" is a new closing slide after slide 26, said as New slide · At the end · closing: ' + JSON.stringify(a3));
+    check(/after slide 27/.test(a3.rows.join()) && JSON.stringify(a3.chips.map(chip => chip.value)) === '["slide","end"]' && a3.tag === 'closing', 'ai254 A3/feature: "Voeg aan het einde een dankdia toe" is a new closing slide after slide 27, said as New slide · At the end · closing: ' + JSON.stringify(a3));
     await evaluate(`(s => { s.focus(); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.editor-assistant .ai-understood select[data-route-part="place"]')); 1`);
     await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && [...document.querySelectorAll('.editor-assistant .ai-row-name')].some(n => /after slide 3\\b/.test(n.textContent))`, 15000);
     const fixed = await evaluate(`({ rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent), chips: ${chips}, focus: document.activeElement && document.activeElement.dataset.routePart, active: document.activeElement && (document.activeElement.tagName + '.' + document.activeElement.className), kept: JSON.parse(localStorage.getItem('deck-ai.routeFixes') || '[]') })`);

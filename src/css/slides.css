@@ -229,6 +229,16 @@
 .scene[data-name="agenda"] .agenda-item, .scene[data-name="process"] .process-steps li, .scene[data-name="in-the-room"] .cards .card { min-height: 250px; }   /* (round 216: a card row fills about a third of the slide, not a fifth) */
 .scene[data-name="process"] .process-steps { font-size: 2.1rem; }
 .scene[data-name="quiz"] .quiz-answers .card span { font-size: 3rem; }
+/* a row with one focus card (round 254, the slide after "cockpit"): the focus card fills the left 60%, the others stand as short rows of icon and title on the right; Next from a row of four glides each card to its place (js 08-chapter-morph) */
+.cards.focus-cards { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-auto-flow: row dense; row-gap: 20px; }
+.cards.focus-cards > .card { grid-column: 2; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; column-gap: 24px; min-height: 0; padding-top: 24px; padding-right: 24px; padding-bottom: 24px; padding-left: 24px; }   /* (sizes set here, not by --card-*: the row's is-wordy sizes would win) */
+.cards.focus-cards > .card b { font-size: 2.3rem; }
+.cards.focus-cards > .card .card-icon { --card-icon: 64px; margin-bottom: 0; }
+.cards.focus-cards > .card.is-focus { grid-column: 1; grid-row: 1 / span 3; grid-template-columns: none; align-items: start; align-content: start; padding-top: 48px; padding-right: 48px; padding-bottom: 48px; padding-left: 48px; }
+.cards.focus-cards > .card.is-focus b { font-size: 3.6rem; }
+.cards.focus-cards > .card.is-focus span { font-size: 2.5rem; }
+.cards.focus-cards > .card.is-focus .card-icon { --card-icon: 104px; }
+.cards.focus-cards > .card.is-focus .card-more { color: var(--color-text); }
 
 /* ---------------------------------------------------------------------------
    Layouts added in round 223: a full-bleed photo with its caption, a quote with a portrait, a feature table with ticks

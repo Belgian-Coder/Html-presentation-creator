@@ -36,10 +36,14 @@
 .presenter-runshow::after { left: calc(var(--now, 0) * 100%); background-color: var(--color-text); }   /* (where the talk is) */
 .presenter-runshow::before { left: calc(var(--plan, 0) * 100%); border-left-width: 2px; border-left-style: dotted; border-left-color: var(--color-text-muted); }   /* (where the plan says the talk is by now) */
 .presenter-runshow:not(.has-plan)::before { display: none; }
-@media (prefers-reduced-motion: no-preference) { .presenter-runshow::before, .presenter-runshow::after { transition: left .6s linear; } .runshow-track::after { transition-property: left, width; transition-duration: .6s; transition-timing-function: linear; } }
+@media (prefers-reduced-motion: no-preference) { .presenter-runshow::before, .presenter-runshow::after { transition: left .6s linear; } .runshow-track::after { transition-property: left, width; transition-duration: .6s; transition-timing-function: linear; } .runshow-track::before { transition-property: left, right; transition-duration: .6s; transition-timing-function: linear; } }
 /* the ahead/behind band between the two needles (round 251): drawn over the track, never a box, so the strip keeps its height and nothing moves; its time from 15 s on. Screen readers hear the pace line */
-.runshow-track::after { content: attr(data-gap); content: attr(data-gap) / ""; position: absolute; top: 0; bottom: 0; left: calc(var(--gap-from, 0) * 100%); width: calc((var(--gap-to, 0) - var(--gap-from, 0)) * 100%); display: none; align-items: flex-end; justify-content: center;
-  box-sizing: border-box; border-radius: 2px; pointer-events: none; white-space: nowrap; font-family: var(--font-mono); font-size: 9px; font-weight: 600; line-height: 9px; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.runshow-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--gap-from, 0) * 100%); width: calc((var(--gap-to, 0) - var(--gap-from, 0)) * 100%); display: none; box-sizing: border-box; border-radius: 2px; pointer-events: none; }
+/* its time (round 254 S6): beside the band, right of its right needle (left of its left one near the end), never inside it: a band narrower than "+0:47" no longer spills under a needle */
+.runshow-track::before { content: attr(data-gap); content: attr(data-gap) / ""; position: absolute; bottom: 0; left: calc(var(--gap-to, 0) * 100% + 4px); display: none; pointer-events: none; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 9px; font-weight: 600; line-height: 9px; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.runshow-track.is-label-left::before { left: auto; right: calc((1 - var(--gap-from, 0)) * 100% + 4px); }
+.presenter-runshow.has-plan .runshow-track:is(.is-ahead, .is-behind)[data-gap]::before { display: block; }
 .presenter-runshow.has-plan .runshow-track.is-ahead::after, .presenter-runshow.has-plan .runshow-track.is-behind::after { display: flex; }
 .runshow-track.is-ahead::after { background-color: color-mix(in srgb, var(--color-teal) 30%, transparent); }   /* (ahead of the plan: teal, as the pace line) */
 .runshow-track.is-behind::after { background-color: color-mix(in srgb, var(--color-accent) 30%, transparent); }   /* (behind it: amber) */

@@ -12,6 +12,7 @@ local-ai.html
 quiz.html
 chapter-2.html
 cockpit.html
+cockpit-timer.html
 coach.html
 captions.html
 languages.html

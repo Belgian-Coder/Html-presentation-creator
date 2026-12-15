@@ -47,6 +47,11 @@
     return { kind: gap > 0 ? 'ahead' : 'behind', label: Math.abs(gap) * 1000 >= least ? (gap > 0 ? '+' : '\u2212') + formatMinutesSeconds(Math.abs(gap)) : '' };
   }
 
+  /** True when the time of the ahead/behind band goes left of the band (pure): its right edge (`to`, 0 to 1 of the strip) is in the strip's last 12%. */
+  function runShowLabelLeft(to) {
+    return to > .88;
+  }
+
   /** The slides the strip shows, as indexes: the slides of the talk (`names`, in file order) or of the talk version `route` ({ slides, order }), without those marked Skip in the file (`fileSkip[index]`);
       a slide left out for this run only stays, so its chapter keeps its place, hatched, with Put back. */
   function runShowOrder(names, fileSkip, route) {
@@ -170,6 +175,7 @@
       if (strip.style.getPropertyValue('--gap-to') !== to) strip.style.setProperty('--gap-to', to);
       track.classList.toggle('is-ahead', gap.kind === 'ahead');
       track.classList.toggle('is-behind', gap.kind === 'behind');
+      track.classList.toggle('is-label-left', runShowLabelLeft(Number(to)));   // (its time beside the band: on its left near the strip's end)
       if ((track.getAttribute('data-gap') || '') !== gap.label) { if (gap.label) track.setAttribute('data-gap', gap.label); else track.removeAttribute('data-gap'); }
     },
     /** A press on chapter `at`: goes to its first slide; a chapter that can be left out, still ahead, or one left out asks first. */

@@ -116,6 +116,7 @@
 .presenter-elapsed, .presenter-clock-box { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 :is(.presenter-time-sub, .presenter-clock-box) .ic { width: 1em; height: 1em; opacity: .8; }
 .presenter-clock-box { margin-left: auto; font-size: var(--fs-base); color: var(--color-text-muted); }
+@container pv-side (min-width: 481px) { .presenter-clock-box { font-size: 1.9rem; line-height: 1.05; font-weight: 600; color: var(--color-text); } .presenter-clock-box .ic { width: .7em; height: .7em; } }   /* (round 254 S7: a wide column shows the clock as large as it can beside the time left; the rest of the card is the one line under them) */
 .presenter-timer { cursor: pointer; color: var(--color-text); }
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-pace { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; }

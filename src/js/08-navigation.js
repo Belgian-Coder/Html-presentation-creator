@@ -171,6 +171,7 @@
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
     cinematicOpening.finish();   // (a title opening still running ends at its end state)
+    runSafely('morph', () => slideMorph.stop());   // (a glide still running, e.g. Back during it: cancelled, no part left half faded or marked)
     const leaving = state.currentIndex >= 0 ? currentScene() : null;
     const chapterPlan = runSafely('morph', () => (chapterMorph.applies(leaving, index) ? chapterMorph.plan(leaving, scenes[index]) : null), null);   // Next within a chapter: its shared parts glide (08-chapter-morph)
     const header = !chapterPlan && keepsHeader(leaving, index);   // (the same eyebrow and chapter: only the header glides, the body comes in)
