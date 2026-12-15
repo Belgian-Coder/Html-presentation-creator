@@ -59,7 +59,7 @@
       if (action === 'version') return ui('ai.routeVersion', { time: route.version.fit ? time(route.version.fit) : '−' + time(route.version.by) });
       if (action === 'timing') return ui('ai.routeTiming', { time: time(route.timing) });
       const keys = { delete: 'ai.routeCmdDelete', hide: 'ai.routeCmdHide', show: 'ai.routeCmdShow', duplicate: 'ai.routeCmdDuplicate', move: 'ai.routeCmdMove', goto: 'ai.routeCmdGoto', newLayout: 'ai.routeCmdNewLayout' };
-      return keys[action] ? ui(keys[action], { number, layout: route.command.layout || '' }) : '';
+      return keys[action] && route.command ? ui(keys[action], { number, layout: route.command.layout || '' }) : '';   // (round 255: only a plain command is said as words)
     },
     /** Shows the route at the top of the conversation as chips, before the model runs; a question gets none, nor a slide that is missing or courtesy; round 255: a route without chips (a plain command, a talk version, a timing plan, a translation) is said as words. */
     draw(run, request, route, slides) {
@@ -67,9 +67,10 @@
       if (!log || route.missing || action === 'courtesy' || (action === 'answer' && !route.action)) return;
       const id = 'aiUnderstood' + run.mine, line = document.createElement('li'), words = this.fixedWords(route);
       line.className = 'ai-understood';
-      if (words || route.remove) {   // (no correction makes sense: what will be done, in words)
+      if (route.remove && !words) return;   // (round 255: a delete request that is no plain command ("Delete slides 3 to 5", no number) deletes nothing: no "Delete slide 3" line)
+      if (words) {   // (no correction makes sense: what will be done, in words)
         line.innerHTML = '<span class="ai-understood-label">' + escapeHtml(ui('ai.understood')) + '</span> <span class="ai-understood-fixed"></span>';
-        line.querySelector('.ai-understood-fixed').textContent = words || ui('ai.routeCmdDelete', { number: route.slide || route.number });
+        line.querySelector('.ai-understood-fixed').textContent = words;
         log.prepend(line);
         return;
       }

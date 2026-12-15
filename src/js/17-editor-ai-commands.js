@@ -38,11 +38,12 @@
     if (!ref || ref.missing) return null;
     return /^(?:after|behind|below|na|achter|onder|après|apres|derrière|derriere)$/.test(how) ? { after: ref.number } : { before: ref.number };
   }
-  /** Where a slide moved from `from` goes (`where`: aiMoveWhere) in a talk of `count` slides: { before (the number of the slide it goes in front of, 0: the end), position (its number after the move) }; null when it would stay where it is. */
-  function aiMoveTarget(from, where, count) {
+  /** Where a slide moved from `from` goes (`where`: aiMoveWhere) in a talk of `count` slides: { before (the number of the slide it goes in front of, 0: the end), position (its number after the move) }; null when it would stay where it is.
+      `lastTalk`: the number of the last slide that is no backup slide; "to the end" puts a talk slide there, in front of the backup slides. */
+  function aiMoveTarget(from, where, count, lastTalk = count) {
     if (!where || where.after === from || where.before === from) return null;
     const order = Array.from({ length: count }, (unused, at) => at + 1).filter(number => number !== from);
-    const at = where.end ? order.length : where.start ? 0 : where.position ? Math.min(Math.max(where.position, 1), count) - 1 : where.after ? order.indexOf(where.after) + 1 : order.indexOf(where.before);
+    const at = where.end ? (from <= lastTalk ? order.filter(number => number <= lastTalk).length : order.length) : where.start ? 0 : where.position ? Math.min(Math.max(where.position, 1), count) - 1 : where.after ? order.indexOf(where.after) + 1 : order.indexOf(where.before);
     if (at < 0 || (where.after && at === 0)) return null;
     if (at + 1 === from) return null;   // (it is there already)
     return { before: at < order.length ? order[at] : 0, position: at + 1 };
@@ -101,6 +102,7 @@
     /** Runs the plain command of `route` (route.command) in the editor: one undo step, said in the panel's status line with an Undo button; nothing is asked of the model. */
     run(route, run) {
       const command = route.command, scenes = editor.modelScenes(), scene = scenes[command.slide - 1] || editor.selected;
+      const before = { length: editor.history.length, last: editor.history[editor.history.length - 1] };   // (done offers Undo only when this command added a step)
       const number = scenes.indexOf(scene) + 1, title = () => editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name');
       if (command.kind === 'newLayout') return this.newSlide(command, route, run);
       if (!scene) return;
@@ -109,7 +111,7 @@
         if (scenes.length < 2) { run.say(ui('editor.lastSlideStays')); return; }
         const name = title();
         editor.slidePicks = null; editor.select(scene); editor.deleteSlide();
-        this.done(run, ui('ai.cmdDeleted', { number, title: name }));
+        this.done(run, ui('ai.cmdDeleted', { number, title: name }), before);
         return;
       }
       if (command.kind === 'hide' || command.kind === 'show') {
@@ -119,20 +121,20 @@
         editor.nextLabel = ui(hide ? 'editor.slideSkip' : 'ai.historyShowSlide');
         try { editor.edit(() => scene.toggleAttribute('data-skip', hide), { node: scene }); } finally { editor.nextLabel = label; }
         editor.select(scene); editor.renderAll();
-        this.done(run, ui(hide ? 'ai.cmdHidden' : 'ai.cmdShown', { number, title: title() }));
+        this.done(run, ui(hide ? 'ai.cmdHidden' : 'ai.cmdShown', { number, title: title() }), before);
         return;
       }
       if (command.kind === 'duplicate') {
         editor.slidePicks = null; editor.select(scene); editor.duplicateSlide(false);
-        this.done(run, ui('ai.cmdDuplicated', { number, copy: editor.modelScenes().indexOf(editor.selected) + 1 }));
+        this.done(run, ui('ai.cmdDuplicated', { number, copy: editor.modelScenes().indexOf(editor.selected) + 1 }), before);
         return;
       }
       if (command.kind === 'move') {
-        const target = aiMoveTarget(number, command.where, scenes.length);
+        const target = aiMoveTarget(number, command.where, scenes.length, scenes.reduce((last, each, at) => (each.hasAttribute('data-backup') ? last : at + 1), 0) || scenes.length);
         if (!target) { editor.select(scene); run.say(ui(command.where ? 'ai.cmdNoMove' : 'ai.cmdMoveWhere', { number })); return; }
         editor.moveSlide(scene, target.before ? scenes[target.before - 1] : null);
         editor.select(scene);
-        this.done(run, ui('ai.cmdMoved', { number, position: editor.modelScenes().indexOf(scene) + 1, title: title() }));
+        this.done(run, ui('ai.cmdMoved', { number, position: editor.modelScenes().indexOf(scene) + 1, title: title() }), before);
       }
     },
     /** A new slide of a layout: + New slide opens with the layout searched for, at the place the request names (the end, after slide N, or after the open slide). */
@@ -145,11 +147,11 @@
       if (input) { input.value = command.layout; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); }
       run.say(ui('ai.newLayoutSearched', { layout: command.layout, number: scenes.indexOf(after) + 1 }));
     },
-    /** Says what a command did in the status line, with an Undo button that takes back exactly that step (and says so). */
-    done(run, text) {
+    /** Says what a command did in the status line, with an Undo button that takes back exactly that step (and says so); `before` ({ length, last }: the history before the command): no Undo when the command added no step. */
+    done(run, text, before) {
       const step = editor.history[editor.history.length - 1], log = aiAssistant.panel && aiAssistant.panel.querySelector('.ai-log');
       run.say(text);
-      if (!log || !step) return;
+      if (!log || !step || (before && editor.history.length <= before.length && step === before.last)) return;
       const line = document.createElement('li');
       line.className = 'ai-command-done';
       line.innerHTML = '<span></span> <button type="button" data-ai-command-undo>' + escapeHtml(ui('editor.undo')) + '</button>';

@@ -54,9 +54,9 @@ export async function aipanel255({ call, evaluate, waitFor, sleep, press, check,
     // ---- F12: the panel is one scroller before the first question ----
     if (!await openPanel()) { problems.push('aipanel255: the AI assistant did not open'); return; }
     const fresh = await evaluate(`(() => { const p = document.querySelector('.editor-assistant'), b = p.querySelector('.ai-body'), s = getComputedStyle(b);
-      return { fresh: p.classList.contains('is-fresh'), overflow: s.overflowY, clipped: b.scrollHeight - b.clientHeight, foot: p.querySelector('.ai-foot').getClientRects().length }; })()`);
+      return { fresh: p.classList.contains('is-fresh'), overflow: s.overflowY, clipped: b.scrollHeight - b.clientHeight, foot: (f => (f.getClientRects().length ? Math.round(f.getBoundingClientRect().height) : 0) + (getComputedStyle(f).display === 'none' ? 0 : Math.max(0, parseFloat(getComputedStyle(p).rowGap) + parseFloat(getComputedStyle(f).marginTop))))(p.querySelector('.ai-foot')), status: !!p.querySelector('.ai-foot [role=status]') && getComputedStyle(p.querySelector('.ai-foot')).display !== 'none' }; })()`);
     await shot('fresh');
-    check(fresh.fresh && fresh.overflow === 'visible' && fresh.clipped <= 1 && fresh.foot === 0, 'aipanel255 F12: before the first question the intro and chips are no scroller of their own and no empty band shows: ' + JSON.stringify(fresh));
+    check(fresh.fresh && fresh.overflow === 'visible' && fresh.clipped <= 1 && fresh.foot === 0 && fresh.status, 'aipanel255 F12: before the first question the intro and chips are no scroller of their own and no empty band shows (round 255 final: the status line stays in the accessibility tree, zero high): ' + JSON.stringify(fresh));
     // ---- F1: the download question has the keyboard, not Download ----
     await evaluate(`(t => { t.focus(); t.value = 'Make this shorter'; t.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.editor-assistant textarea')); 1`);
     await press('Enter');

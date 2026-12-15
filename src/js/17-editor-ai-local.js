@@ -398,13 +398,16 @@
         throw error;
       } finally { this.active--; this.settle(); }
     },
-    /** Round 255: a warm-up still running on the one slot ends before a request uses it: waited for when it reads the same guide (the request then starts from it), called off when the request has another prompt. */
+    /** Round 255: a warm-up still running on the one slot ends before a request uses it: waited for when it reads the same guide (the request then starts from it), called off when the request has another prompt, or when Stop is pressed while it waits. */
     async clearWarm(request) {
-      const job = this.warmJob;
+      const job = this.warmJob, signal = request.signal;
       if (!job) return;
       const system = request.messages[0] && request.messages[0].role === 'system' ? request.messages[0].content : '';
-      if (system !== this.warmKey && this.warmStop) this.warmStop.abort();
-      await job;
+      const callOff = () => { if (this.warmJob === job && this.warmStop) this.warmStop.abort(); };
+      if (system !== this.warmKey || (signal && signal.aborted)) callOff();
+      if (signal) signal.addEventListener('abort', callOff, { once: true });
+      try { await job; } finally { if (signal) signal.removeEventListener('abort', callOff); }
+      if (signal && signal.aborted) throw aiStopped();
     },
     /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background; what the model read of it is kept in this browser and put back on the next load (keepGuide, restoreGuide). */
     warm(system) {

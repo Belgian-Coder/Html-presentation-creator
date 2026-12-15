@@ -195,6 +195,7 @@
       language: 'language',                           // the language of the slides chosen in Settings
       liveCamera: 'liveCamera',                       // the camera bubble's look: { corner, size, shape, mirror, blur } (js 07-fx-live-camera)
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still
+      easyReading: 'easyReading',                     // Settings › Quick › Easy reading, while it is on: { theme, calm } as they were before it (Easy reading off puts back only that)
       glideParts: 'glideParts',                       // Settings › Calm motion › Glide shared parts between slides: false = off (the chapter morph)
       letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not

@@ -7,7 +7,7 @@ import { load, plain } from './helpers.mjs';
 
 const route = load(['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
   'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'aiThanksSlideAsked', 'aiChapterEndPlace', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'AI_ROUTE_KINDS',
-  'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts', 'aiNotesWords', 'aiNotesPrompt', 'aiNotesProblems',
+  'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts', 'aiNotesWords', 'aiNotesPrompt', 'aiGuardText', 'aiGuardProblems', 'aiSmallFix',
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
   'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace', 'aiCourtesy', 'AI_COURTESY', 'aiPlainCommand', 'aiSlideRef', 'aiMoveWhere', 'AI_COMMAND_VERBS', 'aiNewLayoutAsked', 'aiProofreadAsked', 'aiPlansTalk', 'aiShorterAsk', 'aiNotesAreDirections']);
 
@@ -215,15 +215,18 @@ test('A5-A7: the notes prompt has the old notes, the slide numbered in the talk,
   assert.doesNotMatch(route.aiNotesPrompt({ number: 5, count: 26, name: 'n', title: 'Numbers', texts: ['42%'], seconds: 0 }, '', 'x', 'English'), /Notes now|opens the talk|closes the talk/);
 });
 
+/** What the output guard finds wrong with new notes (aiGuardProblems, the rule Notes for every slide uses): { lost: [facts], direction }. */
+const notesProblems = (old, fresh, keys) => { const found = route.aiGuardProblems({ type: 'setNotes', text: fresh }, old, keys, false); return { lost: [].concat(...found.filter(item => item.kind === 'lost').map(item => item.facts)), direction: found.some(item => item.kind === 'direction') }; };
+
 test('A5-A6: notes that lose a key or a number, or are stage directions, are found', () => {
-  assert.deepEqual(plain(route.aiNotesProblems('Press P for the timer.', 'Introduce the timer.', [])), { lost: ['P'], direction: true });
-  assert.deepEqual(plain(route.aiNotesProblems('Press P for the timer.', 'I press P and the timer starts.', [])), { lost: [], direction: false });
-  assert.equal(route.aiNotesProblems('', 'Explain the three plans.', []).direction, true);
-  assert.equal(route.aiNotesProblems('', 'Leg uit hoe de drie plannen werken.', []).direction, true);
-  assert.equal(route.aiNotesProblems('', 'Présentez les trois offres.', []).direction, true);
-  assert.equal(route.aiNotesProblems('', 'The speaker welcomes everyone.', []).direction, true);
-  assert.equal(route.aiNotesProblems('', 'We start with three plans. Most teams pick the middle one.', []).direction, false);
-  assert.equal(route.aiNotesProblems('', 'Explaining is hard, so I keep it short.', []).direction, false);
+  assert.deepEqual(plain(notesProblems('Press P for the timer.', 'Introduce the timer.', [])), { lost: ['P'], direction: true });
+  assert.deepEqual(plain(notesProblems('Press P for the timer.', 'I press P and the timer starts.', [])), { lost: [], direction: false });
+  assert.equal(notesProblems('', 'Explain the three plans.', []).direction, true);
+  assert.equal(notesProblems('', 'Leg uit hoe de drie plannen werken.', []).direction, true);
+  assert.equal(notesProblems('', 'Présentez les trois offres.', []).direction, true);
+  assert.equal(notesProblems('', 'The speaker welcomes everyone.', []).direction, true);
+  assert.equal(notesProblems('', 'We start with three plans. Most teams pick the middle one.', []).direction, false);
+  assert.equal(notesProblems('', 'Explaining is hard, so I keep it short.', []).direction, false);
 });
 
 test('feature: "Understood as" says the route as chips', () => {

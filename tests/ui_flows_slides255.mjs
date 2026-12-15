@@ -77,7 +77,7 @@ export async function slides255({ call, evaluate, waitFor, sleep, press, check, 
 
   // S6: Settings › Quick and Look
   await press('s'); await sleep(900);
-  const quick = await evaluate(`({ chips: document.getElementById('settingsNow').getClientRects().length, easy: (t => t && [t.getAttribute('role'), t.getAttribute('aria-checked')])(document.querySelector('#quickTiles [data-quick="easy"]')),
+  const quick = await evaluate(`({ chips: (n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' && !n.inert ? 1 : 0)(document.getElementById('settingsNow')), easy: (t => t && [t.getAttribute('role'), t.getAttribute('aria-checked')])(document.querySelector('#quickTiles [data-quick="easy"]')),
     language: [...document.querySelectorAll('#quickTiles .quick-name')].map(n => n.textContent).filter(t => /^Language/.test(t)) })`);
   await evaluate(`document.querySelector('#quickTiles [data-quick="easy"]').click(); 1`); await sleep(500);
   const easyOn = await evaluate(`document.querySelector('#quickTiles [data-quick="easy"]').getAttribute('aria-checked')`);
@@ -88,8 +88,11 @@ export async function slides255({ call, evaluate, waitFor, sleep, press, check, 
   const forced = await evaluate(`(t => t && getComputedStyle(t, '::after').backgroundImage)(document.querySelector('#quickTiles .quick-tile[role="switch"]'))`);
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   check(!!forced && forced !== 'none', 'slides255 S6: a Quick switch has no knob in forced colours ' + forced);
+  const navAt = () => evaluate(`Math.round(document.getElementById('settingsNav').getBoundingClientRect().top)`), navQuick = await navAt();
   await evaluate(`document.querySelector('#settingsNav button[data-page=look]').click(); 1`); await sleep(400);
-  check(await evaluate(`document.getElementById('settingsNow').getClientRects().length > 0`), 'slides255 S6: the chips are gone on the Look page too');
+  check(await evaluate(`(n => n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden' && !n.inert)(document.getElementById('settingsNow'))`), 'slides255 S6: the chips are gone on the Look page too');
+  const navLook = await navAt();
+  check(navQuick === navLook, `slides255 S6: the page list moves when you leave Quick (${navQuick} -> ${navLook} px)`);
   await key('Escape', 'Escape', 27); await sleep(400);
 
   // S4 and S8: the presenter view, at the slide before chapter 2 (Sam's): its Keys list warns of nothing, the next speaker's line is quoted once

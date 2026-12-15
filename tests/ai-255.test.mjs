@@ -9,7 +9,7 @@ import { load, plain } from './helpers.mjs';
 
 const ROUTE = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
   'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'aiThanksSlideAsked', 'aiChapterEndPlace', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'AI_ROUTE_KINDS',
-  'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts', 'aiNotesProblems',
+  'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts',
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
   'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace', 'aiPlansTalk', 'aiShorterAsk',
   'AI_COURTESY', 'aiCourtesy', 'aiSlideRef', 'aiMoveWhere', 'aiMoveTarget', 'aiNewLayoutAsked', 'aiProofreadAsked', 'AI_COMMAND_VERBS', 'aiPlainCommand',
@@ -156,6 +156,9 @@ test('feature: a move lands where it is asked, and a move to where it is changes
   assert.equal(r.aiMoveTarget(3, { after: 2 }, 10), null, 'after slide 2 is where slide 3 is');
   assert.equal(r.aiMoveTarget(3, { before: 4 }, 10), null);
   assert.equal(r.aiMoveTarget(10, { end: true }, 10), null);
+  assert.deepEqual(plain(r.aiMoveTarget(3, { end: true }, 10, 8)), { before: 9, position: 8 }, 'to the end: in front of the backup slides 9 and 10');
+  assert.equal(r.aiMoveTarget(8, { end: true }, 10, 8), null, 'the last talk slide is at the end already');
+  assert.deepEqual(plain(r.aiMoveTarget(9, { end: true }, 10, 8)), { before: 0, position: 10 }, 'a backup slide goes to the very end');
   assert.equal(r.aiMoveTarget(3, { after: 3 }, 10), null);
   assert.equal(r.aiMoveTarget(3, { after: 40 }, 10), null, 'a slide the deck does not have');
 });
@@ -227,7 +230,7 @@ test('O5: notes for one slide get the same guard: stage directions, "This slide 
   assert.deepEqual(kinds(r.aiGuardProblems({ type: 'rewrite', target: 't0', text: 'Many visitors' }, '1000 visitors a day', [], false)), ['lost']);
   assert.deepEqual(kinds(r.aiGuardProblems({ type: 'rewrite', target: 't0', text: 'We grew fast this year' }, 'We grew fsat this yaer', [], true)), [], 'a proofreading fix of two words');
   assert.deepEqual(kinds(r.aiGuardProblems({ type: 'rewrite', target: 't0', text: 'Growth was strong in every quarter' }, 'We grew fsat this yaer', [], true)), ['big'], 'a rewrite is no proofreading fix');
-  assert.equal(r.aiNotesProblems('', 'This slide covers the plans.', []).direction, true, 'aiNotesProblems reads the same rule');
+  assert.ok(r.aiGuardProblems({ type: 'setNotes', text: 'This slide covers the plans.' }, '', [], false).some(found => found.kind === 'direction'), 'the notes guard reads the same rule');
 });
 
 test('Neon: a talk of 15:02 cut by 5 minutes is exact (aiScaleTimes spreads the 1 to 4 seconds left); the claim that it fails is wrong', () => {

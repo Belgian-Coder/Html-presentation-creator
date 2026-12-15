@@ -85,7 +85,7 @@
     /** More › Broadcast overlay…: opens it, or brings the open one forward. */
     open() {
       this.loadOptions();
-      extraWindows.openSingle('overlay');
+      extraWindows.openSingle('overlay', () => this.open());
     },
     /** The row under the tools (Show or Hide, when to show, for how long, captions, Close) and the mark on the More item. */
     renderRow() {

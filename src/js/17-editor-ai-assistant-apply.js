@@ -136,7 +136,7 @@
     /** Does the ticked changes as ONE undo step; the panel then lists what was done, each with Show and Undo. */
     apply() {
       const result = this.result;
-      if (!result) return;
+      if (!result || this.routeChanged()) return;   // (round 255: a chip changed: Ask again first)
       const kept = new Set(Array.from(this.panel.querySelectorAll('[data-ai-keep]')).filter(input => input.checked).map(input => input.dataset.aiKeep));   // (round 243: Keep mine: that text keeps the translation it has)
       const keepMine = action => { const at = result.actions.indexOf(action); return action.type !== 'translateSlide' || !kept.size ? action : Object.assign({}, action, { items: action.items.filter((item, index) => !kept.has(at + ':' + index)) }); };
       const picked = [].concat(...Array.from(this.panel.querySelectorAll('[data-ai-pick]')).filter(input => input.checked).map(input => input.dataset.aiPick.split(' ').map(at => result.actions[Number(at)]))).filter(Boolean).map(keepMine).filter(action => action.type !== 'translateSlide' || action.items.length);   // (a keys-and-touch pair: one tick box, two actions)
@@ -236,7 +236,9 @@
     rewrite: {
       actions: ['rewrite'], phase: 1,
       apply(action, run) {
-        const { ctx, scene } = run, element = ctx.elements[Number(action.target.slice(1))];
+        const { ctx } = run, scene = action.slide ? this.sceneNamed(action.slide) : run.scene, element = ctx.elements[Number(action.target.slice(1))];   // (round 255: Proofread every slide names its slide)
+        if (!scene) return;
+        if (scene !== run.scene) editor.changedNodes.add(scene);   // (a slide other than the current one: Undo and Redo read it again)
         if (!element || !element.isConnected || this.wordsOf(element, ctx.code) !== ctx.texts[Number(action.target.slice(1))]) { run.skipped++; return; }   // (edited meanwhile: left as it is, and counted in the message)
         const extra = { node: element };
         if (ctx.code) {   // (the canvas shows a translation: the new words are that translation; the original stays)

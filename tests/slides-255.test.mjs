@@ -86,8 +86,8 @@ test('Settings › Quick: Easy reading is a switch both ways, the chips over the
   assert.match(quick, /kind === 'switch' \|\| kind === 'easy' \? ' role="switch" aria-checked="false"'/);
   assert.match(quick, /if \(kind === 'easy'\) \{ if \(this\.easyOn\(\)\) panel\.easyReadingOff\(\); else panel\.easyReading\(\); return; \}/);
   assert.match(sourceOf('easyReadingOff', '13-settings-panel-2.js'), /this\.undoToast\(ui\('settings\.easyOff'\)/);
-  assert.match(sourceOf('renderStates', '13-settings-panel-nav.js'), /now\.hidden = this\.page === 'quick';/);
-  assert.match(read('src/css/settings.css'), /\.settings-now\[hidden\] \{ display: none; \}/);
+  assert.match(sourceOf('renderStates', '13-settings-panel-nav.js'), /now\.classList\.toggle\('is-held', held\); now\.inert = held;/);
+  assert.match(read('src/css/settings.css'), /\.settings-now\.is-held \{ visibility: hidden; \}/);
   const css = read('src/css/settings-quick.css');
   assert.match(css, /@media \(forced-colors: active\) \{[^@]*quick-tile\[role="switch"\]::after \{ forced-color-adjust: none; border-color: ButtonText;/);
   assert.match(read('src/data/ui-texts.html'), /"settings\.quickLanguageMore": "Language of the slides",/);

@@ -147,11 +147,6 @@
       (old ? '\nNotes now (keep their facts, numbers and key presses):\n' + old.replace(/\n{2,}/g, '\n') : '') +
       '\n\nRequest: ' + request + '\nWrite the speaker notes for this slide only: the words the speaker says to the audience, in the first person ("I", "we"), about ' + words + ' words, in ' + (language || 'English') + ', in short paragraphs. Name the numbers of the slide. Never write stage directions such as "Introduce…" or "Explain…".\nExample: "Last year we cut the waiting time from 12 to 4 days. Here is how." One setNotes action.';
   }
-  /** What is wrong with new notes (round 254): the facts of the old notes they lost (aiLostFacts) and a stage direction ("Introduce the topic.", "Explain…", "Leg uit…", "Présentez…", round 255: "This slide shows…", aiNotesAreDirections) instead of the speaker's own words; { lost: [facts], direction: true/false }. */
-  function aiNotesProblems(old, fresh, keys) {
-    const direction = aiNotesAreDirections(fresh);   // (round 255: one rule with the output guard: "This slide shows…" and a direction after the first sentence too)
-    return { lost: aiLostFacts(old, fresh, keys), direction };
-  }
   /* ---- "Understood as" (round 254): the route said as chips, and a correction of it (pure helpers, unit-tested in tests/ai-254.test.mjs) ---- */
   /** The action of a route, for its chip: 'layout', 'slide' (a new slide), 'split', 'notes', 'time', 'rewrite', 'answer' (a question or ideas: no change), or route.action when a correction set it;
       round 255: 'proofread', 'courtesy', a plain command's kind ('delete', 'hide', 'show', 'duplicate', 'move', 'goto', 'newLayout'), 'version' (a talk version) and 'timing' (a timing plan), which have no chips. */

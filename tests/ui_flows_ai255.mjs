@@ -75,6 +75,11 @@ export async function ai255({ call, evaluate, waitFor, sleep, press, check, prob
     await ask('Proofread this slide', `/^No mistakes found on slide/.test(${said})`, 20000);
     const proof = await evaluate(`({ apply: !!document.querySelector('.editor-assistant .ai-apply-bar [data-ai="apply"]'), chips: [...document.querySelectorAll('.editor-assistant .ai-understood select')].map(s => s.value), prompt: window.__ai255Log.some(text => /Proofread: fix only/.test(text)) })`);
     check(!proof.apply && proof.prompt && proof.chips[1] === 'proofread', 'ai255 O3: "Proofread this slide" asks for mistakes only; the title given back as it was is no change and no Apply: ' + JSON.stringify(proof));
+    // (round 255 final: "Proofread every slide" asks one slide at a time, every slide of the talk, and answers for the whole talk: no mistakes, or rows that each name their slide;
+    //  the stand-in gives each title back as it reads it, which on a few slides differs from the title by an escaped mark)
+    await ask('Proofread every slide', `/^(No mistakes found in the talk|Mistakes found: \\d+)/.test(${said})`, 60000);
+    const every = await evaluate(`({ said: ${said}, rows: [...document.querySelectorAll('.editor-assistant .ai-row')].map(r => (r.querySelector('label') || r).textContent.trim().slice(0, 80)), asked: new Set(window.__ai255Log.filter(text => /Proofread: fix only/.test(text)).map(text => (/this is slide (\\d+)/.exec(text) || [0, ''])[1])).size, talk: [...document.querySelectorAll('#stage > section.scene')].filter(s => !s.hasAttribute('data-skip') && !s.hasAttribute('data-backup')).length })`);
+    check((/^No mistakes found in the talk/.test(every.said) ? !every.rows.length : /^Mistakes found: \d+/.test(every.said) && every.rows.length > 0 && every.rows.every(row => /, slide \d+/.test(row))) && every.asked >= every.talk - 2 && every.asked > 5, 'ai255 final: "Proofread every slide" proofreads only the open slide, or says no whole-talk line: ' + JSON.stringify(every));
     // ---- O1: ids as points are dropped ----
     await ask('Add a slide about our next steps', `!!document.querySelector('.editor-assistant .ai-apply-bar [data-ai="apply"]')`, 20000);
     const rows = await evaluate(`[...document.querySelectorAll('.editor-assistant .ai-row')].map(r => r.textContent).join(' | ')`);

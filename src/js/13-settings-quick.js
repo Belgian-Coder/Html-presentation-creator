@@ -120,8 +120,8 @@
         default: return '';
       }
     },
-    /** Easy reading is on: the High contrast theme and Calm motion (its press would change nothing more). */
-    easyOn() { return calmMotion.isOn() && colorSettings.activeThemeName() === 'High contrast'; },
+    /** Easy reading is on: it set the High contrast theme and Calm motion, and both are still so (round 255: the same picked by hand is not Easy reading). */
+    easyOn() { return !!storage.read(CONFIG.storageKeys.easyReading) && calmMotion.isOn() && colorSettings.activeThemeName() === 'High contrast'; },
     /** The tiles show the states now: the words, each switch on or off (Live captions that cannot turn on here open their card instead), the colours chosen and A− / A+ off at the ends. */
     paint() {
       const box = byId('quickTiles');

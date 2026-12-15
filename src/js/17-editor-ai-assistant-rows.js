@@ -6,7 +6,7 @@
     rowsOf(result) {
       const ctx = result.ctx, scene = ctx.scene, all = scene ? this.textsOf(scene) : [], named = aiNamedTargets(ctx.request || '');
       const lang = ctx.code || editorLanguages.originalCode(), english = 'en';
-      const factsOf = element => (element && scene ? aiTargetFacts(element, scene, all) : null);
+      const factsOf = element => { const own = element && element.closest ? element.closest('section.scene') || scene : scene; return element && own ? aiTargetFacts(element, own, own === scene ? all : this.textsOf(own)) : null; };   // (round 255: Proofread every slide: a text of another slide is named on its own slide)
       const diff = (before, after, language) => aiDiffHtml(aiDiffParts(before, after), language);
       const elementOf = id => (id && id[0] === 'b' ? ctx.blocks[Number(id.slice(1)) - 1] : ctx.elements[Number(String(id).slice(1))]) || null;
       const clickWords = (step, effect) => (Number(step) ? ui('ai.clickOn', { step, effect: effect || '—' }) : ui('ai.clickNone'));
@@ -17,6 +17,7 @@
           item.facts = factsOf(element); item.targets = [element];
           item.before = ctx.texts[Number(action.target.slice(1))] || ''; item.after = action.text;
           item.body = diff(item.before, action.text, lang);
+          if (action.slide) item.name = ui('ai.tTextOn', { name: aiTargetName(item.facts) || ui('ai.thisText'), number: editor.modelScenes().indexOf(this.sceneNamed(action.slide)) + 1 });   // (round 255: Proofread every slide: the row names its slide)
         } else if (action.type === 'addPoint') {
           const element = elementOf(action.after), after = factsOf(element);
           item.name = ui('ai.tNewPoint', { name: aiTargetName(after && Object.assign({}, after, { twin: null })) || ui('ai.thisText') });
@@ -118,6 +119,8 @@
       log.replaceWith(details);
       details.append(summary, log);
     },
+    /** True while a chip of the newest "Understood as" line (the one of the proposal listed) differs from the route the proposal was made for (its Ask again shows). */
+    routeChanged() { const line = this.panel && this.panel.querySelector('.ai-understood'); return !!(line && line.querySelector('[data-route-again]:not([hidden])')); },
     /** Round 243: Apply in the footer under the rows, beside the status line, so it is in view however long the proposal is (`on` false: it goes). */
     drawApply(on) {
       const bar = this.panel && this.panel.querySelector('.ai-apply-bar');
@@ -128,7 +131,9 @@
       if (!on || !was) this.panel.classList.remove('is-composing');
       if (!on) { bar.innerHTML = ''; bar.hidden = true; const named = this.panel.querySelector('.ai-retry-named'); if (named) { named.hidden = true; named.innerHTML = ''; } return; }
       if (!bar.querySelector('[data-ai="apply"]')) bar.innerHTML = '<button type="button" class="ai-compose-open" data-ai="compose">' + escapeHtml(ui('ai.askOther')) + '</button><button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button>';
-      bar.querySelector('[data-ai="apply"]').disabled = false;
+      const go = bar.querySelector('[data-ai="apply"]'), differs = this.routeChanged();
+      go.disabled = differs;   // (round 255: an "Understood as" chip still differs: the proposal is for the route before, Apply waits for Ask again)
+      if (differs) go.title = ui('ai.routeAskFirst'); else go.removeAttribute('title');
       bar.hidden = false;
       const compose = this.panel.querySelector('.ai-compose');
       if (compose && compose.contains(document.activeElement) && !compose.getClientRects().length) { const heading = this.panel.querySelector('.ai-actions .ai-heading'); if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); } }   // (the folded ask field had the keyboard: it goes to the proposal)
@@ -157,7 +162,7 @@
       if (!overlay) return;
       let box = overlay.querySelector('.ai-target-box');
       const row = element && this.rows ? this.rows[Number(element.dataset.aiRow)] : null, ctx = this.result && this.result.ctx;
-      const twins = row && ctx && ctx.scene && editor.selected === ctx.scene && editorCanvas.scene ? row.targets.map(target => { const twin = aiAtPath(editorCanvas.scene, aiPathIn(ctx.scene, target)); return twin && twin.tagName === target.tagName ? twin : null; }).filter(Boolean) : [];
+      const twins = row && ctx && ctx.scene && editor.selected === ctx.scene && editorCanvas.scene ? row.targets.filter(target => ctx.scene.contains(target)).map(target => { const twin = aiAtPath(editorCanvas.scene, aiPathIn(ctx.scene, target)); return twin && twin.tagName === target.tagName ? twin : null; }).filter(Boolean) : [];
       const rects = twins.map(twin => editorCanvas.boxInStage(twin)).filter(rect => rect.width > 0 && rect.height > 0);   // (the hidden version of a keys-and-touch pair has no box)
       if (!rects.length) { if (box) box.hidden = true; return; }
       if (!box) { box = document.createElement('div'); box.className = 'ai-target-box'; overlay.appendChild(box); }

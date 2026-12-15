@@ -137,7 +137,7 @@
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
     /** What Tab meets first in the panel, as it sits on top (round 251): Find a setting, the state chips, Close; then the page tabs and the page (trapTab). */
-    tabHead() { return [byId('settingsSearch'), byId('btnSettingsFind'), ...byId('settingsNow').querySelectorAll('button, [tabindex]'), this.element.querySelector('.settings-pin-close'), byId('btnCloseSettings')].filter(Boolean); },
+    tabHead() { return [byId('settingsSearch'), byId('btnSettingsFind'), ...(byId('settingsNow').inert ? [] : byId('settingsNow').querySelectorAll('button, [tabindex]')), this.element.querySelector('.settings-pin-close'), byId('btnCloseSettings')].filter(Boolean); },
     /** The panel is a modal dialog: the shown page parts beside it (not messages) go inert while it is open, so Tab and a screen reader's reading stay inside. */
     makePageInert() {
       this.inertBehind = Array.from(this.element.parentNode.children).filter(node => node !== this.element && !node.hidden && !node.inert && !node.matches('script, style, template, .toast, #srAnnouncer'));

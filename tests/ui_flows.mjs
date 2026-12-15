@@ -392,11 +392,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     //      there at the first draw and Undo, Insert and Find keep their place; Esc on the start screen leaves no ring on a button (1092x614)
     await viewport(1092, 614);
     const { result: { identifier: lateAI } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.Summarizer = { availability: () => new Promise(done => setTimeout(() => done('available'), 2500)), create: async () => ({ summarize: async text => text, destroy() {} }) };` });
-    await evaluate(`localStorage.clear(); 1`);
+    await evaluate(`localStorage.clear(); 1`); await dropDrafts();   // (a draft saved by the edits above (a busy machine saves it sooner) would ask "Go on with your draft?" first)
     if (!await openDeck({ call, waitFor }, page)) problems.push('top bar: the page did not start again');
     else {
-      await sleep(800); await press('e');
-      await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 10000);
+      await sleep(800); await evaluate(`document.body.focus(); 1`); await press('e');
+      if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
+      if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) problems.push('top bar: the editor did not open with E');
       const places = () => evaluate(`['#editorMenu-ai', '.editor-bar [data-action="undo"]', '.editor-bar [data-action="insert-menu"]', '.editor-bar [data-action="command-palette"]'].map(s => (e => e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().x) : null)(document.querySelector(s)))`);
       const first = await places();
       check(first[0] !== null, 'top bar: with an on-device AI API the AI menu is not drawn when the editor opens (it comes later and the bar shifts)');
@@ -1357,10 +1358,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     check(measured > 0, 'editor 227: no click on the slide gave a selection bar to measure');
     await press('Escape');
-    // the AI menu: no star or globe on every row, one note line on top
+    // the AI menu: no same star (or globe badge) repeated on every row, one note line on top (round 255: each row may carry its OWN icon, all different)
     await evaluate(`document.querySelector('[data-menu-id="ai"]')?.click(); 1`); await sleep(500);
-    const ai = await evaluate(`(() => { const m = document.querySelector('.editor-menubar-menu'); return m ? { rows: m.querySelectorAll('[data-command]').length, icons: m.querySelectorAll('[data-command] > .ic').length, globes: m.querySelectorAll('.net-badge').length, notes: m.querySelectorAll('.editor-menu-note.is-top').length } : null; })()`);
-    if (!ai) problems.push('editor 227: the AI menu did not open with an on-device AI API'); else check(ai.rows > 5 && ai.icons === 0 && ai.globes === 0 && ai.notes === 1, 'editor 227: the AI menu draws a star or globe on its rows, or has no single note: ' + JSON.stringify(ai));
+    const ai = await evaluate(`(() => { const m = document.querySelector('.editor-menubar-menu'); if (!m) return null; const ics = [...m.querySelectorAll('[data-command] > .ic')].map(i => i.innerHTML); return { rows: m.querySelectorAll('[data-command]').length, icons: ics.length, distinct: new Set(ics).size, globes: m.querySelectorAll('.net-badge').length, notes: m.querySelectorAll('.editor-menu-note.is-top').length }; })()`);
+    if (!ai) problems.push('editor 227: the AI menu did not open with an on-device AI API'); else check(ai.rows > 5 && (ai.icons === 0 || ai.icons === ai.rows) && ai.distinct === ai.icons && ai.globes === 0 && ai.notes === 1, 'editor 227: the AI menu repeats one star or globe on its rows, or has no single note: ' + JSON.stringify(ai));
     await press('Escape');
     // Share and export: one picture per card, one option style
     await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);

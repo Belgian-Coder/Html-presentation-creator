@@ -1,7 +1,7 @@
 /*@ Section 13: the slide list on a laptop window, the + between slides and the ⋯ of a slide (round 253, js 20f slideGaps, js 20c applyLayout) */
 /*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
 /*@ where: editor-only */
-/* ==== The thin slide list (round 253): while it leaves a larger slide than the wide list (js thinListWins, round 254) the list stays in sight as numbers and pictures (the names are its tooltips and its
+/* ==== The thin slide list (round 253): while it leaves a larger slide than the wide list (js listRoom and listRoomOf, round 255) the list stays in sight as numbers and pictures (the names are its tooltips and its
    screen-reader names), beside a settings panel of 300 px, so the slide keeps two thirds of the window ==== */
 .editor.is-thin-list:not(.left-unpinned) { --left-width: 132px; }
 .editor.is-thin-list:not(.right-unpinned) { --right-width: 300px; }

@@ -1,5 +1,5 @@
 //@ Section 10b: opening the presenter view: the audience window's address, Present from a preview tab, showPresenterView and the small-screen hint (continues the PRESENTER-ONLY block).
-//@ uses: ui, sync, deck, state, scenes, motion, editor, presenter, soloScreen, showToast, markInterface, isTouchScreen, goToSlide, updatePresenterView, CONFIG (from 04-texts, 05-sync, 02-state, 01-config, 03c-interface, 03-helpers, 08-navigation, 10b-presenter-view-2)
+//@ uses: ui, sync, deck, state, scenes, motion, editor, presenter, soloScreen, showToast, markInterface, isTouchScreen, goToSlide, updatePresenterView, goToBox, CONFIG (from 04-texts, 05-sync, 02-state, 01-config, 03c-interface, 03-helpers, 08-navigation, 10b-presenter-view-2, 21c-goto)
 //@ where: presenter-only
   /** URL of the audience window: this file with ?audience=1 (and ?motion=1 when forced). */
   function audienceUrl() {
@@ -39,6 +39,7 @@
       showToast(ui('toast.presenterNeedsFile'));
       return;
     }
+    goToBox.close();   // (round 255: opened by a message, such as Present from this slide, while Go to… is open: the box goes, so the page is not left inert under the presenter view)
     const solo = forceAudience !== true && soloScreen();   // (a phone or small tablet presents from its own screen: no second window, More › Open audience window forces one)
     const audience = solo ? null : peerWindow();
     if (solo) {

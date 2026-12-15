@@ -42,19 +42,18 @@
       if (themeLibrary.colorsOf('High contrast')) { if (colorSettings.auto()) colorSettings.chooseSide('High contrast'); else colorSettings.useTheme('High contrast'); }
       colorSettings.set(fontPairingTokens(FONT_PAIRINGS.find(pairing => pairing[1] === 'Red Hat Text')));
       calmMotion.set(true);
-      this.easyBefore = [before, calmBefore];
+      const kept = storage.read(CONFIG.storageKeys.easyReading);
+      storage.write(CONFIG.storageKeys.easyReading, { theme: before, calm: calmBefore });   // (kept in this browser: Easy reading off after a reload still knows what it changed)
       this.render();
-      this.undoToast(ui('settings.easyDone'), () => { this.putThemeState(before); calmMotion.set(calmBefore); this.easyBefore = null; this.render(); });
+      this.undoToast(ui('settings.easyDone'), () => { this.putThemeState(before); calmMotion.set(calmBefore); storage.write(CONFIG.storageKeys.easyReading, kept); this.render(); });
     },
-    easyBefore: null,   // the theme and Calm motion before Easy reading was put on in this visit (easyReadingOff puts them back)
-    /** Easy reading off (the Quick tile's switch, round 255): the theme, colours and Calm motion from before it was put on, else the file's own theme and no Calm motion; Undo puts it on again. */
+    /** Easy reading off (the Quick tile's switch, round 255): only what Easy reading itself changed goes back (the theme, colours and Calm motion from before it was put on); a High contrast or Calm motion picked by hand stays. Undo puts it on again. */
     easyReadingOff() {
-      const [theme, calm] = this.easyBefore || [[null, null, null], false], now = this.themeState(), calmNow = calmMotion.isOn();
-      this.putThemeState(theme);
-      calmMotion.set(calm);
-      this.easyBefore = null;
+      const kept = storage.read(CONFIG.storageKeys.easyReading), now = this.themeState(), calmNow = calmMotion.isOn();
+      if (kept && Array.isArray(kept.theme)) { this.putThemeState(kept.theme); calmMotion.set(!!kept.calm); }
+      storage.write(CONFIG.storageKeys.easyReading, null);
       this.render();
-      this.undoToast(ui('settings.easyOff'), () => { this.putThemeState(now); calmMotion.set(calmNow); this.render(); });
+      this.undoToast(ui('settings.easyOff'), () => { this.putThemeState(now); calmMotion.set(calmNow); storage.write(CONFIG.storageKeys.easyReading, kept); this.render(); });
     },
     /** The theme and single colours this browser keeps now (themeState and putThemeState: the Undo of a theme, palette, font or colour). */
     themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors), storage.read(CONFIG.storageKeys.themeAuto)]; },

@@ -1,5 +1,5 @@
 //@ Section 17: aiReviewSheet (round 255), the AI assistant's large review window for a proposal of many rows (Notes for every slide, proofreading every slide): each row with its slide's picture and its old and new words, grouped by chapter with a tick box per chapter (all, none or some), Tick all and Untick all, a live count; the ticks are the panel's own (one set of ticks), and Apply is the panel's Apply: one undo step.
-//@ uses: aiAssistant, editor, editorLanguages, exportScope, escapeHtml, ui (from 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-languages, 17-editor-export, 03-helpers, 04-texts)
+//@ uses: aiAssistant, editor, editorLanguages, exportScope, escapeHtml, showToast, ui (from 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-languages, 17-editor-export, 03-helpers, 03c-interface, 04-texts)
 //@ where: editor-only
   /** From this many rows the panel offers the large review window. */
   const AI_SHEET_ROWS = 6;
@@ -83,6 +83,7 @@
     },
     /** Apply: the window closes and the panel's Apply makes the ticked changes, one undo step; the keyboard goes to the panel's list of changes. */
     apply() {
+      if (aiAssistant.routeChanged()) { showToast(ui('ai.routeAskFirst')); return; }   // (round 255: a chip of "Understood as" changed: the changes listed are for the route before)
       editor.closeDialog();
       aiAssistant.apply();
       const heading = aiAssistant.panel && aiAssistant.panel.querySelector('.ai-changes .ai-heading');

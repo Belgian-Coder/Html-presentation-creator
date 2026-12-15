@@ -168,8 +168,8 @@
       }, 1000);
     },
 
-    /** Presenter window: opens a window of kind `view` (a row of WINDOW_KINDS) and remembers it. */
-    open(view, code) {
+    /** Presenter window: opens a window of kind `view` (a row of WINDOW_KINDS) and remembers it; `again`: the caller's whole open path, which the blocked message's Open again runs. */
+    open(view, code, again) {
       if (!/^(https?|file):$/.test(location.protocol)) { showToast(ui('toast.presenterNeedsFile')); return null; }
       const url = new URL(audienceUrl());
       const mine = deckLanguages.code || deckLanguages.originalCode;
@@ -178,7 +178,7 @@
       if (WINDOW_KINDS[view].code) url.searchParams.set(WINDOW_KINDS[view].code, code);   // (the second window's language, the side-by-side window's pair)
       const single = WINDOW_KINDS[view].single;
       const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), single ? screenPlacement.features(view) : 'popup,width=1280,height=720');   // (on the screen chosen for it before, section 12c screenPlacement)
-      if (!win) { showToast(ui('toast.windowBlocked', { name: ui(WINDOW_KINDS[view].title || 'second.windowTitle') }), null, { label: ui('toast.openAgain'), run: () => this.open(view, code) }); return null; }   // (round 255: the window's own name, and Open again: the click after allowing pop-ups opens it)
+      if (!win) { showToast(ui('toast.windowBlocked', { name: ui(WINDOW_KINDS[view].title || 'second.windowTitle') }), null, { label: ui('toast.openAgain'), run: again || (() => this.open(view, code)) }); return null; }   // (round 255: the window's own name, and Open again: the click after allowing pop-ups opens it, with what the caller does after)
       this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (single ? '' : code)));   // (the same name, or the same window, is one entry)
       const item = { win, view, code: single ? '' : code, layout: view, openedAt: performance.now(), answeredAt: 0, out: 0 };
       this.list.push(item);
@@ -187,10 +187,10 @@
       return item;
     },
     /** More › Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay…: opens the window of a single kind, or brings the open one forward. */
-    openSingle(view) {
+    openSingle(view, again) {
       const open = this.of(view)[0];
       if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return open; }
-      return this.open(view, '');
+      return this.open(view, '', again || (() => this.openSingle(view)));
     },
     /** Presenter window: tells the teleprompter to pause or resume (a toggle in its window; its answer says what it did). */
     pausePrompter() {
@@ -291,12 +291,13 @@
       element.querySelector('.second-close').addEventListener('click', () => this.closeDialog());
       element.querySelector('.second-language').addEventListener('change', event => { this.chosenCode = event.target.value; });
       element.querySelectorAll('input[name="secondLayout"]').forEach(radio => radio.addEventListener('change', () => { if (radio.checked) this.chosenLayout = radio.value; }));
-      element.querySelector('.second-open').addEventListener('click', () => {
+      const openChosen = () => {   // (Open again after a blocked pop-up runs all of it: the message and the list too)
         const code = element.querySelector('.second-language').value;
-        const item = this.open(this.chosenLayout === 'split' ? 'split' : 'second', code);
+        const item = this.open(this.chosenLayout === 'split' ? 'split' : 'second', code, openChosen);
         if (item) showToast(ui('second.opened', { language: this.languageName(code) }));
         this.renderDialog();
-      });
+      };
+      element.querySelector('.second-open').addEventListener('click', openChosen);
       element.addEventListener('click', event => { if (event.target === element) this.closeDialog(); });
     },
     /** The languages to choose from (the original too, but never the one this window shows), the layout and the windows that are open. */

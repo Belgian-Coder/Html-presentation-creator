@@ -60,9 +60,9 @@
       box.innerHTML = shown;
       return box.content.textContent;
     },
-    /** What the model is told about the deck now, and what the answer may point to. `request`: the words typed (their language, a question's menu items); `chosen`: the selection the question began with (else the one now). */
-    context(scope, request, chosen) {
-      const scene = editor.selected, scenes = editor.modelScenes(), code = this.shownCode(), own = chosen || this.pick;
+    /** What the model is told about the deck now, and what the answer may point to. `request`: the words typed (their language, a question's menu items); `chosen`: the selection the question began with (else the one now); `at`: another slide than the open one (Proofread every slide). */
+    context(scope, request, chosen, at) {
+      const scene = at || editor.selected, scenes = editor.modelScenes(), code = this.shownCode(), own = chosen || this.pick;
       const pick = scope === 'selection' && own && own.scene === scene ? own : null;   // (selection: only the texts inside what is picked)
       const all = scene ? this.textsOf(scene) : [];
       const elements = all.filter(element => !pick || pick.elements.some(item => item === element || item.contains(element) || element.contains(item)));
@@ -201,6 +201,7 @@
         say(ui('ai.working'));
         if (!point && this.routeTo(request, run)) return;   // (round 253: "slide 4" opens slide 4 first; a change of layout is Change layout's search)
         if (run.route && run.route.notesEvery && !aiTranslateTarget(request)) { await aiNotesDeck.write(request, run); return; }   // (round 253: notes for every slide, one slide at a time)
+        if (run.route && run.route.proofread && run.route.scope === 'deck' && !aiTranslateTarget(request)) { await aiProofDeck.write(request, run); return; }   // (round 255: proofread every slide, one slide at a time)
         const translateTo = aiTranslateTarget(request);
         if (translateTo) {   // (round 251: a translation and more: the translation now, the rest said and kept in the ask field)
           const split = aiSplitTranslation(request);
