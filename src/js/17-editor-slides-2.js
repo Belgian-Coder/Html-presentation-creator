@@ -193,14 +193,15 @@
       this.picksInHand = true;   // (Delete now deletes the picks: onCanvasKey, 17-editor-keys)
       this.slidePicks = this.slidePicks || new Set();
       if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
-      const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
+      const name = scene.getAttribute('data-name'), scenes = this.modelScenes(), before = this.slidePicks.size;
       if (range) {   // Shift: every slide from the open one to this one
-        const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
-        this.slidePicks = new Set(scenes.slice(from, to + 1).map(between => between.getAttribute('data-name')));   // (a second Shift+click makes the range shorter again)
+        const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b), lines = this.element.querySelector('.editor-slide-list').children;
+        this.slidePicks = new Set(scenes.slice(from, to + 1).filter((between, at) => between === this.selected || between === scene || !(lines[from + at] && lines[from + at].classList.contains('is-folded-away'))).map(between => between.getAttribute('data-name')));   // (a second Shift+click makes the range shorter again; round 254: slides folded away in a chapter are not picked unseen)
       } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
       this.renderSlideList();
       this.renderPanel();
-      if (this.slidePicks.size === 2 || range) showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));   // (said once, not on every Ctrl+click)
+      const said = ui('editor.slidesPicked', { count: this.slidePicks.size });
+      if (before < 2 && this.slidePicks.size >= 2) showToast(said); else announce(said, true);   // (round 254: the message once, when slides are first picked; each next Shift+↑/↓ or Ctrl+click is said quietly to a screen reader)
     },
     /** Dragging slides in the list: a picture follows the pointer, a line shows where it lands, a drop moves it (picked slides go together). */
     setUpSlideDrag(list) {

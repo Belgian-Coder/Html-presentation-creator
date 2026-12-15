@@ -1891,6 +1891,8 @@ def only_used_fonts(text, path):
                 tokens += ',' + default_font_tokens(text)   # (a theme without its own fonts shows the style sheet's)
         else:
             themes_text = text[themes_node.open_end:themes_node.close_start]
+    if not tokens:
+        tokens = default_font_tokens(text)   # (no readable THEMES, or its active theme is not listed: the style sheet's fonts show)
     if fonts_node is not None:
         outer = lambda n: text[n.start:n.end] if n is not None else ''
         named = font_names_in(tokens + ',' + outer(deck_node) + ',' + outer(styles_node) + ',' + themes_text) | set(EASY_READING_FONTS)

@@ -2900,7 +2900,7 @@ try {
 
   await part('place254', 3, async () => {
   // ---- Round 254 feature: "Go on where you left off" in a copy for viewing on a phone: swipe to slide 5, open the file again, the first screen's 56 px row
-  //      "Go on at 5 · …" (its name "Go on at slide 5 of N, …", a picture), the chapters seen with words, a tap goes back to slide 5; ⋯ › Forget my place clears it;
+  //      "Go on at 5 · …" (its name starts with the words shown: "Go on at 5 · … (slide 5 of N)", a picture), the chapters seen with words, a tap goes back to slide 5; ⋯ › Forget my place clears it;
   //      a computer gets a message with the same button; the presenter's file keeps nothing.
   const { rmSync } = await import('node:fs'), { folder, viewer } = await viewerCopy('deck-place254-'), before = page;
   const KEPT = `Object.keys(localStorage).filter(k => /viewerPlace$/.test(k)).length`;
@@ -2916,7 +2916,7 @@ try {
     await sleep(500);
     const row = await evaluate(`(r => r && { name: r.getAttribute('aria-label'), text: r.querySelector('.phone-resume-words').textContent, h: Math.round(r.getBoundingClientRect().height), picture: !!r.querySelector('.phone-resume-stage'),
       above: !!document.querySelector('.phone-chapters-title') && !!(r.compareDocumentPosition(document.querySelector('.phone-chapters-title')) & 4), ticks: [...document.querySelectorAll('.phone-chapter small')].map(s => s.textContent.trim()) })(document.querySelector('.phone-text .phone-resume'))`);
-    check(row && /^Go on at slide 5 of \d+, \S/.test(row.name) && /^Go on at 5 · \S/.test(row.text) && row.h >= 56 && row.picture && row.above, 'place 254: no 56 px "Go on at 5" row with a picture above In this talk ' + JSON.stringify(row));
+    check(row && /^Go on at 5 · \S.* \(slide 5 of \d+\)$/.test(row.name) && row.name.replace(/\s+/g, ' ').startsWith(row.text.replace(/\s+/g, ' ').trim()) && /^Go on at 5 · \S/.test(row.text) && row.h >= 56 && row.picture && row.above, 'place 254: no 56 px "Go on at 5" row with a picture above In this talk ' + JSON.stringify(row));
     check(row && row.ticks.some(text => /Seen|of \d+ seen/.test(text)) && row.ticks.every(text => /\w/.test(text.replace('\u2713', ''))), 'place 254: the chapters seen are not marked in words ' + JSON.stringify(row && row.ticks));
     if (row) { await tapOn('.phone-text .phone-resume'); await sleep(900); }
     check(await index() === 4, 'place 254: a tap on the row did not go to slide 5 ' + await index());
@@ -2933,7 +2933,7 @@ try {
     if (!await device(1366, 768)) { problems.push('place 254: the page did not start on a computer'); return; }
     await sleep(600);
     const toast = await evaluate(`(b => b && b.textContent)(document.querySelector('.toast button'))`);
-    check(/^Go on at slide 5 of \d+, \S/.test(toast || ''), 'place 254: a computer is not offered the place in a message ' + toast);
+    check(/^Go on at 5 · \S.* \(slide 5 of \d+\)$/.test(toast || ''), 'place 254: a computer is not offered the place in a message ' + toast);
     await evaluate(`localStorage.clear(); 1`);
     // the presenter's file keeps nothing
     page = before;

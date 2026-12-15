@@ -88,7 +88,7 @@
       if (!scene) return '';
       const titled = editorLanguages.titleOf(scene), lang = this.model.documentElement.getAttribute('lang');
       const placeholder = [ui('editor.newTitle'), ui('editor.blankTitle'), this.sampleWord('New presentation', lang)].includes(titled.trim()) || this.layoutNames(lang).includes(titled.trim().toLowerCase());   // (still the layout's or the new talk's name: the field shows the slide's own heading, as the slide list does)
-      return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(placeholder && editorLanguages.headingOf(scene) || titled) + '">', ui('editor.slideTitleNote')) +   // (round 254: the chapter's name, for all its slides)
+      return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(placeholder && editorLanguages.headingOf(scene) || titled) + '">', ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         this.slideLookHtml(scene) +
         // In the talk
@@ -274,6 +274,7 @@
       if (input.matches('textarea[data-js], select[data-js-snippet]')) { editorCode.onJsChange(input); return; }
       const scene = this.selected;
       if (input.hasAttribute('data-route-slide') && scene) { editorRoutes.setSlide(Number(input.getAttribute('data-route-slide')), scene.getAttribute('data-name'), input.checked); return; }   // In versions (editorRoutes)
+      if (input.hasAttribute('data-title-scope')) return;   // (round 254: read when the Chapter field changes)
       if (input.dataset.slideField && scene) {
         this.onSlideFieldChange(input, scene);
       } else if (input.dataset.logoField) {
@@ -309,7 +310,7 @@
         if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
         this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
         this.forgetBrowserTimes([scene.getAttribute('data-name')]);   // the editor's time wins from now on
-      } else if (field === 'title') { if (String(value).trim()) slideChapters.renameRun(scene, String(value).replace(/\s+/g, ' ').trim()); else this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene }); }   // (round 254: the chapter's name: every slide of the chapter, one undo step)
+      } else if (field === 'title') slideChapters.retitle(scene, value, (input.closest('.editor-panel-body') || document).querySelector('[data-title-scope]'));   // (round 254: the chapter's name: the whole chapter or only this slide, one undo step)
       else if (field === 'transitionSpeed') {
         this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
         editorLayers.previewTransition();   // you see it at once (section 20)

@@ -50,8 +50,8 @@
       if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
       this.notebookItems(items);
       if (speech.supported()) items.push(['do:readAloud', readAloud.follow ? 'speech.stopReading' : 'speech.readAloud', readAloud.follow ? 'stop' : 'volume']);   // (round 251: the words read aloud, the word being said underlined)
-      items.push(['do:gestures', 'phone.gestures', 'info']);
-      if (viewerPlace.kept()) items.push(['do:forgetPlace', 'place.forget', 'history']);   // (round 254: the place and the slides seen this browser keeps)   // (a finger has no ? key: the gestures show as chips)
+      items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
+      if (viewerPlace.kept()) items.push(['do:forgetPlace', 'place.forget', 'history']);   // (round 254: the place and the slides seen this browser keeps)
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
       this.opener = opener === 'btnComfort' ? opener : 'btnPhoneMore';
       const lying = this.opener === 'btnComfort';   // (a phone lying down has no ⋯ and no words: its Colours button opens the colour choices only)

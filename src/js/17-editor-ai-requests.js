@@ -82,7 +82,7 @@
     const compound = '(?:slot|eind|afsluit|titel|start|openings|hoofdstuk|tussen|bedank|dank|vragen|samenvattings?)?';   // (round 253: Dutch words a slide is made of, "een slotdia", "twee tussendia's"; round 254: "een dankdia"; aiActionsFor has the same list)
     const one = "(?:slides?|" + compound + "dia(?:['’]s)?|diapos?|diapositives?)(?![\\p{L}])", many = "(?:slides|" + compound + "dia(?:['’]s)|diapos|diapositives)(?![\\p{L}])";
     const det = "(?:a|an|one|een|une|un|1|\\d+|two|three|four|five|twee|drie|vier|vijf|deux|trois|quatre|cinq)";
-    const word = "(?!(?:to|on|in|at|for|of|onto|into|naar|op|aan|bij|van|voor|à|au|aux|sur|dans|pour|de|du|des)\\s)\\p{L}+\\s+";   // ("add a note to slide 3": a word between the article and "slide" is never a preposition)
+    const word = "(?!(?:to|on|in|at|for|of|onto|into|naar|op|aan|bij|van|voor|à|au|aux|sur|dans|pour|de|du|des)\\s)\\p{L}+(?:-\\p{L}+)*\\s+";   // ("add a note to slide 3": a word between the article and "slide" is never a preposition; round 254: "a thank-you slide")
     const verb = "(?:add|voeg|ajout\\p{L}*|insert\\p{L}*|insère|create|maak|crée|make|fais|build)";
     return new RegExp("(?<![\\p{L}])(?:new|nieuwe?|nouvelle|nouveau|another|extra|une autre|nog een)\\s+(?:" + word + "){0,2}" + one +
       "|(?<![\\p{L}])" + verb + "\\s+(?:me\\s+|nog\\s+)?" + det + "\\s+(?:" + word + "){0,2}" + one +
@@ -212,8 +212,10 @@
     const verb = /^((?:please\s+)?(?:translat\p{L}*|vertaal\p{L}*|vertalen|tradui\p{L}*|übersetz\p{L}*))(?:-(?:le|la|les)|\s+(?:it|them|this|that|het|ze|dit|dat|le|la|les|es|sie|ihn))?(?=\s+(?:to|into|in|naar|en|ins|auf)(?![\p{L}])|\s*$)/iu.exec(String(part || ''));
     return named && verb ? verb[1] + ' ' + named[0] + part.slice(verb[0].length) : part;
   }
-  /** Round 251: where a new slide goes when the request says so: { after (the number of the slide it comes after; 0: at the start), slide (the number the request names), end (round 254: at the end of the talk) } ("after slide 3", "na dia 3", "après la diapositive 3", "nach Folie 3"; "before slide 4" is after 3, round 252: "voor dia 4" too, and "before slide 1" is the start; "at the end", "aan het einde", "à la fin", "end with"), or null when it names no place. */
+  /** Round 251: where a new slide goes when the request says so: { after (the number of the slide it comes after; 0: at the start), slide (the number the request names), end (round 254: at the end of the talk), chapter (round 254: at the end of chapter n, -1 the current chapter) } ("after slide 3", "na dia 3", "après la diapositive 3", "nach Folie 3"; "before slide 4" is after 3, round 252: "voor dia 4" too, and "before slide 1" is the start; "at the end", "aan het einde", "à la fin", "end with"), or null when it names no place. */
   function aiNewSlidePlace(request) {
+    const chapter = /(?<![\p{L}])(?:at\s+the\s+end\s+of|to\s+the\s+end\s+of|end\s+of|aan\s+het\s+eind(?:e)?\s+van|op\s+het\s+eind(?:e)?\s+van|einde\s+van|à\s+la\s+fin\s+du|a\s+la\s+fin\s+du|fin\s+du|am\s+ende\s+(?:des|von))\s+(?:(?:the|this|het|dit|deze|de|ce|le|dem|diesem)\s+)?(?:chapter|hoofdstuk|chapitre|kapitel)(?:s)?(?:\s+(\d{1,2}))?(?![\p{L}\p{N}])/iu.exec(String(request || ''));
+    if (chapter) return { after: 0, slide: 0, chapter: chapter[1] ? Number(chapter[1]) : -1 };   // (round 254: "at the end of chapter 2" is the end of that chapter, -1 the current one; the caller finds its last slide)
     if (/(?<![\p{L}])(?:at\s+the\s+end|to\s+the\s+end|end\s+with|aan\s+het\s+eind(?:e)?|op\s+het\s+eind(?:e)?|achteraan|eindig\p{L}*\s+met|à\s+la\s+fin|a\s+la\s+fin|termine[rz]?\s+(?:par|avec)|am\s+ende)(?![\p{L}])/iu.test(String(request || ''))) return { after: 0, slide: 0, end: true };
     const slide = '(?:the\\s+|de\\s+|la\\s+|l[\'’]\\s*|der\\s+)?(?:slide|dia|diapositive|diapo|folie)\\s+(?:n[or°]\\.?\\s*)?(\\d{1,3})(?![\\p{N}])';
     const after = new RegExp('(?<![\\p{L}])(?:after|na|achter|après|apres|nach)\\s+' + slide, 'iu').exec(String(request || ''));

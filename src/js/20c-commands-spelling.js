@@ -113,14 +113,20 @@
         if (focused) requestAnimationFrame(() => this.keepFocus(focused));
       });
     },
-    /** True when the thin slide list leaves a larger slide than the wide one (round 254): the canvas is measured with each, the notes row at its own height. */
+    /** True when the thin slide list leaves a larger slide than the wide one (round 254): the canvas is measured with each, the notes row at its own height; the answer is kept per window size and layout, so a layout applied again lays the page out no extra times. */
     thinListBetter() {
       const element = editor.element, canvas = element.querySelector('.editor-canvas');
       if (!canvas) return false;
+      const notes = editorNotesPane.baseHeight(), key = window.innerWidth + 'x' + window.innerHeight + '|' + notes + '|' + element.className.replace(/\bis-thin-list\b/, '').replace(/\s+/g, ' ').trim();
+      const kept = this.thinKept || (this.thinKept = new Map());
+      if (kept.has(key)) return kept.get(key);
       const measure = thin => { element.classList.toggle('is-thin-list', thin); return { width: canvas.clientWidth, height: canvas.clientHeight }; };
       const thin = measure(true), wide = measure(false);
-      if (!thin.width || !wide.width) return window.innerWidth < 1600;   // (not laid out yet: the rule of round 253)
-      return thinListWins(thin, wide, editorNotesPane.baseHeight());
+      if (!thin.width || !wide.width) return window.innerWidth < 1600;   // (not laid out yet: the rule of round 253, not kept)
+      const better = thinListWins(thin, wide, notes);
+      if (kept.size > 40) kept.clear();
+      kept.set(key, better);
+      return better;
     },
     /** After a change of layout: the keyboard lost by `had` goes back to it, or to the button of the side it was in (Slides, Properties), or to the open slide in a list. */
     keepFocus(had) {

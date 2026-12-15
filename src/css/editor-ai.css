@@ -53,6 +53,7 @@
 .ai-log .ai-understood { list-style: none; margin-inline-start: -1.2em; margin-block-end: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--color-text-muted); }
 .ai-understood-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .editor .ai-understood .ai-route-chip { width: auto; max-width: 100%; min-height: 28px; padding-block: 2px; padding-inline: 10px 6px; font-size: var(--fs-sm); color: var(--color-text); border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); }
+.editor .ai-understood .ai-understood-again, .editor .ai-understood .ai-understood-forget { min-height: 28px; padding-block: 2px; padding-inline: 10px; font-size: var(--fs-sm); }
 .ai-understood-tag { padding-block: 2px; padding-inline: 8px; border-width: 1px; border-style: dashed; border-color: var(--color-line); border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); font-size: var(--fs-sm); }
 .ai-log .ai-shorter { list-style: none; margin-inline-start: -1.2em; display: grid; gap: 6px; color: var(--color-text); }
 .ai-shorter-line { margin: 0; font-weight: 600; }

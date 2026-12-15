@@ -8,12 +8,14 @@
   const AI_LAYOUT_NOUNS = 'comparisons?|compare|vergelijking(?:en)?|comparaisons?|timelines?|tijdlijn(?:en)?|chronologies?|frises?(?:\\s+chronologiques?)?|charts?|graphs?|grafiek(?:en)?|graphiques?|diagrammes?|diagrams?|quotes?|citaat|citations?|cards?|kaart(?:en|jes)?|cartes?|agendas?|steps|stappen|étapes|etapes|process(?:us)?|proces|statements?|big\\s+numbers?|groot\\s+getal|grand\\s+nombre|chapter(?:\\s+slide)?|hoofdstuk(?:dia)?|chapitre|tables?|tabel(?:len)?|tableaux?|tableau|before[-\\s]and[-\\s]after|voor\\s+en\\s+na|avant[-\\s]après|quiz|poll|peiling|sondage|roadmap|funnel|trechter|entonnoir|matrix|matrice|venn(?:\\s+diagram)?|cycle|cyclus|pyramid|piramide|pyramide|two\\s+columns|twee\\s+kolommen|deux\\s+colonnes|title\\s+slide|titeldia|kanban|checklist|mind\\s+map|mindmap|carte\\s+mentale|team|map|kaart|carte|ranking|rangschikking|classement|versus';
   /** After a number: not a unit of time, a share or a count of times ("10 seconds", "2 min", "90 seconden", "50 %", "2x", "3 keer"), for the patterns below (round 253). */
   const AI_NOT_A_DURATION = '(?!\\s*(?:s|secs?|seconds?|seconden|secondes?|min|mins|minutes?|minuten|minuut|%|x|times|keer|fois)(?![\\p{L}]))';
-  /** The numbers one to twenty as words, in English, Dutch and French, by their value (round 254: "slide four", "dia vier", "la diapositive quatre"); "een", "un" and "une" are left out: they are articles too. */
-  const AI_NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10, elf: 11, twaalf: 12, dertien: 13, veertien: 14, vijftien: 15, zestien: 16, zeventien: 17, achttien: 18, negentien: 19, twintig: 20, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20 };
+  /** The numbers one to twenty as words, in English, Dutch and French, by their value (round 254: "slide four", "dia vier", "la diapositive quatre"); "one", "een", "un" and "une" are left out: they are articles and pronouns too ("the slide one by one"). */
+  const AI_NUMBER_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10, elf: 11, twaalf: 12, dertien: 13, veertien: 14, vijftien: 15, zestien: 16, zeventien: 17, achttien: 18, negentien: 19, twintig: 20, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20 };
   /** The ordinal words first to tenth, in English, Dutch and French, by their value (round 254: "the fourth slide", "de vierde dia", "la quatrième diapositive"). */
   const AI_ORDINAL_WORDS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eerste: 1, tweede: 2, derde: 3, vierde: 4, vijfde: 5, zesde: 6, zevende: 7, achtste: 8, negende: 9, tiende: 10, première: 1, premiere: 1, deuxième: 2, deuxieme: 2, troisième: 3, troisieme: 3, quatrième: 4, quatrieme: 4, cinquième: 5, cinquieme: 5, sixième: 6, sixieme: 6, septième: 7, septieme: 7, huitième: 8, huitieme: 8, neuvième: 9, neuvieme: 9, dixième: 10, dixieme: 10 };
+  /** After a number: not a count of things or a manner ("the slide two more points", "de dia twee kolommen", "two by two", "two at a time"), for a number word in AI_SLIDE_NUMBER (round 254; digits stay a slide number: "give slide 3 more points"). */
+  const AI_NOT_A_COUNT = '(?!\\s+(?:by|more|at\\s+a\\s+time|columns?|kolommen|kolom|colonnes?|rows?|rijen|lignes?|points?|punten|slides|dia[\'’]s|diapositives|diapos|folien|parts?|delen|parties|meer|de\\s+plus|par)(?![\\p{L}]))';
   /** The number after a slide word: digits ("slide 4", "slide3", "slide #4", "dia nr. 4") or a number word ("slide four"), for the patterns below (round 254). */
-  const AI_SLIDE_NUMBER = '(?:\\s*#\\s*|\\s+n[or°]\\.?\\s*|\\s*)(\\d{1,3})(?![\\p{N}])|\\s+(' + Object.keys(AI_NUMBER_WORDS).join('|') + ')(?![\\p{L}])';
+  const AI_SLIDE_NUMBER = '(?:\\s*#\\s*|\\s+n[or°]\\.?\\s*|\\s*)(\\d{1,3})(?![\\p{N}])|\\s+(' + Object.keys(AI_NUMBER_WORDS).join('|') + ')(?![\\p{L}])' + AI_NOT_A_COUNT;
   /** The last slide of the talk ("the last slide", "the closing slide", "de laatste dia", "de slotdia", "la dernière diapositive") and the first ("the first slide", "de eerste dia", "la première diapositive"), for aiSlideOfRequest (round 254). */
   const AI_SLIDE_END = '(?<![\\p{L}])(?:(last|closing|final|laatste|dernière|derniere)\\s+' + AI_SLIDE_WORD + '|(slotdia)|' + AI_SLIDE_WORD + '\\s+(?:de\\s+)?(?:(conclusion|fin)))(?![\\p{L}])';
   /** The slide itself as the object of a change of layout ("it", "this", "er", "this slide", "slide 4", "slide #4", "la diapositive 4", "deze dia", round 254: "the slide called Next steps", "the last slide"), for aiLayoutAsked (round 253). */
@@ -74,7 +76,7 @@
       '(?<![\\p{L}])maak\\s+dia\\s+\\d{1,3}\\s+(?:tot\\s+)?een\\s+' + shape,
       '(?<![\\p{L}])(?:zet|verander|wijzig|giet|vorm)(?:\\s+' + it + ')?\\s+(?:om\\s+)?(?:in|naar|tot)\\s+(?:een\\s+)?' + shape,
       '(?<![\\p{L}])(?:transform|change|convertis|convertir|refais|passe|mets)\\p{L}*(?:\\s+' + it + ')?\\s+en\\s+(?:une?\\s+)?' + shape,
-      '(?<![\\p{L}])fais\\s+(?:de\\s+|d[\'’]\\s*)' + it + '\\s+une?\\s+' + shape,
+      '(?<![\\p{L}])fais\\s+(?:de\\s+|d[\'’]\\s*)' + it + '\\s+(?:une?\\s+|(?=(?:deux|2)\\s))' + shape,
       '(?<![\\p{L}])fais-en\\s+une?\\s+' + shape,
     ];
     for (const pattern of patterns) { const found = new RegExp(pattern, 'iu').exec(text); if (found) return found[found.length - 1].replace(/\s+/g, ' ').trim(); }
@@ -84,20 +86,36 @@
   const AI_CLOSING_LAYOUTS = ['thanks', 'title-bullets'];
   /** True when a request asks for a closing slide ("a closing slide", "een slotdia", "une diapositive de conclusion", "a call to action", "een oproep tot actie", "un appel à l'action", round 254: "a thank-you slide", "een dankdia", "at the end", "aan het einde", "à la fin", "end with a slide"). */
   function aiClosingAsked(request) {
-    return /(?<![\p{L}])(?:closing|final|last|ending|wrap-?up|conclusion|conclusie|call\s+to\s+action|slot(?:dia|woord)?|eind(?:dia)?|einde|afsluit\p{L}*|afsluiting|laatste|oproep\s+tot\s+actie|dernière|derniere|finale|de\s+fin|clôture|cloture|appel\s+à\s+l[’']action|appel\s+a\s+l[’']action|thank[-\s]?you|thanks|dank\p{L}*|bedank\p{L}*|merci|remerciements?|at\s+the\s+end|to\s+the\s+end|à\s+la\s+fin|a\s+la\s+fin|end\s+with|eindig\p{L}*\s+met|sluit\s+af\s+met|termine[rz]?\s+(?:par|avec))(?![\p{L}])/iu.test(String(request || ''));
+    const text = String(request || '');
+    return /(?<![\p{L}])(?:closing|final|last|ending|wrap-?up|conclusion|conclusie|call\s+to\s+action|slot(?:dia|woord)?|eind(?:dia)?|einde|afsluit\p{L}*|afsluiting|laatste|oproep\s+tot\s+actie|dernière|derniere|finale|de\s+fin|clôture|cloture|appel\s+à\s+l[’']action|appel\s+a\s+l[’']action|at\s+the\s+end|to\s+the\s+end|à\s+la\s+fin|a\s+la\s+fin|end\s+with|eindig\p{L}*\s+met|sluit\s+af\s+met|termine[rz]?\s+(?:par|avec))(?![\p{L}])/iu.test(text) || aiThanksSlideAsked(text);
   }
-  /** True when a request asks to delete a slide ("Delete slide 12", "Remove the last slide", "Verwijder dia 5", "Supprime la diapositive 3"), which the assistant leaves to Slide › Delete this slide (round 254); not "delete the title of slide 4" or "remove the slide's notes". */
+  /** True when a request names a thank-you slide: thanks next to a slide word ("a thank-you slide", "a thanks slide", "een dankdia", "een bedankdia", "a slide to thank the audience", "une diapositive de remerciements", "une diapo merci"), never thanks alone ("Add a slide about pricing, thanks", "dankzij"). */
+  function aiThanksSlideAsked(text) {
+    const thanks = '(?:thank[-\\s]?you|thanks|thank|dank(?:je(?:wel)?|u(?:wel)?)?|bedank(?:t|ing|en)?|merci|remerciements?)';
+    return new RegExp('(?<![\\p{L}])(?:' + thanks + '[-\\s]?' + AI_SLIDE_WORD + '(?![\\p{L}])|(?:be)?dank(?:je(?:wel)?|u(?:wel)?)?-?dia(?![\\p{L}])|' + AI_SLIDE_WORD + '\\s+(?:(?:of|with|for|saying|to|de|met|om\\s+te|van|voor|pour|du|des)\\s+)?(?:(?:the|a|un|une|le|la|les|het|de)\\s+)?[«"“‘\']?\\s*' + thanks + '(?![\\p{L}]))', 'iu').test(text);
+  }
+
+  /** True when a request asks to delete a slide ("Delete slide 12", "Remove the last slide", "Verwijder dia 5", "Supprime la diapositive 3"), which the assistant leaves to Slide › Delete this slide (round 254); not "delete the title of slide 4", "remove the slide's notes", "Delete slide 4's title" or "Delete the slide numbers". */
   function aiAsksDelete(request) {
-    return new RegExp('^\\W*(?:please\\s+)?(?:delete|remove|verwijder|wis|supprime[rz]?|efface[rz]?)\\s+(?:the\\s+|this\\s+|that\\s+|de\\s+|deze\\s+|die\\s+|la\\s+|cette\\s+|les\\s+)?(?:(?:last|first|laatste|eerste|dernière|première)\\s+)?(?:slides?|dia[\'’]s|dia|diapositives?|diapos?|folie)(?![\\p{L}])(?![\'’]s)(?!(?:\\s*#?\\s*\\d{1,3})?\\s+(?:notes?|notities|title|titel|titre|text|tekst|texte)(?![\\p{L}]))', 'iu').test(String(request || ''));
+    return new RegExp('^\\W*(?:please\\s+)?(?:delete|remove|verwijder|wis|supprime[rz]?|efface[rz]?)\\s+(?:the\\s+|this\\s+|that\\s+|de\\s+|deze\\s+|die\\s+|la\\s+|cette\\s+|les\\s+)?(?:(?:last|first|laatste|eerste|dernière|première)\\s+)?(?:slides?|dia[\'’]s|dia|diapositives?|diapos?|folie)(?![\\p{L}])(?!(?:\\s*#?\\s*\\d{1,3})?[\'’]s?(?![\\p{L}]))(?!(?:\\s*#?\\s*\\d{1,3})?\\s+(?:notes?|notities|title|titel|titre|text|tekst|texte|numbers?|nummers?|numéros?|numbering|nummering|numérotation|background|achtergrond|fond|pictures?|images?|afbeelding(?:en)?|photos?|foto[\'’]?s?|footer|voettekst|transitions?|overgang(?:en)?|animations?|animaties?|bullets?|points?|punten|timing|time|tijd|temps)(?![\\p{L}]))', 'iu').test(String(request || ''));
+  }
+  /** The place of a new slide at the end of a chapter (round 254): `place.chapter` is its number (-1: the chapter of slide `current`); { after, slide, chapter } after its last slide, or the place unchanged when the slides carry no chapter or there is no such chapter (`missing`). `slides`: [{ chapter (the chapter's title), backup }]. */
+  function aiChapterEndPlace(place, slides, current) {
+    const list = slides || [], runs = [];
+    list.forEach((slide, at) => { if (!slide || slide.backup || !slide.chapter) return; const last = runs[runs.length - 1]; if (last && last.title === slide.chapter && last.end === at) last.end = at + 1; else runs.push({ title: slide.chapter, start: at + 1, end: at + 1 }); });
+    const run = place.chapter === -1 ? runs.find(item => current >= item.start && current <= item.end) : runs[place.chapter - 1];
+    if (run) return { after: run.end, slide: run.end, chapter: place.chapter };
+    return list.some(slide => slide && slide.chapter) && place.chapter > 0 ? Object.assign({}, place, { missing: true, count: runs.length }) : place;
   }
   /** The route a request takes (round 253): { slide (the number it names, 0: the current one), missing, layout (search words for Change layout, ''), scope ('slide', 'selection', 'deck'), kinds (the kinds of action, aiActionsFor), notesEvery (notes for every slide, one slide at a time), closing,
       round 254: range ([first, last] for "slides 3 to 5", or null), remove (a slide to delete: said, not done), place (where a new slide goes: aiNewSlidePlace, or null) }.
-      `info`: { slides: [{ name, title, backup }], chosen (the scope the person chose, ''), selection (true when a text is selected) }. */
+      `info`: { slides: [{ name, title, backup, chapter (round 254: its chapter's title) }], current (round 254: the number of the slide on show), chosen (the scope the person chose, ''), selection (true when a text is selected) }. */
   function aiRoute(request, info) {
     const text = String(request || ''), named = aiIsQuestion(text) ? null : aiSlideOfRequest(text, info.slides);   // (a question about slide 4 is answered, the editor stays where it is)
     const scope = named && !info.chosen ? 'slide' : aiChooseScope(info.chosen || '', !!info.selection && !named, text);   // (a named slide: that slide, never the selection on this one)
     const remove = !aiIsQuestion(text) && aiAsksDelete(text), layout = scope === 'selection' || remove ? '' : aiLayoutAsked(text), kinds = layout || remove ? [] : aiActionsFor(text, scope);
-    const closing = kinds.includes('addSlide') && aiClosingAsked(text), place = kinds.includes('addSlide') ? aiNewSlidePlace(text) || (closing ? { end: true, after: 0, slide: 0 } : null) : null;
+    const asked = kinds.includes('addSlide') ? aiNewSlidePlace(text) : null, closing = kinds.includes('addSlide') && !(asked && asked.chapter) && aiClosingAsked(text);   // (round 254: "at the end of chapter 2" is no closing slide)
+    const place = asked && asked.chapter ? aiChapterEndPlace(asked, info.slides, info.current) : asked || (closing ? { end: true, after: 0, slide: 0 } : null);
     return { slide: named && !named.missing ? named.number : 0, missing: !!(named && named.missing), missingName: named && named.name || '', number: named ? named.number : 0, range: named && named.range || null, layout, scope, kinds,
       notesEvery: scope === 'deck' && kinds.includes('setNotes'), closing, remove, place };
   }

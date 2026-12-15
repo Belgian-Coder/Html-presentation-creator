@@ -71,6 +71,14 @@ class ExportLikeTheApp(DeckFile):
         self.assertIn('Fraunces', self.families(copy))
         self.assertNotIn('Literata', self.families(copy), 'a theme the copy does not keep takes its fonts with it')
 
+    def test_an_active_theme_not_listed_keeps_the_style_sheets_fonts(self):
+        THEMES['active'] = 'Gone'
+        try:
+            copy = self.export('view')
+        finally:
+            THEMES['active'] = 'Dark'
+        self.assertIn('Bricolage Grotesque', self.families(copy), 'no active theme: the style sheet\'s fonts show, so they stay')
+
     def test_copies_with_the_editor_keep_every_font(self):
         for kind in ('no-presenter', 'slides-only'):
             copy = self.export(kind)

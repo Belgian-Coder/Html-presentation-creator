@@ -137,7 +137,9 @@ async function chapters({ call, evaluate, sleep, check, problems, startEditor, k
 
   // 4. E6: Shift+↓ picks from the open slide on, Ctrl+Space drops the focused one; E9: the open slide keeps its accent ring; E5: Esc from a slide's menu goes back to the list
   await goTo('e254-a1'); await focusLine();
+  await evaluate(`window.__e254Toasts = 0; new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(n => { if (n.classList && n.classList.contains('toast')) window.__e254Toasts++; }))).observe(document.getElementById('deck'), { childList: true }); 1`);
   await keyDown('ArrowDown', 'ArrowDown', 40, 8); await keyDown('ArrowDown', 'ArrowDown', 40, 8); await sleep(500);
+  check(await evaluate(`window.__e254Toasts`) === 1, 'editor254 final: Shift+↓ twice shows the "slides picked" message more than once (or never) ' + await evaluate(`window.__e254Toasts`));
   const picks = await evaluate(`({ picked: ${lines}.filter(li => li.classList.contains('is-picked')).length, selected: ${lines}.filter(li => li.getAttribute('aria-selected') === 'true').length, focus: document.activeElement === ${line('e254-a3')},
     ring: getComputedStyle(${line('e254-a1')}.querySelector('.editor-thumb')).outlineColor, other: getComputedStyle(${line('e254-a2')}.querySelector('.editor-thumb')).outlineColor })`);
   check(picks.picked === 3 && picks.selected === 3 && picks.focus, 'editor254: E6 Shift+↓ does not pick slides from the open one on ' + JSON.stringify(picks));
@@ -145,6 +147,25 @@ async function chapters({ call, evaluate, sleep, check, problems, startEditor, k
   await keyDown(' ', 'Space', 32, 2); await sleep(500);
   const dropped = await evaluate(`({ picked: ${lines}.filter(li => li.classList.contains('is-picked')).length, a3: ${line('e254-a3')}.classList.contains('is-picked') })`);
   check(dropped.picked === 2 && !dropped.a3, 'editor254: E6 Ctrl+Space does not drop the focused slide from the picked ones ' + JSON.stringify(dropped));
+  // final review 254: the Slide tab's Chapter field renames the whole chapter, or only this slide when Rename says so (one undo step); a name the next chapter has joins them with a message and Undo
+  await goTo('e254-a3'); await sleep(300);
+  await evaluate(`[...document.querySelectorAll('.editor-tabs button')].find(b => b.dataset.tab === 'slide').click(); 1`); await sleep(500);
+  const scopeField = await evaluate(`(s => s && { value: s.value, options: [...s.options].map(o => o.textContent), label: s.closest('label')?.textContent })(document.querySelector('[data-title-scope]'))`);
+  const titleSteps = (await state()).steps;
+  await evaluate(`(c => { c.value = 'slide'; c.dispatchEvent(new Event('change', { bubbles: true })); const f = document.querySelector('[data-slide-field="title"]'); f.focus(); f.value = 'Own title'; f.dispatchEvent(new Event('change', { bubbles: true })); f.blur(); })(document.querySelector('[data-title-scope]')); 1`); await sleep(800);
+  const own = await titles();
+  check(scopeField && scopeField.value === 'chapter' && /whole chapter \(4 slides\)/.test(scopeField.options.join()) && /Only this slide/.test(scopeField.options.join()) && JSON.stringify(own) === '["Chapter A","Chapter A","Own title","Chapter A"]' && (await state()).steps === titleSteps + 1,
+    'editor254 final: Rename › Only this slide in the Slide tab does not rename only slide e254-a3 in one undo step ' + JSON.stringify({ scopeField, own }));
+  await undo();
+  const nextChapter = 'Full';   // (the chapter of e254-full, right after Chapter A)
+  {
+    await goTo('e254-a1'); await sleep(300);
+    await evaluate(`[...document.querySelectorAll('.editor-tabs button')].find(b => b.dataset.tab === 'slide').click(); 1`); await sleep(500);
+    await evaluate(`window.__e254Toasts = 0; (f => { f.focus(); f.value = ${JSON.stringify(nextChapter)}; f.dispatchEvent(new Event('change', { bubbles: true })); f.blur(); })(document.querySelector('[data-slide-field="title"]')); 1`); await sleep(800);
+    const joined = await evaluate(`(t => ({ text: t && t.textContent, undo: !!(t && t.querySelector('button')) }))([...document.querySelectorAll('#deck > .toast')].pop())`);
+    check(/also called/.test(joined.text || '') && joined.undo, 'editor254 final: a chapter renamed to the next chapter\'s name joins it without a message with Undo ' + JSON.stringify({ nextChapter, joined }));
+    await undo();
+  }
   await goTo('e254-a3'); await focusLine();
   await keyDown('F10', 'F10', 121, 8); await sleep(500);
   const menu = await evaluate(`!!document.querySelector('.editor-menu:not([hidden]) [data-menu="slide-up"]')`);

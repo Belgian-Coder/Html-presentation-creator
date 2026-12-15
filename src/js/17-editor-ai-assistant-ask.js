@@ -81,7 +81,7 @@
       text = 'The deck has ' + scenes.length + ' slides' + (scene ? '; this is slide ' + (scenes.indexOf(scene) + 1) : '') + '.\n' + text;   // (not in the guide: the guide stays the same while the deck is edited)
       if (pick) text += '\nSelected: ' + targets.join(', ') + ' (the person selected ' + (targets.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (targets.length === 1 ? 'it' : 'them') + '.';
       const kinds = aiUnderstood.kindsFor(request, scope), fixed = aiUnderstood.routeOf(request);   // (round 254: a corrected route's kinds)
-      const closing = kinds.includes('addSlide') && (fixed ? !!fixed.closing : aiClosingAsked(request));
+      const closing = kinds.includes('addSlide') && (fixed ? !!fixed.closing : aiClosingAsked(request) && !(aiNewSlidePlace(request) || {}).chapter);   // (round 254: "at the end of chapter 2" closes no talk)
       if (kinds.includes('addSlide')) text += '\nLayouts for a new slide:\n' + this.layoutsFor(request, closing);
       if (closing && scope !== 'deck') text += '\n' + aiOutlineContext(editor.presentedScenes(scenes).map(each => ({ name: each.getAttribute('data-name'), title: editorLanguages.titleOf(each) })), '') + '\nThe new slide closes the talk: write a call to action for the topic of the deck above (what the audience does next), not the texts of the current slide.';   // (round 253: a closing slide is about the whole talk)
       if (kinds.includes('setClick') && blocks.length) text += '\nTo show a whole block (' + blocks.map((block, at) => 'b' + (at + 1)).join(', ') + ') on one click, give the block as the target of one setClick.';
@@ -220,10 +220,10 @@
     /** Round 253: the route of a request: the slide it names is opened (its texts are then the ones asked about; the selection on the slide before is let go), a slide the deck does not have is said, a change of layout opens Change layout with the layout searched for; true when the request was handled here.
         Round 254: a route corrected by the "Understood as" chips (aiUnderstood) is used instead of the words; the route is shown as chips first; a slide to delete is left to Slide › Delete this slide; a range of slides opens the first. */
     routeTo(request, run) {
-      const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup') }));
-      const fixed = aiUnderstood.fixedRoute(request, slides);
+      const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup'), chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
+      const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: this.chosenScope || '', selection: !!run.pick }), fixed = aiUnderstood.fixedRoute(request, slides, words);
       aiUnderstood.use(request, fixed);
-      const route = run.route = fixed || aiRoute(request, { slides, chosen: this.chosenScope || '', selection: !!run.pick });
+      const route = run.route = fixed || words;
       if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
       aiUnderstood.draw(run, request, route, slides);
       if (route.slide) {

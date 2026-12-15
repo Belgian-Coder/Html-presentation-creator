@@ -38,7 +38,7 @@ export async function ai254({ call, evaluate, waitFor, sleep, press, check, prob
   const applyReady = `!!document.querySelector('.editor-assistant [data-ai="apply"]')`;
   try {
     if (!await startEditor(1366, 900, false, page, 'title')) { problems.push('ai254: the editor did not open'); return; }
-    await evaluate(`localStorage.removeItem('deck-ai.routeFixes'); 1`);
+    await evaluate(`localStorage.removeItem('presentation-deck.ai.routeFixes'); 1`);
     if (!await openPanel()) { problems.push('ai254: the AI assistant did not open'); return; }
     // ---- A4-A7: notes for every slide ----
     const listed = await ask('Write speaker notes for every slide', applyReady, 40000);
@@ -83,21 +83,29 @@ export async function ai254({ call, evaluate, waitFor, sleep, press, check, prob
     const a3 = await evaluate(`({ rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent), chips: ${chips}, tag: (document.querySelector('.editor-assistant .ai-understood-tag') || {}).textContent || '' })`);
     check(/after slide 27/.test(a3.rows.join()) && JSON.stringify(a3.chips.map(chip => chip.value)) === '["slide","end"]' && a3.tag === 'closing', 'ai254 A3/feature: "Voeg aan het einde een dankdia toe" is a new closing slide after slide 27, said as New slide · At the end · closing: ' + JSON.stringify(a3));
     await evaluate(`(s => { s.focus(); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.editor-assistant .ai-understood select[data-route-part="place"]')); 1`);
+    await sleep(900);
+    const waiting = await evaluate(`({ asked: window.__ai254Log.length, again: (b => !!b && !b.hidden && b.getClientRects().length > 0 && b.textContent)(document.querySelector('.editor-assistant .ai-understood [data-route-again]')), rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent) })`);
+    check(waiting.again === 'Ask again' && /after slide 27/.test(waiting.rows.join()), 'ai254 WCAG 3.2.2: a changed chip only shows Ask again; it asks nothing until Enter or the button: ' + JSON.stringify(waiting));
+    await evaluate(`(s => s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))(document.querySelector('.editor-assistant .ai-understood select[data-route-part="place"]')); 1`);
     await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && [...document.querySelectorAll('.editor-assistant .ai-row-name')].some(n => /after slide 3\\b/.test(n.textContent))`, 15000);
-    const fixed = await evaluate(`({ rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent), chips: ${chips}, focus: document.activeElement && document.activeElement.dataset.routePart, active: document.activeElement && (document.activeElement.tagName + '.' + document.activeElement.className), kept: JSON.parse(localStorage.getItem('deck-ai.routeFixes') || '[]') })`);
+    const fixed = await evaluate(`({ rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent), chips: ${chips}, focus: document.activeElement && document.activeElement.dataset.routePart, active: document.activeElement && (document.activeElement.tagName + '.' + document.activeElement.className), kept: JSON.parse(localStorage.getItem('presentation-deck.ai.routeFixes') || '[]') })`);
     check(/after slide 3\b/.test(fixed.rows.join()) && fixed.chips[1] && fixed.chips[1].value === '3' && fixed.focus === 'place' && fixed.kept.length === 1 && fixed.kept[0].request === 'voeg aan het einde een dankdia toe',
       'ai254 feature: Place → After slide 3 asks again, the new slide goes after slide 3, the keyboard stays on the chip, the correction is kept: ' + JSON.stringify(fixed));
     await ask('Voeg aan het einde een dankdia toe', applyReady);
     const again2 = await evaluate(`({ rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent), chips: ${chips} })`);
     check(/after slide 3\b/.test(again2.rows.join()) && again2.chips[1].value === '3', 'ai254 feature: the same request again uses the kept correction: ' + JSON.stringify(again2));
-    await evaluate(`localStorage.removeItem('deck-ai.routeFixes'); 1`);
+    await evaluate(`document.querySelector('.editor-assistant .ai-understood [data-route-forget]').click(); 1`);
+    await waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && [...document.querySelectorAll('.editor-assistant .ai-row-name')].some(n => /after slide 27\\b/.test(n.textContent))`, 15000);
+    const forgot = await evaluate(`({ rows: [...document.querySelectorAll('.editor-assistant .ai-row-name')].map(n => n.textContent), kept: JSON.parse(localStorage.getItem('presentation-deck.ai.routeFixes') || '[]').length, other: localStorage.getItem('deck-ai.routeFixes') })`);
+    check(/after slide 27\b/.test(forgot.rows.join()) && forgot.kept === 0 && forgot.other === null, 'ai254 final: Forget this correction asks again from the words and keeps nothing; corrections are kept per presentation: ' + JSON.stringify(forgot));
+    await evaluate(`localStorage.removeItem('presentation-deck.ai.routeFixes'); 1`);
     // ---- A9: a slide to delete is left to the Slide menu ----
     const count = await evaluate(`document.querySelectorAll('.editor-slide-list [data-index], .editor-slide-list li').length`);
     await ask('Delete slide 12', `/does not delete slides/.test(document.querySelector('.editor-assistant .ai-progress').textContent)`);
     const a9 = await evaluate(`({ said: document.querySelector('.editor-assistant .ai-progress').textContent, asked: window.__ai254Log.length, count: document.querySelectorAll('.editor-slide-list [data-index], .editor-slide-list li').length })`);
     check(/Slide › Delete this slide/.test(a9.said) && a9.asked === 0 && a9.count === count, 'ai254 A9: "Delete slide 12" says to use Slide › Delete this slide and asks no model: ' + JSON.stringify(a9));
   } finally {
-    await evaluate(`localStorage.removeItem('deck-ai.routeFixes'); 1`).catch(() => {});
+    await evaluate(`localStorage.removeItem('presentation-deck.ai.routeFixes'); 1`).catch(() => {});
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: stub });
   }
 }

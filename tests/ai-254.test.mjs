@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
 const route = load(['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
-  'AI_NUMBER_WORDS', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'AI_ROUTE_KINDS',
+  'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'aiThanksSlideAsked', 'aiChapterEndPlace', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'AI_ROUTE_KINDS',
   'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts', 'aiNotesWords', 'aiNotesPrompt', 'aiNotesProblems',
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
   'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace']);
@@ -100,6 +100,34 @@ const TABLE = [
   ["Remove the slide's notes", { remove: false }],
   ['Remove slide 4 notes', { remove: false }],
   ['How do I delete slide 4?', { slide: 0, remove: false, kinds: [] }],
+  // final review 254: thanks alone is no closing slide, only next to a slide word
+  ['Add a slide about pricing, thanks', { has: ['addSlide'], closing: false, place: 'none' }],
+  ['Voeg een dia over prijzen toe, dank je', { has: ['addSlide'], closing: false, place: 'none' }],
+  ['Ajoute une diapositive sur les prix, merci', { has: ['addSlide'], closing: false, place: 'none' }],
+  ['Voeg een dia toe over de groei dankzij het team', { has: ['addSlide'], closing: false, place: 'none' }],
+  ['Add a thank-you slide', { has: ['addSlide'], closing: true, place: 'end' }],
+  ['Add a thanks slide', { has: ['addSlide'], closing: true, place: 'end' }],
+  ['Add a slide to thank the audience', { has: ['addSlide'], closing: true, place: 'end' }],
+  ['Voeg een bedankdia toe', { has: ['addSlide'], closing: true, place: 'end' }],
+  ['Ajoute une diapo merci', { has: ['addSlide'], closing: true, place: 'end' }],
+  // final review 254: "one", and a number word before by, more, at a time or columns, is no slide number
+  ['Show the items of the slide one by one', { slide: 0, missing: false }],
+  ['Give the slide one more point', { slide: 0, missing: false }],
+  ['Give the slide two more points', { slide: 0, missing: false }],
+  ['Show the points of the slide two at a time', { slide: 0, missing: false }],
+  ['Maak van de dia twee kolommen', { slide: 0, missing: false, layout: 'twee kolommen', kinds: [] }],
+  ['Fais de la diapositive deux colonnes', { slide: 0, missing: false, layout: 'deux colonnes', kinds: [] }],
+  ['Make slide two clearer', { slide: 2, kinds: ['rewrite'] }],
+  ['Give slide 3 more points', { slide: 3 }],
+  // final review 254: only a whole slide is deleted
+  ["Delete slide 4's title", { slide: 4, remove: false }],
+  ['Delete the slide numbers', { slide: 0, remove: false }],
+  ['Remove the slide’s background', { remove: false }],
+  ['Delete slide 4', { slide: 4, remove: true, kinds: [] }],
+  // final review 254: the end of a chapter is no end of the talk
+  ['Add a slide at the end of chapter 2', { has: ['addSlide'], closing: false }],
+  ['Voeg een dia toe aan het einde van hoofdstuk 2', { has: ['addSlide'], closing: false }],
+  ['Ajoute une diapositive à la fin du chapitre 2', { has: ['addSlide'], closing: false }],
   // still right after round 254
   ['Make this slide 10 seconds shorter', { slide: 0, missing: false, layout: '' }],
   ['Make slide 2 2x faster', { slide: 2, missing: false }],
@@ -128,6 +156,20 @@ for (const [request, want, info] of TABLE) {
     if (got.kinds.length) assert.deepEqual(plain(route.aiAssistantSchema([], got.kinds, ['t0', 't1']).properties.actions.items.properties.type.enum), got.kinds);
   });
 }
+
+test('final review 254: "at the end of chapter 2" is after the last slide of that chapter, never the end of the talk', () => {
+  assert.deepEqual(plain(route.aiNewSlidePlace('Add a slide at the end of chapter 2')), { after: 0, slide: 0, chapter: 2 });
+  assert.deepEqual(plain(route.aiNewSlidePlace('Voeg een dia toe aan het einde van hoofdstuk 3')), { after: 0, slide: 0, chapter: 3 });
+  assert.deepEqual(plain(route.aiNewSlidePlace('Ajoute une diapositive à la fin du chapitre 1')), { after: 0, slide: 0, chapter: 1 });
+  assert.deepEqual(plain(route.aiNewSlidePlace('Add a slide at the end of this chapter')), { after: 0, slide: 0, chapter: -1 });
+  const chapters = ['Welcome', 'Welcome', 'See it', 'See it', 'See it', 'Share it', 'Share it'].map((chapter, at) => ({ name: 's' + (at + 1), title: 'T' + (at + 1), chapter })).concat([{ name: 'b1', title: 'Backup', chapter: 'Backup', backup: true }]);
+  const got = plain(route.aiRoute('Add a slide at the end of chapter 2', { slides: chapters, current: 1, chosen: '', selection: false }));
+  assert.deepEqual(got.place, { after: 5, slide: 5, chapter: 2 }, 'after slide 5, the last of "See it"');
+  assert.equal(got.closing, false);
+  assert.deepEqual(plain(route.aiRoute('Add a slide at the end of this chapter', { slides: chapters, current: 7, chosen: '', selection: false }).place), { after: 7, slide: 7, chapter: -1 }, 'the chapter on show');
+  assert.equal(plain(route.aiRoute('Add a slide at the end of chapter 9', { slides: chapters, current: 1, chosen: '', selection: false }).place).missing, true, 'a chapter the talk does not have');
+  assert.deepEqual(plain(route.aiRoute('Add a slide at the end', { slides: chapters, current: 1, chosen: '', selection: false }).place), { after: 0, slide: 0, end: true }, 'the end of the talk stays the end');
+});
 
 test('A3: "at the end" is a place of a new slide; "after slide 3" stays one', () => {
   assert.deepEqual(plain(route.aiNewSlidePlace('Add a slide at the end')), { after: 0, slide: 0, end: true });

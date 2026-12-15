@@ -58,7 +58,7 @@
       if (!this.applies() || !this.place || !this.place.seen.length) return null;
       return new Set(this.place.seen.concat(state.currentIndex >= 0 ? [currentScene().dataset.name] : []));
     },
-    /** The words of the offer: { short: "Go on at 14", label: "Go on at slide 14 of 26, Who overtakes whom?", title }, or null. */
+    /** The words of the offer: { short: "Go on at 14", label: "Go on at 14 · Who overtakes whom? (slide 14 of 27)": it starts with the words shown (WCAG 2.5.3), title }, or null. */
     words() {
       if (!this.offer) return null;
       const [number, total] = slideCounterText(this.offer.index).split(' / '), title = slideHeadingOf(scenes[this.offer.index]);

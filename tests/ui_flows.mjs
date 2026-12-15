@@ -795,6 +795,28 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(!bad.length, 'settings ' + theme + ' / ' + pageName + ': texts under 4.5:1 ' + JSON.stringify(bad.slice(0, 4)));
       }
     }
+    // final review 254: the total over the plan (Settings › Talk, "Total 15:30 of 14:00 · 1:30 over") reads at 4.5:1 or more in every theme
+    await evaluate(`localStorage.setItem('presentation-deck.talkMinutes', '14'); 1`);
+    await call('Page.reload', {});
+    if (await waitFor(PAGE_STARTED, 60000)) {
+      await sleep(1200);
+      await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(400);
+      const themes = await evaluate(`[...document.querySelectorAll('#themePane [data-name]')].map(t => t.dataset.name)`), overBad = [];
+      for (const theme of themes) {
+        await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(250);
+        await evaluate(`(t => { if (t) t.click(); return 1; })(document.querySelector('#themePane [data-name="${theme}"]'))`); await sleep(700);
+        await evaluate(`document.activeElement && document.activeElement.blur(); document.querySelector('#settingsNav button[data-page="talk"]').click(); 1`); await sleep(400);
+        const over = await evaluate(`(t => !!t && t.classList.contains('is-over-time') && t.getClientRects().length > 0)(document.getElementById('estimateTotal'))`);
+        const bad = (await evaluate(CONTRAST)).filter(line => /^Total /.test(line));
+        if (!over || bad.length) overBad.push(theme + ': ' + (over ? bad.join() : 'not over the plan'));
+      }
+      check(themes.length >= 10 && !overBad.length, 'settings 254: the total over the plan is under 4.5:1 (or not shown) in ' + JSON.stringify({ themes: themes.length, overBad }));
+      await evaluate(`localStorage.removeItem('presentation-deck.talkMinutes'); 1`);
+      await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(250);
+      await evaluate(`(t => { if (t) t.click(); return 1; })(document.querySelector('#themePane [data-name="Studio"]'))`); await sleep(700);
+      await evaluate(`document.activeElement && document.activeElement.blur(); document.querySelector('#settingsNav button[data-page="advanced"]').click(); document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); 1`); await sleep(600);   // (as the theme loop above leaves it)
+    } else problems.push('settings 254: the page did not start again');
     // five theme tiles a row above 600 px, never a tile alone
     await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(400);
     const rowsOfTiles = () => evaluate(`(() => { const tops = {}; document.querySelectorAll('#themePane .gallery-tile').forEach(t => { const y = Math.round(t.getBoundingClientRect().top); tops[y] = (tops[y] || 0) + 1; }); return Object.values(tops); })()`);
@@ -5718,6 +5740,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         if (name === 'Hold') check(await evaluate(`(c => !!c && c.getClientRects().length > 0 && !!c.closest('.presenter-room'))(document.querySelector('.presenter-state[data-state="hold"]:not([hidden])'))`), `present 245 S2 ${width}x${height}: no hold chip in the strip`);
         if (name === 'Black') check(await evaluate(`(c => !!c && c.getClientRects().length > 0 && /black/i.test(c.textContent))(document.querySelector('.presenter-room .presenter-state[data-state="blank"]:not([hidden])'))`), `present 245 S1 ${width}x${height}: the strip does not say the screen is black`);
       }
+      // round 254: the clock ticking moves nothing: a large clock has digits of one width (tabular-nums), and its box keeps its place and size over three ticks
+      const clockAt = () => evaluate(`(c => c && c.getClientRects().length ? { big: parseFloat(getComputedStyle(c).fontSize) > 24, tabular: /tabular-nums/.test(getComputedStyle(c).fontVariantNumeric), box: (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(c.getBoundingClientRect()), text: c.textContent.trim() } : null)(document.querySelector('.presenter-clock-box'))`);
+      const ticks = [];
+      for (let tick = 0; tick < 4; tick++) { ticks.push(await clockAt()); await sleep(1100); }
+      check(ticks.every(one => one && (!one.big || one.tabular) && one.box === ticks[0].box), `present 254 S7 ${width}x${height}: the clock moved or resized as it ticked, or a large clock has no tabular digits ` + JSON.stringify(ticks));
       await closeAudience(own);
       if (!await openPresenter(width, height)) continue;
       await sleep(3000);

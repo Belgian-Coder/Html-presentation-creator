@@ -61,7 +61,7 @@ test('chaptersSeen: the slides seen of each chapter, from one flag per slide in 
 
 test('Go on where you left off: interface texts, a key of its own, only in a copy for viewing, nothing in the file', () => {
   for (const key of ['place.goOnShort', 'place.goOnLabel', 'place.welcomeBack', 'place.forget', 'place.forgotten', 'phone.chapterSeenAll', 'phone.chapterSeenSome']) assert.ok(uiText(key), key);
-  assert.equal(uiText('place.goOnLabel'), 'Go on at slide {number} of {total}, {title}');
+  assert.equal(uiText('place.goOnLabel'), 'Go on at {number} · {title} (slide {number} of {total})');
   const code = readRepo('src/js/16c-viewer-place.js');
   assert.match(code, /applies\(\) \{ return !hasEditor\(\) && !hasPresenterView\(\)/);
   assert.match(code, /storage\.write\(this\.KEY/, 'kept through storage (memory when it is blocked)');

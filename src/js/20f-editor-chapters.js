@@ -1,5 +1,5 @@
 //@ Section 20f: slideChapters, the chapters of the slide list as sections (round 254): a head over each chapter's first slide (fold, name, count; a thin list shows an accent tick with the name as its tooltip), folds kept per presentation in this browser, rename (double-click or F2), move a chapter (drag its head, Alt+Shift+↑/↓), ← and → fold and open. Pure helpers chapterRunsOf, chapterRunAt, chapterMoveTarget, chapterDropIndex.
-//@ uses: editor, editorLanguages, ui, announce, DECK_ID, runSafely, slideGaps (from 17-editor-core-editor, 17-editor-languages, 03c-interface, 02-state, 03-helpers, 20f-editor-slide-gaps)
+//@ uses: editor, editorLanguages, ui, announce, showToast, escapeHtml, DECK_ID, runSafely, slideGaps (from 17-editor-core-editor, 17-editor-languages, 03c-interface, 02-state, 03-helpers, 20f-editor-slide-gaps)
 //@ where: editor-only
   /* ---- Chapters as sections of the slide list (round 254) ----
      A chapter is a run of slides with the same data-title (editor.chapterRuns); nothing new is written in the file. The head is drawn inside the line of the chapter's
@@ -149,16 +149,31 @@
       field.focus();
       field.select();
     },
-    /** Gives every slide of the chapter of slide `scene` the name `value` (its data-title, in the language shown), as one undo step "Rename chapter". */
+    /** Gives every slide of the chapter of slide `scene` the name `value` (its data-title, in the language shown), as one undo step "Rename chapter"; a name the chapter before or after has joins them, said in a toast with Undo. */
     renameRun(scene, value) {
-      const scenes = editor.modelScenes(), runs = this.runs(), run = runs[chapterRunAt(runs, scenes.indexOf(scene))];
+      const scenes = editor.modelScenes(), runs = this.runs(), at = chapterRunAt(runs, scenes.indexOf(scene)), run = runs[at];
       if (!run) return;
       const slides = scenes.slice(run.first, run.last + 1), first = slides[0];
       if (slides.every(scene => (editorLanguages.titleOf(scene) || '') === value)) return;
       const label = editor.nextLabel, wasFolded = this.folds().has(first.getAttribute('data-name'));
+      const neighbour = [runs[at - 1], runs[at + 1]].find(other => other && (editorLanguages.titleOf(scenes[other.first]) || '') === value);   // (round 254: the same name as the chapter next to it makes one chapter of both)
       editor.nextLabel = ui('editor.historyRenameChapter');
       try { editor.edit(() => slides.forEach(slide => { editorLanguages.writeTitle(slide, value); editor.changed(slide); }), { node: first }); } finally { editor.nextLabel = label; }
       if (wasFolded) { this.folds().add(first.getAttribute('data-name')); this.remember(); }
+      if (neighbour) showToast(ui('editor.chapterJoined', { name: value }), null, { label: ui('editor.undo'), run: () => editor.undo() });
+    },
+    /** The Slide tab's choice of what its Chapter field renames: the whole chapter or only this slide (round 254); '' for a chapter of one slide. A slide still named after its layout (`placeholder`) renames only itself at first. */
+    titleScopeHtml(scene, placeholder) {
+      const runs = this.runs(), run = runs[chapterRunAt(runs, editor.modelScenes().indexOf(scene))];
+      if (!run || run.last === run.first) return '';
+      const option = (value, key, chosen) => '<option value="' + value + '"' + (chosen ? ' selected' : '') + '>' + escapeHtml(ui(key, { count: run.last - run.first + 1 })) + '</option>';
+      return '<label class="editor-field editor-title-scope"><span>' + escapeHtml(ui('editor.titleScope')) + '</span><select data-title-scope>' + option('chapter', 'editor.titleScopeChapter', !placeholder) + option('slide', 'editor.titleScopeSlide', placeholder) + '</select></label>';
+    },
+    /** The Slide tab's Chapter field changed to `value`: the whole chapter is renamed, or only this slide when `choice` (the select of titleScopeHtml) says so or the name is emptied; one undo step. */
+    retitle(scene, value, choice) {
+      const name = String(value).replace(/\s+/g, ' ').trim();
+      if (name && !(choice && choice.value === 'slide')) { this.renameRun(scene, name); return; }
+      editor.edit(() => editorLanguages.writeTitle(scene, name ? name : value), { node: scene });
     },
     /** Once a slide list: a press on a chapter's fold opens or folds it, a double-click on its head renames it; a press on the head is remembered, so a drag from it moves the whole chapter. */
     attach(list) {
