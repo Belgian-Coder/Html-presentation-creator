@@ -244,6 +244,7 @@ js/16c-phone-view.js
 js/16c-phone-view-words.js
 js/16c-phone-menu.js
 js/16c-phone-play.js
+js/16c-phone-take.js
 js/16c-phone-marks.js
 js/16c-zoom-reading.js
 js/16c-phone-slide-view.js
