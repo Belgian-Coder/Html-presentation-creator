@@ -50,8 +50,8 @@ export async function ai254({ call, evaluate, waitFor, sleep, press, check, prob
     check(titles.length === 27 && new Set(titles.map(line => line.replace(/^\d+\.\s*\S+:?\s*/, '').replace(/\s*\(.*$/, ''))).size >= 20, 'ai254 A7: the outline names each slide by its heading, not its chapter six times over: ' + JSON.stringify(titles.slice(0, 8)));
     check(/- 99\b/.test(numbers) || /\b99\b[^\n]*layouts/.test(numbers), 'ai254 A4: the numbers slide\'s prompt has its count-up numbers (99 layouts): ' + numbers.split('Texts:')[1]?.slice(0, 300));
     const withOld = firsts.filter(text => /Notes now \(keep their facts, numbers and key presses\):/.test(text));
-    check(withOld.length >= 10 && firsts.every(text => /in the first person/.test(text) && /Never write stage directions/.test(text)) && /It is the last slide: it closes the talk/.test(firsts[25] || ''),
-      'ai254 A5/A6: prompts carry the notes now, ask for the first person, and the last slide closes the talk: ' + JSON.stringify({ withOld: withOld.length, last: (firsts[25] || '').slice(-500) }));
+    check(withOld.length >= 10 && firsts.every(text => /in the first person/.test(text) && /Never write stage directions/.test(text)) && /It is the last slide: it closes the talk/.test(firsts[26] || ''),
+      'ai254 A5/A6: prompts carry the notes now, ask for the first person, and the last slide closes the talk: ' + JSON.stringify({ withOld: withOld.length, last: (firsts[26] || '').slice(-500) }));
     const again = log.filter(text => /^Your notes/.test(text));
     const pressed = firsts.map(text => { const old = (text.split('Notes now (keep their facts, numbers and key presses):\n')[1] || '').split('\n\nRequest:')[0]; return [...old.matchAll(/(?<![\p{L}])[Pp]ress (\p{Lu})(?![\p{L}])/gu)].map(found => found[1]); });
     const keptKeys = pressed.every((keys, at) => keys.every(key => new RegExp('press ' + key + '\\b').test(rows[at] || '')));
