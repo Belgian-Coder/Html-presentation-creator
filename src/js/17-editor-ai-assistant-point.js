@@ -78,7 +78,7 @@
       const sum = aiRowSummary(asked, row.before, row.after, { found: found ? AI_LANGUAGE_ENGLISH[found] || found : '', want: AI_LANGUAGE_ENGLISH[want] || '', others, request: ctx.request || '' });
       return { asked: [sum.asked, {}], got: sum.got, ok: sum.ok, named: !!named };
     },
-    /** A row's summary as a line under its words ('' when it has none): "Asked: shorter · Came back: 12 → 7 words", marked when it is not what was asked. */
+    /** A row's summary as a line under its words ('' when it has none): "Asked: shorter · Result: 12 → 7 words", marked when it is not what was asked. */
     summaryHtml(row, id) {
       const sum = this.summaryOf(row);
       if (!sum) return '';

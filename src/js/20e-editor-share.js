@@ -43,6 +43,14 @@
   /** The private things COPY_POLICY can name, by a row's "what" (a 'remove' row: its whole selector; other rows: their first name): the interface text that names it for people (other rows are plumbing). */
   const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-transcripts': 'share.privTranscripts', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
 
+  /** Round 253: true when the deck `doc` holds the private thing a SHARE_PRIVATE entry names (an attribute with a value that is not an empty list, a selector, or the deckTables block with rows); true without a deck to look at. */
+  function shareHolds(doc, what) {
+    if (!doc) return true;
+    if (what === 'deckTables') { const block = doc.getElementById ? doc.getElementById('deckTables') : doc.querySelector('#deckTables'); return !!block && !/^\s*(\{\s*\})?\s*$/.test(block.textContent); }
+    if (!/^data-/.test(what)) return !!doc.querySelector(what);
+    return Array.from(doc.querySelectorAll('[' + what + ']')).some(element => !/^\s*(\[\s*\]|\{\s*\})?\s*$/.test(element.getAttribute(what)));   // (an empty list, "[]", holds nothing)
+  }
+
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
     made: {},   // card id -> { variant, language, at }: what was made last from the card, while the editor is open (the "Last made" line)
@@ -157,8 +165,9 @@
       if (!destinations.has('slidesOnly')) kept.push('share.inNotes');
       if (file && !destinations.has('view')) kept.push('share.inEditor');
       if (options.cueSheet) kept.push('share.inCueSheet');
-      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[1] === 'remove' ? row[2] : row[2].split(' ')[0]]).filter(key => key && !(options.cueSheet && key === 'share.privCues'));
-      return { in: kept, out: Array.from(new Set(out)) };
+      const model = editor.model && editor.model.querySelector ? editor.model : null, whatOf = row => (row[1] === 'remove' ? row[2] : row[2].split(' ')[0]);
+      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name)) && SHARE_PRIVATE[whatOf(row)] && shareHolds(model, whatOf(row))).map(row => SHARE_PRIVATE[whatOf(row)]).filter(key => !(options.cueSheet && key === 'share.privCues'));   // (round 253: only what this deck holds: no "your rehearsal recordings" in a deck without any)
+      return { in: kept, out: Array.from(new Set(out)).sort((x, y) => (y === 'share.privNotes') - (x === 'share.privNotes')) };   // (the notes first: they are what most people look for)
     },
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */
     run(card) {

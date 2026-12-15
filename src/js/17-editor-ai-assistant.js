@@ -272,8 +272,11 @@
     for (let node = element; node && node !== scene; node = node.parentElement) path.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
     return path;
   }
-  /** Gives each change that holds its element (`node`) its path from the slide, once every insert is done (a point added in the middle of a list moves the places of the others). */
-  function aiSettlePaths(changes, scene) { changes.forEach(change => { if (change.node) change.path = aiPathIn(scene, change.node); }); }   // (the element stays on the change: Undo finds it even when the others were undone first)
+  /** Gives each change that holds its element (`node`) its path from its slide (round 253: notes of another slide from their own), once every insert is done (a point added in the middle of a list moves the places of the others). */
+  function aiSettlePaths(changes, scene) {
+    const slideOf = node => { for (let at = node; at; at = at.parentElement) if (at === scene) return scene; return node.closest ? node.closest('section.scene') : null; };
+    changes.forEach(change => { const own = change.node && slideOf(change.node); if (own) change.path = aiPathIn(own, change.node); });
+  }   // (the element stays on the change: Undo finds it even when the others were undone first)
   /** The element a change made: its own element while it is still in the slide, else the one at its path. */
   function aiElementOf(change, scene) { return change.node && change.node.isConnected && scene.contains(change.node) ? change.node : aiAtPath(scene, change.path); }
   /** The element at a path from a slide (null when it is not there). */

@@ -23,6 +23,7 @@
 //  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //  21. Round 252 presenting (present252, tests/ui_flows_present252.mjs): a version's own times in the pace words, chapter headings, cue sheet; a rehearsal used as the version's times, its Run of show bar; the French process slide on touch.
 //  20. Round 251 Download a model (aidownload251, tests/ui_flows_aidownload251.mjs): a stand-in fetch; no request before the press, progress, Stop, resume after a reload, the kept file loads.
+//  22. Round 253 AI (ai253, tests/ui_flows_ai253.mjs): notes for every slide one slide at a time (26 rows, existing notes unticked, one undo), "dia 4" opens slide 4, a layout change opens Change layout's search, the tone, a closing slide at the end, lost "press P", the audience card's private list.
 //  21. Round 252 AI (ai252, tests/ui_flows_ai252.mjs): Proofread every slide + Fix all with a destructive stand-in model changes no element or translation, only listed spelling fixes; Fit my talk from the time chip.
 //  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
 //  20. Round 252 editor (editor252, tests/ui_flows_editor252.mjs): every word of the notes is a line and nothing unseen is deleted, Word bullets in pasted notes, picked slides announced, paste a table and get a chart (outline and canvas), and the editor's fixes.
@@ -48,6 +49,7 @@ import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
 import { present252 } from './ui_flows_present252.mjs';
 import { ai252 } from './ui_flows_ai252.mjs';
+import { ai253 } from './ui_flows_ai253.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -460,11 +462,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
 
     await part('share', 2, async () => {
     // ---- 10. Round 213: Share and export and Settings, at every size
+    // (round 253: a card lists only what the deck holds: the deck gets a kept transcript and an editor comment, so the audience card has more than four private things and its "+N more")
+    const sharePage = join(folder, 'share253.html');
+    writeFileSync(sharePage, readFileSync(page, 'utf8').replace('<div id="deck"', '<div id="deck" data-transcripts=\'[{"id":"t253","at":1,"lines":[]}]\'').replace(/(<section class="scene" data-name="title"[^>]*)>/, '$1 data-editor-note="Check this">'));
     const shareAt = async (width, height, query, touch) => {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);   // (the flows before leave the presenter view open in storage)
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
       await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
-      await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') });
+      await call('Page.navigate', { url: pathToFileURL(sharePage).href + (query || '') });
       if (!await waitFor(PAGE_STARTED, 60000)) return 'the page did not load';
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('e');
       if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);   // (a draft the flows before left behind: Discard)
@@ -4120,7 +4125,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(log.some(line => /^Fixed \d problems?\.$/.test(line)) && !log.some(line => /(?<![\p{L}\d])t\d|same words|change them as asked/iu.test(line)), 'ai242: the log should say "Fixed 2 problems." and never the check\'s words to the model: ' + JSON.stringify(log));
       check(/^Done\./.test(await status()), 'ai242: a message that only repeats the request ("Shorter title.") should be left out of the status line: ' + await status());
       let rows = await rowsNow();
-      check(rows.length === 1 && rows[0].name === 'Title' && rows[0].checked && /Asked: shorter/.test(rows[0].sum) && /Came back: 6 → 3 words/.test(rows[0].sum) && !rows[0].off && rows[0].retry, 'ai242: the Title row should be ticked, say "Asked: shorter · Came back: 6 → 3 words" and offer Try again: ' + JSON.stringify(rows));
+      check(rows.length === 1 && rows[0].name === 'Title' && rows[0].checked && /Asked: shorter/.test(rows[0].sum) && /Result: 6 → 3 words/.test(rows[0].sum) && !rows[0].off && rows[0].retry, 'ai242: the Title row should be ticked, say "Asked: shorter · Result: 6 → 3 words" and offer Try again: ' + JSON.stringify(rows));
       // A2 + A3: the request named the Title, only the Eyebrow came back: the row starts unticked and the status line says so (not "Title shortened.")
       await askAndWait('extra242 make the title shorter');
       rows = await rowsNow();
@@ -6559,6 +6564,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     });
 
     await part('ai252', 1, () => ai252({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, folder, page }));   // (round 252: Proofread every slide + Fix all never crosses an element, deletes, doubles or makes up words; Fit my talk from the time chip; tests/ui_flows_ai252.mjs)
+    await part('ai253', 2, () => ai253({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, folder, page }));   // (round 253: notes for every slide, a slide named by its number, Change layout's search, the tone, a closing slide, lost instructions, the private list; tests/ui_flows_ai253.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

@@ -25,9 +25,11 @@ Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run 
   set-slide NAME attr=value ... [--remove attr ...]   slide settings (data-title, data-estimate, data-skip, ...)
   set-deck attr=value ... [--remove attr ...]         deck settings on <div id="deck"> (data-footer, data-progress-line, ...)
   set-title "TEXT"                                    the browser-tab title (<title>)
+  set-lang CODE                                       the language the slides are written in (<html lang>), e.g. fr
+  export --kind view|no-presenter|slides-only --out COPY.html   a copy to share, as the editor's Share and export makes it
   replace-slide NAME --file SECTION.html              the whole slide from a file (one <section class="scene">)
   add-slide (--template T | --file F) [--name N] [--title T] [--after S | --before S | --first]
-  duplicate-slide NAME [--name N] [--title T]
+  duplicate-slide NAME [NAME ...] [--count N] [--name N] [--title T]   (N copies of each, one write)
   delete-slide NAME [NAME ...]                       (several in one write: links between them do not count)
   move-slide NAME (--after S | --before S | --first | --last)
   set-notes NAME (--text "..." | --file F)            speaker notes ("2: text" lights up at click 2)
@@ -50,6 +52,7 @@ import os
 import re
 import shutil
 import sys
+import time
 import unicodedata
 from html.parser import HTMLParser
 
@@ -1310,13 +1313,31 @@ def cmd_replace_slide(deck, command, rest, options):
 
 
 def cmd_add_or_duplicate_slide(deck, command, rest, options):
-    """add-slide and duplicate-slide: a new slide from a layout, a file or another slide."""
+    """add-slide and duplicate-slide: a new slide from a layout, a file or other slides (duplicate-slide: several names and --count N copies each, in one write)."""
     edit = Edit(deck, options)
+    taken = {s.get('data-name') for s in deck.slides()}
     if command == 'duplicate-slide':
-        source = deck.slide(rest[0])
-        fragment = deck.outer(source)
-        base = options.get('--name') or source.get('data-name')
-    elif '--template' in options:
+        if not rest:
+            raise SystemExit('Name the slide(s) to duplicate.')
+        count = int(options.get('--count', 1)) if str(options.get('--count', 1)).isdigit() else 0
+        if not 1 <= count <= 500:
+            raise SystemExit('--count: a number from 1 to 500.')
+        sources = [deck.slide(name) for name in rest]   # (a missing name is told first)
+        added = []
+        for source in sources:
+            units = []
+            for _ in range(count):
+                name, fragment = new_slide_fragment(deck, command, deck.outer(source), options.get('--name') or source.get('data-name'), options, taken)
+                units.append(new_unit(fragment, name, deck.nl))
+                added.append(name)
+            if options.keys() & {'--after', '--before', '--first', '--last'}:
+                at, side = insert_point(deck, options)
+            else:
+                at, side = source.end, 'after'
+            edit.replace(at, at, ''.join(placed(unit, side, deck.nl) for unit in units))   # (one splice a place: the copies keep their order)
+        edit.commit('%s "%s" added' % ('slides' if len(added) > 1 else 'slide', '", "'.join(added) if len(added) <= 6 else '", "'.join(added[:3]) + '" … "' + added[-1]))
+        return 0
+    if '--template' in options:
         wanted = options['--template']
         source = next((t for t in deck.templates() if t.get('data-name') in (wanted, 'template-' + wanted)), None)
         if not source:
@@ -1326,8 +1347,23 @@ def cmd_add_or_duplicate_slide(deck, command, rest, options):
     else:
         source, fragment = parse_section(read_input(options))
         base = options.get('--name') or source.get('data-name') or slugify(options.get('--title') or 'slide')
+    name, fragment = new_slide_fragment(deck, command, fragment, base, options, taken)
+    at, side = insert_point(deck, options)
+    edit.replace(at, at, placed(new_unit(fragment, name, deck.nl), side, deck.nl))
+    edit.commit('slide "%s" added' % name)
+    return 0
+
+
+def new_slide_fragment(deck, command, fragment, base, options, taken):
+    """A new slide's name (unique among `taken`, which it joins) and its HTML: data-name and data-title set, ids, category, search words (and on a duplicate, data-morph) taken off."""
     node, fragment = parse_section(fragment)
-    name = unique_name(deck, slugify(base))
+    name = slugify(base)
+    if name in taken:
+        number = 2
+        while '%s-%d' % (name, number) in taken:
+            number += 1
+        name = '%s-%d' % (name, number)
+    taken.add(name)
     changes = {'data-name': name}
     title = options.get('--title') or (node.get('data-title') or '').replace('Template: ', '')
     if title:
@@ -1339,11 +1375,9 @@ def cmd_add_or_duplicate_slide(deck, command, rest, options):
     fragment = re.sub(r'(<[a-zA-Z][^<>]*?)\sid="[^"]*"', r'\1', fragment)   # (ids must stay unique: a copy has none, as in the editor)
     fragment = re.sub(r'\sdata-category="[^"]*"', '', fragment)   # (only the layouts in + Slide have a category)
     fragment = re.sub(r'\sdata-keywords="[^"]*"', '', fragment)   # (nor search words)
-    fragment = re.sub(r'\sdata-morph="[^"]*"', '', fragment) if command == 'duplicate-slide' and '--keep-morph' not in options else fragment
-    at, side = insert_point(deck, options) if (options.keys() & {'--after', '--before', '--first', '--last'}) or command == 'add-slide' else (deck.slide(rest[0]).end, 'after')
-    edit.replace(at, at, placed(new_unit(fragment, name, deck.nl), side, deck.nl))
-    edit.commit('slide "%s" added' % name)
-    return 0
+    if command == 'duplicate-slide' and '--keep-morph' not in options:
+        fragment = re.sub(r'\sdata-morph="[^"]*"', '', fragment)
+    return name, fragment
 
 
 def cmd_delete_slide(deck, command, rest, options):
@@ -1649,6 +1683,176 @@ def cmd_set_translations(deck, command, rest, options):
     return 0
 
 
+def cmd_set_lang(deck, command, rest, options):
+    """set-lang: the language the slides are written in (<html lang>); refused for a language the deck lists as a translation."""
+    code = rest[0] if rest else ''
+    if not re.match(r'^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$', code):
+        raise SystemExit('Give a language code, like fr, nl or en-GB.')
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    try:
+        listed = json.loads(deck_node.get('data-languages') or '[]') if deck_node else []
+    except ValueError:
+        listed = []
+    codes = {str(entry.get('code') or '').lower() for entry in listed if isinstance(entry, dict)}
+    if code.lower() in codes or code.lower().split('-')[0] in codes:
+        raise SystemExit('"%s" is a translation of the slides (data-languages on #deck): the slides would be in it twice. Change the texts themselves first (replace-text, replace-slide), or remove the translation in the editor.' % code)
+    html_node = next((n for n in deck.nodes if n.tag == 'html'), None)
+    if not html_node:
+        raise SystemExit('No <html> tag.')
+    edit = Edit(deck, options)
+    edit.replace(html_node.start, html_node.open_end, start_tag_with(deck, html_node, {'lang': code}))
+    edit.commit('<html lang="%s">' % code)
+    return 0
+
+
+# What stays private: the app's COPY_POLICY (src/js/13-copy-policy.js), row for row; tests/test_deck_253.py fails when the two differ.
+COPY_POLICY = [
+    ('all', 'remove', 'script#deckUiTextsLang'),
+    ('view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'),
+    ('view slidesOnly noPresenter preview new', 'attr', 'data-transcripts'),
+    ('view slidesOnly noPresenter new slideCopy', 'attr', 'data-cues data-speaker-roles'),
+    ('new', 'attr', 'data-talk-minutes'),
+    ('new', 'attr', 'data-languages'),
+    ('new slidesOnly', 'attr', 'data-routes'),
+    ('new slidesOnly', 'attr', 'data-optional-chapters'),
+    ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'),
+    ('view new slideCopy', 'attr', 'data-trans-state'),
+    ('view', 'attr', 'data-glossary'),
+    ('share slideCopy', 'attr', 'data-rid data-rid-next'),
+    ('view new', 'attr', 'data-from-table data-from-column data-from-row data-block'),
+    ('view preview', 'remove', '.speaker-notes [data-sample]'),
+    ('view slidesOnly preview', 'attr', 'data-sample data-samples'),
+    ('slidesOnly slideCopy', 'attr', 'data-note-step data-speaker'),
+    ('narrated', 'attr', 'data-narration-tts', '[data-narration]'),
+    ('noNarration slideCopy', 'attrs', 'data-narration data-transcript', 'section.scene'),
+    ('slideCopy', 'attr', 'data-advance data-branch data-rejoin data-estimate', 'section.scene'),
+    ('slideCopy', 'attrs', 'data-tr', '.speaker-notes'),
+    ('view new', 'json', 'deckTables deckBlocks'),
+    ('new', 'json', 'deckAnimations'),
+    ('new', 'empty', 'deckCustomJs'),
+    ('view', 'remove', 'template#slideTemplates'),
+    ('view', 'remove', '[data-needs="editor"]'),
+    ('noPresenter', 'remove', '[data-needs="presenter"]'),
+    ('slidesOnly', 'remove', '.speaker-notes'),
+    ('noInk slideCopy', 'remove', 'svg[data-ink]'),
+    ('view', 'texts', 'editor. cmd. fx.set. fx.hint.'),
+]
+EXPORT_KINDS = {   # --kind -> the destinations of the app's copyDestinations: view = withoutEditor, no-presenter = withoutPresenter, slides-only = withoutNotes
+    'view': {'all', 'view', 'share'},
+    'no-presenter': {'all', 'noPresenter'},
+    'slides-only': {'all', 'slidesOnly', 'noNarration'},
+}
+
+
+def simple_selector_match(node, simple):
+    """True when the node matches one compound selector: tag, #id, .class and [attr] or [attr="value"] parts."""
+    found = re.match(r'^([a-z][a-z0-9-]*)?((?:[#.][\w-]+|\[[^\]]+\])*)$', simple)
+    if not found or (found.group(1) and node.tag != found.group(1)):
+        return False
+    for part in re.findall(r'#[\w-]+|\.[\w-]+|\[[^\]]+\]', found.group(2)):
+        if part[0] == '#' and node.get('id') != part[1:]:
+            return False
+        if part[0] == '.' and part[1:] not in node.classes():
+            return False
+        if part[0] == '[':
+            name, equals, value = part[1:-1].partition('=')
+            if node.get(name) is None or (equals and node.get(name) != value.strip('"\'')):
+                return False
+    return True
+
+
+def selector_match(node, selector):
+    """True when the node matches a selector of compound parts joined by spaces (descendants)."""
+    parts = selector.split()
+    if not simple_selector_match(node, parts[-1]):
+        return False
+    wanted, parent = len(parts) - 2, node.parent
+    while wanted >= 0 and parent is not None:
+        if simple_selector_match(parent, parts[wanted]):
+            wanted -= 1
+        parent = parent.parent
+    return wanted < 0
+
+
+def export_text(deck, kind, stamp):
+    """The text of a copy of `deck` for --kind (EXPORT_KINDS), as the editor's serialize makes it: the COPY_POLICY rows of its destinations, the marks on #deck, a new deck id, the EDITOR-ONLY or PRESENTER-ONLY parts cut."""
+    destinations = EXPORT_KINDS[kind]
+    rows = [row for row in COPY_POLICY if set(row[0].split()) & destinations]
+    removed, drops, splices = [], {}, []
+    inside = lambda node: any(start <= node.start and node.end <= end for start, end in removed)
+    for row in rows:
+        if row[1] == 'remove':
+            for node in deck.nodes:
+                if selector_match(node, row[2]) and not inside(node):
+                    removed.append((node.start, node.end))
+    for row in rows:
+        names, only = row[2].split(), (row[3] if len(row) > 3 else '')
+        if row[1] not in ('attr', 'attrs'):
+            continue
+        for node in deck.nodes:
+            hit = [name for name in node.attrs if name in names or (row[1] == 'attrs' and any(name.startswith(prefix + '-') for prefix in names))]
+            if hit and (not only or selector_match(node, only)):
+                drops.setdefault(id(node), (node, set()))[1].update(hit)
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    if deck_node is None:
+        raise SystemExit('No <div id="deck">.')
+    marks = {'data-deck-id': re.sub(r'-copy-[a-z0-9]+$', '', deck_node.get('data-deck-id') or 'deck') + '-copy-' + stamp}
+    if 'view' in destinations:
+        marks['data-no-editor'] = None
+    if 'noPresenter' in destinations:
+        marks['data-no-presenter'] = None
+    drops.setdefault(id(deck_node), (deck_node, set()))
+    for node, names in drops.values():
+        if not inside(node):
+            splices.append((node.start, node.open_end, start_tag_with(deck, node, marks if node is deck_node else {}, sorted(names))))
+    for row in rows:
+        if row[1] in ('json', 'empty'):
+            for element_id in row[2].split():
+                block = next((n for n in deck.nodes if n.get('id') == element_id and n.tag in ('script', 'style') and not n.in_template), None)
+                if block is not None and not inside(block):
+                    splices.append((block.open_end, block.close_start, '\n{}\n' if row[1] == 'json' else ''))
+        elif row[1] == 'texts':
+            block = next((n for n in deck.nodes if n.get('id') == 'deckUiTexts' and n.tag == 'script' and not n.in_template), None)
+            if block is not None and block.get('type') != PACKED_TYPE:   # (a packed block is left as it is, as in the app)
+                try:
+                    table = json.loads(deck.text[block.open_end:block.close_start].strip() or '{}')
+                except ValueError:
+                    table = None
+                if isinstance(table, dict):
+                    kept = {key: value for key, value in table.items() if not any(key.startswith(prefix) for prefix in row[2].split())}
+                    splices.append((block.open_end, block.close_start, '\n' + json.dumps(kept, indent=2, ensure_ascii=False).replace('<', '\\u003c') + '\n'))
+    splices += [(start, end, '') for start, end in removed]
+    text = deck.text
+    for start, end, new in sorted(splices, key=lambda splice: (splice[0], splice[1]), reverse=True):
+        text = text[:start] + new + text[end:]
+    for part in (['EDITOR'] if 'view' in destinations else []) + (['PRESENTER'] if 'noPresenter' in destinations else []):
+        text = re.sub(r'/\* ' + part + r'-ONLY-START[\s\S]*?' + part + r'-ONLY-END \*/|<!-- ' + part + r'-ONLY-START -->[\s\S]*?<!-- ' + part + r'-ONLY-END -->', '', text)
+    return text
+
+
+def cmd_export(deck, command, rest, options):
+    """export: a copy to share (--kind view, no-presenter or slides-only) written to --out, as the editor's Share and export makes it."""
+    kind, out = options.get('--kind'), options.get('--out')
+    if kind not in EXPORT_KINDS:
+        raise SystemExit('Give --kind view, no-presenter or slides-only.')
+    if not out or os.path.abspath(out) == os.path.abspath(deck.path):
+        raise SystemExit('Give --out COPY.html (another file: the original stays as it is).')
+    stamp = ''
+    number = int(time.time() * 1000)
+    while number:
+        number, digit = divmod(number, 36)
+        stamp = '0123456789abcdefghijklmnopqrstuvwxyz'[digit] + stamp
+    text = export_text(deck, kind, stamp)
+    candidate = Deck.__new__(Deck)
+    candidate.path, candidate.text = out, text
+    candidate.parse()
+    errors = validate(candidate)[0]
+    with open(out, 'w', encoding='utf-8', newline='') as handle:
+        handle.write(text)
+    print('%s copy written: %s (%d slides%s)' % (kind, os.path.basename(out), len(candidate.slides()), ', %d validation error(s): run validate' % len(errors) if errors else ''))
+    return 0
+
+
 def cmd_renumber(deck, command, rest, options):
     """renumber: renumber the SLIDE banner comments."""
     edit = Edit(deck, options)
@@ -1670,6 +1874,8 @@ COMMANDS = {   # command -> its function (python deck.py COMMAND file.html ...)
     'set-slide': cmd_set_slide,
     'set-deck': cmd_set_deck,
     'set-title': cmd_set_title,
+    'set-lang': cmd_set_lang,
+    'export': cmd_export,
     'replace-slide': cmd_replace_slide,
     'add-slide': cmd_add_or_duplicate_slide,
     'duplicate-slide': cmd_add_or_duplicate_slide,

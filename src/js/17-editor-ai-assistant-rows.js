@@ -23,8 +23,9 @@
           item.facts = after && after.kind === 'point' ? { kind: 'point', number: after.number + 1, last: true } : { kind: 'point', number: 0 };
           item.targets = [element]; item.before = ''; item.after = action.text; item.body = diff('', action.text, lang);
         } else if (action.type === 'setNotes') {
-          const aside = !ctx.code && scene ? scene.querySelector(':scope > aside.speaker-notes') : null, paragraphs = aside ? Array.from(aside.children, part => part.textContent.trim()).filter(Boolean) : [];
-          item.before = paragraphs.length ? paragraphs.join('\n') : ctx.notes || ''; item.after = action.text;
+          const own = action.slide ? this.sceneNamed(action.slide) : scene, aside = !ctx.code && own ? own.querySelector(':scope > aside.speaker-notes') : null, paragraphs = aside ? Array.from(aside.children).filter(part => !part.matches('[data-sample]')).map(part => part.textContent.trim()).filter(Boolean) : [];
+          item.before = paragraphs.length ? paragraphs.join('\n') : action.slide ? '' : ctx.notes || ''; item.after = action.text;
+          if (action.slide) { item.name = ui('ai.tNotesOf', { number: editor.modelScenes().indexOf(own) + 1, title: own ? editorLanguages.headingOf(own) || action.slide : action.slide }); item.existing = paragraphs.length > 0; }   // (round 253: Notes for every slide: a row a slide; notes it has already start unticked)
           item.facts = { kind: 'notes' }; item.body = diff(item.before, action.text, lang);   // (paragraph by paragraph: their words never run together)
         } else if (action.type === 'setClick') {
           const element = elementOf(action.target), holder = element && (action.target[0] === 'b' ? element : element.closest('[data-reveal-step]'));
@@ -63,7 +64,7 @@
         const body = paired ? row.parts.map(part => '<div class="ai-twin-part"><span class="ai-twin-side">' + escapeHtml(ui(part.facts.side === 'keys' ? 'ai.sideKeys' : 'ai.sideTouch')) + '</span> ' + part.body + '</div>').join('') : first.body;
         const failed = row.parts.map(part => failing.get(part.action)).find(Boolean) || '';
         return { picks: [].concat(...row.parts.map(part => part.picks)), name, body, asked: row.parts.every(part => part.asked), reason: failed ? aiFailReason(failed) || ui('ai.rowFailedPlain') : '', targets: [].concat(...row.parts.map(part => part.targets)).filter(Boolean),
-          facts: first.facts, type: row.type, before: first.before, after: first.after, action: first.action, retry: AI_RETRY_KINDS.includes(row.type) };
+          facts: first.facts, type: row.type, before: first.before, after: first.after, action: first.action, retry: AI_RETRY_KINDS.includes(row.type) && !first.action.slide, existing: !!first.existing };
       });
     },
     /** A translation of a slide, text by text (round 243): the original as plain context, the translation it replaces struck through, the new one added; a text that had a translation offers Keep mine. Folded past three texts. */
@@ -87,7 +88,7 @@
       const rows = this.rows = this.rowsOf(result), id = 'aiRow' + this.askId + '-';
       const sums = rows.map(row => this.summaryOf(row)), off = rows.map((row, at) => !row.reason && row.asked && !!sums[at] && !sums[at].ok && (AI_UNTICK_GOT.includes(sums[at].got[0]) || (sums[at].named && sums[at].got[0] === 'ai.gotLanguage')));   // (a language problem alone never unticks a row, unless the request named the language (round 250): the detector misreads short texts; nor do notes that are shorter or reworded: said, still ticked)
       const failed = rows.filter(row => row.reason).length, extra = rows.filter(row => !row.reason && !row.asked).length, offCount = off.filter(Boolean).length;
-      const noteOf = (row, at) => row.reason ? ui('ai.rowFailed', { reason: row.reason }) + (row.asked ? '' : ' ' + ui('ai.notAskedNote')) : !row.asked ? ui('ai.notAskedUnticked') : off[at] ? ui('ai.offUnticked') : '';
+      const noteOf = (row, at) => row.reason ? ui('ai.rowFailed', { reason: row.reason }) + (row.asked ? '' : ' ' + ui('ai.notAskedNote')) : !row.asked ? ui('ai.notAskedUnticked') : row.existing ? ui('ai.notesHaveUnticked') : off[at] ? ui('ai.offUnticked') : '';
       list.innerHTML = '<h3 class="ai-heading">' + escapeHtml(ui('ai.proposal')) + '</h3>' + (rows.length ? '<ul class="ai-action-list ai-rows">' + rows.map((row, at) => {
         const note = noteOf(row, at);
         return '<li class="ai-row' + (row.asked ? '' : ' is-extra') + (row.reason ? ' is-failed' : '') + (off[at] ? ' is-off' : '') + '" data-ai-row="' + at + '"><div class="ai-row-head"><input type="checkbox" id="' + id + at + '" data-ai-pick="' + row.picks.join(' ') + '"' + (note ? '' : ' checked') +
@@ -99,7 +100,8 @@
         (result.rejected.length ? '<p class="editor-note">' + escapeHtml(countText(result.rejected.length, 'ai.assistantRejectedOne', 'ai.assistantRejected')) + ' ' + escapeHtml(Array.from(new Set(result.rejected.map(item => ui(item.reason)))).join(' ')) + '</p>' : '') +
         (failed ? '<p class="editor-note">' + escapeHtml(countText(failed, 'ai.failedUntickedOne', 'ai.failedUnticked')) + '</p>' : '') +
         (extra ? '<p class="editor-note">' + escapeHtml(countText(extra, 'ai.extraUntickedOne', 'ai.extraUnticked')) + '</p>' : '') +
-        (offCount ? '<p class="editor-note">' + escapeHtml(countText(offCount, 'ai.offUntickedOne', 'ai.offUntickedMany')) + '</p>' : '');
+        (offCount ? '<p class="editor-note">' + escapeHtml(countText(offCount, 'ai.offUntickedOne', 'ai.offUntickedMany')) + '</p>' : '') +
+        (rows.some(row => row.existing) ? '<p class="editor-note">' + escapeHtml(countText(rows.filter(row => row.existing).length, 'ai.notesHaveOne', 'ai.notesHaveMany')) + '</p>' : '');
       this.drawApply(rows.length > 0);
       this.drawRetryNamed();
     },

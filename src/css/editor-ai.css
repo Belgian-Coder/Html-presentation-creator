@@ -123,7 +123,7 @@
 .ai-row-what { display: block; }
 /* round 242: what was asked against what came back, under each row's words; Try again on one row */
 .ai-row-sum { margin: 0; padding-inline-start: 26px; font-size: var(--fs-xs); line-height: 1.45; color: var(--color-text-muted); position: relative; }
-.ai-sum-got::before { content: "·" / ""; margin-inline: 2px 6px; }   /* (one line in most widths: "Asked: shorter · Came back: 12 → 7 words") */
+.ai-sum-got::before { content: "·" / ""; margin-inline: 2px 6px; }   /* (one line in most widths: "Asked: shorter · Result: 12 → 7 words") */
 .ai-row-sum .ic { position: absolute; inset-inline-start: 4px; top: 2px; width: 14px; height: 14px; }
 .ai-row-sum.is-ok .ic { color: var(--color-teal); }
 .ai-row-sum.is-off { color: var(--color-text); }

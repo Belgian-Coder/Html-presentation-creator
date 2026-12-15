@@ -79,7 +79,8 @@
   }
   /** True when a request asks for a NEW slide ("add a slide", "add two slides about", "nieuwe dia", "ajoute une diapo", "kun je een dia toevoegen"), not for a change of this one ("make this slide clearer"). */
   function aiAsksNewSlide(request) {
-    const one = "(?:slides?|dia(?:['’]s)?|diapos?|diapositives?)(?![\\p{L}])", many = "(?:slides|dia(?:['’]s)|diapos|diapositives)(?![\\p{L}])";
+    const compound = '(?:slot|eind|afsluit|titel|start|openings|hoofdstuk|tussen|bedank|vragen)?';   // (round 253: Dutch words a slide is made of, "een slotdia", "twee tussendia's")
+    const one = "(?:slides?|" + compound + "dia(?:['’]s)?|diapos?|diapositives?)(?![\\p{L}])", many = "(?:slides|" + compound + "dia(?:['’]s)|diapos|diapositives)(?![\\p{L}])";
     const det = "(?:a|an|one|een|une|un|1|\\d+|two|three|four|five|twee|drie|vier|vijf|deux|trois|quatre|cinq)";
     const word = "(?!(?:to|on|in|at|for|of|onto|into|naar|op|aan|bij|van|voor|à|au|aux|sur|dans|pour|de|du|des)\\s)\\p{L}+\\s+";   // ("add a note to slide 3": a word between the article and "slide" is never a preposition)
     const verb = "(?:add|voeg|ajout\\p{L}*|insert\\p{L}*|insère|create|maak|crée|make|fais|build)";
@@ -97,14 +98,14 @@
     if (whole('notes?|notities|notitie|sprekersnotities|orateur|say|zeggen|dire|script')) kinds.push('setNotes');
     const limit = /(?<![\p{L}])(?:i have|i['’]ve got|i only|ik heb|j['’]ai|n['’]ai)(?![\p{L}])/iu.test(text);   // ("I have 5 minutes" is a limit, not a time to set; "only for this slide" is not)
     if (aiAsksTiming(text) || (!limit && /\d+\s*-?\s*(?:seconds?|seconden|secondes|sec|minutes?|minuten|min)(?![\p{L}])/iu.test(text) && (whole('takes?|last|lasts|duurt|duren|dure|durent|prend|prennent|set|zet|stel|mets|fixe|planned|geplande|planifie|give|geef|donne|spend|time|besteed|passe') || /(?<![\p{L}])(?:slide|dia|diapositive|diapo)(?![\p{L}])/iu.test(text)))) kinds.push('setTime');
-    if (has('click|klik|clic|appear|verschijn|apparai|affiche|toon|show|effect|effet|animat|one by one|één voor één|un par un|reveal')) kinds.push('setClick');
-    if (has('add|voeg|ajoute|extra|another|nog een|one more|un autre|une autre|de plus') && (has('list|lijst|liste|points?|punt|items?|bullets?|opsomming') || !has('slides?|dia|diapositives?'))) kinds.push('addPoint');   // (one more point: not when a new slide is meant)
+    if (has('click|klik|clic|appear|verschijn|apparai|affiche|show|effect|effet|animat|one by one|één voor één|un par un|reveal') || /(?<![\p{L}])(?<!(?:de|een|het)\s)toon(?![\p{L}])/iu.test(text)) kinds.push('setClick');   // (round 253: "toon" is a click only as a verb: "de toon" is the tone)
+    if (has('add|voeg|ajoute|extra|another|nog een|one more|un autre|une autre|de plus') && (has('list|lijst|liste|points?|punt|items?|bullets?|opsomming') || !has('slides?|(?:slot|eind|afsluit|titel|start|openings|hoofdstuk|tussen|bedank|vragen)?dia|diapositives?'))) kinds.push('addPoint');   // (one more point: not when a new slide is meant, "een slotdia" too)   // (one more point: not when a new slide is meant)
     if (scope !== 'selection' && aiAsksNewSlide(text)) kinds.push('addSlide', 'suggestChart');
     if (scope !== 'selection' && has('chart|grafiek|graphique|diagram')) kinds.push('suggestChart');
     if (scope !== 'selection' && has('move|order|verplaats|volgorde|déplace|ordre')) kinds.push('reorder');
     if (scope !== 'selection' && !aiAsksTiming(text) && (has('split|splits|verdeel|divise|sépare') || /(?:make it|maak (?:het|dit|deze)|maak er|fais-en|fais en|rends-le)[^.?!]{0,20}(?:two slides|twee dia|deux diapositives)/iu.test(text))) kinds.push('splitSlide');   // ("two slides" alone is a number of new slides)
     if (has('translat|vertaal|tradu')) kinds.push('translate');
-    const words = whole('long(?:er)?|lang(?:er|ere|e)?|kort(?:er|ere|e)?|courte?s?') || has('rewrit|herschrijf|réécri|short|raccourci|words?|woord|mots?|texts?|tekst|texte|friendl|vriendelijk|aimable|clear|duidelijk|clair|simpl|eenvoud|chang|verander|improv|verbeter|amélior|fix|correct|punch|krachtig');
+    const words = whole('long(?:er)?|lang(?:er|ere|e)?|kort(?:er|ere|e)?|courte?s?|tone|(?:de|een|het)\\s+toon|(?:le|du|un)\\s+ton') || has('rewrit|herschrijf|réécri|short|raccourci|words?|woord|mots?|texts?|tekst|texte|friendl|vriendelijk|aimable|clear|duidelijk|clair|simpl|eenvoud|chang|verander|improv|verbeter|amélior|fix|correct|punch|krachtig|formal|formeel|formele|formeler|formel|informal|informeel|informel|zakelijk|professionel|professional');   // (round 253: the tone, "formeler", "plus formel")
     if (!kinds.length || words || (has('title|titel|titre') && !kinds.includes('setClick'))) kinds.unshift('rewrite');   // (new words: asked for, or nothing else was; "the title stays without a click" asks for no new title)
     return Array.from(new Set(kinds));
   }

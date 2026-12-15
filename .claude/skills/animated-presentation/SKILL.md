@@ -26,12 +26,12 @@ name, chapter title and "heading". Find a slide by what it says with `D texts F 
 | Words in one piece changed | `D replace-text F "old" "new" [--slide S] [--all]` (text only, never tags) |
 | Anything else inside a slide (layout, cards, click steps, words split by tags) | `D show-slide F S > s.html`, edit with the markup in `features.md`, `D replace-slide F S --file s.html` |
 | A new slide | `D templates F`, then `D add-slide F --template T --after S --title "..."`, then fill it in as above |
-| Order, copy, delete | `D move-slide F S --before S2`, `D duplicate-slide F S`, `D delete-slide F S1 S2 ...` (several in one write; a delete that breaks another slide's link, a `data-goto` or an `<a href="#name">`, is refused; `set-slide S data-name=new` rewrites such links) |
+| Order, copy, delete | `D move-slide F S --before S2`, `D duplicate-slide F S [S2 ...] [--count N]` (many copies in one write), `D delete-slide F S1 S2 ...` (several in one write; a delete that breaks another slide's link, a `data-goto` or an `<a href="#name">`, is refused; `set-slide S data-name=new` rewrites such links) |
 | Speaker notes | `D set-notes F S --text "Intro.\n2: Point at the chart."` (`2:` lights at click 2; `\n` is a line break; `--file F` also works) |
 | A picture, video or sound | `D add-asset F img/team.jpg C:\path\team.jpg`, then `data-asset="img/team.jpg"` on the `img` |
 | The slides in another language | see "Translating" below |
 | Talk length | `D info F` shows the planned total; set `data-estimate` (seconds) per slide |
-| A copy without editor or presenter view | the editor's File › Share and export… (by hand: `file-format.md` 9) |
+| A copy without editor or presenter view | `D export F --kind view --out copy.html` (no editor; `--kind no-presenter` or `slides-only` for the others; private parts go as in the editor's Share and export) |
 | An edit that does not show in the browser | see "No effect?" below |
 
 Everything else the editor can do is plain markup in `references/features.md` (slide settings 1, element settings 2,
@@ -76,7 +76,8 @@ The interface is always English; only slide content is translated. First ask wha
   `#deck`, and validates. Without `--slide` it lists every slide; `--missing` lists only the units without a translation.
 - **Turn the slides themselves into another language:** `D texts F --json` lists every visible text, plus `[attr]` rows
   for `data-title`, `alt`, `aria-label` and `title`. Change them with `replace-text` or `replace-slide`, and the notes
-  with `set-notes`. Then the editor's language switcher › Language of the slides… sets `<html lang>` to the new language.
+  with `set-notes`. Then `D set-lang F de` sets `<html lang>` to the new language (refused while `de` is a translation in
+  `data-languages`).
 
 Leave alone: `data-name`, e-mail addresses, URLs, `data-qr`, counting numbers, code. A heading split into letters or
 words (`<h1 aria-label="Thank you"><span>Thank</span> ...`): change the spans and `aria-label` together. Afterwards run

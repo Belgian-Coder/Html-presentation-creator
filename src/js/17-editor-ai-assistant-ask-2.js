@@ -76,6 +76,7 @@
       const named = ctx.named && ctx.named.length && kinds.length === 1 && kinds[0] === 'rewrite' ? ctx.named : null;   // (round 244: the texts the request names, the only targets)
       const schema = aiAssistantSchema(base.layouts, kinds.length ? kinds : ['rewrite'], named || ctx.known.targets.concat(ctx.known.blocks || []));
       if (base.provider === 'builtin') aiCapLengths(schema);   // (the browser's model has no answer limit: caps on each text keep it from running on until its quota is gone)
+      if (ctx.closing) schema.properties.actions.items.properties.layout.enum = AI_CLOSING_LAYOUTS.filter(name => base.layouts.includes(name));   // (round 253: a closing slide: only the layouts that close a talk)
       if (!kinds.length) schema.properties.actions.maxItems = 0;   // (a question or ideas: an answer, no change)
       else {
         schema.properties.actions.minItems = 1;   // (a change was asked for: at least one action, not only words)
@@ -129,6 +130,7 @@
       const place = aiNewSlidePlace(ctx.request), scenes = editor.modelScenes(), added = answer.ok.filter(action => action.type === 'addSlide' || action.type === 'suggestChart');
       if (place && added.length && place.slide > scenes.length) answer.message = ui('ai.placeMissing', { number: place.slide, count: scenes.length }) + (answer.message ? ' ' + answer.message : '');   // (round 252: "after slide 99" is said, not dropped in silence)
       else if (place) added.forEach(action => { if (place.after) action.at = scenes[place.after - 1].getAttribute('data-name'); else action.first = true; });   // (round 251: "after slide 3": the new slide goes there, not after the current one; round 252: "before slide 1": at the start)
+      else if (ctx.closing) { const last = scenes.filter(scene => !scene.hasAttribute('data-backup')).pop(); if (last) added.forEach(action => { action.at = last.getAttribute('data-name'); }); }   // (round 253: a closing slide goes at the end, before the backup slides)
       if (typed && answer.message && aiRequestLanguage(answer.message) && aiRequestLanguage(answer.message) !== typed) answer.message = '';   // (a reply in another language than the request's: the panel's own words instead)
       return answer;
     },

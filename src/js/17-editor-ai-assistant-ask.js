@@ -7,7 +7,8 @@
       return editor.layoutScenes().map(scene => ({ name: String(scene.getAttribute('data-name') || '').replace(/^template-/, ''), category: scene.getAttribute('data-category') || '', keywords: String(scene.getAttribute('data-keywords') || '').split(/\s+/).slice(0, 6).join(' '), words: scene.getAttribute('data-keywords') || '' })).filter(item => item.name);
     },
     /** The few layouts whose search words (in English, Dutch and French) fit the request best, with the places a new slide fills, as lines for the model (the guide holds no layout list: it stays short). */
-    layoutsFor(request) {
+    layoutsFor(request, closing) {
+      if (closing) return this.layoutInfo().filter(item => AI_CLOSING_LAYOUTS.includes(item.name)).map(item => { const places = this.textsOf(this.templateOf(item.name)).map(element => /^H[1-6]$/.test(element.tagName) ? 'title' : element.tagName === 'LI' ? 'point' : 'text'); return '- ' + item.name + ': ' + places.length + ' places (' + places.join(', ') + ')'; }).join('\n');   // (round 253: a closing slide: only the layouts that close a talk)
       const asked = new Set((String(request || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => word.length > 3).map(word => word.slice(0, 5)));
       const scored = this.layoutInfo().map((item, at) => ({ item, at, score: (item.words.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter((word, index, all) => all.indexOf(word) === index && asked.has(word.slice(0, 5))).length }));
       const placesOf = item => { const template = this.templateOf(item.name); return template ? this.textsOf(template).map(element => /^H[1-6]$/.test(element.tagName) ? 'title' : element.tagName === 'LI' ? 'point' : 'text') : []; };
@@ -80,13 +81,15 @@
       text = 'The deck has ' + scenes.length + ' slides' + (scene ? '; this is slide ' + (scenes.indexOf(scene) + 1) : '') + '.\n' + text;   // (not in the guide: the guide stays the same while the deck is edited)
       if (pick) text += '\nSelected: ' + targets.join(', ') + ' (the person selected ' + (targets.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (targets.length === 1 ? 'it' : 'them') + '.';
       const kinds = aiActionsFor(request, scope);
-      if (kinds.includes('addSlide')) text += '\nLayouts for a new slide:\n' + this.layoutsFor(request);
+      const closing = kinds.includes('addSlide') && aiClosingAsked(request);
+      if (kinds.includes('addSlide')) text += '\nLayouts for a new slide:\n' + this.layoutsFor(request, closing);
+      if (closing && scope !== 'deck') text += '\n' + aiOutlineContext(editor.presentedScenes(scenes).map(each => ({ name: each.getAttribute('data-name'), title: editorLanguages.titleOf(each) })), '') + '\nThe new slide closes the talk: write a call to action for the topic of the deck above (what the audience does next), not the texts of the current slide.';   // (round 253: a closing slide is about the whole talk)
       if (kinds.includes('setClick') && blocks.length) text += '\nTo show a whole block (' + blocks.map((block, at) => 'b' + (at + 1)).join(', ') + ') on one click, give the block as the target of one setClick.';
       if (aiIsQuestion(request)) {
         const items = aiHelpItems(this.helpIndex(), request, this.base && this.base.short ? 5 : 12);   // (round 250: fewer on the processor)
         if (items.length) text += '\nMenu items of the editor that may answer the question:\n' + items.map(item => '- ' + item.path).join('\n');
       }
-      return { text, scene, code, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: slide.texts.map(item => item.text), steps: slide.texts.map(item => item.step), known: { translated: !!code, layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), titles: targets.filter((id, at) => (elements[at].matches('h1, h2') && !elements[at].closest('li')) || !!elements[at].closest('.eyebrow')), lastPoint: targets.filter((id, at) => !!elements[at].closest('li')).pop() || '', blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
+      return { text, scene, code, closing, notes: slide.notes, picked: pick ? pick.elements : null, elements, blocks, texts: slide.texts.map(item => item.text), steps: slide.texts.map(item => item.step), known: { translated: !!code, layouts: this.base ? this.base.layouts : [], targets: scope === 'deck' ? targets.slice(0, 3) : targets, headings: targets.filter((id, at) => elements[at].matches('h1, h2, h3, h4, h5, h6') && !elements[at].closest('li')), titles: targets.filter((id, at) => (elements[at].matches('h1, h2') && !elements[at].closest('li')) || !!elements[at].closest('.eyebrow')), lastPoint: targets.filter((id, at) => !!elements[at].closest('li')).pop() || '', blocks: scope === 'deck' ? [] : blocks.map((block, at) => 'b' + (at + 1)), slides: scenes.map(each => each.getAttribute('data-name')), slideCount: scenes.length, languages: ['nl', 'fr', 'en'] } };
     },
     /** Every command of the menu bar with its place ("File › Share and export… › Print or save as PDF…") and its search words: [{ path, words }] (made once). */
     helpIndex() {
@@ -151,6 +154,8 @@
           const was = before.replace(/\s+/g, ' ').trim();
           if (action.text === was) problems.push({ action: at + 1, target: action.target, subject: action, text: action.target + ' has the same words as before: ' + (aiWantsEvery(ctx.request) ? 'the request asks for new words for every text, so write new words for it too' : 'change them as asked, or leave this action out') });
           else if (ctx.keepLength && action.text.length > Math.ceil(was.length * 1.15) + 2) problems.push({ action: at + 1, target: action.target, subject: action, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': keep it as short as before' });
+          const element0 = ctx.elements[Number(action.target.slice(1))], lost = aiLostFacts(was, action.text, element0 ? Array.from(element0.querySelectorAll('kbd'), key => key.textContent) : []);
+          if (lost.length) problems.push({ action: at + 1, target: action.target, subject: action, text: action.target + ' lost ' + lost.map(fact => '"' + fact + '"').join(', ') + ': keep the keys, the key to press and the numbers of the old words' });   // (round 253: "press P" or a number left out is an instruction lost)
           if (ctx.shorter && action.text.length >= was.length) problems.push({ action: at + 1, target: action.target, subject: action, text: 'the new text of ' + action.target + ' has ' + action.text.length + ' letters, the old one ' + was.length + ': make it shorter, at most ' + Math.max(2, Math.floor(aiWordCount(was) * 0.75)) + ' words' });   // (a small model counts words better than letters)
         }
         const words = [action.title, action.text].concat(action.texts || []).filter(Boolean);
@@ -191,6 +196,8 @@
       const run = this.beginAsk(request, point), { signal, say } = run;
       try {
         say(ui('ai.working'));
+        if (!point && this.routeTo(request, run)) return;   // (round 253: "slide 4" opens slide 4 first; a change of layout is Change layout's search)
+        if (run.route && run.route.notesEvery && !aiTranslateTarget(request)) { await aiNotesDeck.write(request, run); return; }   // (round 253: notes for every slide, one slide at a time)
         const translateTo = aiTranslateTarget(request);
         if (translateTo) {   // (round 251: a translation and more: the translation now, the rest said and kept in the ask field)
           const split = aiSplitTranslation(request);
@@ -209,6 +216,23 @@
       } finally {
         this.endAsk(run);
       }
+    },
+    /** Round 253: the route of a request: the slide it names is opened (its texts are then the ones asked about; the selection on the slide before is let go), a slide the deck does not have is said, a change of layout opens Change layout with the layout searched for; true when the request was handled here. */
+    routeTo(request, run) {
+      const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) }));
+      const route = run.route = aiRoute(request, { slides, chosen: this.chosenScope || '', selection: !!run.pick });
+      if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
+      if (route.slide) {
+        const scene = scenes[route.slide - 1];
+        if (scene !== editor.selected) { editor.select(scene); run.note(ui('ai.slideOpened', { number: route.slide, title: slides[route.slide - 1].title || slides[route.slide - 1].name })); }
+        run.pick = this.pick = null; run.scope = route.scope;
+      }
+      if (!route.layout) return false;
+      editor.openTemplateDialog(true);
+      const input = editor.element && editor.element.querySelector('.editor-dialog .layout-find');
+      if (input) { input.value = route.layout; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); }
+      run.say(ui('ai.layoutSearched', { layout: route.layout, number: scenes.indexOf(editor.selected) + 1 }));
+      return true;
     },
     /** Round 251: the part of a request that was not done (it asked for a translation and more): said, and put in the ask field for the next Ask. */
     offerRest(rest, run) {

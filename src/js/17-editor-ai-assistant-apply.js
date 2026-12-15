@@ -269,8 +269,9 @@
     notes: {
       actions: ['setNotes'], phase: 1,
       apply(action, run) {
-        const { ctx, scene } = run;
+        const { ctx } = run, scene = action.slide ? this.sceneNamed(action.slide) : run.scene;   // (round 253: Notes for every slide names its slide)
         if (!scene) return;
+        if (scene !== run.scene) editor.changedNodes.add(scene);   // (a slide other than the current one: Undo and Redo read it again)
         const old = speakerNotesOf(scene), before = old ? old.outerHTML : '';
         const notes = ensureSpeakerNotes(scene);
         if (ctx.code) editorLanguages.store(notes, ctx.code, editorLanguages.notesHtml(action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).join('\n')), 'machine');   // (the canvas shows a translation: the notes in that language)
