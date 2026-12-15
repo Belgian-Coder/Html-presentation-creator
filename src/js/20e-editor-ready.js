@@ -1,11 +1,11 @@
-//@ Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a short preview play.
-//@ uses: editor, editorTools, editorCanvas, editorCommands, fitTalk, ui, uiIcon, escapeHtml, countText, showToast, runSafely, formatMinutesSeconds (from 17-editor-core-editor, 19-tools-check-result, 18-editor-canvas, 20c-commands-menus, 17-editor-fit-talk, 04-texts, 03b-icons, 03-helpers, 17-editor-core, 03c-interface)
+//@ Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a play from the first slide.
+//@ uses: editor, editorTools, editorCanvas, editorCommands, fitTalk, ui, uiIcon, escapeHtml, countText, showToast, runSafely, formatMinutesSeconds, fitMinimum (from 17-editor-core-editor, 19-tools-check-result, 18-editor-canvas, 20c-commands-menus, 17-editor-fit-talk, 04-texts, 03b-icons, 03-helpers, 17-editor-core, 03c-interface)
 //@ where: editor-only
   /* ---- Ready to present ----
      One window for a first-time author: it runs Check my slides, applies only the safe fixes (example texts left, empty texts and rows) as ONE undo step, lists what only the
      author can do (a picture described by its file name, a text too small ...) with a button to the place, offers to spread the times over the talk length and a short
      preview play. It ends with "Your talk is ready", or says what is left. It reuses Check my slides, Fit my talk and Play; nothing here finds or fixes anything of its own. */
-  const READY_PROBLEMS = ['route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video', 'advance'];   // (the kinds of Check my slides that need the author)
+  const READY_PROBLEMS = ['route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video', 'advance', 'empty', 'sample'];   // (the kinds of Check my slides that need the author)
   const editorReady = {
     cleaned: null,   // what the safe fixes did this time: { samples, empty }
     /** Opens the window: the safe fixes run first (one undo step), then the window shows what is left. */
@@ -14,18 +14,29 @@
       this.cleaned = this.cleanUp();
       this.draw();
     },
-    /** Applies Check my slides' Remove (example texts) and Remove (empty texts) to every slide that has them, as one undo step; the open slide stays open. */
+    /** Applies Check my slides' Remove (example texts) and Remove (empty texts) to every slide that has them, as one undo step; the open slide stays open.
+        A fix writes its slide back, so each pass takes one row of a slide and Check runs again (up to 4 passes: removing example words can leave new empty texts). */
     cleanUp() {
       const done = { samples: 0, empty: 0 }, back = editor.selected;
-      const groups = editorTools.checkGroups(editorTools.deckFindings()).filter(group => group.scene && ['sample', 'empty'].includes(group.kind));
-      if (!groups.length) return done;
-      editor.asOneStep(ui('ready.history'), () => groups.forEach(group => runSafely('ready: clean up', () => {
-        const fix = group.kind === 'sample' ? 'remove' : 'drop', elements = group.items.filter(item => (item[3] || []).includes(fix) && item[1] && item[1].isConnected).map(item => item[1]);
-        if (!elements.length || !group.scene.isConnected) return;
-        const targets = editorTools.canvasTwinsOf(group.scene, elements).filter(Boolean);
-        const result = group.kind === 'sample' ? editorTools.removeSampleTexts(targets) : editorTools.dropEmptyTexts(targets);
-        if (result) done[group.kind === 'sample' ? 'samples' : 'empty'] += group.kind === 'sample' ? result.removed + result.emptied : result.texts;
-      })));
+      const fixOf = group => (group.kind === 'sample' ? 'remove' : 'drop');
+      const wanted = () => editorTools.checkGroups(editorTools.deckFindings()).filter(group => group.scene && ['sample', 'empty'].includes(group.kind) && group.items.some(item => (item[3] || []).includes(fixOf(group))));
+      if (!wanted().length) return done;
+      editor.asOneStep(ui('ready.history'), () => {
+        for (let pass = 0; pass < 4; pass++) {
+          const groups = wanted(), seen = new Set();
+          if (!groups.length) break;
+          groups.forEach(group => runSafely('ready: clean up', () => {
+            const name = group.scene.getAttribute('data-name');
+            if (seen.has(name) || !group.scene.isConnected) return;
+            seen.add(name);
+            const fix = fixOf(group), elements = group.items.filter(item => (item[3] || []).includes(fix) && item[1] && item[1].isConnected).map(item => item[1]);
+            if (!elements.length) return;
+            const targets = editorTools.canvasTwinsOf(group.scene, elements).filter(Boolean);
+            const result = group.kind === 'sample' ? editorTools.removeSampleTexts(targets) : editorTools.dropEmptyTexts(targets);
+            if (result) done[group.kind === 'sample' ? 'samples' : 'empty'] += group.kind === 'sample' ? result.removed + result.emptied : result.texts;
+          }));
+        }
+      });
       if (back && back.isConnected) editor.select(back);
       return done;
     },
@@ -38,18 +49,18 @@
     /** Draws the window from a fresh Check (also after the times were spread). */
     draw() {
       const { problems, late } = this.leftOver(), deckElement = editor.model.getElementById('deck'), minutes = parseFloat(deckElement.getAttribute('data-talk-minutes')) || 0;
-      const ready = !problems.length && !late, said = this.cleaned || { samples: 0, empty: 0 };
+      const tooShort = late && minutes > 0 && fitMinimum(editor.fitSlides(editor.modelScenes())).shortest > minutes * 60, ready = !problems.length && !late, said = this.cleaned || { samples: 0, empty: 0 };
       const dialog = editor.openDialog(ui('ready.title'), { icon: 'check', done: true }), grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const cleaned = [said.samples ? countText(said.samples, 'ready.cleanedSampleOne', 'ready.cleanedSamples') : '', said.empty ? countText(said.empty, 'ready.cleanedEmptyOne', 'ready.cleanedEmpty') : ''].filter(Boolean).join(' ');
-      const rows = problems.slice(0, 6).map(({ group, index }) => '<li><span>' + (group.scene ? '<b>' + escapeHtml(editorTools.checkSlideName(group.scene)) + '</b> ' : '') + escapeHtml(editorTools.checkGroupText(group)) + '</span> <button type="button" data-ready-go="' + index + '" data-ready-fix="' + (group.kind === 'alt' ? 'alt' : '') + '">' + escapeHtml(ui(group.kind === 'alt' ? 'editor.pictureDescribe' : 'editor.checkGo')) + '</button></li>').join('');
+      const rows = problems.slice(0, 6).map(({ group, index }) => '<li><span>' + (group.scene ? '<b>' + escapeHtml(editorTools.checkSlideName(group.scene)) + '</b> ' : '') + escapeHtml(editorTools.checkGroupText(group)) + '</span>' + (group.scene ? ' <button type="button" data-ready-go="' + index + '" data-ready-fix="' + (group.kind === 'alt' ? 'alt' : '') + '">' + escapeHtml(ui(group.kind === 'alt' ? 'editor.pictureDescribe' : 'editor.checkGo')) + '</button>' : '') + '</li>').join('');
       const more = problems.length > 6 ? '<p class="editor-note">' + escapeHtml(ui('ready.more', { count: problems.length - 6 })) + '</p>' : '';
-      const timeLine = late ? '<p>' + escapeHtml(ui('ready.late', { minutes })) + '</p>' : '<p class="editor-note">' + escapeHtml(minutes ? ui('ready.timeFits', { minutes }) : ui('ready.noLength')) + '</p>';
+      const timeLine = tooShort ? '<p>' + escapeHtml(ui('ready.tooShort', { minutes, shortest: formatMinutesSeconds(fitMinimum(editor.fitSlides(editor.modelScenes())).shortest) })) + '</p>' : late ? '<p>' + escapeHtml(ui('ready.late', { minutes })) + '</p>' : '<p class="editor-note">' + escapeHtml(minutes ? ui('ready.timeFits', { minutes }) : ui('ready.noLength')) + '</p>';
       grid.innerHTML = '<div class="editor-ready" style="grid-column:1 / -1">' +
         '<p class="editor-ready-summary ' + (ready ? 'is-good' : 'is-warn') + '" role="status" tabindex="-1"><b>' + escapeHtml(ready ? ui('ready.done') : countText(problems.length + (late ? 1 : 0), 'ready.leftOne', 'ready.left')) + '</b></p>' +
         '<p class="editor-note">' + escapeHtml(cleaned || ui('ready.nothingCleaned')) + (cleaned ? ' ' + escapeHtml(ui('ready.undoHint')) : '') + '</p>' +
         (rows ? '<h4>' + escapeHtml(ui('ready.yoursHeading')) + '</h4><ul class="editor-ready-list">' + rows + '</ul>' + more : '') + timeLine +
-        '<div class="editor-buttons">' + (late ? '<button type="button" data-ready="spread">' + escapeHtml(ui('ready.spread', { minutes })) + '</button>' : '') + (!minutes ? '<button type="button" data-ready="length">' + escapeHtml(ui('ready.setLength')) + '</button>' : '') +
+        '<div class="editor-buttons">' + (late && !tooShort ? '<button type="button" data-ready="spread">' + escapeHtml(ui('ready.spread', { minutes })) + '</button>' : '') + (!minutes ? '<button type="button" data-ready="length">' + escapeHtml(ui('ready.setLength')) + '</button>' : '') +
         '<button type="button" data-ready="preview"' + (ready ? ' class="is-primary"' : '') + '>' + escapeHtml(ui('ready.preview')) + '</button></div></div>';
       grid.querySelector('.editor-ready').addEventListener('click', event => runSafely('ready to present', () => this.onClick(event)));
       const summary = grid.querySelector('.editor-ready-summary');
@@ -72,7 +83,7 @@
         fitTalk.open(editor.element.querySelector('.status-time:not([hidden])'), true);
       } else if (button.dataset.ready === 'preview') {
         editor.closeDialog();
-        editorCommands.runCommand('play');
+        editor.playFromHere(editor.modelScenes()[0]);
       }
     },
   };

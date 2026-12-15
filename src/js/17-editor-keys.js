@@ -149,7 +149,8 @@
     /** Typing on the selected element by key (onCanvasKey): Enter or F2 starts typing in its text, a letter on a selected item goes into its first text, a letter on a selected table cell replaces its words; true when it took the key. */
     typeByKey(event, onSlide, withModifier) {
       const picked = editorCanvas.selected;
-      if (!onSlide || !picked || event.defaultPrevented || withModifier || event.altKey || editorTools.group.length > 1) return false;
+      const altGr = event.ctrlKey && event.altKey && !event.metaKey && event.key.length === 1 && (!!(event.getModifierState && event.getModifierState('AltGraph')) || !/[a-z0-9]/i.test(event.key)), dead = event.key === 'Dead';   // (AltGr types a character on many layouts: not a shortcut; a dead key starts an accent)
+      if (!onSlide || !picked || event.defaultPrevented || event.isComposing || event.keyCode === 229 || ((withModifier || event.altKey) && !altGr) || editorTools.group.length > 1) return false;
       // Enter or F2 on a selected text: typing in it, the caret at the end (as F2 in Excel, Enter in PowerPoint)
       // (not the Enter that just finished a text: section 18 took it and gave the keyboard back)
       if ((event.key === 'Enter' || event.key === 'F2') && !event.repeat && !event.shiftKey) {
@@ -168,36 +169,39 @@
         if (picked.matches('.count-up') && !event.defaultPrevented) { event.preventDefault(); editorCanvas.focusNumberField(picked); return true; }   // (a counting number: Enter puts the cursor in Counts up to)
       }
       // a letter typed on a selected table cell (as in a spreadsheet): the cell is typed in, and the letter replaces what it held
-      if (event.key.length === 1 && event.key !== ' ' && picked.matches('table.data-table :is(td, th)') && picked.isContentEditable && document.activeElement !== picked) {
-        event.preventDefault();
-        const letter = event.key;
+      const typed = (event.key.length === 1 && event.key !== ' ') || dead;
+      if (typed && picked.matches('table.data-table :is(td, th)') && picked.isContentEditable && document.activeElement !== picked) {
+        const letter = dead ? '' : event.key;
+        if (!dead) event.preventDefault();   // (a dead key goes on to the focused cell, which starts the accent)
         picked.focus();
-        setTimeout(() => {
+        const place = () => {
           if (document.activeElement !== picked) return;
           const range = document.createRange();
           range.selectNodeContents(picked);
           window.getSelection().removeAllRanges();
           window.getSelection().addRange(range);
-          document.execCommand('insertText', false, letter);
-        });
+          if (letter) document.execCommand('insertText', false, letter);
+        };
+        if (dead) place(); else setTimeout(place);
         return true;
       }
       // a letter typed on a selected item (a card, a step: editorCanvas.itemOf): it goes into the item's first text, at its end (example words: it replaces them)
-      if (event.key.length === 1 && event.key !== ' ' && !picked.isContentEditable) {
+      if (typed && !picked.isContentEditable) {
         const first = picked.querySelector('[contenteditable="true"]');
         if (first && editorCanvas.itemOf(first) === picked) {
-          event.preventDefault();
-          const letter = event.key, sample = first.matches('[data-sample], .is-sample-text');
+          const letter = dead ? '' : event.key, sample = first.matches('[data-sample], .is-sample-text');
+          if (!dead) event.preventDefault();
           first.focus();
-          setTimeout(() => {   // (after the focus's own work: example words get selected then, section 18)
+          const place = () => {   // (after the focus's own work: example words get selected then, section 18)
             if (document.activeElement !== first) return;
             const range = document.createRange();
             range.selectNodeContents(first);
             if (!sample) range.collapse(false);
             window.getSelection().removeAllRanges();
             window.getSelection().addRange(range);
-            document.execCommand('insertText', false, letter);
-          });
+            if (letter) document.execCommand('insertText', false, letter);
+          };
+          if (dead) place(); else setTimeout(place);
           return true;
         }
       }

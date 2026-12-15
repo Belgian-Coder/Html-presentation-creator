@@ -174,13 +174,13 @@
       setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;
     },
-    /** Play from here: the edited presentation in a new tab, on the chosen slide. */
-    playFromHere() {
+    /** Play from here: the edited presentation in a new tab, on the chosen slide (`start`: another slide, as Ready to present's first slide). */
+    playFromHere(start = this.selected) {
       editorCanvas.finishTyping();
-      const opened = this.openPreviewTab('#' + (this.selected ? this.selected.getAttribute('data-name') : ''));
+      const opened = this.openPreviewTab('#' + (start ? start.getAttribute('data-name') : ''));
       this.lastPreview = opened;   // (the preview may ask this tab for the presenter view: handlePeerMessage)
       // texts emptied by Check my slides show as nothing: said once, for the slide it starts on
-      const empty = this.selected ? editorTools.emptyTextsOf(this.selected).length : 0;
+      const empty = start ? editorTools.emptyTextsOf(start).length : 0;
       if (!opened) showToast(ui('toast.popupBlockedTab'));
       else if (empty) showToast(ui(empty === 1 ? 'editor.playEmptyText' : 'editor.playEmptyTexts', { count: empty }));
       else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)

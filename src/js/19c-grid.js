@@ -100,25 +100,66 @@
       event.preventDefault();
       const cells = Array.from(cell.closest('table').querySelectorAll('td, th')), at = cells.indexOf(cell) + (event.shiftKey ? -1 : 1);
       let next = cells[at];
-      if (!next && !event.shiftKey) { editorCanvas.editTable('add-row'); next = editorCanvas.selected && editorCanvas.selected.closest('tr') && editorCanvas.selected.closest('tr').cells[0]; this.freshRow = next ? editorCanvas.pathOf(next) : null; }
+      if (!next && !event.shiftKey) {
+        const before = editor.history[editor.history.length - 1];
+        editorCanvas.editTable('add-row');
+        next = editorCanvas.selected && editorCanvas.selected.closest('tr') && editorCanvas.selected.closest('tr').cells[0];
+        const added = editor.history[editor.history.length - 1] !== before ? editor.history[editor.history.length - 1] : null;   // (the step that made the row, to find it again)
+        this.freshRow = next ? { path: editorCanvas.pathOf(next), slide: editor.selected && editor.selected.getAttribute('data-name'), step: added } : null;
+      }
       if (!next) return;
       editorCanvas.tabbed = null;   // (the new row's cell is not a Tab from outside the slide: the old cell is gone, so the focus has no source to tell)
       next.focus();
       getSelection().selectAllChildren(next);
     },
-    /** The keyboard left the table (a moment after the focus went): a row that Tab added and nobody typed in goes again, with the undo step that made it. */
+    /** The keyboard left the table (a moment after the focus went): a row that Tab added and nobody typed in goes again, with the undo step that made it; the author's new selection and caret stay where they were. */
     dropFreshRow() {
-      const path = this.freshRow, active = document.activeElement;
-      if (!path) return;
-      const cell = editorCanvas.elementAtPath(path), row = cell && cell.closest('tr');
+      const fresh = this.freshRow, active = document.activeElement;
+      if (!fresh) return;
+      if (!editor.selected || editor.selected.getAttribute('data-name') !== fresh.slide) { this.freshRow = null; return; }
+      const cell = editorCanvas.elementAtPath(fresh.path), row = cell && cell.closest('tr');
       if (!row || !row.isConnected) { this.freshRow = null; return; }
       if (active && row.closest('table').contains(active)) return;   // (still in the table: the row may be typed in)
       this.freshRow = null;
       if (Array.from(row.cells).some(item => item.textContent.trim())) return;
-      editorCanvas.selectElement(cell);
+      const rowPath = editorCanvas.pathOf(row), keep = this.focusToKeep(row, rowPath), previous = editor.history[editor.history.length - 1];
+      editorCanvas.selected = cell;   // (no selectElement: the panel and the caret are not touched)
       editorCanvas.editTable('remove-row');
-      const last = editor.history[editor.history.length - 2];
-      if (last && last.label === ui('editor.tableAddRow') && editor.history.length > 2) editor.history.splice(-2);   // (the add-row step and the remove just made: the table is as it was before both)
+      const removed = editor.history[editor.history.length - 1] !== previous;   // (a step was made)
+      if (removed && fresh.step && editor.history[editor.history.length - 2] === fresh.step) { editor.history.splice(-2); editor.renderStatus(); }   // (the add-row step and the remove just made: the table is as it was before both; a real older step is never dropped)
+      this.restoreFocus(keep);
+    },
+    /** What the author had before the row went: the selected element and the text with the caret (paths on the slide, moved up by the removed row) and the caret's offset. */
+    focusToKeep(row, rowPath) {
+      const shift = path => {
+        if (!path) return null;
+        const at = rowPath.length - 1;
+        if (path.length >= rowPath.length && rowPath.slice(0, at).every((number, index) => path[index] === number)) {
+          if (path[at] === rowPath[at]) return null;   // (inside the removed row)
+          if (path[at] > rowPath[at]) { const moved = path.slice(); moved[at]--; return moved; }
+        }
+        return path;
+      };
+      const selected = editorCanvas.selected && !row.contains(editorCanvas.selected) ? editorCanvas.pathOf(editorCanvas.selected) : null, active = document.activeElement, selection = getSelection();
+      const host = active && active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active) && !row.contains(active) ? active : null;
+      let offset = 0;
+      if (host && selection.rangeCount && host.contains(selection.anchorNode)) { const range = document.createRange(); range.selectNodeContents(host); range.setEnd(selection.anchorNode, selection.anchorOffset); offset = range.toString().length; }
+      return { selected: shift(selected), host: host ? shift(editorCanvas.pathOf(host)) : null, offset };
+    },
+    /** Selects the same element again and puts the caret back in the same text. */
+    restoreFocus(keep) {
+      const element = keep.selected && editorCanvas.elementAtPath(keep.selected);
+      if (element) editorCanvas.selectElement(element);
+      const host = keep.host && editorCanvas.elementAtPath(keep.host);
+      if (!host) return;
+      host.focus({ preventScroll: true });
+      const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), range = document.createRange();
+      let left = keep.offset, node = walker.nextNode(), last = null;
+      while (node && left > node.nodeValue.length) { left -= node.nodeValue.length; last = node; node = walker.nextNode(); }
+      if (node) range.setStart(node, left); else if (last) range.setStart(last, last.nodeValue.length); else range.setStart(host, 0);
+      range.collapse(true);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
     },
     /** Cells pasted from Excel (text with tabs) into a cell of a slide's table fill the table from that cell, in one undo step; what falls outside the table is said. True when used. */
     pasteIntoTable(event) {

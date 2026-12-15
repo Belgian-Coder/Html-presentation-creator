@@ -3887,7 +3887,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const closedK = !await shown('.qa-search') && await evaluate(`document.activeElement !== document.body`);
       check(byK && closedK, 'present 242 S4: Ctrl+K does not open and close the private Find in the presenter view ' + JSON.stringify({ byK, closedK }));
       // S3: G puts the keyboard on the current slide's card; the arrows move in the grid, not the talk; G again gives the keys back to the slides
-      await evaluate(`document.body.focus(); 1`);
+      await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
       const before = await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
       await press('g'); await sleep(600);
       const onCard = await evaluate(`!!document.activeElement.closest('.slides-drawer') && document.activeElement.matches('.slide-card.is-current')`);
@@ -5515,7 +5515,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       // 3. E10: ▾ beside Present from this slide: a menu of the narrated play and the room's tools, Enter runs a row
       await click(`document.querySelector('.editor-present-more')`); await sleep(400);
       const menu = await evaluate(`({ role: document.querySelector('.editor-present-menu')?.getAttribute('role'), rows: [...document.querySelectorAll('.editor-present-menu [data-command]')].map(b => b.dataset.command), focus: document.activeElement.dataset.command, expanded: document.querySelector('.editor-present-more').getAttribute('aria-expanded') })`);
-      check(menu.role === 'menu' && menu.rows.join(' ') === 'play play-narrated connect tech-check operator-window overlay-window' && menu.focus === 'play' && menu.expanded === 'true', 'editor250: the ▾ beside Present has not the presenting rows ' + JSON.stringify(menu));
+      check(menu.role === 'menu' && menu.rows.join(' ') === 'ready play rehearse play-narrated connect tech-check operator-window overlay-window' && menu.focus === 'ready' && menu.expanded === 'true', 'editor250: the ▾ beside Present has not the presenting rows ' + JSON.stringify(menu));
       await press('Escape'); await sleep(400);
       // 4. E1: a first-use tip stands above the open Animations timeline
       await evaluate(`document.querySelector('.editor [data-action="view-timeline"]')?.click(); 1`); await sleep(700);
@@ -6846,3 +6846,4 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
 console.log(`ui_flows: ${partsRun} flows, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));
 if (problems.length) process.exitCode = 1;
+setTimeout(() => process.exit(process.exitCode || 0), 2000).unref();   // (a part may leave a timer or socket open: the run is over, so the process ends by itself, never at the 10-minute limit)

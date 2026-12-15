@@ -23,7 +23,7 @@ export async function r259a({ call, evaluate, waitFor, sleep, press, check, prob
     await press('p'); await sleep(2000);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   };
-  for (const [width, height, touch] of [[1366, 768, false], [1280, 720, false], [768, 1024, false], [768, 1024, true]]) {
+  for (const [width, height, touch] of [[1366, 768, false], [1280, 720, false], [768, 1024, false], [768, 1024, true], [375, 812, true]]) {
     const name = width + 'x' + height + (touch ? ' touch' : '');
     if (!await open(width, height, touch)) { problems.push('r259a: the presenter view did not open at ' + name); continue; }
     await evaluate(`(() => { const real = Date.now.bind(Date); window.__late = 0; Date.now = () => real() + window.__late; })(); location.hash = '#numbers'; 1`); await sleep(1800);
@@ -35,8 +35,10 @@ export async function r259a({ call, evaluate, waitFor, sleep, press, check, prob
     const moved = changes(before, after).filter(line => !/presenter-upnext|presenter-recover/.test(line));
     check(shown && !moved.length, 'r259a S1: the recovery card moved or resized the reading area at ' + name + ' ' + JSON.stringify({ shown, moved: moved.slice(0, 6) }));
     if (shown) {
-      const card = await evaluate(`(c => { const r = c.getBoundingClientRect(), u = document.querySelector('.presenter-upnext'), k = document.querySelector('.presenter-speaker'), n = document.querySelector('.presenter-notes-pane').getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), visible: r.width > 150 && r.height > 30, inView: r.bottom <= innerHeight && r.top >= 0, whole: c.scrollHeight <= c.clientHeight + 1, clearOfNotes: r.top >= n.bottom - 1 || r.bottom <= n.top + 1 || r.left >= n.right - 1 || r.right <= n.left + 1 }; })(document.querySelector('.presenter-recover'))`);
-      if (process.env.R259_DEBUG) console.log(name, JSON.stringify(card));
+      const card = await evaluate(`(c => { const r = c.getBoundingClientRect(), u = document.querySelector('.presenter-upnext'), k = document.querySelector('.presenter-speaker'), n = document.querySelector('.presenter-notes-pane').getBoundingClientRect(); const sides = c.parentElement, over = sides.dataset.recoverOver, anchor = over === 'speaker' ? k : u, line = c.querySelector('[data-recover-speaker]'); return { h: Math.round(r.height), anchorH: anchor ? Math.round(anchor.getBoundingClientRect().height) : 0, over: over || '', named: over === 'speaker' ? !!line && line.getClientRects().length > 0 : true, w: Math.round(r.width), visible: r.width > 150 && r.height >= 28, inView: r.bottom <= innerHeight && r.top >= 0, whole: c.scrollHeight <= c.clientHeight + 1, clearOfNotes: r.top >= n.bottom - 1 || r.bottom <= n.top + 1 || r.left >= n.right - 1 || r.right <= n.left + 1 }; })(document.querySelector('.presenter-recover'))`);
+      if (process.env.R259_DEBUG) console.log(name, JSON.stringify(card), await evaluate(`(c => c.scrollHeight + '/' + c.clientHeight + ' ' + [...c.querySelectorAll('*')].map(e => e.tagName + '.' + e.className.toString().slice(0,18) + ' ' + Math.round(e.getBoundingClientRect().height)).join(' | '))(document.querySelector('.presenter-recover'))`));
+      check(card.anchorH > 0 ? card.h <= card.anchorH + 1 : true, 'r259a S1: the recovery card is taller than the row it lies over at ' + name + ' ' + JSON.stringify(card));
+      check(card.named, 'r259a S1: the recovery card hides the speaker at ' + name + ' ' + JSON.stringify(card));
       check(card.visible && card.inView && card.whole && card.clearOfNotes, 'r259a S1: the recovery card is not readable at ' + name + ' ' + JSON.stringify(card));
     }
     await evaluate(`document.querySelector('[data-recover="later"]')?.click(); 1`); await sleep(500);

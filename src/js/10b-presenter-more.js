@@ -345,14 +345,19 @@
       const anchor = box.hidden ? null : shows(up) ? up : shows(speaker) ? speaker : null;
       side.classList.toggle('has-recover-card', !!anchor);
       if (anchor) side.dataset.recoverOver = anchor === up ? 'upnext' : 'speaker'; else delete side.dataset.recoverOver;
-      if (!anchor) { if (box.dataset.at) { box.dataset.at = ''; box.style.bottom = box.style.left = box.style.right = box.style.minHeight = ''; } return; }
+      const named = box.querySelector(':scope > [data-recover-speaker]'), now = anchor === speaker ? speaker.querySelector('.presenter-speaker-now') : null;   // (over the speaker box the card shows who speaks, so a handover is never hidden)
+      if (named && !now) named.remove();
+      else if (now) { const line = named || box.insertBefore(document.createElement('div'), box.firstChild); line.setAttribute('data-recover-speaker', ''); line.className = 'presenter-speaker-now'; if (line.innerHTML !== now.innerHTML) line.innerHTML = now.innerHTML; }
+      if (!anchor) { if (box.dataset.at) { box.dataset.at = ''; box.style.bottom = box.style.left = box.style.right = box.style.minHeight = box.style.maxHeight = ''; } return; }
       const parent = box.offsetParent || side, pr = parent.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
       const left = Math.round(ar.left - pr.left - parent.clientLeft + parent.scrollLeft), top = ar.top - pr.top - parent.clientTop + parent.scrollTop;
       const bottom = Math.round(parent.clientHeight - top - ar.height), right = Math.round(parent.clientWidth - left - ar.width), at = [left, right, bottom, Math.round(ar.height)].join(',');
-      if (box.dataset.at === at) return;
+      const cap = box.classList.contains('is-open') ? '' : Math.round(ar.height) + 'px';
+      if (box.dataset.at === at && box.style.maxHeight === cap) return;
       box.dataset.at = at;
       box.style.left = left + 'px'; box.style.right = right + 'px'; box.style.bottom = bottom + 'px';
       box.style.minHeight = Math.round(ar.height) + 'px';
+      box.style.maxHeight = cap;   // (closed: never taller than the row it lies over; opened by Review it may grow upward)
     },
     /** Wires the buttons of the box (once per presenter view). */
     setUp(panel) {
