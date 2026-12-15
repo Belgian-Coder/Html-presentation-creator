@@ -313,11 +313,14 @@
     enterInText(event) {
       event.preventDefault();
       const point = event.target.closest('li'), text = event.target;
+      if (!point && editorTools.tabToText(text, false)) return;   // (round 261: Enter in a one-line text goes on to the next text, as Tab does)
       event.target.blur();
+      editor.keyTravel = false;
+      if (!point && (!document.activeElement || document.activeElement === document.body)) editor.focusRegion(0, true);   // (the last text: the keys stay on the slide, not on the page behind it)
       if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
       if (!point.textContent.trim()) { this.removePoint(point); return; }
       const next = point.nextElementSibling, sample = next && next.matches('li') ? [next, ...next.querySelectorAll('[contenteditable="true"]')].find(part => part.isContentEditable && part.matches('[data-sample], .is-sample-text')) : null;
-      if (sample) { sample.focus(); return; }   // (an example line still waits below: Enter goes into it, and typing replaces it, instead of adding a point)
+      if (sample) { this.selectElement(next); sample.focus(); return; }   // (an example line still waits below: Enter goes into it, and typing replaces it, instead of adding a point)
       this.newPointAfter(point, text.tagName);
     },
 

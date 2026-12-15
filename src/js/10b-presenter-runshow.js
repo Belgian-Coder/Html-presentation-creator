@@ -165,6 +165,9 @@
       const planAt = this.planMs(chapters), plan = planAt === null ? '' : String(Math.round(runShowPlace(this.places, planned, out, planAt) * 1000) / 1000);
       if (strip.style.getPropertyValue('--plan') !== plan) { if (plan) strip.style.setProperty('--plan', plan); else strip.style.removeProperty('--plan'); }
       strip.classList.toggle('has-plan', !!plan);
+      const bestAt = planAt === null ? null : rehearsalGhost.bestPlannedMs(panel, presenterTimer.elapsedMs()), ghost = bestAt === null ? '' : String(Math.round(runShowPlace(this.places, planned, out, planAt - presenterTimer.elapsedMs() + bestAt) * 1000) / 1000);   // (round 261: where the best kept rehearsal was by now; a drawn mark, nothing moves)
+      if (strip.style.getPropertyValue('--ghost') !== ghost) { if (ghost) strip.style.setProperty('--ghost', ghost); else strip.style.removeProperty('--ghost'); }
+      strip.classList.toggle('has-ghost', !!ghost);
       this.drawGap(strip, runShowGap(nowAt, planAt), now, plan);
     },
     /** The ahead/behind band between the needles (the track's ::after, css presenter-runshow): teal when ahead, amber when behind, its time from 15 s on.
@@ -258,7 +261,7 @@
     },
     /** The strip's markup: the track of segments and the question box (the two needles are its ::before and ::after, css presenter-runshow). */
     html() {
-      return '<div class="presenter-runshow" role="group" data-ui-aria-label="runshow.label" hidden><div class="runshow-track"></div>' +
+      return '<div class="presenter-runshow" role="group" data-ui-aria-label="runshow.label" hidden><div class="runshow-track"></div><i class="runshow-ghost" aria-hidden="true"></i>' +
         '<div class="runshow-ask" role="group" hidden></div></div>';
     },
   };

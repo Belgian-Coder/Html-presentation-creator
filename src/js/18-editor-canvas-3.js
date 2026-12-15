@@ -209,6 +209,7 @@
       if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
       this.writeBack();   // (the emptied copy, in the Duplicate's undo step)
       this.freshPoint = copy;
+      if (this.selected !== copy && copy.isConnected) this.selectElement(copy);   // (round 261: the frame, breadcrumb and text bar follow the new point)
       text.focus();
     },
     /** Tab in a point you wrote in a simple list (not the first, not an example line): it becomes a sub-point of the one above (data-level="2"); Shift+Tab brings it back. One undo step, the cursor stays in it. True when the key was used. */

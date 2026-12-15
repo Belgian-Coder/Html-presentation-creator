@@ -36,6 +36,8 @@
 .presenter-runshow::after { left: calc(var(--now, 0) * 100%); background-color: var(--color-text); }   /* (where the talk is) */
 .presenter-runshow::before { left: calc(var(--plan, 0) * 100%); border-left-width: 2px; border-left-style: dotted; border-left-color: var(--color-text-muted); }   /* (where the plan says the talk is by now) */
 .presenter-runshow:not(.has-plan)::before { display: none; }
+.runshow-ghost { position: absolute; z-index: 1; top: 2px; bottom: 2px; left: calc(var(--ghost, 0) * 100%); width: 0; margin-left: -1px; display: none; pointer-events: none; border-left-width: 2px; border-left-style: dashed; border-left-color: var(--color-teal); }   /* (round 261 Ghost pace: where the best kept rehearsal was by now; a drawn line, it moves no box) */
+.presenter-runshow.has-ghost .runshow-ghost { display: block; }
 @media (prefers-reduced-motion: no-preference) { .presenter-runshow::before, .presenter-runshow::after { transition: left .6s linear; } .runshow-track::after { transition-property: left, width; transition-duration: .6s; transition-timing-function: linear; } .runshow-track::before { transition-property: left, right; transition-duration: .6s; transition-timing-function: linear; } }
 /* the ahead/behind band between the two needles (round 251): drawn over the track, never a box, so the strip keeps its height and nothing moves; its time from 15 s on. Screen readers hear the pace line */
 .runshow-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--gap-from, 0) * 100%); width: calc((var(--gap-to, 0) - var(--gap-from, 0)) * 100%); display: none; box-sizing: border-box; border-radius: 2px; pointer-events: none; }

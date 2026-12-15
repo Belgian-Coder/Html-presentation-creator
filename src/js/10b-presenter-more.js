@@ -325,6 +325,8 @@
         const what = this.describe(suggestion.chapters), time = formatMinutesSeconds(suggestion.seconds);
         text = suggestion.enough ? ui('recover.suggest', { what, time }) : ui('recover.suggestPartial', { what, time, short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
         late = ui('recover.late', { amount: approximateDuration(suggestion.late) });
+        const bestDelta = rehearsalGhost.bestDeltaMs(panel);
+        if (bestDelta !== null) late += ' ' + bestRunWords(bestDelta);   // (round 261: and how far behind your best kept run you are at this slide)
         html += '<div class="presenter-recover-ask"><span><b data-recover-late></b> <span data-recover-text></span></span><button type="button" data-recover="review">' + escapeHtml(ui('recover.review')) + '</button>' +
           '<span class="presenter-recover-buttons"><button type="button" data-recover="skip">' + escapeHtml(ui('recover.skip')) + '</button><button type="button" data-recover="later">' + escapeHtml(ui('recover.notNow')) + '</button></span></div>';
       }

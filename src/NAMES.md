@@ -160,7 +160,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/10b-presenter-states.js: presenterStates, foldLevels, PHONE_PRESENTER_QUERY, presenterSetup, closeSetUpBox, presenterLook
 - js/10b-presenter-live.js: breakControl, audienceView, readyLight
-- js/10b-presenter-glance.js: chapterRuns, chapterSegment, paceTickOf, ghostPositionOf, chapterOffWords, chapterTimeWords, chapterShown, shownPlanOf, plannedChapters, chapterTimeBar, ghostArrivalMs, ghostDeltaText, ghostRunName, rehearsalGhost
+- js/10b-presenter-glance.js: chapterRuns, chapterSegment, paceTickOf, ghostPositionOf, chapterOffWords, chapterTimeWords, chapterShown, shownPlanOf, plannedChapters, chapterTimeBar, ghostArrivalMs, ghostDeltaText, ghostRunName, bestRunOf, +2 more
 - js/10b-presenter-runshow.js: runShowLayout, runShowPlace, cueSpotInSlide, runShowGap, runShowLabelLeft, runShowOrder, runShow
 - js/10b-presenter-upnext.js: upNextStrip, talkSummary
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, drawerAccess, chapterDrawer, keysDrawer, KEY_HELP, PRESENTER_KEYLESS, showLastKey, keyListHtml, textsDrawer, slidesDrawer

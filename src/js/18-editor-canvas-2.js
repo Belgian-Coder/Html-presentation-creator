@@ -62,6 +62,7 @@
     /** The picture's alt text: its file name without the ending (the person can describe it better later). */
     altOfFile(file) {
       const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+      if (/^(?:img|dsc|dscn|pxl|image|images|photo|picture|scan|mvimg|pano)\b.*\d{3,}/i.test(name)) return '';   // (round 261: a camera name with its number and a few words after it is still no description)
       return /^(?:(?:image|images|img|dsc|dscn|pxl|photo|picture|scan|untitled|unnamed|download)[\s\d()]*|(?:img \d+ wa\d+|whatsapp image|image from \w+|untitled design|screen ?shot|schermafbeelding|bildschirmfoto|capture d.?écran|captura de pantalla)\b.*|[\s\d()]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
     /** True when the picture's alt is empty or was made from the name of its file (the asset is named slide-file); scene: the slide it is on (Check my slides), else the slide being edited. */
