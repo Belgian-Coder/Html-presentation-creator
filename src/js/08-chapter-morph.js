@@ -35,7 +35,8 @@
       const elements = [], items = [], content = scene.querySelector(':scope > .content');
       if (!content) return { elements, items };
       const usable = element => !!element && !element.closest('[data-morph="off"], [data-fx-runtime], [hidden], .speaker-notes') && !element.closest('[class*="fx-"]')
-        && !(live ? element.closest('[data-reveal-step]:not(.is-revealed)') : element.closest('[data-reveal-step]'));   // (a part that waits for a click: never glides in before it)
+        && !(live ? element.closest('[data-reveal-step]:not(.is-revealed)') : element.closest('[data-reveal-step]'))   // (a part that waits for a click: never glides in before it)
+        && (live || !element.parentElement.closest('.reveal'));   // (a part inside a block that rises in with the slide, such as .cards.reveal: it comes with its block, as slideMorph.play would drop it)
       const words = element => (element ? element.textContent.replace(/\s+/g, ' ').trim() : '');
       const add = (element, kind, index) => {
         if (!usable(element)) return;

@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render.
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel-reset; the object ends here)
-//@ uses: printOnWhite, byId, CONFIG, storage, ui, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, fontPairingAvailable, declaredFontFamilies, colorPicker, buildRunReport, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds, chapterMorph (from 08-chapter-morph, 02-state, 01-config, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-colour-picker, 16-booth-captions, 16-live-captions, 16-caption-translation, 13-files-import, 16-narrated-play)
+//@ uses: viewerPlace, calmMotion, printOnWhite, byId, CONFIG, storage, ui, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, fontPairingAvailable, declaredFontFamilies, colorPicker, buildRunReport, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds, chapterMorph (from 08-chapter-morph, 02-state, 01-config, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-colour-picker, 16-booth-captions, 16-live-captions, 16-caption-translation, 13-files-import, 16-narrated-play)
 //@ where: shared
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
@@ -42,8 +42,19 @@
       if (themeLibrary.colorsOf('High contrast')) { if (colorSettings.auto()) colorSettings.chooseSide('High contrast'); else colorSettings.useTheme('High contrast'); }
       colorSettings.set(fontPairingTokens(FONT_PAIRINGS.find(pairing => pairing[1] === 'Red Hat Text')));
       calmMotion.set(true);
+      this.easyBefore = [before, calmBefore];
       this.render();
-      this.undoToast(ui('settings.easyDone'), () => { this.putThemeState(before); calmMotion.set(calmBefore); this.render(); });
+      this.undoToast(ui('settings.easyDone'), () => { this.putThemeState(before); calmMotion.set(calmBefore); this.easyBefore = null; this.render(); });
+    },
+    easyBefore: null,   // the theme and Calm motion before Easy reading was put on in this visit (easyReadingOff puts them back)
+    /** Easy reading off (the Quick tile's switch, round 255): the theme, colours and Calm motion from before it was put on, else the file's own theme and no Calm motion; Undo puts it on again. */
+    easyReadingOff() {
+      const [theme, calm] = this.easyBefore || [[null, null, null], false], now = this.themeState(), calmNow = calmMotion.isOn();
+      this.putThemeState(theme);
+      calmMotion.set(calm);
+      this.easyBefore = null;
+      this.render();
+      this.undoToast(ui('settings.easyOff'), () => { this.putThemeState(now); calmMotion.set(calmNow); this.render(); });
     },
     /** The theme and single colours this browser keeps now (themeState and putThemeState: the Undo of a theme, palette, font or colour). */
     themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors), storage.read(CONFIG.storageKeys.themeAuto)]; },
@@ -249,6 +260,7 @@
       if (!chapterMorph.isOn()) fromBrowser.push(ui('source.glide'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
+      if (viewerPlace.kept()) fromBrowser.push(ui('source.place'));   // (round 255: a copy for viewing: the slide to go on at and the slides seen)
       return fromBrowser;
     },
     /** Says where the current settings come from, so a surprise is explainable; Reset everything kept in this browser shows when there is something. */
@@ -282,6 +294,7 @@
     },
     /** Draws the panel's texts, page labels and every card's state again (after a language, theme or content change). */
     render() {
+      this.rendered = true;   // (round 255: Go to… reads the cards only after this: which apply to this copy is known then)
       applyInterfaceTexts(this.element);
       this.renderStorageNote();
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)

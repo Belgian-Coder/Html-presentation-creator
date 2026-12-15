@@ -1,5 +1,5 @@
 //@ Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene.
-//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, chapterMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash, uiParts (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code, 04b-languages, 07-cover-title, 08-navigation-2, 08-chapter-morph)
+//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, chapterMorph, phoneSlideView, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash, uiParts (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code, 04b-languages, 07-cover-title, 08-navigation-2, 08-chapter-morph, 16c-phone-slide-view)
 //@ where: shared
   /* ===========================================================================
      8. NAVIGATION
@@ -120,9 +120,9 @@
     const eyebrow = scene && scene.querySelector(':scope > .content > .eyebrow:first-child');
     return eyebrow ? eyebrow.textContent.replace(/\s+/g, ' ').trim() : '';
   }
-  /** True when slide `index` comes in with its header kept from the slide on screen (sharesHeader): a slide without a transition of its own. */
+  /** True when slide `index` comes in with its header kept from the slide on screen (sharesHeader): a slide without a transition of its own, while Glide shared parts is on. */
   function keepsHeader(leaving, index) {
-    return !!leaving && !scenes[index].dataset.transition && !picksTransition(index) && sharesHeader(eyebrowOf(leaving), eyebrowOf(scenes[index]), leaving.dataset.title || '', scenes[index].dataset.title || '');
+    return !!leaving && chapterMorph.isOn() && !scenes[index].dataset.transition && !picksTransition(index) && sharesHeader(eyebrowOf(leaving), eyebrowOf(scenes[index]), leaving.dataset.title || '', scenes[index].dataset.title || '');
   }
   /** True when the deck picks the transition of slide `index` (data-smart-transitions on #deck, the slide has none of its own). */
   function picksTransition(index) { return deck.hasAttribute('data-smart-transitions') && !scenes[index].dataset.transition; }
@@ -173,6 +173,7 @@
     cinematicOpening.finish();   // (a title opening still running ends at its end state)
     runSafely('morph', () => slideMorph.stop());   // (a glide still running, e.g. Back during it: cancelled, no part left half faded or marked)
     const leaving = state.currentIndex >= 0 ? currentScene() : null;
+    if (leaving && phoneSlideView.lifted === leaving) phoneSlideView.putBack();   // (a live slide lifted into the phone's full-screen view goes home before it is measured and left)
     const chapterPlan = runSafely('morph', () => (chapterMorph.applies(leaving, index) ? chapterMorph.plan(leaving, scenes[index]) : null), null);   // Next within a chapter: its shared parts glide (08-chapter-morph)
     const header = !chapterPlan && keepsHeader(leaving, index);   // (the same eyebrow and chapter: only the header glides, the body comes in)
     const morphPlan = chapterPlan || runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index) || header, header ? slideMorph.HEADER : ''), null);

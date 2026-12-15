@@ -9,7 +9,7 @@ import { load, readRepo, uiText } from './helpers.mjs';
 
 const pure = load([['zoomReadingApplies', '16c-zoom-reading.js'], ['pageZoom', '16c-zoom-reading.js'], ['zoomSlideShare', '16c-zoom-reading.js'], ['spokenWordAt', '16c-read-aloud.js'], ['nextReadingSpeed', '16c-read-aloud.js'], ['spokenTextOf', '16c-read-aloud.js'],
   ['spokenLang', '03c-interface.js'], ['tabCycle', '03c-interface.js'], ['chapterTipShift', '09-controls-bar.js'], 'foldSearchText', 'settingsSearchWords', 'settingsMatch', 'settingsScore']);
-const CONFIG_ZOOM = { maxWidth: 800, minZoom: 1.75, smallHeight: 400, slideShare: .4, lowHeight: 260, lowShare: .3 };
+const CONFIG_ZOOM = { maxWidth: 1320, smallWidth: 800, minZoom: 1.75, smallHeight: 400, slideShare: .4, lowHeight: 260, lowShare: .3 };
 
 test('pageZoom: the smaller of the two ratios, so a window narrowed only at its side (docked developer tools) is no zoom', () => {
   assert.equal(pure.pageZoom(1366, 683, 768, 329), 2, '200%: both ratios about 2, the width one is smaller');
@@ -19,11 +19,13 @@ test('pageZoom: the smaller of the two ratios, so a window narrowed only at its 
   assert.equal(pure.pageZoom(1366, 0, 768, 329), 0);
 });
 
-test('zoomReadingApplies: 200% on 1366, 1440 and 1536 laptops (683, 720, 768 px) is on with maxWidth 800; Firefox only by a small window', () => {
+test('zoomReadingApplies: 200% on 1366, 1440 and 1536 laptops (683, 720, 768 px) and on 1920 and 2560 screens is on; Firefox only by a small window', () => {
   const view = extra => Object.assign({ on: true, fine: true, coarse: false, width: 683, height: 329, zoom: 2, gecko: false, framed: false, follows: false, presenter: false, narrated: false, review: false, editing: false }, extra);
-  const applies = extra => pure.zoomReadingApplies(view(extra), CONFIG_ZOOM.maxWidth, CONFIG_ZOOM.minZoom, CONFIG_ZOOM.smallHeight);
+  const applies = extra => pure.zoomReadingApplies(view(extra), CONFIG_ZOOM.maxWidth, CONFIG_ZOOM.minZoom, CONFIG_ZOOM.smallHeight, CONFIG_ZOOM.smallWidth);
   for (const width of [683, 720, 768]) assert.equal(applies({ width }), true, width + ' px at 200%');
-  assert.equal(applies({ width: 960 }), false, '200% of a 1920 screen: wide enough');
+  for (const width of [960, 1280]) assert.equal(applies({ width, height: width * .45 }), true, width + ' px: 200% of a 1920 or 2560 screen gets the words too (round 255)');
+  assert.equal(applies({ width: 1366, height: 700 }), false, 'wider than maxWidth: never');
+  assert.equal(applies({ width: 960, zoom: 1 }), false, 'a 960 px window at 100%: no zoom');
   assert.equal(applies({ zoom: 1.1 }), false, 'docked developer tools: no zoom');
   assert.equal(applies({ zoom: 1.02, gecko: true }), true, 'Firefox at 200%: 683x329, no zoom signal, a small window');
   assert.equal(applies({ zoom: 1.02, gecko: true, height: 520 }), false, 'Firefox: a window 520 px high is not small');
@@ -96,7 +98,7 @@ test('settingsSearchWords: a plural finds the setting ("animations", "screen rea
 
 test('round 251 wiring: CONFIG, interface texts in English, the keys, the ⋯ item, the start line for keys, reduced transparency, and the part sizes', () => {
   const config = readRepo('src/js/01-config.js');
-  assert.match(config, /zoomReading: \{ maxWidth: 800, minZoom: 1\.75, slideShare: \.4, smallHeight: 400, lowHeight: 260, lowShare: \.3 \}/);
+  assert.match(config, /zoomReading: \{ maxWidth: 1320, smallWidth: 800, minZoom: 1\.75, slideShare: \.4, smallHeight: 400, lowHeight: 260, lowShare: \.3 \}/);
   assert.match(config, /readAloud: 'readAloud',/);
   for (const key of ['phone.keyStart', 'speech.wordsKey', 'speech.speedButton', 'speech.speedLabel', 'speech.speedNow', 'keys.readAloud', 'zoomReading.tip']) assert.ok(uiText(key) && !/[À-ÖØ-öø-ÿ]/.test(uiText(key)), key + ' has an English text');
   assert.equal(uiText('phone.keyStart'), 'Press → to start');

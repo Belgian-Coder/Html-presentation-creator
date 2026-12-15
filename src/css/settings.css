@@ -52,7 +52,8 @@
 .settings-card .settings-find-jump { display: none; }   /* (only the phone sheet folds its header: below) */
 /* "What's on now": a chip per main setting, its value in bold; a press goes to its card (js renderStates) */
 .settings-now { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
-.settings-now:empty { min-height: 30px; margin-top: -4px; }   /* (kept: the first chip, such as the slides' language, must not push the search and the pages down) */
+.settings-now:empty { min-height: 30px; margin-top: -4px; }
+.settings-now[hidden] { display: none; }   /* (round 255: Quick: its tiles say the states) */   /* (kept: the first chip, such as the slides' language, must not push the search and the pages down) */
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
 .settings-card .settings-chip { cursor: pointer; }
 .settings-card .settings-chip:hover { border-top-color: var(--color-accent); border-right-color: var(--color-accent); border-bottom-color: var(--color-accent); border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */

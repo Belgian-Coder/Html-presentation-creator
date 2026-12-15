@@ -111,7 +111,7 @@
   const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'camera', 'zoom', 'bigger', 'smaller', 'captionSmaller', 'captionBigger', 'exitPresenter', 'chapters', 'keyList',
     'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold', 'describe'];
 
-  const PRESENTER_KEYLESS = ['notebook', 'bookmark'];   // (keys of the viewer's copy that do nothing in the presenter view: not listed there)
+  const PRESENTER_KEYLESS = ['notebook', 'bookmark', 'readAloud', 'goTo'];   // (keys that do nothing in the presenter view: the viewer's notebook and bookmark, Read aloud (readAloudKeyWorks) and Go to… (goToBox.available): not listed there)
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
   function showLastKey(event) {
@@ -125,7 +125,7 @@
 
   /** The rows of the Keys drawer: every action with its keys, and the mouse wheel. */
   function keyListHtml() {
-    const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action) && action !== 'stop');   // (stop: the viewer's list only)
+    const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action) && !PRESENTER_KEYLESS.includes(action) && action !== 'stop');   // (stop: the viewer's list only; a key the presenter view leaves off needs no row)
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
     const rows = KEY_HELP.filter(action => (action !== 'editor' || hasEditor()) && !PRESENTER_KEYLESS.includes(action)).map(keyRowHtml);   // a copy without the editor: no E row
     rows.push('<div><span>' + escapeHtml(ui('keys.wheel')) + '</span><span class="keys-list"><kbd>' + escapeHtml(ui('keys.mouseWheel')) + '</kbd></span></div>');

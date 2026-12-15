@@ -183,7 +183,7 @@
       this.box.querySelectorAll('p:not(.phone-next):not(.phone-more)').forEach(p => { if (seen.has(p.textContent.replace(/\s+/g, ' ').trim())) p.remove(); });
       if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', isTouchScreen() ? '<p class="phone-start">' + englishHtml(ui('phone.tapStart')) + '</p>' : '<p class="phone-start is-keys">' + englishHtml(ui('phone.keyStart')) + '</p>');   // (round 251: a mouse beside the slide at high zoom has no swipe: the key)
       const chapters = state.currentIndex === 0 ? this.chaptersHtml() : '';
-      if (chapters) { this.box.insertAdjacentHTML('beforeend', chapters); const start = this.box.querySelector('.phone-start'); if (start) start.dataset.short = ''; }   // (the start line smaller: the first screen holds both)
+      if (chapters) { this.box.insertAdjacentHTML('beforeend', chapters); const start = this.box.querySelector('.phone-start'); if (start) { start.dataset.short = ''; if (this.box.querySelector('.phone-resume')) start.dataset.quiet = ''; } }   // (the start line smaller: the first screen holds both; quiet beside Go on, the main action)
       viewerPlace.picture(this.box.querySelector('.phone-resume'));
     },
     /** Round 253: the first screen's "In this talk": the chapters of the talk (as Next goes: its version, no skipped slides) with their number of slides; a tap goes to one. Fewer than two chapters: nothing. Round 254: a copy for viewing puts "Go on at 14" above them and marks the chapters seen (✓ Seen, 2 of 4 seen). */
@@ -192,7 +192,7 @@
       const chapters = talkChapters(order.map(index => ({ title: titleOf(scenes[index]), index }))), resume = viewerPlace.rowHtml(), seenNames = viewerPlace.seen();
       if (chapters.length < 2) return resume;
       const seen = seenNames ? chaptersSeen(chapters.map(chapter => chapter.count), order.map(index => seenNames.has(scenes[index].dataset.name))) : [];
-      const note = (count, done) => (done === count ? '<span class="phone-chapter-tick" aria-hidden="true">\u2713</span> ' + englishHtml(ui('phone.chapterSeenAll')) : done ? englishHtml(ui('phone.chapterSeenSome', { seen: done, count })) : englishHtml(count === 1 ? ui('phone.chapterSlide') : ui('phone.chapterSlides', { count })));
+      const note = (count, done) => (done === count ? '<span class="phone-chapter-tick" aria-hidden="true">' + uiIcon('check') + '</span> ' + englishHtml(ui('phone.chapterSeenAll')) : done ? englishHtml(ui('phone.chapterSeenSome', { seen: done, count })) : englishHtml(count === 1 ? ui('phone.chapterSlide') : ui('phone.chapterSlides', { count })));
       return resume + '<h2 class="phone-chapters-title">' + englishHtml(ui('phone.inThisTalk')) + '</h2><ol class="phone-chapters">' + chapters.map(({ title, index, count }, at) =>
         '<li><button type="button" class="phone-chapter' + (seen[at] === count ? ' is-seen' : '') + '" data-chapter="' + index + '"><span>' + escapeHtml(title) + '</span><small>' + note(count, seen[at] || 0) + '</small></button></li>').join('') + '</ol>';
     },
