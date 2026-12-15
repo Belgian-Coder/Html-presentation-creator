@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, plain } from './helpers.mjs';
+import { load, plain, pageStub } from './helpers.mjs';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
-const ctx = load(['zipReader', 'xmlTree', 'officeOutline', ['decide', '17-editor-outline-pictures.js']], { TextDecoder, Blob, Response, DecompressionStream, Error, Uint8Array, DataView });
+const ctx = load(['zipReader', 'xmlTree', 'officeOutline', ['decide', '17-editor-outline-pictures.js'], ['numberOf', '17-editor-outline-pictures.js'], 'documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber',
+  'outlineWhenOf', 'outlineLooseFigure', 'OUTLINE_COMPARE_WORDS', 'OUTLINE_COLUMN_HEADS', 'outlineAutoKind'], { ...pageStub('en'), TextDecoder, Blob, Response, DecompressionStream, Error, Uint8Array, DataView });   // (round 256: decide asks outlineAutoKind, which reads numbers)
 const bytesOf = name => new Uint8Array(readFileSync(join(FIXTURES, name)));
 const decide = slide => ctx.decide(slide);
 

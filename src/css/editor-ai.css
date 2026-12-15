@@ -230,6 +230,9 @@
 .fit-talk { position: fixed; z-index: 70; display: grid; gap: 10px; max-height: calc(100dvh - 96px); overflow: auto; padding: 14px 16px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); background-color: var(--color-surface); color: var(--color-text); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); font-size: var(--fs-sm); }
 .fit-talk-title { margin: 0; font-size: var(--fs-md); }
 .fit-talk-now { margin: 0; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.fit-talk-length { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }   /* (round 256: the talk's length and Spread over N min) */
+.fit-talk-length label { display: inline-flex; align-items: center; gap: 6px; }
+.editor .fit-talk-length input { width: 5em; min-height: 28px; box-sizing: border-box; }
 .fit-talk-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; }
 .fit-talk-slider > span { grid-column: 1 / -1; font-weight: 600; }
 .fit-talk-slider input { width: 100%; min-height: 24px; margin: 0; accent-color: var(--color-accent); }

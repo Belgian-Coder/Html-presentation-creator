@@ -90,6 +90,8 @@
     ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
     ['add-slide', 'cmd.addSlide', 'Ctrl+M', { action: 'add-slide' }], ['duplicate-slide', 'cmd.duplicateSlide', '', { action: 'duplicate-slide' }], ['duplicate-glide', 'cmd.duplicateGlide', '', { action: 'duplicate-glide' }], ['delete-slide', 'cmd.deleteSlide', '', { action: 'delete-slide' }],
     ['outline-slides', 'cmd.outlineSlides', '', { action: 'outline-slides' }],
+    ['talk-length', 'cmd.talkLength', '', () => fitTalk.open(editor.element.querySelector('.status-time:not([hidden])'), true)],   // (round 256: the talk's length, its times spread over it)
+    ['chapter-start', 'cmd.chapterStart', '', () => slideChapters.startHere(editor.modelScenes().indexOf(editor.selected))],   // (round 256: a new chapter from the open slide)
     ['ai-notes', 'cmd.aiNotes', '', () => aiDeck.openNotes(), '', 'cmd.aiHint'], ['ai-translate', 'cmd.aiTranslate', '', () => aiDeck.openTranslate(), '', 'cmd.aiHint'],   // the browser's own AI
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],

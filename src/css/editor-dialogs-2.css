@@ -159,6 +159,7 @@
 .editor-template-grid .editor-starter-info { opacity: .7; font-size: .85em; }
 /* New presentation (js/17 openNewDialog): each starter is a fan of three of its slides; the pointer on one spreads the fan */
 .editor-template-grid.is-starters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 4px 4px 10px; }
+@media (min-width: 900px) { .editor-template-grid.is-starters.has-notes-tile { grid-template-columns: repeat(4, minmax(0, 1fr)); } }   /* (round 256: From my notes beside Blank: two rows of four, no scroll on a laptop) */
 .editor-template-grid.is-starters .starter-tile { position: relative; gap: 8px; padding: 14px 16px 14px; isolation: isolate; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 45ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .editor-template-grid.is-starters .starter-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-text) 28%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); box-shadow: var(--shadow-pop); }   /* (a neutral lift; the accent ring is for the keyboard alone) */
@@ -174,6 +175,12 @@
 .starter-tile:is(:hover, :focus-visible) .starter-fan > .editor-thumb:nth-child(2) { transform: translate(-42%, 4%) rotate(-10deg) scale(.92); }
 .starter-tile:is(:hover, :focus-visible) .starter-fan > .editor-thumb:nth-child(3) { transform: translate(42%, 4%) rotate(10deg) scale(.92); }
 .is-starters .starter-tile.is-blank { border-style: dashed; }
+.starter-notes-page { grid-area: 1 / 1; display: grid; align-content: start; gap: 7%; width: 28%; aspect-ratio: 3 / 4; box-sizing: border-box; padding: 4%; border-radius: var(--r-sm); background-color: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); border-width: 1px; border-style: solid; border-color: var(--color-line); box-shadow: var(--shadow-pop); color: var(--color-accent-text, var(--color-accent)); transition-property: transform; transition-duration: var(--motion-slow); transition-timing-function: var(--ease-out); }   /* (round 256: From my notes, a page of lines) */
+.starter-notes-page > .ic { width: 30%; height: auto; }
+@media (max-height: 740px) { .starter-notes-page { width: 22%; } }
+.starter-notes-page > i { display: block; height: 5px; border-radius: 3px; background-color: color-mix(in srgb, var(--color-text) 22%, transparent); }
+.starter-notes-page > i:nth-of-type(2n) { width: 70%; }
+.starter-tile:is(:hover, :focus-visible) .starter-notes-page { transform: translateY(-5%) rotate(-3deg); }
 .editor-template-grid.is-starters .starter-tile.is-blank:is(:hover, :focus-visible) { border-style: solid; }   /* (Blank: the same neutral lift, its edge solid) */
 .is-starters .starter-name { font-weight: 700; font-size: var(--fs-base); }
 .is-starters .starter-tile .editor-starter-info { font-size: var(--fs-sm); color: var(--color-text-muted); opacity: 1; }

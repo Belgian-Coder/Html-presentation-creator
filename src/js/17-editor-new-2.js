@@ -78,11 +78,10 @@
       const first = this.modelScenes()[0], eyebrow = first && first.querySelector('.eyebrow'), isDemo = !!eyebrow && /^HTML presentation creator/i.test(eyebrow.textContent.trim());   // (the shipped demo: nothing of it is worth keeping beside the new talk)
       if (!this.newFromWelcome || isDemo) cards.reverse();   // (the first card is the main one: a new file from the welcome tile, else this file; the demo is always started over in this file)
       grid.innerHTML = '<div class="new-how"><button type="button" class="new-how-back">' + uiIcon('back') + '<span></span></button><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
-        this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '</div>' +
+        this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || 10) + '">', ui(starterId ? 'editor.newTalkMinutesNote' : 'editor.newTalkMinutesBlankNote')) + '</div>' +
         '<div class="new-how-cards">' + cards.join('') + '</div></div>';
       grid.querySelector('.new-how-card').classList.add('is-main');   // (the main way: its own look, round 251)
       if (isDemo) grid.querySelector('.new-how-card.new-file').classList.add('is-quiet');   // (a quiet second choice)
-      if (!starterId) grid.querySelector('.new-minutes').closest('.editor-field').remove();   // (one blank slide: no times to spread over a talk length)
       grid.querySelector('.new-how-name b').textContent = this.starterText(starterId ? 'editor.starter.' + starterId : 'editor.starterBlank');   // (in the language chosen for the slides, as on its tile)
       grid.querySelector('.new-how-name small').textContent = starterId ? this.starterText('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : this.starterText('editor.starterBlankInfo');
       const undoTrial = themeName && themeLibrary.colorsOf(themeName) ? colorSettings.tryOut(themeName) : null;   // (the picture in the theme chosen in step 1; the file's own comes back when the window closes)
@@ -108,32 +107,34 @@
       const tile = grid.querySelector('.starter-tile[data-starter="' + CSS.escape(starterId || '') + '"]');
       if (tile) tile.focus({ preventScroll: true });
     },
-    /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
-    newHere(starterId, themeName, minutes) {
+    /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. `made` (round 256, a talk from notes): { fill() puts the
+        new slides in and returns the first, title, label, done } instead of the starter's slides. */
+    newHere(starterId, themeName, minutes, made) {
       this.closeDialog();
       editorHelp.closeNew();   // (the What's new card never stays over a new talk and its message)
       editorCanvas.finishTyping();
-      const slides = this.startSlides(this.model, starterId, minutes);
+      const slides = made ? [] : this.startSlides(this.model, starterId, minutes);
       const stageModel = this.model.getElementById('stage');
       const end = Array.from(stageModel.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
-      this.nextLabel = ui('editor.historyNewHere');
+      this.nextLabel = made ? made.label : ui('editor.historyNewHere');
       this.nextThemeChange = !!(themeName && themeLibrary.colorsOf(themeName));   // (Undo takes the theme back with the slides)
       try {
         this.edit(() => {
           this.modelScenes().forEach(scene => this.detachSlide(scene));
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
+          if (made) made.fill();
           ['data-routes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
           giveNewDeckId(this.model, true);   // (a new talk: its own id, so the old deck's settings in this browser do not follow it; Undo brings the old id back)
           this.setTalkAttribute(minutes);   // (the talk length asked, or none)
           this.useStarterLang(this.model);
           this.model.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
-          this.model.title = this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
+          this.model.title = (made && made.title) || this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
           this.model.querySelector('title').getAttributeNames().forEach(name => this.model.querySelector('title').removeAttribute(name));   // (and so do its translations)
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.select(this.modelScenes()[0]);
-      this.undoToast(ui('editor.newHereDone'));   // (its Undo takes back this step only: never a later one)
+      this.undoToast(made ? made.done : ui('editor.newHereDone'));   // (its Undo takes back this step only: never a later one)
       editorFirstRun.start();   // (the First steps pill beside Save, until Share it or Hide)
     },
     /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>) and has no translations yet (the old deck's languages stay with its slides). */

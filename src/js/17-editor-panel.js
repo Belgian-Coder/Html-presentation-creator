@@ -1,6 +1,6 @@
 //@ Section 17: editor methods to add a slide and to import slides from another presentation.
 //@ inside: const editor = { ... } (from 17-editor-slide-list)
-//@ uses: editor, escapeHtml, editorCanvas, deck, showToast, scenes (from 17-editor-core-editor, 03-helpers, 18-editor-canvas, 02-state, 03c-interface)
+//@ uses: editor, escapeHtml, editorCanvas, deck, showToast, scenes, officeImport, notesStart, outlineSlides (from 17-editor-core-editor, 03-helpers, 18-editor-canvas, 02-state, 03c-interface, 17-editor-office-import, 17-editor-outline-notes, 17-editor-outline-pictures)
 //@ where: editor-only
     /* ---- Add a slide: a template, or an empty slide ---- */
     /** An empty slide (a small label and a title), its words in the deck's language (the SAMPLE WORDS block). */
@@ -20,6 +20,15 @@
         file's own slides (CSS or code by slide name) does not come along: the dialog says so. */
     importSlides() {
       editorCanvas.pickFile('.html,.htm,text/html', file => file.text().then(html => this.openImportDialog(html, file.name)).catch(() => { this.closeDialog(); showToast(ui('editor.importUnreadable')); }));
+    },
+    /** The welcome's Import (round 256): one picker for a presentation (.html), a PowerPoint or Word file, or notes (.md, .txt), each read its own way. */
+    importAny() {
+      editorCanvas.pickFile('.html,.htm,.pptx,.docx,.md,.markdown,.txt,text/html,text/plain,text/markdown', file => {
+        if (officeImport.isOfficeFile(file)) { officeImport.read(file); return; }
+        const notes = /\.(md|markdown|txt)$/i.test(file.name) || /^text\/(plain|markdown)/.test(file.type);
+        file.text().then(text => { if (!notes) this.openImportDialog(text, file.name); else if (notesStart.isFreshDeck()) notesStart.open({ text }); else outlineSlides.open({ text }); })
+          .catch(() => { this.closeDialog(); showToast(ui('editor.importUnreadable')); });
+      });
     },
     /** The slides of another file made with this program, cleaned, with the files and animations they may take along. */
     foreignSlidesOf(other) {

@@ -2,6 +2,19 @@
 //@ inside: const editorCanvas = { ... } (from 18-canvas-select-numbers)
 //@ uses: runSafely, editorComments, editorCaptions, editorMotion, editorCommands, playAgain, editorLayers, editorTouch, CONFIG, editorTools, effectsIn, editor, effectTitle, effectFirstClick, effectTarget, ui, revealStepOf, stage, showToast, duotone, dupFill (from 03-helpers, 20-editor-comments, 17-editor-captions, 20b-editor-motion, 20c-commands-menus, 03c-interface, 20-editor-extras, 01-config, 19-tools-animations-2, 07-effects-registry, 17-editor-core-editor, 04-texts, 02-state, 13-themes, 20e-editor-layout-chip, 20f-editor-touch-start)
 //@ where: editor-only
+    /** When the selected element (or a box around it) is still moving in (a new slide's entrance), the selection is drawn again once that has ended. */
+    redrawAfterEntrance() {
+      const element = this.selected;
+      if (!element || this.entranceFor === element || typeof element.getAnimations !== 'function') return;
+      const moving = [];
+      for (let node = element; node && node !== this.stageElement; node = node.parentElement) node.getAnimations().forEach(animation => { const timing = animation.effect && animation.effect.getComputedTiming(); if (animation.playState === 'running' && timing && Number.isFinite(timing.endTime)) moving.push(animation); });
+      if (!moving.length) return;
+      this.entranceFor = element;
+      Promise.all(moving.map(animation => animation.finished.catch(() => null))).then(() => {
+        if (this.entranceFor === element) this.entranceFor = null;
+        if (this.selected === element && editor.isOpen()) runSafely('selection after entrance', () => this.drawSelection());
+      });
+    },
     /** The outline of the selection and its drag handles (free elements only). */
     drawSelection(typing) {   // `typing`: words were typed; the rest is drawn again only when the box changed
       const outline = this.stageElement && this.stageElement.querySelector('.editor-selection');
@@ -26,6 +39,7 @@
       outline.hidden = false;
       if (this.arrivedAt !== this.selected) { this.arrivedAt = this.selected; playAgain(outline, 'is-arriving'); }   // (the outline and handles ease in once per selected element, not at every drag step)
       Object.assign(outline.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', rotate: angle ? angle + 'deg' : '' });
+      if (!typing) this.redrawAfterEntrance();   // (round 256: drawn while the element still rises in, the frame would stay where it was half-way)
       outline.style.setProperty('--outline-turn', angle + 'deg');   // the angle label stays upright (css/13)
       outline.classList.toggle('is-free', this.isFree(this.selected));
       outline.classList.toggle('can-reorder', !this.isFree(this.selected) && this.canReorder(this.selected));

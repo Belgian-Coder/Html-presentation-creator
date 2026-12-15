@@ -130,6 +130,7 @@ html.is-reopening :is(#stage, .controls) { visibility: hidden; }   /* after Save
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
 :root button.close-x[hidden] { display: none; }
+:where(.controls, .slide-jump, .phone-remote, .phone-end, .phone-menu, .second-window, .tech-check, .presenter-log-bar, .rehearsal-sheet-actions, .draft-ask, .save-stalled, .editor-path) button[hidden], :where(.fullscreen-hint, .op-ack, .op-copy, .presenter-upnext-tile, .presenter-summary-save, .presenter-summary-copy, .presenter-summary-jump, .phone-rotate, .phone-vote, .phone-choice, .agenda-item, .editor-section-toggle)[hidden] { display: none !important; }   /* (round 256: buttons reset with `all: unset` show again when hidden; [hidden] wins here) */
 :root button.close-x:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
 :root button.close-x:active { scale: var(--press-scale); }
 :root button.close-x:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }

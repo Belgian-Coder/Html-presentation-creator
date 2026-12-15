@@ -1,14 +1,14 @@
-//@ Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks.
-//@ uses: editor, brandKit, editorTour, editorTouch, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core-editor, 20h-brand-kit-window, 20f-editor-touch-start, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
+//@ Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks.
+//@ uses: editor, notesStart, brandKit, editorTour, editorTouch, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core-editor, 17-editor-outline-notes, 20h-brand-kit-window, 20f-editor-touch-start, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. WELCOME (editorWelcome; css/13 "Welcome")
      The first time the editor opens in this browser (the flag TOUR_KEY, set at once so it never repeats): a start screen with
-     three tiles (start from a template, open a file, keep working on this one), then up to three small coach marks, one after
+     four tiles (start from a template, from my notes, open a file, keep working on this one), then up to three small coach marks, one after
      another: where to add a slide, where to change an element, where to present. Help › Welcome brings the start screen back.
      =========================================================================== */
   /** The start tiles: [id, picture, interface text key of the title]; the hint comes from "welcome.<id>Hint". */
-  const WELCOME_TILES = [['template', 'layoutTemplate', 'welcome.templateTitle'], ['import', 'upload', 'welcome.importTitle'], ['continue', 'edit', 'welcome.continueTitle']];
+  const WELCOME_TILES = [['template', 'layoutTemplate', 'welcome.templateTitle'], ['notes', 'list', 'welcome.notesTitle'], ['import', 'upload', 'welcome.importTitle'], ['continue', 'edit', 'welcome.continueTitle']];   // (round 256: From my notes)
   /** The coach marks: [what to point at (the first of these that is on screen), interface text]. */
   const COACH_MARKS = [['.editor [data-action="add-slide"], .editor-compact-slides, .editor-edge-tab.is-left', 'welcome.coachAdd'], ['.editor-tabs, .editor-edge-tab.is-right, .editor-compact-panel', 'welcome.coachChange'],
     ['.editor [data-action="play"]', 'welcome.coachPlay']];
@@ -59,7 +59,8 @@
       const choose = name => {
         this.end();
         if (name === 'template') editor.openNewDialog(true);
-        else if (name === 'import') editor.importSlides();
+        else if (name === 'notes') notesStart.open();
+        else if (name === 'import') editor.importAny();
         else if (name === 'tour') editorTour.start();
         else if (name === 'mine') brandKit.open(true);
         else this.showCoach(0);
