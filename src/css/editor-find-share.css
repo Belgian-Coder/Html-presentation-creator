@@ -175,8 +175,7 @@
 @media (max-width: 560px) { .block-row { grid-template-columns: 1fr; } .block-row .insert-preview { width: 100%; max-width: 240px; } }
 @media (prefers-reduced-motion: reduce) { .block-row { animation: none; } }
 
-/* ==== After Save (js 17 savedPulse, js 23): the page behind the reload keeps the editor's colour, and "Saved" shows for a moment ==== */
-html.is-reopening { background: var(--color-presenter-background); }
+/* ==== After Save (js 17 savedPulse, js 23): "Saved" shows for a moment (the page behind the reload keeps the editor's colour: css/base, html.is-reopening) ==== */
 .editor-saved-pulse { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--r-pill); background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); font-size: var(--fs-base); pointer-events: none; animation: saved-pulse 1.6s ease-out forwards; }
 .editor-saved-pulse .ic { color: var(--color-accent); }
 @keyframes saved-pulse { 0% { opacity: 0; translate: 0 8px; } 12% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; } }

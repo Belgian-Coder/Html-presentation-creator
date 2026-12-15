@@ -152,6 +152,19 @@ class PackedCode(unittest.TestCase):
         self.assertIn('not what src/ builds', said.getvalue())
         self.assertFalse(build.code_is_current(build.unpack_code(build.pack_code(other)), self.page))
 
+    def test_effect_blocks_are_found_against_the_plain_data_blocks(self):
+        # (round 256 final: pack_code gets the page with its data blocks packed; a keyframes name used only in a packed block still counts as named elsewhere, as in code_is_current)
+        css = 'a {}\n/* ==== EFFECTS CSS START ==== */\n/* ---- fx-spin: turns */\n.fx-spin { animation-name: spin-turn; }\n@keyframes spin-turn { to { rotate: 1turn; } }\n/* ==== EFFECTS CSS END ==== */\n'
+        page = self.page.replace(self.css, css)
+        alone = build.pack_code(build.pack_blocks(page))
+        self.assertIn('data-fx="fx-spin"', alone)
+        named = page.replace('<div id="deck"></div>', '<div id="deck"></div>\n<script type="application/json" id="deckStarters">{"css": "spin-turn"}</script>')
+        packed = build.pack_code(build.pack_blocks(named))
+        self.assertNotIn('data-fx="fx-spin"', packed)   # (the name is used in the data block: the block is not the effect's own)
+        self.assertEqual([cut[2] for cut in build.fx_css_cuts(css, named)], [])
+        self.assertTrue(build.code_is_current(build.unpack_page(packed), named))
+        self.assertTrue(build.code_is_current(build.unpack_page(alone), page))
+
     def test_white_space_between_marked_parts_is_not_a_piece(self):
         css = 'a {}\n/* PRESENTER-ONLY-START: p */\n.p {}\n/* PRESENTER-ONLY-END */\n/* PRESENTER-ONLY-START: q */\n.q {}\n/* PRESENTER-ONLY-END */\n'
         page = self.page.replace(self.css, css)

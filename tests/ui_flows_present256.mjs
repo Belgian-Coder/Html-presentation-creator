@@ -3,7 +3,7 @@
 //   its closing grid and the operator window show no "Press → to start" lines; the ready light (the feature): Next on what-if and the cockpit glide
 //   lights the LIVE frame and Next amber with "Building…", then teal within CONFIG.presenter.readyMaxMs (the ms are printed), colour only (nothing moves),
 //   at once with less motion, off without an audience window; Ignore Next while a slide builds drops a second press within 250 ms; Hold, Start, Black,
-//   White and Pause move nothing with the light on; L4 the time-recovery card moves nothing; L8 the counter leaves the skipped chapters out ("5 / 22");
+//   White and Pause move nothing with the light on; L4 the time-recovery card moves nothing; L8 the counter keeps the file's numbers and says what this run leaves out ("8 / 27 · 5 left out");
 //   L2 a reload of the presenting window keeps them, in the audience window too; L5 the Run of show's band time is 10 px, under the bars and over them;
 //   L7 the end of the talk: no empty band under "Talk ended", the closing grid's hint inside the live picture; L6 the tablet's caption follows the Next label.
 import { pathToFileURL } from 'node:url';
@@ -158,7 +158,7 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
     check(!lines.length, 'present256 L3: the operator window shows key or touch lines ' + JSON.stringify(lines));
   } else problems.push('present256 L3: the operator window did not start');
 
-  // 5. L4, L8, L2: a late talk (the page's clock moved on) at "numbers": the recovery card moves nothing; Skip counts 5 / 22 in both windows; a reload keeps it
+  // 5. L4, L8, L2: a late talk (the page's clock moved on) at "numbers": the recovery card moves nothing; after Skip both windows count with the file's numbers and say what is left out; a reload keeps it
   if (await openPresenter(1366, 768, '#title')) {
     await evaluate(`(() => { const real = Date.now.bind(Date); window.__late = 0; Date.now = () => real() + window.__late; })(); 1`);
     const audience = await connectAudience();
@@ -172,13 +172,15 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
     const card = await evaluate(`(c => { const r = c.getBoundingClientRect(), u = document.querySelector('.presenter-upnext').getBoundingClientRect(), s = document.querySelector('.presenter-speaker').getBoundingClientRect(); return { over: Math.abs(r.bottom - u.bottom) < 2 && r.height >= u.height - 1, clear: r.top >= s.bottom - 1, hidden: getComputedStyle(document.querySelector('.presenter-upnext')).visibility }; })(document.querySelector('.presenter-recover'))`);
     check(shown && !moved.length && card.over && card.clear && card.hidden === 'hidden', 'present256 L4: the time-recovery card moved something or is not over Coming up ' + JSON.stringify({ shown, card, moved: moved.slice(0, 4) }));
     await evaluate(`document.querySelector('[data-recover="skip"]')?.click(); 1`); await sleep(1200);
-    const counted = { presenter: await evaluate(`document.querySelector('.presenter-nav-count').textContent`), audience: audience ? await audience.run(`document.getElementById('slideCounter').textContent`) : '' };
-    check(counted.presenter === '5 / 22' && counted.audience === '5 / 22', 'present256 L8: the counter counts the chapters left out for this run ' + JSON.stringify(counted));
+    const counted = { presenter: await evaluate(`document.querySelector('.presenter-nav-count').textContent`), audience: audience ? await audience.run(`document.getElementById('slideCounter').textContent`) : '',
+      file: await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === 'numbers') + 1 + ' / ' + document.querySelectorAll('#stage > section.scene:not([data-backup])').length`) };
+    const leftOut = text => new RegExp('^' + counted.file + ' · [1-9]\\d* left out$').test(text);   // (round 256 final: the file's numbers, as the slide labels, Go to and "5 Enter")
+    check(leftOut(counted.presenter) && leftOut(counted.audience), 'present256 L8: the counter does not keep the file\'s numbers and say what this run leaves out ' + JSON.stringify(counted));
     await call('Page.reload', {});
     await waitFor(`document.readyState === 'complete' && !!document.querySelector('.presenter-tools')`, 30000); await sleep(4000);
     const kept = { presenter: await evaluate(`(document.querySelector('.presenter-nav-count') || {}).textContent`), done: await evaluate(`(b => !!b && !b.hidden && /Left out/.test(b.textContent))(document.querySelector('.presenter-recover'))`),
       audience: audience ? await audience.run(`document.getElementById('slideCounter').textContent`) : '' };
-    check(kept.presenter === '5 / 22' && kept.done && kept.audience === '5 / 22', 'present256 L2: a reload of the presenting window forgot the chapters left out for this run ' + JSON.stringify(kept));
+    check(kept.presenter === counted.presenter && kept.done && kept.audience === counted.presenter, 'present256 L2: a reload of the presenting window forgot the chapters left out for this run ' + JSON.stringify(kept));
     await evaluate(`document.querySelector('[data-recover="back"]')?.click(); 1`); await sleep(600);
     // L5: the band's time is 10 px, under the chapter bars, painted over them
     const band = await evaluate(`(t => { if (!t) return null; const c = getComputedStyle(t, '::before'); return { top: c.top, size: parseFloat(c.fontSize), z: c.zIndex }; })(document.querySelector('.runshow-track'))`);

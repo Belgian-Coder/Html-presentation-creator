@@ -192,7 +192,7 @@
     if (hasEditor()) offerEarlierDrafts();
     settingsPanel.warmUp();
     if (hasEditor()) prepareEditorOnApproach();   // the editor's copy of the file, made when the Edit button is approached (17)
-    if (hasEditor()) setTimeout(() => whenIdle(addEditorStyles), CONFIG.startUpQuietMs);   // (round 256: the editor's style sheet, held back at start, in a free moment after the start-up at the latest)
+    if (hasEditor() && !sync.isAudience && !sync.view) setTimeout(() => whenIdle(addEditorStyles), CONFIG.startUpQuietMs);   // (round 256: the editor's style sheet, held back at start, in a free moment after the start-up at the latest; never in the audience or an extra window, which never open the editor)
   }
 
   /** Starts prepareEditorSoon (17) when the pointer, the keyboard or a finger comes to the Edit button: the editor's copy of the file

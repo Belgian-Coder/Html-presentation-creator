@@ -118,13 +118,13 @@ test('readyLight.holdsNext: off by default; on, only a second Next within 250 ms
   assert.equal(on.readyLight.holdsNext(), false);   // (ready: every press counts)
 });
 
-test('L8: the counter leaves the chapters skipped for this run out; a skipped slide shown anyway is a dash; a route and backup slides keep their numbers', () => {
+test('L8: the counter keeps the file\'s numbers (as the slide labels, Go to and typed numbers) and says how many slides this run leaves out; a route and backup slides keep their numbers', () => {
   const scenes = Array.from({ length: 8 }, (x, i) => ({ i }));
   const runSkips = new Set([scenes[2], scenes[3]]);
   const { slideCounterText } = load([['slideCounterText', '08-navigation.js']], {
     scenes, mainSlideCount: 6, runSkips, talkRoutes: { sequence: null }, isBackupSlide: index => index >= 6, ui: englishUi, slideNumberText: index => String(index + 1), talkLength: () => 6 });
-  assert.equal(slideCounterText(4), '3 / 4');
-  assert.equal(slideCounterText(2), englishUi('route.leftOutNumber') + ' / 4');
+  assert.equal(slideCounterText(4), '5 / 6 · 2 left out');
+  assert.equal(slideCounterText(2), '3 / 6 · 2 left out');
   runSkips.clear();
   assert.equal(slideCounterText(4), '5 / 6');
   assert.match(slideCounterText(6), /1/);
@@ -137,9 +137,9 @@ test('L2: the presenting window keeps the chapters left out for this run over a 
   assert.doesNotMatch(read('src/js/10-talk-routes.js'), /a reload, Reset or Put back brings them back/);
 });
 
-test('L1: Enter ends a typed slide number before a focused button takes it', () => {
+test('L1: Enter ends a typed slide number before a focused button takes it, never from a text field', () => {
   const keys = read('src/js/09-controls-keys.js');
-  const guard = keys.indexOf("if (event.key === 'Enter' && slideNumberEntry.digits) return false;"), focused = keys.indexOf("(event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button");
+  const guard = keys.indexOf("if (event.key === 'Enter' && slideNumberEntry.digits && !textEditor.isTyping() && !(active && (active.isContentEditable || active.matches('input:"), focused = keys.indexOf("(event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button");
   assert.ok(guard > 0 && guard < focused);
 });
 

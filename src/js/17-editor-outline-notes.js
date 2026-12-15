@@ -282,11 +282,11 @@
       } finally { pastedTables.pending = null; }
       this.showNotes();
     },
-    /** After the slides came in: the notes under the slide open (where they fit), so the notes of the outline show. */
+    /** After the slides came in: the notes under the slide open (where they fit), so the notes of the outline show; only while the person never chose, and never kept as a choice. */
     showNotes() {
-      if (!editorNotesPane.element || editorNotesPane.open) return;
+      if (!editorNotesPane.element || editorNotesPane.open || editorNotesPane.chosen()) return;
       editorNotesPane.open = true;
       editorNotesPane.apply();
-      if (editorNotesPane.shown()) editorNotesPane.remember(); else { editorNotesPane.open = false; editorNotesPane.apply(); }
+      if (!editorNotesPane.shown()) { editorNotesPane.open = false; editorNotesPane.apply(); }
     },
   };
