@@ -1,5 +1,5 @@
 //@ Section 17: fitTalk (round 252), "Fit my talk" from the status bar's time chip: a small window with a slider (50% to 100% of the talk) and the choices −5 min, −10 min and "Fit in N min"; aiShorter's plan (worked out, no model) drawn live as its line and its Now and After strip; Apply makes the talk version as one undo step (aiShorter.applyPlan), then Show me opens it in Talk versions.
-//@ uses: aiShorter, aiShorterPlan, aiShorterName, editor, editorRoutes, formatMinutesSeconds, countText, escapeHtml, ui, trapTab, runSafely (from 17-editor-ai-shorter, 17-editor-core-editor, 17-editor-routes, 03-helpers, 17-editor-core, 04-texts, 03c-interface)
+//@ uses: aiShorter, aiShorterName, editor, editorRoutes, formatMinutesSeconds, countText, escapeHtml, ui, trapTab, runSafely (from 17-editor-ai-shorter, 17-editor-core-editor, 17-editor-routes, 03-helpers, 17-editor-core, 04-texts, 03c-interface)
 //@ where: editor-only
   /* ---- Fit my talk (round 252) ----
      The time chip of the status bar ("≈ 14:20 of 15:00") opens a small window above it. The slider sets the length of a talk version from
@@ -108,7 +108,7 @@
       if (!box || !this.total) { if (box) this.drawButtons(); return; }
       this.target = seconds;
       this.made = null;
-      const plan = seconds < this.total ? aiShorterPlan(this.chapters, seconds) : null;
+      const plan = seconds < this.total ? aiShorter.planFor(seconds, this.chapters) : null;   // (round 255: a version of this length keeps its own slides)
       this.plan = plan && plan.exact ? plan : null;
       const slider = box.querySelector('input[type="range"]'), cuts = this.plan ? this.plan.cuts.length : 0, words = fitTalkValueText(seconds, cuts);
       if (!fromSlider) slider.value = String(Math.round((seconds / this.total) * 100));
@@ -122,7 +122,7 @@
       const part = box.querySelector('.fit-talk-plan');
       if (this.plan) part.innerHTML = aiShorter.planHtml(this.plan, this.chapters);
       else part.innerHTML = '<p class="editor-note">' + escapeHtml(seconds >= this.total ? ui('fitTalk.whole') : ui('ai.shorterTooShort', { total: formatMinutesSeconds(this.total), target: formatMinutesSeconds(seconds), count: this.chapters.reduce((all, chapter) => all + chapter.slides.length, 0) })) + '</p>';
-      if (this.plan) part.insertAdjacentHTML('beforeend', '<p class="editor-note">' + escapeHtml(ui('ai.shorterNote', { name: this.nameFor(seconds) })) + '</p>');
+      if (this.plan) part.insertAdjacentHTML('beforeend', '<p class="editor-note">' + escapeHtml(ui(this.plan.version ? 'ai.shorterVersionKeeps' : 'ai.shorterNote', { name: this.nameFor(seconds), count: this.plan.kept.length })) + '</p>');
       this.drawButtons();
     },
     /** The name of the version of `seconds`: the one of that length, else a new name ("10 min"). */

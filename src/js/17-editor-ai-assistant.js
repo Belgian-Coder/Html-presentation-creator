@@ -108,7 +108,7 @@
   function aiValidateActions(actions, known) {
     const ok = [], rejected = [];
     const idKind = { t: (known.targets || []).length > 0, b: (known.blocks || []).length > 0 };   // (an id of the kinds the context sent: all slides send only t0 to t2, "t5:" is still an id)
-    const text = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().replace(/^(t\d+|b\d+)(?:\s*\[b\d+\])?(?:\s*\([^)]*\))?\s*:\s*/, (whole, id) => idKind[id[0]] ? '' : whole).slice(0, max);   // (an id of the context copied in front of the words is dropped; "T1 : chiffre d'affaires" is words)
+    const ids = (idKind.t ? ['t0'] : []).concat(idKind.b ? ['b1'] : []), text = (value, max) => aiGuardText(value, 'text', ids).slice(0, max);   // (round 255: the output guard: an id of the context copied in front is dropped, "T1 : chiffre d'affaires" is words; an id alone, "...", "N/A" are no text)
     const layouts = new Set((known.layouts || []).concat(AI_OUTLINE_KINDS));
     (Array.isArray(actions) ? actions : []).forEach(action => {
       const type = action && action.type;
@@ -120,7 +120,7 @@
         if (!layouts.has(layout)) return reject('ai.rejectLayout');
         const title = text(action.title, 120), texts = (Array.isArray(action.texts) ? action.texts : []).map(item => text(item, 400)).filter(Boolean).slice(0, 8);
         if (!title && !texts.length) return reject('ai.rejectEmpty');
-        const notes = String(action.notes || '').trim().slice(0, 3000);
+        const notes = aiGuardText(action.notes, 'notes', ids).slice(0, 3000);
         return ok.push(Object.assign({ type, layout, title, texts }, notes ? { notes } : {}));
       }
       if (type === 'rewrite' || type === 'addPoint') {
@@ -132,7 +132,7 @@
         return ok.push(type === 'rewrite' ? { type, target, text: words } : { type, after: target, text: words });
       }
       if (type === 'setNotes') {
-        const words = String(action.text || '').trim().replace(/^(?:\*\*)?(?:speaker\s*notes?|notes?\s+(?:de\s+l['’]orateur|du\s+présentateur|for\s+the\s+speaker)|notes|sprekers?\s*notities?|notities)(?:\*\*)?\s*:\s*(?:\*\*)?\s*/iu, '').trim().slice(0, 3000);   // (round 250: without a label the model put in front: "Speaker notes:", "Sprekersnotities:", "Notes :"; a note that starts "Note: …" or "Notitie: …" keeps it)
+        const words = aiGuardText(action.text, 'notes', ids).slice(0, 3000);   // (round 250: without a label the model put in front: "Speaker notes:", "Sprekersnotities:", "Notes :"; a note that starts "Note: …" keeps it; round 255: nor "Slide 4:", the output guard)
         if (!words) return reject('ai.rejectEmpty');
         return ok.some(item => item.type === 'setNotes') ? reject('ai.rejectTwice') : ok.push({ type, text: words });
       }

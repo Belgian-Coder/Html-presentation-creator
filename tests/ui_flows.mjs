@@ -27,6 +27,7 @@
 //  20. Round 251 Download a model (aidownload251, tests/ui_flows_aidownload251.mjs): a stand-in fetch; no request before the press, progress, Stop, resume after a reload, the kept file loads.
 //  22. Round 253 AI (ai253, tests/ui_flows_ai253.mjs): notes for every slide one slide at a time (27 rows, existing notes unticked, one undo), "dia 4" opens slide 4, a layout change opens Change layout's search, the tone, a closing slide at the end, lost "press P", the audience card's private list.
 //  23. Round 254 AI (ai254, tests/ui_flows_ai254.mjs): notes for every slide with the numbers, the old notes, the talk's own numbering and the first person (stage directions asked again), Stop keeps the count, the "Understood as" chips (named, 24 px, a correction asked again and kept), "the last slide", a thank-you slide at the end, "Delete slide 12".
+//  23b. Round 255 AI (ai255, tests/ui_flows_ai255.mjs): with no model the panel says what works now; "thanks!" and "Delete slide 12" need no model; hide, move, duplicate and go to a slide with the panel's Undo; "a 5-minute version" said as words; proofreading with nothing to fix; ids as points dropped; a changed chip stops Apply; Ask again and Forget keep the keyboard.
 //  21. Round 252 AI (ai252, tests/ui_flows_ai252.mjs): Proofread every slide + Fix all with a destructive stand-in model changes no element or translation, only listed spelling fixes; Fit my talk from the time chip.
 //  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
 //  20. Round 252 editor (editor252, tests/ui_flows_editor252.mjs): every word of the notes is a line and nothing unseen is deleted, Word bullets in pasted notes, picked slides announced, paste a table and get a chart (outline and canvas), and the editor's fixes.
@@ -58,6 +59,7 @@ import { present252 } from './ui_flows_present252.mjs';
 import { ai252 } from './ui_flows_ai252.mjs';
 import { ai253 } from './ui_flows_ai253.mjs';
 import { ai254 } from './ui_flows_ai254.mjs';
+import { ai255 } from './ui_flows_ai255.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 
@@ -6624,6 +6626,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('ai252', 1, () => ai252({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, folder, page }));   // (round 252: Proofread every slide + Fix all never crosses an element, deletes, doubles or makes up words; Fit my talk from the time chip; tests/ui_flows_ai252.mjs)
     await part('ai253', 2, () => ai253({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, folder, page }));   // (round 253: notes for every slide, a slide named by its number, Change layout's search, the tone, a closing slide, lost instructions, the private list; tests/ui_flows_ai253.mjs)
     await part('ai254', 5, () => ai254({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 254: notes with numbers, old notes and the first person, Stop's count, the "Understood as" chips, the last slide, a slide at the end, Delete; tests/ui_flows_ai254.mjs)
+    await part('ai255', 6, () => ai255({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 255: what works without a model, courtesy, plain commands with Undo, a talk version said as words, proofreading with nothing to fix, ids as points dropped, chips that stop Apply, the keyboard on a chip; tests/ui_flows_ai255.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

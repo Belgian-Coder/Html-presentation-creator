@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, englishUi, readRepo, DATA_BLOCK_PIECES } from './helpers.mjs';
 
 // (AI_HELP_WORDS brings AI_HELP_SKIP and aiHelpItems with it: sourceOf reads on to the next closing line)
-const ai = load(['AI_HELP_WORDS', 'AI_HELP_ALIKE', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'aiValidateActions', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiShortGuide'],
+const ai = load(['AI_HELP_WORDS', 'AI_HELP_ALIKE', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'aiValidateActions', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiShortGuide', 'aiGuardText'],
   { aiIsQuestion: text => /\?\s*$/.test(text) || /^(how|hoe|comment)\b/i.test(text) });
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const policy = load([...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'COPY_RECEIPT_KEYS', 'COPY_RECEIPT_EDITOR_PARTS', 'copyReceiptKey', 'copyReceiptOut'],

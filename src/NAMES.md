@@ -289,6 +289,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-ai-assistant-apply.js: aiFillNotes, aiPutAttribute, AI_CHANGE_KINDS. Methods: aiAssistant.showAnswer, aiAssistant.checkAndFix, aiAssistant.describeParts, aiAssistant.describe, aiAssistant.describeHtml, aiAssistant.drawChanges, aiAssistant.stepLive, aiAssistant.followHistory, aiAssistant.show, aiAssistant.withLabel, aiAssistant.undoChange, aiAssistant.sayApplied, aiAssistant.apply
 - js/17-editor-ai-requests.js: aiTotalSeconds, aiScaleTimes, aiRequestLanguage, aiAsksTiming, aiPlansTalk, aiAnswerLines, aiTrimToAsked, aiAsksNewSlide, aiActionsFor, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiIsQuestion, +10 more
 - js/17-editor-ai-route.js: AI_SLIDE_WORD, AI_LAYOUT_NOUNS, AI_NOT_A_DURATION, AI_NUMBER_WORDS, AI_ORDINAL_WORDS, AI_NOT_A_COUNT, AI_SLIDE_NUMBER, AI_SLIDE_END, AI_SLIDE_ITSELF, AI_CHART_NOUNS, aiSlideOfRequest, aiLayoutWords, aiOneEdit, aiFixLayoutTypos, +19 more
+- js/17-editor-ai-guard.js: aiGuardText, aiNotesAreDirections, aiGuardProblems, aiSmallFix
+- js/17-editor-ai-commands.js: AI_COURTESY, aiCourtesy, aiSlideRef, aiMoveWhere, aiMoveTarget, aiNewLayoutAsked, aiProofreadAsked, AI_COMMAND_VERBS, aiPlainCommand, aiCommands
 - js/17-editor-ai-understood.js: AI_ROUTE_FIXES_KEY, AI_ROUTE_PART_LABELS, aiUnderstood
 - js/17-editor-ai-notes-deck.js: aiNotesDeck
 - js/17-editor-ai-help.js: AI_HELP_WORDS, AI_HELP_SKIP, aiHelpFold, aiHelpStem, aiHelpSame, aiHelpTerms, aiHelpItems, AI_HELP_ALIKE, aiHelpFit, aiMadeUpEnd, aiCheckMenuPaths, aiWithMenuPath

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const a = load(['AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'AI_HELP_WORDS', 'AI_HELP_ALIKE', 'aiValidateActions', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiWantsShorter', 'aiIsQuestion', 'aiHelpItems', 'aiWantsIdeas', 'aiAsksTiming', 'aiActionsFor', 'aiAsksNewSlide', 'aiAnswerLines', 'aiWantsEvery', 'aiKeepsLength', 'aiCapLengths', 'aiAssistantSchema', 'aiSlideContext', 'aiChooseScope', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'aiLanguageIn', 'AI_LANGUAGE_WORDS', 'aiPathIn', 'aiSettlePaths', 'aiElementOf', 'aiAtPath']);
+const a = load(['AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'AI_HELP_WORDS', 'AI_HELP_ALIKE', 'aiValidateActions', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiWantsShorter', 'aiIsQuestion', 'aiHelpItems', 'aiWantsIdeas', 'aiAsksTiming', 'aiActionsFor', 'aiAsksNewSlide', 'aiAnswerLines', 'aiWantsEvery', 'aiKeepsLength', 'aiCapLengths', 'aiAssistantSchema', 'aiSlideContext', 'aiChooseScope', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'aiLanguageIn', 'AI_LANGUAGE_WORDS', 'aiPathIn', 'aiSettlePaths', 'aiElementOf', 'aiAtPath', 'aiGuardText']);
 
 test('aiValidateActions: addPoint, setTime and setClick are checked against the slide', () => {
   const known = { layouts: [], targets: ['t0', 't1'], slides: ['intro', 'end'], slideCount: 2, languages: ['nl', 'fr', 'en'] };

@@ -3,7 +3,7 @@
 //@ where: editor-only
   /* ---- A shorter talk (pure helpers, unit-tested in tests/ai-251.test.mjs) ---- */
   /** What a request asks of the talk's length (English, Dutch, French, German): { by: seconds } for "10 minutes shorter", "5 minuten korter", "plus court de 5 minutes", "shorten it by 10 min";
-      { fit: seconds } for "fit in 10 minutes", "laat het passen in 10 minuten", "fais-la tenir en 10 minutes"; null for anything else, and for one slide ("make this slide 10 seconds shorter"). */
+      { fit: seconds } for "fit in 10 minutes", "laat het passen in 10 minuten", "fais-la tenir en 10 minutes" (round 255: { fit, version: true } for "a 5-minute version", "een versie van 5 minuten", "une version de 5 minutes"); null for anything else, and for one slide ("make this slide 10 seconds shorter"). */
   function aiShorterAsk(request) {
     const text = String(request || '');
     if (/(?<![\p{L}])(?:this|that|the current|deze|dit|die|cette|ce|diese|dieser)\s+(?:slide|dia|diapositive|diapo|folie)(?![\p{L}])/iu.test(text)) return null;
@@ -17,6 +17,8 @@
     const cut = by ? null : new RegExp('(?<![\\p{L}])(?:cut|trim|save|drop|lose|shave|haal|neem|spaar|bespaar|win|enlève|enleve|enlevez|retire|retirez|gagne|gagnez|gagner|spare|streiche)(?:-\\p{L}+)?\\s+(?:(?!' + fitWord + '\\s)[\\p{L}’\'-]+\\s+){0,3}?' + amount, 'iu').exec(text);   // (round 252: "Cut 5 minutes", "Haal er 5 minuten af", "Enlève 5 minutes")
     const found = by || cut;
     if (found) return aiTotalSeconds(found[0]) > 0 ? { by: aiTotalSeconds(found[0]) } : null;
+    const version = new RegExp('(?:' + amount + '[-\\s]*(?:long\\s+|lange\\s+)?(?:talk\\s+|short\\s+)?(?:version|versie|cut)|(?<![\\p{L}])(?:version|versie)\\s+(?:courte\\s+|korte\\s+)?(?:of|in|at|van|de|en|d[\'’]une?\\s+durée\\s+de|that\\s+(?:lasts|takes))\\s+' + amount + '|\\d+(?:[.,]\\d+)?\\s*-?\\s*(?:minuten|min)-?versie)', 'iu').exec(text);   // (round 255: "a 5-minute version", "a version of 5 minutes", "een versie van 5 minuten", "een 5-minutenversie", "une version de 5 minutes")
+    if (version) return aiTotalSeconds(version[0].replace(/versie$/i, ' versie')) > 0 ? { fit: aiTotalSeconds(version[0].replace(/versie$/i, ' versie')), version: true } : null;
     const have = new RegExp('(?<![\\p{L}])(?:only\\s+have|have\\s+only|we\\s+have|i\\s+have|i\\s+only\\s+have|heb\\s+(?:maar|slechts|nog\\s+maar)|hebben\\s+(?:maar|slechts)|n[\'’]ai\\s+que|n[\'’]avons\\s+que|n[\'’]a\\s+que|habe\\s+nur)\\s+(?:(?:only|just|maar|slechts|plus)\\s+)?' + amount, 'iu').exec(text);   // (round 252: "I only have 10 minutes", "Ik heb maar 10 minuten", "Je n'ai que 10 minutes")
     if (have) return aiTotalSeconds(have[0]) > 0 ? { fit: aiTotalSeconds(have[0]) } : null;
     const fit = new RegExp('(?<![\\p{L}])(?:fit|fits|squeeze|get|bring|cut|trim|reduce|past|passen|krijg|breng|tenir|tienne|tient|rentrer|ramène|ramener|réduis|reduis)(?:-\\p{L}+)?\\s+(?:[\\p{L}’\'-]+\\s+){0,4}?(?:in(?:to)?|within|under|binnen|onder|en|dans|à|tot|naar|op|auf|to)\\s+' + amount, 'iu').exec(text);
@@ -48,6 +50,15 @@
     },
     /** The talk version that has this length already (within a second), or null. */
     versionOf(seconds) { return editorRoutes.routes().find(route => route.minutes && Math.abs(route.minutes * 60 - seconds) < 1) || null; },
+    /** The plan for a talk of `target` seconds (round 255): a talk version of that length keeps its own slides, only their planned times change (scaled to the target: no chapter is left out of it); else aiShorterPlan over `chapters`. Gives the plan, with `version` (its id) and `same` (it has this length already) for a version. */
+    planFor(target, chapters) {
+      const version = this.versionOf(target);
+      if (!version || !Array.isArray(version.slides) || !version.slides.length) return aiShorterPlan(chapters, target);
+      const own = new Set(version.slides), times = version.times || {}, sum = list => list.reduce((all, item) => all + item.seconds, 0);
+      const slides = [].concat(...chapters.map(chapter => chapter.slides)).filter(slide => own.has(slide.name)).map(slide => ({ name: slide.name, seconds: Number(times[slide.name]) > 0 ? Number(times[slide.name]) : slide.seconds }));
+      const total = sum(slides), kept = total === target ? slides : aiScaleTimes(slides, target), after = sum(kept);
+      return { total, target, cuts: [], kept, saved: 0, percent: total ? Math.round((after - total) / total * 100) : 0, exact: !!slides.length && after === target, version: version.id, same: !!slides.length && total === target };
+    },
     /** Works the plan out for `ask` ({ by } or { fit }) and shows it in the panel, or says why there is none. */
     propose(ask, run) {
       const chapters = this.chapters(), total = chapters.reduce((all, chapter) => all + chapter.slides.reduce((sum, slide) => sum + slide.seconds, 0), 0);
@@ -55,7 +66,8 @@
       if (!total) { run.say(ui('ai.shorterNoTimes')); return; }
       const target = Math.round(ask.by ? total - ask.by : ask.fit), count = chapters.reduce((all, chapter) => all + chapter.slides.length, 0);
       if (target >= total) { run.say(ui('ai.shorterFits', { total: formatMinutesSeconds(total), target: formatMinutesSeconds(target) })); return; }
-      const plan = target > 0 ? aiShorterPlan(chapters, target) : null;
+      const plan = target > 0 ? this.planFor(target, chapters) : null;
+      if (plan && plan.same) { this.draw(plan, chapters, run); run.say(ui('ai.shorterVersionSame', { name: this.versionOf(target).name, time: formatMinutesSeconds(target) })); return; }   // (round 255: that version exists and has this length: said, with Show me)
       if (!plan || !plan.exact) { run.say(ui('ai.shorterTooShort', { total: formatMinutesSeconds(total), target: formatMinutesSeconds(Math.max(0, target)), count })); return; }
       this.plan = plan;
       this.draw(plan, chapters, run);
@@ -84,9 +96,10 @@
       box.lang = 'en';
       box.dataset.version = version ? version.id : '';
       box.innerHTML = this.planHtml(plan, chapters) +
-        (version ? '<p class="editor-note">' + escapeHtml(ui('ai.shorterExists', { name })) + '</p>' : '') +
-        '<p class="editor-note">' + escapeHtml(ui('ai.shorterNote', { name })) + '</p>' +
-        '<div class="ai-shorter-buttons"><button type="button" class="is-primary" data-ai-shorter="apply">' + escapeHtml(ui(version ? 'ai.shorterUpdate' : 'ai.shorterApply', { name })) + '</button>' +
+        (version && !plan.version ? '<p class="editor-note">' + escapeHtml(ui('ai.shorterExists', { name })) + '</p>' : '') +
+        (plan.version ? '<p class="editor-note">' + escapeHtml(ui('ai.shorterVersionKeeps', { name, count: plan.kept.length })) + '</p>' : '') +
+        (plan.same ? '' : '<p class="editor-note">' + escapeHtml(ui('ai.shorterNote', { name })) + '</p>') +
+        '<div class="ai-shorter-buttons">' + (plan.same ? '' : '<button type="button" class="is-primary" data-ai-shorter="apply">' + escapeHtml(ui(version ? 'ai.shorterUpdate' : 'ai.shorterApply', { name })) + '</button>') +
         (version ? '<button type="button" data-ai-shorter="show">' + escapeHtml(ui('ai.shorterShow', { name })) + '</button>' : '') + '</div>';
       box.addEventListener('click', event => {
         const button = event.target.closest('[data-ai-shorter]');
@@ -108,11 +121,12 @@
       if (had) buttons.querySelector('button').focus({ preventScroll: true });   // (Apply went away: the keyboard goes to Show me)
       if (aiAssistant.isOpen()) run.say(made); else showToast(made);
     },
-    /** The talk version of `plan` (made, or the one of that length updated) with the planned times of its slides as ONE undo step; the slides' own times and the other versions stay; no slide is deleted. Gives the version. */
+    /** The talk version of `plan` (made, or the one of that length updated: round 255, its own slides kept when the plan was made from it) with the planned times of its slides as ONE undo step; the slides' own times and the other versions stay; no slide is deleted. Gives the version. */
     applyPlan(plan, history = 'ai.shorterHistory') {
       const routes = editorRoutes.routes(), minutes = Math.round(plan.target / 60 * 100) / 100, names = plan.kept.map(item => item.name);
       let target = routes.find(route => route.minutes && Math.abs(route.minutes * 60 - plan.target) < 1) || null;
-      if (target && target.order) {   // (a version with an order of its own keeps it; slides it did not have go where they fall in the file)
+      if (target && plan.version === target.id) Object.assign(target, { minutes });   // (round 255: a plan made from the version itself: its own slides stay, only their times change)
+      else if (target && target.order) {   // (a version with an order of its own keeps it; slides it did not have go where they fall in the file)
         const kept = new Set(names), list = target.slides.filter((name, at) => kept.has(name) && target.slides.indexOf(name) === at);
         names.filter(name => !list.includes(name)).forEach(name => list.splice(editorRoutes.placeFor({ order: true, slides: list }, name), 0, name));
         Object.assign(target, { slides: list, minutes });
