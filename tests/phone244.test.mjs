@@ -48,7 +48,7 @@ test('tapFeedback: the phone view\'s one vote says nothing in a toast (the words
 
 test('hideStageWords: a slide lifted into the full-screen view loses the phone view\'s marks and gets none (a screen reader and Tab reach it there)', () => {
   const lifted = { marks: 3 }, stageNode = { marks: 2 }, cleared = [];
-  const { hideStageWords } = load([['hideStageWords', '16c-phone-view.js']], { stage: stageNode, phoneSlideView: { lifted }, deck: { classList: { contains: () => false } }, phoneStagePlan: () => { throw new Error('no marks expected'); } });
+  const { hideStageWords } = load([['hideStageWords', '16c-phone-view-words.js']], { stage: stageNode, phoneSlideView: { lifted }, deck: { classList: { contains: () => false } }, phoneStagePlan: () => { throw new Error('no marks expected'); } });
   const self = { on: true, roomy: () => false, showStageWords: root => cleared.push(root) };
   hideStageWords.call(self, lifted);
   assert.deepEqual(cleared, [stageNode, lifted]);
@@ -57,7 +57,7 @@ test('hideStageWords: a slide lifted into the full-screen view loses the phone v
 test('hideStageWords: a tablet (roomy) keeps the what-if\'s controls on the miniature reachable; a phone does not', () => {
   for (const roomy of [true, false]) {
     let keep = null;
-    const { hideStageWords } = load([['hideStageWords', '16c-phone-view.js']], { stage: {}, phoneSlideView: { lifted: null }, deck: { classList: { contains: () => false } },
+    const { hideStageWords } = load([['hideStageWords', '16c-phone-view-words.js']], { stage: {}, phoneSlideView: { lifted: null }, deck: { classList: { contains: () => false } },
       phoneStagePlan: (scene, ask) => { keep = ask; return { hide: [], tab: [] }; } });
     hideStageWords.call({ on: true, roomy: () => roomy, showStageWords() {} }, {});
     const control = { matches: selector => selector.includes('.fx-what-if .wi-controls') };

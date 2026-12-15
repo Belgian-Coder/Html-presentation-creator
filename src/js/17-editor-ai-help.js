@@ -22,19 +22,24 @@
   function aiHelpTerms(text, least) { return (aiHelpFold(text).match(/[\p{L}\p{N}’'-]+/gu) || []).filter(word => !AI_HELP_SKIP.has(word)).map(word => AI_HELP_WORDS[word] || word).filter(word => word.length >= (least || 3) && !AI_HELP_SKIP.has(word)).map(aiHelpStem); }
   /** The menu items most likely to answer a question: `items` [{ path, words }], best first, at most `count` (round 251: whole words, a prefix only from 6 letters, accents folded). */
   function aiHelpItems(items, request, count) {
-    const asked = aiHelpTerms(request);   // (round 242: the question's own little words, "how", "make", "comment", never pick a menu item)
+    const alike = word => AI_HELP_ALIKE[word] || word;   // (round 253: "add" asks for the menu's "New slide" too)
+    const asked = aiHelpTerms(request).map(alike);   // (round 242: the question's own little words, "how", "make", "comment", never pick a menu item)
+    const wide = (aiHelpFold(request).match(/[\p{L}\p{N}’'-]+/gu) || []).map(word => alike(aiHelpStem(AI_HELP_WORDS[word] || word)));   // (for a tie only: with "slide", so "ajouter une diapositive" is New slide before New presentation…)
     const hit = word => asked.some(term => aiHelpSame(term, word));
-    const wordsOf = text => new Set((aiHelpFold(text).match(/[\p{L}\p{N}-]+/gu) || []).filter(word => word.length > 2).map(aiHelpStem));
+    const wordsOf = text => new Set((aiHelpFold(text).match(/[\p{L}\p{N}-]+/gu) || []).filter(word => word.length > 2).map(aiHelpStem).map(alike));
     const sets = items.map(item => wordsOf(item.path + ' ' + item.words)), often = {};
     sets.forEach(set => set.forEach(word => { often[word] = (often[word] || 0) + 1; }));
     const named = items.map(item => wordsOf(item.path.split(' › ').pop()));   // (the item's own name: a word there counts twice, so "Print or save as PDF…" comes before the menu that holds it)
-    const share = at => named[at].size ? Array.from(named[at]).filter(hit).length / named[at].size : 0;
+    const share = at => named[at].size ? Array.from(named[at]).filter(word => wide.some(term => aiHelpSame(term, word))).length / named[at].size : 0;
     return items.map((item, at) => ({ item, at, score: Array.from(sets[at]).filter(hit).reduce((sum, word) => sum + Math.log(1 + items.length / often[word]) * (named[at].has(word) ? 2 : 1), 0) }))   // (a rare word, such as "pdf", counts more than "slide")
       .filter(entry => entry.score > 0).sort((x, y) => y.score - x.score || share(y.at) - share(x.at) || x.at - y.at).slice(0, count).map(entry => entry.item);   // (round 250: a tie goes to the item whose own name the question covers most: "Add a slide" before "Add slides from another presentation file")
   }
-  /** How well made-up menu words fit an item's own name (round 251): the share of words both have, of both (0 to 1); two-letter words count ("Move up"). */
+  /** Words that name the same menu step (round 253: the editor's "Add slide" is "New slide", so a made-up "Ajouter une diapositive" or "Add a slide" still fits it). */
+  const AI_HELP_ALIKE = { add: 'new' };
+  /** How well made-up menu words fit an item's own name (round 251): the share of words both have, of both (0 to 1); two-letter words count ("Move up"); words of AI_HELP_ALIKE count as one. */
   function aiHelpFit(words, item) {
-    const mine = new Set(aiHelpTerms(words, 2)), theirs = new Set(aiHelpTerms(item.path.split(' › ').pop(), 2));
+    const alike = word => AI_HELP_ALIKE[word] || word;
+    const mine = new Set(aiHelpTerms(words, 2).map(alike)), theirs = new Set(aiHelpTerms(item.path.split(' › ').pop(), 2).map(alike));
     const both = Array.from(mine).filter(word => Array.from(theirs).some(other => aiHelpSame(word, other))).length;
     return mine.size + theirs.size ? 2 * both / (mine.size + theirs.size) : 0;
   }

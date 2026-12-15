@@ -12,10 +12,10 @@
       const next = boxes[at + 1], sameRow = !!next && Math.abs(next.top - box.top) < (box.bottom - box.top) / 2;
       if (axis === 'y') {
         const y = next ? (box.bottom + next.top) / 2 : box.bottom + reach / 2;
-        return { index: at + 1, x: (box.left + box.right) / 2, y, zone: { left: box.left, right: box.right, top: y - reach, bottom: y + reach } };
+        return { index: (box.index >= 0 ? box.index : at) + 1, x: (box.left + box.right) / 2, y, zone: { left: box.left, right: box.right, top: y - reach, bottom: y + reach } };
       }
       const x = sameRow ? (box.right + next.left) / 2 : box.right + reach / 2;
-      return { index: at + 1, x, y: (box.top + box.bottom) / 2, zone: { left: x - reach, right: x + reach, top: box.top, bottom: box.bottom } };
+      return { index: (box.index >= 0 ? box.index : at) + 1, x, y: (box.top + box.bottom) / 2, zone: { left: x - reach, right: x + reach, top: box.top, bottom: box.bottom } };
     });
   }
   /** The gap among `gaps` (slideGapsOf) whose zone holds the point (`x`, `y`), the nearest when two do; null when none. */
@@ -74,9 +74,22 @@
       button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); const gap = surface.gap; runSafely('new slide in a gap', () => this.add(gap, event.altKey)); });
       return surface;
     },
-    /** The boxes of the slides of `surface`, in screen pixels. */
+    /** The boxes of the slides of `surface` in view (and one on each side), in screen pixels, each with its `index` in the list: a long list measures only its rows on show (round 253, the speed rule). */
     boxesOf(surface) {
-      return Array.from(surface.container.querySelectorAll(surface.itemSelector)).filter(item => item.getClientRects().length).map(item => item.getBoundingClientRect());
+      const items = surface.container.querySelectorAll(surface.itemSelector), frame = surface.container.getBoundingClientRect(), margin = 40;
+      const view = { top: Math.max(frame.top, 0) - margin, bottom: Math.min(frame.bottom, window.innerHeight) + margin, left: Math.max(frame.left, 0) - margin, right: Math.min(frame.right, window.innerWidth) + margin };
+      const before = box => box.bottom < view.top || (box.right < view.left && box.bottom <= view.bottom), after = box => box.top > view.bottom || box.left > view.right;
+      let low = 0, high = items.length;   // (the rows are in order: the first one not before the view, by halves)
+      while (low < high) { const mid = (low + high) >> 1, box = items[mid].getBoundingClientRect(); if ((box.width || box.height) && before(box)) low = mid + 1; else high = mid; }
+      const boxes = [];
+      let past = 0;
+      for (let at = Math.max(0, low - 1); at < items.length && past < 2; at++) {
+        const box = items[at].getBoundingClientRect();
+        if (!box.width && !box.height) continue;   // (a row not shown)
+        boxes.push({ index: at, left: box.left, right: box.right, top: box.top, bottom: box.bottom });
+        if (after(box)) past++;   // (two past the view: the gap after the last row on show has its next row, and the list's own end gap stays only at its end)
+      }
+      return boxes;
     },
     /** The pointer at (`x`, `y`) over the slides: the + at the gap it is near, else none (a touch screen keeps its + after the open slide). */
     follow(surface, x, y) {

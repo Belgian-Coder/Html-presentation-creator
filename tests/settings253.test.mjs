@@ -103,3 +103,16 @@ test('round 253 parts stay under 38 KB', () => {
     assert.ok(statSync(new URL('../' + part, import.meta.url)).size < 38 * 1024, part + ' is under 38 KB');
   }
 });
+
+test('round 253 review: a switch tile that cannot turn here (Calm motion held on by the system) opens its own card, never Live captions', () => {
+  const opened = [], section = { id: 'calmCard' }, input = { id: 'calmMotion', closest: selector => (selector === 'section' ? section : null) };
+  const { settingsQuick } = load(['QUICK_TILES', 'settingsQuick'], {
+    byId: id => (id === 'calmMotion' ? input : { id, click() {} }),
+    settingsPanel: { reveal: target => opened.push(target), headOf: key => ({ head: key }) },
+  });
+  settingsQuick.press({ dataset: { quick: 'calm' }, getAttribute: () => null });   // (no role=switch: paint took it off, the input is disabled)
+  same(opened, [{ id: 'calmCard' }], 'the Calm motion card');
+  opened.length = 0;
+  settingsQuick.press({ dataset: { quick: 'length' }, getAttribute: () => null });
+  same(opened, [{ head: 'settings.timesHeading' }], 'a card tile still opens its card');
+});

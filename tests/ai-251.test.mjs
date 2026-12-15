@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, englishUi } from './helpers.mjs';
 
 // (AI_HELP_WORDS brings AI_HELP_SKIP, aiHelpFold, aiHelpStem, aiHelpSame, aiHelpTerms and aiHelpItems with it: sourceOf reads on to the next closing line)
-const ai = load(['AI_HELP_WORDS', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiIsQuestion', 'aiCarryObject', 'aiSplitTranslation', 'aiNewSlidePlace',
+const ai = load(['AI_HELP_WORDS', 'AI_HELP_ALIKE', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'aiTotalSeconds', 'aiScaleTimes', 'aiRequestLanguage', 'aiIsQuestion', 'aiCarryObject', 'aiSplitTranslation', 'aiNewSlidePlace',
   'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'aiShorterAsk', 'aiShorterPlan', 'aiShortGuide', 'aiAssistantGuide', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS']);
 const unescaped = (key, values) => englishUi(key, values).replace(/\\u([0-9a-f]{4})/gi, (all, hex) => String.fromCharCode(parseInt(hex, 16)));   // (the page reads the texts as JSON)
 const receipt = load([['html', '20e-editor-copy-receipt.js']], { ui: unescaped, escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'), countText: (count, one, many, values) => unescaped(count === 1 ? one : many, Object.assign({ count }, values)),

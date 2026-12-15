@@ -242,9 +242,9 @@ pieces of the style sheet and the main script (their CSS and JS are packed, so t
 older, unpacked file has CSS and JS marks of the form `/* EDITOR-ONLY-START ... EDITOR-ONLY-END */`. Every pair is cut on its own
 (non-greedy). Never nest marks. Code outside the marks must not use code inside them (it checks `hasEditor()` or `hasPresenterView()` first).
 
-Easiest: `deck.py export F --kind view|no-presenter|slides-only --out copy.html`, or in the editor *File › Share and export…*. Each gives a new
-`data-deck-id`. `export` follows the app's `COPY_POLICY` row for row (a test compares them) and cuts the marked parts; unlike the editor it keeps
-every picture and font in the file. By hand, the list is `COPY_POLICY` in `src/js/13-copy-policy.js` (the one table the editor follows; check it there when it grows). Every copy
+Easiest: `deck.py export F --kind view|no-presenter|slides-only|audience --out copy.html` (audience: all three, as the editor's Send to the audience), or in the editor *File › Share and export…*. Each gives a new
+`data-deck-id`. `export` follows the app's `COPY_POLICY` row for row (a test compares them) and cuts the marked parts; like the editor it leaves out
+the pictures and sounds nothing in the copy uses any more (a rehearsal recording, a narration), and keeps every font. By hand, the list is `COPY_POLICY` in `src/js/13-copy-policy.js` (the one table the editor follows; check it there when it grows). Every copy
 removes `script#deckUiTextsLang`. Then, for each kind (a copy for review or a narrated copy is all three):
 
 1. **Without the editor:** delete every EDITOR-ONLY block and add `data-no-editor` on `#deck`. Remove `template#slideTemplates`, every

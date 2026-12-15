@@ -63,15 +63,15 @@ test('translateMatchCase: the first letter follows the original; a name in capit
   assert.equal(t.translateMatchCase('26 slides', '26 dia\'s'), '26 dia\'s');
 });
 
-test('frenchTypographyHtml: spaces before ? ! : and apostrophes, only in the words', () => {
+test('frenchTypographyHtml: spaces before ? ! : and apostrophes, only in the words (round 253: a no-break space before :)', () => {
   assert.equal(t.frenchTypographyHtml('<a href="https://x.fr/a">C\'est</a> prêt ?'), '<a href="https://x.fr/a">C’est</a> prêt ?');
-  assert.equal(t.frenchTypographyHtml('<span style="--order: 1">Note :</span>'), '<span style="--order: 1">Note\u202f:</span>');
+  assert.equal(t.frenchTypographyHtml('<span style="--order: 1">Note :</span>'), '<span style="--order: 1">Note\u00a0:</span>');
 });
 
 test('frenchTypographyHtml: code, keys, formulas and drawings stay as written (round 226)', () => {
   assert.equal(t.frenchTypographyHtml("<code>a ? b : 'c'</code> et d'un ?"), "<code>a ? b : 'c'</code> et d’un\u202f?");
   assert.equal(t.frenchTypographyHtml("<kbd>?</kbd> <svg><text>a ? b</text></svg> l'ami !"), "<kbd>?</kbd> <svg><text>a ? b</text></svg> l’ami\u202f!");
-  assert.equal(t.frenchTypographyHtml('<math>x : y</math> fin :'), '<math>x : y</math> fin\u202f:');
+  assert.equal(t.frenchTypographyHtml('<math>x : y</math> fin :'), '<math>x : y</math> fin\u00a0:');
 });
 
 test('translationHash and states: the same words give the same hash, a change another; :mt marks a machine translation', () => {

@@ -135,6 +135,7 @@
       }
       if (kind === 'easy' && !this.easyOn()) { panel.easyReading(); return; }
       if (kind === 'button') { byId(target).click(); return; }
-      panel.reveal(panel.headOf(kind === 'card' ? target : kind === 'easy' ? 'settings.easyHeading' : 'settings.captionsHeading'));
+      if (kind === 'switch') { panel.reveal(byId(target).closest('section')); return; }   // (a switch that cannot turn here opens its own card: Calm motion held on by the system opens Calm motion, round 253)
+      panel.reveal(panel.headOf(kind === 'card' ? target : 'settings.easyHeading'));
     },
   };

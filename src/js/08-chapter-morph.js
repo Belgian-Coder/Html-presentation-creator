@@ -15,6 +15,8 @@
 
     /** True unless the person turned it off (on by default). */
     isOn() { return storage.read(CONFIG.storageKeys.glideParts) !== false; },
+    /** Puts the glide back on, as the file has it (Reset Look, Reset everything kept in this browser: round 253), and the switch with it. */
+    reset() { storage.write(CONFIG.storageKeys.glideParts, null); const box = byId('glideParts'); if (box) box.checked = !motion.reduced; },
     /** True when slide `index` comes in with the chapter morph from `leaving` (chapterMorphApplies on this deck). */
     applies(leaving, index) {
       if (!leaving || index < 0 || !scenes[index]) return false;

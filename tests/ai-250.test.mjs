@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, englishUi, readRepo, DATA_BLOCK_PIECES } from './helpers.mjs';
 
 // (AI_HELP_WORDS brings AI_HELP_SKIP and aiHelpItems with it: sourceOf reads on to the next closing line)
-const ai = load(['AI_HELP_WORDS', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'aiValidateActions', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiShortGuide'],
+const ai = load(['AI_HELP_WORDS', 'AI_HELP_ALIKE', 'aiHelpFit', 'aiMadeUpEnd', 'aiCheckMenuPaths', 'aiWithMenuPath', 'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'aiValidateActions', 'AI_CLICK_EFFECTS', 'AI_OUTLINE_KINDS', 'aiAssistantGuide', 'aiShortGuide'],
   { aiIsQuestion: text => /\?\s*$/.test(text) || /^(how|hoe|comment)\b/i.test(text) });
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const policy = load([...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'COPY_RECEIPT_KEYS', 'COPY_RECEIPT_EDITOR_PARTS', 'copyReceiptKey', 'copyReceiptOut'],
@@ -26,6 +26,25 @@ test('A2: Dutch and French words of a how-to question find the menu item ("ajout
   assert.equal(best('Hoe kan ik een dia toevoegen?'), 'add-slide');
   assert.equal(best('Hoe druk ik een hand-out af?'), 'print');
   assert.equal(best("Hoe kan ik mijn dia's delen?"), 'share-export');
+});
+
+test('A2 round 253: with the menu\'s "New slide" (no "Add" in its name), "Ajouter une diapositive", "Add a slide" and "dia toevoegen" still become Slide › New slide, never Add a language', () => {
+  const items = [
+    { id: 'save', path: 'File › Save', words: '' },
+    { id: 'add-slide', path: 'Slide › New slide', words: 'new slide page' },
+    { id: 'language-add', path: 'Slide › Languages › Add a language of the slides…', words: 'translate language' },
+  ];
+  for (const [answer, best] of [['Choisissez Fichier › Ajouter une diapositive.', items[1]], ['Choisissez Fichier › Ajouter une diapositive.', null], ['Use File › Add a slide.', null], ['Kies Bestand › Dia toevoegen.', items[1]], ['Kies Bestand › Dia toevoegen.', null]]) {
+    const got = plain(ai.aiCheckMenuPaths(answer, items, best));
+    assert.deepEqual(got.paths.map(item => item.id), ['add-slide'], answer + ' -> ' + got.text);
+  }
+  assert.deepEqual(plain(ai.aiCheckMenuPaths('Use Slide › Add language.', items, null)).paths.map(item => item.id), ['language-add'], 'adding a language still finds Add a language');
+  const menus = [{ id: 'new', path: 'File › New presentation…', words: 'blank start empty' }, { id: 'comment', path: 'Insert › Add a comment to the selected element', words: '' }].concat(items,
+    [{ id: 'import-slides', path: 'File › Share and export… › Add slides from another presentation file (.html)…', words: 'import merge' }]);
+  for (const question of ['Comment ajouter une diapositive ?', 'Hoe kan ik een dia toevoegen?', 'How do I add a slide?'])
+    assert.equal((ai.aiHelpItems(menus, question, 1)[0] || {}).id, 'add-slide', question + ': the question finds New slide, not Add a language or New presentation');
+  assert.equal((ai.aiHelpItems(menus, 'How do I add a language?', 1)[0] || {}).id, 'language-add');
+  assert.equal((ai.aiHelpItems(menus, 'How do I start a new presentation?', 1)[0] || {}).id, 'new');
 });
 
 test('A2 and Show me: a made-up menu path becomes the best real one (once) or goes; a real path stays and is listed', () => {

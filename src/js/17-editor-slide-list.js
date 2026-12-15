@@ -138,8 +138,8 @@
       const tab = this.element.querySelector('.editor-edge-tab.is-left'), at = this.selected ? this.modelScenes().indexOf(this.selected) + 1 : 0;
       if (tab) tab.dataset.at = at > 0 ? String(at) : '';   // (a folded list's tab names the open slide's number, so the list is easy to find)
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
-      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());
-      requestAnimationFrame(() => runSafely('slide gaps', () => slideGaps.refresh()));   // (a touch screen: the + after the open slide follows it, round 253)   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again)
+      requestAnimationFrame(() => runSafely('slide gaps', () => slideGaps.refresh()));   // (a touch screen: the + after the open slide follows it, round 253)
     },
     /** Another slide was opened (`from`: the one before): the two lines swap their marks, the other lines stay. False when the list
         is not as drawn (a slide added, moved or changed since): it must be drawn again. */

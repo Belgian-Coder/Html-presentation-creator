@@ -17,12 +17,12 @@
       const section = control && control.closest('.editor-section');
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
     },
-    /** A named field: its label, the control, an optional note that describes it and an optional Needs internet mark ('always' or 'first'). */
     /** The Slide tab's notes field; folded under one line while the notes show under the slide (round 253: one place to type them at a time). */
     notesFieldHtml(scene) {
       const field = this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote'));
       return editorNotesPane.shown() ? '<details class="editor-more-text" data-more="slideNotesField"><summary>' + escapeHtml(ui('editor.notesFieldFolded')) + '</summary>' + field + '</details>' : field;
     },
+    /** A named field: its label, the control, an optional note that describes it and an optional Needs internet mark ('always' or 'first'). */
     field(label, inputHtml, note, internet) {
       const number = inputHtml.match(/<input type="number"[^>]*>/), scrubs = number && !/disabled|data-step-by/.test(number[0]);   // (a number's name can be dragged; a stepper's cannot)
       const name = '<span>' + escapeHtml(ui(label)) + internetBadge(internet) + '</span>';

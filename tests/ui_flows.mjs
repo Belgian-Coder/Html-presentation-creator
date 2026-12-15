@@ -264,15 +264,19 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- 2. The grid window and Esc
     await press('e');
     await waitFor(`!!document.querySelector('.editor-canvas')`, 10000); await sleep(900);
+    await waitFor(`!!localStorage.getItem('presentation-editor.toured')`, 10000);   // (round 253: the start screen is decided, and shown, with this mark; under the full run's load it came after the press below, and took the click on the chart)
     await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(300);
     const goSlide = async name => { await evaluate(`document.querySelectorAll('.editor-slide-list > li')[${await slideIndex(name)}].click(); 1`); await sleep(700); };
     await goSlide('race');
+    // (round 253: each step waits for the one before it to show: under the full run's load nine browsers share the machine, and fixed pauses let the click land before the chart or its button was there)
+    await waitFor(`!!document.querySelector('.editor-canvas section.scene figure.chart')`, 10000);
     await click(`document.querySelector('.editor-canvas section.scene figure.chart')`);
     await click(`document.querySelector('.editor [data-tab="element"]')`);
+    await waitFor(`!!document.querySelector('.editor-grid-open')`, 10000);
     const gridOpen = () => evaluate(`!!document.querySelector('.is-grid-window') && !document.querySelector('.editor-dialog').hidden`);
-    const openGrid = async () => { await evaluate(`(b => { const d = b && b.closest('details'); if (d) d.open = true; return 1; })(document.querySelector('.editor-grid-open'))`); await click(`document.querySelector('.editor-grid-open')`); await sleep(500); };
+    const openGrid = async () => { await evaluate(`(b => { const d = b && b.closest('details'); if (d) d.open = true; return 1; })(document.querySelector('.editor-grid-open'))`); await click(`document.querySelector('.editor-grid-open')`); await waitFor(`!!document.querySelector('.is-grid-window') && !document.querySelector('.editor-dialog').hidden`, 5000); await sleep(200); };
     await openGrid();
-    if (!await gridOpen()) problems.push('grid: Edit as a grid… did not open the window');
+    if (!await gridOpen()) problems.push('grid: Edit as a grid… did not open the window ' + await evaluate(`JSON.stringify({ chart: !!document.querySelector('.editor-canvas section.scene figure.chart'), button: !!document.querySelector('.editor-grid-open'), dialog: !!document.querySelector('.editor-dialog:not([hidden])'), selected: (document.querySelector('.editor-canvas .is-editor-selected') || {}).tagName || '', welcome: !!document.querySelector('.editor-welcome') })`));
     else {
       check(await evaluate(`!!document.activeElement.closest('.is-grid-window [data-r][data-c]')`), 'grid: no cell has the keyboard after opening');
       await press('Escape'); await sleep(300);
@@ -6150,9 +6154,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(bar.up && bar.down && bar.mid && index === 4, 'present 249 S7 1280x720: the slide marks\' bar is not a 24 px target, or a click 10 px above a mark does not go to its slide ' + JSON.stringify({ bar, index }));
     } else problems.push('present 249 S7: the page did not open at 1280x720');
     // S3: a phone held upright (390 x 844, a finger): the phone view shows the words of the click on show, in 16 px and more; the cover says Swipe, never a key
+    //     (round 253: the cover's "In this talk" label is a small eyebrow of the interface, like "Up next", not the slide's words; its chapter rows are counted)
     if (await openAt(390, 844, '', true)) {
       await sleep(1500);
-      const words = () => evaluate(`(b => b ? { on: document.getElementById('deck').classList.contains('is-phone-view'), text: b.innerText.replace(/\\s+/g, ' '), small: [...b.querySelectorAll('h2, p:not(.phone-next, .phone-eyebrow, .phone-upcoming-title), li')].filter(e => e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 16).length,
+      const words = () => evaluate(`(b => b ? { on: document.getElementById('deck').classList.contains('is-phone-view'), text: b.innerText.replace(/\\s+/g, ' '), small: [...b.querySelectorAll('h2:not(.phone-chapters-title), p:not(.phone-next, .phone-eyebrow, .phone-upcoming-title), li')].filter(e => e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 16).length,
         keys: [...document.querySelectorAll('#stage > section.scene.is-active .on-keys')].some(e => e.getClientRects().length) } : null)(document.querySelector('.phone-text'))`);
       const cover = await words();
       await evaluate(`location.hash = '#three-in-one'; 1`); await sleep(1500);

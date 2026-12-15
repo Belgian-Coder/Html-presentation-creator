@@ -31,7 +31,7 @@ name, chapter title and "heading". Find a slide by what it says with `D texts F 
 | A picture, video or sound | `D add-asset F img/team.jpg C:\path\team.jpg`, then `data-asset="img/team.jpg"` on the `img` |
 | The slides in another language | see "Translating" below |
 | Talk length | `D info F` shows the planned total; set `data-estimate` (seconds) per slide |
-| A copy without editor or presenter view | `D export F --kind view --out copy.html` (no editor; `--kind no-presenter` or `slides-only` for the others; private parts go as in the editor's Share and export) |
+| A copy without editor or presenter view | `D export F --kind audience --out copy.html` (no editor, no presenter view, no notes: the editor's Send to the audience; `--kind view` drops only the editor, `no-presenter` only the presenter view, `slides-only` only the notes; private parts and unused files go as in the editor's Share and export) |
 | An edit that does not show in the browser | see "No effect?" below |
 
 Everything else the editor can do is plain markup in `references/features.md` (slide settings 1, element settings 2,

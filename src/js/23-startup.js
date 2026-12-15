@@ -161,7 +161,7 @@
     if (!page || sync.isAudience) return;
     settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'quick';
     settingsPanel.open();
-    setTimeout(() => { const select = byId('slideLanguage'), tile = document.querySelector('#quickTiles [data-quick="language"]'), back = select && select.getClientRects().length ? select : tile; if (settingsPanel.isOpen() && back && back.getClientRects().length) back.focus({ preventScroll: true }); }, 450);   // (on Quick: the Language tile)   // (the keyboard comes back to the choice that was changed)
+    setTimeout(() => { const select = byId('slideLanguage'), tile = document.querySelector('#quickTiles [data-quick="language"]'), back = select && select.getClientRects().length ? select : tile; if (settingsPanel.isOpen() && back && back.getClientRects().length) back.focus({ preventScroll: true }); }, 450);   // (the keyboard comes back to the choice that was changed; on Quick: the Language tile)
   }
 
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */

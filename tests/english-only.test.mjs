@@ -62,7 +62,7 @@ test('applyInterfaceTexts marks an English text and a control, never a box that 
 
 const slideBlock = JSON.parse(/id="deckSlideTexts">\s*(\{[\s\S]*\})\s*<\/script>/.exec(readFileSync(join(SRC, 'data', 'slide-texts.html'), 'utf8'))[1]);
 
-test('SLIDE TEXTS: a small block, the same keys in English, Dutch and French, each used by slideText; Dutch says je, French has a narrow space before : ; ? ! %', () => {
+test('SLIDE TEXTS: a small block, the same keys in English, Dutch and French, each used by slideText; Dutch says je, French has a no-break space before : and a narrow one before ; ? ! %', () => {
   const keys = Object.keys(slideBlock.en);
   assert.ok(keys.length > 0 && keys.length <= 40, keys.length + ' keys: only words drawn inside slides belong here');
   assert.deepEqual(Object.keys(slideBlock.nl).sort(), keys.slice().sort());
@@ -73,7 +73,8 @@ test('SLIDE TEXTS: a small block, the same keys in English, Dutch and French, ea
   assert.deepEqual([...used].filter(key => key.includes('.') && !keys.includes(key)), [], 'keys slideText asks for that the block has not');
   for (const text of Object.values(slideBlock.nl)) assert.ok(!/\b(u|uw)\b/i.test(text), 'Dutch says je: ' + text);
   for (const text of Object.values(slideBlock.fr)) {
-    assert.ok(!/[ \u00a0][:;?!%]/.test(text) && !/[^\u202f\s{][:;?!%](?!\S)/.test(text.replace(/\{\w+\}/g, 'x')), 'French: U+202F before : ; ? ! %: ' + text);
+    assert.ok(!/[ \u00a0][;?!%]/.test(text) && !/[^\u202f\s{][;?!%](?!\S)/.test(text.replace(/\{\w+\}/g, 'x')), 'French: U+202F before ; ? ! %: ' + text);
+    assert.ok(!/[ \u202f]:/.test(text) && !/[^\u00a0\s{]:(?!\S)/.test(text.replace(/\{\w+\}/g, 'x')), 'French: U+00A0 before : (round 253, as the slides write it): ' + text);
     assert.ok(!text.includes("'"), 'French: ’ not \': ' + text);
   }
 });

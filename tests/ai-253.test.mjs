@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, englishUi, readRepo } from './helpers.mjs';
 
-const route = load(['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
+const route = load(['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_SLIDE_ITSELF', 'AI_CHART_NOUNS', 'AI_ASSISTANT_ACTIONS', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS',
   'aiSlideOfRequest', 'aiLayoutAsked', 'aiClosingAsked', 'aiRoute', 'aiLostFacts', 'aiNotesWords', 'aiNotesPrompt', 'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope',
   'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace']);
 
@@ -42,6 +42,27 @@ const TABLE = [
   ['How do I make slide 4 into a timeline?', { slide: 0, layout: '', kinds: [] }],
   ['Hoe maak ik van dia 4 een tijdlijn?', { slide: 0, layout: '', kinds: [] }],
   ['Add a slide after slide 3 about pricing', { slide: 0, layout: '', has: ['addSlide'] }],
+  // round 253 review: a duration after "this slide" is no slide number; a change of layout is of the slide itself, and a chart of numbers is suggestChart's
+  ['Make this slide 10 seconds shorter', { slide: 0, missing: false, layout: '' }],
+  ['Make this slide 2 minutes', { slide: 0, missing: false, layout: '' }],
+  ['Give this slide 45 seconds', { slide: 0, missing: false, layout: '' }],
+  ['Geef deze dia 90 seconden', { slide: 0, missing: false, layout: '' }],
+  ['Donne 30 secondes à cette diapositive', { slide: 0, missing: false, layout: '' }],
+  ['Make slide 10 seconds shorter', { slide: 0, missing: false }],
+  ['Make slide 2 2x faster', { slide: 2, missing: false }],
+  ['Geef dia 3 90 seconden', { slide: 3, missing: false }],
+  ['Make this into a timeline', { slide: 0, layout: 'timeline', kinds: [] }],
+  ['Turn this slide into a quote', { slide: 0, layout: 'quote', kinds: [] }],
+  ['Maak van deze dia een tijdlijn', { slide: 0, layout: 'tijdlijn', kinds: [] }],
+  ['Transforme cette diapositive en comparaison', { slide: 0, layout: 'comparaison', kinds: [] }],
+  ['Turn these numbers into a chart', { layout: '', has: ['suggestChart'] }],
+  ['Maak van deze cijfers een grafiek', { layout: '', has: ['suggestChart'] }],
+  ['Transforme ces chiffres en graphique', { layout: '', has: ['suggestChart'] }],
+  ['Turn slide 4 into a chart', { slide: 4, layout: '', has: ['suggestChart'] }],
+  ['Change the layout of slide 4 to a chart', { slide: 4, layout: 'chart', kinds: [] }],
+  ['Change the second point to a quote', { layout: '' }],
+  ['Change the title to the team', { layout: '' }],
+  ['Verander de titel in het team', { layout: '' }],
   // A2 and the feature: notes for every slide
   ['Write speaker notes for every slide', { slide: 0, scope: 'deck', kinds: ['setNotes'], notesEvery: true }],
   ['Add notes to every slide', { scope: 'deck', kinds: ['setNotes'], notesEvery: true }],

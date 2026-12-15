@@ -60,7 +60,7 @@ test('the switch, its texts and its wiring: Settings › Talk › Reading view a
 });
 
 test('P5: the agenda becomes buttons in the words and the slide\'s own is hidden; P6: the lying Colours button opens the colour choices only; P1: the transparent outline', () => {
-  const view = readRepo('src/js/16c-phone-view.js');
+  const view = readRepo('src/js/16c-phone-view-words.js');   // (round 253: the words half of phoneView)
   assert.match(view, /keep: node => node\.matches\(KEEP\) && !said\.has\(node\),/);
   assert.match(view, /this\.markNumbered\(\);\n {6}this\.agendaButtons\(scene\);/);
   assert.match(readRepo('src/js/16c-phone-marks.js'), /button\.addEventListener\('click', \(\) => item\.click\(\)\);/);

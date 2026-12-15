@@ -5,6 +5,12 @@
      8. NAVIGATION
      =========================================================================== */
 
+  /** True when no words follow the inline part `inline` on its line inside `block` (up to a <br> or the block's end): only such a side note is said as a part of its own, "Press Enter (or tap) to start" stays one sentence (round 253). */
+  function endsItsLine(inline, block) {
+    for (let part = inline; part && part !== block; part = part.parentElement)
+      for (let next = part.nextSibling; next; next = next.nextSibling) { if (next.nodeName === 'BR') return true; if (next.textContent.trim()) return false; }
+    return true;
+  }
   /* ---- Screen reader: a new slide says its title and place once; a click step says the words it brings in ----
      Both go through announce() (a polite live region), never move the focus, and do not depend on motion: with reduced
      motion the slide jumps to its end state and the same words are said. */
@@ -50,7 +56,7 @@
         let block = parent, side = null;
         while (block !== element && /^(inline|contents)/.test(getComputedStyle(block).display)) block = block.parentElement;
         const size = parseFloat(getComputedStyle(block).fontSize);
-        for (let inline = parent; inline !== block; inline = inline.parentElement) if (inline.matches('small') || (!inline.matches('sup, sub, code, kbd') && parseFloat(getComputedStyle(inline).fontSize) < size * 0.9)) side = inline;   // (the outermost small part; a superscript or code in a line stays in it)
+        for (let inline = parent; inline !== block; inline = inline.parentElement) if ((inline.matches('small') || (!inline.matches('sup, sub, code, kbd') && parseFloat(getComputedStyle(inline).fontSize) < size * 0.9)) && endsItsLine(inline, block)) side = inline;   // (the outermost small part; a superscript or code in a line stays in it)
         const place = side || block;
         if (place === lastBlock && parts.length) parts[parts.length - 1] += node.nodeValue; else parts.push(node.nodeValue);
         lastBlock = place;

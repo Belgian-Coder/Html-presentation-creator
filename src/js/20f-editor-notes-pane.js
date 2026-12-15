@@ -35,7 +35,7 @@
     editable: 'true', // the lines' contenteditable: 'plaintext-only' where the browser has it (plainTextEditable)
     /** Reads the open state and height kept in this browser and builds the row in the editor `editorElement` (each time the editor is built). */
     setUp(editorElement) {
-      try { const kept = JSON.parse(localStorage.getItem(NOTES_PANE_KEY) || '{}'); this.open = !!kept.open; if (Number(kept.height) > 0) this.height = Number(kept.height); } catch (e) { /* the defaults */ }
+      try { const kept = JSON.parse(localStorage.getItem(NOTES_PANE_KEY) || '{}'); this.open = !!kept.open; if (Number(kept.height) > 0 && !(Number(kept.height) === 120 && !kept.v)) this.height = Number(kept.height); } catch (e) { /* the defaults */ }   // (round 253: a height of 120 kept before v 2 is the old default, not a choice: once, the new default instead)
       this.editable = plainTextEditable();
       const pane = this.element = document.createElement('section');
       pane.className = 'editor-notes-pane';
@@ -67,7 +67,7 @@
       this.apply();
     },
     /** Keeps the open state and height in this browser. */
-    remember() { try { localStorage.setItem(NOTES_PANE_KEY, JSON.stringify({ open: this.open, height: this.height })); } catch (e) { /* not kept */ } },
+    remember() { try { localStorage.setItem(NOTES_PANE_KEY, JSON.stringify({ open: this.open, height: this.height, v: 2 })); } catch (e) { /* not kept */ } },
     /** The row's height now, in px (the chosen one, or the window's share). */
     shownHeight() { return parseFloat(editor.element && editor.element.style.getPropertyValue('--notes-height')) || this.height || notesPaneDefaultHeight(window.innerHeight); },
     /** True when the row can show: open, and a window of at least about 760 x 440 (the css hides it below). */

@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, reset buttons and Undo messages (the object continues in 13-settings-panel-2).
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel-nav)
-//@ uses: storage, CONFIG, ui, timePlan, rehearsals, colorSettings, interfaceTexts, byId (from 02-state, 01-config, 04-texts and earlier parts, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes)
+//@ uses: storage, CONFIG, ui, timePlan, rehearsals, colorSettings, interfaceTexts, byId, chapterMorph (from 08-chapter-morph, 02-state, 01-config, 04-texts and earlier parts, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes)
 //@ where: shared
     /** True when this browser keeps slide times or a talk length of its own. */
     talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null; },
@@ -18,7 +18,7 @@
       } });
       this.markUndoToast();
     },
-    /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
+    /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight, the glide and the changed texts go back to the file. */
     resetBrowser() {
       const what = this.browserValues();
       if (!what.length || !askToConfirm(ui('confirm.resetBrowser', { what: what.join(ui('source.and')) }))) return;
@@ -26,15 +26,17 @@
       timePlan.reset();
       spotlightSettings.reset();
       pointerTools.applySpotlightSettings();
+      chapterMorph.reset();
       if (slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length) textEditor.resetAll();
     },
-    /** Reset of the Look page: after a yes, the theme and colours, the spotlight and calm motion go back to the file's (in the editor, the colours are one undo step). */
+    /** Reset of the Look page: after a yes, the theme and colours, the spotlight, calm motion and the glide go back to the file's (in the editor, the colours are one undo step). */
     resetLook() {
       if (!this.lookChanged() || !askToConfirm(ui('confirm.resetLook'))) return;
       colorSettings.reset();
       spotlightSettings.reset();
       pointerTools.applySpotlightSettings();
       calmMotion.set(false);
+      chapterMorph.reset();
     },
     /** Reset of the Voice and captions page: the captions' language, pause, place, size, rows and translations go back as they start, with Undo in the message. */
     resetVoice() {
@@ -125,5 +127,5 @@
       return shown && shown.textContent ? shown.textContent : control.value;
     },
     /** True when the Look page has something of this browser's to reset. */
-    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || !!colorSettings.auto() || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
+    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || !!colorSettings.auto() || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn() || !chapterMorph.isOn(); },
 

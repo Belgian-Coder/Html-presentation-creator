@@ -66,7 +66,7 @@ test('the lying phone: the key hint waits while the title\'s own "Swipe left to 
 });
 
 test('round 249 parts stay under 38 KB', () => {
-  for (const part of ['js/16c-phone-view.js', 'js/16c-phone-menu.js', 'js/16c-phone-marks.js', 'js/16c-phone-play.js', 'js/21b-viewer-keys.js', 'css/phone-view.css', 'css/phone-view-2.css', 'css/controls-touch.css']) {
+  for (const part of ['js/16c-phone-view.js', 'js/16c-phone-view-words.js', 'js/16c-phone-menu.js', 'js/16c-phone-marks.js', 'js/16c-phone-play.js', 'js/21b-viewer-keys.js', 'css/phone-view.css', 'css/phone-view-2.css', 'css/controls-touch.css']) {
     assert.ok(statSync(new URL('../src/' + part, import.meta.url)).size < 38 * 1024, part + ' is 38 KB or more');
   }
 });

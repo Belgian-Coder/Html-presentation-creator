@@ -1,5 +1,5 @@
 //@ Section 16c (part 1b): phoneView's ⋯ sheet (toggleMenu to closeMenu) and the answer strip of a screen lying down (paintStrip to turn).
-//@ inside: const phoneView = { ... } (from 16c-phone-view)
+//@ inside: const phoneView = { ... } (from 16c-phone-view-words)
 //@ uses: phoneView, deck, stage, state, sync, scenes, byId, ui, uiIcon, escapeHtml, markInterface, dropToasts, showToast, hasEditor, hasPresenterView, audienceNotebook, slideJump, viewerKeys, phoneSlideView, chapterBarButtons, currentScene, isTouchScreen, answerStripApplies, narratedLesson, cueAccess, readingText, colorSettings, themeLibrary, isDarkColor, storage, clamp, glide, root, announce, CONFIG, phoneTextScaleAfter, comfortTheme, speech, readAloud (from 16c-phone-view and earlier parts, 16c-phone-view, 02-state, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 16c-notebook, 09-controls-modal, 21b-viewer-keys, 16c-phone-slide-view, 09-controls-bar, 16-lesson-paths, 06-behaviours, 16c-reading-text, 13-themes, 03-helpers, 03c-interface, 01-config, 16c-read-aloud)
 //@ where: shared
     /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides); `opener` 'btnComfort' (a phone lying down, round 250) opens only the colour choices. */

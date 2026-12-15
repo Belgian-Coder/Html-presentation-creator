@@ -16,7 +16,7 @@ import build  # noqa: E402
 
 def folder_files(root):
     """The skill's files that git tracks as {path with /: text}, evals/ and __pycache__/ left out (read here without build.py)."""
-    listed = subprocess.run(['git', 'ls-files', '-z', '--', '.'], cwd=root, capture_output=True, check=True).stdout.decode('utf-8').split('\0')
+    listed = subprocess.run(['git', 'ls-files', '-z', '--', '.'], cwd=root, capture_output=True, check=True, stdin=subprocess.DEVNULL, timeout=60).stdout.decode('utf-8').split('\0')
     found = {}
     for path in listed:
         if not path or path.split('/')[0] == 'evals' or '__pycache__' in path:
@@ -137,7 +137,7 @@ class SkillFiles(unittest.TestCase):
         shutil.rmtree(self.dir, ignore_errors=True)
 
     def git(self, *args):
-        subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false', *args], cwd=self.dir, check=True, capture_output=True)
+        subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false', *args], cwd=self.dir, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
 
     def test_without_git_the_folder_is_walked(self):
         self.assertEqual(build.skill_files()['files'], [['SKILL.md', '---\nname: x\n---\n'], ['scripts/deck.py', 'print(1)\n']])
@@ -163,7 +163,7 @@ class PluginLayout(unittest.TestCase):
     """The plugin root .claude/ holds only the two manifests and the skill; the manifests and the marketplace agree."""
 
     def test_only_the_plugin_is_committed_under_claude(self):
-        listed = subprocess.run(['git', 'ls-files', '-z', '.claude'], cwd=build.ROOT, capture_output=True, check=True).stdout.decode('utf-8').split('\0')
+        listed = subprocess.run(['git', 'ls-files', '-z', '.claude'], cwd=build.ROOT, capture_output=True, check=True, stdin=subprocess.DEVNULL, timeout=60).stdout.decode('utf-8').split('\0')
         allowed = re.compile(r'^\.claude/(plugin\.json|\.claude-plugin/plugin\.json|skills/animated-presentation/.+)$')
         self.assertTrue([path for path in listed if path])
         self.assertEqual([path for path in listed if path and not allowed.match(path)], [])

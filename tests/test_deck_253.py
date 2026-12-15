@@ -1,4 +1,5 @@
 """Round 253: deck.py set-lang, export (mirroring the app's COPY_POLICY, compared row for row with src/js/13-copy-policy.js) and duplicate-slide of several copies in one write."""
+import json
 import contextlib
 import io
 import os
@@ -84,7 +85,8 @@ class CopyPolicyMirror(unittest.TestCase):
             text = handle.read()
         for option, name in (('withoutEditor', 'view'), ('withoutEditor', 'share'), ('withoutPresenter', 'noPresenter'), ('withoutNotes', 'slidesOnly'), ('withoutNotes', 'noNarration')):
             self.assertRegex(text, r"if \([^)]*o\.%s[^)]*\)[^;]*names\.push\('%s'\)" % (option, name))
-        self.assertEqual(deckpy.EXPORT_KINDS, {'view': {'all', 'view', 'share'}, 'no-presenter': {'all', 'noPresenter'}, 'slides-only': {'all', 'slidesOnly', 'noNarration'}})
+        self.assertEqual(deckpy.EXPORT_KINDS, {'view': {'all', 'view', 'share'}, 'no-presenter': {'all', 'noPresenter'}, 'slides-only': {'all', 'slidesOnly', 'noNarration'},
+                                               'audience': {'all', 'view', 'share', 'noPresenter', 'slidesOnly', 'noNarration'}})   # (audience: the app's Send to the audience, withoutEditor + withoutPresenter + withoutNotes)
 
 
 class Export(DeckFile):
@@ -124,6 +126,35 @@ class Export(DeckFile):
             self.assertNotIn(gone, copy)
         for kept in ('editorCode', 'presenterCode', 'data-needs="editor"'):
             self.assertIn(kept, copy)
+
+    def test_audience(self):
+        copy = self.make('audience')
+        for gone in ('editorCode', 'presenterCode', 'speaker-notes', 'Say this', 'data-cues', 'data-rehearsal-audio', 'data-narration-nl', 'data-needs=', 'slideTemplates', 'data-editor-note'):
+            self.assertNotIn(gone, copy)
+        for kept in ('data-no-editor', 'data-no-presenter', 'data-ink'):
+            self.assertIn(kept, copy)
+
+    def test_unused_assets_go_with_their_uses(self):
+        """Round 253: a kept rehearsal recording and a narration leave with their marks (the copy holds no sound nothing uses); a picture on a slide and a font stay."""
+        sound, picture = 'data:audio/webm;base64,GkXfo0AgQoaBAUL3gQFC8oEEQvOBCEKChHdlYm1Ch4ECQoWBAhhTgGc=', 'data:image/png;base64,iVBORw0KGgo='
+        assets = {'audio/rehearsal-r1.webm': sound, 'audio/narration-one.webm': sound, 'img/pic.png': picture, 'font-body.woff2': 'data:font/woff2;base64,d09GMg=='}
+        text = page([slide('one', '<img data-asset="img/pic.png" alt="x">' + NOTES, ' data-narration="audio/narration-one.webm"')],
+                    ' data-rehearsal-audio=\'[{"id":"r1","asset":"audio/rehearsal-r1.webm","at":1,"ms":1000,"size":40,"cues":[]}]\'', extra=MARKED)
+        self.write(text.replace('<script type="application/json" id="deckAssets">{}</script>', '<script type="application/json" id="deckAssets">%s</script>' % json.dumps(assets)))
+        for kind, gone, kept in (('view', ['audio/rehearsal-r1.webm'], ['audio/narration-one.webm', 'img/pic.png', 'font-body.woff2']),
+                                 ('audience', ['audio/rehearsal-r1.webm', 'audio/narration-one.webm'], ['img/pic.png', 'font-body.woff2']),
+                                 ('no-presenter', ['audio/rehearsal-r1.webm'], ['audio/narration-one.webm', 'img/pic.png'])):
+            out = os.path.join(self.folder.name, kind + '-assets.html')
+            code, said = self.run_deck('export', self.path, '--kind', kind, '--out', out)
+            self.assertEqual(code, 0, said)
+            copy = deckpy.Deck(out)
+            names = set(copy.assets())
+            for name in gone:
+                self.assertNotIn(name, names, kind + ': ' + name + ' should go')
+            for name in kept:
+                self.assertIn(name, names, kind + ': ' + name + ' should stay')
+            self.assertNotIn('rehearsal-r1', copy.text, kind + ': the recording leaves no trace')
+            self.assertEqual([w for w in deckpy.validate(copy)[1] if 'not used' in w], [], kind + ': no unused asset left')
 
     def test_refuses_the_original_as_out_and_an_unknown_kind(self):
         self.write(page([slide('one')]))

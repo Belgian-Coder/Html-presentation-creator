@@ -440,9 +440,12 @@ SKILL_HEAD = ('<!--@ AI SKILL: the animated-presentation skill (its SKILL.md, re
 def skill_paths():
     """The skill's files, relative with /: the ones git tracks (so a stray or untracked file never goes in), or every file when there is no git."""
     try:
-        listed = subprocess.run(['git', 'ls-files', '-z', '--', '.'], cwd=SKILL_DIR, capture_output=True, check=True).stdout
+        if not os.path.isdir(SKILL_DIR):
+            raise OSError('no skill folder here')   # (a copy of build.py elsewhere, as the tests make: git is not asked at all)
+        listed = subprocess.run(['git', 'ls-files', '-z', '--', '.'], cwd=SKILL_DIR, capture_output=True, check=True, stdin=subprocess.DEVNULL, timeout=60,
+                                env=dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_OPTIONAL_LOCKS='0')).stdout   # (round 253: git never waits for a terminal or a lock)
         paths = [path for path in listed.decode('utf-8').split('\0') if path and os.path.isfile(os.path.join(SKILL_DIR, path))]
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         paths = []
         for folder, subfolders, names in os.walk(SKILL_DIR):
             subfolders[:] = [name for name in subfolders if name not in SKILL_SKIP]

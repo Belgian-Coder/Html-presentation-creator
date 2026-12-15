@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render.
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel-reset; the object ends here)
-//@ uses: printOnWhite, byId, CONFIG, storage, ui, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, fontPairingAvailable, declaredFontFamilies, colorPicker, buildRunReport, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds (from 02-state, 01-config, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-colour-picker, 16-booth-captions, 16-live-captions, 16-caption-translation, 13-files-import, 16-narrated-play)
+//@ uses: printOnWhite, byId, CONFIG, storage, ui, timePlan, rehearsals, themeLibrary, colorSettings, paletteFrom, fontPairingAvailable, declaredFontFamilies, colorPicker, buildRunReport, boothMode, narratedPlay, liveCaptions, captionControls, formatMinutesSeconds, chapterMorph (from 08-chapter-morph, 02-state, 01-config, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-colour-picker, 16-booth-captions, 16-live-captions, 16-caption-translation, 13-files-import, 16-narrated-play)
 //@ where: shared
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
@@ -239,13 +239,14 @@
         : ui('settings.realizedExplained');
     },
 
-    /** What this browser keeps of its own for this presentation (the theme or colours, slide times, spotlight, changed texts), as words. */
+    /** What this browser keeps of its own for this presentation (the theme or colours, slide times, spotlight, the glide turned off, changed texts), as words. */
     browserValues() {
       const fromBrowser = [];
       if (storage.read(CONFIG.storageKeys.theme) || colorSettings.auto() || colorSettings.hasOverrides()) fromBrowser.push(ui('source.colours'));
       const savedTimes = Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length;
       if (savedTimes) fromBrowser.push(ui('source.slideTimes', { count: savedTimes }));
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
+      if (!chapterMorph.isOn()) fromBrowser.push(ui('source.glide'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
       return fromBrowser;

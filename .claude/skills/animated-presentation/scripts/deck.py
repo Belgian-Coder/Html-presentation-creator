@@ -26,7 +26,7 @@ Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run 
   set-deck attr=value ... [--remove attr ...]         deck settings on <div id="deck"> (data-footer, data-progress-line, ...)
   set-title "TEXT"                                    the browser-tab title (<title>)
   set-lang CODE                                       the language the slides are written in (<html lang>), e.g. fr
-  export --kind view|no-presenter|slides-only --out COPY.html   a copy to share, as the editor's Share and export makes it
+  export --kind view|no-presenter|slides-only|audience --out COPY.html   a copy to share, as the editor's Share and export makes it (audience: all three)
   replace-slide NAME --file SECTION.html              the whole slide from a file (one <section class="scene">)
   add-slide (--template T | --file F) [--name N] [--title T] [--after S | --before S | --first]
   duplicate-slide NAME [NAME ...] [--count N] [--name N] [--title T]   (N copies of each, one write)
@@ -741,7 +741,7 @@ FRENCH_KEPT = re.compile(r'(?:https?://|www\.)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|`
 FRENCH_RULES = (   # (what is wrong, pattern): the editor's frenchTypography (round 186) writes these right while typing
     ("a straight ' (write ’)", re.compile(r"[^\W\d_]'")),
     ('a plain space before ; ? ! (write a narrow no-break space, U+202F)', re.compile(r' [;?!]')),
-    ('a plain space before : (write a narrow no-break space, U+202F)', re.compile(r' :')),
+    ('a plain space before : (write a no-break space, U+00A0)', re.compile(r' :')),
     ('a plain space inside « » (write a no-break space, U+00A0)', re.compile('« | »')),
     ('two spaces in a row', re.compile(r'(?<!\s)[ \u00a0]{2}(?=\S)')),   # (not the indent after a line break; a text may start with the two spaces, after a tag)
 )
@@ -1742,6 +1742,7 @@ EXPORT_KINDS = {   # --kind -> the destinations of the app's copyDestinations: v
     'no-presenter': {'all', 'noPresenter'},
     'slides-only': {'all', 'slidesOnly', 'noNarration'},
 }
+EXPORT_KINDS['audience'] = EXPORT_KINDS['view'] | EXPORT_KINDS['no-presenter'] | EXPORT_KINDS['slides-only']   # (round 253: the app's Send to the audience, all three at once)
 
 
 def simple_selector_match(node, simple):
@@ -1827,14 +1828,32 @@ def export_text(deck, kind, stamp):
         text = text[:start] + new + text[end:]
     for part in (['EDITOR'] if 'view' in destinations else []) + (['PRESENTER'] if 'noPresenter' in destinations else []):
         text = re.sub(r'/\* ' + part + r'-ONLY-START[\s\S]*?' + part + r'-ONLY-END \*/|<!-- ' + part + r'-ONLY-START -->[\s\S]*?<!-- ' + part + r'-ONLY-END -->', '', text)
-    return text
+    return without_unused_assets(text, deck.path)
+
+
+def without_unused_assets(text, path):
+    """The text of a copy with the ASSETS entries nothing in it uses any more left out (as the app drops unused files from a copy: round 253, a rehearsal recording whose
+    data-rehearsal-audio went, a narration of a copy without narration); fonts stay (validate's asset-usage scan, Deck.asset_uses, decides)."""
+    copy = Deck.__new__(Deck)
+    copy.path, copy.text = path, text
+    copy.parse()
+    node = next((n for n in copy.nodes if n.get('id') == 'deckAssets' and n.tag == 'script' and not n.in_template), None)
+    assets = copy.assets() if node is not None else {}
+    if not isinstance(assets, dict) or not assets:
+        return text
+    uses = copy.asset_uses()
+    kept = {name: value for name, value in assets.items() if name in uses or name.startswith('font')}
+    if len(kept) == len(assets):
+        return text
+    body = '{\n' + ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in kept.items()) + '\n}'
+    return text[:node.open_end] + '\n' + body + '\n' + text[node.close_start:]
 
 
 def cmd_export(deck, command, rest, options):
-    """export: a copy to share (--kind view, no-presenter or slides-only) written to --out, as the editor's Share and export makes it."""
+    """export: a copy to share (--kind view, no-presenter, slides-only or audience: all three) written to --out, as the editor's Share and export makes it."""
     kind, out = options.get('--kind'), options.get('--out')
     if kind not in EXPORT_KINDS:
-        raise SystemExit('Give --kind view, no-presenter or slides-only.')
+        raise SystemExit('Give --kind view, no-presenter, slides-only or audience (no editor, no presenter view, no notes: a copy for the audience).')
     if not out or os.path.abspath(out) == os.path.abspath(deck.path):
         raise SystemExit('Give --out COPY.html (another file: the original stays as it is).')
     stamp = ''

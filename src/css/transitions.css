@@ -124,12 +124,12 @@
 .stage.is-morphing .scene.is-leaving, .stage.is-morphing .scene.is-active { transform: none; }
 .stage.is-morphing .scene.is-active { transition: opacity .3s var(--ease-out), scale .35s var(--ease-out); }
 .stage:is([data-transition="push"], [data-transition="cover"], [data-transition="uncover"], [data-transition="wipe"], [data-transition="circle"], [data-transition="split"], [data-transition="cube"]).is-morphing .scene.is-leaving { transform: none; clip-path: none; mask-image: none; opacity: 0; transition: opacity var(--scene-out) var(--ease-in), visibility 0s linear var(--scene-out); }   /* (a morph between push slides: its cross-fade) */
-.scene .is-morph-target, .scene .is-morphed { animation: none !important; }
-.scene :is(.is-morph-target, .is-morphed):not(.is-morph-fade) { opacity: var(--element-opacity, 1) !important; }   /* (is-morph-fade: other words, they cross-fade as they glide) */   /* is-morphed: until the next visit */
+.scene .is-morph-target, .scene .is-morphed { animation: none !important; }   /* is-morphed: until the next visit */
+.scene :is(.is-morph-target, .is-morphed):not(.is-morph-fade) { opacity: var(--element-opacity, 1) !important; }   /* (is-morph-fade: other words, they cross-fade as they glide) */
 /* what is inside a gliding block glides with it: no entrance of its own again (its click items still wait for their click) */
 .scene :is(.is-morph-target, .is-morphed) :is(.reveal, .split-part):not([data-reveal-step], [data-reveal-step] *) { animation: none !important; opacity: var(--element-opacity, 1) !important; }
-.scene :is(.is-morph-target, .is-morphed) .highlight { animation: none !important; }
-.scene.is-glided { --reveal-stagger: 45ms; --duration-slow: 560ms; }   /* (the chapter morph, js 08-chapter-morph: the header and cards glided over; what is new rises in quicker, the slide settles in about .9 s) */   /* (a part that glided in has landed: its word gets no second shine) */
+.scene :is(.is-morph-target, .is-morphed) .highlight { animation: none !important; }   /* (a part that glided in has landed: its word gets no second shine) */
+.scene.is-glided { --reveal-stagger: 45ms; --duration-slow: 560ms; }   /* (the chapter morph, js 08-chapter-morph: the header and cards glided over; what is new rises in quicker, the slide settles in about .9 s) */
 .scene .is-morph-source { animation: none !important; transition: none !important; }   /* (it glides along as its slide fades) */
 /* Morph (data-transition="morph", js 7 slideMorph): the two slides cross-fade in place (.3 s, what is not paired fades) while the
    paired parts glide (.7 s); with reduced motion the script fades instead */
