@@ -257,6 +257,9 @@
       const themeNote = byId('settingsThemeNote');
       themeNote.dataset.ui = editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote';   // (data-ui: a later applyInterfaceTexts keeps it)
       themeNote.textContent = ui(themeNote.dataset.ui);
+      const themeMore = byId('settingsThemeNoteMore');   // (its How it works: saved in the file, in this browser, or also for the audience window)
+      themeMore.dataset.ui = editorIsOpen() ? 'settings.themeNoteMoreEditor' : hasPresenterView() ? 'settings.themeNoteMore' : 'settings.themeNoteMoreViewer';
+      themeMore.textContent = ui(themeMore.dataset.ui);
       byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
         : ui('source.file');

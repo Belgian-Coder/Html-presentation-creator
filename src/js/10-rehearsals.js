@@ -290,7 +290,7 @@
     drawVersionBars(section) {
       section.querySelectorAll('.version-runshow').forEach(bar => bar.remove());
       if (section.hidden || editorIsOpen()) return;
-      talkRoutes.list.forEach(route => this.drawVersionBar(section, route));
+      talkRoutes.list.forEach(route => this.drawVersionBar(section, route, null, section.querySelector(':scope > .settings-how')));   // (above the card's How it works fold)
     },
     /** Round 252: the thin Run of show bar of talk version `route` in `host` (before `before`): its chapters by planned time (solid), and the last kept rehearsal of the version
         (`run`, else the newest kept one of it) as a ghost row on the same scale. Says it all in its label; nothing without slides. */

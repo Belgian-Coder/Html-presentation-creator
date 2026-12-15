@@ -113,7 +113,7 @@
 
     /** Next with nothing left on the slide: true when Next is taken here (the end opened, or it is open already). */
     takeNext(automatic) {
-      if (this.element) return true;   // (a second Next does nothing more)
+      if (this.element) { if (!automatic) announce(ui('stage.talkEndAgain'), true); return true; }   // (a second Next goes nowhere, and says so each time: round 253)
       if (automatic || !endsTheTalk(state.currentIndex) || editorIsOpen() || boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.hasAttribute('data-loop')) return false;
       this.open();
       if (rehearsals.rehearsing) rehearsals.toggle();   // (Next past the last slide ends a rehearsal: it is kept, and a message offers its report)
@@ -279,7 +279,7 @@
       grid.style.removeProperty('transform');
       const first = lit || grid.querySelector('.talk-end-tile');
       if (first) first.focus({ preventScroll: true });   // (the arrows move from the lit slide)
-      announce(ui('stage.talkEndLabel'), true);
+      announce(ui('stage.talkEndAgain'), true);
       sendToPeer('talkend', { on: true });
     },
     /** Leaves the grid `view`, zooming back into `tile` (or fading out), then removes it. */

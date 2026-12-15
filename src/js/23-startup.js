@@ -159,9 +159,9 @@
     let page = null;
     try { page = sessionStorage.getItem(SESSION_KEYS.settingsAfterLanguage); sessionStorage.removeItem(SESSION_KEYS.settingsAfterLanguage); } catch (e) { return; }
     if (!page || sync.isAudience) return;
-    settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'talk';
+    settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'quick';
     settingsPanel.open();
-    setTimeout(() => { const select = byId('slideLanguage'); if (settingsPanel.isOpen() && select && select.getClientRects().length) select.focus({ preventScroll: true }); }, 450);   // (the keyboard comes back to the choice that was changed)
+    setTimeout(() => { const select = byId('slideLanguage'), tile = document.querySelector('#quickTiles [data-quick="language"]'), back = select && select.getClientRects().length ? select : tile; if (settingsPanel.isOpen() && back && back.getClientRects().length) back.focus({ preventScroll: true }); }, 450);   // (on Quick: the Language tile)   // (the keyboard comes back to the choice that was changed)
   }
 
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */

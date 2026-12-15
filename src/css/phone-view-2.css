@@ -170,3 +170,14 @@
   .deck.is-phone-view:not(.is-editing) .controls #btnNext.is-next-due { animation: phone-next-due 1.6s var(--ease-out) 2; }   /* (the last click of a slide: Next breathes twice; the words say what a tap does) */
   @keyframes phone-next-due { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-accent) 35%, transparent); } }
 }
+/* round 253: the first screen's "In this talk" (js phoneView.chaptersHtml): the talk's chapters, each a 44 px row with its number of slides; a tap goes there */
+.phone-text .phone-chapters-title { margin: 1em 0 .2em; font-size: .7em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.phone-text .phone-chapters > li { margin: 0; padding: 0; }
+.phone-text .phone-chapters { display: grid; gap: 0; margin: 0; padding: 0; list-style-type: none; counter-reset: phone-chapter; }
+.phone-text .phone-chapter { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 4px; border-width: 0 0 1px; font-size: .8em; line-height: 1.25; border-style: solid; border-top-color: color-mix(in srgb, var(--color-line) 70%, transparent); border-right-color: color-mix(in srgb, var(--color-line) 70%, transparent); border-bottom-color: color-mix(in srgb, var(--color-line) 70%, transparent); border-left-color: color-mix(in srgb, var(--color-line) 70%, transparent); background-color: transparent; color: var(--color-text); font-family: inherit; text-align: start; cursor: pointer; counter-increment: phone-chapter; }
+.phone-text .phone-chapter::before { content: counter(phone-chapter) / ""; min-width: 1.4em; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.phone-text .phone-chapter > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.phone-text .phone-chapter > small { flex: none; color: var(--color-text-muted); font-size: .8em; }
+.phone-text .phone-chapter:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.phone-text .phone-start + .phone-chapters-title { margin-top: .6em; }
+.phone-text .phone-start[data-short] { margin-top: .4em; font-size: 1.35em; }   /* (above the chapters: the start line smaller, so the first screen holds both) */

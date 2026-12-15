@@ -148,7 +148,7 @@ const DOCS = ['README.md', 'docs/GUIDE.md', SKILL + 'SKILL.md', ...readdirSync(j
 
 test('doc paths: the tree knows the menus, the Settings pages and the More list', () => {
   assert.ok(MENUS.length >= 9 && MENUS.every(menu => menu.label && menu.children.length));
-  assert.equal(ROOTS.en[0].children.length, 6, 'six Settings pages');
+  assert.equal(ROOTS.en[0].children.length, 7, 'seven Settings pages (round 253: Quick first)');
   assert.ok(ROOTS.en.find(root => root.label === 'More').children.some(child => child.label === 'Connect…' && child.children.length));
 });
 

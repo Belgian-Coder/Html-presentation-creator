@@ -17,7 +17,8 @@ test('no Dutch or French interface table is left', () => {
 
 test('the settings language choice is for the slides and says the interface stays English', () => {
   assert.equal(english['lang.heading'], 'Language of the slides');
-  assert.match(english['lang.note'], /interface stays in English/);
+  assert.match(english['lang.noteMore'], /interface stays in English/);   // (round 253: in the card's How it works fold)
+  assert.match(english['lang.noteMoreViewer'], /interface stays in English/);
 });
 
 const JS_PARTS = readFileSync(join(SRC, 'manifest.txt'), 'utf8').split(/\r?\n/).filter(line => /^js\//.test(line)).map(part => ({ part, text: readFileSync(join(SRC, part), 'utf8') }));

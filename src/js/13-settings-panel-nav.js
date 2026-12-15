@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-reset).
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel)
-//@ uses: settingsSearchWords, viewerKeys, KEYS, keyLabel, byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, SETTINGS_TOGGLES (from 21b-viewer-keys, 09-controls-input, 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel, 03-helpers)
+//@ uses: settingsSearchWords, viewerKeys, KEYS, keyLabel, byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, SETTINGS_TOGGLES, settingsQuick (from 21b-viewer-keys, 09-controls-input, 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel, 03-helpers, 13-settings-quick)
 //@ where: shared
     /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key) and a place for its state (SETTINGS_STATES). */
     buildHeads() {
@@ -73,8 +73,8 @@
     },
     /** The switch chips pressed since the panel opened (they stay while their switch is off). */
     keptChips: new Set(),
-    /** The page shown now (one of SETTINGS_GROUPS; Talk first). */
-    page: 'talk',
+    /** The page shown now (one of SETTINGS_GROUPS; Quick first, round 253). */
+    page: 'quick',
     /** Shows the page `page` (the others hide) from its top. */
     showPage(page) {
       if (this.page !== page) this.dropUndoToasts();   // (the Undo of a change on another page is no longer beside what it changed)
@@ -123,7 +123,7 @@
       Array.from(byId('settingsNav').children).forEach(button => {
         // (a card inside an empty, hidden More fold does not count)
         const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = Array.from(page.querySelectorAll('section:not([hidden])')).filter(card => !card.closest('.settings-more[hidden]')), current = !searching && button.dataset.page === this.page;
-        button.hidden = !shown.length;
+        button.hidden = button.dataset.page !== 'quick' && !shown.length;   // (Quick has tiles, no cards)
         button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
         button.classList.toggle('is-current', current);
         button.setAttribute('aria-selected', String(current));
@@ -220,6 +220,7 @@
       }
       if (this.spring) { const sprung = now.querySelector('[data-toggle="' + this.spring + '"]'); if (sprung) sprung.classList.add('is-sprung'); this.spring = ''; }   // (the chip just pressed springs once)
       byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
+      settingsQuick.render();   // (the Quick tiles say the same states)
     },
 
     /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: the key of its English search words). */
@@ -306,7 +307,7 @@
       this.results = results.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));   // (in the order seen: the arrows and Tab agree)
       this.markResult(searching ? Math.max(0, results.indexOf(this.firstHit())) : -1);
       list.querySelectorAll('.settings-page').forEach(page => {   // (searching: every page shows, but one without a match)
-        page.hidden = !searching && page.dataset.page !== this.page;
+        page.hidden = page.dataset.page === 'quick' ? searching || this.page !== 'quick' : !searching && page.dataset.page !== this.page;   // (Quick's tiles are no search result)
         page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
       });
       const restored = this.keepFolds(searching);   // (a search opens the folds it needs; clearing it puts every fold back as it was)

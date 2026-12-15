@@ -516,6 +516,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       if (!await waitFor(PAGE_STARTED, 60000)) { problems.push(where + ': did not start'); continue; }
       await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('#settingsNav [data-page="talk"]').click(); 1`); await sleep(300);   // (round 253: Settings opens on Quick; the switches and the version picker are on Talk)
       const s = await evaluate(`(() => { const sel = document.getElementById('routeSelect'), sw = document.querySelector('.settings-card input[type=checkbox]').getBoundingClientRect(), search = document.getElementById('settingsSearch');
         return { cut: sel && !sel.closest('section').hidden ? sel.scrollWidth > sel.clientWidth + 1 : false, sw: [Math.round(sw.width), Math.round(sw.height)], thin: ${touch} || (search.classList.contains('is-fresh') && getComputedStyle(search).boxShadow === 'none'), nav: document.getElementById('settingsNav').scrollWidth }; })()`);
       check(!s.cut, where + ': the Version picker cuts its text');
@@ -621,6 +622,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=fr' });
       if (await waitFor(PAGE_STARTED, 60000)) {
         await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700);
+        await evaluate(`document.querySelector('#quickTiles [data-quick="language"]').click(); 1`); await sleep(400);   // (round 253: from Quick, the Language tile opens its card)
         await evaluate(`(s => { s.value = 'en'; s.dispatchEvent(new Event('change')); })(document.getElementById('slideLanguage')); 1`); await sleep(3500);
         check(await evaluate(`!document.getElementById('settingsPanel').hidden && [...document.querySelectorAll('.toast')].length === 0 && !!document.querySelector('#settingsNow .settings-chip')`), 'settings: after a change of the slides\' language Settings is open again with its chip and no toast over it');
         await sleep(800);
@@ -1881,7 +1883,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const bar = await evaluate(`JSON.stringify([document.getElementById('btnNext').getAttribute('aria-label'), document.getElementById('btnPrevious').getAttribute('aria-label'), document.querySelector('.controls').getAttribute('lang'), document.querySelector('.controls').getAttribute('aria-label')])`);
       check(JSON.parse(bar)[0] === 'Next' && JSON.parse(bar)[1] === 'Previous' && JSON.parse(bar)[2] === 'en' && !FOREIGN.test(bar), where + ': the controls bar is English and says lang="en" (' + bar + ')');
       await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
-      const settings = await evaluate(`JSON.stringify([document.getElementById('settingsPanel').getAttribute('lang'), document.querySelector('#languageSection h3').textContent, document.querySelector('#languageSection .settings-note').textContent, document.getElementById('settingsPanel').innerText.slice(0, 1500)])`);
+      const settings = await evaluate(`JSON.stringify([document.getElementById('settingsPanel').getAttribute('lang'), document.querySelector('#languageSection h3').textContent, [...document.querySelectorAll('#languageSection .settings-note')].map(n => n.textContent).join(' '), document.getElementById('settingsPanel').innerText.slice(0, 1500)])`);
       const [panelLang, languageHeading, languageNote, panelText] = JSON.parse(settings);
       check(panelLang === 'en' && languageHeading === 'Language of the slides' && /interface stays in English/.test(languageNote) && !FOREIGN.test(panelText), where + ': Settings is English, its language choice is for the slides (' + panelLang + ' / ' + languageHeading + ')');
       await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
@@ -5978,6 +5980,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(first && Array.isArray(first.bridges) && first.bridges.length === 1 && first.bridges[0].ms > 15000, 'present 247 bridge coach: leaving the first slide 20 s or more early is not noted with its bridge ' + JSON.stringify(first));
       await press('Escape'); await sleep(300); await press('Escape'); await sleep(800);
       await evaluate(`document.querySelectorAll('.toast, .rehearse-sheet').forEach(t => t.remove()); document.getElementById('btnSettings').click(); 1`); await sleep(1200);
+      await evaluate(`document.querySelector('#settingsNav [data-page="talk"]').click(); 1`); await sleep(400);   // (round 253: Settings opens on Quick; the rehearsals are on Talk)
       await evaluate(`(v => v && v.scrollIntoView())(document.getElementById('rehearsalView')); 1`); await sleep(800);
       const view = await evaluate(`(v => ({ legend: [...v.querySelectorAll('.rehearsal-legend > span')].map(s => s.textContent), bridges: [...v.querySelectorAll('.rehearsal-bridges li')].map(li => li.textContent), head: (h => h && h.textContent)(v.querySelector('.rehearsal-bridges-head')), tips: [...v.querySelectorAll('.rehearsal-block:is(.is-ahead, .is-ontime, .is-behind)')].map(b => b.title).slice(0, 2) }))(document.getElementById('rehearsalView'))`);
       check(view.legend.length === 3 && /Shorter/.test(view.legend[0]) && /Within 0:10/.test(view.legend[1]) && /Longer/.test(view.legend[2]) && view.bridges.length === 1 && /“Now the numbers”, \d+:\d\d before it was due/.test(view.bridges[0]) && /^Bridges you left early \(1\)/.test(view.head) && view.tips.length && view.tips.every(tip => /against the plan\)$/.test(tip)),
@@ -6673,7 +6676,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(colour.length >= 2 && JSON.stringify(colour) === JSON.stringify(color) && JSON.stringify(grey) === JSON.stringify(gray), 'zoom 250 P4: colour and color (or grey and gray) find different settings ' + JSON.stringify({ colour, color, grey, gray }));
     await search('');
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] }); await sleep(300);
-    await evaluate(`document.querySelectorAll('.settings-card details').forEach(d => { d.open = true; }); 1`); await sleep(200);
+    await evaluate(`document.querySelector('#settingsNav [data-page="talk"]').click(); document.querySelectorAll('.settings-card details').forEach(d => { d.open = true; }); 1`); await sleep(200);   // (round 253: the fields are on Talk, not Quick)
     const field = await evaluate(`(e => { if (!e) return ['no field']; e.focus(); return [document.activeElement === e, getComputedStyle(e).outlineStyle, parseFloat(getComputedStyle(e).outlineWidth), e.id]; })([...document.querySelectorAll('.settings-card input:is([type="number"], [type="text"], :not([type])), .settings-card select')].find(e => e.getClientRects().length))`);
     check(field[0] === true && field[1] !== 'none' && field[2] >= 2, 'zoom 250 P1: a Settings field has no focus ring in forced colours ' + JSON.stringify(field));
     await emulateScheme('');
