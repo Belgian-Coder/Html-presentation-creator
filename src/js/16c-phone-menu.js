@@ -160,7 +160,7 @@
     shareSlide() {
       const scene = currentScene();
       if (!scene) return;
-      const name = scene.dataset.name, base = /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : audienceNotebook.pageFile();
+      const name = scene.dataset.name, base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname + (new URLSearchParams(location.search).get('lang') ? '?lang=' + encodeURIComponent(new URLSearchParams(location.search).get('lang')) : '') : audienceNotebook.pageFile();
       const note = audienceNotebook.available() ? audienceNotebook.items().filter(item => item.name === name && item.note).map(item => item.note).join('\n') : '';
       const text = titleOf(scene) + '\n' + base + '#' + encodeURIComponent(name) + (note ? '\n\n' + ui('phone.shareNote') + ' ' + note : '');
       byId('btnPhoneMore').focus({ preventScroll: true });

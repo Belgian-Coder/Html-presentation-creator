@@ -26,7 +26,7 @@
   .settings-card .theme-choice > select { width: 100%; }
 }
 /* a phone lying down: the cards get the height (no chips, a smaller title, a search field a finger hits) */
-@media (max-height: 500px) and (min-width: 480px) {
+@media (max-height: 500px) and (min-width: 400px) {
   .settings-card { height: calc(100% - 16px); padding-block: 8px; gap: 6px; }
   .settings-header h2 { font-size: var(--fs-lg); }
   .settings-now, .settings-now:empty { display: none; }
@@ -42,6 +42,7 @@
 }
 @media (max-height: 450px) and (min-width: 400px) and (max-width: 760px) {   /* a very low, narrow window (a page zoomed to 200%): one row holds the title, the page tabs, the magnifier (the search is behind it) and Close; the pages scroll under it */
   .settings-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: center; gap: 4px 6px; overflow: clip; min-height: 0; }   /* (round 241: clip, not hidden: a focused card never scrolls the row with Close out of view; min-height 0: a clipped card is no scroll box, so it would grow to its content) */
+  .settings-card > .sheet-handle { display: none; }   /* (the one-row layout has no room for the handle: its negative margins pushed the card 8 px wide) */
   .settings-header, .settings-body, .settings-side { display: contents; }
   .settings-header > h2 { grid-area: 1 / 1; margin: 0; }
   .settings-card .settings-nav { grid-area: 1 / 2; position: static; margin: 0; padding: 0; background: none; backdrop-filter: none; min-width: 0; }

@@ -9,7 +9,7 @@
 export async function r258a({ call, evaluate, sleep, check, problems, device, tap, goTo, pageOf, usePage }) {
   const openSettings = async () => { await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(500); };
   // P1
-  for (const [w, h] of [[195, 422], [180, 320]]) {
+  for (const [w, h] of [[195, 422], [180, 320], [440, 420], [470, 400]]) {
     if (!await device(w, h)) { problems.push('r258a: the page did not start at ' + w); continue; }
     await openSettings();
     const box = await evaluate(`(() => { const r = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };

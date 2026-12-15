@@ -177,20 +177,21 @@
         if (!changing.length) { editor.select(targets[0] || scene); run.say(several ? ui(hide ? 'ai.cmdHiddenAlreadyMany' : 'ai.cmdShownAlreadyMany', { slides: words }) : ui(hide ? 'ai.cmdHiddenAlready' : 'ai.cmdShownAlready', { number, title: title() })); return; }
         const label = editor.nextLabel;
         editor.nextLabel = ui(hide ? 'editor.slideSkip' : 'ai.historyShowSlide');
-        try { editor.edit(() => changing.forEach(each => each.toggleAttribute('data-skip', hide)), { node: changing[0] }); } finally { editor.nextLabel = label; }   // (round 258: every slide of "slides 3 to 5" in one undo step)
+        try { editor.edit(() => changing.forEach(each => { each.toggleAttribute('data-skip', hide); editor.changedNodes.add(each); }), { node: changing[0] }); } finally { editor.nextLabel = label; }   // (round 258: every slide of "slides 3 to 5" in one undo step)
         editor.select(targets[0] || scene); editor.renderAll();
         this.done(run, several ? ui(hide ? 'ai.cmdHiddenMany' : 'ai.cmdShownMany', { slides: words }) : ui(hide ? 'ai.cmdHidden' : 'ai.cmdShown', { number, title: title() }), before);
         return;
       }
       if (command.kind === 'duplicate') {
         const sources = (command.slides || [command.slide]).map(each => scenes[each - 1]).filter(Boolean), times = command.times || 1;
+        if (sources.length * times > 30) { run.say(ui('ai.cmdTooManyCopies', { count: sources.length * times })); return; }   // (round 258: at most 30 copies in one step)
         editor.slidePicks = null; editor.select(sources[0] || scene);
         if (sources.length < 2 && times < 2) { editor.duplicateSlide(false); this.done(run, ui('ai.cmdDuplicated', { number, copy: editor.modelScenes().indexOf(editor.selected) + 1 }), before); return; }
         let first = null, count = 0;
         const label = editor.nextLabel;
         editor.nextLabel = ui('editor.historyDuplicateSlides', { count: sources.length * times });
         try {
-          editor.edit(() => { let after = sources[sources.length - 1]; sources.forEach(source => { for (let again = 0; again < times; again++) { after = editor.insertSlide(source, after); first = first || after; count++; } }); }, { render: false });   // (round 258: several slides, or a slide twice: copies after the last one, one undo step)
+          editor.edit(() => { let after = sources[sources.length - 1]; sources.forEach(source => { for (let again = 0; again < times; again++) { after = editor.insertSlide(source, after); first = first || after; count++; editor.changedNodes.add(after); } }); }, { render: false });   // (round 258: several slides, or a slide twice: copies after the last one, one undo step)
         } finally { editor.nextLabel = label; }
         editor.stepAt(first); editor.select(first);
         this.done(run, ui('ai.cmdDuplicatedMany', { count, slides: aiSlideNumbers(command.slides || [number]), copy: editor.modelScenes().indexOf(first) + 1 }), before);
@@ -205,14 +206,19 @@
         this.done(run, ui('ai.cmdMoved', { number, position: editor.modelScenes().indexOf(scene) + 1, title: title() }), before);
       }
     },
-    /** Undo (round 258): takes back the newest change a plain command made (when nothing came after it), else presses the newest Undo the panel still lists (an applied change), else says there is nothing to undo. */
+    /** Undo (round 258): takes back the newest change a plain command made when nothing came after it (else says so, and changes nothing), or presses the newest Undo the panel still lists when no plain command is left to undo; success is said only when the step really went. */
     undoLast(run) {
       if (this.last && !editor.history.includes(this.last.step)) this.last = null;   // (already taken back, by Ctrl+Z or the line's Undo)
-      const last = this.last, top = editor.history[editor.history.length - 1];
-      if (last && top === last.step) { this.last = null; editor.undo(); run.say(ui('ai.cmdUndone', { text: last.text })); return; }
+      const last = this.last;
+      if (last) {
+        if (editor.history[editor.history.length - 1] !== last.step) { run.say(ui('ai.cmdUndoLater')); return; }   // (never take back an older change silently)
+        this.last = null; editor.undo();
+        run.say(editor.history.includes(last.step) ? ui('ai.cmdUndoLater') : ui('ai.cmdUndone', { text: last.text }));
+        return;
+      }
       const buttons = this.panelUndoButtons(), button = buttons[buttons.length - 1];
-      if (button) { button.click(); run.say(ui('ai.cmdUndoneLast')); return; }
-      run.say(ui(last ? 'ai.cmdUndoLater' : 'ai.cmdNothingToUndo'));
+      if (button) { button.click(); run.say(button.isConnected ? ui('ai.cmdUndoLater') : ui('ai.cmdUndoneLast')); return; }   // (a button that stays was refused)
+      run.say(ui('ai.cmdNothingToUndo'));
     },
     /** The Undo buttons of the panel that still work, oldest first. */
     panelUndoButtons() { return aiAssistant.panel ? Array.from(aiAssistant.panel.querySelectorAll('[data-ai-command-undo], [data-ai-undo]')).filter(button => !button.disabled && !button.hidden) : []; },
@@ -228,7 +234,7 @@
       };
       const label = editor.nextLabel, numbers = [scenes.indexOf(one) + 1, scenes.indexOf(other) + 1];
       editor.nextLabel = ui('ai.historySwapSlides');
-      try { editor.edit(() => { put(late, early); put(early, next); }, { node: early }); } finally { editor.nextLabel = label; }
+      try { editor.edit(() => { put(late, early); put(early, next); editor.changedNodes.add(early); editor.changedNodes.add(late); }, { node: early }); } finally { editor.nextLabel = label; }
       editor.select(one);
       this.done(run, ui('ai.cmdSwapped', { number: numbers[0], second: numbers[1] }), before);
     },
