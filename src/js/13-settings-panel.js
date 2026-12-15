@@ -14,7 +14,7 @@
     'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck', 'settings.keptHeading': 'history', 'settings.letterHeading': 'keyboard', 'devices.heading': 'sliders' };
   /** The state a card shows beside its heading, by the heading's text key: [words, needs attention]; '' shows nothing. Read after the cards were drawn. */
   const SETTINGS_STATES = {
-    'settings.themeHeading': () => [colorSettings.hasOverrides() || !colorSettings.activeThemeName() ? ui('theme.customNotSaved') : themeLibrary.labelOf(colorSettings.activeThemeName())],
+    'settings.themeHeading': () => [colorSettings.hasOverrides() || !colorSettings.activeThemeName() ? ui(hasEditor() ? 'theme.customNotSaved' : 'theme.custom') : themeLibrary.labelOf(colorSettings.activeThemeName())],
     'lang.heading': () => [selectedText('slideLanguage')],
     'route.heading': () => [selectedText('routeSelect').split(' \u00b7 ')[0]],   // (the version's name, without its slides and time)
     'settings.timesHeading': () => [ui('settings.stateMinutes', { minutes: timePlan.talkMinutes() || Math.max(1, Math.round(settingsPanel.planTotalSeconds() / 60)) })],
@@ -38,7 +38,7 @@
   /** The tiles of Settings › Quick (round 253), in order: [id, icon, name key, for whom ('presenter': the presenter's file, 'viewer': a copy for viewing, 'both'), kind, target].
       Kinds: 'switch' turns the input `target` (as its card does), 'card' opens the card whose heading key is `target`, 'button' presses the button `target`; 'theme', 'size' and 'easy' have buttons of their own (settingsQuick). */
   const QUICK_TILES = [
-    ['language', 'globe', 'settings.quickLanguage', 'both', 'card', 'lang.heading'], ['captions', 'text', 'settings.nowCaptions', 'presenter', 'switch', 'captionsOn'],
+    ['language', 'globe', 'settings.quickLanguage', 'both', 'card', 'lang.heading'], ['captions', 'text', 'settings.nowCaptions', 'both', 'switch', 'captionsOn'],
     ['theme', 'palette', 'settings.nowTheme', 'both', 'theme'], ['size', 'type', 'settings.quickSize', 'viewer', 'size'], ['easy', 'eye', 'settings.easyHeading', 'both', 'easy'],
     ['calm', 'pause', 'settings.calmHeading', 'both', 'switch', 'calmMotion'], ['length', 'clock', 'settings.timesHeading', 'presenter', 'card', 'settings.timesHeading'],
     ['readAloud', 'volume', 'speech.readAloud', 'viewer', 'button', 'btnReadAloud'], ['reading', 'book', 'settings.quickReadingView', 'viewer', 'button', 'btnReadingView'], ['notes', 'edit', 'readview.notebook', 'viewer', 'button', 'btnOpenNotes'],

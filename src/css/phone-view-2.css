@@ -181,3 +181,12 @@
 .phone-text .phone-chapter:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .phone-text .phone-start + .phone-chapters-title { margin-top: .6em; }
 .phone-text .phone-start[data-short] { margin-top: .4em; font-size: 1.35em; }   /* (above the chapters: the start line smaller, so the first screen holds both) */
+/* round 254: "Go on at 14 · heading" above "In this talk" in a copy for viewing (js viewerPlace): a 56 px row with the kept slide's picture; a chapter seen to its end has a tick and the word Seen */
+.phone-text .phone-resume { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; box-sizing: border-box; margin-top: .8em; padding: 6px 10px 6px 6px; border-width: 1px; border-style: solid; border-top-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-right-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-bottom-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-left-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: var(--r-md); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); font-family: inherit; font-size: .8em; line-height: 1.25; text-align: start; cursor: pointer; }
+.phone-text .phone-resume-picture { position: relative; flex: none; width: 72px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background-color: var(--color-surface); }
+.phone-text .phone-resume-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.phone-text .phone-resume-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.phone-text .phone-resume-words > b { color: var(--color-accent-text, var(--color-accent)); }
+.phone-text .phone-resume:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.phone-text .phone-chapter.is-seen > small { color: var(--color-accent-text, var(--color-accent)); }
+@media (forced-colors: active) { .phone-text .phone-resume { border-top-color: ButtonText; border-right-color: ButtonText; border-bottom-color: ButtonText; border-left-color: ButtonText; } .phone-text .phone-chapter.is-seen > small, .phone-text .phone-resume-words > b { color: CanvasText; } }

@@ -13,8 +13,8 @@ const ids = tiles => tiles.map(tile => tile[0]);
 
 test('quickTilesFor: the presenter\'s file and a copy for viewing each get their own tiles, in the table\'s order', () => {
   same(ids(pure.quickTilesFor(pure.QUICK_TILES, true)), ['language', 'captions', 'theme', 'easy', 'calm', 'length'], 'the presenter');
-  same(ids(pure.quickTilesFor(pure.QUICK_TILES, false)), ['language', 'theme', 'size', 'easy', 'calm', 'readAloud', 'reading', 'notes'], 'a viewer');
-  same(ids(pure.quickTilesFor(pure.QUICK_TILES, false, ['language', 'size', 'readAloud'])), ['theme', 'easy', 'calm', 'reading', 'notes'], 'a file without languages, no words under the slide, no speech');
+  same(ids(pure.quickTilesFor(pure.QUICK_TILES, false)), ['language', 'captions', 'theme', 'size', 'easy', 'calm', 'readAloud', 'reading', 'notes'], 'a viewer (round 254: with Live captions)');
+  same(ids(pure.quickTilesFor(pure.QUICK_TILES, false, ['language', 'size', 'readAloud'])), ['captions', 'theme', 'easy', 'calm', 'reading', 'notes'], 'a file without languages, no words under the slide, no speech');
 });
 
 test('QUICK_TILES: every tile names an interface text, and a switch or button names its control', () => {

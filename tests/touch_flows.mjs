@@ -18,6 +18,8 @@
 //  settings253. Round 253: Settings opens on Quick (tiles that fit without scrolling at 390x844 and 1366x768, the presenter's file and a copy for viewing; 44 px, roving keys, Calm motion, a card tile), the viewer's captions words, the phone's In this talk, a small side note said apart, Next on the closing grid said each time.
 //  phone252. Round 252: a narrated copy in French on a phone: the caption stage (the line large, the word underlined, the line before fading, a tap plays from a line, the lesson sheet over it), its language marks, one slider and 44 px; 200% text, quiz answers read aloud, 568x320 and 667x375 lying, forced colours on the poll.
 //  phone249. Round 249: the ⋯ sheet's Reading comfort row (44 px, roving keys, Auto follows the device, Dark stays, the words' size survives a reload, reduced motion), the lying title's one hint, French "label : value".
+//  settings254. Round 254: Settings › Quick at 360x640 and lying down (fits, three a row, no All settings), the tiles in reading order and arrow order, a viewer's captions, the Word size sample, Easy reading's Theme state, the arrow not read, Calm motion held by the device, forced colours, reduced motion, 200% text.
+//  place254. Round 254: Go on where you left off in a copy for viewing (swipe to 5, open again, the row, the chapters seen, a tap goes back, Forget my place, a computer's message, nothing in the presenter's file).
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
@@ -2736,9 +2738,9 @@ try {
       small: [...document.querySelectorAll('#quickTiles button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map(b => b.dataset.quick),
       stops: [...document.querySelectorAll('#quickTiles button')].filter(b => b.tabIndex === 0).length }; })()`;
   const openSettings = async phone => { if (phone) { await tapOn('#btnPhoneMore'); await sleep(450); await tapOn('.phone-menu [data-opens="btnSettings"]'); } else await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700); };
-  const PRESENTER = ['language', 'captions', 'theme', 'easy', 'calm', 'length'], VIEWER_PHONE = ['language', 'theme', 'size', 'easy', 'calm', 'readAloud', 'reading', 'notes'];
+  const PRESENTER = ['language', 'captions', 'theme', 'easy', 'calm', 'length'], VIEWER_PHONE = ['language', 'captions', 'theme', 'size', 'easy', 'calm', 'readAloud', 'notes'], VIEWER_WIDE = ['language', 'captions', 'theme', 'easy', 'calm', 'readAloud', 'reading', 'notes'];   // (round 254: a viewer has Live captions; an upright phone leaves out Reading view)
   try {
-    for (const [width, height, file, want] of [[390, 844, before, PRESENTER], [1366, 768, before, PRESENTER], [390, 844, viewer, VIEWER_PHONE], [1366, 768, viewer, VIEWER_PHONE.filter(id => id !== 'size')]]) {
+    for (const [width, height, file, want] of [[390, 844, before, PRESENTER], [1366, 768, before, PRESENTER], [390, 844, viewer, VIEWER_PHONE], [1366, 768, viewer, VIEWER_WIDE]]) {
       const label = `settings 253 ${width}x${height} ${file === viewer ? 'viewer' : 'presenter'}`;
       page = file;
       if (!await device(width, height)) { problems.push(label + ': the page did not start'); continue; }
@@ -2805,6 +2807,143 @@ try {
     }
   } finally {
     page = before;
+    rmSync(folder, { recursive: true, force: true });
+  }
+  });
+
+  /** A copy for viewing of the page under test (the editor and the presenter view dropped, as an audience copy has them), in a new folder: { folder, viewer }. */
+  const viewerCopy = async prefix => {
+    const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+    const folder = mkdtempSync(join(tmpdir(), prefix)), viewer = join(folder, 'Viewer.html');
+    let html = readFileSync(page, 'utf8');
+    for (const kind of ['EDITOR', 'PRESENTER']) html = html.replace(new RegExp('/\\* ' + kind + '-ONLY-START[\\s\\S]*?' + kind + '-ONLY-END \\*/|<!-- ' + kind + '-ONLY-START -->[\\s\\S]*?<!-- ' + kind + '-ONLY-END -->', 'g'), '');
+    writeFileSync(viewer, html);
+    return { folder, viewer };
+  };
+
+  await part('settings254', 0, async () => {
+  // ---- Round 254 (settings, phone, a11y): Settings › Quick fits 360x640 and a phone lying down (three a row, no All settings), in the presenter's file and a copy for viewing (P1, P8);
+  //      the tiles read on screen in the DOM order and the arrow keys' order (P4); a viewer has Live captions, an upright phone no Reading view (P5); A− / A+ change a sample (P2);
+  //      Easy reading's Theme state (P3); All settings' arrow is not read (P6); Calm motion held by the device (P7); forced colours, reduced motion and 200% text.
+  const { rmSync } = await import('node:fs'), { folder, viewer } = await viewerCopy('deck-viewer254-'), before = page;
+  const QUICK = `(() => { const s = document.getElementById('settingsSections'), box = document.getElementById('quickTiles'), shown = [...box.querySelectorAll('button[data-quick], .quick-all')].filter(b => b.getClientRects().length);
+    const at = b => { const r = b.closest('.quick-tile, .quick-all').getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), bottom: Math.round(r.bottom) }; };
+    const places = shown.map(at), order = places.every((p, i) => !i || p.top > places[i - 1].top + 2 || (Math.abs(p.top - places[i - 1].top) <= 2 && p.left >= places[i - 1].left));
+    return { open: !document.getElementById('settingsPanel').hidden, fits: s.scrollHeight <= s.clientHeight + 1, order, count: shown.length, wide: box.scrollWidth <= box.clientWidth + 1,
+      columns: getComputedStyle(box).gridTemplateColumns.split(' ').length, all: !!document.getElementById('btnQuickAll').getClientRects().length,
+      tiles: [...box.querySelectorAll('.quick-tile')].map(t => t.dataset.quick || t.querySelector('[data-quick]').dataset.quick.replace(/^theme-.*/, 'theme').replace(/^size.*/, 'size')),
+      states: Object.fromEntries([...box.querySelectorAll('.quick-state')].map(e => [e.dataset.state, e.textContent])), pressed: [...box.querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.quick),
+      arrow: getComputedStyle(document.getElementById('btnQuickAll'), '::after').content }; })()`;
+  const open = async () => { await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(800); return evaluate(QUICK); };
+  /** Right from the first tile, once per tile: the keyboard meets them in the order they stand. */
+  const arrows = async count => { await evaluate(`[...document.querySelectorAll('#quickTiles button')].find(b => b.getClientRects().length).focus(); 1`); const seen = [];
+    for (let i = 0; i < count; i++) { seen.push(await evaluate(`[...document.querySelectorAll('#quickTiles button[data-quick], #quickTiles .quick-all')].filter(b => b.getClientRects().length).indexOf(document.activeElement)`)); await key('ArrowRight', 'ArrowRight', 39); await sleep(60); }
+    return seen; };
+  try {
+    for (const [width, height, file] of [[360, 640, viewer], [360, 640, before], [844, 390, viewer], [844, 390, before], [390, 844, viewer], [1366, 768, viewer]]) {
+      const label = `settings 254 ${width}x${height} ${file === viewer ? 'viewer' : 'presenter'}`;
+      page = file;
+      if (!await device(width, height)) { problems.push(label + ': the page did not start'); continue; }
+      await evaluate(`localStorage.clear(); 1`);
+      const quick = await open();
+      check(quick.open && quick.fits, label + ': P1/P8 the Quick page does not fit without scrolling ' + JSON.stringify(quick));
+      check(quick.order && quick.wide, label + ': P4 the tiles do not stand in the page\'s order ' + JSON.stringify(quick.tiles));
+      const seen = await arrows(quick.count);
+      check(seen.join() === [...Array(quick.count).keys()].join(), label + ': P4 the arrow keys do not go along the tiles in order ' + seen.join());
+      check(/"\u203a"\s*\/\s*""/.test(quick.arrow), label + ': P6 All settings\' arrow is read ' + quick.arrow);
+      check(!Object.values(quick.states).some(text => /not saved/.test(text)), label + ': a tile says "not saved" ' + JSON.stringify(quick.states));
+      if (height < 500) check(!quick.all && quick.columns === 3, label + ': P8 lying down: not three a row, or All settings still shows ' + JSON.stringify({ all: quick.all, columns: quick.columns }));
+      if (file === viewer) {
+        check(quick.tiles.includes('captions'), label + ': P5 a viewer has no Live captions tile ' + quick.tiles.join(' '));
+        if (width < 600) check(quick.tiles.includes('size') && !quick.tiles.includes('reading'), label + ': P5 an upright phone shows Reading view or no Word size ' + quick.tiles.join(' '));
+      }
+      if (width === 360 && file === viewer) {   // P2: A+ makes the sample between A− and A+ bigger, A− back
+        const sample = () => evaluate(`parseFloat(getComputedStyle(document.querySelector('#quickTiles .quick-sample')).fontSize)`);
+        const small = await sample();
+        await tapOn('#quickTiles [data-quick="size1"]'); await sleep(250);
+        const big = await sample();
+        await tapOn('#quickTiles [data-quick="size-1"]'); await sleep(250);
+        check(big > small && await sample() === small, label + ': P2 A+ / A− do not change the sample of the words ' + JSON.stringify({ small, big }));
+      }
+      if (width === 1366) {   // P3: after Easy reading the Theme tile names it, and none of Auto, Light, Dark is pressed
+        await evaluate(`document.querySelector('#quickTiles [data-quick="easy"]').click(); 1`); await sleep(500);
+        const easy = await evaluate(QUICK);
+        check(/High contrast · Easy reading/.test(easy.states.theme) && !easy.pressed.some(name => /^theme-/.test(name)), label + ': P3 Easy reading leaves a theme pressed or says ' + easy.states.theme + ' ' + JSON.stringify(easy.pressed));
+      }
+      await evaluate(`localStorage.clear(); 1`);
+    }
+    // P7, reduced motion, forced colours, 200% text: a copy for viewing at 360x640
+    page = viewer;
+    const modes = [['reduced motion', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }], ['forced colours', { features: [{ name: 'forced-colors', value: 'active' }] }]];
+    for (const [name, media] of modes) {
+      await call('Emulation.setEmulatedMedia', media);
+      try {
+        if (!await device(360, 640)) { problems.push('settings 254 ' + name + ': the page did not start'); continue; }
+        const quick = await open();
+        check(quick.fits && quick.order, 'settings 254 ' + name + ': the Quick page does not fit or is out of order ' + JSON.stringify(quick));
+        if (name === 'reduced motion') check(quick.states.calm === 'On (device)', 'settings 254 P7: Calm motion held by the device says ' + quick.states.calm);
+      } finally { await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'forced-colors', value: 'none' }] }); }
+    }
+    await call('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    try {
+      if (!await device(360, 640)) problems.push('settings 254 200%: the page did not start');
+      else {
+        const quick = await open();
+        check(quick.columns === 1 && quick.wide && quick.order, 'settings 254 200% text: the tiles are not one column in order, or run off the side ' + JSON.stringify({ columns: quick.columns, wide: quick.wide, order: quick.order }));
+      }
+    } finally { await call('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } }); }
+  } finally {
+    page = before;
+    rmSync(folder, { recursive: true, force: true });
+  }
+  });
+
+  await part('place254', 3, async () => {
+  // ---- Round 254 feature: "Go on where you left off" in a copy for viewing on a phone: swipe to slide 5, open the file again, the first screen's 56 px row
+  //      "Go on at 5 · …" (its name "Go on at slide 5 of N, …", a picture), the chapters seen with words, a tap goes back to slide 5; ⋯ › Forget my place clears it;
+  //      a computer gets a message with the same button; the presenter's file keeps nothing.
+  const { rmSync } = await import('node:fs'), { folder, viewer } = await viewerCopy('deck-place254-'), before = page;
+  const KEPT = `Object.keys(localStorage).filter(k => /viewerPlace$/.test(k)).length`;
+  try {
+    page = viewer;
+    if (!await device(390, 844)) { problems.push('place 254: the page did not start'); return; }
+    await evaluate(`localStorage.clear(); 1`);
+    if (!await device(390, 844)) { problems.push('place 254: the page did not start again'); return; }
+    check(!await evaluate(`!!document.querySelector('.phone-resume')`), 'place 254: a fresh copy already offers a place');
+    for (let i = 0; i < 24 && await index() < 4; i++) await swipe(330, 200, 60, 200);
+    check(await index() === 4, 'place 254: the swipes did not reach slide 5 ' + await index());
+    if (!await device(390, 844)) { problems.push('place 254: the page did not open again'); return; }
+    await sleep(500);
+    const row = await evaluate(`(r => r && { name: r.getAttribute('aria-label'), text: r.querySelector('.phone-resume-words').textContent, h: Math.round(r.getBoundingClientRect().height), picture: !!r.querySelector('.phone-resume-stage'),
+      above: !!document.querySelector('.phone-chapters-title') && !!(r.compareDocumentPosition(document.querySelector('.phone-chapters-title')) & 4), ticks: [...document.querySelectorAll('.phone-chapter small')].map(s => s.textContent.trim()) })(document.querySelector('.phone-text .phone-resume'))`);
+    check(row && /^Go on at slide 5 of \d+, \S/.test(row.name) && /^Go on at 5 · \S/.test(row.text) && row.h >= 56 && row.picture && row.above, 'place 254: no 56 px "Go on at 5" row with a picture above In this talk ' + JSON.stringify(row));
+    check(row && row.ticks.some(text => /Seen|of \d+ seen/.test(text)) && row.ticks.every(text => /\w/.test(text.replace('\u2713', ''))), 'place 254: the chapters seen are not marked in words ' + JSON.stringify(row && row.ticks));
+    if (row) { await tapOn('.phone-text .phone-resume'); await sleep(900); }
+    check(await index() === 4, 'place 254: a tap on the row did not go to slide 5 ' + await index());
+    // ⋯ › Forget my place: nothing kept, the next open offers nothing
+    await tapOn('#btnPhoneMore'); await sleep(450);
+    const forget = await evaluate(`!!document.querySelector('.phone-menu [data-do="forgetPlace"]')`);
+    check(forget, 'place 254: ⋯ has no Forget my place');
+    if (forget) { await tapOn('.phone-menu [data-do="forgetPlace"]'); await sleep(400); }
+    check(await evaluate(KEPT) === 0, 'place 254: Forget my place left the place in this browser');
+    if (!await device(390, 844)) { problems.push('place 254: the page did not open a third time'); return; }
+    check(!await evaluate(`!!document.querySelector('.phone-resume')`), 'place 254: a forgotten place is still offered');
+    // a computer: the message at start-up with the same button
+    for (let i = 0; i < 12 && await index() < 4; i++) { await key('ArrowRight', 'ArrowRight', 39); await sleep(350); }
+    if (!await device(1366, 768)) { problems.push('place 254: the page did not start on a computer'); return; }
+    await sleep(600);
+    const toast = await evaluate(`(b => b && b.textContent)(document.querySelector('.toast button'))`);
+    check(/^Go on at slide 5 of \d+, \S/.test(toast || ''), 'place 254: a computer is not offered the place in a message ' + toast);
+    await evaluate(`localStorage.clear(); 1`);
+    // the presenter's file keeps nothing
+    page = before;
+    if (!await device(390, 844)) { problems.push('place 254: the presenter\'s file did not start'); return; }
+    await evaluate(`localStorage.clear(); 1`);
+    for (let i = 0; i < 3; i++) await swipe(330, 200, 60, 200);
+    check(await evaluate(KEPT) === 0, 'place 254: the presenter\'s file keeps a viewer\'s place');
+  } finally {
+    page = before;
+    await evaluate(`localStorage.clear(); 1`).catch(() => {});
     rmSync(folder, { recursive: true, force: true });
   }
   });

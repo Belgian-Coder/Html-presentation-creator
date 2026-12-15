@@ -1,9 +1,22 @@
-//@ Section 13: Settings › Quick (round 253): quickTilesFor, quickGridMove and settingsQuick, the first page of Settings: tiles like a control centre (QUICK_TILES), each a switch on its card's own input or a press that opens its card, and All settings.
-//@ uses: QUICK_TILES, SETTINGS_STATES, settingsPanel, captionsState, switchState, byId, ui, uiIcon, escapeHtml, hasPresenterView, deck, phoneView, readAloud, audienceNotebook, colorSettings, calmMotion, runSafely, CONFIG (from 13-settings-panel, 03-helpers, 04-texts, 03b-icons, 02-state, 16c-phone-view, 16c-read-aloud, 16c-notebook, 13-themes, 05-sync, 01-config)
+//@ Section 13: Settings › Quick (round 253): quickTilesFor, quickTilesOrdered, quickGridMove and settingsQuick, the first page of Settings: tiles like a control centre (QUICK_TILES), each a switch on its card's own input or a press that opens its card, and All settings.
+//@ uses: QUICK_TILES, SETTINGS_STATES, settingsPanel, captionsState, switchState, byId, ui, uiIcon, escapeHtml, hasPresenterView, deck, phoneView, readAloud, audienceNotebook, colorSettings, themeLibrary, calmMotion, runSafely, CONFIG (from 13-settings-panel, 03-helpers, 04-texts, 03b-icons, 02-state, 16c-phone-view, 16c-read-aloud, 16c-notebook, 13-themes, 05-sync, 01-config)
 //@ where: shared
   /** The tiles of `tiles` (QUICK_TILES) to show: those for the presenter's file (`presenter` true) or for a copy for viewing, less the ids in `missing` (a card or button this copy or browser has not). */
   function quickTilesFor(tiles, presenter, missing = []) {
     return tiles.filter(([id, , , who]) => (who === 'both' || (who === 'presenter') === presenter) && !missing.includes(id));
+  }
+  /** The tiles in the order they are drawn on a grid of `columns` columns, so the screen's reading order is the order of the page (round 254: no dense packing): a tile that `span` says is two columns wide and would not fit at the end of a row lets the next tile that fits go first. */
+  function quickTilesOrdered(tiles, columns, span) {
+    const rest = tiles.slice(), out = [], width = tile => Math.min(span(tile), Math.max(1, columns));
+    let column = 0;
+    while (rest.length) {
+      const fits = rest.findIndex(tile => column + width(tile) <= columns);
+      const [tile] = rest.splice(fits > 0 && column + width(rest[0]) > columns ? fits : 0, 1);
+      if (column + width(tile) > columns) column = 0;   // (nothing fits there: the row ends early)
+      out.push(tile);
+      column = (column + width(tile)) % Math.max(1, columns);
+    }
+    return out;
   }
   /** Where an arrow key takes the keyboard in a grid of controls (`boxes`: their places { x (the middle), top, bottom } in order; `at`: the one with the keyboard): Left and Right go along the order round the ends, Up and Down to the control of the nearest row wholly above or below whose middle is nearest (none there: it stays), Home and End to the first and last. */
   function quickGridMove(boxes, at, key) {
@@ -21,6 +34,7 @@
 
   const settingsQuick = {
     shown: null,   // the ids of the tiles drawn now, joined (render makes them again when the set changes)
+    drawnColumns: 0,   // the columns of the grid they were ordered for (quickTilesOrdered)
 
     /** Wires the page once: a press on a tile acts (press), the arrows move the keyboard along the tiles (one Tab stop for them all), All settings goes on to the first page. */
     build() {
@@ -34,6 +48,7 @@
         buttons[quickGridMove(boxes, at, event.key)].focus();
       });
       box.addEventListener('focusin', event => { if (event.target.matches('button[data-quick], .quick-all')) this.rove(event.target); });
+      if (window.ResizeObserver) new ResizeObserver(() => { if (this.shown && this.columns() !== this.drawnColumns) this.render(); }).observe(box);   // (round 254: a wider or narrower grid orders the tiles again, so the eye and the arrows meet them in one order)
       byId('btnQuickAll').addEventListener('click', () => {
         const tab = Array.from(byId('settingsNav').children).find(button => !button.hidden && button.dataset.page !== 'quick');
         if (!tab) return;
@@ -42,10 +57,12 @@
       });
     },
     /** The buttons of the tiles, in order, All settings last. */
-    buttons() { return Array.from(byId('quickTiles').querySelectorAll('button[data-quick], .quick-all')); },
+    buttons() { return Array.from(byId('quickTiles').querySelectorAll('button[data-quick], .quick-all')).filter(button => button.getClientRects().length); },   // (a phone lying down hides All settings: its page list is beside)
+    /** The number of columns of the tiles' grid now (2 while it is not on screen). */
+    columns() { const box = byId('quickTiles'), list = box && box.getClientRects().length ? getComputedStyle(box).gridTemplateColumns : ''; return list && list !== 'none' ? list.trim().split(/\s+/).length : 2; },
     /** One Tab stop for the tiles: the button `target` (else the first one). */
     rove(target) {
-      const buttons = this.buttons(), stop = buttons.includes(target) ? target : buttons[0];
+      const buttons = Array.from(byId('quickTiles').querySelectorAll('button[data-quick], .quick-all')), stop = buttons.includes(target) ? target : buttons[0];   // (all of them: the page may be drawn while Settings is closed)
       buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });
     },
     /** The tiles this copy shows: a card or button that is not here (a file without languages, a browser without speech, words that are not under the slide) leaves its tile out. */
@@ -55,13 +72,15 @@
       if (!deck.classList.contains('is-phone-view') && !deck.classList.contains('is-zoom-reading')) missing.push('size');
       if (byId('speechRow').hidden) missing.push('readAloud');
       if (!notes || notes.hidden) missing.push('notes');
-      return quickTilesFor(QUICK_TILES, hasPresenterView(), missing);
+      if (deck.classList.contains('is-phone-view') && !deck.classList.contains('is-zoom-reading')) missing.push('reading');   // (round 254: an upright phone shows the words under the slide already; Live captions take its place)
+      return quickTilesOrdered(quickTilesFor(QUICK_TILES, hasPresenterView(), missing), this.columns(), tile => (tile[4] === 'theme' ? 2 : 1));
     },
     /** Draws the tiles when the set changed (the keyboard stays on its tile), then their states. */
     render() {
       const box = byId('quickTiles');
       if (!box) return;
       const tiles = this.tiles(), ids = tiles.map(tile => tile[0]).join(' ');
+      this.drawnColumns = this.columns();
       if (ids !== this.shown) {
         const all = byId('btnQuickAll'), held = box.contains(document.activeElement) ? document.activeElement.dataset.quick || 'all' : '';
         box.innerHTML = tiles.map(tile => this.tileHtml(tile)).join('');
@@ -79,8 +98,8 @@
       if (kind === 'theme' || kind === 'size') {
         const choices = kind === 'theme'
           ? [['auto', '', 'phone.comfortAuto'], ['light', 'sun', 'phone.comfortLight'], ['dark', 'moon', 'phone.comfortDark']].map(([mode, picture, name]) => '<button type="button" data-quick="theme-' + mode + '" aria-pressed="false">' + (picture ? uiIcon(picture) : '') + '<span>' + escapeHtml(ui(name)) + '</span></button>').join('')
-          : [['-1', 'A−', 'phone.textSmaller'], ['1', 'A+', 'phone.textBigger']].map(([way, text, name]) => '<button type="button" data-quick="size' + way + '" aria-label="' + escapeHtml(ui(name)) + '"><span aria-hidden="true">' + text + '</span></button>').join('');
-        return '<div class="quick-tile is-choices' + (kind === 'theme' ? ' is-wide' : '') + '" role="group" aria-labelledby="quickName-' + id + '"><span class="quick-head" id="quickName-' + id + '">' + head + '</span><span class="quick-choices">' + choices + '</span></div>';
+          : [['-1', 'A−', 'phone.textSmaller'], ['1', 'A+', 'phone.textBigger']].map(([way, text, name]) => '<button type="button" data-quick="size' + way + '" aria-label="' + escapeHtml(ui(name)) + '"><span aria-hidden="true">' + text + '</span></button>').join('<span class="quick-sample" aria-hidden="true">Aa</span>');   // (round 254: a sample of the words between A− and A+, at their size: the words themselves are under the sheet)
+        return '<div class="quick-tile is-choices is-' + kind + (kind === 'theme' ? ' is-wide' : '') + '" role="group" aria-labelledby="quickName-' + id + '"><span class="quick-head" id="quickName-' + id + '">' + head + '</span><span class="quick-choices">' + choices + '</span></div>';
       }
       return '<button type="button" class="quick-tile" data-quick="' + id + '"' + (kind === 'switch' ? ' role="switch" aria-checked="false"' : '') + '><span class="quick-head">' + head + '</span></button>';
     },
@@ -88,12 +107,12 @@
     stateOf(id) {
       const first = key => (SETTINGS_STATES[key]() || [''])[0];
       switch (id) {
-        case 'language': return first('lang.heading');
+        case 'language': return first('lang.heading').replace(/\s*\([^)]*\)$/, '');   // (round 254: "English", not "English (original)": one line on a small phone; the card says the rest)
         case 'captions': return captionsState()[0];
-        case 'theme': return first('settings.themeHeading');
+        case 'theme': return this.easyOn() ? ui('settings.quickThemeEasy', { theme: themeLibrary.labelOf('High contrast') }) : first('settings.themeHeading');   // (round 254: Easy reading's own colours, not "Custom")
         case 'size': return Math.round(phoneView.textScale() * 100) + ' %';
         case 'easy': return ui(this.easyOn() ? 'settings.stateOn' : 'settings.stateOff');
-        case 'calm': return switchState('calmMotion');
+        case 'calm': return byId('calmMotion').disabled && byId('calmMotion').checked ? ui('settings.stateOnDevice') : switchState('calmMotion');   // (held on by the device: the tile is no switch, so it says why)
         case 'length': return first('settings.timesHeading');
         case 'readAloud': return readAloud.on() ? ui('settings.stateOn') : '';
         case 'notes': { const count = audienceNotebook.available() ? audienceNotebook.items().length : 0; return count ? ui('settings.stateKept', { count }) : ''; }
@@ -115,10 +134,12 @@
         button.classList.toggle('is-attention', !!(button.dataset.quick === 'captions' && captionsState()[1]));
       });
       const mode = phoneView.comfortMode(), scale = phoneView.textScale();
-      box.querySelectorAll('[data-quick^="theme-"]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.quick === 'theme-' + mode)));
+      const easy = this.easyOn();
+      box.querySelectorAll('[data-quick^="theme-"]').forEach(button => button.setAttribute('aria-pressed', String(!easy && button.dataset.quick === 'theme-' + mode)));   // (Easy reading's High contrast is none of Auto, Light or Dark)
+      box.querySelectorAll('.quick-sample').forEach(sample => { sample.style.fontSize = scale + 'rem'; });
       box.querySelectorAll('[data-quick^="size"]').forEach(button => { const off = button.dataset.quick === 'size1' ? scale >= CONFIG.phoneText.maxScale : scale <= CONFIG.phoneText.minScale; if (off) button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled'); });
-      const easy = box.querySelector('[data-quick="easy"]');
-      if (easy) easy.classList.toggle('is-on', this.easyOn());
+      const easyTile = box.querySelector('[data-quick="easy"]');
+      if (easyTile) easyTile.classList.toggle('is-on', easy);
     },
     /** A press on a tile: a switch turns its card's input (with the card's Undo message), Theme and Size change at once, Easy reading puts itself on (once on, it opens its card), a button tile presses its button, the others open their card. */
     press(button) {

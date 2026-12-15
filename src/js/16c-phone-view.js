@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, zoomReading, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump, readAloud (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 16c-reading-text, 01-config, 03b-icons, 04b-languages, 16c-phone-slide-view, 16c-read-aloud, 10-talk-routes, 08-navigation-2, 03c-interface, 05b-numbers, 09-controls-bar, 16c-notebook, 16-lesson-paths, 06-behaviours, 07-components-agenda-morph, 07-effects-registry)
+//@ uses: phoneEdgeSide, root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, viewerKeys, ui, markInterface, readingText, percentText, chapterBarButtons, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView, audienceNotebook, zoomReading, narratedLesson, cueAccess, hapticTick, agenda, effects, glide, isTouchScreen, slideCounter, slideCounterText, slideHeadingOf, uiHtml, englishHtml, slidesNotEnglish, phoneSlideView, slideJump, readAloud, viewerPlace, chaptersSeen, runSafely (from 09-controls-modal, 21b-viewer-keys, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 16c-reading-text, 01-config, 03b-icons, 04b-languages, 16c-phone-slide-view, 16c-read-aloud, 10-talk-routes, 08-navigation-2, 03c-interface, 05b-numbers, 09-controls-bar, 16c-notebook, 16-lesson-paths, 06-behaviours, 07-components-agenda-morph, 07-effects-registry)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -123,6 +123,7 @@
     },
     /** The slide or click changed: draws the words again, a moment later so the slide's own marks are in place. */
     update() {
+      runSafely('viewer place', () => viewerPlace.note());   // (round 254: a copy for viewing keeps where the viewer is, on every screen)
       if (!this.on) this.paintStrip();
       if (!this.on || state.currentIndex < 0) return;
       const key = state.currentIndex + ':' + state.step;
@@ -183,14 +184,17 @@
       if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', isTouchScreen() ? '<p class="phone-start">' + englishHtml(ui('phone.tapStart')) + '</p>' : '<p class="phone-start is-keys">' + englishHtml(ui('phone.keyStart')) + '</p>');   // (round 251: a mouse beside the slide at high zoom has no swipe: the key)
       const chapters = state.currentIndex === 0 ? this.chaptersHtml() : '';
       if (chapters) { this.box.insertAdjacentHTML('beforeend', chapters); const start = this.box.querySelector('.phone-start'); if (start) start.dataset.short = ''; }   // (the start line smaller: the first screen holds both)
+      viewerPlace.picture(this.box.querySelector('.phone-resume'));
     },
-    /** Round 253: the first screen's "In this talk": the chapters of the talk (as Next goes: its version, no skipped slides) with their number of slides; a tap goes to one. Fewer than two chapters: nothing. */
+    /** Round 253: the first screen's "In this talk": the chapters of the talk (as Next goes: its version, no skipped slides) with their number of slides; a tap goes to one. Fewer than two chapters: nothing. Round 254: a copy for viewing puts "Go on at 14" above them and marks the chapters seen (✓ Seen, 2 of 4 seen). */
     chaptersHtml() {
       const order = (talkRoutes.sequence || scenes.slice(0, mainSlideCount).map((scene, index) => index)).filter(index => index < mainSlideCount && !isSkipped(scenes[index]));
-      const chapters = talkChapters(order.map(index => ({ title: titleOf(scenes[index]), index })));
-      if (chapters.length < 2) return '';
-      return '<h2 class="phone-chapters-title">' + englishHtml(ui('phone.inThisTalk')) + '</h2><ol class="phone-chapters">' + chapters.map(({ title, index, count }) =>
-        '<li><button type="button" class="phone-chapter" data-chapter="' + index + '"><span>' + escapeHtml(title) + '</span><small>' + englishHtml(count === 1 ? ui('phone.chapterSlide') : ui('phone.chapterSlides', { count })) + '</small></button></li>').join('') + '</ol>';
+      const chapters = talkChapters(order.map(index => ({ title: titleOf(scenes[index]), index }))), resume = viewerPlace.rowHtml(), seenNames = viewerPlace.seen();
+      if (chapters.length < 2) return resume;
+      const seen = seenNames ? chaptersSeen(chapters.map(chapter => chapter.count), order.map(index => seenNames.has(scenes[index].dataset.name))) : [];
+      const note = (count, done) => (done === count ? '<span class="phone-chapter-tick" aria-hidden="true">\u2713</span> ' + englishHtml(ui('phone.chapterSeenAll')) : done ? englishHtml(ui('phone.chapterSeenSome', { seen: done, count })) : englishHtml(count === 1 ? ui('phone.chapterSlide') : ui('phone.chapterSlides', { count })));
+      return resume + '<h2 class="phone-chapters-title">' + englishHtml(ui('phone.inThisTalk')) + '</h2><ol class="phone-chapters">' + chapters.map(({ title, index, count }, at) =>
+        '<li><button type="button" class="phone-chapter' + (seen[at] === count ? ' is-seen' : '') + '" data-chapter="' + index + '"><span>' + escapeHtml(title) + '</span><small>' + note(count, seen[at] || 0) + '</small></button></li>').join('') + '</ol>';
     },
     /** The words glide in from the side the slide came from (a swipe left brings the next slide's words in from the right): 120 ms, a short slide and fade; none under reduced motion. */
     glide(way) {
@@ -204,7 +208,7 @@
       this.box.setAttribute('role', 'region');
       this.box.tabIndex = 0;   // (a scroll area a keyboard reaches: Tab stops on it, the arrows scroll)
       this.box.setAttribute('aria-label', ui('phone.words'));
-      this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else if (event.target.closest('.phone-choice')) this.choose(event.target.closest('.phone-choice')); else if (event.target.closest('.phone-chapter')) goToSlide(Number(event.target.closest('.phone-chapter').dataset.chapter)); else this.tap(event); });
+      this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else if (event.target.closest('.phone-choice')) this.choose(event.target.closest('.phone-choice')); else if (event.target.closest('.phone-chapter')) goToSlide(Number(event.target.closest('.phone-chapter').dataset.chapter)); else if (event.target.closest('.phone-resume')) viewerPlace.goOn(); else this.tap(event); });
       this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
       this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
       const bar = byId('btnPrevious').parentElement;

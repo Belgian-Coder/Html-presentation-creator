@@ -96,6 +96,7 @@
     reviewMode.start();            // a review copy: the comment bar
     startPresenterDevices();       // Stream Deck and Logitech Spotlight over WebHID (section 12e, through its bridge)
     readAloud.init();              // Settings › Read aloud: voice and rate
+    viewerPlace.setUp();           // a copy for viewing: "Go on where you left off" (section 16c)
     captionTranslation.armAtStart();   // chosen caption languages: their translators are made at the first clicks, before the captions start
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one
     phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote
