@@ -7,12 +7,18 @@
   function aiShorterAsk(request) {
     const text = String(request || '');
     if (/(?<![\p{L}])(?:this|that|the current|deze|dit|die|cette|ce|diese|dieser)\s+(?:slide|dia|diapositive|diapo|folie)(?![\p{L}])/iu.test(text)) return null;
+    if (/(?<![\p{L}])(?:notes?|notities|notitie|notizen|titles?|titel|titels|titre|titres)(?![\p{L}])/iu.test(text)) return null;   // (round 252: "make the notes 30 seconds shorter" is about the notes, not the talk)
     const amount = '\\d+(?:[.,]\\d+)?\\s*-?\\s*(?:minutes?|minuten|minuut|mins?\\.?|seconds?|seconden|secondes?|secs?|sekunden|hours?|uur|heures?|stunden?)(?![\\p{L}])';
     const shorter = '(?:shorter|korter|kürzer|kuerzer|less|minder|plus courte?s?|moins longue?s?|de moins|en moins|weniger)(?![\\p{L}])';
     const by = new RegExp(amount + '\\s+(?:\\p{L}+\\s+)?' + shorter, 'iu').exec(text) ||
       new RegExp('(?<![\\p{L}])' + shorter + '\\s+(?:\\p{L}+\\s+){0,2}?(?:by|de|met|um|van)\\s+' + amount, 'iu').exec(text) ||
       new RegExp('(?<![\\p{L}])(?:shorten|cut|trim|inkorten|verkort\\p{L}*|raccourci\\p{L}*|kürze\\p{L}*|kuerze\\p{L}*)(?:-\\p{L}+)?\\s+(?:[\\p{L}’\'-]+\\s+){0,4}?(?:by|de|met|um)\\s+' + amount, 'iu').exec(text);
-    if (by) return aiTotalSeconds(by[0]) > 0 ? { by: aiTotalSeconds(by[0]) } : null;
+    const fitWord = '(?:to|in|into|under|within|naar|tot|binnen|onder|en|à|dans|op|auf|sur)';
+    const cut = by ? null : new RegExp('(?<![\\p{L}])(?:cut|trim|save|drop|lose|shave|haal|neem|spaar|bespaar|win|enlève|enleve|enlevez|retire|retirez|gagne|gagnez|gagner|spare|streiche)(?:-\\p{L}+)?\\s+(?:(?!' + fitWord + '\\s)[\\p{L}’\'-]+\\s+){0,3}?' + amount, 'iu').exec(text);   // (round 252: "Cut 5 minutes", "Haal er 5 minuten af", "Enlève 5 minutes")
+    const found = by || cut;
+    if (found) return aiTotalSeconds(found[0]) > 0 ? { by: aiTotalSeconds(found[0]) } : null;
+    const have = new RegExp('(?<![\\p{L}])(?:only\\s+have|have\\s+only|we\\s+have|i\\s+have|i\\s+only\\s+have|heb\\s+(?:maar|slechts|nog\\s+maar)|hebben\\s+(?:maar|slechts)|n[\'’]ai\\s+que|n[\'’]avons\\s+que|n[\'’]a\\s+que|habe\\s+nur)\\s+(?:(?:only|just|maar|slechts|plus)\\s+)?' + amount, 'iu').exec(text);   // (round 252: "I only have 10 minutes", "Ik heb maar 10 minuten", "Je n'ai que 10 minutes")
+    if (have) return aiTotalSeconds(have[0]) > 0 ? { fit: aiTotalSeconds(have[0]) } : null;
     const fit = new RegExp('(?<![\\p{L}])(?:fit|fits|squeeze|get|bring|cut|trim|reduce|past|passen|krijg|breng|tenir|tienne|tient|rentrer|ramène|ramener|réduis|reduis)(?:-\\p{L}+)?\\s+(?:[\\p{L}’\'-]+\\s+){0,4}?(?:in(?:to)?|within|under|binnen|onder|en|dans|à|tot|naar|op|auf|to)\\s+' + amount, 'iu').exec(text);
     return fit && aiTotalSeconds(fit[0]) > 0 ? { fit: aiTotalSeconds(fit[0]) } : null;
   }
@@ -55,9 +61,9 @@
       this.draw(plan, chapters, run);
       run.say(ui('ai.shorterReady', { time: formatMinutesSeconds(target) }));
     },
-    /** The plan in the panel: the line ("15:00 → 5:00: leave out Race (2:10), the rest −38%"), the strip before and after (cut chapters hatched), and Apply. */
-    draw(plan, chapters, run) {
-      const lang = editorLanguages.originalCode(), time = formatMinutesSeconds, version = this.versionOf(plan.target), name = version ? version.name : aiShorterName(plan.target);
+    /** The plan as markup: the line ("15:00 → 5:00: leave out Race (2:10), the rest −38%") and the strip before and after (cut chapters hatched). Round 252: shared with Fit my talk (17-editor-fit-talk). */
+    planHtml(plan, chapters) {
+      const lang = editorLanguages.originalCode(), time = formatMinutesSeconds;
       const fill = (key, values, html) => escapeHtml(ui(key, values)).replace(/\{(\w+)\}/g, (whole, part) => (html && part in html ? html[part] : whole));
       const cuts = plan.cuts.map(cut => slideWordsHtml(cut.title, lang) + ' (' + time(cut.seconds) + ')'), percent = (plan.percent < 0 ? '−' : '+') + Math.abs(plan.percent);
       const list = cuts.length > 1 ? cuts.slice(0, -1).join(', ') + ' ' + escapeHtml(ui('ai.shorterAnd')) + ' ' + cuts[cuts.length - 1] : cuts.join('');
@@ -66,13 +72,18 @@
       const segment = (seconds, cut, title) => '<span class="ai-shorter-part' + (cut ? ' is-cut' : '') + '" style="flex-grow:' + seconds + '" title="' + escapeHtml(title) + '"></span>';
       const before = chapters.map(chapter => segment(chapter.slides.reduce((sum, slide) => sum + slide.seconds, 0), plan.cuts.some(cut => cut.key === chapter.key), chapter.title)).join('');
       const after = chapters.filter(chapter => !plan.cuts.some(cut => cut.key === chapter.key)).map(chapter => segment(chapter.slides.reduce((sum, slide) => sum + (newTime.get(slide.name) || 0), 0), false, chapter.title)).join('') + '<span class="ai-shorter-part is-saved" style="flex-grow:' + (plan.total - plan.target) + '"></span>';
+      return '<p class="ai-shorter-line">' + line + '</p><div class="ai-shorter-strip" aria-hidden="true">' +
+        '<span class="ai-shorter-label">' + escapeHtml(ui('ai.shorterBefore')) + '</span><span class="ai-shorter-bar">' + before + '</span>' +
+        '<span class="ai-shorter-label">' + escapeHtml(ui('ai.shorterAfter')) + '</span><span class="ai-shorter-bar">' + after + '</span></div>';
+    },
+    /** The plan in the panel: its line and strip (planHtml), and Apply. */
+    draw(plan, chapters, run) {
+      const version = this.versionOf(plan.target), name = version ? version.name : aiShorterName(plan.target);
       const box = document.createElement('li');
       box.className = 'ai-shorter';
       box.lang = 'en';
       box.dataset.version = version ? version.id : '';
-      box.innerHTML = '<p class="ai-shorter-line">' + line + '</p><div class="ai-shorter-strip" aria-hidden="true">' +
-        '<span class="ai-shorter-label">' + escapeHtml(ui('ai.shorterBefore')) + '</span><span class="ai-shorter-bar">' + before + '</span>' +
-        '<span class="ai-shorter-label">' + escapeHtml(ui('ai.shorterAfter')) + '</span><span class="ai-shorter-bar">' + after + '</span></div>' +
+      box.innerHTML = this.planHtml(plan, chapters) +
         (version ? '<p class="editor-note">' + escapeHtml(ui('ai.shorterExists', { name })) + '</p>' : '') +
         '<p class="editor-note">' + escapeHtml(ui('ai.shorterNote', { name })) + '</p>' +
         '<div class="ai-shorter-buttons"><button type="button" class="is-primary" data-ai-shorter="apply">' + escapeHtml(ui(version ? 'ai.shorterUpdate' : 'ai.shorterApply', { name })) + '</button>' +
@@ -84,10 +95,21 @@
       });
       aiAssistant.panel.querySelector('.ai-log').appendChild(box);
     },
-    /** Apply: the talk version (made, or the one of that length updated) with the planned times of its slides as ONE undo step; the slides' own times and the other versions stay; no slide is deleted. */
+    /** Apply: the plan made a talk version (applyPlan), then the panel's row offers Show me. */
     apply(box, run) {
       const plan = this.plan;
       if (!plan) return;
+      const target = this.applyPlan(plan), names = plan.kept.map(item => item.name);
+      this.plan = null;
+      const made = ui('ai.shorterMade', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.target) });
+      const buttons = box.querySelector('.ai-shorter-buttons'), had = buttons.contains(document.activeElement);
+      box.dataset.version = target.id;
+      buttons.innerHTML = '<button type="button" data-ai-shorter="show">' + escapeHtml(ui('ai.shorterShow', { name: target.name })) + '</button>';
+      if (had) buttons.querySelector('button').focus({ preventScroll: true });   // (Apply went away: the keyboard goes to Show me)
+      if (aiAssistant.isOpen()) run.say(made); else showToast(made);
+    },
+    /** The talk version of `plan` (made, or the one of that length updated) with the planned times of its slides as ONE undo step; the slides' own times and the other versions stay; no slide is deleted. Gives the version. */
+    applyPlan(plan, history = 'ai.shorterHistory') {
       const routes = editorRoutes.routes(), minutes = Math.round(plan.target / 60 * 100) / 100, names = plan.kept.map(item => item.name);
       let target = routes.find(route => route.minutes && Math.abs(route.minutes * 60 - plan.target) < 1) || null;
       if (target && target.order) {   // (a version with an order of its own keeps it; slides it did not have go where they fall in the file)
@@ -102,15 +124,9 @@
         routes.push(target);
       }
       target.times = Object.fromEntries(plan.kept.map(item => [item.name, item.seconds]));   // (the version's own times: the slides' data-estimate, so the full talk and the other versions, stay as they were)
-      editor.nextLabel = ui('ai.shorterHistory', { name: target.name });
+      editor.nextLabel = ui(history, { name: target.name });
       try { editor.edit(() => editorRoutes.write(routes)); } finally { editor.nextLabel = null; }
-      this.plan = null;
-      const made = ui('ai.shorterMade', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.target) });
-      const buttons = box.querySelector('.ai-shorter-buttons'), had = buttons.contains(document.activeElement);
-      box.dataset.version = target.id;
-      buttons.innerHTML = '<button type="button" data-ai-shorter="show">' + escapeHtml(ui('ai.shorterShow', { name: target.name })) + '</button>';
-      if (had) buttons.querySelector('button').focus({ preventScroll: true });   // (Apply went away: the keyboard goes to Show me)
-      if (aiAssistant.isOpen()) run.say(made); else showToast(made);
+      return target;
     },
     /** Show me: the Talk versions window at the version `id`. */
     show(id) {

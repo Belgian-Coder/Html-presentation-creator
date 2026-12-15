@@ -217,3 +217,18 @@
 .editor.is-touch .editor-assistant :is(button, select) { min-height: 44px; }
 .editor.is-touch .ai-head button { min-width: 44px; }
 .editor-assistant [hidden] { display: none !important; }   /* (.editor button resets would show Stop) */
+/* Fit my talk (round 252, js 17-editor-fit-talk): a small window above the status bar's time chip: the slider, the quick choices, aiShorter's line and strip, Apply */
+.fit-talk { position: fixed; z-index: 70; display: grid; gap: 10px; max-height: calc(100dvh - 96px); overflow: auto; padding: 14px 16px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); background-color: var(--color-surface); color: var(--color-text); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); font-size: var(--fs-sm); }
+.fit-talk-title { margin: 0; font-size: var(--fs-md); }
+.fit-talk-now { margin: 0; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.fit-talk-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; }
+.fit-talk-slider > span { grid-column: 1 / -1; font-weight: 600; }
+.fit-talk-slider input { width: 100%; min-height: 24px; margin: 0; accent-color: var(--color-accent); }
+.fit-talk-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fit-talk-choices, .fit-talk-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.editor .fit-talk button { min-height: 32px; min-width: 32px; }
+.editor .fit-talk [hidden] { display: none; }   /* (the editor's buttons are inline-flex: Apply or Show me, whichever is not offered, stays out) */
+.editor .fit-talk [data-fit-choice][aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.fit-talk-plan { display: grid; gap: 6px; }
+.fit-talk-plan .editor-note { margin: 0; }
+@media (forced-colors: active) { .fit-talk { border-color: CanvasText; } .editor .fit-talk [data-fit-choice][aria-pressed="true"] { outline-width: 2px; outline-style: solid; outline-color: Highlight; } }

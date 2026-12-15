@@ -15,10 +15,10 @@
       return '<fieldset class="ai-provider"><legend>' + escapeHtml(ui('ai.providerLegend')) + '</legend>' + '<div class="ai-provider-main">' + radio('builtin', 'ai.providerBuiltin') + radio('local', 'ai.providerLocal') +
         '<dl class="ai-model-facts"></dl><p class="sr-only ai-model-live" role="status"></p><progress class="ai-model-progress" hidden></progress><p class="ai-reason" hidden></p></div>' +
         '<div class="ai-local-set">' + modelDownload.html() + '<details class="ai-local-help"><summary>' + escapeHtml(ui('ai.localHelpTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('ai.localHelp')) + '</p></details>' +
-        '<div class="ai-local-pick"><span class="ai-local-pick-title" id="aiLocalPickTitle">' + escapeHtml(ui('ai.localPick')) + '</span><p class="ai-local-kept" id="aiLocalKept" role="status"></p>' +
+        '<div class="ai-local-pick"><span class="ai-local-pick-title" id="aiLocalPickTitle">' + escapeHtml(ui('ai.localPick')) + '</span><p class="ai-local-kept" id="aiLocalKept"></p>' +
         '<label class="ai-local-choose"><input type="file" multiple accept=".js,.gguf" data-ai-local-files aria-labelledby="aiLocalChooseText aiLocalPickTitle" aria-describedby="aiLocalKept"><span class="ai-local-choose-text" id="aiLocalChooseText"></span></label></div>' +
         '<label class="ai-choice"><input type="checkbox" data-ai-local-cpu' + (this.cpuOnly() ? ' checked' : '') + '> <span>' + escapeHtml(ui('ai.localCpuOnly')) + '</span></label>' +
-        '<p class="editor-note ai-local-note" role="status"></p><div class="editor-buttons"><button type="button" data-ai-local-forget>' + escapeHtml(ui('ai.localForget')) + '</button></div></div></fieldset>';
+        '<p class="editor-note ai-local-note"></p><div class="editor-buttons"><button type="button" data-ai-local-forget>' + escapeHtml(ui('ai.localForget')) + '</button></div></div></fieldset>';
     },
     /** Draws the model facts (provider, model, device, state), the progress and the reason in place; the status line (spoken) changes only when the state does. */
     drawModel(box) {
@@ -38,7 +38,8 @@
       bar.hidden = !(measured || info.state === 'loading');
       if (measured) { bar.max = 1; bar.value = info.progress; } else bar.removeAttribute('value');
       const reason = box.querySelector('.ai-reason');
-      reason.textContent = info.reason && info.state !== 'ready' ? (info.reason === ui('ai.nanoDownload') ? ui('ai.nanoDownloadBelow') : info.reason) : '';   // (round 244: in this window the Download buttons are below, not in a menu)
+      const here = { [ui('ai.nanoDownload')]: 'ai.nanoDownloadBelow', [ui('ai.localMissingBoth')]: 'ai.localMissingBothHere', [ui('ai.localMissingModel')]: 'ai.localMissingModelHere' }[info.reason];
+      reason.textContent = info.reason && info.state !== 'ready' ? (here ? ui(here) : info.reason) : '';   // (round 244: in this window the Download buttons are below, not in a menu; round 252: the local model's files too: Download first)
       reason.hidden = !reason.textContent;
       box.querySelector('.ai-local-set').hidden = info.provider !== 'local';
       const kept = ['runtime', 'model'].map(kind => this.files[kind]).filter(Boolean), keptLine = box.querySelector('.ai-local-kept'), choose = box.querySelector('.ai-local-choose-text');
@@ -47,8 +48,6 @@
       choose.textContent = ui(kept.length ? 'ai.localChooseOther' : 'ai.localChoose');
       const forget = box.querySelector('[data-ai-local-forget]');
       if (forget && forget.disabled !== !kept.length) forget.disabled = !kept.length;   // (round 245: no files kept, nothing to forget)
-      const help = box.querySelector('.ai-local-help'), both = String(kept.length === 2);
-      if (help && help.dataset.both !== both) { help.dataset.both = both; help.open = kept.length < 2; }   // (round 244: the help folds once both files are kept; a person who opens it keeps it open)
       const holder = box.closest('.ai-box');   // (the local model chosen: the browser's own AI, its intro and its table are not what is used)
       if (holder) holder.querySelectorAll('.ai-builtin-part').forEach(part => { part.hidden = info.provider === 'local'; });
       modelDownload.draw(box);
@@ -71,14 +70,14 @@
           const result = await this.choose(target.files);
           target.value = '';
           const note = box.querySelector('.ai-local-note');   // (said in the window itself: a toast would sit over it)
-          if (note) note.textContent = [result.unsaved.length ? ui('ai.localNotSaved', { names: result.unsaved.join(', ') }) : result.kept.length ? '' : ui('ai.localNothingKept'), result.ignored.length ? ui('ai.localIgnored', { names: result.ignored.join(', ') }) : ''].filter(Boolean).join(' ');
+          if (note) { note.textContent = [result.unsaved.length ? ui('ai.localNotSaved', { names: result.unsaved.join(', ') }) : result.kept.length ? '' : ui('ai.localNothingKept'), result.ignored.length ? ui('ai.localIgnored', { names: result.ignored.join(', ') }) : ''].filter(Boolean).join(' '); if (note.textContent) modelDownload.say(note.textContent); }   // (round 252: said through the window's one status line)
         }
       });
       box.addEventListener('click', event => {
         if (!event.target.closest('[data-ai-local-forget]')) return;
         Promise.all([this.forget(), modelDownload.discardAll()]).then(() => {
           const note = box.querySelector('.ai-local-note'), picker = box.querySelector('[data-ai-local-files]');
-          if (note) note.textContent = ui('ai.localForgotten');
+          if (note) { note.textContent = ui('ai.localForgotten'); modelDownload.say(note.textContent); }
           if (picker && (document.activeElement === document.body || !box.contains(document.activeElement))) picker.focus({ preventScroll: true });   // (Forget is off now: the keyboard goes to the picker, not to the page)
         });
       });

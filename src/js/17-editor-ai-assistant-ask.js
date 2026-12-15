@@ -194,6 +194,7 @@
         const translateTo = aiTranslateTarget(request);
         if (translateTo) {   // (round 251: a translation and more: the translation now, the rest said and kept in the ask field)
           const split = aiSplitTranslation(request);
+          if (split.rest && split.restFirst) { run.request = split.rest; await this.askModelFor(split.rest, run); if (!signal.aborted) this.offerRest(split.translation, run); return; }   // (round 252: "Make the title shorter and translate it": the shorter title first, the translation offered next)
           run.request = split.translation;
           await this.translate(translateTo, run.scope, run);
           if (split.rest && !signal.aborted) this.offerRest(split.rest, run);

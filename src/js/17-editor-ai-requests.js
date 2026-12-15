@@ -200,14 +200,21 @@
     const joins = new RegExp('\\s*[,;]?\\s+(?:and then|and|then|en dan|en daarna|en|dan|daarna|et puis|et|puis|ensuite|und dann|und|dann)\\s+(?=(?:' + verbs + ')(?![\\p{L}]))', 'giu');
     const parts = text.split(joins).map(part => part.trim()).filter(Boolean), translating = /(?<![\p{L}])(?:translat\p{L}*|vertaal\p{L}*|vertalen|tradui\p{L}*|traduction|übersetz\p{L}*)(?![\p{L}])/iu;
     const at = parts.findIndex(part => translating.test(part));
-    if (parts.length < 2 || at < 0) return { translation: text, rest: '' };
-    return { translation: parts[at], rest: parts.filter((part, k) => k !== at).join('; ') };
+    if (parts.length < 2 || at < 0) return { translation: text, rest: '', restFirst: false };
+    const rest = parts.filter((part, k) => k !== at);
+    return { translation: aiCarryObject(parts[at], rest.join(' ')), rest: rest.join('; '), restFirst: at > 0 };   // (round 252: the request's order is kept: a change asked before the translation is done first)
   }
-  /** Round 251: where a new slide goes when the request says so: the number of the slide it comes after ("after slide 3", "na dia 3", "après la diapositive 3", "nach Folie 3", "before slide 4" is 3), or 0 when it names no place. */
+  /** Round 252: a translation part that names no text or only "it" ("translate it to French", "Translate", "vertaal het") takes the text the other part names ("the title"); else it stays as written. */
+  function aiCarryObject(part, other) {
+    const named = /(?<![\p{L}])(?:(?:the|de|het|le|la|les|den|die|das)\s+)?(?:speaker\s+)?(?:subtitle|title|heading|notes|text|point\s+\d+|ondertitel|titel|notities|tekst|punt\s+\d+|sous-titre|titre|texte|point\s+\d+|untertitel|überschrift|notizen)(?![\p{L}])/iu.exec(String(other || ''));
+    const verb = /^((?:please\s+)?(?:translat\p{L}*|vertaal\p{L}*|vertalen|tradui\p{L}*|übersetz\p{L}*))(?:-(?:le|la|les)|\s+(?:it|them|this|that|het|ze|dit|dat|le|la|les|es|sie|ihn))?(?=\s+(?:to|into|in|naar|en|ins|auf)(?![\p{L}])|\s*$)/iu.exec(String(part || ''));
+    return named && verb ? verb[1] + ' ' + named[0] + part.slice(verb[0].length) : part;
+  }
+  /** Round 251: where a new slide goes when the request says so: { after (the number of the slide it comes after; 0: at the start), slide (the number the request names) } ("after slide 3", "na dia 3", "après la diapositive 3", "nach Folie 3"; "before slide 4" is after 3, round 252: "voor dia 4" too, and "before slide 1" is the start), or null when it names no place. */
   function aiNewSlidePlace(request) {
     const slide = '(?:the\\s+|de\\s+|la\\s+|l[\'’]\\s*|der\\s+)?(?:slide|dia|diapositive|diapo|folie)\\s+(?:n[or°]\\.?\\s*)?(\\d{1,3})(?![\\p{N}])';
     const after = new RegExp('(?<![\\p{L}])(?:after|na|achter|après|apres|nach)\\s+' + slide, 'iu').exec(String(request || ''));
-    if (after) return Number(after[1]);
-    const before = new RegExp('(?<![\\p{L}])(?:before|vóór|avant|vor)\\s+' + slide, 'iu').exec(String(request || ''));
-    return before && Number(before[1]) > 1 ? Number(before[1]) - 1 : 0;
+    if (after && Number(after[1]) > 0) return { after: Number(after[1]), slide: Number(after[1]) };
+    const before = new RegExp('(?<![\\p{L}])(?:before|vóór|voor|avant|vor)\\s+' + slide, 'iu').exec(String(request || ''));
+    return before && Number(before[1]) > 0 ? { after: Number(before[1]) - 1, slide: Number(before[1]) } : null;
   }

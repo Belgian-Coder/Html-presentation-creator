@@ -23,6 +23,7 @@
 //  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //  21. Round 252 presenting (present252, tests/ui_flows_present252.mjs): a version's own times in the pace words, chapter headings, cue sheet; a rehearsal used as the version's times, its Run of show bar; the French process slide on touch.
 //  20. Round 251 Download a model (aidownload251, tests/ui_flows_aidownload251.mjs): a stand-in fetch; no request before the press, progress, Stop, resume after a reload, the kept file loads.
+//  21. Round 252 AI (ai252, tests/ui_flows_ai252.mjs): Proofread every slide + Fix all with a destructive stand-in model changes no element or translation, only listed spelling fixes; Fit my talk from the time chip.
 //  19. Round 251 editor (editor251, tests/ui_flows_editor251.mjs): the notes under the slide keep bold, links and lists, follow the Slide tab's field, "10:30" stays words, the chip's list of clicks, and the editor's fixes.
 //  19. Round 251 presenting (present251): Next after the talk ended, one wording on the last Next, the cue sheet's notes, the Run of show at 3:1 and its ahead/behind band, the hint over Set up, Coming up's captions.
 //  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
@@ -44,6 +45,7 @@ import { editor251 } from './ui_flows_editor251.mjs';
 import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
 import { present252 } from './ui_flows_present252.mjs';
+import { ai252 } from './ui_flows_ai252.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -4392,8 +4394,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const reason = await evaluate(`(p => p && !p.hidden ? p.textContent : '')(document.querySelector('.ai-reason'))`);
       check(/Download button in the list below/.test(reason) && !/AI › On-device AI/.test(reason), 'ai244: in the On-device AI window the reason should point at the Download buttons below: ' + reason);
       await evaluate(`(r => r && r.click())(document.querySelector('input[name="ai-provider"][value="local"]')); 1`); await sleep(400);
-      const help = JSON.parse(await evaluate(`JSON.stringify((d => ({ details: !!d && d.tagName === 'DETAILS', open: !!d && d.open, text: d ? d.textContent : '', status: document.querySelector('.ai-local-kept').getAttribute('role') }))(document.querySelector('.ai-local-help')))`));
-      check(help.details && help.open && /Granite 4\.0 1b/.test(help.text) && !/1B/.test(help.text) && help.status === 'status', 'ai244: the local model help should be a details, open until both files are kept, with one spelling "1b", and the kept line a status: ' + JSON.stringify(help));
+      const help = JSON.parse(await evaluate(`JSON.stringify((d => ({ details: !!d && d.tagName === 'DETAILS', open: !!d && d.open, text: d ? d.textContent : '', status: document.querySelector('.ai-local-kept').getAttribute('role'), live: document.querySelectorAll('.ai-provider [role="status"], .ai-provider [aria-live]').length }))(document.querySelector('.ai-local-help')))`));
+      check(help.details && !help.open && /Granite 4\.0 1b/.test(help.text) && !/1B/.test(help.text) && help.status === null && help.live === 1, 'ai244 (round 252 A3, A4): the local model help should be a details, folded (Download comes first), with one spelling "1b"; the window has one status line, the kept line is none: ' + JSON.stringify(help));
       await evaluate(`(r => r && r.click())(document.querySelector('input[name="ai-provider"][value="builtin"]')); 1`); await sleep(200);
       await press('Escape'); await sleep(300);
     } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: later }).catch(() => {}); }
@@ -6532,6 +6534,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
     });
 
+    await part('ai252', 1, () => ai252({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, folder, page }));   // (round 252: Proofread every slide + Fix all never crosses an element, deletes, doubles or makes up words; Fit my talk from the time chip; tests/ui_flows_ai252.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

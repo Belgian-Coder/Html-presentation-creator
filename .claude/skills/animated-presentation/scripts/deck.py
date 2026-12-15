@@ -583,6 +583,9 @@ def check_runtime_markup(deck, slides, errors, warnings):
                 warnings.append(where + ': <%s data-asset> also has src="data:…" (overwritten at load; use the asset only)' % node.tag)
             if node.tag == 'aside' and 'speaker-notes' in node.classes() and node.parent is not slide:
                 warnings.append(where + ': the speaker notes must be a direct child of the <section>')
+        samples = sum(1 for node in walk(slide) if 'data-sample' in node.attrs)
+        if samples:   # (round 252: a layout's example words still on the slide; the editor's Check my slides lists them too)
+            warnings.append(where + ': %d example text%s of the layout left (data-sample): type over %s or delete %s' % (samples, '' if samples == 1 else 's', 'it' if samples == 1 else 'them', 'it' if samples == 1 else 'them'))
 
 
 def check_marks(deck, slides, errors, warnings):
@@ -1580,6 +1583,8 @@ def translation_rows(deck, code, names):
     rows = []
     for slide in [deck.slide(n) for n in names] if names else deck.slides():
         for at, (node, kind) in enumerate(translation_units(deck, slide), 1):
+            if any('data-sample' in a.attrs for a in ancestors(node)):
+                continue   # (round 252: a layout's example words are not translated; the ids of the other texts stay as they were)
             rows.append({'id': '%s#%d' % (slide.get('data-name'), at), 'kind': kind, 'original': unit_value(deck, node, kind), code: node.get('data-tr-' + code) or '', '_node': node})
     return rows
 

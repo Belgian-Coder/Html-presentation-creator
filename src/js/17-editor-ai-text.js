@@ -1,5 +1,5 @@
 //@ Section 17: the text helpers of the on-device AI writing tools (aiWriting, 17-editor-ai-writing): their prompts, how a result is cleaned and read, proofreading corrections and where they fall in a text.
-//@ uses: nothing
+//@ uses: voiceDistance (from 16-voice-follow)
 //@ where: editor-only
   /* ---- Writing tools with the on-device AI ----
      On the words selected on the slide (or the whole selected text): Rewrite (shorter, clearer, more formal, more
@@ -116,14 +116,97 @@
     range.setEnd(nodes[to.node], to.at);
     return range;
   }
-  /** Makes the corrections `items` ({ start, end, to }, places in `host`'s text) from the end backwards, so the places stay right; formatting around them stays. */
+  /** Makes the corrections `items` ({ start, end, to }, places in `host`'s text) from the end backwards, so the places stay right; formatting around them stays. A correction across two text nodes is left out (it would empty or delete the parts between). */
   function aiFixRanges(host, items) {
     items.slice().sort((a, b) => b.start - a.start).forEach(item => {
       const range = aiRangeAt(host, item.start, item.end);
+      if (range.startContainer !== range.endContainer && !range.collapsed) return;
       range.deleteContents();
       if (item.to) range.insertNode(host.ownerDocument.createTextNode(item.to));
     });
     host.normalize();
+  }
+  /* Round 252: proofreading never crosses an element. A text is read as its text nodes (parts); two parts that touch letter to
+     letter ("slide</b><span>35") or a <br> between them get a line break, so the model never reads them as one word; a
+     correction must fall inside one part that may change (not keys, code or numbers an effect writes), and only small ones are kept. */
+  /** Text inside these is read for its sense but never changed by proofreading. */
+  const AI_PROOF_LOCK = 'kbd, code, samp, var, .key-hint, [data-fx-runtime], [data-no-edit], [data-var], .count-up';
+  /** Texts inside these (the parts of an effect) are not proofread at all. */
+  const AI_PROOF_SKIP = '[class*="fx-"], [class*="wi-"]';
+  /** Parts [{ text, locked, br }] joined as one text: { text, parts: [{ start, length, locked }] }, a line break where two parts touch letter to letter or a <br> lies between. */
+  function aiProofJoin(list) {
+    let text = '';
+    const parts = [];
+    list.forEach(part => {
+      if (text && (part.br || (/[\p{L}\p{N}]$/u.test(text) && /^[\p{L}\p{N}]/u.test(part.text)))) text += '\n';
+      parts.push({ start: text.length, length: part.text.length, locked: !!part.locked });
+      text += part.text;
+    });
+    return { text, parts };
+  }
+  /** The corrections that fall inside one part that may change (never across two, never in a locked one, never one that empties a whole part), each with `part` and its place in that part. */
+  function aiProofInParts(parts, items) {
+    return items.map(item => {
+      const index = parts.findIndex(part => item.start >= part.start && item.end <= part.start + part.length);
+      if (index < 0 || parts[index].locked) return null;
+      if (!String(item.to || '').trim() && item.end - item.start >= parts[index].length) return null;   // (a bold word or a value deleted whole: an empty element left)
+      return Object.assign({}, item, { part: index, start: item.start - parts[index].start, end: item.end - parts[index].start });
+    }).filter(Boolean);
+  }
+  /** A correction cut down to the words that differ ("We grew by fourty people" → "We grew by forty people" is "fourty" → "forty"), so its size is that of the real change and nothing else is rewritten. */
+  function aiProofNarrow(item) {
+    const from = String(item.from || '').split(/(\s+)/), to = String(item.to || '').split(/(\s+)/);
+    let head = 0, tail = 0;
+    while (head < from.length && head < to.length && from[head] === to[head]) head++;
+    while (tail < from.length - head && tail < to.length - head && from[from.length - 1 - tail] === to[to.length - 1 - tail]) tail++;
+    const before = from.slice(0, head).join('').length, after = from.slice(from.length - tail).join('').length;
+    return Object.assign({}, item, { start: item.start + before, end: item.end - after, from: from.slice(head, from.length - tail).join(''), to: to.slice(head, to.length - tail).join('') });
+  }
+  /** How many words a correction changes: the words taken away or the words put in, whichever is more (the same word twice counts twice). */
+  function aiChangedWords(from, to) {
+    const words = text => String(text || '').match(/[\p{L}\p{N}]+/gu) || [];
+    const left = words(to);
+    let removed = 0;
+    words(from).forEach(word => { const at = left.indexOf(word); if (at >= 0) left.splice(at, 1); else removed++; });
+    return Math.max(removed, left.length);
+  }
+  /** True when a correction of `text` is small enough to show: one line, at most 3 words changed and at most 30% of the text's words (one word always may), never the whole text deleted, words doubled, words made up from nothing or a text that grows by more than a word. */
+  function aiProofSafe(item, text) {
+    const from = String(item.from || ''), to = String(item.to || ''), words = value => (String(value).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
+    if (/[\r\n]/.test(from + to) || (/\*\*|__|`/.test(to) && !/\*\*|__|`/.test(from))) return false;   // (round 252: also no markdown a model adds, "**Edit**")
+    const changed = aiChangedWords(from, to);
+    if (changed > 3 || (changed > 1 && changed > 0.3 * aiWordCount(text))) return false;
+    if (aiWordCount(to) > aiWordCount(from) + 1) return false;
+    if (!/[\p{L}\p{N}]/u.test(to) && aiWordCount(from) && aiWordCount(from) >= aiWordCount(text)) return false;   // (the whole text deleted)
+    if (aiWordCount(to) > aiWordCount(from) && words(to).every(word => words(from).includes(word))) return false;   // (a word doubled: "Quick" to "Quick Quick")
+    return !(!/[\p{L}\p{N}]/u.test(from) && aiWordCount(to) > 0 && /[\p{L}]{4,}/u.test(to));
+  }
+  /** True when a correction is spelling-sized (Fix all makes only these): at most two words each side and a few letters changed; not a change of capitals only (round 252: a real Granite run capitalized "translate" in "Shorten, translate, draft notes"). */
+  function aiProofSpelling(item) {
+    const from = String(item.from || ''), to = String(item.to || '');
+    if (aiWordCount(from) > 2 || aiWordCount(to) > 2 || /[\r\n]/.test(from + to) || (from !== to && from.toLowerCase() === to.toLowerCase())) return false;
+    return voiceDistance(from, to) <= Math.max(2, Math.ceil(from.length / 3));
+  }
+  /** A text element read for proofreading: { text, parts, nodes } (its text nodes in order, the ones in AI_PROOF_LOCK locked). */
+  function aiProofUnit(element) {
+    const list = [], nodes = [];
+    let br = false;
+    const walk = parent => parent.childNodes.forEach(child => {
+      if (child.nodeType === 3) {
+        if (!child.data) return;
+        const lock = child.parentElement && child.parentElement.closest(AI_PROOF_LOCK);
+        list.push({ text: child.data, locked: !!(lock && element.contains(lock)), br });
+        nodes.push(child);
+        br = false;
+      } else if (child.nodeType === 1) {
+        const block = /^(BR|DIV|P|LI|UL|OL|H[1-6]|TR|TD|TH|DT|DD|FIGCAPTION|BLOCKQUOTE)$/.test(child.tagName);
+        if (block) br = true;
+        if (!child.matches('svg, script, style, template')) walk(child);
+        if (block) br = true;
+      }
+    });
+    walk(element);
+    return Object.assign(aiProofJoin(list), { nodes });
   }
   /** How many characters of `host`'s text come before (`node`, `offset`). */
   function aiOffsetIn(host, node, offset) {

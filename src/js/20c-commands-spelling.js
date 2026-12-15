@@ -173,6 +173,7 @@
         chip.className = 'status-time';
         chip.dataset.action = 'status-time';
         chip.title = ui('editor.statusTimeTooltip');
+        chip.setAttribute('aria-haspopup', 'dialog');   // (round 252: it opens Fit my talk)
         if (slide) slide.after(chip); else element.querySelector('.editor-statusbar').prepend(chip);
       }
       chip.hidden = false;
