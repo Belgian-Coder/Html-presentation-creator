@@ -224,7 +224,7 @@
   function aiChooseScope(chosen, hasSelection, request) {
     if (chosen === 'selection') return hasSelection ? 'selection' : 'slide';
     if (chosen === 'slide' || chosen === 'deck') return chosen;
-    if (/(?<![\p{L}])(?:all|every|each|whole|entire|alle|elke|iedere|hele|toutes|tous|chaque)\s+(?:the\s+|de\s+|les\s+)?(?:slides?|deck|presentation|dia(?:'|’)?s?|diapositives?|presentatie|présentation)(?![\p{L}])/iu.test(String(request || ''))) return 'deck';
+    if (/(?<![\p{L}])(?:all|every|each|whole|entire|alle|elke|iedere|hele|toutes|tous|chaque)\s+(?:the\s+|de\s+|les\s+)?(?:slides?|deck|presentation|dia(?:'|’)?s?|diapositives?|diapos?|presentatie|présentation)(?![\p{L}])/iu.test(String(request || ''))) return 'deck';
     return hasSelection ? 'selection' : 'slide';
   }
   /** The text with each placeholder swapped for a numbered mark the translator keeps: { text, tokens }. */

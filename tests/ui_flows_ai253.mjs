@@ -63,13 +63,13 @@ export async function ai253({ call, evaluate, waitFor, sleep, press, check, prob
     await evaluate(`window.__ai253Said = []; new MutationObserver(() => window.__ai253Said.push(document.querySelector('.editor-assistant .ai-progress').textContent)).observe(document.querySelector('.editor-assistant .ai-progress'), { childList: true, characterData: true, subtree: true }); 1`);
     const listed = await ask('Write speaker notes for every slide', `!!document.querySelector('.editor-assistant [data-ai="apply"]')`, 30000);
     const rows = await evaluate(`[...document.querySelectorAll('.editor-assistant .ai-row')].map(r => ({ name: r.querySelector('.ai-row-name').textContent, checked: r.querySelector('[data-ai-pick]').checked, note: (r.querySelector('.ai-row-note') || {}).textContent || '', body: r.querySelector('.ai-row-body').textContent }))`);
-    const said = await evaluate(`window.__ai253Said.join(' | ')`), prompts = await evaluate(`window.__ai253Log.map(l => l.text)`);
+    const said = await evaluate(`window.__ai253Said.join(' | ')`), prompts = await evaluate(`window.__ai253Log.map(l => l.text).filter(text => /Write the speaker notes for this slide only/.test(text))`);   // (round 254: a slide's notes that lose a fact are asked once more: only the first ask of each slide counts here)
     const withNotes = before.filter(slide => slide.name !== 'timer253' && slide.notes).length;
     check(listed && rows.length === 26 && prompts.length === 26 && /Writing notes: slide 7 of 26/.test(said) && rows.every((row, at) => row.name.startsWith('Notes of slide ' + (at + 1) + ':')) && !rows.some(row => /timer253/.test(row.body)),
       'ai253 feature: 26 rows (one per slide, the backup slide left out), asked one slide at a time with "Slide 7 of 26": ' + JSON.stringify({ listed, count: rows.length, prompts: prompts.length, said: said.slice(0, 300), first: rows[0] }));
     check(withNotes === 16 && rows.filter(row => !row.checked).length === 16 && rows.filter(row => !row.checked).every(row => /has notes already/.test(row.note)) && rows.filter(row => row.checked).length === 10,
       'ai253 A2: the 16 slides with notes start unticked and say why, the 10 without are ticked: ' + JSON.stringify({ withNotes, unticked: rows.filter(row => !row.checked).length, notes: rows.map(row => row.note).filter(Boolean).slice(0, 2) }));
-    check(/The deck/.test(prompts[6] || '') && /Slide 7 of 27/.test(prompts[6] || '') && /about \d+ words/.test(prompts[6] || ''), 'ai253 feature: each prompt has the deck outline, the slide and the words wanted: ' + (prompts[6] || '').slice(0, 400));
+    check(/The deck/.test(prompts[6] || '') && /Slide 7 of 26/.test(prompts[6] || '') && /about \d+ words/.test(prompts[6] || ''), 'ai253 feature (round 254: numbered as the talk is, the backup slide left out): each prompt has the deck outline, the slide and the words wanted: ' + (prompts[6] || '').slice(0, 400));
     await evaluate(`document.querySelector('.editor-assistant [data-ai="apply"]').click(); 1`); await sleep(900);
     const applied = await evaluate(notesOf);
     const changed = applied.filter((slide, at) => slide.notes !== before[at].notes);

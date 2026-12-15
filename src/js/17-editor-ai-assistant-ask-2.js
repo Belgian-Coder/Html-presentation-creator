@@ -7,7 +7,7 @@
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
       if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (the model cannot run on this device: said, as Slides from my notes does)
-      const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiActionsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
+      const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
       const language = await this.languageOf();
       const base = await this.readySession(language, run);
@@ -127,10 +127,10 @@
         const words = aiWordCount((answer.ok.find(action => action.type === 'setNotes') || {}).text || ctx.notes || '');
         if (words) answer.ok.push({ type: 'setTime', slide: '', seconds: Math.max(15, Math.round((words * 60 / 130 + 5) / 5) * 5) });
       }
-      const place = aiNewSlidePlace(ctx.request), scenes = editor.modelScenes(), added = answer.ok.filter(action => action.type === 'addSlide' || action.type === 'suggestChart');
+      const where = aiUnderstood.placeFor(ctx.request), place = where && !where.here && !where.end ? where : null, scenes = editor.modelScenes(), added = answer.ok.filter(action => action.type === 'addSlide' || action.type === 'suggestChart');   // (round 254: "at the end", or the place the chips set)
       if (place && added.length && place.slide > scenes.length) answer.message = ui('ai.placeMissing', { number: place.slide, count: scenes.length }) + (answer.message ? ' ' + answer.message : '');   // (round 252: "after slide 99" is said, not dropped in silence)
       else if (place) added.forEach(action => { if (place.after) action.at = scenes[place.after - 1].getAttribute('data-name'); else action.first = true; });   // (round 251: "after slide 3": the new slide goes there, not after the current one; round 252: "before slide 1": at the start)
-      else if (ctx.closing) { const last = scenes.filter(scene => !scene.hasAttribute('data-backup')).pop(); if (last) added.forEach(action => { action.at = last.getAttribute('data-name'); }); }   // (round 253: a closing slide goes at the end, before the backup slides)
+      else if ((ctx.closing && !(where && where.here)) || (where && where.end)) { const last = scenes.filter(scene => !scene.hasAttribute('data-backup')).pop(); if (last) added.forEach(action => { action.at = last.getAttribute('data-name'); }); }   // (round 253: a closing slide goes at the end, before the backup slides)
       if (typed && answer.message && aiRequestLanguage(answer.message) && aiRequestLanguage(answer.message) !== typed) answer.message = '';   // (a reply in another language than the request's: the panel's own words instead)
       return answer;
     },
