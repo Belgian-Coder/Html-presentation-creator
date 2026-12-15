@@ -1,5 +1,5 @@
 //@ Section 16: narratedTranscript, the captions of every slide as a searchable list.
-//@ uses: deck, scenes, mainSlideCount, state, clamp, ownNoteText, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface (from 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages, 03-helpers-slide-refs, 08-navigation-2, 16-narrated-play)
+//@ uses: deck, scenes, mainSlideCount, state, clamp, ownNoteText, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface, markInterface, uiHtml, shownLanguage (from 03c-interface, 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages, 03-helpers-slide-refs, 08-navigation-2, 16-narrated-play)
 //@ where: shared
      the viewer never saw stay out of it otherwise; "@2 text" = the line belongs to click step 2). The search box filters the lines and
      marks the words found. A press on a line goes to that slide, shows the click steps that were showing at that moment
@@ -29,11 +29,13 @@
       button.title = ui('transcript.tooltip');
       button.setAttribute('aria-expanded', 'false');
       button.setAttribute('aria-controls', 'narratedTranscript');
+      markInterface(button);
       button.addEventListener('click', () => this.toggle());
       const panel = this.panel = document.createElement('aside');
       panel.id = 'narratedTranscript';
       panel.className = 'narrated-transcript';
       panel.hidden = true;
+      markInterface(panel);   // (round 252: the panel is English; each line says its narration's language)
       panel.setAttribute('aria-label', ui('transcript.title'));
       panel.innerHTML = '<header><h2></h2><button type="button" class="transcript-close"></button></header><input type="search" autocomplete="off"><p class="transcript-status" role="status" aria-live="polite"></p><div class="transcript-body"></div>';
       panel.querySelector('h2').textContent = ui('transcript.title');
@@ -116,8 +118,8 @@
       item.className = 'transcript-slide' + (entry.index === state.currentIndex ? ' is-current' : '');
       item.dataset.slide = String(entry.index);
       const heading = document.createElement('h3');
-      heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-      if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.textContent += ' \u00b7 ' + fallback.toUpperCase(); }   // (its narration is the original's: its code here, the language's name once in the status line)
+      heading.innerHTML = entry.extra ? uiHtml('transcript.extraSlide', { title: entry.title }) : uiHtml('transcript.slide', { number: entry.index + 1, title: entry.title });   // (the title in the slides' language)
+      if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.append(' \u00b7 ' + fallback.toUpperCase()); }   // (its narration is the original's: its code here, the language's name once in the status line)
       const sub = document.createElement('ul');
       const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
       lines.forEach(line => {
@@ -131,7 +133,8 @@
           if (line.start !== null) time.textContent = formatMinutesSeconds(Math.floor(line.start)); else time.setAttribute('aria-hidden', 'true');
           button.appendChild(time);
         }
-        const words = document.createElement('span');
+        const words = document.createElement('span'), lang = this.lineLang(entry.scene);
+        if (lang.split('-')[0] !== (this.panel.getAttribute('lang') || shownLanguage()).split('-')[0]) words.setAttribute('lang', lang);
         this.mark(words, line.text, query);
         button.appendChild(words);
         button.addEventListener('click', () => this.jump(entry, line));
@@ -142,6 +145,11 @@
       });
       item.append(heading, sub);
       return { item, count, fallback };
+    },
+    /** The language of a slide's transcript lines: the language shown for its own translated transcript or a narration in it, else its narration's (the original's). */
+    lineLang(scene) {
+      if (deckLanguages.code && scene.hasAttribute('data-transcript-' + deckLanguages.code)) return shownLanguage();
+      return deckLanguages.hasNarration(scene, '') || deckLanguages.narrated.has(scene) ? deckLanguages.narrationCode(scene) || shownLanguage() : shownLanguage();
     },
     /** Puts `text` in `element` with the words of `query` (lower case) inside <mark>. */
     mark(element, text, query) {
@@ -188,6 +196,7 @@
       if (this.currentLine === line) return;
       if (this.currentLine && this.currentLine.button) this.currentLine.button.removeAttribute('aria-current');
       this.currentLine = line;
+      captionStage.paint();   // (an upright phone shows the line large under the slide)
       if (line && line.button) {
         line.button.setAttribute('aria-current', 'true');
         if (this.opened && document.activeElement !== this.input) this.reveal(line.button);
@@ -215,6 +224,10 @@
         play.due = play.plan.steps.filter(time => time <= line.start + 0.05).length;
         play.pressed = state.step;
         if (!play.paused && !play.waiting && !narratedLesson.holdsAnswer(scene)) { const again = play.audio.play(); if (again && again.catch) again.catch(() => {}); }
+      }
+      if (play.on && play.tts && play.scene === scene) {   // (a spoken narration: from the sentence that starts the line)
+        const from = play.tts.findIndex(sentence => line.text.includes(sentence.text.replace(/\s+/g, ' ').trim()));
+        if (from >= 0) { play.ttsAt = from; if (!play.paused && !narratedLesson.holdsAnswer(scene)) play.speakFrom(from); }
       }
       this.setCurrent(line);
       if (this.fullScreen()) this.close();

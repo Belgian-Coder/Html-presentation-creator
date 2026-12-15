@@ -131,6 +131,7 @@
 .fx-poll .poll-percent { grid-column: 3; grid-row: 1; justify-self: end; font-family: var(--font-display); font-weight: 800; font-size: 2.8rem; font-variant-numeric: tabular-nums; }
 .fx-poll .poll-track.is-winner .poll-fill { background: var(--color-accent); box-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .fx-poll:is(:not(.fx-live), .is-grown).fx-poll-won .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */
+@media (forced-colors: active) { .fx-poll .poll-fill { forced-color-adjust: none; background-color: CanvasText; box-shadow: none; } .fx-poll .poll-track.is-winner .poll-fill { background-color: Highlight; } .fx-poll .poll-track { border-color: CanvasText; } }   /* (round 252: forced colours painted the bars Canvas on a Canvas track, so the results vanished) */
 
 /* live: bars start empty and grow on click 1 */
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }

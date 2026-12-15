@@ -174,9 +174,9 @@
     event.stopPropagation();
     goToSlide(order[clamp(target, 0, order.length - 1)]);
   }
-  /** On a phone the dots leave the Tab order and the accessibility tree: the bar is one 44 px slider with its value text (a mouse and the desktop keep the dots). */
+  /** On a phone (and a narrated copy under a finger, round 252) the dots leave the Tab order and the accessibility tree: the bar is one 44 px slider with its value text (a mouse and the desktop keep the dots). */
   function syncChapterBarSlider() {
-    const on = deck.classList.contains('is-phone-view');
+    const on = deck.classList.contains('is-phone-view') || (deck.hasAttribute('data-narrated') && isTouchScreen());
     if (on !== !!chapterBar.dataset.slider) {
       if (on) { chapterBar.dataset.slider = '1'; chapterBar.setAttribute('role', 'slider'); chapterBar.tabIndex = 0; }
       else { delete chapterBar.dataset.slider; ['role', 'tabindex', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].forEach(name => chapterBar.removeAttribute(name)); }

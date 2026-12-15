@@ -27,6 +27,7 @@
 //  18. Round 250 zoom reading (zoom250): a laptop zoomed in to 200% or more shows the slide's words large beside a small slide; Settings › Reading turns it off.
 //      Round 251 adds: 200% on a 1366 laptop, docked developer tools and Firefox, the start line and the tip at 400%, Read aloud of the words, the screen reader's languages,
 //      reduced transparency, the settings search for plurals, Settings' Tab order and the chapter tip at a window's edge.
+//  21. Round 252 a11y (a11y252): Settings' page list at 200% text, the words beside a zoomed slide say click and → to a mouse, Alt+R reads the slide on a desktop page and is in the ? list, the key list's title stays at the top of a low window.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs seven side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -6477,6 +6478,57 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('editor251', 7, () => editor251({ call, evaluate, sleep, check, problems, startEditor, folder, page }));   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
     await part('ai251', 3, () => ai251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, askNow, page }));   // (round 251: an empty answer, made-up paths, Show me at a card, a shorter talk, the receipt; tests/ui_flows_ai251.mjs)
     await part('aidownload251', 2, () => aidownload251({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page }));   // (round 251: Download a model with a stand-in fetch: progress, Stop, resume after a reload, the kept file loads; tests/ui_flows_aidownload251.mjs)   // (round 251: the notes under the slide keep their formatting, its list of clicks, and the editor's fixes; tests/ui_flows_editor251.mjs)
+    await part('a11y252', 3, async () => {
+    // ---- Round 252 (a11y, a mouse): P5 Settings' page list at 200% text, P8 the hints of the words beside a zoomed slide say click and →, P10 Alt+R reads the slide aloud
+    //      on a desktop page and is in the ? list, P11 the key list's title stays at the top of a low window.
+    const at = async (width, height, scale = 1) => { await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false }); await touchScreen(false); await sleep(700); };
+    const stand = `(() => { window.__spoken = []; const fake = { speak(u) { __spoken.push(u.text); window.__u = u; }, cancel() {}, pause() {}, resume() {}, getVoices() { return []; }, addEventListener() {}, removeEventListener() {} };
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: fake }); window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; })(); 1`;
+    const altR = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'r', code: 'KeyR', windowsVirtualKeyCode: 82, modifiers: 1 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'r', code: 'KeyR', windowsVirtualKeyCode: 82, modifiers: 1 }); await sleep(300); };
+    const question = async () => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: '?', code: 'Slash', text: '?', modifiers: 8, windowsVirtualKeyCode: 191 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: '?', code: 'Slash', modifiers: 8, windowsVirtualKeyCode: 191 }); await sleep(600); };
+    // P5: 200% text: the page list is 420 px, its names on one line; 210 px at the usual size
+    await at(1366, 768);
+    await call('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    try {
+      if (!await freshPage()) { problems.push('a11y 252: the page did not start'); return; }
+      await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(1200);
+      const nav = await evaluate(`(() => { const rows = [...document.querySelectorAll('.settings-nav button')]; return { side: Math.round(document.querySelector('.settings-side').getBoundingClientRect().width), tall: rows.filter(b => b.getBoundingClientRect().height > 60).map(b => b.textContent.trim()) }; })()`);
+      check(nav.side >= 400 && !nav.tall.length, 'a11y 252 P5: at 200% text the Settings page list is narrow or wraps its names ' + JSON.stringify(nav));
+    } finally { await call('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } }); }
+    if (!await freshPage()) { problems.push('a11y 252: the page did not start again'); return; }
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(1000);
+    check(await evaluate(`Math.round(document.querySelector('.settings-side').getBoundingClientRect().width)`) === 210, 'a11y 252 P5: the Settings page list is no longer 210 px at the usual text size');
+    await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
+    // P10: Alt+R on a desktop page reads the slide aloud (its sentence as a caption), again stops; the ? list has it
+    await evaluate(stand);
+    await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
+    await altR();
+    const read = await evaluate(`[__spoken.length, (window.__u && window.__u.onstart && (__u.onstart(), 1)) || 0, (document.querySelector('#stage .media-captions') || {}).textContent || '']`);
+    check(read[0] > 0 && read[2].length > 0, 'a11y 252 P10: Alt+R does not read the slide aloud on a desktop page ' + JSON.stringify(read));
+    await altR();
+    check(await evaluate(`!((document.querySelector('#stage .media-captions') || {}).textContent || '').trim()`), 'a11y 252 P10: Alt+R again does not stop reading the slide');
+    await question();
+    check(await evaluate(`[...document.querySelectorAll('.viewer-keys .keys-group > div')].some(row => /Alt/.test(row.textContent) && /Read the slide aloud/.test(row.textContent))`), 'a11y 252 P10: the ? list has no Alt+R row on a desktop page');
+    await press('Escape'); await sleep(300);
+    // P11: a low window (683x384): the key list's title and Close stay at the top while the list scrolls
+    await at(683, 384);
+    await evaluate(`document.body.focus(); 1`); await question();
+    const keys = await evaluate(`(async () => { const sheet = document.querySelector('.viewer-keys'), head = sheet && sheet.querySelector('.sheet-head'); if (!head) return null; sheet.scrollTop = sheet.scrollHeight; await new Promise(r => setTimeout(r, 200));
+      const s = sheet.getBoundingClientRect(), h = head.getBoundingClientRect(); return { scrolls: sheet.scrollTop > 0, gap: Math.round(h.top - s.top), visible: h.bottom <= s.bottom }; })()`);
+    check(keys && keys.scrolls && keys.gap >= -1 && keys.gap <= 2 && keys.visible, 'a11y 252 P11: the key list title scrolls away in a low window ' + JSON.stringify(keys));
+    await press('Escape'); await sleep(300);
+    // P8: the words beside a zoomed slide (200%, a mouse): the quiz says "Click your answer.", a slide with clicks to come "Press → or click Next for more."
+    await at(683, 330, 2);
+    await evaluate(`location.hash = '#quiz'; dispatchEvent(new Event('resize')); 1`); await sleep(1200);
+    const hints = await evaluate(`[document.getElementById('deck').classList.contains('is-zoom-reading'), (document.querySelector('.phone-text .phone-vote-hint') || {}).textContent || '']`);
+    const stepped = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].find(s => s.querySelectorAll('li[data-reveal-step]').length >= 2 && !s.querySelector('.fx-quiz, .fx-poll'))?.dataset.name || ''`);
+    await evaluate(`location.hash = '#' + ${JSON.stringify(stepped)}; 1`); await sleep(1200);
+    hints.push(await evaluate(`(document.querySelector('.phone-text .phone-more') || {}).textContent || ''`));
+    check(hints[0] && hints[1] === 'Click your answer.' && /^Press \u2192 or click Next for more\.$/.test(hints[2]), 'a11y 252 P8: the words beside a zoomed slide say tap to a mouse ' + JSON.stringify(hints));
+    await at(1366, 768);
+    await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
+    });
+
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

@@ -27,6 +27,7 @@
 .deck:is(.is-narrated-paused, [data-narrated]:not(.is-narrated)) .controls #btnNarrated .ic-pause { display: none; }
 /* the mini player of a narrated copy (js narratedPlay.buildPlayer): CC and the speed beside ▶ */
 .controls :is(#btnNarratedCaptions, #btnNarratedSpeed) { width: auto; min-width: 40px; padding-inline: 8px; font: 700 .8rem/1 var(--font-mono); }
+@media (pointer: coarse), (hover: none) { .controls :is(#btnNarratedCaptions, #btnNarratedSpeed) { flex: none; min-width: 44px; } }   /* (round 252: a finger's 44 px, as the other buttons of the bar) */
 .controls #btnNarratedCaptions[aria-pressed="true"] { color: var(--color-accent-text, var(--color-accent)); }
 /* the end of a lesson (js narratedLesson.showSummary): the Start screen's card, with the score */
 .narrated-start.lesson-summary { backdrop-filter: blur(2px); }   /* (the confetti behind it stays visible) */
@@ -100,8 +101,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 @media (max-width: 899px) { .narrated-transcript { width: 100vw; border-left: 0; box-shadow: none; } }
 .narrated-transcript header { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
 .narrated-transcript h2 { margin: 0; flex: 1; font-family: var(--font-display); font-size: 1.2rem; }
-.narrated-transcript header button { font: inherit; width: 40px; height: 40px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; font-size: 1.2rem; line-height: 1; }
-.narrated-transcript input[type="search"] { font: inherit; box-sizing: border-box; margin: 0 12px; padding: 8px 12px; min-height: 40px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.narrated-transcript header button { font: inherit; flex: none; width: 44px; height: 44px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; font-size: 1.2rem; line-height: 1; }
+.narrated-transcript input[type="search"] { font: inherit; box-sizing: border-box; margin: 0 12px; padding: 8px 12px; min-height: 44px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-background); color: var(--color-text); }
 .narrated-transcript .transcript-status { margin: 6px 14px 4px; font-size: var(--fs-md); color: var(--color-text-muted); }
 .narrated-transcript .transcript-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 16px; overscroll-behavior: contain; }
 .narrated-transcript ol, .narrated-transcript ul { list-style: none; margin: 0; padding: 0; }
@@ -136,3 +137,19 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 #deck[data-narrated] #stage :is(.on-keys, .on-touch) { display: none; }
 #deck[data-narrated] #stage b > .on-keys { display: inline; }   /* (round 222: a step's bold title made only of the two lines is its words, not a hint: the line for this screen shows) */
 @media (pointer: coarse) { #deck[data-narrated] #stage b > .on-keys { display: none; } #deck[data-narrated] #stage b > .on-touch { display: inline; } }
+/* the caption stage (round 252, js captionStage): a narrated copy on an upright phone shows the line being spoken large in the room under the slide,
+   the word being said underlined, the two lines before it fading above; the small caption box on the slide gives way (the lesson's sheets slide over it) */
+.caption-stage { display: none; }
+.deck.has-caption-stage > .caption-stage:not([hidden]) { position: absolute; z-index: 5; left: 16px; right: 16px; top: var(--caption-stage-top, 50%); bottom: var(--caption-stage-bottom, 180px); display: flex; flex-direction: column; justify-content: safe center; gap: 10px; overflow: hidden; }
+.deck.has-caption-stage #stage .media-captions { visibility: hidden; }
+.caption-stage-line { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: var(--r-md); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; cursor: pointer; -webkit-tap-highlight-color: transparent; transition-property: opacity; transition-duration: var(--duration-fast); }
+.caption-stage-line.is-before1 { opacity: .62; }
+.caption-stage-line.is-before2 { opacity: .4; }
+.caption-stage-line.is-before1, .caption-stage-line.is-before2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.caption-stage-line.is-now { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 700; line-height: 1.3; }
+.caption-stage-line.is-now[data-long] { font-size: max(1.375rem, var(--fs-lg)); }
+.caption-stage-line:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.caption-stage-line:active { background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.caption-stage-line .is-spoken { text-decoration-line: underline; text-decoration-thickness: 3px; text-underline-offset: .18em; text-decoration-color: var(--color-accent-text, var(--color-accent)); }
+@media (forced-colors: active) { .caption-stage-line.is-before1, .caption-stage-line.is-before2 { opacity: 1; } .caption-stage-line .is-spoken { text-decoration-color: Highlight; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .caption-stage-line { transition: none; } }

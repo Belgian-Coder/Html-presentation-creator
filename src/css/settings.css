@@ -66,7 +66,7 @@
 .settings-card .settings-chip.is-attention { border-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); }
 .settings-chip.is-attention > b::before, .settings-state.is-attention::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--color-rose, #e5484d); vertical-align: 1px; }
 /* the body: the page list on the left, the page shown in a list that scrolls (a narrow window: the list becomes a strip of tabs above it) */
-.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
+.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 13.125rem minmax(0, 1fr); gap: 20px; }   /* (round 252: 210 px at the usual text size; the page list grows with the browser's text size, 210 px fixed wrapped its names to three lines at 200%) */
 .settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .settings-card .text-field.settings-search { width: 100%; min-height: 36px; box-sizing: border-box; }
 @media (pointer: coarse) { .settings-card .text-field.settings-search, .settings-card .settings-chip { min-height: 44px; } }   /* (a finger: the search field and the state chips are 44 px) */
