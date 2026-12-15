@@ -101,6 +101,8 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
   await closeOthers();
 
   // 5. the editor: Rehearsals… › Use my average times, with "5 min" presented: the version's times in data-routes, ONE undo step; no data-estimate changes
+  const { result: { identifier: hooks } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__deckTestHooks = true;' });   // (round 252: the page installs window.__deckCopyReceipt only when a test set this before it started)
+  try {
   if (await startEditor(1366, 768, false, file, '', '?route=v-5min')) {
     await evaluate(`localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now() - 60000, kind: 'rehearsal', totalMs: 94000, route: 'v-5min', slides: { 'what-if': { ms: 61000, steps: [61000], early: [], visits: [61000] }, cockpit: { ms: 33000, steps: [33000], early: [], visits: [33000] } } }])); 1`);
     const model = `(d => ({ routes: d.getElementById('deck').getAttribute('data-routes'), estimates: [...d.querySelectorAll('#stage > section.scene')].map(s => s.getAttribute('data-name') + ':' + s.getAttribute('data-estimate')).join(' ') }))(new DOMParser().parseFromString(window.__deckCopyReceipt({}).own, 'text/html'))`;
@@ -122,6 +124,32 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
     const back = await evaluate(model);
     check(back.routes === before.routes && back.estimates === before.estimates, 'present252 S1 editor: one Ctrl+Z does not take the version\'s times back ' + JSON.stringify({ before: before.routes, back: back.routes }));
   } else problems.push('present252: the editor did not open on the deck with the version\'s times');
+
+  // 5b. final review 2: times of "5 min" this browser kept (a rehearsal used as its times before the editor opened) go into the file once; with the editor open the file is the
+  //     source: Use my average times writes data-routes and drops the browser's older times of those slides (no stale copy with my settings), Undo shows the file's times again
+  const kept = (await call('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('${KEY}:v-5min', JSON.stringify({ 'what-if': 45, cockpit: 50 })); } catch (e) {}` })).result.identifier;
+  let opened = false;
+  try { opened = await startEditor(1366, 768, false, file, '', '?route=v-5min'); } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: kept }).catch(() => {}); }
+  if (opened) {
+    const times = () => evaluate(`(d => (JSON.parse(d.getElementById('deck').getAttribute('data-routes') || '[]').find(r => r.id === 'v-5min') || {}).times || {})(new DOMParser().parseFromString(window.__deckCopyReceipt({}).own, 'text/html'))`);
+    const browser = () => evaluate(`JSON.parse(localStorage.getItem('${KEY}:v-5min') || 'null')`);
+    const taken = await times();
+    check(taken['what-if'] === 45 && taken.cockpit === 50 && taken.captions === 40, 'present252 final review 2: the times of "5 min" this browser kept do not go into the editor\'s file at the start ' + JSON.stringify(taken));
+    await evaluate(`localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now() - 60000, kind: 'rehearsal', totalMs: 94000, route: 'v-5min', slides: { 'what-if': { ms: 61000, steps: [61000], early: [], visits: [61000] }, cockpit: { ms: 33000, steps: [33000], early: [], visits: [33000] } } }])); 1`);
+    await evaluate(`document.querySelector('[data-menu-id="slide"]').click(); 1`); await sleep(400);
+    await evaluate(`document.querySelector('.editor-menubar-menu [data-command="rehearsals"]').click(); 1`); await sleep(900);
+    const listed = await evaluate(`[...document.querySelectorAll('.editor-dialog .rehearsal-slide')].map(s => s.textContent.replace(/\s+/g, ' ')).join(' / ')`);
+    await evaluate(`document.querySelector('.editor-dialog [data-rehearsal="plan"]').click(); 1`); await sleep(500);
+    await evaluate(`document.querySelector('.editor-dialog [data-rehearsal="write"]').click(); 1`); await sleep(900);
+    const written = await times(), left = await browser();
+    check(written['what-if'] === 60 && written.cockpit === 35 && !(left && ('what-if' in left || 'cockpit' in left)), 'present252 final review 2: Use my average times in the editor does not write the file\'s times or leaves this browser\'s older ones (a copy with my settings would carry them) ' + JSON.stringify({ written, left, listed }));
+    await press('Escape'); await sleep(500);
+    await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(800);
+    const back = await times(), leftAfter = await browser();
+    check(back['what-if'] === 45 && back.cockpit === 50 && !(leftAfter && ('what-if' in leftAfter || 'cockpit' in leftAfter)), 'present252 final review 2: Undo does not bring back the file\'s times of "5 min", or this browser\'s key came back ' + JSON.stringify({ back, leftAfter }));
+  } else problems.push('present252: the editor did not open with the times this browser kept');
+  } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: hooks }).catch(() => {}); }
 
   // 6. S2: the French process slide on a touch screen fits the slide at three sizes; no step title breaks inside a word (nl and en too, mouse and touch)
   for (const [width, height] of [[1280, 720], [768, 1024], [390, 844]]) for (const touch of [true, false]) for (const lang of ['fr', 'nl', 'en']) {

@@ -1,5 +1,5 @@
 //@ Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare).
-//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes)
+//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr, timePlan (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes, 10-timer)
 //@ where: editor-only
   /* ---- Speakers of the chapters in the editor (section 10 `speakers` says what the file means) ----
      The Slide tab's Speaker field: the chapter of the open slide (slides in a row with the same title) goes to a speaker,
@@ -127,6 +127,7 @@
     writeTimes(id, secondsByName, label) {
       const routes = this.routes(), route = routes.find(one => one.id === id);
       if (!route) return;
+      timePlan.forgetVersionTimes(id, Object.keys(secondsByName));   // (the file holds them now: a copy with this browser's settings and Undo agree)
       const times = Object.assign({}, route.times, secondsByName);
       if (JSON.stringify(times) === JSON.stringify(route.times || {})) return;
       route.times = times;

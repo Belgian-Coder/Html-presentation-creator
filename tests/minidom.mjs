@@ -26,6 +26,8 @@ class El {
   append(...nodes) { nodes.forEach(child => { if (child.parent) child.remove(); child.parent = this; this.children.push(child); }); return nodes[0]; }   // (a node that is somewhere moves, as in the browser)
   insertBefore(node, before) { if (node.parent) node.remove(); const at = before ? this.children.indexOf(before) : -1; node.parent = this; if (at < 0) this.children.push(node); else this.children.splice(at, 0, node); return node; }
   appendChild(child) { return this.append(child); }
+  before(node) { this.parent.insertBefore(node, this); }
+  after(node) { const next = this.parent.children[this.parent.children.indexOf(this) + 1]; this.parent.insertBefore(node, next || null); }
   get ownerDocument() { return this.doc; }
   get className() { return this.getAttribute('class') || ''; }
   set className(value) { this.setAttribute('class', value); }

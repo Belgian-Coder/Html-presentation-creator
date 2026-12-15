@@ -1,5 +1,5 @@
 //@ Section 17: editorLanguages (translations, the Slide tab's fields).
-//@ uses: editor, deckLanguages, aiDeck, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, NARRATION_LANGUAGE, translationMarks (from 17-editor-core-editor, 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 17-editor-translate-run)
+//@ uses: editor, deckLanguages, aiDeck, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, NARRATION_LANGUAGE, translationMarks, notesHtmlLines, notesHtmlMerged, speakerNotesOf, ensureSpeakerNotes (from 17-editor-core-editor, 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 17-editor-translate-run)
 //@ where: editor-only
   /* ---- Languages of the slides (the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its
@@ -226,13 +226,7 @@
       return box.innerHTML;
     },
     /** The lines of speaker notes written as HTML: "text", or "2: text" for a line that comes on click 2. */
-    noteLines(html) {
-      const box = document.createElement('template');
-      box.innerHTML = html;
-      const lines = Array.from(box.content.querySelectorAll('p, li'));
-      if (!lines.length) return box.content.textContent.trim() ? [box.content.textContent.trim()] : [];
-      return noteLinesText(lines.map(line => ({ step: Number(line.getAttribute('data-note-step')) || 0, text: line.textContent.trim() }))).split('\n');
-    },
+    noteLines(html) { return notesHtmlLines(html); },
     /** Speaker notes as HTML from lines of text (the other way round). */
     notesHtml(text) {
       return noteLinesOf(text).filter(line => line.text.trim()).map(line => '<p' + (line.step ? ' data-note-step="' + line.step + '"' : '') + '>' + escapeHtml(line.text.trim()) + '</p>').join('');
@@ -384,8 +378,9 @@
     writeNotes(scene, text) {
       const code = this.code();
       if (!code || scene.ownerDocument !== editor.model) return false;
-      const html = this.notesHtml(text);
-      if (!speakerNotesOf(scene) && !html) return true;
+      const notes = speakerNotesOf(scene), translation = notes ? deckLanguages.translationOf(notes, code) : null;
+      const html = notesHtmlMerged(translation, text);   // (round 252: the lines typed merged into the translation, so its headings, quotes and lists keep their words)
+      if (!notes && !html) return true;
       this.store(ensureSpeakerNotes(scene), code, html);
       return true;
     },

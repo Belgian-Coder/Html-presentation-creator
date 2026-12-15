@@ -161,6 +161,8 @@
   };
   document.addEventListener('keydown', event => { if (escapeGuard.armedAt && event.key !== 'Escape') escapeGuard.disarm(); }, true);   // (another key between the two: the next Esc asks again)
 
+  /** True where Alt+R (Read aloud) does something: not in the audience window, not in the presenter view. */
+  function readAloudKeyWorks() { return !sync.isAudience && !deck.classList.contains('is-presenter'); }
   /** Esc in the presenter view: it closes at once, or (the clock or a rehearsal runs) at a second Esc; after a running timer, a message offers Undo (the view opens again, the clock never stopped). */
   function closePresenterAfterEsc(repeat) {
     if (!escapeGuard.passes(repeat)) return;
@@ -241,7 +243,7 @@
     if (presenterSearchKey(event)) return true;   // presenter view: the private search and preview (Ctrl+F or /)
     if (presenterMoreKey(event)) return true;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return true; }   // Ctrl+L: the laser dot stays on
-    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === 'KeyR' && !sync.isAudience && !deck.classList.contains('is-presenter')) { event.preventDefault(); if (!event.repeat) { if (deck.classList.contains('is-phone-view')) readAloud.toggleWords(); else readAloud.toggleSlide(); } return true; }   // Alt+R: Read aloud of the words under or beside the slide (round 251), else of the slide with its sentence as a caption (round 252)
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === 'KeyR' && readAloudKeyWorks() && !narratedPlay.on) { event.preventDefault(); if (!event.repeat) { if (deck.classList.contains('is-phone-view')) readAloud.toggleWords(); else readAloud.toggleSlide(); } return true; }   // Alt+R: Read aloud of the words under or beside the slide (round 251), else of the slide with its sentence as a caption (round 252); not while a narration plays (its own voice would stop)
     if (event.key === ' ' && !event.ctrlKey && !event.altKey && !event.metaKey && readAloud.readsWords() && !(active && active.closest('button, input, select, textarea, summary, a[href]'))) { event.preventDefault(); if (!event.repeat) readAloud.pauseWords(); return true; }   // Space while the words are read: pause, again: go on
     if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyD' && !sync.isAudience) { event.preventDefault(); if (!event.repeat) readAloud.describeSlide(); return true; }   // Alt+D: the slide's words through the live region
     if (event.ctrlKey || event.altKey || event.metaKey) return true;

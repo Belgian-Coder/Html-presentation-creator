@@ -52,6 +52,8 @@
       box.addEventListener('keydown', event => this.onKey(event));
       this.outside = event => { if (this.isOpen() && !box.contains(event.target) && !(this.chip && this.chip.contains(event.target))) this.close(false); };
       document.addEventListener('pointerdown', this.outside, true);
+      this.onResize = () => { if (this.isOpen()) this.place(); };   // (final review: a turned tablet or a resized window keeps it above the chip, on the screen)
+      window.addEventListener('resize', this.onResize);
       this.place();
       this.set(this.total, false);
       (box.querySelector('input[type="range"]') || box.querySelector('[data-fit-close]')).focus({ preventScroll: true });
@@ -68,6 +70,8 @@
     close(back) {
       if (this.outside) document.removeEventListener('pointerdown', this.outside, true);
       this.outside = null;
+      if (this.onResize) window.removeEventListener('resize', this.onResize);
+      this.onResize = null;
       if (this.box) this.box.remove();
       this.box = null;
       this.plan = null;
@@ -78,6 +82,15 @@
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(true); return; }
       if (event.key === 'Tab') { trapTab(this.box, event); event.stopPropagation(); return; }
       if (!event.ctrlKey && !event.metaKey) event.stopPropagation();
+      else if (/^[zy]$/i.test(event.key)) setTimeout(() => runSafely('fit my talk', () => this.afterUndo()));   // (Ctrl+Z, Ctrl+Y, ⌘⇧Z: the editor's undo runs first)
+    },
+    /** After Undo or Redo pressed in the window: when the version Apply made was taken back, Show me goes and the plan (with Apply) is drawn again. */
+    afterUndo() {
+      if (!this.isOpen() || !this.made || editor.history.includes(this.madeStep)) return;
+      const onShow = document.activeElement === this.box.querySelector('[data-fit-show]');
+      this.set(this.target, false);
+      this.box.querySelector('.fit-talk-said').textContent = '';
+      if (onShow) (this.box.querySelector('[data-fit-apply]:not([hidden])') || this.box.querySelector('input[type="range"]')).focus({ preventScroll: true });   // (Show me went: the keyboard goes to Apply)
     },
     /** A press in the window: a choice, Apply, Show me, More options, Close. */
     onClick(event) {
@@ -126,6 +139,7 @@
       if (!this.plan) return;
       const plan = this.plan, version = aiShorter.applyPlan(plan, 'fitTalk.history');
       this.made = version.id;
+      this.madeStep = editor.history[editor.history.length - 1];   // (its undo step: Ctrl+Z in the window takes it back, afterUndo)
       const show = this.box.querySelector('[data-fit-show]');
       show.textContent = ui('ai.shorterShow', { name: version.name });
       this.drawButtons();

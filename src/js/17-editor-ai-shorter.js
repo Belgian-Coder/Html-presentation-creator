@@ -1,5 +1,5 @@
 //@ Section 17: aiShorter (round 251), "Make it N minutes shorter" and "fit in N minutes" in the AI assistant: the plan is worked out, never asked of the model (the chapters marked "can be left out" first, then every slide left scaled to hit the target exactly), shown as a before and after strip with one line, and Apply makes or updates a talk version with its own planned times ("times" in data-routes; the slides' data-estimate stay) as one undo step (no slide is deleted).
-//@ uses: aiTotalSeconds, aiScaleTimes, aiAssistant, editor, editorRoutes, editorLanguages, talkRoutes, formatMinutesSeconds, slideWordsHtml, escapeHtml, ui, showToast (from 17-editor-ai-requests, 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-routes, 17-editor-languages, 10-talk-routes, 03-helpers, 04b-languages, 04-texts, 03c-interface)
+//@ uses: aiTotalSeconds, aiScaleTimes, aiAssistant, editor, editorRoutes, editorLanguages, talkRoutes, formatMinutesSeconds, slideWordsHtml, escapeHtml, ui, showToast, timePlan (from 17-editor-ai-requests, 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-routes, 17-editor-languages, 10-talk-routes, 03-helpers, 04b-languages, 04-texts, 03c-interface, 10-timer)
 //@ where: editor-only
   /* ---- A shorter talk (pure helpers, unit-tested in tests/ai-251.test.mjs) ---- */
   /** What a request asks of the talk's length (English, Dutch, French, German): { by: seconds } for "10 minutes shorter", "5 minuten korter", "plus court de 5 minutes", "shorten it by 10 min";
@@ -126,6 +126,7 @@
       target.times = Object.fromEntries(plan.kept.map(item => [item.name, item.seconds]));   // (the version's own times: the slides' data-estimate, so the full talk and the other versions, stay as they were)
       editor.nextLabel = ui(history, { name: target.name });
       try { editor.edit(() => editorRoutes.write(routes)); } finally { editor.nextLabel = null; }
+      timePlan.forgetVersionTimes(target.id, Object.keys(target.times));   // (round 252: this browser's older times of the version give way to the file's, also after Undo)
       return target;
     },
     /** Show me: the Talk versions window at the version `id`. */

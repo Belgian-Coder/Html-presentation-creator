@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface, speech (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts, 16c-read-aloud)
+//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface, speech, readAloudKeyWorks (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts, 16c-read-aloud, 09-controls-keys)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
@@ -29,7 +29,7 @@
     });
   }
   const viewerKeys = {
-    ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'goTo', 'keyList', 'describe', 'readAloud'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking and showing; a wide screen puts them side by side)
+    ROWS: [['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'presenter', 'editor', 'settings', 'goTo', 'keyList'], ['pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'describe', 'readAloud', 'notebook', 'bookmark']],   // (two groups by task: getting around and the windows; then marking, showing and reading out; a wide screen puts them side by side, so the two stay near in length: final review 252, the key list fits 1366 x 768 with Alt+R)
     element: null,
     back: null,   // the control the keyboard goes back to when the list closes
     hintElement: null,
@@ -46,7 +46,7 @@
     shows(action) {
       if (action === 'notebook' || action === 'bookmark') return audienceNotebook.available();
       if (action === 'goTo') return goToBox.available();
-      if (action === 'readAloud') return speech.supported();   // (Alt+R reads the words under or beside the slide, round 251, else the slide itself, round 252)
+      if (action === 'readAloud') return speech.supported() && readAloudKeyWorks();   // (Alt+R reads the words under or beside the slide, round 251, else the slide itself, round 252)
       return action === 'presenter' ? hasPresenterView() : action === 'editor' ? hasEditor() : true;
     },
     /** Opens the key list (built once). */

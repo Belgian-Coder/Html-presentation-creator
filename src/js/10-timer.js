@@ -1,5 +1,5 @@
 //@ Section 10: presenter timer, time plan, pace tracker, addNode.
-//@ uses: timerSecondsOf, isSkipped, mainSlideCount, editorIsOpen, state, firstSlideOfTalk, logPresenterEvent, putBackRunSkips, isBackupSlide, ui, scenes, storage, CONFIG, talkRoutes, hasOwn, editorRoutes (from 02-state, 10-talk-routes, 10-presenter-bridges, 04-texts, 03-helpers, 01-config)
+//@ uses: timerSecondsOf, isSkipped, mainSlideCount, editorIsOpen, state, firstSlideOfTalk, logPresenterEvent, putBackRunSkips, isBackupSlide, ui, scenes, storage, CONFIG, talkRoutes, hasOwn (from 02-state, 10-talk-routes, 10-presenter-bridges, 04-texts, 03-helpers, 01-config)
 //@ where: shared
   /* ===========================================================================
      10. TIME PLAN, TIMER AND STILL COPIES (always in the file)
@@ -145,11 +145,19 @@
     },
     /** The browser key of talk version `id`'s own times ("<deck>-deck.estimates:<id>"): a rehearsal used as the version's times is kept there. */
     routeKey(id) { return CONFIG.storageKeys.estimates + ':' + id; },
-    /** A version's own planned seconds by slide name ({ name: seconds }): this browser's over the file's ("times" of data-routes); null when it has none. */
+    /** A version's own planned seconds by slide name ({ name: seconds }): this browser's over the file's ("times" of data-routes); with the editor open only its file's (round 252); null when it has none. */
     ownTimes(route) {
       if (!route) return null;
-      const own = Object.assign({}, route.times, talkRoutes.cleanTimes(storage.read(this.routeKey(route.id))));
+      const model = editorIsOpen() && talkRoutes.find(route.id, talkRoutes.parse(editor.model.getElementById('deck')));   // (the file is the source while it is edited: Undo, Fit my talk and copies agree)
+      const own = editorIsOpen() ? Object.assign({}, model && model.times) : Object.assign({}, route.times, talkRoutes.cleanTimes(storage.read(this.routeKey(route.id))));
       return Object.keys(own).length ? own : null;
+    },
+    /** Drops the times this browser kept for version `id` of the slides `names` (the file's times win from now on). */
+    forgetVersionTimes(id, names) {
+      const kept = storage.read(this.routeKey(id));
+      if (!kept || typeof kept !== 'object' || !names.some(name => hasOwn(kept, name))) return;
+      names.forEach(name => { delete kept[name]; });
+      storage.write(this.routeKey(id), Object.keys(kept).length ? kept : null);
     },
     /** Sets the planned seconds of one slide. */
     set(index, seconds) { this.setMany({ [scenes[index].dataset.name]: seconds }); },
@@ -160,8 +168,8 @@
       const route = talkRoutes.active && (toVersion || this.ownTimes(talkRoutes.active)) ? talkRoutes.active : null;
       if (route) {
         const own = versionTimes(secondsByName, talkRoutes.sequence.map(at => scenes[at].dataset.name));
-        storage.write(this.routeKey(route.id), Object.assign(storage.read(this.routeKey(route.id)) || {}, own));
-        if (editorIsOpen()) editorRoutes.writeTimes(route.id, own, label);
+        if (editorIsOpen()) editor.writeEstimates(own, label, route.id);   // (no browser key while the editor is open: the file is the source)
+        else storage.write(this.routeKey(route.id), Object.assign(storage.read(this.routeKey(route.id)) || {}, own));
       } else {
         storage.write(CONFIG.storageKeys.estimates, Object.assign(storage.read(CONFIG.storageKeys.estimates) || {}, secondsByName));
         if (editorIsOpen()) editor.writeEstimates(secondsByName, label);

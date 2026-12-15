@@ -8,7 +8,7 @@ import { load, readRepo, uiText } from './helpers.mjs';
 
 /** Equal as JSON (the helpers run in another realm: their arrays are not this realm's). */
 const same = (actual, expected, message) => assert.equal(JSON.stringify(actual), JSON.stringify(expected), message);
-const pure = load([['captionStageApplies', '16-caption-stage.js'], ['wordAtTime', '16-caption-stage.js'], ['captionStageLines', '16-caption-stage.js'], ['spokenTextOf', '16c-read-aloud.js'], ['pointerHintKey', '16c-phone-view.js']]);
+const pure = load([['captionStageApplies', '16-caption-stage.js'], ['captionStageShows', '16-caption-stage.js'], ['wordAtTime', '16-caption-stage.js'], ['captionStageLines', '16-caption-stage.js'], ['spokenTextOf', '16c-read-aloud.js'], ['pointerHintKey', '16c-phone-view.js']]);
 
 test('captionStageApplies: a narrated copy under a finger, upright, at most 600 px wide', () => {
   const view = extra => Object.assign({ narrated: true, coarse: true, width: 390, height: 844 }, extra);
@@ -18,6 +18,15 @@ test('captionStageApplies: a narrated copy under a finger, upright, at most 600 
   assert.equal(pure.captionStageApplies(view({ width: 768, height: 1024 })), false, 'a tablet: the slide is big enough');
   assert.equal(pure.captionStageApplies(view({ narrated: false })), false, 'not a narrated copy');
   assert.equal(pure.captionStageApplies(view({ coarse: false })), false, 'a mouse');
+});
+
+test('captionStageShows (final review 4): only while a line is spoken and no clip of the slide shows its words', () => {
+  const view = extra => Object.assign({ narrated: true, coarse: true, width: 390, height: 844, playing: true, line: { text: 'Words' }, clipWords: '' }, extra);
+  assert.equal(pure.captionStageShows(view()), true, 'a line spoken, no clip words');
+  assert.equal(pure.captionStageShows(view({ line: null })), false, 'no line yet: the small caption box is not hidden for an empty stage');
+  assert.equal(pure.captionStageShows(view({ clipWords: 'A clip speaks' })), false, 'a clip\'s words: the small box keeps them in sight');
+  assert.equal(pure.captionStageShows(view({ playing: false })), false, 'captions off or no narration');
+  assert.equal(pure.captionStageShows(view({ width: 844, height: 390 })), false, 'lying down');
 });
 
 test('wordAtTime: a recorded caption\'s letters spread evenly over its time; the word due at a moment', () => {

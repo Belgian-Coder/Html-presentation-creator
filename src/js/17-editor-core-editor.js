@@ -1,5 +1,5 @@
 //@ Section 17: the start of `editor`: the picker answer, model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo).
-//@ uses: fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle (from 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data)
+//@ uses: fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan (from 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer)
 //@ where: editor-only
   /** What editor.pickFile answers when the browser would not open its save window (the caller saves a download instead). */
   const PICKER_FAILED = { pickerFailed: true };
@@ -222,6 +222,9 @@
           const scene = this.modelScenes().find(candidate => candidate.getAttribute('data-name') === name);
           if (scene && Number.isFinite(times[name])) scene.setAttribute('data-estimate', times[name]);
         });
+        const routes = editorRoutes.routes(), takenRoutes = applied.routes || (applied.routes = {});   // (round 252: a version's times kept in this browser (a rehearsal used as its times) go into its "times", once)
+        const takeRoute = route => { const kept = talkRoutes.cleanTimes(storage.read(timePlan.routeKey(route.id))), mark = kept && JSON.stringify(kept); if (!kept || takenRoutes[route.id] === mark) return false; takenRoutes[route.id] = mark; route.times = Object.assign({}, route.times, kept); return true; };
+        if (routes.map(takeRoute).some(Boolean)) editorRoutes.write(routes);
         const talk = storage.read(CONFIG.storageKeys.talkMinutes);   // (the talk length of Settings › Talk › Talk length)
         if (Number.isFinite(talk) && applied.talk !== talk) { applied.talk = talk; this.setTalkAttribute(talk); }
         const texts = slideTexts.saved();
@@ -234,8 +237,9 @@
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
     },
-    /** Times set in Settings into the slides ({ name: seconds }): ONE undo step (none when nothing changes). */
-    writeEstimates(secondsByName, label) {
+    /** Times set in Settings into the slides ({ name: seconds }), or with `routeId` into that talk version's times: ONE undo step (none when nothing changes). */
+    writeEstimates(secondsByName, label, routeId) {
+      if (routeId) { editorRoutes.writeTimes(routeId, secondsByName, label); return; }
       const applied = this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} });
       Object.assign(applied.estimates, secondsByName);   // (takeBrowserSettings takes them only once)
       const changing = this.modelScenes().filter(scene => hasOwn(secondsByName, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(secondsByName[scene.getAttribute('data-name')]));

@@ -124,6 +124,18 @@ export async function ai252({ call, evaluate, waitFor, sleep, press, check, prob
     await evaluate(`document.querySelector('.status-time').click(); 1`); await sleep(400);
     await evaluate(`document.querySelector('.fit-talk [data-fit-choice="minus5"]').click(); 1`); await sleep(200);
     await evaluate(`document.querySelector('.fit-talk [data-fit-apply]').click(); 1`); await sleep(600);
+    // final review: Ctrl+Z inside the window takes the version back and Show me goes (Apply again, with the keyboard); the window follows a resize
+    const routesMade = await evaluate(`new DOMParser().parseFromString(window.__deckCopyReceipt({}).own, 'text/html').getElementById('deck').getAttribute('data-routes')`);
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(700);
+    const inside = await evaluate(`(b => b && { show: !b.querySelector('[data-fit-show]').hidden, apply: !b.querySelector('[data-fit-apply]').hidden && b.querySelector('[data-fit-apply]').textContent, focus: document.activeElement && document.activeElement.hasAttribute('data-fit-apply'),
+      routes: new DOMParser().parseFromString(window.__deckCopyReceipt({}).own, 'text/html').getElementById('deck').getAttribute('data-routes') })(document.querySelector('.fit-talk'))`);
+    check(inside && !inside.show && /^Make the “/.test(inside.apply || '') && inside.focus && inside.routes === routesBefore && routesMade !== routesBefore,
+      'ai252 final review: Ctrl+Z in Fit my talk after Apply should take the version back, hide Show me and offer Apply again with the keyboard on it: ' + JSON.stringify(inside));
+    await call('Emulation.setDeviceMetricsOverride', { width: 900, height: 600, deviceScaleFactor: 1, mobile: false }); await sleep(600);
+    const resized = await evaluate(`(b => b && (r => ({ box: [r.left, r.top, r.right, r.bottom], vw: innerWidth, vh: innerHeight, above: r.bottom <= document.querySelector('.status-time').getBoundingClientRect().top + 1 }))(b.getBoundingClientRect()))(document.querySelector('.fit-talk'))`);
+    check(resized && resized.box[0] >= 0 && resized.box[1] >= 0 && resized.box[2] <= resized.vw && resized.box[3] <= resized.vh && resized.above, 'ai252 final review: Fit my talk should stay on the screen above the time chip after a resize to 900 x 600: ' + JSON.stringify(resized));
+    await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }); await sleep(600);
+    await evaluate(`document.querySelector('.fit-talk [data-fit-apply]').click(); 1`); await sleep(600);
     await evaluate(`document.querySelector('.fit-talk [data-fit-show]').click(); 1`); await sleep(700);
     const shown = await evaluate(`!document.querySelector('.fit-talk') && !!document.querySelector('.editor-dialog .editor-routes')`);
     check(shown, 'ai252 feature: Show me should close the window and open Talk versions');

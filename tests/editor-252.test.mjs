@@ -100,3 +100,15 @@ test('outline (E6 and the feature): a table under a title is a chart or a table 
   outline.pastedTables.choose(outline.parse('## Sales by region\n| Region | Sales |\n|---|---|\n| North | 12 |\n| South | 9 |').slides[0], 'table');
   assert.equal(outline.parse('## Sales by region\n| Region | Sales |\n|---|---|\n| North | 12 |\n| South | 9 |').slides[0].kind, 'table');   // (the Table button: kept while the outline is typed)
 });
+test('notes in another language (final review 3): a translation is read and written by the same lines as the notes', () => {
+  const box = html => parseDocument('<aside>' + (html || '') + '</aside>').children[0];
+  const tr = load(['NOTE_LINE_TAGS', 'NOTE_BOX_TAGS', 'isNoteBlock', 'holdsNoteBlock', 'wrapLooseNoteWords', 'noteLineNodes', 'noteLinesOfNotes', ['noteLinesOf', CORE], ['noteLinesText', CORE], ['noteLinesMatch', CORE], ['mergeSpeakerNotes', CORE],
+    'notesHtmlLines', 'notesHtmlMerged'], { notesBoxOf: box });
+  const NL = '<h3>Kop</h3>Losse woorden<blockquote>Citaat</blockquote><ul><li><p>Ouder</p><ul><li>Kind</li></ul></li></ul><p data-note-step="2">Alinea</p>';
+  assert.deepEqual(plain(tr.notesHtmlLines(NL)), ['Kop', 'Losse woorden', 'Citaat', 'Ouder', 'Kind', '2: Alinea']);   // (every word shown, the <li><p> once)
+  const kept = tr.notesHtmlMerged(NL, 'Kop\nLosse woorden\nCitaat\nOuder\n2: Alinea\nNieuw');   // ("Kind" emptied, a new line typed)
+  assert.deepEqual(plain(tr.notesHtmlLines(kept)), ['Kop', 'Losse woorden', 'Citaat', 'Ouder', '2: Alinea', 'Nieuw']);
+  assert.match(kept, /^<h3>Kop<\/h3><p>Losse woorden<\/p><blockquote>Citaat<\/blockquote><ul><li><p>Ouder<\/p><\/li><\/ul><p data-note-step="2">Alinea<\/p><p>Nieuw<\/p>$/);
+  assert.equal(tr.notesHtmlMerged(NL, ''), '');
+  assert.equal(tr.notesHtmlMerged(null, 'Eerste\n3: Later'), '<p>Eerste</p><p data-note-step="3">Later</p>');
+});

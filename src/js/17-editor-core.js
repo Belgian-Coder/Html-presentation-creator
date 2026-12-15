@@ -189,6 +189,22 @@
     });
     return notes;
   }
+  /** Speaker notes written as HTML (a translation in data-tr-<code>) in an inert box, an <aside> in a template, to read or write their lines. */
+  function notesBoxOf(html) {
+    const box = document.createElement('template');
+    box.innerHTML = '<aside>' + (html || '') + '</aside>';
+    return box.content.firstElementChild;
+  }
+  /** The lines of speaker notes written as HTML: "text", or "2: text" for a line that comes on click 2 (every word a line, as in the notes themselves). */
+  function notesHtmlLines(html) {
+    const lines = noteLinesOfNotes(notesBoxOf(html)).filter(line => line.text);
+    return lines.length ? noteLinesText(lines).split('\n') : [];
+  }
+  /** Speaker notes written as HTML with the lines of `text` merged into them (mergeSpeakerNotes): the HTML again ('' when no word is left). */
+  function notesHtmlMerged(html, text) {
+    const box = mergeSpeakerNotes(notesBoxOf(html), noteLinesOf(text));
+    return box.textContent.trim() ? box.innerHTML : '';
+  }
 
   /** Tells the page the work or the selection changed: a `editor-changed` or `editor-selection` event on document, at most once per frame, so typing stays fast. */
   const editorNotifyKinds = new Set();

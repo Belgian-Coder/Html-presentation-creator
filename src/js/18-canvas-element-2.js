@@ -355,11 +355,9 @@
     setChartSeries(figure, count) {
       const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
       if (count === series.length) return;
-      if (count < series.length) {   // (round 252: fewer series takes columns of numbers out: said, with Undo, never silently)
-        const gone = series.slice(count).map(item => '“' + item.name + '”').join(', ');
-        setTimeout(() => showToast(ui('editor.chartSeriesGone', { names: gone }), undefined, { label: ui('editor.undo'), run: () => editor.undo() }));   // (after the undo step is made)
-      }
-      if (count === 1) { this.writeChartRows(figure, rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n')); return; }
+      const gone = count < series.length ? series.slice(count).map(item => '“' + item.name + '”').join(', ') : '';
+      const said = () => { if (gone) setTimeout(() => editor.undoToast(ui('editor.chartSeriesGone', { names: gone }))); };   // (round 252: fewer series takes columns of numbers out: said, with Undo, never silently; final review: only once the rows were written (the change's undo step is made), and Undo takes back only that step)
+      if (count === 1) { this.writeChartRows(figure, rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n')); said(); return; }
       const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
       const names = series.map(item => (item.highlight ? '*' : '') + item.name).slice(0, count);
       while (names.length < count) names.push(ui('chart.seriesName', { n: names.length + 1 }));
@@ -369,4 +367,5 @@
         return [row.label].concat(cells).join(' | ');
       });
       this.writeChartRows(figure, [([head ? head.querySelector('th').textContent.trim() : ''].concat(names)).join(' | ')].concat(lines).join('\n'));
+      said();
     },

@@ -246,16 +246,17 @@
       } catch (error) {
         failure = error || new Error('download');
       } finally {
-        this.job = null;
-        await this.init(true);
-        if (failure) {   // (round 252: the button named is the one the card shows now: Resume when a part is kept, else Download)
-          const percent = job.total ? Math.floor((job.done / job.total) * 100) : 0, verb = ui(model && this.paused[id] ? 'ai.dlResume' : 'ai.dlDownload');
-          this.note = failure.name === 'AbortError' ? ui('ai.dlStopped', { percent }) : ui(aiDlReason(failure), Object.assign({ name: model ? model.name : AI_DL.runtime.name, percent, verb }, failure.values));
-          this.redraw();
-        }
-        this.say(this.note);
-        if (box && box.isConnected) this.focusIn(box);
-        job.end();
+        try {
+          this.job = null;
+          await this.init(true);
+          if (failure) {   // (round 252: the button named is the one the card shows now: Resume when a part is kept, else Download)
+            const percent = job.total ? Math.floor((job.done / job.total) * 100) : 0, verb = ui(model && this.paused[id] ? 'ai.dlResume' : 'ai.dlDownload');
+            this.note = failure.name === 'AbortError' ? ui('ai.dlStopped', { percent }) : ui(aiDlReason(failure), Object.assign({ name: model ? model.name : AI_DL.runtime.name, percent, verb }, failure.values));
+            this.redraw();
+          }
+          this.say(this.note);
+          if (box && box.isConnected) this.focusIn(box);
+        } finally { job.end(); }   // (final review: Forget both files (discardAll) waits for this, also when reading the kept files again failed)
       }
     },
     /** Fails with 'space' when this browser says it cannot keep `need` more bytes; asks to keep the files (persistent storage) only when space is short: less than twice the need free (round 252: not at every start; Firefox asks the person). */

@@ -1,5 +1,5 @@
 //@ Section 16: captionStage (round 252), a narrated copy on an upright phone: the line being spoken large under the slide, the word being said underlined, the two lines before it fading above; a tap on a line plays from there.
-//@ uses: deck, stage, narratedPlay, narratedTranscript, isTouchScreen, markInterface, spokenWordAt, ui, currentScene, runSafely (from 02-state, 16-narrated-play, 16-transcript-captions, 03-helpers, 03c-interface, 16c-read-aloud, 04-texts)
+//@ uses: deck, stage, narratedPlay, narratedTranscript, isTouchScreen, mediaCaptions, markInterface, spokenWordAt, ui, currentScene, runSafely (from 02-state, 07-components-media, 16-narrated-play, 16-transcript-captions, 03-helpers, 03c-interface, 16c-read-aloud, 04-texts)
 //@ where: shared
   /* ==== Caption stage ====
      A narrated copy (data-narrated) on a phone held upright shows its 16:9 slide small at the top and left the rest of the screen empty, with the
@@ -11,6 +11,8 @@
 
   /** True when the caption stage applies: a narrated copy, a finger, held upright, at most 600 px wide. */
   function captionStageApplies(view) { return !!view.narrated && !!view.coarse && view.width <= 600 && view.height > view.width; }
+  /** True when the stage shows: it applies, the narration plays with its captions on, a line is being spoken and no clip of the slide shows words (the small box keeps those). */
+  function captionStageShows(view) { return captionStageApplies(view) && !!view.playing && !!view.line && !view.clipWords; }
   /** The word of `text` being said at `position` seconds of a caption shown from `start` to `end`, as [from, to] in `text` (a recorded voice has no word
       times: its letters are spread evenly over the caption's time), or null before the caption, after it or without a word. */
   function wordAtTime(text, start, end, position) {
@@ -36,10 +38,13 @@
     line: null,           // the line shown large (a line of narratedTranscript.entries)
     word: '',             // the word underlined now ("from:to"), so a tick that finds the same word does nothing
 
-    /** True when the stage shows now: it applies, the narration plays (or is paused) and its captions are on. */
+    /** True when the stage shows now (captionStageShows): the narration plays (or is paused), its captions are on, a line is spoken and no clip's words show. */
     shows() {
-      return captionStageApplies({ narrated: deck.hasAttribute('data-narrated'), coarse: isTouchScreen(), width: window.innerWidth, height: window.innerHeight }) && narratedPlay.on && !narratedPlay.captionsHidden;
+      return captionStageShows({ narrated: deck.hasAttribute('data-narrated'), coarse: isTouchScreen(), width: window.innerWidth, height: window.innerHeight,
+        playing: narratedPlay.on && !narratedPlay.captionsHidden, line: narratedTranscript.currentLine, clipWords: mediaCaptions.clipWords });
     },
+    /** Every tick of the narration: shows or hides the stage when that changed (a clip's words came or went). */
+    keep() { if (this.shows() !== deck.classList.contains('has-caption-stage')) this.paint(true); },
     /** Makes the box (once). */
     build() {
       const box = this.box = document.createElement('div');

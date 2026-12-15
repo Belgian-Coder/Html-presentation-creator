@@ -214,6 +214,7 @@
       const now = performance.now(), passed = Math.min(1000, now - this.lastTick);
       this.lastTick = now;
       if (!this.on || this.paused || !this.scene || this.scene !== currentScene() || editorIsOpen()) return;
+      captionStage.keep();   // (a clip's words came or went: the small box shows them, the stage gives way)
       if (this.finished) {
         this.gapMs += passed;
         if (this.gapMs >= this.GAP_MS && !narratedLesson.holdsAdvance()) this.advance();   // (a quiz waits for its answer and its Continue)
