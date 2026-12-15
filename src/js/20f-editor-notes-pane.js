@@ -1,5 +1,5 @@
 //@ Section 20f: editorNotesPane, the speaker notes under the slide (round 250): a row under the slide (View › Notes under the slide, Ctrl+Alt+N) with the notes as lines, "At click N" chips (a button: the list of this slide's clicks), and the time to say them against the slide's planned time; the pure helpers notesPaneSaySeconds and notesPaneStepLabel.
-//@ uses: editor, editorCanvas, editorLanguages, plainTextEditable, editorTools, editorTimeline, ui, escapeHtml, uiIcon, clamp, plannedSeconds, formatMinutesSeconds, placeTextCaret, textCaretOffset, runSafely, showToast, noteLinesOf, noteLinesText, stepsOf, revealStepOf, editorForm, editorOutline (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 20d-editor-timeline, 17-editor-languages, 17-editor-outline-view, 04-texts, 03-helpers, 03b-icons, 17-editor-keys, 03c-interface, 17-editor-core, 20g-editor-form)
+//@ uses: CONFIG, editor, editorCommands, editorCanvas, editorLanguages, plainTextEditable, editorTools, editorTimeline, ui, escapeHtml, uiIcon, clamp, plannedSeconds, formatMinutesSeconds, placeTextCaret, textCaretOffset, runSafely, showToast, noteLinesOf, noteLinesText, stepsOf, revealStepOf, editorForm, editorOutline (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 20d-editor-timeline, 17-editor-languages, 17-editor-outline-view, 04-texts, 03-helpers, 03b-icons, 17-editor-keys, 03c-interface, 17-editor-core, 20g-editor-form)
 //@ where: editor-only
   /* ---- Notes under the slide (round 250) ----
      A row under the slide, as in PowerPoint, for the speaker notes of the open slide. Each paragraph is a line; a line for a click step
@@ -18,6 +18,9 @@
   }
   /** The row's height before one is chosen (round 253): 18% of the window's height `windowHeight`, at least 120 px and at most 240 px. */
   function notesPaneDefaultHeight(windowHeight) { return Math.round(clamp((Number(windowHeight) || 0) * .18, 120, 240)); }
+  /** The room under a slide fitted to the width of a canvas `width` x `height` px (16 px around it; `stage` the slide's design size), in px: what the notes row can take
+      without making the slide smaller (round 254: at 1366 x 768 the row was 103 px for lines that need 111, with 50 px unused under the slide). */
+  function notesPaneRoomUnder(width, height, stage) { return Math.max(0, Math.floor(height - ((width - 32) * stage.height / stage.width + 32))); }
   /** A typed or pasted line as plain words (round 252): Word's bullet and tab at its start ("·\tPoint", "o\tSub-point") are left out, other tabs become one space. */
   function notesPlainLine(line) { return String(line).replace(/^\s*[•·▪◦‣§o*\-–\uF0B7]\t\s*/, '').replace(/[ \t]*\t[ \t]*/g, ' '); }
   /** A click step's name in the list of the chip: "Click 2 · first words…" (the words of the slide's first part shown at that click, up to 40 characters). */
@@ -75,7 +78,7 @@
     /** Applies the open state and the height to the editor; the slide is fitted again to the room left. */
     apply() {
       if (!editor.element || !this.element) return;
-      const most = this.tallest(), shown = clamp(this.height || notesPaneDefaultHeight(window.innerHeight), 80, most);
+      const most = this.tallest(), shown = clamp(this.height || Math.max(notesPaneDefaultHeight(window.innerHeight), this.roomUnder()), 80, most);   // (none chosen: the share of the window, or the room the slide leaves when it is more)
       if (this.height) this.height = clamp(this.height, 80, Math.max(80, Math.round(window.innerHeight * .45)));   // (the height asked for stays for a larger window again)
       editor.element.style.setProperty('--notes-height', shown + 'px');
       const panelNow = editor.element.classList.contains('has-notes-pane') !== this.open;
@@ -87,6 +90,13 @@
       requestAnimationFrame(() => { if (editor.isOpen() && editorCanvas.stageElement) editorCanvas.refitIfResized(); });
       if (this.open) this.render(true);
     },
+    /** The room under the slide in the canvas now (notesPaneRoomUnder), 0 when the canvas is not laid out. */
+    roomUnder() {
+      const canvas = editor.element && editor.element.querySelector('.editor-canvas');
+      return canvas && canvas.clientWidth ? notesPaneRoomUnder(canvas.clientWidth, canvas.clientHeight, CONFIG.stage) : 0;
+    },
+    /** The row's height without the room under the slide (the chosen one, or the window's share), 0 when it is closed: what the slide list's choice of thin or wide counts with. */
+    baseHeight() { return this.shown() ? clamp(this.height || notesPaneDefaultHeight(window.innerHeight), 80, this.tallest()) : 0; },
     /** The tallest the row may be: 45% of the window, and never more than half the slide's area, so the slide keeps half of it (at least 80 px). */
     tallest() {
       const scroll = editor.element && editor.element.querySelector('.editor-canvas-scroll'), area = scroll && scroll.parentElement && scroll.parentElement.clientHeight;
@@ -99,6 +109,7 @@
       this.open = open;
       this.remember();
       this.apply();
+      runSafely('dock layout', () => editorCommands.applyLayout());   // (round 254: the row's height counts in the choice of a thin or wide slide list)
       if (open && byKey) this.focusLines();
       if (!open && had) editor.focusRegion(0, true);
       if (open && !this.shown()) showToast(ui('notesPane.tooSmall'));

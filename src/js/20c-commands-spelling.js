@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, editorNotesPane, thinListWins (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras)
 //@ where: editor-only
     /* ======== SPELLING (F7, Edit › Check spelling) ========
        Offline there is no dictionary this page can read; the browser's own checker underlines the words of the text that
@@ -94,7 +94,6 @@
       if (this.menu && this.menu.sheet !== this.menuSheetKind()) { const id = this.menu.id; this.closeMenu(); this.openMenu(id); }   // (a menu open while the window became a sheet's size, or back: drawn again as that, with its header and close)
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
       element.classList.toggle('right-unpinned', !this.layout.right || window.innerWidth < 760 || drawers.right);
-      element.classList.toggle('is-thin-list', docks.thin && !element.classList.contains('left-unpinned') && !editorTouch.compact);   // (a laptop window: the slide list as numbers and pictures, round 253)
       element.querySelectorAll('.editor-pin').forEach(pin => {
         const on = !!this.layout[pin.dataset.action === 'pin-left' ? 'left' : 'right'];
         pin.setAttribute('aria-pressed', String(on));
@@ -102,6 +101,9 @@
       });
       editorTouch.docksChanged();
       runSafely('tray', () => editorTray.apply());   // (round 246: a small window with a mouse: one row under the top bar holds the chips, the bar and the messages)
+      const thinBefore = element.classList.contains('is-thin-list');
+      element.classList.toggle('is-thin-list', !element.classList.contains('left-unpinned') && !editorTouch.compact && this.thinListBetter());   // (the slide list as numbers and pictures while that leaves the larger slide, round 254)
+      if (thinBefore !== element.classList.contains('is-thin-list') && editorNotesPane.open) runSafely('notes pane', () => editorNotesPane.apply());   // (the room under the slide changed)
       requestAnimationFrame(() => {
         const box = element.querySelector('.editor-canvas').getBoundingClientRect();
         const mid = box.left + box.width / 2 + 'px';   // (messages are centred over the slide area: written on the messages, never on the deck, where it made the whole page lay out its styles again at every step of a resize)
@@ -110,6 +112,15 @@
         if (editorCanvas.stageElement) editorCanvas.refitIfResized();   // the slide gets the room (not again while the canvas area keeps its size)
         if (focused) requestAnimationFrame(() => this.keepFocus(focused));
       });
+    },
+    /** True when the thin slide list leaves a larger slide than the wide one (round 254): the canvas is measured with each, the notes row at its own height. */
+    thinListBetter() {
+      const element = editor.element, canvas = element.querySelector('.editor-canvas');
+      if (!canvas) return false;
+      const measure = thin => { element.classList.toggle('is-thin-list', thin); return { width: canvas.clientWidth, height: canvas.clientHeight }; };
+      const thin = measure(true), wide = measure(false);
+      if (!thin.width || !wide.width) return window.innerWidth < 1600;   // (not laid out yet: the rule of round 253)
+      return thinListWins(thin, wide, editorNotesPane.baseHeight());
     },
     /** After a change of layout: the keyboard lost by `had` goes back to it, or to the button of the side it was in (Slides, Properties), or to the open slide in a list. */
     keepFocus(had) {

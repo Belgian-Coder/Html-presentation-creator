@@ -1,6 +1,6 @@
 //@ Section 20f: editorTouch, tablets and phones, last part (✓ Done, pan mode, Move to…, Download, the slide menu and holding slides in the slide list). Closes `editorTouch`.
 //@ inside: const editorTouch = { ... } (from 20f-editor-touch-typing; the object ends here)
-//@ uses: applyInterfaceTexts, SCROLL_CUE_ROWS, editor, editorCanvas, editorTools, showToast, ui, editorLayers, escapeHtml, currentFileName, clamp, focusMenuRow (from 04-texts, 20f-editor-touch-start, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 20-editor-extras, 03-helpers, 17-editor-core)
+//@ uses: slideChapters, applyInterfaceTexts, SCROLL_CUE_ROWS, editor, editorCanvas, editorTools, showToast, ui, editorLayers, escapeHtml, currentFileName, clamp, focusMenuRow (from 04-texts, 20f-editor-touch-start, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 20-editor-extras, 03-helpers, 17-editor-core)
 //@ where: editor-only
     /* ---- ✓ Done, pan mode, Move to…, Download and the file name, scroll cues ---- */
     /** Once: ✓ Done above the keyboard, ✋ Pan in the status bar, Move to… under the slide list, the cues of rows that scroll. */
@@ -122,17 +122,30 @@
     openSlideMenu(item, x, y) {
       const scene = editor.modelScenes()[Number(item.dataset.index)];
       if (!scene) return;
+      const opener = document.activeElement, fromList = !!opener && !!opener.closest && !!opener.closest('.editor-slides, .editor-filmstrip');   // (the keyboard's place: Esc takes it back there, round 254)
       if (scene !== editor.selected) editor.select(scene);
       const menu = editorTools.contextMenu(), row = (action, label) => editorTools.menuItemHtml(action, label);
-      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('duplicate-glide', 'editor.glideName') + row('change-layout', 'editor.changeLayout') + row('slide-up', 'editor.slideUp') + row('slide-down', 'editor.slideDown') + row('slide-move-to', 'editor.touchMoveTo') + row('overview', 'editor.overview') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
+      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('duplicate-glide', 'editor.glideName') + row('change-layout', 'editor.changeLayout') + row('slide-up', 'editor.slideUp') + row('slide-down', 'editor.slideDown') + row('slide-move-to', 'editor.touchMoveTo') + row('overview', 'editor.overview') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') +
+        (slideChapters.runScenes(Number(item.dataset.index)).length > 1 ? row('chapter-fold', item.classList.contains('is-folded') ? 'editor.menuOpenChapter' : 'editor.menuFoldChapter') + row('chapter-rename', 'editor.menuRenameChapter') : '') +   // (round 254: the chapter of a thin list, where its head is a tick)
+        row('delete-slide', 'editor.deleteSlide');
       editor.element.appendChild(menu);
       menu.hidden = false;
       const box = item.getBoundingClientRect(), atPointer = Number.isFinite(y);   // (a right-click: at the pointer; a long press: above the slide)
       menu.style.left = clamp(atPointer ? x : box.left, 8, window.innerWidth - menu.offsetWidth - 8) + 'px';
       const above = box.top - menu.offsetHeight - 6;   // (above the slide; where there is no room above, below it)
       menu.style.top = (atPointer ? clamp(y, 8, window.innerHeight - menu.offsetHeight - 8) : above >= 8 ? above : clamp(box.bottom + 6, 8, window.innerHeight - menu.offsetHeight - 8)) + 'px';
+      editorTools.menuReturn = fromList ? () => this.backToList(opener) : null;
       const first = menu.querySelector('button:not([disabled])');
       if (first) focusMenuRow(first);
+    },
+    /** After a slide's menu closed: the keyboard goes back to `opener` (the ⋯ that opened it), or to the open slide in the list (its line may be drawn again); false when neither shows. */
+    backToList(opener) {
+      const usable = element => !!element && element.isConnected && !!element.getClientRects().length;
+      const target = opener && opener.matches && !opener.matches('li[data-index], .film-item') && usable(opener) ? opener
+        : [editor.element.querySelector('.editor-slide-list > li[tabindex="0"]'), editor.element.querySelector('.editor-filmstrip [tabindex="0"]')].find(usable);
+      if (!target) return false;
+      target.focus({ preventScroll: true });
+      return true;
     },
     /** The labelled More of the slide drawer: the open slide's menu, up from the button. */
     slideMore(button) {

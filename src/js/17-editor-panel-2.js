@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel.
 //@ inside: const editor = { ... } (from 17-editor-panel-tabs)
-//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow (from 17-editor-core-editor, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts)
+//@ uses: slideChapters, editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow (from 17-editor-core-editor, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
@@ -88,7 +88,7 @@
       if (!scene) return '';
       const titled = editorLanguages.titleOf(scene), lang = this.model.documentElement.getAttribute('lang');
       const placeholder = [ui('editor.newTitle'), ui('editor.blankTitle'), this.sampleWord('New presentation', lang)].includes(titled.trim()) || this.layoutNames(lang).includes(titled.trim().toLowerCase());   // (still the layout's or the new talk's name: the field shows the slide's own heading, as the slide list does)
-      return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(placeholder && editorLanguages.headingOf(scene) || titled) + '">') +
+      return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(placeholder && editorLanguages.headingOf(scene) || titled) + '">', ui('editor.slideTitleNote')) +   // (round 254: the chapter's name, for all its slides)
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         this.slideLookHtml(scene) +
         // In the talk
@@ -309,7 +309,7 @@
         if (seconds === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }
         this.edit(() => scene.setAttribute('data-estimate', seconds), { node: scene });
         this.forgetBrowserTimes([scene.getAttribute('data-name')]);   // the editor's time wins from now on
-      } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
+      } else if (field === 'title') { if (String(value).trim()) slideChapters.renameRun(scene, String(value).replace(/\s+/g, ' ').trim()); else this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene }); }   // (round 254: the chapter's name: every slide of the chapter, one undo step)
       else if (field === 'transitionSpeed') {
         this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
         editorLayers.previewTransition();   // you see it at once (section 20)

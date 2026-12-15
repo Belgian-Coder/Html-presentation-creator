@@ -35,7 +35,7 @@
       .filter(entry => entry.score > 0).sort((x, y) => y.score - x.score || share(y.at) - share(x.at) || x.at - y.at).slice(0, count).map(entry => entry.item);   // (round 250: a tie goes to the item whose own name the question covers most: "Add a slide" before "Add slides from another presentation file")
   }
   /** Words that name the same menu step (round 253: the editor's "Add slide" is "New slide", so a made-up "Ajouter une diapositive" or "Add a slide" still fits it). */
-  const AI_HELP_ALIKE = { add: 'new' };
+  const AI_HELP_ALIKE = { add: 'new', skip: 'hide' };   // (round 254: "skip a slide" asks for Hide slide)
   /** How well made-up menu words fit an item's own name (round 251): the share of words both have, of both (0 to 1); two-letter words count ("Move up"); words of AI_HELP_ALIKE count as one. */
   function aiHelpFit(words, item) {
     const alike = word => AI_HELP_ALIKE[word] || word;

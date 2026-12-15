@@ -72,7 +72,7 @@ export async function editor253({ call, evaluate, sleep, check, problems, startE
       }
     }
   }
-  if (await startEditor(1600, 900, false, deckFile)) check(await evaluate(`!document.querySelector('.editor').classList.contains('is-thin-list')`), 'editor253: at 1600x900 the slide list is still thin');
+  if (await startEditor(1900, 768, false, deckFile)) check(await evaluate(`!document.querySelector('.editor').classList.contains('is-thin-list')`), 'editor253: at 1900x768 (a slide as large with the names) the slide list is still thin');   // (round 254: thin while it leaves the larger slide)
 
   // 2. The feature with the mouse, Alt+click and the keys
   if (await startEditor(1366, 768, false, deckFile, 'title-bullets-9')) {
@@ -153,7 +153,7 @@ export async function editor253({ call, evaluate, sleep, check, problems, startE
     const full = await state();
     await evaluate(`(async () => { document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); await new Promise(r => setTimeout(r, 250)); document.querySelector('.editor-menubar-menu [data-command="insert-heading"]').click(); })()`); await sleep(1400);
     const moved = await state(), said = await toast();
-    check(moved.count === full.count + 1 && moved.at === full.at + 1 && /slide of its own/.test(said) && /Keep on this slide/.test(said), 'editor253: a heading inserted on a full slide does not go to a slide of its own with Keep on this slide ' + JSON.stringify({ full, moved, said }));
+    check(moved.count === full.count + 1 && moved.at === full.at + 1 && /on a new slide/.test(said) && /Keep on this slide/.test(said), 'editor253: a heading inserted on a full slide does not go to a slide of its own with Keep on this slide ' + JSON.stringify({ full, moved, said }));
     await evaluate(`[...document.querySelectorAll('.toast button')].find(b => /Keep on this slide/.test(b.textContent))?.click(); 1`); await sleep(900);
     const kept = await state();
     check(kept.count === full.count && kept.at === full.at, 'editor253: Keep on this slide does not bring the heading back ' + JSON.stringify(kept));
@@ -181,7 +181,8 @@ export async function editor253({ call, evaluate, sleep, check, problems, startE
     await evaluate(`document.querySelector('.editor-tabs button[data-tab="slide"]').click(); 1`); await sleep(600);
     const notes = await evaluate(`(() => { const pane = document.querySelector('.editor-notes-pane'), grip = getComputedStyle(document.querySelector('.notes-pane-resize'), '::before'), field = document.querySelector('[data-slide-field="notes"]');
       return { height: Math.round(pane.getBoundingClientRect().height), grip: [grip.width, grip.height, grip.opacity], folded: !!field && !!field.closest('details:not([open])') }; })()`);
-    check(notes.height === Math.round(768 * 0.18) && notes.grip[0] === '32px' && notes.grip[1] === '4px' && Number(notes.grip[2]) >= 0.5 && notes.folded, 'editor253: the notes row is not 18% high with a grip, or the Slide tab\'s notes field is not folded ' + JSON.stringify(notes));
+    check(notes.height >= Math.round(768 * 0.18) && notes.height <= Math.round(768 * 0.18) + 80 &&   // (round 254, E13: or the room under the slide when that is more)
+      notes.grip[0] === '32px' && notes.grip[1] === '4px' && Number(notes.grip[2]) >= 0.5 && notes.folded, 'editor253: the notes row is not 18% high with a grip, or the Slide tab\'s notes field is not folded ' + JSON.stringify(notes));
     await keyDown('n', 'KeyN', 78, 3); await sleep(700);
     check(await evaluate(`(f => !!f && !f.closest('details'))(document.querySelector('[data-slide-field="notes"]'))`), 'editor253: the Slide tab\'s notes field stays folded after the notes row closed');
     // E12 and E11: the New presentation window fits without a scroll; Save as a new file is framed as a button

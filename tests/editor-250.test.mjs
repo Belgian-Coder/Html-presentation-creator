@@ -50,8 +50,8 @@ test('E5: Replace all on several slides names how many in its undo step', () => 
 
 test('E6: Move up and Move down are next to each other in the slide\'s menu (round 253: the row of icons became the ⋯ menu)', () => {
   const menu = read('src/js/20f-editor-touch-slides.js');
-  const rows = [...menu.slice(menu.indexOf('openSlideMenu(item, x, y)')).matchAll(/row\('([a-z-]+)'/g)].slice(0, 10).map(m => m[1]);
-  assert.deepEqual(rows, ['add-slide', 'duplicate-slide', 'duplicate-glide', 'change-layout', 'slide-up', 'slide-down', 'slide-move-to', 'overview', 'skip-slide', 'delete-slide']);
+  const rows = [...menu.slice(menu.indexOf('openSlideMenu(item, x, y)')).matchAll(/row\('([a-z-]+)'/g)].slice(0, 12).map(m => m[1]);   // (round 254: a slide of a chapter also has Fold and Rename the chapter, before Delete)
+  assert.deepEqual(rows, ['add-slide', 'duplicate-slide', 'duplicate-glide', 'change-layout', 'slide-up', 'slide-down', 'slide-move-to', 'overview', 'skip-slide', 'chapter-fold', 'chapter-rename', 'delete-slide']);
 });
 
 test('F3: an open editor window keeps the app keys (Ctrl+B, Ctrl+M) from the slide behind it', () => {

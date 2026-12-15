@@ -226,9 +226,22 @@
       if (!off && !((needsHeight && high < slide * 0.2) || this.squeezed(block))) return;
       const path = this.pathOf(block), name = this.scene.dataset.name;
       const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found, quiet); };
+      const inserted = editor.history[editor.history.length - 1];
       move();   // (a slide with little room left: the block goes to a slide of its own at once)
-      const moved = editor.history[editor.history.length - 1];
-      if (editor.selected && editor.selected.dataset.name !== name) showToast((note ? note + ' ' : '') + ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === moved) editor.undo(); } });   // (Keep on this slide: one undo step back, only while the move is still the last step: a later edit stays)
+      if (!editor.selected || editor.selected.dataset.name === name || !inserted || editor.history[editor.history.length - 2] !== inserted) return;
+      const placed = editor.history.pop();   // (round 254: the insert and the move are ONE undo step, named as the insert: one Ctrl+Z takes the block away, never leaves it unseen below the slide's edge)
+      showToast((note ? note + ' ' : '') + ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === inserted && !editor.future.length) this.keepBlockHere(placed, name, path); } });   // (only while that step is still the last one: a later edit stays)
+    },
+    /** Keep on this slide (round 254): the slide as it was right after the insert (`placed`, a snapshot), the block at `path` on slide `name` selected, and a message that offers Shrink to fit. */
+    keepBlockHere(placed, name, path) {
+      editor.restore(placed);   // (no new undo step: the insert's step stays the last one, Ctrl+Z still takes the block away)
+      if (!editor.selected || editor.selected.dataset.name !== name) return;
+      const block = this.elementAtPath(path);
+      if (!block) return;
+      this.selectElement(block);
+      block.scrollIntoView({ block: 'nearest' });
+      const off = this.contentOverflows();
+      showToast(ui(off ? 'cmd.squeezedKeptOff' : 'cmd.squeezedKept'), null, off && editorTools.fitBlockOf(block) ? { label: ui('editor.shrinkToFit'), run: () => runSafely('shrink to fit', () => { if (this.selected !== block && block.isConnected) this.selectElement(block); editorTools.shrinkToFit(); }) } : undefined);
     },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
         empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
