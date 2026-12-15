@@ -433,6 +433,7 @@ js/20g-editor-form.js
 js/20g-editor-form-fields.js
 js/20g-editor-form-2.js
 js/21-audience-window.js
+js/21-audience-settle.js
 js/21b-viewer-keys.js
 js/21c-goto.js
 js/22b-review.js

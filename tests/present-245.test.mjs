@@ -10,7 +10,7 @@ test('S1 S2: one status strip above the slide holds the hold message once; nothi
   const html = sourceOf('presenterPanelHtml');
   assert.match(html, /presenterRoomHtml\(\) \+ presenterNotesHtml\(\)/);
   assert.doesNotMatch(sourceOf('presenterNextHtml'), /presenterStatesHtml/);
-  assert.match(sourceOf('presenterRoomHtml'), /class="presenter-room"><span class="presenter-room-tag" hidden><\/span>' \+ presenterStatesHtml\(\)/);
+  assert.match(sourceOf('presenterRoomHtml'), /class="presenter-room"><span class="presenter-room-tag" hidden><\/span>' \+ readyLight\.html\(\) \+ presenterStatesHtml\(\)/);
   assert.equal(sourceOf('frameHtml', '10b-presenter-live.js').match(/'(.*)'/)[1], '<div class="presenter-live-frame" aria-hidden="true" hidden></div>');   // (the ring only: no tag, corner picture or words over the slide)
   assert.doesNotMatch(read('src/js/12b-hold-log.js'), /presenter-hold-said/);
   const css = read('src/css/presenter.css');

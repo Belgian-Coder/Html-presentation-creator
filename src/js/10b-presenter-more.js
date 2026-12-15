@@ -205,8 +205,8 @@
      which optional chapters still ahead to leave out. Optional = the chapters marked "can be left out" (data-optional-chapters on
      #deck, set in the editor's Fit to a time slot); a backup slide is never counted (it is not in the plan). The suggestion is the
      smallest set of those chapters that wins back the time you are behind (all of them when even that is not enough). One click
-     leaves them out for this run only (runSkips: not saved; the plan, the countdown and Next follow at once); Put back, a timer
-     reset or a reload brings them back. "Not now" asks again when the talk is a minute later. */
+     leaves them out for this run only (runSkips: not saved; the plan, the countdown and Next follow at once); Put back or a timer
+     reset brings them back (a reload keeps them: talkResume). "Not now" asks again when the talk is a minute later. */
   const timeRecovery = {
     open: false,   // (a phone: the suggestion shows as one line until Review opens it)
     askedAt: -1,   // how far behind (ms) the talk was when "Not now" was pressed (-1: not pressed)
@@ -335,7 +335,20 @@
       if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }   // (the structure; the words that change every second are set below, so the buttons stay put)
       const lateNode = box.querySelector('[data-recover-late]'), textNode = box.querySelector('[data-recover-text]');
       if (lateNode && lateNode.textContent !== late) lateNode.textContent = late;
-      if (textNode && textNode.textContent !== text) textNode.textContent = text;
+      if (textNode && textNode.textContent !== text) { textNode.textContent = text; textNode.parentElement.title = late + ' ' + text; }
+      this.place(panel, box);
+    },
+    /** Round 256: on a wide view the box lies over Coming up (its bottom on Coming up's, at least as high as it), so nothing in the column moves when it comes or goes; elsewhere it stays in the column. */
+    place(panel, box) {
+      const side = box.parentElement, up = side.querySelector(':scope > .presenter-upnext');
+      const over = !box.hidden && !!up && up.getClientRects().length > 0 && getComputedStyle(side).display === 'flex' && !matchMedia(PRESENTER_PHONE_LAYOUT).matches;
+      side.classList.toggle('has-recover-card', over);
+      if (!over) { if (box.dataset.at) { box.dataset.at = ''; box.style.bottom = box.style.minHeight = ''; } return; }
+      const bottom = side.clientHeight - up.offsetTop - up.offsetHeight, at = bottom + ',' + up.offsetHeight;
+      if (box.dataset.at === at) return;
+      box.dataset.at = at;
+      box.style.bottom = bottom + 'px';
+      box.style.minHeight = up.offsetHeight + 'px';
     },
     /** Wires the buttons of the box (once per presenter view). */
     setUp(panel) {

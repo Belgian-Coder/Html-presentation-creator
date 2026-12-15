@@ -29,6 +29,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/review-narrated.css: Review copy
 - css/review-narrated-play.css: Narrated play, Lesson checkpoints and transcript of
 - css/presenter.css: 9. PRESENTER VIEW
+- css/presenter-panel.css: The ready light
 - css/presenter-routes.css: Talk versions
 - css/presenter-phone-qa.css: Presenter view on a phone or a portr
 - css/presenter-qa.css: Private Q&A preview
@@ -150,7 +151,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-talk-routes.js: talkRoutes, talkPosition, laterInTalk, talkLength, runSkips, isSkipped, putBackRunSkips, sendRunSkips, applyRunSkips, nextSlideIndex, firstSlideOfTalk, lastSlideOfTalk, previousSlideIndex
 - js/10-speakers-cues.js: speakers, productionCues, cueRowsOf, stepCues, cueTableHtml
 - js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, buildPrintPages
-- js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, updateChapterListTitles, scalePreview, presenterSearchKey, +27 more
+- js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, presenterSlideBuilding, presenterSlideSettled, nextWaitsForSlide, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, +30 more
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
 - js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, drawAllSlidesPreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, +16 more
 - js/10b-presenter-open.js: audienceUrl, presentFromPreviewTab, presentFromPreviewMessage, showPresenterView, closeSoloHint, endSoloHint, showSoloHint, soloMirror, soloScreen
@@ -158,7 +159,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10b-presenter-view-3.js: fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/10b-presenter-states.js: presenterStates, foldLevels, PHONE_PRESENTER_QUERY, presenterSetup, closeSetUpBox, presenterLook
-- js/10b-presenter-live.js: breakControl, audienceView
+- js/10b-presenter-live.js: breakControl, audienceView, readyLight
 - js/10b-presenter-glance.js: chapterRuns, chapterSegment, paceTickOf, ghostPositionOf, chapterOffWords, chapterTimeWords, chapterShown, shownPlanOf, plannedChapters, chapterTimeBar, ghostArrivalMs, ghostDeltaText, ghostRunName, rehearsalGhost
 - js/10b-presenter-runshow.js: runShowLayout, runShowPlace, cueSpotInSlide, runShowGap, runShowLabelLeft, runShowOrder, runShow
 - js/10b-presenter-upnext.js: upNextStrip, talkSummary
@@ -404,6 +405,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20g-editor-form-fields.js: Methods: editorForm.pathText, editorForm.atPath, editorForm.plan, editorForm.effectGroups, editorForm.groupKey, editorForm.labelOf, editorForm.itemName, editorForm.langAttribute, editorForm.fieldHtml, editorForm.bodyHtml, editorForm.listGroupHtml, editorForm.tableGroupHtml
 - js/20g-editor-form-2.js: Methods: editorForm.fillCard, editorForm.adoptKeys, editorForm.keyEffects, editorForm.refreshValues, editorForm.shownHtml, editorForm.ownMarked, editorForm.fieldHtmlOf, editorForm.thumbLater, editorForm.drawThumb, editorForm.onInput, editorForm.onLeave, editorForm.onKeyDown, editorForm.insertLineBreak, editorForm.onEffectChange, editorForm.onChartRows, editorForm.onButton, editorForm.focusInserted, editorForm.pointsOf, editorForm.placesOf, editorForm.givePlaces, editorForm.gapBefore, editorForm.pointChange, editorForm.addPoint, editorForm.changePoint, editorForm.caretOf, editorForm.setCaret, editorForm.keepInView
 - js/21-audience-window.js: fullscreenHint, hideFullscreenHint, fullscreenHintCovered, watchFullscreenHint, showFullscreenHint, moveAudienceWindow, shareWindowPlan, applyShareWindow, leaveShareLook, setUpAudienceWindow, waitForPresenter, showAudienceWaiting, wakeLock, keepScreenAwake, +2 more
+- js/21-audience-settle.js: slideSettle
 - js/21b-viewer-keys.js: hintNotNeeded, viewerKeys
 - js/21c-goto.js: goToResults, goToWhy, goToBox
 - js/22b-review.js: reviewMode. Methods: reviewMode.isOn, reviewMode.storageKey, reviewMode.cleanText, reviewMode.textOf, reviewMode.candidates, reviewMode.describe, reviewMode.findElement, reviewMode.start, reviewMode.loadSaved, reviewMode.buildBar, reviewMode.buildPanel, reviewMode.buildTip, reviewMode.drawTip, reviewMode.buildPins, reviewMode.markBarBottom, reviewMode.slideName, reviewMode.onThisSlide, reviewMode.isOpen, reviewMode.toggle, reviewMode.placePanel, reviewMode.show, reviewMode.hide, reviewMode.slideChanged, reviewMode.pickable, reviewMode.startPicking, reviewMode.stopPicking, reviewMode.onPickKey, reviewMode.pinElement, reviewMode.onStagePointer, reviewMode.touch, +13 more

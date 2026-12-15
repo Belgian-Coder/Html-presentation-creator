@@ -66,7 +66,7 @@ test('slideCounterText: place in the talk, a route\'s own numbers, or the backup
   const stubs = {
     scenes: [{}, {}, {}, {}, {}], mainSlideCount: 3, talkRoutes: { sequence: null },
     isBackupSlide: index => index >= 3, ui: (key, values) => 'Backup ' + values.number + ' / ' + values.total,
-    slideNumberText: index => String(index), talkLength: () => 2,
+    slideNumberText: index => String(index), talkLength: () => 2, runSkips: new Set(),   // (round 256: nothing left out for this run; tests/present-256.test.mjs counts without it)
   };
   const { slideCounterText } = load(['slideCounterText'], stubs);
   assert.equal(slideCounterText(0), '1 / 3');

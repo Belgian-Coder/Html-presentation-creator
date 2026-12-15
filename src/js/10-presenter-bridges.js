@@ -9,6 +9,12 @@
   function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
   /** A reloaded presenting window opens its presenter view again, with the talk's clock where it was (`clock`: talkResume's, or null). */
   function resumePresenterView(clock) { if (!hasPresenterView()) return; presenterView.restore(); if (clock) presenterTimer.restoreClock(clock, clock.goneMs); }   // (its audience window finds it again by itself)
+  /** The presenting window's slide or click changed: the ready light shows that the audience screen still builds it (round 256). */
+  function presenterSlideBuilding() { if (hasPresenterView()) readyLight.building(); }
+  /** The audience window says its slide `{ name, step }` has finished building. */
+  function presenterSlideSettled(payload) { if (hasPresenterView()) readyLight.settled(payload); }
+  /** True when this Next press is ignored: Ignore Next while a slide builds is on and it comes right after the last one (never for a slide that moves on by itself). */
+  function nextWaitsForSlide(automatic) { return automatic !== true && hasPresenterView() && readyLight.holdsNext(); }
   /** Starts Stream Deck and Logitech Spotlight over WebHID when the copy has the presenter view (section 12e; nothing without a device). */
   function startPresenterDevices() { if (hasPresenterView()) hidDevices.start(); }
   /** Opens or closes a drawer of the open presenter view: 'chapters', 'keys', 'slides' or 'texts'. True when there is a presenter view to do it. */

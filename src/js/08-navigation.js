@@ -325,6 +325,10 @@
   function slideCounterText(index) {
     if (isBackupSlide(index)) return ui('counter.backup', { number: index - mainSlideCount + 1, total: scenes.length - mainSlideCount });
     if (talkRoutes.sequence) return slideNumberText(index) + ' / ' + talkLength();   // a route: its own numbers
+    if (runSkips.size) {   // (round 256: chapters left out for this run are not counted: "5 / 21", not "5 / 27")
+      const kept = scenes.slice(0, mainSlideCount).filter(scene => !runSkips.has(scene)), at = kept.indexOf(scenes[index]);
+      return (at >= 0 ? String(at + 1) : ui('route.leftOutNumber')) + ' / ' + kept.length;
+    }
     return (index + 1) + ' / ' + mainSlideCount;
   }
 

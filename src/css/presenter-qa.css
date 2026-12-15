@@ -46,6 +46,7 @@
   .deck.is-presenter .presenter-nav-next-label { display: inline; }
   .deck.is-presenter .presenter-next-row { grid-template-rows: auto auto minmax(96px, 1fr); }
   .deck.is-presenter .presenter-preview-caption { display: block; grid-area: 2 / 1; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+  .deck.is-presenter .presenter-preview-caption[hidden] { visibility: hidden; }   /* (round 256: the end of the talk names no picture; its line stays, so nothing moves) */
   .deck.is-presenter .presenter-next-row .presenter-preview-box { grid-row: 3; }
 }
 @media (max-width: 699px) and (max-height: 420px) {

@@ -40,8 +40,9 @@
 /* the ahead/behind band between the two needles (round 251): drawn over the track, never a box, so the strip keeps its height and nothing moves; its time from 15 s on. Screen readers hear the pace line */
 .runshow-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--gap-from, 0) * 100%); width: calc((var(--gap-to, 0) - var(--gap-from, 0)) * 100%); display: none; box-sizing: border-box; border-radius: 2px; pointer-events: none; }
 /* its time (round 254 S6): beside the band, right of its right needle (left of its left one near the end), never inside it: a band narrower than "+0:47" no longer spills under a needle */
-.runshow-track::before { content: attr(data-gap); content: attr(data-gap) / ""; position: absolute; bottom: 0; left: calc(var(--gap-to, 0) * 100% + 4px); display: none; pointer-events: none; white-space: nowrap;
-  font-family: var(--font-mono); font-size: 9px; font-weight: 600; line-height: 9px; font-variant-numeric: tabular-nums; color: var(--color-text); }
+/* (round 256: 10 px under the chapter bars, at 18 px from the strip's top into its 4 px run-out, painted over the chapters, never under them) */
+.runshow-track::before { content: attr(data-gap); content: attr(data-gap) / ""; position: absolute; z-index: 2; top: 18px; left: calc(var(--gap-to, 0) * 100% + 4px); display: none; pointer-events: none; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600; line-height: 10px; font-variant-numeric: tabular-nums; color: var(--color-text); }
 .runshow-track.is-label-left::before { left: auto; right: calc((1 - var(--gap-from, 0)) * 100% + 4px); }
 .presenter-runshow.has-plan .runshow-track:is(.is-ahead, .is-behind)[data-gap]::before { display: block; }
 .presenter-runshow.has-plan .runshow-track.is-ahead::after, .presenter-runshow.has-plan .runshow-track.is-behind::after { display: flex; }

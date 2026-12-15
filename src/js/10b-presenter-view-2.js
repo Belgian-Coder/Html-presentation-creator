@@ -97,7 +97,7 @@
 
   /** The status strip for the room above the slide (round 245, presenterStates): the LIVE / HELD tag, the live states and, at its end while the private search is open, what the audience sees (round 246: never over the Next picture); its room is always kept. */
   function presenterRoomHtml() {
-    return '<div class="presenter-room"><span class="presenter-room-tag" hidden></span>' + presenterStatesHtml() + audienceView.html() + '</div>';
+    return '<div class="presenter-room"><span class="presenter-room-tag" hidden></span>' + readyLight.html() + presenterStatesHtml() + audienceView.html() + '</div>';
   }
 
   /** The live states of the status strip: a dot, the words and Stop for each one that is on. */
