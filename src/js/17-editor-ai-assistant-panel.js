@@ -133,6 +133,7 @@
         '<div class="ai-foot"><div class="ai-status"><p class="ai-progress" role="status" aria-live="polite"></p><span class="ai-elapsed" hidden></span><span class="ai-retry-named" hidden></span></div><div class="ai-apply-bar" hidden></div></div>' +
         '<div class="ai-compose">' + this.pointHtml() + '<div class="ai-scope-row"><label>' + escapeHtml(ui('ai.assistantScope')) + ' <select class="ai-scope-select"><option value="selection">' + escapeHtml(ui('ai.scopeSelection')) + '</option><option value="slide">' + escapeHtml(ui('ai.scopeSlide')) + '</option><option value="deck">' + escapeHtml(ui('ai.scopeDeck')) + '</option></select></label>' +
         '<span class="ai-looked"></span></div><textarea rows="3" aria-label="' + escapeHtml(ui('ai.assistantAsk')) + '" aria-describedby="aiAskKeys" placeholder="' + escapeHtml(ui('ai.assistantPlaceholder')) + '"></textarea><span class="sr-only" id="aiAskKeys">' + escapeHtml(ui('ai.askKeys')) + '</span>' +
+        '<p class="ai-live" hidden></p><span class="sr-only ai-live-status" role="status" aria-live="polite"></span>' +
         '<div class="editor-buttons"><button type="button" class="is-primary ai-ask" data-ai="ask">' + escapeHtml(ui('ai.assistantGo')) + '<kbd class="ai-key" aria-hidden="true">' + escapeHtml(ui('ai.askKey')) + '</kbd></button><button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div>' +
         '<p class="editor-note ai-warn">' + escapeHtml(ui('ai.checkFacts')) + '</p></div>';
       editor.element.append(panel);
@@ -166,7 +167,8 @@
       });
       panel.addEventListener('change', event => { if (event.target.matches('.ai-scope-select')) { this.chosenScope = event.target.value; this.signature = ''; this.refresh(); } });
       panel.addEventListener('keydown', event => this.onKey(event, textarea));
-      textarea.addEventListener('input', () => { this.request = textarea.value; this.refresh(); });
+      textarea.addEventListener('focus', () => { if (panel.classList.contains('has-proposal')) panel.classList.add('is-composing'); });   // (round 258: a proposal is listed and the ask field is chosen: the scope row comes back)
+      textarea.addEventListener('input', () => { this.request = textarea.value; this.refresh(); aiLive.schedule(); });
       panel.querySelector('.ai-resize').setAttribute('aria-valuenow', String(parseInt(getComputedStyle(editor.element).getPropertyValue('--assistant-width'), 10) || 380));
       this.buildResizer(panel.querySelector('.ai-resize'));
       this.bindRows(panel.querySelector('.ai-actions'));

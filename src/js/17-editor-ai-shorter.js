@@ -48,6 +48,8 @@
       const optional = editorRoutes.optionalKeys();
       return editorRoutes.chapters().map(chapter => ({ title: chapter.title, key: editorRoutes.chapterKey(chapter), optional: optional.has(editorRoutes.chapterKey(chapter)), slides: chapter.scenes.map(scene => ({ name: scene.getAttribute('data-name'), seconds: editorRoutes.secondsOf(scene) })) }));
     },
+    /** The seconds the talk takes now: the planned times of the slides presented (0 when none is planned). */
+    total() { return this.chapters().reduce((all, chapter) => all + chapter.slides.reduce((sum, slide) => sum + slide.seconds, 0), 0); },
     /** The talk version that has this length already (within a second), or null. */
     versionOf(seconds) { return editorRoutes.routes().find(route => route.minutes && Math.abs(route.minutes * 60 - seconds) < 1) || null; },
     /** The plan for a talk of `target` seconds (round 255): a talk version of that length keeps its own slides, only their planned times change (scaled to the target: no chapter is left out of it); else aiShorterPlan over `chapters`. Gives the plan, with `version` (its id) and `same` (it has this length already) for a version. */

@@ -1,4 +1,4 @@
-//@ Section 17: the AI assistant's plain commands (round 255), the requests that need no model: courtesy alone ("thanks!", "ok, merci", "bedankt"), a slide deleted, hidden, shown again, duplicated, moved or opened ("Delete slide 4", "Hide the last slide", "Move slide 3 after slide 7", "Ga naar dia 5", "Duplique la diapositive 2"), a new slide of a layout ("Add a timeline slide": + New slide's search), and proofreading asked for ("Proofread this slide"); each change is one undo step, said in the panel with Undo.
+//@ Section 17: the AI assistant's plain commands (round 255), the requests that need no model: courtesy alone ("thanks!", "ok, merci", "bedankt"), a slide deleted, hidden, shown again, duplicated, moved or opened ("Delete slide 4", "Hide the last slide", "Move slide 3 after slide 7", "Ga naar dia 5", "Duplique la diapositive 2"), a new slide of a layout ("Add a timeline slide": + New slide's search), proofreading asked for ("Proofread this slide"), and (round 258) Undo, a swap of two slides, hide, show and duplicate of several slides or of a slide twice, a slide moved to the front or back, an open by title; each change is one undo step, said in the panel with Undo.
 //@ uses: toastGate, aiSlideOfRequest, aiAsksDelete, aiNewSlidePlace, aiIsQuestion, AI_SLIDE_WORD, AI_SLIDE_NUMBER, AI_ORDINAL_WORDS, AI_LAYOUT_NOUNS, aiFixLayoutTypos, aiAssistant, editor, editorLanguages, escapeHtml, ui, showToast (from 17-editor-ai-route, 17-editor-ai-requests, 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-languages, 03-helpers, 04-texts, 03c-interface)
 //@ where: editor-only
   /* ---- Plain commands (pure helpers, unit-tested in tests/ai-255.test.mjs) ---- */
@@ -30,8 +30,8 @@
   /** The place words of a move ("after slide 7", "to the end", "naar plaats 2", "avant la diapositive 1"): { after | before (a slide number), end, start, position }, or null. */
   function aiMoveWhere(word, rest, slides, current) {
     const how = String(word || '').toLowerCase().replace(/\s+/g, ' '), tail = String(rest || '').trim();
-    if (/(?:end|bottom|einde|eind|fin)$/.test(how)) return { end: true };
-    if (/(?:start|beginning|front|top|begin|début|debut)$/.test(how)) return { start: true };
+    if (/(?:end|bottom|back|einde|eind|achteraan|fin|queue|dernier)$/.test(how)) return { end: true };   // (round 258: "to the back", "achteraan")
+    if (/(?:start|beginning|front|top|begin|vooraan|voorop|début|debut|tête|premier)$/.test(how)) return { start: true };
     const number = /^(?:(?:slide|dia|diapositive|place|spot|position|positie|plaats|number|nummer|numéro|numero)\s*)?#?\s*(\d{1,3})$/iu.exec(tail);
     if (/(?:position|place|spot|number|plaats|positie)$/.test(how) || /^(?:to|naar|à|a)$/.test(how)) return number ? { position: Number(number[1]) } : null;
     const ref = aiSlideRef(tail, slides, current);
@@ -68,37 +68,88 @@
     hide: 'hide|skip|verberg|verstop|masque[rz]?|cache[rz]?|saute[rz]?',
     show: 'unhide|unskip|réaffiche[rz]?|reaffiche[rz]?',
     duplicate: 'duplicate|copy|clone|dupliceer|kopieer|kopiëer|duplique[rz]?|copie[rz]?',
-    goto: 'go\\s+to|goto|jump\\s+to|open|show(?:\\s+me)?|ga\\s+naar|spring\\s+naar|toon(?:\\s+me)?|va\\s+(?:à|a)|aller\\s+(?:à|a)|ouvre[rz]?|affiche[rz]?|montre(?:-moi)?',
+    goto: 'go\\s+(?:back\\s+)?to|goto|ga\\s+terug\\s+naar|retourne[rz]?\\s+(?:à|a)|jump\\s+to|open|show(?:\\s+me)?|ga\\s+naar|spring\\s+naar|toon(?:\\s+me)?|va\\s+(?:à|a)|aller\\s+(?:à|a)|ouvre[rz]?|affiche[rz]?|montre(?:-moi)?',
   };
-  /** A plain command (round 255): { kind ('delete', 'hide', 'show', 'duplicate', 'goto', 'move', 'newLayout'), slide (its number), missing, where (a move: aiMoveWhere), layout (a new slide's search words) }, or null when the request needs the model. `slides`: [{ name, title, backup }]; `current`: the number of the open slide. */
+  /** The numbers of "slides 3 to 5" or "slides 3 and 7" ([first, last] or a pair) as a list, 3 and more in a row from first to last; [] for a range of more than 60 slides. */
+  function aiNumbersOf(named) {
+    if (named.list) return named.list.slice();
+    const first = named.range[0], last = named.range[1];
+    return last - first < 60 ? Array.from({ length: last - first + 1 }, (unused, at) => first + at) : [];
+  }
+  /** The slides of a command as words for the panel ("slide 4", "slides 3 to 5", "slides 3 and 7", "slides 3, 5 and 8"). */
+  function aiSlideNumbers(numbers) {
+    const list = numbers || [];
+    if (list.length < 2) return 'slide ' + (list[0] || '');
+    const run = list.every((number, at) => at === 0 || number === list[at - 1] + 1);
+    return 'slides ' + (run && list.length > 2 ? list[0] + ' to ' + list[list.length - 1] : list.length === 2 ? list[0] + ' and ' + list[1] : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
+  }
+  /** How many copies a duplicate asks for at the end of its words ("twice", "three times", "tweemaal", "drie keer", "deux fois"): { words (the request without it), times }, or { words, times: 1 } when it names none; times: 0 when it asks for more than 10. */
+  function aiCopiesAsked(words) {
+    const count = { one: 1, once: 1, een: 1, twee: 2, two: 2, twice: 2, tweemaal: 2, deux: 2, drie: 3, three: 3, thrice: 3, driemaal: 3, trois: 3, vier: 4, four: 4, quatre: 4, vijf: 5, five: 5, cinq: 5, six: 6, zes: 6, seven: 7, zeven: 7, eight: 8, acht: 8, nine: 9, negen: 9, ten: 10, tien: 10, dix: 10 };
+    const found = /\s+(?:(\d{1,3}|[\p{L}]+)\s*(?:x|times?|keer|maal|fois)|(twice|thrice|tweemaal|driemaal))$/iu.exec(String(words || ''));
+    if (!found) return { words, times: 1 };
+    const word = (found[1] || found[2]).toLowerCase(), times = /^\d+$/.test(word) ? Number(word) : count[word];
+    if (!times) return { words, times: 1 };
+    return { words: String(words).slice(0, found.index), times: times > 10 ? 0 : times };
+  }
+  /** A plain command (round 255): { kind ('delete', 'hide', 'show', 'duplicate', 'goto', 'move', 'newLayout'; round 258 also 'undo' and 'swap'), slide (its number; the first missing one when missing), missing, where (a move: aiMoveWhere), layout (a new slide's search words),
+      round 258: slides (the numbers of "slides 3 to 5" or "slides 3 and 7": hide, show, duplicate), times (copies a duplicate makes), second (the other slide of a swap) }, or null when the request needs the model. `slides`: [{ name, title, backup }]; `current`: the number of the open slide. */
   function aiPlainCommand(request, slides, current) {
     const text = String(request || '').trim(), list = slides || [];
     if (!text || aiIsQuestion(text)) return null;
-    const lead = '^\\W*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', tail = '(?:\\s+(?:in|from|during|uit|tijdens)\\s+(?:the|my|de|het)\\s+(?:talk|presentation|show|deck|presentatie))?(?:\\s+(?:please|graag|svp|alsjeblieft|s[\'’]il\\s+(?:te|vous)\\s+pla[iî]t))?[\\s.!?]*$';
+    const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', tail = '(?:\\s+(?:in|from|during|uit|tijdens)\\s+(?:the|my|de|het)\\s+(?:talk|presentation|show|deck|presentatie))?(?:\\s+(?:please|graag|svp|alsjeblieft|s[\'’]il\\s+(?:te|vous)\\s+pla[iî]t))?[\\s.!?]*$';
     const layout = aiNewLayoutAsked(text);
     if (layout) return { kind: 'newLayout', layout, slide: 0, missing: false };
+    if (new RegExp(lead + '(?:undo|revert|ongedaan(?:\\s+maken)?|maak\\s+(?:dat|het|dit)\\s+ongedaan|annule[rz]?|défais|défaire|defais|defaire|take\\s+(?:that|it)\\s+back|zet\\s+(?:dat|het)\\s+terug)(?:\\s+(?:that|this|it|the\\s+last\\s+(?:change|step|action)|dat|dit|het|de\\s+laatste\\s+(?:wijziging|stap|actie)|ça|cela|ceci|le\\s+dernier\\s+(?:changement|pas)|la\\s+dernière\\s+(?:modification|action)))?' + tail, 'iu').test(text)) return { kind: 'undo', slide: 0, missing: false, missingName: '' };   // (round 258: the last change of the panel, taken back)
     const ref = words => aiSlideRef(words, list, current);
     const made = (kind, found, extra) => (found ? Object.assign({ kind, slide: found.number, missing: !!found.missing, missingName: found.name || '' }, extra || {}) : null);
+    /* several slides ("slides 3 to 5", "slides 3 and 7", "dia 4 tot en met 6"): { number, missing, numbers }, or null */
+    const many = words => {
+      const clean = String(words || '').replace(/[\s.!?]+$/u, '').trim();
+      if (!new RegExp('^(?:(?:the|de|les)\\s+)?(?:slides?|dia[\'’]?s|dia|diapositives?|diapos?|folien?)\\s*#?\\d{1,3}\\s*(?:to|through|thru|-|–|and|&|tot(?:\\s+en\\s+met)?|t/m|en|à|et|bis|und)\\s*(?:(?:slides?|dia|diapositives?)\\s*)?#?\\d{1,3}$', 'iu').test(clean)) return null;
+      const named = aiSlideOfRequest(clean.replace(/^(?:the|de|les)\s+/iu, ''), list), numbers = named && (named.range || named.list) ? aiNumbersOf(named) : [];
+      if (!numbers.length) return null;
+      const gone = numbers.find(number => number > list.length);
+      return { number: gone || numbers[0], missing: !!gone, numbers };
+    };
+    /* a slide by its title: "the pricing slide" (the lookup of "the slide called Pricing") */
+    const titled = words => {
+      const found = /^(?:(?:the|de|het|la|le|l['’])\s*)?(.+?)\s+(?:slide|dia|diapositive|diapo|folie)[\s.!?]*$/iu.exec(String(words || '').trim());
+      const called = found && aiSlideOfRequest('the slide called ' + found[1], list);
+      return called && !called.missing && called.number ? called : null;
+    };
     const again = new RegExp(lead + '(?:show|toon|affiche[rz]?|montre[rz]?|put)\\s+(.+?)\\s+(?:again|back(?:\\s+in)?|weer|opnieuw|terug|à\\s+nouveau|de\\s+nouveau)' + tail, 'iu').exec(text);
-    if (again && ref(again[1])) return made('show', ref(again[1]));
+    const manyMade = (kind, words) => { const group = many(words); return group ? made(kind, group, { slides: group.numbers }) : null; };   // (hide or show of several slides)
+    if (again) { const found = manyMade('show', again[1]) || made('show', ref(again[1])); if (found) return found; }
     const skip = new RegExp(lead + 'sla\\s+(.+?)\\s+over' + tail, 'iu').exec(text);
-    if (skip && ref(skip[1])) return made('hide', ref(skip[1]));
-    const move = new RegExp(lead + '(?:move|put|verplaats|zet|déplace[rz]?|deplace[rz]?|mets|mettre)\\s+(.+?)\\s+(after|behind|below|before|above|to\\s+(?:the\\s+)?(?:end|bottom|start|beginning|front|top)|to\\s+(?:position|place|spot|number)|to|na|achter|onder|voor|boven|naar\\s+(?:het\\s+)?(?:einde|eind|begin|start)|naar\\s+(?:plaats|positie)|naar|après|apres|derrière|derriere|avant|à\\s+la\\s+fin|a\\s+la\\s+fin|au\\s+(?:début|debut)|en\\s+(?:position|place)|à\\s+la\\s+(?:position|place)|à|a)(?:\\s+(.+?))?' + tail, 'iu').exec(text);
+    if (skip) { const found = manyMade('hide', skip[1]) || made('hide', ref(skip[1])); if (found) return found; }
+    const swap = new RegExp(lead + '(?:swap|switch|exchange|wissel|verwissel|ruil|échange[rz]?|echange[rz]?|permute[rz]?|inverse[rz]?)\\s+(.+?)\\s+(?:and|with|en|met|et|avec|&)\\s+(.+?)(?:\\s+(?:around|om|round|about))?' + tail, 'iu').exec(text);
+    if (swap) {
+      const first = ref(swap[1]) || ref('slide ' + swap[1].replace(/^(?:(?:the|de|les)\s+)?(?:slides?|diapositives?|diapos?|dia['’]?s|dia)\s*/iu, '')), second = ref(swap[2]) || (/^#?\d{1,3}$/.test(swap[2].trim()) ? ref('slide ' + swap[2].trim().replace('#', '')) : null);
+      if (first && second && !first.missing === !second.missing && first.number !== second.number) return made('swap', first, { second: second.number });
+      if (first && second && (first.missing || second.missing)) { const gone = first.missing ? first : second; return made('swap', gone, { second: 0 }); }
+    }
+    const move = new RegExp(lead + '(?:move|put|verplaats|zet|déplace[rz]?|deplace[rz]?|mets|mettre)\\s+(.+?)\\s+(after|behind|below|before|above|(?:to\\s+(?:the\\s+)?|naar\\s+(?:het\\s+)?)(?:end|bottom|start|beginning|front|top|back|einde|eind|begin)|to\\s+(?:position|place|spot|number)|(?:(?:helemaal|allemaal)\\s+)?(?:vooraan|achteraan|voorop)|en\\s+(?:tête|queue|premier|dernier)|to|na|achter|onder|voor|boven|naar\\s+(?:plaats|positie)|naar|après|apres|derrière|derriere|avant|à\\s+la\\s+fin|a\\s+la\\s+fin|au\\s+(?:début|debut)|en\\s+(?:position|place)|à\\s+la\\s+(?:position|place)|à|a)(?:\\s+(.+?))?' + tail, 'iu').exec(text);
     if (move && ref(move[1])) {
       const what = ref(move[1]), where = aiMoveWhere(move[2], move[3], list, current);
       if (where || what.missing) return made('move', what, { where });
     }
     for (const kind of Object.keys(AI_COMMAND_VERBS)) {
       const found = new RegExp(lead + '(?:' + AI_COMMAND_VERBS[kind] + ')\\s+(.+?)' + tail, 'iu').exec(text);
-      if (!found || !ref(found[1])) continue;
+      if (!found) continue;
+      const copies = kind === 'duplicate' ? aiCopiesAsked(found[1]) : { words: found[1], times: 1 }, group = ['hide', 'show', 'duplicate'].includes(kind) ? many(copies.words) : null;
+      const one = group ? null : ref(copies.words) || (kind === 'goto' ? titled(copies.words) : null);
+      if (!group && !one) continue;
       if (kind === 'delete' && !aiAsksDelete(text)) continue;   // (aiAsksDelete's rule: only a whole slide is deleted)
-      return made(kind, ref(found[1]));
+      if (kind === 'duplicate' && !copies.times) return null;   // (more than 10 copies: not a plain command)
+      return made(kind, group || one, Object.assign(group ? { slides: group.numbers } : {}, kind === 'duplicate' ? { times: copies.times } : {}));
     }
     return null;
   }
 
   /* ---- Running a plain command ---- */
   const aiCommands = {
+    last: null,   // { step, text }: the newest change a plain command made (what "undo" takes back)
     /** Runs the plain command of `route` (route.command) in the editor: one undo step, said in the panel's status line with an Undo button; nothing is asked of the model. */
     run(route, run) {
       toastGate.quiet = true; toastGate.last = '';   // (E7, round 257: the panel's status line and Undo say it; no second message over the slide)
@@ -110,6 +161,7 @@
       const before = { length: editor.history.length, last: editor.history[editor.history.length - 1] };   // (done offers Undo only when this command added a step)
       const number = scenes.indexOf(scene) + 1, title = () => editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name');
       if (command.kind === 'newLayout') return this.newSlide(command, route, run);
+      if (command.kind === 'undo') return this.undoLast(run);
       if (!scene) return;
       if (command.kind === 'goto') { editor.select(scene); run.say(ui('ai.slideOpened', { number, title: title() })); return; }
       if (command.kind === 'delete') {
@@ -120,20 +172,31 @@
         return;
       }
       if (command.kind === 'hide' || command.kind === 'show') {
-        const hide = command.kind === 'hide';
-        if (scene.hasAttribute('data-skip') === hide) { editor.select(scene); run.say(ui(hide ? 'ai.cmdHiddenAlready' : 'ai.cmdShownAlready', { number, title: title() })); return; }
+        const hide = command.kind === 'hide', targets = (command.slides || [command.slide]).map(number => scenes[number - 1]).filter(Boolean), several = targets.length > 1, changing = targets.filter(each => each.hasAttribute('data-skip') !== hide);
+        const words = aiSlideNumbers(command.slides || [number]);
+        if (!changing.length) { editor.select(targets[0] || scene); run.say(several ? ui(hide ? 'ai.cmdHiddenAlreadyMany' : 'ai.cmdShownAlreadyMany', { slides: words }) : ui(hide ? 'ai.cmdHiddenAlready' : 'ai.cmdShownAlready', { number, title: title() })); return; }
         const label = editor.nextLabel;
         editor.nextLabel = ui(hide ? 'editor.slideSkip' : 'ai.historyShowSlide');
-        try { editor.edit(() => scene.toggleAttribute('data-skip', hide), { node: scene }); } finally { editor.nextLabel = label; }
-        editor.select(scene); editor.renderAll();
-        this.done(run, ui(hide ? 'ai.cmdHidden' : 'ai.cmdShown', { number, title: title() }), before);
+        try { editor.edit(() => changing.forEach(each => each.toggleAttribute('data-skip', hide)), { node: changing[0] }); } finally { editor.nextLabel = label; }   // (round 258: every slide of "slides 3 to 5" in one undo step)
+        editor.select(targets[0] || scene); editor.renderAll();
+        this.done(run, several ? ui(hide ? 'ai.cmdHiddenMany' : 'ai.cmdShownMany', { slides: words }) : ui(hide ? 'ai.cmdHidden' : 'ai.cmdShown', { number, title: title() }), before);
         return;
       }
       if (command.kind === 'duplicate') {
-        editor.slidePicks = null; editor.select(scene); editor.duplicateSlide(false);
-        this.done(run, ui('ai.cmdDuplicated', { number, copy: editor.modelScenes().indexOf(editor.selected) + 1 }), before);
+        const sources = (command.slides || [command.slide]).map(each => scenes[each - 1]).filter(Boolean), times = command.times || 1;
+        editor.slidePicks = null; editor.select(sources[0] || scene);
+        if (sources.length < 2 && times < 2) { editor.duplicateSlide(false); this.done(run, ui('ai.cmdDuplicated', { number, copy: editor.modelScenes().indexOf(editor.selected) + 1 }), before); return; }
+        let first = null, count = 0;
+        const label = editor.nextLabel;
+        editor.nextLabel = ui('editor.historyDuplicateSlides', { count: sources.length * times });
+        try {
+          editor.edit(() => { let after = sources[sources.length - 1]; sources.forEach(source => { for (let again = 0; again < times; again++) { after = editor.insertSlide(source, after); first = first || after; count++; } }); }, { render: false });   // (round 258: several slides, or a slide twice: copies after the last one, one undo step)
+        } finally { editor.nextLabel = label; }
+        editor.stepAt(first); editor.select(first);
+        this.done(run, ui('ai.cmdDuplicatedMany', { count, slides: aiSlideNumbers(command.slides || [number]), copy: editor.modelScenes().indexOf(first) + 1 }), before);
         return;
       }
+      if (command.kind === 'swap') { this.swap(scene, scenes[command.second - 1], run, before); return; }
       if (command.kind === 'move') {
         const target = aiMoveTarget(number, command.where, scenes.length, scenes.reduce((last, each, at) => (each.hasAttribute('data-backup') ? last : at + 1), 0) || scenes.length);
         if (!target) { editor.select(scene); run.say(ui(command.where ? 'ai.cmdNoMove' : 'ai.cmdMoveWhere', { number })); return; }
@@ -141,6 +204,33 @@
         editor.select(scene);
         this.done(run, ui('ai.cmdMoved', { number, position: editor.modelScenes().indexOf(scene) + 1, title: title() }), before);
       }
+    },
+    /** Undo (round 258): takes back the newest change a plain command made (when nothing came after it), else presses the newest Undo the panel still lists (an applied change), else says there is nothing to undo. */
+    undoLast(run) {
+      if (this.last && !editor.history.includes(this.last.step)) this.last = null;   // (already taken back, by Ctrl+Z or the line's Undo)
+      const last = this.last, top = editor.history[editor.history.length - 1];
+      if (last && top === last.step) { this.last = null; editor.undo(); run.say(ui('ai.cmdUndone', { text: last.text })); return; }
+      const buttons = this.panelUndoButtons(), button = buttons[buttons.length - 1];
+      if (button) { button.click(); run.say(ui('ai.cmdUndoneLast')); return; }
+      run.say(ui(last ? 'ai.cmdUndoLater' : 'ai.cmdNothingToUndo'));
+    },
+    /** The Undo buttons of the panel that still work, oldest first. */
+    panelUndoButtons() { return aiAssistant.panel ? Array.from(aiAssistant.panel.querySelectorAll('[data-ai-command-undo], [data-ai-undo]')).filter(button => !button.disabled && !button.hidden) : []; },
+    /** Swaps two slides in one undo step: the later one goes in front of the earlier, the earlier in front of the slide that came after the later. */
+    swap(one, other, run, before) {
+      if (!one || !other || one === other) { run.say(ui('ai.cmdNothing')); return; }
+      const scenes = editor.modelScenes(), early = scenes.indexOf(one) < scenes.indexOf(other) ? one : other, late = early === one ? other : one, next = scenes[scenes.indexOf(late) + 1] || null;
+      const put = (scene, target) => {   // (as Move does: the slide goes before the blank lines that lead to the anchor)
+        const banner = editor.detachSlide(scene);
+        let anchor = target ? (slideBannerOf(target) || target) : editor.endOfSlidesMarker();
+        while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
+        placeSlide(editor.modelStage(), scene, anchor, banner);
+      };
+      const label = editor.nextLabel, numbers = [scenes.indexOf(one) + 1, scenes.indexOf(other) + 1];
+      editor.nextLabel = ui('ai.historySwapSlides');
+      try { editor.edit(() => { put(late, early); put(early, next); }, { node: early }); } finally { editor.nextLabel = label; }
+      editor.select(one);
+      this.done(run, ui('ai.cmdSwapped', { number: numbers[0], second: numbers[1] }), before);
     },
     /** A new slide of a layout: + New slide opens with the layout searched for, at the place the request names (the end, after slide N, or after the open slide). */
     newSlide(command, route, run) {
@@ -158,6 +248,7 @@
       const changed = !!step && !(before && editor.history.length <= before.length && step === before.last);
       run.say(changed ? text : toastGate.last ? ui('ai.cmdNothingWhy', { reason: toastGate.last }) : ui('ai.cmdNothing'));   // (a refusal toast was held back: nothing changed, and it says why)
       if (!log || !changed) return;
+      this.last = { step, text };   // (round 258: "undo" in the ask box takes back this step: the panel's own lines are cleared at every question)
       const ask = aiAssistant.panel.querySelector('textarea');
       if (ask && ask.value) { ask.value = ''; ask.dispatchEvent(new Event('input', { bubbles: true })); }   // (E1, round 257: a command that changed slides is done: a second Enter must not run it again on another slide)
       const line = document.createElement('li');
@@ -167,6 +258,7 @@
       line.querySelector('button').addEventListener('click', event => {
         if (editor.history[editor.history.length - 1] !== step) { showToast(ui('ai.cmdUndoLater')); return; }
         editor.undo();
+        if (this.last && this.last.step === step) this.last = null;
         event.currentTarget.remove();
         line.querySelector('span').textContent = ui('ai.cmdUndone', { text });
         aiAssistant.panel.querySelector('textarea').focus({ preventScroll: true });   // (the button went: the keyboard goes to the ask field)
