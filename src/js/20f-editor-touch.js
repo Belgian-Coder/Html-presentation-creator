@@ -1,5 +1,5 @@
 //@ Section 20f: editorFilmstrip, the slide strip for tablets and phones.
-//@ uses: editor, editorCanvas, editorCommands, editorTouch, scenes, runSafely, stage, slideHeadingOf, titleOf, slideSpokenName, ui, uiIcon (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch-start, 02-state, 03-helpers, 04-texts, 03b-icons)
+//@ uses: editor, editorCanvas, editorCommands, editorTouch, scenes, runSafely, stage, slideHeadingOf, titleOf, slideSpokenName, ui, uiIcon, slideGaps (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch-start, 02-state, 03-helpers, 04-texts, 03b-icons)
 //@ where: editor-only
   /* ===========================================================================
      20f. TABLETS AND PHONES (editorTouch; css/13 "Tablets and phones")
@@ -124,6 +124,7 @@
       strip.addEventListener('keydown', event => this.onKey(event, strip));
       editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
       strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
+      slideGaps.attach(strip, strip.parentElement, 'x', '.film-item');   // (round 253: + between slides; on a touch screen after the open slide)
     },
     /** The last cell of the row: a button that adds a slide (the same look as the others). */
     makeAddCell() {
@@ -141,9 +142,9 @@
     },
     /** ← → move to the neighbouring slide, Home and End to the first and the last (Enter or Space opens the one in focus: it is a button). */
     onKey(event, strip) {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
       const items = Array.from(strip.querySelectorAll('.film-item')), index = items.indexOf(event.target.closest('.film-item'));
-      if (index < 0) return;
+      if (index < 0 || slideGaps.onKey(event, index)) return;   // (Insert or Ctrl+M: a new slide after this one, Shift+Ctrl+M before it)
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       const keys = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 };
       if (!(event.key in keys)) return;
       event.preventDefault();

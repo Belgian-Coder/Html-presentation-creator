@@ -90,6 +90,7 @@
       else if (editorCanvas.selected) editorCanvas.selectElement(editorTools.group.length > 1 ? null : editorCanvas.outerLevelOf(editorCanvas.selected));   // one level out: the part, then the block around it, then nothing
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
+      else if (this.picksInHand) { this.picksInHand = false; this.focusRegion(0, true); }   // (a slide just clicked in the list: the first Esc lets go of it, never closes the editor at once; round 253)
       else if (this.keysAwayFromSlide(active, true)) this.focusRegion(0, true);   // (the slide list: the keyboard goes to the slide; only Esc on the slide closes the editor)
       else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
       else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)

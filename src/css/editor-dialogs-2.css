@@ -165,6 +165,8 @@
 .editor-template-grid.is-starters .starter-tile:focus-visible:not(.is-first-focus) { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .editor-template-grid.is-starters .starter-tile.is-first-focus:focus-visible { outline: none; }   /* (the focus the window put there when it opened: the calm lift, not a keyboard ring) */
 .starter-fan { display: grid; place-items: center; aspect-ratio: 16 / 7.4; }
+@media (max-height: 820px) { .starter-fan { aspect-ratio: 16 / 6.6; } }
+@media (max-height: 740px) { .starter-fan { aspect-ratio: 16 / 5.8; } .starter-fan > .editor-thumb { width: 54%; } }   /* (a laptop screen: the two rows of starters fit the window without a scroll, round 253) */
 .starter-fan > .editor-thumb { grid-area: 1 / 1; width: 60%; z-index: calc(3 - var(--at)); box-shadow: var(--shadow-pop); transform-origin: 50% 90%; transition: transform var(--motion-slow) var(--ease-out); }
 .starter-fan > .editor-thumb:nth-child(2) { transform: translate(-36%, 5%) rotate(-8deg) scale(.92); }
 .starter-fan > .editor-thumb:nth-child(3) { transform: translate(36%, 5%) rotate(8deg) scale(.92); }

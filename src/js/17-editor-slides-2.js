@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides.
 //@ inside: const editor = { ... } (from 17-editor-screen)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start)
 //@ where: editor-only
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -144,9 +144,14 @@
         editorTouch.openSlideMenu(item, event.clientX, event.clientY);
       });
       this.setUpSlideDrag(list);
+      slideGaps.attach(list, list.parentElement, 'y', ':scope > li[data-index]');   // (round 253: + between slides, and the ⋯ of the slide under the pointer)
+      slideGaps.attachMore(list, list.parentElement);
     },
     /** With the keyboard in the slide list (F6): ↑ ↓ Home End choose a slide, Enter goes to it, Alt+↑/↓ moves it. */
     onSlideListKey(event, list) {
+      const onSlide = event.target.matches('li[data-index]');
+      if (onSlide && slideGaps.onKey(event, Number(event.target.dataset.index))) return;   // Insert or Ctrl+M: a new slide after this one, Shift+Ctrl+M before it (round 253)
+      if (onSlide && (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !event.ctrlKey && !event.altKey))) { event.preventDefault(); event.stopPropagation(); editorTouch.openSlideMenu(event.target); return; }   // (the slide's menu, above it)
       if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it
         event.preventDefault();
         event.stopPropagation();

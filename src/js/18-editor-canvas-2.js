@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas.
 //@ inside: const editorCanvas = { ... } (from 18-editor-canvas-show)
-//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers, parseCountUpValue, setCountUpValue, WORD_HEADS, INK_WHOLE_BOXES (from 07-cover-title, 14-texts, 17-editor-core-editor, 03-helpers, 02-state, 01-config, 17-editor-languages, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras)
+//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers, parseCountUpValue, setCountUpValue, WORD_HEADS, INK_WHOLE_BOXES, paintsBox (from 07-cover-title, 14-texts, 17-editor-core-editor, 03-helpers, 02-state, 01-config, 17-editor-languages, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras)
 //@ where: editor-only
     /** Scrolls the zoomed canvas (only the canvas, never the slide inside it) so the selection is in view. */
     scrollToSelection() {
@@ -190,13 +190,16 @@
       });
       return { cellWidth: size.cellWidth, cellHeight: size.cellHeight, cells, crowded };
     },
-    /** The boxes (stage pixels) a block really covers: a text line by line (a short title leaves room beside it); a picture, a placeholder, a card, a table, a drawing or a free block whole. */
+    /** The boxes (stage pixels) a block really covers: a text line by line (a short title leaves room beside it); a picture, a placeholder, a card, a table, a drawing, a free block
+        and any part that paints a box of its own (a background, a shadow or a frame: paintsBox, round 253) whole. */
     inkBoxesOf(block) {
-      const whole = INK_WHOLE_BOXES;
-      if (this.isFree(block) || !block.textContent.trim() || block.matches(whole)) return [this.boxInStage(block)];
-      if (parseFloat(getComputedStyle(block).fontSize) >= 96) return [this.boxInStage(block)];   // (display-size text such as a chapter's big "01": its glyphs reach past its text lines, so its whole box)
-      const inBox = node => { const box = node.parentElement && node.parentElement.closest(whole); return !!box && box !== block && block.contains(box); };
-      const boxes = Array.from(block.querySelectorAll(whole)).filter(element => !inBox(element) && element.getClientRects().length).map(element => this.boxInStage(element));   // (the outermost ones: an empty "Your image here" or a card is in the way as a whole)
+      const whole = INK_WHOLE_BOXES, own = getComputedStyle(block);
+      if (this.isFree(block) || !block.textContent.trim() || block.matches(whole) || paintsBox(own)) return [this.boxInStage(block)];
+      if (parseFloat(own.fontSize) >= 96) return [this.boxInStage(block)];   // (display-size text such as a chapter's big "01": its glyphs reach past its text lines, so its whole box)
+      const solid = new Set(Array.from(block.querySelectorAll('*')).filter(element => element.matches(whole) || (element.offsetWidth >= 24 && element.offsetHeight >= 24 && paintsBox(getComputedStyle(element)))));
+      const inSolid = element => { for (let parent = element.parentElement; parent && parent !== block; parent = parent.parentElement) if (solid.has(parent)) return true; return false; };
+      const inBox = node => !!node.parentElement && (solid.has(node.parentElement) || inSolid(node.parentElement));
+      const boxes = Array.from(solid).filter(element => !inSolid(element) && element.getClientRects().length).map(element => this.boxInStage(element));   // (the outermost ones: an empty "Your image here" or a card is in the way as a whole)
       const range = document.createRange(), rects = [], walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);   // (the text's own lines: a list's boxes span the whole width, its words do not)
       for (let node = walker.nextNode(); node && rects.length < 400; node = walker.nextNode()) { if (!node.textContent.trim() || inBox(node)) continue; range.selectNodeContents(node); rects.push(...Array.from(range.getClientRects()).filter(box => box.width > 0 && box.height > 0)); }
       const stageBox = this.stageElement.getBoundingClientRect();
@@ -212,13 +215,15 @@
       if (style === null) element.removeAttribute('style'); else element.setAttribute('style', style);
       return height < own * 0.9 - 2;
     },
-    /** A new block the layout squeezed to a thin strip (a chart or a table on a full slide): a message offers a slide of its own for it. */
+    /** A new block the layout squeezed to a thin strip (a chart or a table on a full slide), or pushed off the slide's bottom edge (a heading or text on a full slide, round 253): it goes to a slide of its own, with Keep on this slide. */
     offerRoom(block, note, quiet) {   // (`note`: words said first, such as what Show as chart left out; `quiet`: its numbers do not open)
-      if (!block || !block.isConnected || !this.scene || !this.scene.contains(block) || this.isFree(block) || !block.closest('.content > *') || this.contentOverflows()) return;
+      if (!block || !block.isConnected || !this.scene || !this.scene.contains(block) || this.isFree(block) || !block.closest('.content > *')) return;
       if (block.matches('.image-frame, .image-placeholder') || block.querySelector('.image-placeholder')) return;   // (an empty picture is small until its file is chosen: no room question, and it is never moved away by itself)
-      const high = block.getBoundingClientRect().height, slide = this.scene.getBoundingClientRect().height;
+      const box = block.getBoundingClientRect(), sceneBox = this.scene.getBoundingClientRect(), high = box.height, slide = sceneBox.height;
+      const off = box.bottom > sceneBox.bottom + 1;   // (the new block itself lies below the slide's edge: the slide had no room for it)
+      if (!off && this.contentOverflows()) return;   // (something else runs off: the status bar's warning says so)
       const needsHeight = block.matches('figure, table, .chart, [class*="fx-"], .image-frame') || !!block.querySelector('figure, table, .chart, .image-frame');
-      if (!((needsHeight && high < slide * 0.2) || this.squeezed(block))) return;
+      if (!off && !((needsHeight && high < slide * 0.2) || this.squeezed(block))) return;
       const path = this.pathOf(block), name = this.scene.dataset.name;
       const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found, quiet); };
       move();   // (a slide with little room left: the block goes to a slide of its own at once)

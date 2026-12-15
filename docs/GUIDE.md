@@ -541,7 +541,7 @@ The slide list is pinned beside the slide from 1600 px wide, the panel from 1100
 
 ## 8. Layouts and effects
 
-**In the slide list.** Click a slide and press **Delete** to remove it (**Undo** is in the message). Right-click a slide for *Duplicate*, *Skip this slide* and *Delete*.
+**In the slide list.** Click a slide and press **Delete** to remove it (**Undo** is in the message). Right-click a slide for *Duplicate*, *Hide slide* and *Delete*.
 
 **+ New slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 98 templates (99 layouts with the empty slide).
 - **Tabs.** *Basics*, *Text*, *Big numbers*, *Charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
@@ -568,7 +568,7 @@ The slide list is pinned beside the slide from 1600 px wide, the panel from 1100
 **Slides from my notes (built-in AI).** *Slide › More ways to add › Slides from my notes…* (or **Ctrl+K**, *notes*) turns notes or a text you paste (English, Dutch or French) into an outline with a layout per slide. The browser's own AI writes it on this computer; nothing is sent anywhere. Progress shows the slides so far; **Stop** ends it and changes nothing. The result opens in *Slides from an outline* for you to check and change. **Insert** adds it as one undo step.
 - **Limits.** The small model makes mistakes, so read every slide. Long notes are read in parts of about 3,500 letters. At most 60 slides. Dutch is not on Chrome's list of languages for this model, so a Dutch text is asked for in English and may come out less well. Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
 
-**Change layout.** *Slide › Change the layout of this slide…* keeps your words and moves them into another layout. *Slide › Reset the layout* puts moved parts back in place.
+**Change layout.** *Slide › Change layout…* keeps your words and moves them into another layout. *Slide › Reset the layout* puts moved parts back in place.
 
 **Design ideas.** *Slide › Design ideas for this slide…* (**Ctrl+K**, *design ideas*) opens a panel with up to six finished versions of the open slide: your own title, points, numbers and pictures as cards, steps, numbers, one big number, picture and text, a checklist and more. Plain rules pick them from what the slide holds (how many points, how long, a number, a picture), and a version whose words would not fit is left out; nothing is sent anywhere. Click one (or choose it with the arrow keys and press Enter) to use it: one undo step, and the slide keeps its name, notes, translations and clicks (a point that came on a click comes on the same click in the new layout). *Change layout* keeps the clicks the same way.
 
@@ -840,7 +840,7 @@ Click a counting number and the **Counts up to** field in the Element tab has th
 **Talk versions.** One file can hold several routes through the talk, such as a *10-minute version*, the *Full talk* and a *Workshop*. Make them in *All slides › Talk versions…* (or *Slide › Talk and timing*). Tick the slides of each version, drag them into an order of their own and give it a length to see its planned time.
 - **Slide tab.** It shows *In versions:* with a tick per version.
 - **Present one** with *Settings › Talk › Talk version*, the version list in the presenter view, or `?route=` and the version's name (`?route=10-minute-version`) after the file's address. Next, Back, the counter, chapter bar, time plan, presenter lists and print follow it.
-- **Left out.** Slides a version leaves out stay in the editor's lists, marked *Not in this version*. A slide marked *Skip this slide* is not played in a version either.
+- **Left out.** Slides a version leaves out stay in the editor's lists, marked *Not in this version*. A slide marked *Hide slide* is not played in a version either.
 - **Ids.** Each version has an id that stays when you rename it, so *Team Update* and *Team-Update* are two versions.
 
 **Chapters that can be left out.** In the Talk versions window, tick the chapters that *can be left out*. The presenter view's time recovery suggests them when the talk runs late.

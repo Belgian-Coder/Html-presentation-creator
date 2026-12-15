@@ -127,7 +127,8 @@
         comment: () => this.openComment(element),
         crop: () => this.runAction('crop-image'),
         'copy-style': () => editorLayers.copyStyle(), 'paste-style': () => editorLayers.pasteStyle(),
-        'duplicate-slide': () => editor.duplicateSlide(), 'delete-slide': () => editor.deleteSlide(),
+        'duplicate-slide': () => editor.duplicateSlide(), 'delete-slide': () => editor.deleteSlide(), 'duplicate-glide': () => editor.withCommandLabel('duplicate-glide', () => editor.duplicateSlide(true)),
+        'slide-up': () => editor.withCommandLabel('slide-up', () => editor.moveSelectedBy(-1)), 'slide-down': () => editor.withCommandLabel('slide-down', () => editor.moveSelectedBy(1)), overview: () => editorLayers.openOverview(),   // (round 253: the slide list's ⋯ holds what its row of icons held)
         'add-slide': () => editor.openTemplateDialog(), 'change-layout': () => editor.openTemplateDialog(true), 'slide-move-to': () => editorTouch.openMoveTo(),   // (the slide list's right-click menu: the slide is the open one)
         'skip-slide': () => { editor.edit(() => editor.selected.toggleAttribute('data-skip'), { node: editor.selected }); editor.renderAll(); },
         'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),

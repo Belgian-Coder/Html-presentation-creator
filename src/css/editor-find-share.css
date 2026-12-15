@@ -210,7 +210,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 .new-how-pick .new-minutes { width: 7ch; }
 .new-how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .editor-template-grid button.new-how-card { align-content: start; gap: 6px; padding: 18px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); color: var(--color-text); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
-.editor-template-grid button.new-how-card.is-quiet { padding: 10px 14px; border-color: transparent; background: none; }   /* (the demo is open: Save as a new file is a quiet second choice) */
+.editor-template-grid button.new-how-card.is-quiet { padding: 10px 14px; border-color: var(--color-line); background: none; }   /* (the demo is open: Save as a new file is a quiet second choice, still framed as a button) */
 .new-how-card.is-quiet .ic { width: 20px; height: 20px; }
 .new-how-card .ic { width: 26px; height: 26px; color: var(--color-text-muted); }
 .new-how-card b { font-size: var(--fs-base); }

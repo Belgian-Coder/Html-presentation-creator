@@ -16,6 +16,8 @@
     const words = (String(text || '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
     return words ? Math.max(5, Math.ceil(words / wpm * 60 / 5) * 5) : 0;
   }
+  /** The row's height before one is chosen (round 253): 18% of the window's height `windowHeight`, at least 120 px and at most 240 px. */
+  function notesPaneDefaultHeight(windowHeight) { return Math.round(clamp((Number(windowHeight) || 0) * .18, 120, 240)); }
   /** A typed or pasted line as plain words (round 252): Word's bullet and tab at its start ("·\tPoint", "o\tSub-point") are left out, other tabs become one space. */
   function notesPlainLine(line) { return String(line).replace(/^\s*[•·▪◦‣§o*\-–\uF0B7]\t\s*/, '').replace(/[ \t]*\t[ \t]*/g, ' '); }
   /** A click step's name in the list of the chip: "Click 2 · first words…" (the words of the slide's first part shown at that click, up to 40 characters). */
@@ -25,7 +27,7 @@
   }
   const editorNotesPane = {
     open: false,
-    height: 120,
+    height: 0,       // (0: none chosen, the window's share: notesPaneDefaultHeight)
     element: null,
     shownFor: null,   // the slide whose notes are drawn
     stepList: null,   // the open list of clicks (openSteps), and the line it is for
@@ -66,15 +68,19 @@
     },
     /** Keeps the open state and height in this browser. */
     remember() { try { localStorage.setItem(NOTES_PANE_KEY, JSON.stringify({ open: this.open, height: this.height })); } catch (e) { /* not kept */ } },
+    /** The row's height now, in px (the chosen one, or the window's share). */
+    shownHeight() { return parseFloat(editor.element && editor.element.style.getPropertyValue('--notes-height')) || this.height || notesPaneDefaultHeight(window.innerHeight); },
     /** True when the row can show: open, and a window of at least about 760 x 440 (the css hides it below). */
     shown() { return this.open && !!this.element && this.element.isConnected && !!this.element.getClientRects().length; },
     /** Applies the open state and the height to the editor; the slide is fitted again to the room left. */
     apply() {
       if (!editor.element || !this.element) return;
-      const most = this.tallest(), shown = clamp(this.height, 80, most);
-      this.height = clamp(this.height, 80, Math.max(80, Math.round(window.innerHeight * .45)));   // (the height asked for stays for a larger window again)
+      const most = this.tallest(), shown = clamp(this.height || notesPaneDefaultHeight(window.innerHeight), 80, most);
+      if (this.height) this.height = clamp(this.height, 80, Math.max(80, Math.round(window.innerHeight * .45)));   // (the height asked for stays for a larger window again)
       editor.element.style.setProperty('--notes-height', shown + 'px');
+      const panelNow = editor.element.classList.contains('has-notes-pane') !== this.open;
       editor.element.classList.toggle('has-notes-pane', this.open);
+      if (panelNow && editor.panelTab === 'slide') runSafely('notes field', () => editor.renderPanel());   // (the Slide tab folds its notes field while the row shows them, round 253)
       const handle = this.element.querySelector('.notes-pane-resize');
       handle.setAttribute('aria-valuenow', String(shown));
       handle.setAttribute('aria-valuemax', String(most));
@@ -341,20 +347,20 @@
         if (event.button !== 0) return;
         event.preventDefault();
         handle.setPointerCapture(event.pointerId);
-        const startY = event.clientY, startHeight = this.height;
+        const startY = event.clientY, startHeight = this.height || this.shownHeight();
         const move = moved => { this.height = startHeight + startY - moved.clientY; this.apply(); };
         const up = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); this.remember(); };
         handle.addEventListener('pointermove', move);
         handle.addEventListener('pointerup', up);
         handle.addEventListener('pointercancel', up);
       });
-      handle.addEventListener('dblclick', () => { const tall = clamp(Math.round(window.innerHeight * .4), 120, this.tallest()); this.height = this.height > (120 + tall) / 2 ? 120 : tall; this.apply(); this.remember(); });   // (a double-click: low, or tall)
+      handle.addEventListener('dblclick', () => { const tall = clamp(Math.round(window.innerHeight * .4), 120, this.tallest()); this.height = this.shownHeight() > (120 + tall) / 2 ? 120 : tall; this.apply(); this.remember(); });   // (a double-click: low, or tall)
       handle.addEventListener('keydown', event => {
         const by = { ArrowUp: 16, ArrowDown: -16, PageUp: 64, PageDown: -64 }[event.key];
         if (!by) return;
         event.preventDefault();
         event.stopPropagation();
-        this.height += by;
+        this.height = this.shownHeight() + by;
         this.apply();
         this.remember();
       });

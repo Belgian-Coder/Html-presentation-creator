@@ -251,16 +251,29 @@
         editorLanguages.addToNotes(ensureSpeakerNotes(made), unplaced);
       }
     },
-    /** Adds a slide made from `source` after the open one (one undo step; `then`: the second slide of a pair of layouts, after it) and opens it. */
+    /** Adds a slide made from `source` after the open one, or in the gap the + between slides chose (`addGap`: after its slide, or first; round 253) (one undo step named New slide; `then`: the second slide of a pair of layouts, after it) and opens it. */
     addSlide(source, then) {
       let added = null;
-      this.edit(() => { added = this.insertSlide(source, this.selected); if (then) this.insertSlide(then, added); }, { render: false });   // (then: the second slide of a pair, the morph's "after", right behind it)
+      const gap = this.addGap, after = gap ? gap.after : this.selected, label = this.nextLabel;
+      this.addGap = null;
+      this.nextLabel = ui('cmd.addSlide');   // (History and Undo: "New slide", whatever layout it came from)
+      try { this.edit(() => { added = this.insertSlide(source, after); if (gap && !after) this.putFirst(added); if (then) this.insertSlide(then, added); }, { render: false }); }   // (then: the second slide of a pair, the morph's "after", right behind it)
+      finally { this.nextLabel = label; }
       this.stepAt(added);
       this.select(added);
       this.closeDialog();
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
       setTimeout(() => this.welcomeNewSlide(added), 80);   // (once the window has given the keyboard back)
       if (source) editorLayoutChip.show(added, source.getAttribute('data-name'));   // (a layout with repeated items: what Enter, Ctrl+D and a drag do there, once)
+    },
+    /** Moves the slide `scene` (with its banner) before the first other slide: a + before slide 1 (round 253). */
+    putFirst(scene) {
+      const first = this.modelScenes().find(other => other !== scene);
+      if (!first) return;
+      const banner = this.detachSlide(scene);
+      let anchor = slideBannerOf(first) || first;
+      while (anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
+      placeSlide(this.modelStage(), scene, anchor, banner);
     },
     /** After + New slide: the new slide's list line pulses once and the keyboard goes into its title, the words selected, so typing replaces them. */
     welcomeNewSlide(scene) {
@@ -285,7 +298,9 @@
       if (!this.selected) return;
       let added = null, named = 0;
       const sources = (!glide && this.pickedSlides()) || [this.selected];   // (slides picked in the list are all copied, in their order)
-      this.edit(() => {
+      const label = this.nextLabel;
+      if (!glide) this.nextLabel = sources.length > 1 ? ui('editor.historyDuplicateSlides', { count: sources.length }) : ui('editor.historyDuplicateSlide');   // (History and Undo name the copy, never "Change")
+      try { this.edit(() => {
         if (glide) {
           const used = new Set(Array.from(this.model.querySelectorAll('[data-morph]')).map(element => element.getAttribute('data-morph')));
           let number = 0;
@@ -303,7 +318,7 @@
         }
         let after = sources[sources.length - 1];
         sources.forEach(source => { after = this.insertSlide(source, after); added = added || after; });   // (each copy after the one before it)
-      }, { render: false });
+      }, { render: false }); } finally { this.nextLabel = label; }
       this.stepAt(added);
       this.slidePicks = null;
       this.select(added);
@@ -319,7 +334,11 @@
       const index = scenesBefore.indexOf(going[0]);
       const title = editorLanguages.headingOf(this.selected);   // (what the slide list shows: its own heading)
       this.slidePicks = null;
-      this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false });   // (their names leave the talk versions in the same step)
+      const label = this.nextLabel, where = this.nextWhere;
+      this.nextLabel = going.length > 1 ? ui('editor.historyDeleteSlides', { count: going.length }) : ui('editor.historyDeleteSlide');   // (History and Undo say a slide went, never "Change")
+      if (going.length > 1) this.nextWhere = '';
+      try { this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false }); }   // (their names leave the talk versions in the same step)
+      finally { this.nextLabel = label; this.nextWhere = where; }
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
       this.undoToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }));   // (no question first, as an element's Delete: the message says what went, with Undo)
     },

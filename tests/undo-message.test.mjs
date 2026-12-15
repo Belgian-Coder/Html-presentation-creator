@@ -6,8 +6,8 @@ import { load } from './helpers.mjs';
 const { stepMessageText } = load(['stepMessageText']);
 
 test('a step that changed a slide names the slide', () => {
-  assert.equal(stepMessageText({ label: 'Edit text', where: 'slide 3', children: ['<a>', '<b>'] }, ['<a>', '<c>'], 'Change'), 'Edit text (slide 3)');
-  assert.equal(stepMessageText({ label: 'Add slide', where: 'slide 2', children: ['<a>'] }, ['<a>', '<b>'], 'Change'), 'Add slide (slide 2)');
+  assert.equal(stepMessageText({ label: 'Edit text', where: 'slide 3', children: ['<a>', '<b>'] }, ['<a>', '<c>'], 'Change'), 'Edit text, slide 3');
+  assert.equal(stepMessageText({ label: 'Add slide', where: 'slide 2', children: ['<a>'] }, ['<a>', '<b>'], 'Change'), 'Add slide, slide 2');
 });
 
 test('a deck-wide step (same slides on both sides) names no slide', () => {

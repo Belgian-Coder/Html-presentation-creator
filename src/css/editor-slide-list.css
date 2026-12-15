@@ -1,0 +1,35 @@
+/*@ Section 13: the slide list on a laptop window, the + between slides and the ⋯ of a slide (round 253, js 20f slideGaps, js 20c applyLayout) */
+/*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== The thin slide list (round 253): from 1100 to 1599 px wide the list stays in sight as numbers and pictures (the names are its tooltips and its
+   screen-reader names), beside a settings panel of 300 px, so the slide keeps two thirds of the window ==== */
+.editor.is-thin-list:not(.left-unpinned) { --left-width: 132px; }
+.editor.is-thin-list:not(.right-unpinned) { --right-width: 300px; }
+.editor.is-thin-list .editor-slide-list { padding: 6px 4px; gap: 4px; }
+.editor.is-thin-list .editor-slide-list > li { grid-template-columns: 16px minmax(0, 1fr); gap: 2px 3px; padding: 3px 3px 3px 2px; contain-intrinsic-block-size: auto 62px; }
+.editor.is-thin-list .editor-slide-list :is(.editor-slide-title, .editor-chapter-label) { display: none; }
+.editor.is-thin-list .editor-badge { padding: 0 4px; font-size: .6875rem; }
+.editor.is-thin-list .editor-slides .editor-dock-head { padding: 4px 4px 4px 8px; letter-spacing: .03em; }
+.editor.is-thin-list .editor-slide-actions { padding: 6px; }
+.editor.is-thin-list .editor-slide-actions .editor-add-slide { padding-inline: 6px; }
+/* the list's ⋯ in its head: the open slide's menu (a tablet's drawer keeps its labelled ⋯ under the list) */
+.editor .editor-slides .editor-dock-more { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent; background-color: transparent; color: var(--color-text-muted); }
+.editor .editor-slides .editor-dock-more:is(:hover, :focus-visible):not(:disabled) { color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor .editor-slides .editor-dock-more .ic { width: 16px; height: 16px; }
+.editor.is-compact .editor-slides .editor-dock-more { display: none; }
+/* ==== + between slides (js slideGaps): one round + a list, at the gap the pointer is near; on a touch screen after the open slide ==== */
+.slide-gaps-host { position: relative; }
+.editor .slide-gap-add { position: absolute; z-index: 6; display: grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin: 0; padding: 0; translate: -50% -50%;
+  border-radius: 50%; border-width: 2px; border-style: solid; border-color: var(--color-presenter-background); background-color: var(--color-accent); color: var(--on-accent); box-shadow: 0 2px 8px rgb(0 0 0 / .35); cursor: copy; }
+.editor .slide-gap-add .ic { width: 14px; height: 14px; }
+.editor .slide-gap-add:hover:not(:disabled) { background-color: var(--color-accent); scale: 1.12; }
+.editor .slide-gap-add:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.editor.is-touch .slide-gap-add { width: 32px; height: 32px; }
+.editor .slide-gap-add[hidden], .editor .slide-row-more[hidden] { display: none; }
+/* the ⋯ of the slide under the pointer, at its picture's corner */
+.editor .slide-row-more { position: absolute; z-index: 6; display: grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin: 0; padding: 0; translate: -100% 0;
+  border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); color: var(--color-text); box-shadow: 0 2px 6px rgb(0 0 0 / .3); }
+.editor .slide-row-more:hover:not(:disabled) { background-color: var(--color-elevated, var(--color-surface)); }
+.editor .slide-row-more .ic { width: 14px; height: 14px; }
+@media (forced-colors: active) { .editor .slide-gap-add { border-color: ButtonText; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor .slide-gap-add:hover:not(:disabled) { scale: none; } }

@@ -200,6 +200,7 @@
     /** Closes the editor's window and gives the keyboard back. */
     closeDialog() {
       if (!this.element) return;
+      this.addGap = null;   // (a + between slides is for the window it opened: closed without a layout, the next + New slide goes after the open slide again)
       layoutPreview.stop();
       const dialog = this.element.querySelector('.editor-dialog');
       const grid = dialog.querySelector('.editor-template-grid');
