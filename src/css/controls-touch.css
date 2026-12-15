@@ -166,7 +166,7 @@
 /* a message raised inside an open window: above it (over the editor's tips too), placed beside the window's card (js 3c placeToastOver) */
 .toast.is-over-window { z-index: 130; }
 .deck .settings-card > .toast.is-docked { position: relative; flex: none; left: auto; top: auto; bottom: auto; transform: none; margin: 0 auto; z-index: auto; max-width: 100%; }   /* (round 230: Settings' Undo message sits in the card's foot, a row of its own: the cards above it keep their words) */
-.deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
+.deck:is([data-no-editor], .is-audience) #btnEditor { display: none; }   /* a copy without the editor ("Export without editor"), and the audience window (round 256: shared, the editor's style sheet comes later) */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
 .audience-waiting { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 21; padding: 8px 18px; border-radius: var(--r-pill); border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .06); color: #b4b4b4; font-family: var(--font-body); font-size: var(--fs-base); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }   /* audience window, black while it waits for the presenter's snapshot */

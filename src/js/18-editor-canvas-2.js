@@ -154,12 +154,16 @@
       element.style.setProperty('--y', Math.round(this.freeValue(element, '--y') + spot.y - (own.top - slide.top)) + 'px');
     },
     /** What a new free block must keep clear of: the slide's box, the boxes of its visible blocks (slide pixels, texts line by line;
-        not `element` or what holds it) and where its heading ends (null: none). */
-    freeObstacles(element) {
+        not `element` or what holds it) and where its heading ends (null: none). `wholeRows`: each text line spans its block's width (a gallery is a row of its own, never beside a list's short lines). */
+    freeObstacles(element, wholeRows = false) {
       const slide = this.boxInStage(this.scene);
       const blocks = Array.from(this.scene.querySelectorAll(':scope > .content > *, :scope > .is-free, :scope > .content > .is-free'))
         .filter(block => !(element && (block === element || block.contains(element) || element.contains(block))) && !block.matches('.speaker-notes, style, script, template') && block.getClientRects().length && !block.closest('[data-editor-hidden]'))
-        .flatMap(block => (block.matches('h1, h2') ? [this.boxInStage(block)] : this.inkBoxesOf(block)))   // (the heading's whole row: a box beside a short title looks as if it lies on it)
+        .flatMap(block => {
+          if (block.matches('h1, h2')) return [this.boxInStage(block)];
+          const ink = this.inkBoxesOf(block), own = wholeRows && !this.isFree(block) ? this.boxInStage(block) : null;
+          return own ? ink.map(box => ({ left: own.left, top: box.top, width: own.width, height: box.height })) : ink;
+        })   // (the heading's whole row: a box beside a short title looks as if it lies on it)
         .filter(box => box.width > 1 && box.height > 1).map(box => ({ left: box.left - slide.left, top: box.top - slide.top, width: box.width, height: box.height }));
       const heading = this.scene.querySelector(':scope > .content h1, :scope > .content h2'), headingBox = heading && heading.getClientRects().length ? this.boxInStage(heading) : null;
       const headingEnd = headingBox ? headingBox.top + headingBox.height - slide.top : null;   // (beside a short heading is no place for it: below the heading, as the kicker above it is no heading)

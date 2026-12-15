@@ -26,7 +26,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 ## The parts
 
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
-- css/base.css, 213 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
+- css/base.css, 214 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 213 lines: Section 4: slide transitions
 - css/components.css, 123 lines: Section 5: shared text and components (lists, cards, icons), first part; then components-blocks.css, components-media-charts.css and components-2.css
 - css/components-blocks.css, 177 lines: Section 5: shared components, second part of components.css: generic building blocks of the slide templates (columns, frames, shapes, placeholders, count-ups)
@@ -88,7 +88,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-dialogs.css [editor], 148 lines: Section 13: editor dialogs (versions, tables, grid tools, fit to a time slot), first part; continues in editor-dialogs-export.css
 - css/editor-dialogs-export.css [editor], 218 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
 - css/editor-dialogs-2.css [editor], 186 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
-- css/editor-find-share.css [editor], 240 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
+- css/editor-find-share.css [editor], 239 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
 - css/editor-translate.css [editor], 60 lines: Section 13: editor: reviewing translations (translationReview, js 17-editor-translate-review): row states, slide counts and preview, the glossary panel, and the faint mark of a machine translation on the canvas
 - css/editor-ai.css [editor], 285 lines: Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides
 - css/editor-ai-local.css [editor], 48 lines: Section 13: the local AI model part of the On-device AI window (js 17 localAI): the choice of model, its facts, Download a model (js 17 modelDownload), the file picker
@@ -120,12 +120,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - templates/layouts-4.html [editor], 273 lines: Hidden slide layouts for + New slide, part 4 (sankey, decision tree, chat, notifications, code diff, photo pile, live demo, countdown, wheel, scratch card); the list goes on in layouts-4b.html
 - templates/layouts-4b.html [editor], 278 lines: Hidden slide layouts for + New slide, part 4b (the last layouts: poll, emoji, checklist, particles, parallax, cube, zoom, fireworks, what-if, photo, portrait quote, feature table, uncertainty; closes the template list)
 - data/starters.html [editor], 1205 lines, 102 KB, large: grep it, do not read it whole: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
-- data/ai-skill.html [editor], 94 KB, 794 lines: DATA, do not read. AI SKILL: the animated-presentation skill (its SKILL.md, references/ and scripts/), packed (gzip, then base85) for Help > Use with an AI assistant. Made by build.py: do not edit
+- data/ai-skill.html [editor], 95 KB, 804 lines: DATA, do not read. AI SKILL: the animated-presentation skill (its SKILL.md, references/ and scripts/), packed (gzip, then base85) for Help > Use with an AI assistant. Made by build.py: do not edit
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 402 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7390 lines, 450 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7391 lines, 450 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 114 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -181,8 +181,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-effect-settings.js [editor], 416 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 429 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
-- js/07-cover-title.js, 354 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
-- js/08-navigation.js, 354 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
+- js/07-cover-title.js, 359 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
+- js/08-navigation.js, 352 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
 - js/08-navigation-2.js, 286 lines: Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash
 - js/08-chapter-morph.js, 99 lines: Section 8: the automatic morph within a chapter: Next to the following slide of the same chapter glides the parts both slides share
 - js/08-picture-popout.js, 173 lines: Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout)
@@ -359,8 +359,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-translate-all.js [editor], 101 lines: Section 17: translationReview continued: Translate everything with the browser's translator (in the bar with its time, each text in its row as it is done, Stop, per-text errors, one undo step)
 - js/17-editor-translate-glossary.js [editor], 39 lines: Section 17: translationReview continued: the glossary under the Translations window's bar (words never translated, "from = to" pairs, je or u, tu or vous), one undo step per change
 - js/18-editor-canvas.js [editor], 322 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show
-- js/18-editor-canvas-show.js [editor], 106 lines: Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas
-- js/18-editor-canvas-2.js [editor], 315 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
+- js/18-editor-canvas-show.js [editor], 107 lines: Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas
+- js/18-editor-canvas-2.js [editor], 319 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
 - js/18-editor-canvas-3.js [editor], 281 lines: Section 18: editorCanvas methods for writing the canvas back into the model, typing and bullet points, third part of 18-editor-canvas
 - js/18-canvas-select.js [editor], 273 lines: Section 18: editorCanvas methods for selecting an element, the counting-number and chart fields; continues in 18-canvas-select-numbers
 - js/18-canvas-select-numbers.js [editor], 246 lines: Section 18: editorCanvas methods for numbers typed in place, picture placeholders, double-click, marquee and body drag, second half of 18-canvas-select
@@ -452,7 +452,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20f-editor-touch-typing.js [editor], 264 lines: Section 20f: editorTouch methods for fingers on the canvas (pinch, tap, hold), typing with the on-screen keyboard and numbers typed in panel fields
 - js/20f-editor-touch-slides.js [editor], 282 lines: Section 20f: editorTouch, tablets and phones, last part (✓ Done, pan mode, Move to…, Download, the slide menu and holding slides in the slide list). Closes `editorTouch`
 - js/20f-editor-focus.js [editor], 61 lines: Section 20f: editorFocus, Focus mode (View › Focus mode, Ctrl+Shift+F): only the slide and a small floating bar; Esc brings everything back
-- js/20f-editor-notes-pane.js [editor], 392 lines: Section 20f: editorNotesPane, the speaker notes under the slide (round 250): a row under the slide (View › Notes under the slide, Ctrl+Alt+N) with the notes as lines, "At click N" chips (a button: the list of this slide's clicks), and the time to say them against the slide's planned time; the pure helpers notesPaneSaySeconds and notesPaneStepLabel
+- js/20f-editor-notes-pane.js [editor], 393 lines: Section 20f: editorNotesPane, the speaker notes under the slide (round 250): a row under the slide (View › Notes under the slide, Ctrl+Alt+N) with the notes as lines, "At click N" chips (a button: the list of this slide's clicks), and the time to say them against the slide's planned time; the pure helpers notesPaneSaySeconds and notesPaneStepLabel
 - js/20f-editor-slide-gaps.js [editor], 195 lines: Section 20f: slideGaps, the + between slides (round 253): in the slide list, the upright tablet's slide row and the Overview a round + shows at the gap the pointer is near (on a touch screen: at the gap after the open slide, always); a click opens + New slide for that gap, Alt+click adds a slide of the layout above at once; and the slide list's ⋯ of the slide under the pointer (its menu). Pure helpers slideGapsOf, slideGapNear, slideGapLabel, layoutNameFor
 - js/20f-editor-chapters.js [editor], 221 lines: Section 20f: slideChapters, the chapters of the slide list as sections (round 254): a head over each chapter's first slide (fold, name, count; a thin list shows an accent tick with the name as its tooltip), folds kept per presentation in this browser, rename (double-click or F2), move a chapter (drag its head, Alt+Shift+↑/↓), ← and → fold and open. Pure helpers chapterRunsOf, chapterRunAt, chapterMoveTarget, chapterDropIndex
 - js/20h-brand-kit.js [editor], 195 lines: Section 20h: the brand kit's pure helpers: the main colours of a logo (brandColours, median cut), the theme it is shown in first (brandLookOf), a brand's name from a logo's file name (brandNameOf), the brand read from them (brandOfColours), three themes from a brand (brandThemes: light, dark, bold), an Office theme read from theme1.xml (officeThemeOf), fonts for it (brandFontStack), and a small zip reader (zipEntriesOf, zipEntryText)

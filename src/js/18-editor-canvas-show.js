@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas.
 //@ inside: const editorCanvas = { ... } (from 18-editor-canvas)
-//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers (from 17-editor-core-editor, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras)
+//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers, markFreeHolders (from 17-editor-core-editor, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras, 07-cover-title)
 //@ where: editor-only
     /* ---- Showing the slide ---- */
     /** The page's decimal and thousands marks (data-decimal, data-thousands on #deck) and language follow the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
@@ -76,6 +76,7 @@
       runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy
       slideFooter.apply(scene, this.numberTextOf(modelScene), editor.model.getElementById('deck'));   // (canvas only: cleanCopy takes it away)
       resolveAssets(scene, assets);
+      markFreeHolders(scene);   // (a file from before round 256: its column with a free part keeps its list by it; cleanCopy saves the class)
       scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       this.syncDecimal();
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));

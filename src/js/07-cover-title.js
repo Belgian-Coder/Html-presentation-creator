@@ -190,6 +190,10 @@
       list.classList.toggle('is-wordy', longest >= limit);
     }));
   }
+  /** Marks each slide column in `container` that holds a freely placed part with holds-free (css 4: its list stays close under the heading, by that part), also in a file saved before round 256 or written by hand. */
+  function markFreeHolders(container) {
+    if (container) container.querySelectorAll('section.scene > .content > .is-free').forEach(part => part.parentElement.classList.add('holds-free'));
+  }
   /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again;
       each waiting slide among them is shown once for the measuring (not once per title). */
   function fitHeroTitles(container) {
@@ -214,6 +218,7 @@
   const slideComponents = {
     /** At start-up: the animations, footers and click-making effects; QR codes, texts by word and charts wait for their slide (build, settle); listens for agenda clicks. */
     init() {
+      runSafely('free parts', () => markFreeHolders(stage));   // (before the first slide is laid out)
       runSafely('animations', () => customAnimations.apply());
       runSafely('footer', () => scenes.forEach((scene, index) => slideFooter.apply(scene, slideNumberText(index), deck)));
       runSafely('progress line', () => progressLine.init());

@@ -38,8 +38,7 @@
     editable: 'true', // the lines' contenteditable: 'plaintext-only' where the browser has it (plainTextEditable)
     /** Reads the open state and height kept in this browser and builds the row in the editor `editorElement` (each time the editor is built). */
     setUp(editorElement) {
-      let chosen = true;   // (round 256: open or closed by hand once in this browser; else the row opens by itself where the slide leaves room for it)
-      try { chosen = localStorage.getItem(NOTES_PANE_KEY) !== null; } catch (e) { /* no storage: as chosen */ }
+      const chosen = this.chosen();   // (round 256: open or closed by hand once in this browser; else the row opens by itself where the slide leaves room for it)
       try { const kept = JSON.parse(localStorage.getItem(NOTES_PANE_KEY) || '{}'); this.open = !!kept.open; if (Number(kept.height) > 0 && !(Number(kept.height) === 120 && !kept.v)) this.height = Number(kept.height); } catch (e) { /* the defaults */ }   // (round 253: a height of 120 kept before v 2 is the old default, not a choice: once, the new default instead)
       this.editable = plainTextEditable();
       const pane = this.element = document.createElement('section');
@@ -81,6 +80,8 @@
       this.remember();
       runSafely('dock layout', () => editorCommands.applyLayout());
     },
+    /** True when the row was opened or closed by hand once in this browser (or storage cannot tell). */
+    chosen() { try { return localStorage.getItem(NOTES_PANE_KEY) !== null; } catch (e) { return true; } },
     /** Keeps the open state and height in this browser. */
     remember() { try { localStorage.setItem(NOTES_PANE_KEY, JSON.stringify({ open: this.open, height: this.height, v: 2 })); } catch (e) { /* not kept */ } },
     /** The row's height now, in px (the chosen one, or the window's share). */

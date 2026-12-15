@@ -81,6 +81,29 @@ class LeanCopies(unittest.TestCase):
                 named = re.search(r'class="[^"]*\b' + re.escape(fx) + r'(?:-[\w-]*)?\b', re.sub(r'<script type="application/x-gzip-base85"[^>]*>[^<]*</script>', '', text))
                 self.assertEqual(fx in left, bool(named), '%s: %s' % (kind, fx))
 
+    def test_validate_warns_for_an_effect_the_lean_copy_left_out(self):
+        """deck.py validate: a slide pasted into a lean copy that names an effect whose style the copy left out is named; the full file and the copy as made are quiet."""
+        deck = deckpy.Deck(os.path.join(ROOT, 'Presentation.html'))
+        lean = deckpy.export_text(deck, 'audience', 'test')
+        gone = [fx for fx in fx_left(deck.text) if fx not in fx_left(lean)]
+        self.assertTrue(gone)
+        self.assertIn('<!-- ==================== END OF THE SLIDES', lean)
+        pasted = lean.replace('<!-- ==================== END OF THE SLIDES', '<section class="scene" data-name="pasted" data-title="Pasted"><div class="content"><h2>Pasted</h2><div class="%s"></div></div></section>\n<!-- ==================== END OF THE SLIDES' % gone[0], 1)
+        lean_warnings = lambda text: [w for w in deckpy.validate(self.deck_of(text))[1] if 'no style for it' in w]
+        self.assertEqual(lean_warnings(deck.text), [])
+        self.assertEqual(lean_warnings(lean), [])
+        said = lean_warnings(pasted)
+        self.assertEqual(len(said), 1)
+        self.assertIn('slide pasted: names ' + gone[0], said[0])
+
+    def deck_of(self, text):
+        """A Deck of `text`, written to a file of its own."""
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, 'copy.html')
+        with open(path, 'w', encoding='utf-8', newline='') as handle:
+            handle.write(text)
+        return deckpy.Deck(path)
+
 
 if __name__ == '__main__':
     unittest.main()

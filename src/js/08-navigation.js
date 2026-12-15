@@ -322,15 +322,13 @@
     if (state.currentIndex >= 0) finishQuietly(currentScene());
   }
 
-  /** "4 / 16", or "Backup 1 / 2" on a backup slide. */
+  /** "4 / 16", "4 / 16 · 3 left out" with chapters left out for this run, or "Backup 1 / 2" on a backup slide. */
   function slideCounterText(index) {
     if (isBackupSlide(index)) return ui('counter.backup', { number: index - mainSlideCount + 1, total: scenes.length - mainSlideCount });
     if (talkRoutes.sequence) return slideNumberText(index) + ' / ' + talkLength();   // a route: its own numbers
-    if (runSkips.size) {   // (round 256: chapters left out for this run are not counted: "5 / 21", not "5 / 27")
-      const kept = scenes.slice(0, mainSlideCount).filter(scene => !runSkips.has(scene)), at = kept.indexOf(scenes[index]);
-      return (at >= 0 ? String(at + 1) : ui('route.leftOutNumber')) + ' / ' + kept.length;
-    }
-    return (index + 1) + ' / ' + mainSlideCount;
+    const place = (index + 1) + ' / ' + mainSlideCount;   // (round 256 final: the file's numbers, as the slide labels, Go to and "5 Enter" use them)
+    const left = runSkips.size ? scenes.slice(0, mainSlideCount).filter(scene => runSkips.has(scene)).length : 0;
+    return left ? ui('counter.leftOut', { place, count: left }) : place;
   }
 
   /** The slide comes on. restoring: back to a cue seen before (Q&A): its click shows as it was, without confetti, counting

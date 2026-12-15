@@ -233,7 +233,7 @@
     },
     /** The gallery plan for `count` pictures on the open slide (galleryPlan with its obstacles), near `at` (slide pixels, or null). */
     galleryHere(count, at) {
-      const { slide: slideBox, blocks, headingEnd } = editorCanvas.freeObstacles(null);
+      const { slide: slideBox, blocks, headingEnd } = editorCanvas.freeObstacles(null, true);   // (round 256: a gallery keeps clear of whole text rows: a list under its heading may stand lower now)
       const plan = editorCanvas.galleryPlan(count, { width: slideBox.width, height: slideBox.height }, blocks, headingEnd, at, editorCanvas.freeSpotFor.bind(editorCanvas));
       plan.slideBox = slideBox;
       return plan;

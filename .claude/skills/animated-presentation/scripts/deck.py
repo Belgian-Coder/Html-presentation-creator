@@ -958,6 +958,45 @@ def check_offline(deck, slides, errors, warnings):
         warnings.append('the file is %.0f MB: large files open slowly and browsers may refuse to keep a draft' % (size / 1048576))
 
 
+def packed_css_texts(text, name='css'):
+    """The style sheet pieces (`name` 'js': the main script's) a built file holds packed (data-pack, gzip then base85 with "." for "<", as build.py packs them), unpacked; [] when it has none."""
+    pieces = []
+    for packed in re.findall(r'<script type="application/x-gzip-base85" data-pack="%s"[^>]*>([^<]*)</script>' % name, text):
+        try:
+            pieces.append(gzip.decompress(base64.b85decode(packed.strip().replace('.', '<'))).decode('utf-8'))
+        except (ValueError, OSError, EOFError):
+            continue
+    return pieces
+
+
+def without_brackets(selector):
+    """A selector list with what its brackets hold taken out (":is(.a, .b) i" as ":is() i"), so its commas part only the selectors."""
+    while True:
+        shorter = re.sub(r'\([^()]*\)', '', selector)
+        if shorter == selector:
+            return selector
+        selector = shorter
+
+
+def check_lean_effects(deck, slides, errors, warnings):
+    """A copy that dropped the style sheet of effects no slide named (round 256, lean copies; data-fx pieces): a slide pasted in later that names one has no style for it."""
+    packed = packed_css_texts(deck.text)
+    if not packed:
+        return
+    styles = [deck.text[n.open_end:n.close_start] for n in deck.nodes if n.tag == 'style' and n.close_start is not None]
+    css = re.sub(r'/\*.*?\*/', '', ' '.join(packed + styles), flags=re.S)
+    preludes = [without_brackets(re.split(r'[};]', segment)[-1]) for segment in css.split('{')[:-1]]
+    styled = {own.group(1) for prelude in preludes for part in prelude.split(',')   # (an effect with a rule of its own, ".fx-a { … }"; a shared rule that lists it, such as :is(.fx-a, .fx-b) or ".fx-a .x, .y", does not count)
+              for own in [re.fullmatch(r'\s*\.(fx-[a-z0-9-]+)\s*', part)] if own}
+    registered = {name for script in packed_css_texts(deck.text, 'js') for selector in re.findall(r"selector:\s*'([^']*)'", script) for name in re.findall(r'\.(fx-[a-z0-9-]+)', selector)}   # (the effects of the script: a part's class such as fx-cube-box is styled inside its effect's rules)
+    kept = {n.get('data-fx') for n in deck.nodes if n.tag == 'script' and n.get('data-pack') == 'css' and n.get('data-fx')}
+    for slide in slides:
+        names = sorted({token for node in walk(slide) for token in node.classes() if token.startswith('fx-')})
+        missing = [name for name in names if name in registered and name not in styled and not any(name == fx or name.startswith(fx + '-') for fx in kept)]
+        if missing:
+            warnings.append('slide %s: names %s, but this file has no style for it (a copy that left out the style of the effects it did not use); paste the slide into the full file instead' % (slide.get('data-name') or '?', ', '.join(missing)))
+
+
 VALIDATE_CHECKS = (   # the checks of validate, in the order their messages are listed
     check_slides,
     check_runtime_markup,
@@ -974,6 +1013,7 @@ VALIDATE_CHECKS = (   # the checks of validate, in the order their messages are 
     check_tables_and_blocks,
     check_assets,
     check_offline,
+    check_lean_effects,
 )
 
 
@@ -1848,13 +1888,7 @@ def default_font_tokens(text):
     found = re.findall(r'(--font-(?:display|numbers|body|mono)\s*:[^;}]*)', text[:text.find('id="deck"')] if 'id="deck"' in text else text)
     if found:
         return ','.join(found)
-    pieces = []
-    for packed in re.findall(r'<script type="application/x-gzip-base85" data-pack="css"[^>]*>([^<]*)</script>', text):
-        try:
-            pieces.append(gzip.decompress(base64.b85decode(packed.strip().replace('.', '<'))).decode('utf-8'))
-        except (ValueError, OSError, EOFError):
-            continue
-    return ','.join(re.findall(r'(--font-(?:display|numbers|body|mono)\s*:[^;}]*)', ''.join(pieces)))
+    return ','.join(re.findall(r'(--font-(?:display|numbers|body|mono)\s*:[^;}]*)', ''.join(packed_css_texts(text))))
 
 
 def font_names_in(text):
