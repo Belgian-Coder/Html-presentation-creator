@@ -94,7 +94,7 @@
     },
     /** Moves the selected element by [dx, dy] slide pixels (the arrow keys), one undo step for a run of presses. */
     nudge(delta) {
-      const element = this.selected;
+      const element = this.frameOf(this.selected);
       if (editorLayers.refuses([element])) return;
       const [dx, dy] = this.nudgeOnSlide([this.boxInStage(element)], delta);
       if (!dx && !dy) { if (this.nudgeStopped !== element) announce(ui('editor.nudgeAtEdge'), true); this.nudgeStopped = element; return; }   // (at the slide's edge already: said once, not at every press)
@@ -119,7 +119,7 @@
     },
     /** Alt+← / → turns a freely placed element (15°; with Shift 1°). */
     turnBy(degrees) {
-      const element = this.selected;
+      const element = this.frameOf(this.selected);
       if (!this.isFree(element) || editorLayers.refuses([element])) return;
       this.changeByKeys('editor.historyTurn', () => {
         this.unlinkConnector(element);

@@ -257,9 +257,14 @@
     hasAlikeSibling(node) {
       return !!node.parentElement && Array.from(node.parentElement.children).some(other => other !== node && other.tagName === node.tagName && other.classList[0] === node.classList[0]);
     },
+    /** The block a picture or video stands for: its frame (the click selects the img or video inside it); anything else is itself. */
+    frameOf(element) {
+      return element && element.matches && element.matches('.image-frame > img, .video-frame > video') ? element.parentElement : element;
+    },
     /** What Duplicate, Delete, Move up and Move down act on: a text or counting number that is the only content of a repeated row, tile or card
         (a point's words, a stat's number) stands for that row; a text in an item with several texts stands for the item; anything else is itself. */
     repeatUnitOf(element) {
+      element = this.frameOf(element);
       if (!element || !element.matches || !(element.isContentEditable || element.matches('.count-up'))) return element;
       const item = this.itemOf(element);
       if (item) return item;

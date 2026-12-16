@@ -102,11 +102,11 @@
       if (members.length < 2) { showToast(ui('editor.groupNeedsFree', { count: this.group.length - members.length })); return; }
       const left = Math.min(...members.map(m => m.box.left)), right = Math.max(...members.map(m => m.box.left + m.box.width));
       const top = Math.min(...members.map(m => m.box.top)), bottom = Math.max(...members.map(m => m.box.top + m.box.height));
-      editorCanvas.change(() => members.forEach(({ item, box }) => {
-        const dx = { left: left - box.left, centre: (left + right) / 2 - (box.left + box.width / 2), right: right - (box.left + box.width) }[edge] || 0;
-        const dy = { top: top - box.top, middle: (top + bottom) / 2 - (box.top + box.height / 2), bottom: bottom - (box.top + box.height) }[edge] || 0;
-        this.shift(item, dx, dy);
-      }));
+      const moves = members.map(({ item, box }) => ({ item,
+        dx: { left: left - box.left, centre: (left + right) / 2 - (box.left + box.width / 2), right: right - (box.left + box.width) }[edge] || 0,
+        dy: { top: top - box.top, middle: (top + bottom) / 2 - (box.top + box.height / 2), bottom: bottom - (box.top + box.height) }[edge] || 0 }));
+      if (moves.every(move => Math.round(move.dx) === 0 && Math.round(move.dy) === 0)) return;   // (already lined up: no empty undo step)
+      editorCanvas.change(() => moves.forEach(({ item, dx, dy }) => this.shift(item, dx, dy)));
     },
     /** One element placed freely: lined up on the slide (left, right, top, bottom: at the slide's margin; centre, middle: its middle). */
     alignOnSlide(edge) {
@@ -347,11 +347,9 @@
       const used = members.reduce((sum, m) => sum + m.box[size], 0);
       const gap = (last[start] + last[size] - first[start] - used) / (members.length - 1);
       let position = first[start];
-      editorCanvas.change(() => members.forEach(({ item, box }) => {
-        const delta = position - box[start];
-        this.shift(item, axis === 'x' ? delta : 0, axis === 'y' ? delta : 0);
-        position += box[size] + gap;
-      }));
+      const moves = members.map(({ item, box }) => { const delta = position - box[start]; position += box[size] + gap; return { item, delta }; });
+      if (moves.every(move => Math.round(move.delta) === 0)) return;   // (already evenly spaced: no empty undo step)
+      editorCanvas.change(() => moves.forEach(({ item, delta }) => this.shift(item, axis === 'x' ? delta : 0, axis === 'y' ? delta : 0)));
     },
     /** Deletes every member of the Shift+click group in one undo step. */
     deleteGroup() {

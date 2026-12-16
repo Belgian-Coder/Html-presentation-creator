@@ -56,6 +56,7 @@
       const probe = new Image();
       probe.src = dataUrl;
       return probe.decode().then(() => probe.naturalWidth > 0, () => false).then(shown => {
+        this.decodedAspect = shown ? probe.naturalWidth / (probe.naturalHeight || 1) : 0;   // (the shape of the picture just decoded, for Replace)
         if (!shown) showToast(ui('editor.pictureCannotShow'));
         return shown;
       });
@@ -171,8 +172,10 @@
       const isPicture = media.matches('img');
       const crossfade = isPicture ? this.crossfadeFrom(media) : () => {};
       const fitted = !this.contentOverflows();   // (a slide that was too full already keeps the picture's width)
+      const sameShape = isPicture && media.naturalWidth > 0 && this.decodedAspect > 0 && Math.abs(this.decodedAspect * media.naturalHeight / media.naturalWidth - 1) <= .05;   // (about the shape of the old picture: its crop and zoom still fit)
       const fresh = media.getAttribute('data-asset') === 'img/placeholder.svg';   // (a newly inserted picture, not one already chosen)
       const ownAlt = isPicture && !this.altIsFileName(media);   // (an alt the author wrote stays; one made from the old file's name follows the new file)
+      let zoomReset = false;
       const joins = fresh && editor.history[editor.history.length - 1] === this.placeholderStep;   // (Insert › Picture: the file joins the insert's undo step)
       this.change(() => {
         const assets = editor.modelAssets();
@@ -180,8 +183,9 @@
         writeAssetsOf(editor.model, assets);
         media.setAttribute('data-asset', name);
         media.setAttribute('src', dataUrl);
-        if (isPicture && !ownAlt) media.setAttribute('alt', fresh ? '' : this.altOfFile(file));   // (a new picture: no alt yet, so Check my slides asks for a description)
-        if (isPicture) {   // the old picture's crop, zoom and shape do not fit the new one
+        if (isPicture && !ownAlt) media.setAttribute('alt', this.altOfFile(file));   // (one rule for Insert, paste and drop: a camera name gives no alt, so Check my slides asks for a description)
+        if (isPicture && !sameShape) {   // the old picture's crop, zoom and shape do not fit a new one of another shape
+          if (media.hasAttribute('data-crop') || media.style.getPropertyValue('object-view-box') || media.style.getPropertyValue('--view-box')) zoomReset = true;
           ['object-view-box', '--view-box', 'aspect-ratio'].forEach(property => media.style.removeProperty(property));
           media.removeAttribute('data-crop');
           if (!media.getAttribute('style')) media.removeAttribute('style');
@@ -194,6 +198,7 @@
         if (frame && ((fresh && this.isFree(frame)) || (fitted && frame.parentElement.matches('.content')))) this.fitNewPicture(frame, !fresh);   // (a new free one: kept on the slide, at most half its height; one the person placed stays as it is; a chosen picture replaced stays in its place)
       }, { rerender: true, join: joins });
       crossfade();
+      if (zoomReset) showToast(ui('editor.replaceZoomReset'));
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
         old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */

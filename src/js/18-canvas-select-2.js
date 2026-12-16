@@ -116,7 +116,7 @@
         copying: a copy stays in the layout, and Ctrl+D then repeats the same move (smart duplicate). */
     dropFreely(element, dx, dy, copying) {
       editor.nextLabel = ui(copying ? 'editor.historyDragCopy' : 'editor.historyPlaceFreely');
-      const unit = element.matches('.image-frame > img, .video-frame > video') ? element.parentElement : element;   // (a framed picture: its frame goes, or the frame would cut it away)
+      const unit = this.frameOf(element);   // (a framed picture: its frame goes, or the frame would cut it away)
       this.change(() => {
         const measured = this.measureForFree(unit);   // (before the copy goes in front of it)
         if (copying) editorLayers.leaveCopies([unit]).forEach(node => node.nodeType === Node.ELEMENT_NODE && node.removeAttribute('data-editor-home'));
