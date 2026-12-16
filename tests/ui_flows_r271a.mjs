@@ -46,6 +46,13 @@ export async function r271a({ call, evaluate, waitFor, sleep, press, check, prob
     check(notes.length && spoken[spoken.length - 1].text.includes(notes[notes.length - 1].slice(-20)), 'r271a: it did not end with the notes: ' + spoken[spoken.length - 1].text);
     check(spoken.every(x => /^en/i.test(x.lang)), 'r271a: the language is not the slides: ' + spoken.map(x => x.lang));
   }
+  // G1: the More list's Listen to this slide, by a real click
+  await evaluate(`window.__said.length = 0; document.querySelector('.presenter-more').click(); 1`); await sleep(500);
+  await evaluate(`document.querySelector('.presenter-listen').click(); 1`); await sleep(1500);
+  const clicked = await evaluate(`window.__said.filter(x => x.text)`);
+  check(clicked.length >= 2 && clicked[0].text.trim() === String(title).replace(/\s+/g, ' ').trim(), 'r271a G1: a click on Listen to this slide said ' + JSON.stringify(clicked.slice(0, 1)));
+  await evaluate(`window.__said.length = 0; 1`); await sleep(300);   // (the stubbed voice has finished: the item is off again)
+  await evaluate(`document.body.focus(); 1`);
   await evaluate(`window.__slow = true; 1`);
   await altL(); await sleep(400);
   check(await evaluate(`document.querySelector('.presenter-listen').getAttribute('aria-pressed')`) === 'true', 'r271a: the item is not pressed while listening');
@@ -65,4 +72,10 @@ export async function r271a({ call, evaluate, waitFor, sleep, press, check, prob
   await evaluate(`document.body.focus(); 1`); await press('Escape'); await sleep(900);
   const gone = await evaluate(`!document.querySelector('.presenter-view') ? document.activeElement.id : 'still open'`);
   check(gone === 'btnPresenter' || gone === 'still open', 'r271a P3: after Esc the keyboard is on ' + gone);
+  // G3: closing the presenter view (its Exit button; P only opens it, Esc is the same path) stops Listen
+  await evaluate(`window.__slow = true; window.__said.length = 0; document.body.focus(); 1`); if (!await evaluate(`!!document.querySelector('.presenter-view')`)) { await press('p'); await sleep(2200); }
+  await altL(); await sleep(400);
+  await evaluate(`window.__said.length = 0; document.querySelector('.presenter-exit').click(); 1`); await sleep(900);
+  const g3 = await evaluate(`JSON.stringify({ view: !!document.querySelector('.presenter-view'), said: window.__said })`);
+  check(/"view":false/.test(g3) && /cancel/.test(g3), 'r271a G3: closing the presenter view did not stop Listen ' + g3);
 }

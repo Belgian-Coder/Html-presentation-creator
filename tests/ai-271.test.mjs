@@ -21,6 +21,10 @@ test('A3: a new slide is asked for even with a text selected', () => {
   }
   for (const request of ['Make it shorter', 'Rewrite this slide', 'Add a point about pricing', 'Maak het korter']) assert.ok(!route(request, true).kinds.includes('addSlide'), request);
 });
+test('G4: a request that points at the selected text keeps the selection scope', () => {
+  for (const request of ['Make this a new slide title', 'Move this text to a new slide', 'Zet deze tekst op een nieuwe dia']) assert.equal(route(request, true).scope, 'selection', request);
+  assert.equal(route('Add a slide about pricing', true).scope, 'slide');
+});
 test('A4: undo said in Dutch and French is a command, a content edit is not', () => {
   for (const request of ['Maak ongedaan', 'Maak dat ongedaan', 'Annule ça', 'Défais', 'Undo', 'Annuleer']) assert.equal(kind(request), 'undo', request);
   for (const request of ['Maak de titel korter', 'Maak de titel ongedaan zwaarder', 'Make the title bigger', 'Maak het ongedaan lijkend op een vraag']) assert.notEqual(kind(request), 'undo', request);

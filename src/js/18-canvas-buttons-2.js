@@ -74,6 +74,12 @@
     stripTranslations(root) {
       [root, ...root.querySelectorAll('*')].forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-trans-state$/.test(attribute.name)) node.removeAttribute(attribute.name); }));
     },
+    /** Marks a new point's text as typed in the language shown (canvas only): its words are saved as that language's translation, not as the original. */
+    markShownLanguage(part) {
+      if (!editorLanguages.code() || !part) return;
+      part.setAttribute('data-tr-orig', '');
+      part.classList.remove('is-untranslated');
+    },
     /** Puts a new block after `anchor`, or at the end of the slide's content (a free block: of the slide itself,
         before the speaker notes), on a line of its own with the right indentation, so the file stays readable. */
     placeBlock(block, anchor) {

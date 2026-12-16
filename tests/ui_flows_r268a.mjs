@@ -43,10 +43,9 @@ export async function r268a({ call, evaluate, waitFor, sleep, press, check, prob
       for (const name of ['three-in-one', 'agenda', 'numbers']) { await evaluate(`location.hash = '#${name}'; 1`); await sleep(1300); }
       await evaluate(`window.__late = 125000; 1`); await sleep(600);
       await press('End'); await sleep(1500);
-      await evaluate(`(() => { const t = document.createElement('div'); t.className = 'toast'; t.id = 'r268Toast'; t.textContent = 'Rehearsal started'; document.querySelector('.deck').appendChild(t); })(); 1`); await sleep(300);
-      const toast = await evaluate(`(r => ({ left: r.left, right: r.right, top: r.top, width: innerWidth }))(document.getElementById('r268Toast').getBoundingClientRect())`);
+      // (made and measured in one step: the app's own showToast drops every .toast of the deck, so a message made in an earlier step could be gone)
+      const toast = await evaluate(`(async () => { const t = document.createElement('div'); t.className = 'toast'; t.id = 'r268Toast'; t.textContent = 'Rehearsal started'; document.querySelector('.deck').appendChild(t); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = t.getBoundingClientRect(); const out = { left: r.left, right: r.right, top: r.top, width: innerWidth }; t.remove(); return out; })()`);
       check(toast && toast.right < toast.width - 220, 'r268a S2: the message at Talk ended reaches the window controls at the top right ' + JSON.stringify(toast));
-      await evaluate(`document.getElementById('r268Toast').remove(); 1`);
       await press('ArrowRight');
       let seen = null;
       for (let k = 0; k < 20 && !seen; k++) { seen = await audience.run(`(c => c && c.textContent)(document.querySelector('.curtain-call'))`); if (!seen) await sleep(100); }
@@ -60,8 +59,7 @@ export async function r268a({ call, evaluate, waitFor, sleep, press, check, prob
   if (await openPresenter('#title')) {
     await call('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: false }); await sleep(600);
     await press('End'); await sleep(1500);
-    await evaluate(`(() => { const t = document.createElement('div'); t.className = 'toast'; t.id = 'r268Toast'; t.textContent = 'Rehearsal started and saved'; document.querySelector('.deck').appendChild(t); })(); 1`); await sleep(300);
-    const phone = await evaluate(`(r => ({ width: r.width, talkEnd: document.querySelector('.deck').classList.contains('is-talk-end') }))(document.getElementById('r268Toast').getBoundingClientRect())`);
+    const phone = await evaluate(`(async () => { const t = document.createElement('div'); t.className = 'toast'; t.id = 'r268Toast'; t.textContent = 'Rehearsal started and saved'; document.querySelector('.deck').appendChild(t); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = t.getBoundingClientRect(); const out = { width: r.width, talkEnd: document.querySelector('.deck').classList.contains('is-talk-end') }; t.remove(); return out; })()`);
     check(phone && (!phone.talkEnd || phone.width >= 200), 'r268a G1: the message at Talk ended on a 375 px phone is too narrow ' + JSON.stringify(phone));
   } else problems.push('r268a: the presenter view did not open (phone)');
   await closeOthers();

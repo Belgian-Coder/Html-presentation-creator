@@ -212,6 +212,7 @@
       const step = revealStepOf(point), alone = Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length <= 2;   // (points that come together on one click: the new one comes with them)
       if (step && alone && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
       if (tail.trim()) { text.innerHTML = tail.replace(/^\s+/, ''); text.removeAttribute('data-editor-empty'); }
+      this.markShownLanguage(text);   // (another language shown: the new words are that language's, not the original)
       if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
       this.writeBack();   // (the emptied copy, in the Duplicate's undo step)
       this.freshPoint = copy;
@@ -281,6 +282,7 @@
             this.stripTranslations(copy);
             [part, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(node => { node.textContent = ''; });
             part.textContent = item.words;
+            this.markShownLanguage(part);
             if (item.sub) copy.setAttribute('data-level', '2'); else copy.removeAttribute('data-level');
             if (step && !shared) { step = Math.max(step, revealStepOf(previous)) + 1; this.makeRoomForClick(step); copy.setAttribute('data-reveal-step', step); }
             previous.after(copy);

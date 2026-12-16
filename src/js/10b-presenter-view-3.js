@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block).
-//@ uses: readAloud, readingText, speechSentences, announce, currentScene, showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
+//@ uses: readAloud, readingText, speechSentences, announce, currentScene, showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish, liveCaptions, audienceWindowOpen (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
 //@ where: presenter-only
   /** Fills the presenter view's chapter list: a button per slide under a heading per chapter (its name, and its used and planned time:
       updatePace), backup slides under their own heading, arrow keys along it. */
@@ -71,6 +71,7 @@
     onToolClick('.presenter-rehearse-voice', () => rehearsalAudio.toggleWanted());
     onToolClick('.presenter-rehearse-coach', () => rehearsalCoach.toggleWanted());
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
+    if (panel.querySelector('.presenter-listen')) onToolClick('.presenter-listen', () => earTalk.toggle());   // Listen to this slide (round 271)
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
     onToolClick('.presenter-hold', () => hapticTick() || audienceHold.toggle());   // the hold screen
     onToolClick('.presenter-phone-hold', () => hapticTick() || audienceHold.toggle());   // the same, beside the thumb buttons
@@ -191,6 +192,7 @@
   function hidePresenterView() {
     if (!presenter.panel) return;
     presenterLog.add('view', 'close');
+    if (readAloud.where === 'ear') readAloud.stop();   // (Listen to this slide ends with the presenter view)
     if (audienceHold.on) audienceHold.set(false);   // (the audience is never left on a hold screen the presenter can no longer see)
     if (isBlank()) setBlank(false);   // (nor on a black screen)
     if (pointerTools.isOn()) pointerTools.turnOff();   // spotlight and zoom end with the presenter view
@@ -213,7 +215,9 @@
 
 
   /* ---- Listen to this slide (round 271): the slide read aloud in the presenter's ears: title, what shows, then the speaker notes ---- */
+  window.addEventListener('pagehide', () => { if (readAloud.where === 'ear') readAloud.stop(); });   // (the page goes: the voice stops)
   const earTalk = {
+    warned: false,   // (the speakers' warning was shown once in this session)
     PAUSE: 600,   // (ms of quiet before the words and before the notes)
 
     /** The sentences to say for the slide on screen: its title, the words shown now (the reading view's order), then its speaker notes, each part after a short pause. */
@@ -231,6 +235,7 @@
       const scene = currentScene();
       if (!scene || !readAloud.canSpeak()) return;
       const sentences = this.sentences(scene);
+      if (!this.warned && (audienceWindowOpen() || liveCaptions.on)) { this.warned = true; showToast(ui('ear.speakers')); }   // (the room may hear it: said once)
       readAloud.start('ear', sentences);
       if (readAloud.where === 'ear') readAloud.scene = scene;   // (another slide stops it: readAloud.onSlide)
       if (readAloud.where === 'ear') announce(ui('ear.on'), true);
