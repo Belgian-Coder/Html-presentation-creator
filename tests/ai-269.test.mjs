@@ -62,7 +62,22 @@ test('A1: a short outline in Dutch or French is read from a few common words', (
   assert.equal(read('# Pitch deck\n- Probleem: het is te duur\n- Oplossing: een app\n- Markt: 2 miljard'), 'nl');
   assert.equal(read('# Planning 2025\n- De eerste fase start in maart\n- Het team groeit met drie mensen\n- De begroting is goedgekeurd'), 'nl');
   assert.equal(read('Welkom\nWaarom dit project?\nWat we doen\nHoe het werkt\nWat het kost\nVragen?'), 'nl');
+  assert.equal(read('Eén product, één prijs, één team'), 'nl');   // (G4: één is Dutch, not French)
   assert.equal(read('Notre approche\nLes étapes\nRésultats et suite'), 'fr');
   assert.equal(read('# Welcome\n- We are a small team\n- Our goal is simple\n- The customer is happy'), 'en');
   assert.equal(read('Hello\nOk'), 'en');   // (too little to tell: the fallback)
+});
+
+test('G1/G2/G3/G5/G6: real requests that look like small talk or a menu item are not refused', () => {
+  const real = ['Make me a slide about pricing', 'Make me a new closing slide', 'Maak me een dia over prijzen', 'Make me a summary of this slide', 'Make me a 5-minute version',
+    'What is the time of slide 4', 'What is the time budget for this talk', 'What time does chapter 2 start', 'Hoe laat begint hoofdstuk 2',
+    'Add background on our company history', 'Give more background about the project', 'Geef meer achtergrond over het project', 'Add notes about the screenshots',
+    'Make the message more green', 'Change the font size of the title'];
+  for (const request of real) for (const selection of [false, true]) assert.equal(route(request, selection).refusal, null, request);
+  for (const request of ['Make me a sandwich', 'What time is it', 'Hoe laat is het', 'Turn off the lights', 'Make the background red']) assert.ok(route(request).refusal, request);
+});
+test('G7: a command said another way, and G4: een/één is Dutch', () => {
+  assert.equal(a.aiCommandAlias('Make slide 4 visible again'), 'Toon slide 4');
+  assert.equal(a.aiCommandAlias('Maak dia 4 weer zichtbaar'), 'Toon dia 4');
+  assert.equal(a.aiCommandAlias('Make a copy of this slide'), 'Dupliceer this slide 1 keer');
 });

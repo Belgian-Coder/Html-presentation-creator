@@ -59,8 +59,8 @@
 /* the compact top bar: ▤ Slides · (menus) · Undo Redo · + Insert … ▶ Save ⋯ · ⚙ Properties */
 .editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 8px; padding: 4px 6px; }
-.editor.is-compact .editor-bar { padding-top: calc(4px + env(safe-area-inset-top, 0px)); }   /* (round 269: the top bar clears the notch; --editor-bar-height measures it, so the drawers below it follow) */   /* (8 px between buttons: a finger or a pointer never meets two) */
-.editor.is-compact .editor-bar-group:not(.is-history) { gap: 8px; }
+.editor.is-compact .editor-bar { padding-top: calc(4px + env(safe-area-inset-top, 0px)); }   /* (round 269: the top bar clears the notch; --editor-bar-height measures it, so the drawers below it follow) */
+.editor.is-compact .editor-bar-group:not(.is-history) { gap: 8px; }   /* (8 px between buttons: a finger or a pointer never meets two) */
 .editor.is-compact .editor-bar-group.is-history > [data-action="redo"] { border-top-right-radius: var(--r-sm); border-bottom-right-radius: var(--r-sm); }   /* (the steps list after it is hidden here: Redo ends the pair) */
 @media (max-width: 379px) { .editor.is-compact .editor-bar, .editor.is-compact .editor-bar-group:not(.is-history) { gap: 3px; } }   /* (a small phone: seven buttons of 44 px still fit one row) */
 @media (max-width: 819px) { .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) { min-width: 44px; padding-inline: 0; } }   /* (a narrow tablet: Menu and Properties are signs only; the name stays for a screen reader and the tooltip) */

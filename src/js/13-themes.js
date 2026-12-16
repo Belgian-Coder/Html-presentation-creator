@@ -19,11 +19,11 @@
     (token === '--color-accent-text' ? isHexColor(value) : token.startsWith('--font-') ? /^[\w\s"',.-]+$/.test(value) : token === '--title-scale' ? /^\d*\.?\d+$/.test(value) && Number(value) >= .5 && Number(value) <= 1.5 : /^-?\d*\.?\d+(em|%)?$/.test(value));
   const RESERVED_NAMES = ['__proto__', 'constructor', 'prototype'];
 
-  /** A safe theme name: trimmed, at most 40 characters, never a JavaScript reserved property name. */
   /** The phone browser's bar colour: black or white while the screen is blanked, else the slide's background. */
   function barColour(background) { return deck.classList.contains('is-white') ? '#ffffff' : deck.classList.contains('is-blank') ? '#000000' : background; }
   /** Puts the bar colour on the theme-color meta again (the black or white screen came or went). */
   function refreshBarColour() { const bar = document.head.querySelector('meta[name="theme-color"]'); if (bar && !colorSettings.trial) bar.content = barColour(colorSettings.current()['--color-background']); }
+  /** A safe theme name: trimmed, at most 40 characters, never a JavaScript reserved property name. */
   function cleanThemeName(name, fallback) {
     let clean = String(name || '').trim().slice(0, 40) || fallback;
     if (RESERVED_NAMES.includes(clean)) clean += ' theme';

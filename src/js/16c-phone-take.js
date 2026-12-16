@@ -84,10 +84,11 @@
     },
     /** Says "Picture saved." on the Save as picture button itself for a moment (a toast would lie over the button) and to a screen reader. */
     pictureSaved(button) {
-      const old = button.textContent;
+      const old = button.dataset.pictureLabel || button.textContent;
+      button.dataset.pictureLabel = old;
       button.textContent = ui('phone.takePictureMade');
       announce(ui('phone.takePictureMade'), true);
-      setTimeout(() => { if (button.isConnected && button.textContent === ui('phone.takePictureMade')) button.textContent = old; }, 2500);
+      setTimeout(() => { if (button.isConnected && button.textContent === ui('phone.takePictureMade')) { button.textContent = old; delete button.dataset.pictureLabel; } }, 2500);
     },
     /** Draws the postcard on a 1080 px wide canvas and returns its height; `dry` only measures. */
     postcardDraw(ctx, data, dry) {
