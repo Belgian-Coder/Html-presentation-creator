@@ -29,7 +29,7 @@
       const request = panel.querySelector('textarea').value.trim();
       if (!request || panel.hidden || aiAssistant.controller || request === aiAssistant.lastAsked || !editor.isOpen()) { box.hidden = true; box.innerHTML = ''; this.say(''); return; }
       const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup'), chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
-      const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: aiAssistant.chosenScope || '', selection: !!aiAssistant.pick }), route = aiUnderstood.fixedRoute(request, slides, words) || words;
+      const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: aiAssistant.chosenScope || '', selection: !!aiAssistant.pick, themes: aiEditRun.themes() }), route = aiUnderstood.fixedRoute(request, slides, words) || words;
       const kind = aiLiveKind(route, request), badge = ui(kind === 'instant' ? 'ai.liveInstant' : 'ai.liveModel'), text = this.words(route, slides, scenes.length);
       box.hidden = false;
       box.innerHTML = '<span class="ai-live-label">' + escapeHtml(ui('ai.understood')) + '</span> <span class="ai-live-words"></span> <span class="ai-live-badge' + (kind === 'instant' ? ' is-instant' : '') + '"></span>';

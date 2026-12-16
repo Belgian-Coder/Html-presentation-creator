@@ -47,6 +47,7 @@
 .outline-list li.is-lifted { opacity: .35; }
 .outline-grip { display: inline-flex; align-self: center; color: var(--color-text-muted); cursor: grab; touch-action: none; }
 .outline-grip .ic { width: 16px; height: 16px; }
+.outline-grip.is-off { width: 16px; cursor: default; }
 .outline-list b { padding: 1px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 /* round 252: rows of cells in the outline: Chart or Table, two small toggle buttons under the line */
 .outline-table-as { grid-column: 3 / -1; display: flex; flex-wrap: wrap; gap: 6px; }

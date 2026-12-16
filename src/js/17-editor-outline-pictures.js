@@ -35,7 +35,7 @@
       const update = () => {
         this.text = textarea.value;
         result = this.parse(textarea.value);
-        if (start) notesStart.autoLength(start, box, result.slides.length);
+        if (start) notesStart.autoLength(start, box, notesStart.withTitle(result.slides).length);
         this.drawPreview(box, result);
         go.textContent = start ? countText(notesStart.withTitle(result.slides).length, 'notesStart.goOne', 'notesStart.go') : countText(result.slides.length, 'editor.outlineInsertOne', 'editor.outlineInsert');
         go.disabled = !result.slides.length;
@@ -125,7 +125,7 @@
       const grip = event.target.closest('.outline-grip'), row = grip && grip.closest('li');
       if (!row || event.button !== 0) return;
       event.preventDefault();
-      editorTools.dragRow(event, row, Array.from(row.parentElement.children), (from, to) => this.moveSlide(textarea, getResult(), from, to));
+      editorTools.dragRow(event, row, Array.from(row.parentElement.children).filter(item => item.dataset.index !== undefined), (from, to) => this.moveSlide(textarea, getResult(), from, to));
     },
     /** A click on a slide of the list: its first line is selected in the text. */
     findLines(textarea, slide) {
@@ -301,16 +301,17 @@
     /** The list on the right: "12 slides, about 7 min", one line a slide, and what was left out. */
     drawPreview(box, result) {
       const summary = box.querySelector('.outline-summary'), list = box.querySelector('.outline-list'), warn = box.querySelector('.outline-warn');
-      const seconds = result.slides.reduce((sum, slide) => sum + (this.SECONDS[slide.kind] || 40), 0), asked = this.start && this.start.minutes;
-      summary.textContent = result.slides.length ? countText(result.slides.length, 'editor.outlineSummaryOne', 'editor.outlineSummary', { minutes: asked || Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
+      const shown = this.start ? notesStart.withTitle(result.slides) : result.slides, offset = shown.length - result.slides.length;   // (a new talk gets a title slide row)
+      const seconds = shown.reduce((sum, slide) => sum + (this.SECONDS[slide.kind] || 40), 0), asked = this.start && this.start.minutes;
+      summary.textContent = result.slides.length ? countText(shown.length, 'editor.outlineSummaryOne', 'editor.outlineSummary', { minutes: asked || Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
       list.innerHTML = '';
-      result.slides.forEach(slide => {
-        const item = document.createElement('li');
+      shown.forEach((slide, at) => {
+        const item = document.createElement('li'), made = at < offset;
         const extra = slide.table ? pastedTables.sizeText(slide) : slide.points.length && slide.kind !== 'bignumber' ? countText(slide.points.length, 'editor.outlinePointsOne', 'editor.outlinePoints') : slide.kind === 'numbers' ? countText(slide.numbers.length, 'editor.outlineNumbersOne', 'editor.outlineNumbers') : '';
-        item.dataset.index = String(list.children.length);
-        item.innerHTML = '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span><b></b> <span></span>';
+        if (!made) item.dataset.index = String(at - offset);
+        item.innerHTML = (made ? '<span class="outline-grip is-off" aria-hidden="true"></span>' : '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span>') + '<b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
-        notesStart.kindPill(item.querySelector('b'), slide, list.children.length);
+        if (!made) notesStart.kindPill(item.querySelector('b'), slide, at);
         const line = item.querySelector('span:not(.outline-grip)'), title = document.createElement('bdi');   // (a right-to-left title keeps its place)
         title.textContent = this.titleOf(slide);
         const more = document.createElement('span');   // (E4, round 257: "+ 2 points" is dimmed, the title is the line)
@@ -328,7 +329,7 @@
       if (result.skipped) warnings.push(countText(result.skipped, 'editor.outlineSkippedOne', 'editor.outlineSkipped'));
       warn.textContent = warnings.join(' ');
       warn.hidden = !warnings.length;
-      outlineThumbs.draw(list, result.slides, this.start);
+      outlineThumbs.draw(list, shown, this.start);
     },
     /** The words a slide gets besides its title: its points, its numbers as they will show, or its quote and source. */
     contentOf(slide) {
