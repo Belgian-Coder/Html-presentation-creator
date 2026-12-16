@@ -1,4 +1,4 @@
-//@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file).
+//@ Section 17: editor methods for saving (buildCopy, serialize, locks; choosing where to save and Save as are in 17-editor-save-pick).
 //@ inside: const editor = { ... } (from 17-editor-undo)
 //@ uses: dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
 //@ where: editor-only
