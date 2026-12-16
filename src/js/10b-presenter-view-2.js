@@ -90,7 +90,7 @@
           '<button type="button" class="presenter-pause" data-ui="presenter.pause"></button></div>' +   // the timer's Start / Pause
         '<div class="presenter-time-sub"><span class="presenter-elapsed">' + uiIcon('timer') + '<span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span></span>' +
           '<span class="presenter-pace"></span></div>' +
-        '<div class="presenter-ghost" hidden></div>' +   // (round 245: where the last kept run was at this slide; rehearsalGhost)
+        '<div class="presenter-ghost-wrap"><div class="presenter-ghost" hidden></div><button type="button" class="presenter-ghost-skip" data-ui="presenter.ghostSkip" hidden></button></div>' +   // (round 245: where the last kept run was at this slide; rehearsalGhost)
         '<div class="presenter-time-bar" role="group" data-ui-aria-label="timebar.label"></div><div class="presenter-time-tip" role="tooltip" hidden></div>' +   // one segment per chapter, filling in its pace colour (chapterTimeBar)
       '</div>');
   }

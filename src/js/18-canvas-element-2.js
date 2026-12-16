@@ -329,11 +329,11 @@
         keepTranslations();
         return;
       }
-      lines.filter((line, at) => !(at === 0 && line.includes('\t') && (/\p{L}/u.test(line.split('\t')[1] || '') || !/\d/.test(line.split('\t')[1] || '')))).forEach(line => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
+      lines.filter((line, at) => !(at === 0 && line.includes('\t') && (/\p{L}/u.test(line.split('\t')[1] || '') || !/\d/.test(line.split('\t')[1] || '')))).forEach((line, at) => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)
-        const [label, value] = this.chartLineSplit(plain);
+        const [label, value] = this.chartLineSplit(plain, at);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
         row.append(cell('th', label.trim()), valueCell(value.trim() || '0'));
@@ -341,8 +341,9 @@
       });
       keepTranslations();
     },
-    /** One chart line as [label, value]: cut at the last ": " outside a callout (a time label "09:00: 34" keeps its colon), else at a tab, else before a number at the end ("Q1 34", "09:00 34"), else at the first colon. */
-    chartLineSplit(line) {
+    /** One chart line as [label, value] (`at`: its place, for a line of only a number): cut at the last ": " outside a callout (a time label "09:00: 34" keeps its colon), else at a tab, else before a number at the end ("Q1 34", "09:00 34"), else at the first colon. */
+    chartLineSplit(line, at = 0) {
+      if (/^[-\u2212]?[$\u20ac\u00a3\u00a5]?\s?\d[\d.,\s\u00a0\u202f]*(?:%|k|K|M|bn)?\s*[$\u20ac\u00a3\u00a5]?$/.test(line)) return [String(at + 1), line];   // (round 264: a line of only a number is a value; its label is its place, 1, 2, 3)
       const note = line.indexOf('['), colon = line.lastIndexOf(': ', note < 0 ? line.length : note);
       if (colon >= 0) return [line.slice(0, colon), line.slice(colon + 1)];
       if (line.includes('\t')) return line.split('\t').slice(0, 2);

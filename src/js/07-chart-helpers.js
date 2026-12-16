@@ -70,6 +70,8 @@
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
       Which sign is the decimal one is decided as the effects decide it (writtenDecimalSign): "1.200" is 1200 in a Dutch deck, 1.2 in an English one. */
   function parseChartNumber(text) {
+    const exp = /^\s*(-?\d+(?:\.\d+)?)e([-+]?\d+)\s*$/i.exec(String(text));   // (round 264: "1e3" is 1000, not 13)
+    if (exp) return Number(exp[1]) * Math.pow(10, Number(exp[2]));
     const scale = CHART_SCALE[(String(text).trim().match(/\d\s*(k|K|M|bn)\s*[$€£¥]?$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
     let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
     const decimal = writtenDecimalSign(clean);

@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar) and the rehearsal ghost (rehearsalGhost: this talk against the last kept run).
-//@ uses: presenter, slidesNotEnglish, rehearsals, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast, slideWordsHtml, labelByParts (from 10-timer, 10-rehearsals, 02-state, 08-talk-end, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface, 04b-languages, 10b-presenter-preview, 08-navigation, 05-sync)
+//@ uses: presenter, talkRoutes, slidesNotEnglish, rehearsals, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast, slideWordsHtml, labelByParts (from 10-timer, 10-rehearsals, 02-state, 08-talk-end, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface, 04b-languages, 10b-presenter-preview, 08-navigation, 05-sync)
 //@ where: presenter-only
   /* ---- The presenter view at a glance ----
      A chapter is the slides in a row with the same title (data-title), in the order of the talk being presented (a talk version,
@@ -127,14 +127,14 @@
       const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0);
       const at = paceTickOf(presenterTimer.initialized ? presenterTimer.elapsedMs() : 0, plannedTotal), tick = at === '' ? '' : String(Math.round(at * 1000) / 1000);   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
       if (bar.style.getPropertyValue('--tick') !== tick) { if (tick) bar.style.setProperty('--tick', tick); else bar.style.removeProperty('--tick'); }
-      const ghost = this.ghostAt(chapters, presenterTimer.initialized ? presenterTimer.elapsedMs() : 0);   // (a faint marker: where the last kept rehearsal was at this moment)
+      const ghost = this.ghostAt(panel, chapters, presenterTimer.initialized ? presenterTimer.elapsedMs() : 0);   // (a faint marker: where the last kept rehearsal was at this moment)
       if (bar.style.getPropertyValue('--ghost') !== ghost) { if (ghost) bar.style.setProperty('--ghost', ghost); else bar.style.removeProperty('--ghost'); }
       if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
     },
     /** The ghost runner's place on the bar as a string ('' when no rehearsal was kept, or this talk shows none of its slides). */
-    ghostAt(chapters, elapsedMs) {
+    ghostAt(panel, chapters, elapsedMs) {
       if (!(elapsedMs > 0)) return '';
-      const kept = rehearsals.saved().filter(run => run.kind === 'rehearsal').pop();
+      const kept = rehearsalGhost.current(panel);   // (round 264: the one run the ghost line and the Run of show follow too)
       if (!kept) return '';
       const at = ghostPositionOf(chapters.map(chapter => ({ plannedMs: chapter.plannedMs, ghostMs: chapter.indexes.reduce((sum, index) => sum + ((kept.slides[scenes[index].dataset.name] || {}).ms || 0), 0) })), elapsedMs);
       return at === '' ? '' : String(Math.round(at * 1000) / 1000);
@@ -202,18 +202,28 @@
     if (days < 7) return ui('presenter.ghostDay', { day: new Date(at).toLocaleDateString('en', { weekday: 'long' }) });
     return ui('presenter.ghostDate', { date: new Date(at).toLocaleDateString('en', { day: 'numeric', month: 'short' }) });
   }
-  /** The best of the kept `runs` ({ slides: name -> { ms } }): the one whose own times came closest to the plan (`plannedOf(name)` in ms) over the slides it timed, at least two; the newest of equals; null when none. */
-  function bestRunOf(runs, plannedOf) {
+  /** The best of the kept `runs` ({ slides: name -> { ms } }; `talkMs`: the planned ms of the whole talk): the one whose own times came closest to the plan (`plannedOf(name)` in ms) over the slides it timed, at least two; the newest of equals; null when none. */
+  function bestRunOf(runs, plannedOf, talkMs) {
     let best = null, bestScore = Infinity;
     runs.forEach(run => {
       const names = Object.keys(run.slides || {}).filter(name => Number(run.slides[name].ms) > 0 && plannedOf(name) > 0);
       if (names.length < 2) return;
-      const planned = names.reduce((sum, name) => sum + plannedOf(name), 0), total = [...new Set(runs.flatMap(other => Object.keys(other.slides || {})))].reduce((sum, name) => sum + Math.max(0, plannedOf(name)), 0);
+      const planned = names.reduce((sum, name) => sum + plannedOf(name), 0), total = talkMs > 0 ? talkMs : [...new Set(runs.flatMap(other => Object.keys(other.slides || {})))].reduce((sum, name) => sum + Math.max(0, plannedOf(name)), 0);   // (round 264: against the planned time of the whole talk when it is given)
       if (planned < total * 0.8) return;   // (round 261: a partial rehearsal that timed few slides never wins)
       const score = names.reduce((sum, name) => sum + Math.abs(Number(run.slides[name].ms) - plannedOf(name)), 0) / planned;   // (per slide, so a long and a short slide do not cancel out)
       if (score <= bestScore) { best = run; bestScore = score; }
     });
     return best;
+  }
+  /** The name of the slide a run (`slides`: name -> { ms }) was on `elapsedMs` after it began at the first of `names`; null when it was over by then or timed none. */
+  function ghostSlideAt(names, slides, elapsedMs) {
+    let spent = 0;
+    for (const name of names) {
+      const ms = Number((slides[name] || {}).ms) || 0;
+      if (ms > 0 && elapsedMs < spent + ms) return name;
+      spent += ms;
+    }
+    return null;
   }
   /** "40 s behind your best run." / "20 s ahead of your best run." / "level with your best run." for this talk `deltaMs` later (positive) or earlier than that run at this slide. */
   function bestRunWords(deltaMs) {
@@ -221,14 +231,27 @@
     return ui(deltaMs > 0 ? 'recover.bestBehind' : 'recover.bestAhead', { amount: formatMinutesSeconds(Math.round(Math.abs(deltaMs) / 1000)) });
   }
   const rehearsalGhost = {
-    /** The best kept rehearsal (see bestRunOf), or null; chosen once per presenter view, with nothing saved. */
+    /** The kept rehearsals of the talk being presented (its talk version) that have times. */
+    candidates() { return rehearsals.saved().filter(run => run.kind === 'rehearsal' && (run.route || '') === talkRoutes.activeId() && Object.keys(run.slides).length && Number(run.at) > 0); },
+    /** Chooses the runs again when one was kept or the talk version changed (round 264: a rehearsal kept in this presenter view counts at once). */
+    refresh(panel) {
+      const runs = rehearsals.saved(), last = runs[runs.length - 1], key = runs.length + ':' + (last ? last.at : 0) + ':' + talkRoutes.activeId();
+      if (panel.ghostKey === key) return;
+      panel.ghostKey = key;
+      panel.ghostBest = undefined;
+      panel.ghostRun = undefined;
+    },
+    /** The best full kept rehearsal (see bestRunOf, against the planned time of the whole talk order), or null; chosen again when a run is kept, with nothing saved. */
     best(panel) {
+      this.refresh(panel);
       if (panel.ghostBest === undefined) {
-        const runs = rehearsals.saved().filter(run => run.kind === 'rehearsal' && Object.keys(run.slides).length && Number(run.at) > 0);
-        panel.ghostBest = bestRunOf(runs, name => { const at = scenes.findIndex(scene => scene.dataset.name === name); return at < 0 ? 0 : timePlan.durationMs(at); });
+        const planOf = name => { const at = scenes.findIndex(scene => scene.dataset.name === name); return at < 0 ? 0 : timePlan.durationMs(at); };
+        panel.ghostBest = bestRunOf(this.candidates(), planOf, this.order().reduce((sum, name) => sum + Math.max(0, planOf(name)), 0));
       }
       return panel.ghostBest;
     },
+    /** The run the time bar, the ghost line and the Run of show all follow: the best full run, else the newest one of this talk version; null without one. */
+    current(panel) { return this.best(panel) || this.pick(); },
     /** The planned ms the best run had reached `elapsedMs` after the timer started, counted from the slide the timer began at; null when there is no such run or nothing to show. */
     bestPlannedMs(panel, elapsedMs) {
       const run = this.best(panel), names = this.order(), from = names.indexOf(scenes[paceTracker.startIndex] ? scenes[paceTracker.startIndex].dataset.name : '');
@@ -244,9 +267,9 @@
       const then = ghostArrivalMs(this.order(), run.slides, scenes[index].dataset.name);
       return then === null ? null : panel.ghostArrival.ms - then;
     },
-    /** The newest kept rehearsal with times (the one the time bar's ghost marker follows), or null; asked once per presenter view. */
+    /** The newest kept rehearsal of this talk version with times, or null. */
     pick() {
-      const runs = rehearsals.saved().filter(run => run.kind === 'rehearsal' && Object.keys(run.slides).length && Number(run.at) > 0);
+      const runs = this.candidates();
       return runs.length ? runs[runs.length - 1] : null;
     },
     /** The slide names in the order of the talk being presented (a talk version, skipped slides passed over). */
@@ -259,12 +282,27 @@
     drawLine(panel) {
       const line = panel.querySelector('.presenter-ghost');
       if (!line) return;
-      if (panel.ghostRun === undefined) { panel.ghostRun = this.pick(); line.hidden = !panel.ghostRun; line.title = ui('presenter.ghostTip'); }   // (the line is there from the start or never: Start and Next move nothing)
+      const skip = line.parentElement.querySelector('.presenter-ghost-skip');
+      this.refresh(panel);
+      if (panel.ghostRun === undefined) { panel.ghostRun = this.current(panel); line.hidden = !panel.ghostRun; line.title = ui('presenter.ghostTip'); }   // (chosen again only when a run is kept: Start and Next move nothing)
       const run = panel.ghostRun, index = state.currentIndex;
       if (!run || index < 0) return;
+      if (!skip.dataset.wired) { skip.dataset.wired = '1'; skip.addEventListener('click', () => { if (panel.ghostSkipTo >= 0) goToSlide(panel.ghostSkipTo); }); }
       if (!panel.ghostArrival || panel.ghostArrival.index !== index) panel.ghostArrival = { index, ms: presenterTimer.elapsedMs() };   // (when this talk reached the slide)
       const name = ghostRunName(Number(run.at), Date.now()), then = presenterTimer.waitingForFirstAdvance || talkEnd.element ? null : ghostArrivalMs(this.order(), run.slides, scenes[index].dataset.name);
-      const text = then === null ? ui('presenter.ghostReady', { run: name }) : ui('presenter.ghost', { delta: ghostDeltaText(panel.ghostArrival.ms - then), run: name });
-      if (line.textContent !== text) line.textContent = text;
+      const words = then === null ? ui('presenter.ghostReady', { run: name }) : ui('presenter.ghost', { delta: ghostDeltaText(panel.ghostArrival.ms - then), run: name });
+      if (line.textContent !== words) line.textContent = words;
+      this.drawSkip(panel, line, skip, run, then === null ? 0 : panel.ghostArrival.ms - then);
+    },
+    /** The one-press "Skip to where you were": more than 20 s behind the run, the time bar's marker turns amber and the button (laid over the line's end: nothing moves) offers the slide the run had reached by now. */
+    drawSkip(panel, line, skip, run, behindMs) {
+      const names = this.order(), from = Math.max(0, names.indexOf(scenes[paceTracker.startIndex] ? scenes[paceTracker.startIndex].dataset.name : ''));
+      const name = behindMs > 20000 ? ghostSlideAt(names.slice(from), run.slides, presenterTimer.elapsedMs()) : null;
+      const target = name === null ? -1 : scenes.findIndex(scene => scene.dataset.name === name);
+      panel.ghostSkipTo = target >= 0 && talkPosition(target) > talkPosition(state.currentIndex) ? target : -1;
+      const behind = behindMs > 20000;
+      panel.querySelector('.presenter-time-bar').classList.toggle('is-ghost-behind', behind);
+      if (skip.hidden !== (panel.ghostSkipTo < 0)) skip.hidden = panel.ghostSkipTo < 0;
+      if (panel.ghostSkipTo >= 0) { const tip = ui('presenter.ghostSkipTip', { slide: titleOf(scenes[panel.ghostSkipTo]) }); if (skip.title !== tip) skip.title = tip; }
     },
   };
