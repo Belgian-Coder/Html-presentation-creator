@@ -20,7 +20,8 @@
     extrasNow(page) { return this.extraControls(page).filter(({ box, base }) => this.extraValue(box) !== base).map(({ box }) => [box, this.extraValue(box)]); },
     /** Sets the plain controls (`pairs`: [box, value]; none given: every control of `page` to its base) and fires each one's own change handler, without an Undo message of its own. */
     putExtras(page, pairs) {
-      const todo = pairs || this.extraControls(page).map(({ box, base }) => [box, base]);
+      const todo = pairs || this.extraControls(page).filter(({ box, base }) => this.extraValue(box) !== base).map(({ box, base }) => [box, base]);   // (a control already at its base is left alone: no change event writes its default into storage)
+     
       this.undoing = true;
       try {
         todo.forEach(([box, value]) => {

@@ -76,9 +76,10 @@
   /** How many of the typed words a loose search finds in `text`: a word that starts one of its words, or a word of four letters or more one typo away from one (or from its start): the fallback when no card holds every word. */
   function settingsLooseCount(query, text) {
     const have = foldSearchText(text).split(' ').filter(Boolean);
-    const finds = word => word.length >= 2 && have.some(known => known.startsWith(word) || (word.length >= 4 && (withinOneEdit(word, known) || (known.length > word.length && withinOneEdit(word, known.slice(0, word.length))))));
-    const typed = foldSearchText(query).split(' ').filter(Boolean);
-    return settingsSearchWords(query).filter((word, at) => finds(word) || finds(typed[at])).length;   // (a word as typed too: a plural's s is cut from "captons", which a typo already spoilt)
+    const typed = foldSearchText(query).split(' ').filter(Boolean), all = settingsSearchWords(query), longer = all.some(word => word.length >= 3), typoAt = all.length > 1 ? 5 : 4;   // (with several words a short one is no typo of a name: "dark" is not "mark")
+    const finds = word => word.length >= (longer ? 3 : 2) && have.some(known => known.startsWith(word) || (word.length >= typoAt && (withinOneEdit(word, known) || (known.length > word.length && withinOneEdit(word, known.slice(0, word.length))))));
+    const count = all.filter((word, at) => finds(word) || finds(typed[at])).length;   // (a word as typed too: a plural's s is cut from "captons", which a typo already spoilt)
+    return count >= Math.ceil(all.filter(word => word.length >= (longer ? 3 : 2)).length / 2) ? count : 0;   // (at least half of the words that count)   // (a word as typed too: a plural's s is cut from "captons", which a typo already spoilt)
   }
   /** How well a search result fits `query`, 0 to 7: the row's own name (`label`) is just the words typed 7; every word a whole word of it 6, the start of one 5; of its card's name (`title`) 4 or 3; of its other words (`text`: a hint, a description) 2 or 1; spread over them 1. */
   function settingsScore(query, { label = '', title = '', text = '' } = {}) {

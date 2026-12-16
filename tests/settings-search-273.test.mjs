@@ -30,3 +30,9 @@ test('settingsScore: an exact find stays above any loose find, and gibberish sco
   assert.equal(settingsScoreLoose('zzzz', { label: 'Live captions', title: 'Voice', text: 'Show captions on the slide' }), 0);
   assert.equal(settingsMatch('captons', 'Live captions'), false);   // (the strict match is unchanged: only a search with no exact card falls back)
 });
+
+test('settingsLooseCount: a two-letter word and a short typo do not make a find (G3)', () => {
+  assert.equal(settingsLooseCount('turn on captons', 'One-key shortcuts for the slides'), 0);
+  assert.ok(settingsLooseCount('turn on captons', 'Live captions and subtitles') >= 1);
+  assert.equal(settingsLooseCount('fonts dark', 'Mark the slide'), 0);
+});

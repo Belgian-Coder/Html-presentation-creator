@@ -25,6 +25,7 @@
     clock: null,        // { ms, paused, at }: the laptop's clock and when it came
     pointerSent: 0,
     typed: '',          // the answer as a code to type
+    buzzed: {},   // the buzz level given on each slide in this run, by slide index
     pulse: { index: -1, seconds: 0, level: 0 },   // the talk pulse: the slide, its planned seconds and the buzz already given (0 none, 1 at 80 %, 2 over)
     wake: null,         // the screen wake lock, while the remote holds one
 
@@ -193,7 +194,9 @@
       note.hidden = false;
       try {
         if (!navigator.wakeLock || this.wake) { note.hidden = !!this.wake; return; }
-        this.wake = await navigator.wakeLock.request('screen');
+        const lock = await navigator.wakeLock.request('screen');
+        if (!this.channel || this.channel.readyState !== 'open') { lock.release().catch(() => {}); return; }   // (the link was reset or lost while the lock was asked for: it is not kept)
+        this.wake = lock;
         this.wake.addEventListener('release', () => { this.wake = null; });
         note.hidden = true;
       } catch (error) { this.wake = null; note.hidden = false; }
@@ -240,7 +243,7 @@
       find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); if (!notes.length) markInterface(line); return line; }));
       find('.remote-black').setAttribute('aria-pressed', String(message.blank === true));
       if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, paused: message.clock.paused === true, at: performance.now(), slideMs: Number.isFinite(message.clock.slideMs) ? message.clock.slideMs : 0 };
-      if (message.index !== this.pulse.index) this.pulse = { index: message.index, seconds: 0, level: 0 };   // (a new slide: the buzzes may come again)
+      if (message.index !== this.pulse.index) this.pulse = { index: message.index, seconds: 0, level: this.buzzed[message.index] || 0 };   // (a slide buzzed already in this run keeps its level: going back and forth does not buzz again)
       this.pulse.seconds = Number(message.estimate) > 0 ? Number(message.estimate) : 0;
       this.renderClock();
     },
@@ -262,6 +265,7 @@
       bar.firstElementChild.style.setProperty('--pulse', String(Math.min(1, Math.max(0, share))));
       if (level > this.pulse.level && navigator.vibrate) navigator.vibrate(level === 2 ? [200, 120, 200] : 200);
       this.pulse.level = Math.max(this.pulse.level, level);
+      this.buzzed[this.pulse.index] = this.pulse.level;
     },
     /** A sideways swipe over the notes is Next (left) or Back (right), with a 10 ms buzz (none with reduced motion). */
     wireSwipe(notes) {
@@ -309,6 +313,7 @@
       this.chunks = [];
       this.clock = null;
       this.pulse = { index: -1, seconds: 0, level: 0 };
+      this.buzzed = {};
       if (this.wake) { try { this.wake.release(); } catch (e) { /* released */ } this.wake = null; }
       try { if (channel) channel.close(); } catch (e) { /* closed */ }
       try { if (connection) connection.close(); } catch (e) { /* closed */ }

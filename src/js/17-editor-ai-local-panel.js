@@ -39,7 +39,7 @@
       if (measured) { bar.max = 1; bar.value = info.progress; } else bar.removeAttribute('value');
       const reason = box.querySelector('.ai-reason');
       const here = { [ui('ai.nanoDownload')]: 'ai.nanoDownloadBelow', [ui('ai.localMissingBoth')]: 'ai.localMissingBothHere', [ui('ai.localMissingModel')]: 'ai.localMissingModelHere' }[info.reason];
-      reason.textContent = info.reason && info.state !== 'ready' && here !== 'ai.nanoDownloadBelow' ? (here ? ui(here) : info.reason) : '';   // (round 273: the plain line below already says the built-in model is not here yet: said once)   // (round 244: in this window the Download buttons are below, not in a menu; round 252: the local model's files too: Download first)
+      reason.textContent = info.reason && info.state !== 'ready' ? (here ? ui(here) : info.reason) : '';   // (round 273: this is the one line that says the built-in model is not here yet)   // (round 244: in this window the Download buttons are below, not in a menu; round 252: the local model's files too: Download first)
       reason.hidden = !reason.textContent;
       box.querySelector('.ai-local-set').hidden = info.provider !== 'local';
       const kept = ['runtime', 'model'].map(kind => this.files[kind]).filter(Boolean), keptLine = box.querySelector('.ai-local-kept'), choose = box.querySelector('.ai-local-choose-text');

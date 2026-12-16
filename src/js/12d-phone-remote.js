@@ -1,5 +1,5 @@
 //@ Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel).
-//@ uses: remoteCodec, qrEncoder, CONFIG, deck, scenes, state, sync, modalWindow, applyInterfaceTexts, ui, escapeHtml, showToast, currentScene, stepsOf, plannedSeconds, paceTracker, titleOf, slideCounterText, slideNumberText, nextSlideIndex, goNext, goBack, goToSlide, setBlank, isBlank, pointerTools, presenterTimer, updatePresenterView, editorIsOpen, openWithTexts (from 12d-phone-remote-codec, 07-qr-code, 01-config, 02-state, 05-sync, 09-controls-modal, 04-texts, 03-helpers, 03c-interface, 08-navigation, 10-stills-print, 10-talk-routes, 09-controls-bar, 10-timer, 10-presenter-bridges, 08-navigation-2, 09-controls-pointer)
+//@ uses: remoteCodec, qrEncoder, CONFIG, deck, scenes, state, sync, modalWindow, applyInterfaceTexts, ui, escapeHtml, showToast, currentScene, stepsOf, plannedSeconds, timePlan, isBackupSlide, isSkipped, paceTracker, titleOf, slideCounterText, slideNumberText, nextSlideIndex, goNext, goBack, goToSlide, setBlank, isBlank, pointerTools, presenterTimer, updatePresenterView, editorIsOpen, openWithTexts (from 12d-phone-remote-codec, 07-qr-code, 01-config, 02-state, 05-sync, 09-controls-modal, 04-texts, 03-helpers, 03c-interface, 08-navigation, 10-stills-print, 10-talk-routes, 09-controls-bar, 10-timer, 10-presenter-bridges, 08-navigation-2, 09-controls-pointer)
 //@ where: shared
   /* ---- Phone as remote: a phone on the same Wi-Fi drives the talk, without any server ----
      The laptop (Settings › Phone as remote, or the presenter view's More list) makes a WebRTC offer with host candidates only
@@ -341,7 +341,7 @@
       if (!scene || !this.isConnected()) return;
       const index = state.currentIndex, next = nextSlideIndex(index);
       const message = { t: 'state', index, counter: slideCounterText(index), title: titleOf(scene), next: next >= 0 ? titleOf(scenes[next]) : '',
-        step: state.step, steps: stepsOf(scene), notes: this.notesText(scene), blank: isBlank(), estimate: plannedSeconds(scene) };
+        step: state.step, steps: stepsOf(scene), notes: this.notesText(scene), blank: isBlank(), estimate: isBackupSlide(index) || isSkipped(scene) ? 0 : (Number.isFinite(timePlan.seconds[index]) ? timePlan.seconds[index] : plannedSeconds(scene)) };   // (the presenter's own plan: this browser's times, a talk version's, and none for a backup or skipped slide)
       const key = JSON.stringify(message), now = Date.now();
       if (!force && key === this.lastKey && now - this.lastSentAt < CONFIG.phoneRemote.clockEveryMs) return;
       this.lastKey = key;

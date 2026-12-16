@@ -61,10 +61,10 @@ export async function r273a({ call, evaluate, waitFor, sleep, check, problems, d
     }
 
     // the talk pulse: slide 2 planned for 4 s
-    await evaluate(`(s => { s.setAttribute('data-estimate', '4'); })(document.querySelector('#stage > section.scene.is-active'))`);
+    await evaluate(`(() => { const at = [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active')), i = document.querySelectorAll('#estimateInputs input')[at]; i.value = '0:04'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`);   // (the plan of this browser, as the presenter's pulse reads it)
     await evB(`window.__buzz.length = 0; 1`);
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(300);
-    await evaluate(`(s => { s.setAttribute('data-estimate', '4'); })(document.querySelector('#stage > section.scene.is-active'))`);
+    await evaluate(`(() => { const at = [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active')), i = document.querySelectorAll('#estimateInputs input')[at]; i.value = '0:04'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`);   // (the plan of this browser, as the presenter's pulse reads it)
     await evB(`window.__buzz.length = 0; 1`);
     await sleep(1500);
     let pulse = await evB(`(e => ({ hidden: e.hidden, level: e.dataset.level, scale: getComputedStyle(e.firstElementChild).transform }))(document.querySelector('.remote-pulse'))`);
@@ -77,7 +77,7 @@ export async function r273a({ call, evaluate, waitFor, sleep, check, problems, d
     pulse = await evB(`({ level: document.querySelector('.remote-pulse').dataset.level, buzz: JSON.stringify(window.__buzz.filter(p => !(p === 12 || p === 10))) })`);
     check(pulse.level === '2' && pulse.buzz === '[200,[200,120,200]]', 'r273a pulse: over the plan the bar turns red and the phone buzzes twice, once more only: ' + JSON.stringify(pulse));
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(1500);
-    await evaluate(`(s => { s.removeAttribute('data-estimate'); })(document.querySelector('#stage > section.scene.is-active'))`); await sleep(1200);
+    await evaluate(`(() => { const at = [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active')), i = document.querySelectorAll('#estimateInputs input')[at]; i.value = '0'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`); await sleep(1200);
     check(await evB(`document.querySelector('.remote-pulse').hidden`), 'r273a pulse: a slide without a plan shows no bar');
 
     // P5 a press on a dead link says so and buzzes twice

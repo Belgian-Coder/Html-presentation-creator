@@ -55,6 +55,9 @@ test('A9: theme on and hidden are plain commands; look is a menu path; prices an
   assert.equal(command('Maak dia 3 verborgen').kind, 'hide');
   assert.equal(r.aiNotThis('make it look more modern').key, 'ai.notLook');
   assert.equal(r.aiNotThis('laat het er moderner uitzien').key, 'ai.notLook');
+  for (const request of ['make it look like a timeline', 'make it look less crowded']) assert.ok(!(r.aiNotThis(request) || {}).key, request);   // (G1: a layout or a count of things, not a style)
+  assert.equal(r.outlineWhenOf('T1 lymphocytes attack'), null);   // (G4: a bare T1 is no quarter)
+  assert.ok(r.outlineWhenOf('T4 : lancer l\'app') && r.outlineWhenOf('Q4: launch'));
   for (const request of ['Zet de prijs op \u20ac12', 'Zet het thema aan', 'switch the dark theme off', 'Make the intro more modern in tone', 'Make it look at the price', 'Turn on the presenter mode', 'Make slide 2 shorter']) {
     assert.equal(command(request), null, request);
     assert.ok(!(r.aiNotThis(request) || {}).key || (r.aiNotThis(request).key !== 'ai.notLook'), request);

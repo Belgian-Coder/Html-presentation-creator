@@ -71,7 +71,7 @@
       const run = this.beginAsk(request, point), { signal, say } = run;
       try {
         say(ui('ai.working'));
-        if (!point && !aiCapabilityAsked(request) && ['nl', 'fr'].includes(aiRequestLanguage(request))) run.note(ui('ai.panelEnglish'));   // (round 273: the panel's own words are English, said once in a line for a request in another language)
+        if (!point && !this.panelEnglishSaid && !aiCapabilityAsked(request) && ['nl', 'fr'].includes(aiRequestLanguage(request))) { this.panelEnglishSaid = true; run.note(ui('ai.panelEnglish')); }   // (round 273: the panel's own words are English, said once in a line for a request in another language)
         if (!point && this.routeTo(request, run)) return;   // (round 253: "slide 4" opens slide 4 first; a change of layout is Change layout's search)
         if (run.route && run.route.notesEvery && !aiTranslateTarget(request)) { await aiNotesDeck.write(request, run); return; }   // (round 253: notes for every slide, one slide at a time)
         if (run.route && run.route.proofread && run.route.scope === 'deck' && !aiTranslateTarget(request)) { await aiProofDeck.write(request, run); return; }   // (round 255: proofread every slide, one slide at a time)
