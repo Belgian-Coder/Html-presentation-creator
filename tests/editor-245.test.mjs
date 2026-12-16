@@ -36,7 +36,7 @@ test('E3: New slide chosen by hand says where the photos went, never that the sl
 });
 
 test('E4: a first tip sentence too long for one line on a small window ends at its first ";"', () => {
-  const { shortTip } = load([['shortTip', '20c-commands-bar.js']]);
+  const { shortTip } = load([['shortTip', '20c-commands-numbers.js']]);
   const picture = 'Picture: drag a corner to size it; ✂ Crop, Look and Frame are in the panel; drop another picture on the slide to add it.';
   assert.equal(shortTip(picture, 683, 384), 'Picture: drag a corner to size it.');
   assert.equal(shortTip(picture, 768, 1024), 'Picture: drag a corner to size it.');

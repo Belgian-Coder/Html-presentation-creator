@@ -1,0 +1,73 @@
+/*@ Section 9: presenter view on a tablet upright and in landscape, second part of presenter-phone-qa. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: presenter-only */
+@media (min-width: 700px) and (max-width: 1100px) and (min-height: 521px) and (orientation: portrait) and (pointer: fine) {
+  .deck.is-presenter { --pv-pad-x: 16px; --pv-gap: 10px; --pv-slide-w: calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap)) * .6); --pv-slide-h: calc(var(--pv-slide-w) * 9 / 16); }
+  .deck.is-presenter .presenter-view { container: pv-side / inline-size; grid-template-columns: var(--pv-slide-w) minmax(0, 1fr); grid-template-rows: auto auto var(--pv-strip-row) var(--pv-slide-h) minmax(160px, 1fr); grid-template-areas: none; grid-auto-rows: auto; align-content: start; overflow: hidden auto; }
+  .deck.is-presenter .presenter-side { display: contents; }
+  .deck.is-presenter .presenter-side > *, .deck.is-presenter .presenter-notes-pane { grid-column: 1 / -1; min-width: 0; }
+  .deck.is-presenter .presenter-head { grid-row: 1; }
+  .deck.is-presenter .presenter-top { grid-row: 2; }
+  .deck.is-presenter .presenter-room { grid-area: 3 / 1 / 4 / -1; }   /* (round 245: the status strip runs the full width over the slide and the Next picture: room for the hold message) */
+  .deck.is-presenter .presenter-main { grid-area: 4 / 1; }
+  .deck.is-presenter .presenter-side > .presenter-next-row { grid-area: 4 / 2; min-height: 0; }
+  .deck.is-presenter .presenter-notes-pane { grid-row: 5; margin-inline: 16px; }   /* (round 249: 32 px from the window's sides: the Chapters and Texts edge tabs (28 px, at mid-height) lie beside the notes, never over A+ or the scrollbar; the strip keeps its width) */
+  .deck.is-presenter .presenter-side > .presenter-upnext { min-height: 0; height: 52px; justify-content: flex-start; }   /* (round 246: one line of titles, no pictures (its fit finds is-compact): the notes get the room for more lines; always there, at its own height) */
+  .deck.is-presenter .presenter-side > .presenter-upnext.is-empty { visibility: hidden; }   /* (round 250 S6: the last slide keeps Coming up's room, so Hold and the time card stay where they were) */
+  .deck.is-presenter .presenter-controls { margin-top: 0; }
+  .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (round 244: the Hold button below says Release: one control for it) */
+}
+/* a low window in the wide layout (a phone lying down, 844 x 390): Back / Next and the tools stay pinned at the bottom of the side column, the Next picture and the Set up card make room */
+@media (max-height: 500px) and (min-width: 700px) {
+  .deck.is-presenter { --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y) - var(--pv-strip-row) - var(--pv-gap)) * .42)); --pv-slide-w: calc(var(--pv-slide-h) * 16 / 9); }   /* (a smaller slide: the notes get the room, five lines and more) */
+  .deck.is-presenter .presenter-upnext { display: none; }   /* (Coming up is the Next cue and the Slides list here: the room goes to the notes and the tools) */
+  .deck.is-presenter .presenter-notes { font-size: calc(1rem * var(--notes-scale, 1)); line-height: 1.35; }
+  .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 6; background: var(--color-presenter-background); }   /* (round 241: above the kept Set up row's strip, light and hint (z 3 to 5), so the More sheet inside the tools covers them) */
+  .deck.is-presenter .presenter-side { scroll-padding-bottom: 76px; }   /* (the pinned tools never cover a focused control: WCAG 2.4.11) */
+  .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
+  .deck.is-presenter .presenter-preview-box { display: none; }   /* (no Next picture: Black and Hold show the state) */
+  .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
+  .deck.is-presenter .toast { bottom: 12px; left: calc(var(--pv-pad-x) + var(--pv-slide-w) / 2); right: auto; transform: translateX(-50%); max-width: calc(100% - 32px); }
+  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 55; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
+}
+
+/* a phone lying down (683 x 384, 844 x 390): Hold and Live captions stay in one line, the captions chip a dot (its word is for a screen reader; the captions row says it), so Hold never moves a row */
+@media (max-height: 520px) and (orientation: landscape) {
+  .presenter-phone-nav.has-output .presenter-phone-mid { grid-auto-flow: column; grid-auto-columns: auto; align-items: center; gap: 8px; }   /* (round 230: Hold and the count side by side in the one-line bar: the middle never runs below the window) */
+  .presenter-phone-nav.has-output button.presenter-phone-hold { width: auto; min-width: 64px; padding-inline: 12px; }
+  .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
+  .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-height: 600px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) */
+
+/* the drawings' items stay out until you drew, at every size */
+.deck.is-presenter .presenter-more-group button[hidden] { display: none; }
+
+/* Images tab of the Texts drawer, and an image you drag a file onto */
+.image-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-left: 8px; border-left: 3px solid transparent; }
+.image-row.is-changed { border-left-color: var(--color-accent); }
+.image-row img { width: 96px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); }
+.image-row-description { font-size: var(--fs-md); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.image-row-actions { display: flex; gap: 6px; align-items: center; }
+.image-row-replace { all: unset; cursor: pointer; font-size: var(--fs-md); padding: 4px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.image-row-replace:hover, .image-row-replace:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.image-row.is-changed .image-row-reset { visibility: visible; }
+.deck.is-presenter .stage img.is-drop-target { outline: 4px dashed var(--color-accent); outline-offset: 4px; }
+.presenter-cue-self { color: var(--color-text-muted); font-size: .85em; white-space: nowrap; }   /* a slide that moves on by itself (section 8) */
+/* the next click starts an effect that rests until then (an odometer on 0, a wheel at rest): a quiet pill, only here */
+.presenter-cue-wait { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--color-teal) 50%, var(--color-line)); color: var(--color-teal); font-size: .8em; white-space: nowrap; vertical-align: 1px; }
+.presenter-cue-wait::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: cue-wait 1.6s ease-in-out infinite; }
+@keyframes cue-wait { 50% { opacity: .3; } }
+/* round 267: a phone lying down with a notch or rounded corners (viewport-fit=cover): the bars and panels keep clear of the side insets. Only padding and margins of the containers change, never the buttons (Hold, Start, Black, White, Pause, Next keep their place and size). */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .deck.is-presenter .presenter-view { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+  .deck.is-presenter .presenter-phone-nav { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
+  .editor.is-compact { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); box-sizing: border-box; }
+  .settings-panel { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); box-sizing: border-box; }   /* (round 269: the panel's content box is the safe box: the card's 100% minus 32 px stays clear of the notch) */
+  .deck.is-presenter .presenter-drawer:not(.is-left) .presenter-drawer-tab { right: calc(100% + 1px + env(safe-area-inset-right, 0px)); }   /* (round 269: the edge tabs lie beside the insets, never under the notch) */
+  .deck.is-presenter .presenter-drawer.is-left .presenter-drawer-tab { left: calc(100% + 1px + env(safe-area-inset-left, 0px)); }
+}
+/* round 269: the wide presenter view of a phone lying down keeps its pinned tools and notes above the home bar */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (min-width: 700px) {
+  .deck.is-presenter { --pv-pad-y: max(16px, env(safe-area-inset-bottom, 0px)); }
+}

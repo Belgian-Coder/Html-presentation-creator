@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js', '18-editor-canvas-3.js'), 'utf8');
+const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js', '18-editor-canvas-3.js'), 'utf8') + readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js', '18-editor-canvas-4.js'), 'utf8');
 const body = /pastedLine\(raw\) \{\n([\s\S]*?)\n    \},/.exec(source)[1];
 const pastedLine = new Function('raw', body);
 

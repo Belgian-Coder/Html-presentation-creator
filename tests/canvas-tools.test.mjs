@@ -67,7 +67,7 @@ test('As it is: the value now, in the words of the Style section', () => {
 });
 
 test('chart rows: a line splits into label and value', () => {
-  const { chartLineSplit } = load([['chartLineSplit', '18-canvas-element-2.js']]);
+  const { chartLineSplit } = load([['chartLineSplit', '18-canvas-element-place.js']]);
   const split = line => plain(chartLineSplit(line));
   assert.deepEqual(split('North: 34'), ['North', ' 34']);
   assert.deepEqual(split('09:00: 34'), ['09:00', ' 34']);   // (a time label keeps its colon)

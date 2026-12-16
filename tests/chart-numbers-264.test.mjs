@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, pageStub } from './helpers.mjs';
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-const { chartLineSplit } = load([['chartLineSplit', '18-canvas-element-2.js']]);
+const { chartLineSplit } = load([['chartLineSplit', '18-canvas-element-place.js']]);
 const read = lang => load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'parseCountUpValue', 'splitCountUpTyped', 'CHART_SCALE', 'parseChartNumber'], { hasOwn, ...pageStub(lang) });
 
 test('E6: a chart line of only a number is a value, its label its place', () => {

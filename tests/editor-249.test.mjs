@@ -90,13 +90,13 @@ test('E1, E3, E5, E12: short status words below 800 px, Check again under the su
   const check = sourceOf('checkHtml', '19-tools-check-result.js');
   assert.match(check, /\(this\.checkSummary\(groups\)\) \+ again \+ '<div class="editor-check-list">'/);
   assert.match(check, /aiWriting\.checkHtml\(\);/, 'nothing after the AI proofreading block');
-  assert.match(sourceOf('tipFor', '20c-commands-bar.js'), /if \(smartPlace\.holdTip \|\| \(editor\.element && editor\.element\.querySelector\('\.editor-layout-chip'\)\)\) return;/);
+  assert.match(sourceOf('tipFor', '20c-commands-numbers.js'), /if \(smartPlace\.holdTip \|\| \(editor\.element && editor\.element\.querySelector\('\.editor-layout-chip'\)\)\) return;/);
   assert.match(read('src/js/20c-editor-commands.js'), /\['bold', 'cmd\.bold', 'Ctrl\+B', \{ action: 'bold' \}, 'text'\]/);
   assert.match(sourceOf('onAppKey', '20c-commands-menubar.js'), /event\.key\.toLowerCase\(\) === 'b' && editorCanvas\.selected && !this\.blockedReason\('text'\)\) \{ event\.preventDefault\(\); this\.runCommand\('bold'\);/);
 });
 
 test('E2, E7-E11: tabs that fit a narrow touch panel, one name per tab, Picture, plain shape names, 24 px targets, one subheading style', () => {
-  assert.match(read('src/css/editor-touch.css'), /@container \(max-width: 359px\) \{ \.editor\.is-touch \.editor-tabs button\[role="tab"\] \{ flex: 1 1 0; min-width: 40px;/);
+  assert.match(read('src/css/editor-touch.css') + read('src/css/editor-touch-sheets.css'), /@container \(max-width: 359px\) \{ \.editor\.is-touch \.editor-tabs button\[role="tab"\] \{ flex: 1 1 0; min-width: 40px;/);
   const texts = read('src/data/ui-texts.html');
   assert.match(texts, /"editor\.tabDeckTooltip": "All slides: /);
   assert.match(texts, /"editor\.tabCodeTooltip": "Code: /);

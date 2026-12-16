@@ -75,9 +75,9 @@ test('the live what-if: the words never make a lifted slide\'s controls inert; o
 });
 
 test('a paste ends its typing step with finishTyping (Keep fitting, the slide name), and a title watch comes back only after a pause', () => {
-  const canvas = sourceOf('finishTyping', '18-editor-canvas-3.js');
+  const canvas = sourceOf('finishTyping', '18-editor-canvas-4.js');
   assert.match(canvas, /followHeading/);
-  const note = sourceOf('noteTyping', '18-editor-canvas-3.js');
+  const note = sourceOf('noteTyping', '18-editor-canvas-4.js');
   assert.match(note, /paused = this\.typingRecorded && now - this\.typedAt > this\.typingPauseMs/);
   assert.match(note, /if \(watch && paused\) this\.titleWatch = watch;/);
 });

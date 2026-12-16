@@ -44,7 +44,7 @@ test('E3: dropped photos go on the slide when a gallery fits off its words, else
 test('E8: a copying drag is the undo step Copy by dragging (as for a layout block); one dropped photo is Add picture', () => {
   assert.match(sourceOf('startDrag', '18-canvas-drag.js'), /editor\.nextLabel = copying \? ui\('editor\.historyDragCopy'\)/);
   assert.match(sourceOf('pasteImageData', '19-tools-clipboard.js'), /dropped \? ui\('editor\.historyAddPicture'\) : null/);
-  assert.match(readFileSync(new URL('../src/js/20c-commands-bar.js', import.meta.url), 'utf8'), /editorTools\.pasteImage\(file, at, true\)/);
+  assert.match(readFileSync(new URL('../src/js/20c-commands-bar.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/js/20c-commands-numbers.js', import.meta.url), 'utf8'), /editorTools\.pasteImage\(file, at, true\)/);
 });
 
 test('E9: a mouse drag keeps at least 48 px of a box on the slide; a box already further out goes no further, and comes back freely', () => {
@@ -81,7 +81,7 @@ test('E-feature: the Ctrl+D ghost goes as far again as the last copy, says the r
 });
 
 test('E10: a first-use tip on a short or narrow window is its first sentence; a big window gets it all', () => {
-  const { shortTip } = load([['shortTip', '20c-commands-bar.js']]);
+  const { shortTip } = load([['shortTip', '20c-commands-numbers.js']]);
   const text = 'Text: click to type; select words for bold, colour or a link (Ctrl+K). Press / outside a text to find any setting in your own words.';
   assert.equal(shortTip(text, 683, 384), 'Text: click to type; select words for bold, colour or a link (Ctrl+K).');
   assert.equal(shortTip(text, 768, 1024), 'Text: click to type; select words for bold, colour or a link (Ctrl+K).');
