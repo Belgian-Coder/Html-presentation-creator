@@ -2,15 +2,25 @@
 //@ uses: aiLostFacts (from 17-editor-ai-route)
 //@ where: editor-only
   /* ---- The output guard (pure helpers, unit-tested in tests/ai-255.test.mjs) ---- */
+  /** A model's text without markup: only known tags (b, i, em, strong, span, br, p, a, li...) and comments dropped, words kept; a <script> or <style> element is dropped with its content; null for an unclosed <script>. */
+  function aiStripTags(text) {
+    let out = String(text).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+    if (/<\s*script\b/i.test(out)) return null;
+    return out.replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?(?:b|i|u|s|em|strong|span|br|p|div|a|sup|sub|mark|code|small|kbd|h[1-6]|li|ul|ol|table|tr|td|th|img|hr)\b(?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>"']+))*\s*\/?>/gi, '');
+  }
   /** A model's text made safe to use: spaces made one (notes keep their lines), an id of the context copied in front dropped ("t3:", "b2 [b1]:", only when the context sent ids of that kind: `ids`), a slide label in front dropped ("Slide 4:", "Dia 4 –", "Diapositive 4 :"), for notes a label ("Speaker notes:", "Sprekersnotities:", "Notes :");
       '' when nothing real is left: an id or a list of ids alone ("t0", "t0, t1"), "...", "N/A", "TODO", "undefined", "[text]", "<title>". `kind`: 'text' or 'notes'; `ids`: the ids the context sent ([t0, t1, b1]). */
   function aiGuardText(value, kind, ids, old) {
     const before = String(old || '');
-    /** Tags dropped (their words stay; '' for a script) and paired ** / __ / backticks the old text did not have ("x < y" stays: a tag needs a letter after "<"). */
+    /** Known tags dropped (their words stay), a <script> or <style> element with its content ('' for an unclosed <script>), and paired ** / __ / backticks the old text did not have; "x < y", "<vector>" and "2**10" stay. */
     function aiWithoutMarkup(text, old) {
-      if (/<\s*(?:script|style)\b/i.test(text)) return '';
-      let out = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/gi, '');
-      [['\\*\\*', '**'], ['__', '__'], ['`', '`']].forEach(([mark, plain]) => { if (!String(old).includes(plain)) out = out.replace(new RegExp(mark + '(?=\\S)([^\\n]*?\\S)' + mark, 'g'), '$1'); });
+      let out = aiStripTags(text);
+      if (out === null) return '';
+      [['\\*\\*', '**'], ['__', '__'], ['`', '`']].forEach(([mark, plain]) => {
+        if (String(old).includes(plain)) return;
+        const glued = plain === '`' ? '' : '(?<![\\p{L}\\p{N}])', after = plain === '`' ? '' : '(?![\\p{L}\\p{N}])';
+        out = out.replace(new RegExp(glued + mark + '(?=\\S)([^\\n]*?\\S)' + mark + after, 'gu'), (whole, inner) => (plain === '__' && /^[a-z0-9_]+$/.test(inner) ? whole : inner));
+      });
       return out;
     }
     /** A one-line text without a leading #, - , * or "1." marker, a wrapping quote pair and a tail of emoji, each only when the old text did not have it. */
@@ -20,7 +30,7 @@
       if (!/(?:^|\n)\s*\d{1,2}[.)]\s/.test(old)) out = out.replace(/^\d{1,2}[.)]\s+/, '');
       const pair = out.match(/^(["“«'‘])([^"“”«»'‘’]+)(["”»'’])$/u);
       if (pair && '"“«\'‘'.includes(pair[1]) && !/(?:^|\n)\s*["“«'‘]/.test(old) && ({ '"': '"”', '“': '”"', '«': '»', "'": "'’", '‘': '’' }[pair[1]] || '').includes(pair[3])) out = pair[2].trim();
-      if (!/\p{Extended_Pictographic}/u.test(old)) out = out.replace(/(?:\s*(?:\p{Extended_Pictographic}|\u200d|\ufe0f))+$/u, '').trim();
+      if (!/(?![©®™])\p{Extended_Pictographic}/u.test(old)) out = out.replace(/(?:\s*(?:(?![©®™])\p{Extended_Pictographic}|\u200d|\ufe0f))+$/u, '').trim();
       return out;
     }
     const sent = new Set((ids || []).map(id => String(id)[0]));

@@ -175,7 +175,7 @@
           run.say(ui('ai.stopping'));
           localAI.idle().then(() => { this.stopping = false; this.drawPoint(); if (this.askId !== run.mine) return; go.disabled = false; run.say(run.stoppedText || ui('ai.stopped')); this.drawModel(); });
         } else go.disabled = false;
-        if (!this.isOpen() && !run.signal.aborted && this.result && editor.isOpen()) showToast(ui('ai.readyHidden'), null, { label: ui('ai.readyShow'), run: () => this.open() });   // (round 279: the panel was closed while the model worked)
+        if (!this.isOpen() && !run.signal.aborted && this.result && editor.isOpen()) showToast(ui('ai.readyHidden'), null, { label: ui('ai.readyShow'), run: () => { const asked = this.result && this.result.ctx && this.result.ctx.scene; if (asked && asked !== editor.selected && editor.modelScenes().includes(asked)) editor.select(asked); this.open(); } });   // (G7: Show goes to the slide the answer was made for)   // (round 279: the panel was closed while the model worked)
       }
       this.drawModel(); this.drawPoint();
     },

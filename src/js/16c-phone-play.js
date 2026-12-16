@@ -1,6 +1,6 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
 //@ inside: const phoneView = { ... } (from 16c-phone-menu)
-//@ uses: phoneView, slideHeadingOf, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare, WHAT_IF_THUMB_PX, labelledValue, numberLanguage, pointerHintKey (from 16c-phone-view, 05b-numbers, 07-fx-what-if-touch, 16c-phone-view, 16c-phone-slide-view and earlier parts, 04-texts, 03c-interface, 03-helpers, 05-sync, 02-state, 16c-phone-slide-view, 06-behaviours, 16c-reading-text)
+//@ uses: narratedLesson, phoneView, slideHeadingOf, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare, WHAT_IF_THUMB_PX, labelledValue, numberLanguage, pointerHintKey (from 16-lesson-paths, 16c-phone-view, 05b-numbers, 07-fx-what-if-touch, 16c-phone-view, 16c-phone-slide-view and earlier parts, 04-texts, 03c-interface, 03-helpers, 05-sync, 02-state, 16c-phone-slide-view, 06-behaviours, 16c-reading-text)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
@@ -149,7 +149,7 @@
     /** Marks the quiz buttons: the one picked says right or wrong; the right answer is marked once the slide shows it (its click); one hint line fits. */
     paintQuiz(list, scene, quiz) {
       this.quizPicks = this.quizPicks || new Map();   // (slide name -> the index this device picked)
-      const savedPick = this.picks().quiz[scene.dataset.name];
+      const kept = this.picks().quiz[scene.dataset.name], savedPick = kept && kept.f === narratedLesson.printOf(scene) ? kept.i : null;   // (G10: a pick kept for other answers is ignored)
       if (!this.quizPicks.has(scene.dataset.name) && Number.isInteger(savedPick) && savedPick >= 0 && savedPick < quiz.cards.length) this.quizPicks.set(scene.dataset.name, savedPick);
       const picked = this.quizPicks && this.quizPicks.get(scene.dataset.name), mark = quiz.right.querySelector('.quiz-correct') || quiz.right;
       const due = Number(quiz.right.getAttribute('data-reveal-step')) || 0;   // (a right card held back for a click: shown only from that click, whatever its reveal effect shows before)
@@ -180,7 +180,7 @@
       if (this.quizPicks.has(scene.dataset.name)) return;
       const index = Number(button.dataset.index);
       this.quizPicks.set(scene.dataset.name, index);
-      this.keepPick('quiz', scene.dataset.name, index);
+      this.keepPick('quiz', scene.dataset.name, { i: index, f: narratedLesson.printOf(scene) });
       this.paintQuiz(list, scene, quiz);
       const fresh = list.querySelector('.phone-choice[data-index="' + index + '"]');
       this.voteTick(index === quiz.rightIndex ? 0 : [10, 60, 10]);

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const a = load(['AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'aiValidateActions', 'aiAssistantSchema', 'aiDropTitleClicks', 'aiRewriteTuple', 'aiTextLanguage', 'aiRequestLanguage', 'aiWantsEvery', 'aiGuardText']);
+const a = load(['AI_ASSISTANT_ACTIONS', 'AI_ORIGINAL_ONLY', 'AI_OUTLINE_KINDS', 'AI_CLICK_EFFECTS', 'aiValidateActions', 'aiAssistantSchema', 'aiDropTitleClicks', 'aiRewriteTuple', 'aiTextLanguage', 'aiRequestLanguage', 'aiWantsEvery', 'aiGuardText', 'aiStripTags']);
 const click = (target, step) => ({ type: 'setClick', target, step, effect: step ? 'pop' : '' });
 
 test('aiDropTitleClicks: the title loses a click nobody asked for, and the points move up to click 1', () => {

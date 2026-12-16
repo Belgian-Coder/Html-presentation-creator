@@ -13,7 +13,7 @@ const ROUTE = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_NOT_
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
   'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace', 'aiPlansTalk', 'aiShorterAsk',
   'AI_COURTESY', 'aiCourtesy', 'aiSlideRef', 'aiMoveWhere', 'aiMoveTarget', 'aiNewLayoutAsked', 'aiProofreadAsked', 'AI_COMMAND_VERBS', 'aiNumbersOf', 'aiCopiesAsked', 'aiNotThis', 'aiCommandAlias', 'aiPlainCommand', 'aiLiteralText', 'aiSecondsOf', 'aiEditCommand',
-  'aiGuardText', 'aiNotesAreDirections', 'aiGuardProblems', 'aiSmallFix', 'aiValidateActions', 'AI_ORIGINAL_ONLY', 'aiScaleTimes', 'aiShorterPlan'];
+  'aiGuardText', 'aiStripTags', 'aiNotesAreDirections', 'aiGuardProblems', 'aiSmallFix', 'aiValidateActions', 'AI_ORIGINAL_ONLY', 'aiScaleTimes', 'aiShorterPlan'];
 const r = load(ROUTE);
 
 /** A deck of 26 slides: slide 7 is "Pricing", slide 25 "Next steps", slide 26 "Thanks". */

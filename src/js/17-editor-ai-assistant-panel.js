@@ -275,6 +275,7 @@
     close(quiet) {
       const panel = this.panel;
       if (!panel || panel.hidden) return;
+      if (!quiet && this.controller) document.addEventListener('editor-closed', () => this.stop(), { once: true });   // (G6: the panel was closed by hand and the editor closes later: the question on its way stops then)
       if (quiet || !editor.isOpen()) this.stop();   // (round 279: the panel closed on its own: the question stops; a person closing it lets a question on its way finish, and a toast says when it is ready)
       this.listen(false);
       this.outlineRow(null);   // (a proposal row's outline on the slide goes with the panel)

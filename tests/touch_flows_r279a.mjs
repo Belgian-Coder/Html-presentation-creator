@@ -34,6 +34,10 @@ export async function r279a({ evaluate, waitFor, sleep, check, problems, device 
   await evaluate(`document.querySelectorAll('.phone-choice')[1].click(); 1`); await sleep(500);
   await device(360, 640, '#quiz'); await sleep(1500);
   check(await evaluate(`!!document.querySelectorAll('.phone-choice')[1] && document.querySelectorAll('.phone-choice')[1].classList.contains('is-picked')`), 'r279a P2: the quiz answer is gone after a reload');
+  // G10: a quiz pick kept for other answers (another fingerprint) is ignored
+  await evaluate(`(() => { const k = Object.keys(localStorage).find(x => /phonePicks/.test(x)), v = JSON.parse(localStorage.getItem(k)); Object.keys(v.quiz).forEach(n => { v.quiz[n].f = 'other'; }); localStorage.setItem(k, JSON.stringify(v)); return 1; })()`);
+  await device(360, 640, '#quiz'); await sleep(1500);
+  check(await evaluate(`!document.querySelector('.phone-choice.is-picked')`), 'r279a G10: a quiz pick for other answers came back');
   // P5 no "make it yours" line in the phone's words on the last slide
   await device(360, 640, '#thanks'); await sleep(1200);
   check(await evaluate(`!/make it yours|Press E/i.test(document.querySelector('.phone-text').innerText)`), 'r279a P5: the phone words carry an editor line');
