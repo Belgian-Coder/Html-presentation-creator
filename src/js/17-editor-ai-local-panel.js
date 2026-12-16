@@ -1,5 +1,5 @@
 //@ Section 17: aiLocal continued: the model part of the On-device AI window: the choice of model, its facts (its own name before it loads), the kept files and the picker ("Choose other files…"), CPU only, Forget, and its one listener on the page.
-//@ inside: const localAI = { ... } (from 17-editor-ai-local; the object ends here)
+//@ inside: const localAI = { ... } (from 17-editor-ai-local-answer; the object ends here)
 //@ uses: onDeviceAI, aiLocalSize, modelDownload, ui, escapeHtml, CONFIG (from 17-editor-ai, 17-editor-ai-local, 17-editor-ai-download, 04-texts, 03-helpers, 01-config)
 //@ where: editor-only
     /* ---- The model part of the On-device AI window ---- */

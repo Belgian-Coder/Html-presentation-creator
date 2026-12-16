@@ -257,9 +257,11 @@ js/17-editor-core.js
 js/17-editor-core-editor.js
 js/17-editor-undo.js
 js/17-editor-save.js
+js/17-editor-save-pick.js
 js/17-editor-new.js
 js/17-editor-new-2.js
 js/17-editor-slides.js
+js/17-editor-slides-add.js
 js/17-editor-screen.js
 js/17-editor-slides-2.js
 js/17-editor-slide-list.js
@@ -273,6 +275,7 @@ js/17-editor-layout-finder.js
 js/17-editor-design-ideas.js
 js/17-editor-picture-name.js
 js/17-editor-outline-pictures.js
+js/17-editor-outline-build.js
 js/17-editor-outline-pictures-2.js
 js/17-editor-outline-notes.js
 js/17-editor-outline-thumbs.js
@@ -302,6 +305,7 @@ js/17-editor-ai.js
 js/17-editor-ai-window.js
 js/17-editor-ai-preview.js
 js/17-editor-ai-local.js
+js/17-editor-ai-local-answer.js
 js/17-editor-ai-local-panel.js
 js/17-editor-ai-download.js
 js/17-editor-ai-text.js
@@ -313,6 +317,7 @@ js/17-editor-ai-assistant.js
 js/17-editor-ai-rows.js
 js/17-editor-ai-assistant-panel.js
 js/17-editor-ai-assistant-ask.js
+js/17-editor-ai-assistant-check.js
 js/17-editor-ai-assistant-ask-2.js
 js/17-editor-ai-assistant-rows.js
 js/17-editor-ai-assistant-point.js

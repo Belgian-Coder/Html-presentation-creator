@@ -1,6 +1,7 @@
 //@ Section 17: slidePictures (File › Share and export… › Pictures: PNG files, zip).
 //@ uses: canvasToBlob, offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl, editorShare (from 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons, 20e-editor-share, 10-stills-print)
 //@ where: editor-only
+  /* ---- File › Share and export… › Pictures ----
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
      put in a 1600 x 900 box of the page, its markup goes into an SVG image (a foreignObject) together with the page's own CSS
