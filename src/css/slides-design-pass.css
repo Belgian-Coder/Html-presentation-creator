@@ -167,3 +167,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .scene.is-visible.hero-art .section-number::before { animation: chapter-glow 1.6s var(--ease-out) calc(var(--scene-enter-delay, 0ms) + 200ms) both; }
 @keyframes chapter-glow { 0% { opacity: 0; transform: translateX(-35%); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateX(35%); } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible.hero-art .section-number::before { animation: none; } }
+/* round 274: a row of figures under a heading keeps air from the heading (the cards have their own gap) */
+.scene > .content > :is(h1, h2, .title) + .stats { margin-top: 1.6rem; }
+/* round 274: the demo's AI picture takes a veil of the theme's background, so its baked pale blue or navy sits closer to the theme */
+.image-frame.is-bleed:has(> img[data-asset="img/demo-local-ai.svg"])::after { background-color: color-mix(in srgb, var(--color-background) 28%, transparent); }
