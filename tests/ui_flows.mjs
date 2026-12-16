@@ -74,6 +74,7 @@ import { r259b } from './ui_flows_r259b.mjs';
 import { r261b } from './ui_flows_r261b.mjs';
 import { r264b } from './ui_flows_r264b.mjs';
 import { r259a } from './ui_flows_r259a.mjs';
+import { r265a } from './ui_flows_r265a.mjs';
 import { r261a } from './ui_flows_r261a.mjs';
 import { r264a } from './ui_flows_r264a.mjs';
 import { r257a } from './ui_flows_r257a.mjs';
@@ -6609,6 +6610,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r259b', 6, () => r259b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 259, fixer B: Present ▾ Ready to present and Rehearse, Ctrl+K fit my talk, Alt+↓ after a click, the Ready to present window)
     await part('r264b', 3, () => r264b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 264, fixer B: moving picked slides, Save one language unfinished note, Colours and fonts leaves the slide in sight and previews, one count; tests/ui_flows_r264b.mjs)
     await part('r261b', 9, () => r261b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 261, fixer B: Ready to present lists an unfinished slide and deletes it, + Slide search by blank/leeg/vide, Ctrl+K order, the dialog widths; tests/ui_flows_r261b.mjs)
+    await part('r265a', 7, () => r265a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }));   // (round 265: Quick card height, chapter bar target, Quick arrow hint, review copy says saved, show pack list; tests/ui_flows_r265a.mjs)
     await part('r259a', 7, () => r259a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 259, fixer A: the recovery card never resizes the reading area, the Chapters drawer gives the keyboard back, edge tabs name their drawer; tests/ui_flows_r259a.mjs)
     await part('r261a', 0, () => r261a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 261, fixer A: Bold after a pause is its own step, a new point takes the frame, Enter goes on to the next text, no key frame after Esc, Ghost pace on the Run of show and the recovery card; tests/ui_flows_r261a.mjs)
     await part('r264a', 0, () => r264a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 264, fixer A: Ghost pace follows a rehearsal kept in the same view, Skip to where you were; tests/ui_flows_r264a.mjs)

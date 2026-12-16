@@ -353,6 +353,7 @@
       open.querySelector('.is-short').classList.toggle('has-unsent', unsent > 0 && count > 0);
       open.setAttribute('aria-label', count ? ui('review.openName', { short: ui('review.openShort', { count }), state: unsent ? ui('review.openNameUnsent', { unsent }) : ui('review.openNameSent') }) : full);   // (the name starts with the visible words: WCAG 2.5.3)
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
+      this.bar.querySelector('.review-download').classList.toggle('is-primary', unsent > 0 && count > 0);   // (round 265: Download my comments is the main button once there is a comment to save)
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);
       this.drawTip();

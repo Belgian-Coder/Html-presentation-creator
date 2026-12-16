@@ -19,7 +19,8 @@
         <p class="settings-note settings-search-status" id="settingsSearchStatus" role="status"></p>
         <div class="settings-search-suggest" id="settingsSearchSuggest" hidden></div>
       <div class="settings-page settings-quick" data-page="quick">
-        <div class="quick-tiles" id="quickTiles" role="group" data-ui-aria-label="settings.quickLabel"><button type="button" class="quick-all" id="btnQuickAll"><span data-ui="settings.quickAll"></span></button></div>
+        <p class="sr-only" id="quickTilesHint" data-ui="settings.quickHint"></p>
+        <div class="quick-tiles" id="quickTiles" role="group" aria-describedby="quickTilesHint" data-ui-aria-label="settings.quickLabel"><button type="button" class="quick-all" id="btnQuickAll"><span data-ui="settings.quickAll"></span></button></div>
       </div>
       <div class="settings-page" data-page="talk" hidden>
       <section id="languageSection" hidden data-keywords="settings.kw.language">

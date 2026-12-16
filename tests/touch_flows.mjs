@@ -33,6 +33,7 @@ import { r257a } from './touch_flows_r257a.mjs';
 import { r258a } from './touch_flows_r258a.mjs';
 import { r260a } from './touch_flows_r260a.mjs';
 import { r262a } from './touch_flows_r262a.mjs';
+import { r265a } from './touch_flows_r265a.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -2958,6 +2959,8 @@ try {
   await part('r260a', 2, () => r260a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 260: result card after a vote or quiz answer, gestures sheet name, menu focus; tests/touch_flows_r260a.mjs)
 
   await part('r262a', 2, () => r262a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 262: Save as picture, Share fallback sheet, folded Settings tabs, notebook heading; tests/touch_flows_r262a.mjs)
+
+  await part('r265a', 2, () => r265a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 265: the tablet's answer strip, named poll group and menu, narrow sheet, whole file link, Poll pulse; tests/touch_flows_r265a.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {

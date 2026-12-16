@@ -37,6 +37,8 @@
 @media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
 @media (prefers-reduced-motion: no-preference) {
   .deck.is-phone-view:not(.is-editing) .controls #btnNext.is-next-due { animation: phone-next-due 1.6s var(--ease-out) 2; }   /* (the last click of a slide: Next breathes twice; the words say what a tap does) */
+  :is(.phone-text, .phone-strip) .phone-vote.is-pulse .phone-bar { animation-name: phone-fill; animation-duration: .6s; animation-timing-function: var(--ease-out); animation-fill-mode: both; }   /* (Poll pulse: the fill grows from the left once, when the result is revealed; js phoneView.pulse) */
+  @keyframes phone-fill { from { transform: scaleX(0); } }
   @keyframes phone-next-due { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-accent) 35%, transparent); } }
 }
 /* round 253: the first screen's "In this talk" (js phoneView.chaptersHtml): the talk's chapters, each a 44 px row with its number of slides; a tap goes there */

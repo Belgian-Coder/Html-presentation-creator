@@ -1,6 +1,6 @@
 //@ Section 16c (part 1b): phoneView's ⋯ sheet (toggleMenu to closeMenu) and the answer strip of a screen lying down (paintStrip to turn).
 //@ inside: const phoneView = { ... } (from 16c-phone-view-words)
-//@ uses: phoneView, deck, stage, state, sync, scenes, byId, ui, uiIcon, escapeHtml, markInterface, dropToasts, showToast, hasEditor, hasPresenterView, audienceNotebook, slideJump, viewerKeys, phoneSlideView, chapterBarButtons, currentScene, isTouchScreen, answerStripApplies, narratedLesson, cueAccess, readingText, colorSettings, themeLibrary, isDarkColor, storage, clamp, glide, root, announce, CONFIG, phoneTextScaleAfter, comfortTheme, speech, readAloud, viewerPlace, windowSize (from 16c-phone-view and earlier parts, 16c-phone-view, 02-state, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 16c-notebook, 09-controls-modal, 21b-viewer-keys, 16c-phone-slide-view, 09-controls-bar, 16-lesson-paths, 06-behaviours, 16c-reading-text, 13-themes, 03-helpers, 03c-interface, 01-config, 16c-read-aloud)
+//@ uses: phoneView, slideHeadingOf, deck, stage, state, sync, scenes, byId, ui, uiIcon, escapeHtml, markInterface, dropToasts, showToast, hasEditor, hasPresenterView, audienceNotebook, slideJump, viewerKeys, phoneSlideView, chapterBarButtons, currentScene, isTouchScreen, answerStripApplies, narratedLesson, cueAccess, readingText, colorSettings, themeLibrary, isDarkColor, storage, clamp, glide, root, announce, CONFIG, phoneTextScaleAfter, comfortTheme, speech, readAloud, viewerPlace, windowSize (from 16c-phone-view and earlier parts, 16c-phone-view, 02-state, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 16c-notebook, 09-controls-modal, 21b-viewer-keys, 16c-phone-slide-view, 09-controls-bar, 16-lesson-paths, 06-behaviours, 16c-reading-text, 13-themes, 03-helpers, 03c-interface, 01-config, 16c-read-aloud)
 //@ where: shared
     /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides); `opener` 'btnComfort' (a phone lying down, round 250) opens only the colour choices. */
     toggleMenu(opener) {
@@ -10,6 +10,7 @@
         menu.className = 'phone-menu';
         markInterface(menu);   // (English whatever language the slides are in)
         menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', ui('phone.more'));   // (round 265: the menu has a name)
         menu.addEventListener('click', event => {
           const comfort = event.target.closest('[data-comfort], [data-comfort-size]');
           if (comfort) { this.comfortPress(comfort, event); return; }   // (round 249: the Reading comfort row acts at once and the sheet stays open, so the change shows)
@@ -159,7 +160,7 @@
     /** The address of a slide of this page: the page's own web address with #name (and the language), or, from a file, its file name. */
     slideLink(name) {
       const webBase = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-      return phoneSlideAddress(webBase, new URLSearchParams(location.search).get('lang'), webBase ? '' : audienceNotebook.pageFile(), name);
+      return phoneSlideAddress(webBase, new URLSearchParams(location.search).get('lang'), webBase ? '' : (/^file:$/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : audienceNotebook.pageFile()), name);   // (round 265: from a file, the whole file address, not a bare name that opens nowhere)
     },
     /** Share this slide: the slide's title, its #link and (when the notebook holds one) the viewer's own note go to the share sheet of the phone, else the clipboard, else a small sheet with the text selected. */
     shareSlide() {
@@ -237,8 +238,8 @@
         presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review'), editing: deck.classList.contains('is-editing') })) {
         const rows = [...scene.querySelectorAll('.fx-poll')], quiz = narratedLesson.quizOf(scene), parts = rows.length ? rows : quiz ? quiz.cards : [];
         if (parts.length && parts.every(part => !cueAccess.hidden(part))) {   // (an answer held back for its click is not offered early)
-          if (rows.length) { list = this.pollList(rows.map(row => readingText.text(row.querySelector('.poll-label')))); this.paintVotes(list, scene); }
-          else { list = this.quizList(quiz, quiz.cards.map((card, index) => String.fromCharCode(65 + index))); this.paintQuiz(list, scene, quiz); }
+          if (rows.length) { list = this.pollList(rows.map(row => readingText.text(row.querySelector('.poll-label'))), slideHeadingOf(scene)); this.paintVotes(list, scene); }
+          else { list = this.quizList(quiz, quiz.cards.map((card, index) => String.fromCharCode(65 + index)), slideHeadingOf(scene)); this.paintQuiz(list, scene, quiz); }
         }
       }
       deck.classList.toggle('has-answer-strip', !!list);   // (a phone lying down: the slide steps up and shrinks to leave the strip its room, as it does for the bar)

@@ -52,6 +52,7 @@
           (scene.hasAttribute('data-backup') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.backupTag')) + '</span>' : '') +
           (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + (opts.pictures ? '</span>' : '') + '</li>').join('');
         if (opts.pictures) this.fillPictures(list, now.scenes, pictures);
+        if (opts.collapse && now.scenes.length > opts.collapse + 1) this.collapseList(list, opts.collapse, now.scenes.length);   // (round 265: the first few names, then "+22 more")
         const extra = [now.skipped ? ui('scope.skippedLeft', { count: now.skipped }) : '', opts.extra ? opts.extra(now) : ''].filter(Boolean).join(' ');
         box.querySelector('.scope-extra').textContent = extra;
         box.querySelector('.scope-extra').hidden = !extra;
@@ -67,6 +68,24 @@
       if (backupBox) backupBox.addEventListener('change', draw);
       draw();
       return { picked, draw };
+    },
+    /** Shows only the first `keep` names of a long list, with a button "+N more" (and "Show fewer" once all show) at its end; the choice stays while the list is drawn again. */
+    collapseList(list, keep, total) {
+      const rows = Array.from(list.children), more = document.createElement('li'), button = document.createElement('button');
+      more.className = 'scope-more';
+      more.style.listStyle = 'none';
+      button.type = 'button';
+      button.className = 'scope-more-button';
+      const show = all => {
+        rows.forEach((row, index) => { row.hidden = !all && index >= keep; });
+        button.textContent = all ? ui('scope.fewer') : ui('scope.more', { count: total - keep });
+        button.setAttribute('aria-expanded', String(all));
+        list.classList.toggle('is-collapsed', !all);
+      };
+      button.addEventListener('click', () => { list.dataset.all = list.dataset.all === '1' ? '' : '1'; show(list.dataset.all === '1'); });
+      more.appendChild(button);
+      list.appendChild(more);
+      show(list.dataset.all === '1');
     },
     /** Puts a small still picture of each of `scenes` into the rows of `list` (kept in `made` by slide), a few per idle moment, so a long talk never holds the window up. */
     fillPictures(list, scenes, made) {
@@ -157,13 +176,13 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html() +
         '<label class="editor-field"><span class="pack-how-label"></span><select class="pack-how"></select></label>' +
-        '<div class="editor-buttons"><button type="button" class="is-primary pack-save"></button></div></div>';
+        '<div class="editor-buttons pack-footer"><button type="button" class="is-primary pack-save"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.pack-save'), how = box.querySelector('.pack-how');
       box.querySelector('.editor-note').textContent = ui('editor.pack.intro');
       box.querySelector('.pack-how-label').textContent = ui('editor.pack.how');
       how.replaceChildren(new Option(ui('editor.pack.zip'), 'zip'), new Option(ui('editor.pack.files'), 'files'));
       go.textContent = ui('editor.pack.save');
-      const scope = exportScope.bind(box, { extra: picked => {
+      const scope = exportScope.bind(box, { collapse: 5, extra: picked => {
         const media = exportScope.mediaKept(picked.scenes);
         return media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '';
       }, onChange: picked => { go.disabled = !picked.scenes.length; } });
