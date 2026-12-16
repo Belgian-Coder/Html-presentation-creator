@@ -9,6 +9,9 @@
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
       grid.classList.add('is-layouts');
+      grid.id = 'editorLayoutGrid';
+      grid.setAttribute('role', 'tabpanel');   // (the category tabs control the grid of layouts)
+      grid.setAttribute('aria-label', ui('editor.chooseTemplate'));
       dialog.querySelector('.editor-dialog-card').classList.add('is-layouts-card');   // (a big screen: a wider window, more tiles a row)
       const pictures = new Map();   // layout button -> what its picture is made from, until it is built
       const lang = editorLanguages.originalCode(), translated = this.sampleWords().languages.includes(lang.split('-')[0]);
@@ -99,6 +102,7 @@
         tab.type = 'button';
         tab.setAttribute('role', 'tab');
         tab.dataset.tab = category;
+        tab.setAttribute('aria-controls', 'editorLayoutGrid');
         tab.addEventListener('click', event => { event.stopPropagation(); show(category); });
         segments.appendChild(tab);
       });
@@ -168,6 +172,7 @@
       button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       if (grid.slideGaps) grid.slideGaps.button.hidden = true;   // (the Overview's + between slides goes with it: this window may show something else)
+      grid.removeAttribute('role'); grid.removeAttribute('aria-label'); grid.removeAttribute('id');
       grid.classList.remove('is-layouts', 'is-starters', 'has-notes-tile');   // (+ New slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.remove('is-layouts-card');
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)

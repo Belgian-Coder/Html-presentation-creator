@@ -148,7 +148,7 @@
       field.className = 'editor-chapter-rename';
       field.lang = editorLanguages.code() || editorLanguages.originalCode();   // (the chapter's name is slide words, in the language shown)
       field.value = editorLanguages.titleOf(first) || first.getAttribute('data-title') || '';
-      field.setAttribute('aria-label', ui('editor.chapterRenameLabel', { count: run.last - run.first + 1 }));
+      field.setAttribute('aria-label', (run.last === run.first ? ui('editor.chapterRenameLabelOne') : ui('editor.chapterRenameLabel', { count: run.last - run.first + 1 })));
       const box = head.getBoundingClientRect(), hostBox = host.getBoundingClientRect();
       const left = Math.max(2, Math.round(box.left - hostBox.left - host.clientLeft));
       Object.assign(field.style, { left: left + 'px', top: Math.round(box.top + box.height / 2 - 14 - hostBox.top - host.clientTop + host.scrollTop) + 'px', width: Math.max(96, Math.min(host.clientWidth - left - 2, Math.max(160, Math.round(box.width)))) + 'px' });

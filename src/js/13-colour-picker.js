@@ -1,5 +1,5 @@
 //@ Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour.
-//@ uses: byId, clamp, colorSettings, hexToHsv, hsvToHex, isHexColor, uiIcon (from 02-state, 03-helpers, 13-themes, 03b-icons)
+//@ uses: byId, clamp, colorSettings, hexToHsv, hsvToHex, isHexColor, uiIcon, trapTab (from 02-state, 03-helpers, 13-themes, 03b-icons, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      COLOUR PICKER: one pop-over (markup/settings.html #colorPopover, a browser "popover": it closes on Esc or a click outside) shared by the
@@ -83,6 +83,6 @@
       byId('colorPopover').classList.toggle('has-pick', !pick.hidden);
       pick.innerHTML = uiIcon('pipette');
       pick.addEventListener('click', () => pickScreenColour().then(hex => { if (hex && this.onInput) this.change(hexToHsv(hex)); }));
-      byId('colorPopover').addEventListener('keydown', event => { if (event.key !== 'Tab' && !event.ctrlKey && !event.metaKey && !['PageDown', 'PageUp', 'F5'].includes(event.key)) event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
+      byId('colorPopover').addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(byId('colorPopover'), event); if (event.key !== 'Tab' && !event.ctrlKey && !event.metaKey && !['PageDown', 'PageUp', 'F5'].includes(event.key)) event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
     },
   };

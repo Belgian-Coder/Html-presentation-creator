@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menus)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, AI_ROW_ICONS, editorLayers, smartPlace (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 20e-editor-smart-place, 20c-commands-ai)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, announce, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, AI_ROW_ICONS, editorLayers, smartPlace (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 20e-editor-smart-place, 20c-commands-ai)
 //@ where: editor-only
     /* ======== MENU BAR ======== */
 
@@ -187,7 +187,8 @@
     /** Puts the keyboard on the first button of the menu bar. */
     focusMenubar() {
       const first = editor.element.querySelector('.editor-menubar [data-menu-id]');
-      if (first) first.focus();
+      if (first && first.getClientRects().length) first.focus();
+      else if (editor.element.querySelector('.editor-more-button')) { editorTouch.openMore(); announce(ui('editor.menubar'), true); }   // (a hidden bar: the ⋯ menu is the menu)
     },
     /** Keys on the menu bar: ← → Home End move between the menus, ↓ Enter Space open one, Tab and Esc close it. */
     onMenubarKey(event) {

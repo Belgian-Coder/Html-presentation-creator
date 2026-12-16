@@ -9,12 +9,15 @@
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
       this.panelStale = false;
       const body = this.element.querySelector('.editor-panel-body');
+      body.id = 'editorPanelBody';
       const focusBefore = this.focusSignature(body);
       if (this.shownTab === 'deck') this.deckScroll = body.scrollTop;   // (the All slides tab, with the check list, comes back where it was)
       this.element.querySelectorAll('.editor-tabs button').forEach(tab => {
         tab.classList.toggle('is-selected', tab.dataset.tab === this.panelTab);
         tab.setAttribute('aria-selected', String(tab.dataset.tab === this.panelTab));
         if (tab.dataset.tab === this.panelTab) body.setAttribute('aria-label', tab.querySelector('.tab-label').textContent);   // (the panel is named by its tab)
+        tab.id = 'editorTab-' + tab.dataset.tab;
+        tab.setAttribute('aria-controls', 'editorPanelBody');
         tab.tabIndex = tab.dataset.tab === this.panelTab ? 0 : -1;   // one Tab stop for the tabs; ← → go between them
       });
       const head = this.element.querySelector('.editor-panel .editor-dock-head > b'), selectedTab = this.element.querySelector('.editor-tabs .is-selected .tab-label');
