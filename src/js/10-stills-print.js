@@ -1,5 +1,5 @@
 //@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
-//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry, 03-helpers, 09-controls-ink)
+//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, fitHeroTitles, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-cover-title, 07-effects-registry, 03-helpers, 09-controls-ink)
 //@ where: shared
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {
@@ -122,6 +122,13 @@
       credits.map(credit => '<li>' + creditHtml(credit.text) + ' (' + credit.slides.map(at => escapeHtml(slideNumberText(order[at]))).join(', ') + ')</li>').join('') + '</ul>';
     return page;
   }
+  /** Fits the cover titles and box headings of the print pages (hidden on screen) by showing them off-screen for the measuring, as on the slide. */
+  function fitPrintTitles(pages) {
+    const look = ['display', 'position', 'left', 'top', 'visibility', 'pointer-events'];
+    const saved = look.map(name => pages.style.getPropertyValue(name));
+    Object.entries({ display: 'block', position: 'fixed', left: '-99999px', top: '0', visibility: 'hidden', 'pointer-events': 'none' }).forEach(([name, value]) => pages.style.setProperty(name, value));
+    try { runSafely('print titles', () => fitHeroTitles(pages)); } finally { look.forEach((name, at) => saved[at] ? pages.style.setProperty(name, saved[at]) : pages.style.removeProperty(name)); }
+  }
   /** Builds the print pages (every slide as a still copy, with notes for the handout or writing lines for 'lines', with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
   function buildPrintPages(withNotes, onWhite, withInk) {
     const withLines = withNotes === 'lines';
@@ -179,6 +186,7 @@
     pages.style.setProperty('--print-page-height', (widthMm * 9 / 16 + .1).toFixed(2) + 'mm');
     document.head.appendChild(pageStyle);
     document.body.appendChild(pages);
+    fitPrintTitles(pages);
     root.classList.add('is-printing');
     const cleanUp = () => { pages.remove(); pageStyle.remove(); root.classList.remove('is-printing'); };
     window.addEventListener('afterprint', cleanUp, { once: true });   // the print window was closed

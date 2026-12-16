@@ -180,7 +180,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-applause.js, 159 lines: Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
 - js/07-fx-what-if-formula.js, 87 lines: Effects: what-if, its safe formula reader (formulaTokens, formulaParse, formulaRun: numbers, names, + − × ÷ and brackets, never run as code)
 - js/07-fx-what-if-touch.js, 112 lines: Effects: what-if under a finger and the keys: the finger's drag along the slider (whatIfFinger), its magnet to the presets (whatIfMagnet), the preset's name in a bubble over the finger (whatIfBubble), a preset's pop (whatIfPop), the focus given back (whatIfLetGo) and the controls' keys kept from the slides (whatIfKeys)
-- js/07-fx-what-if.js, 403 lines: Effects: what-if (the slider and presets, linked measures and a small chart; its formula reader is 07-fx-what-if-formula, the finger and the keys 07-fx-what-if-touch)
+- js/07-fx-what-if.js, 404 lines: Effects: what-if (the slider and presets, linked measures and a small chart; its formula reader is 07-fx-what-if-formula, the finger and the keys 07-fx-what-if-touch)
 - js/07-fx-interval.js, 139 lines: Effects: interval chart (dots with interval bars on one scale and a reference line). Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 416 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 429 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
@@ -207,7 +207,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-rehearsal-coach.js, 316 lines: Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint
 - js/10-talk-routes.js, 260 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 171 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
-- js/10-stills-print.js, 189 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
+- js/10-stills-print.js, 197 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
 - js/10-presenter-bridges.js, 95 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 228 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-preview.js [presenter], 341 lines: Section 10b: next-slide preview, notes, countdown and the side panel's drawing (continues the PRESENTER-ONLY block; opening it: 10b-presenter-open)

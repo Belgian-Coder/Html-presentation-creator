@@ -154,7 +154,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-rehearsal-coach.js: COACH_HESITATION, COACH_HESITATION_WORDS, coachHesitation, COACH_FILLERS, coachWords, coachFillers, withoutFillers, withoutFillersHeard, coachWpm, coachPace, coachOverlap, coachFillerList, rehearsalCoach
 - js/10-talk-routes.js: talkRoutes, talkPosition, laterInTalk, talkLength, runSkips, isSkipped, putBackRunSkips, sendRunSkips, applyRunSkips, nextSlideIndex, firstSlideOfTalk, lastSlideOfTalk, previousSlideIndex
 - js/10-speakers-cues.js: speakers, productionCues, cueRowsOf, stepCues, cueTableHtml
-- js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, buildPrintPages
+- js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, fitPrintTitles, buildPrintPages
 - js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, presenterSlideBuilding, presenterSlideSettled, nextWaitsForSlide, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, listenToSlide, closePresenterMore, presenterMoreKey, +31 more
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
 - js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, drawAllSlidesPreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, +16 more

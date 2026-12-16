@@ -242,6 +242,7 @@
     });
     const text = wi.inputLook.format(wi.slider.at(at), wi.inputDecimals);
     wi.range.value = at;
+    wi.range.setAttribute('value', String(at));   // (the attribute too: a copy drawn from the markup, such as the picture export, puts the knob there)
     wi.range.style.setProperty('--wi-fill', (at / wi.slider.count) * 100 + '%');   // (the filled part of the track, css)
     wi.range.setAttribute('aria-valuetext', text);
     wi.reset.disabled = at === base;
