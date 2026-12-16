@@ -320,6 +320,8 @@
     },
     /** The slide changed (goToSlide): reading the slide stops; reading the words stops too, and goes on with the new slide's words once they are drawn (drawnWords). */
     onSlide() { if ((this.where === 'slide' || this.where === 'ear' || this.where === 'words') && currentScene() !== this.scene) this.stop(); },
+    /** A click step on the same slide (showCurrentStep): Listen to this slide stops, its words and notes are the ones of the click before. */
+    onStep() { if (this.where === 'ear') this.stop(); },
     /** The reading view's button says Read aloud or Stop reading. */
     paint() {
       document.querySelectorAll('.presenter-listen').forEach(row => row.setAttribute('aria-pressed', String(this.where === 'ear')));   // (the presenter view's Listen to this slide row)

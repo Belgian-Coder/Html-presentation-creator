@@ -225,8 +225,21 @@
       const reading = readingText.read(scene, true), box = document.createElement('div'), clean = text => text.replace(/\s+/g, ' ').trim();
       box.innerHTML = reading.html;
       const notes = Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(part => clean(part.textContent)).filter(Boolean).join('\n');
-      const parts = [[reading.title || ''], readAloud.blocksOf(box).map(block => clean(block.textContent)), [notes]];
+      const parts = [[reading.title || ''], this.words(box, clean), [notes]];
       return parts.flatMap(part => part.filter(Boolean).flatMap(text => speechSentences(text)).map((sentence, at) => ({ text: sentence.text, pause: at === 0 ? this.PAUSE : 0 }))).map((sentence, at) => (at ? sentence : { text: sentence.text, pause: 0 }));
+    },
+    /** The words of the reading view's html `box` to say: interface labels (the kind of chart, column heads, "More on the next clicks") dropped, a table said as one short line per row ("Web: 200, 260"), no lone "…". */
+    words(box, clean) {
+      box.querySelectorAll('p.effect').forEach(item => item.remove());
+      box.querySelectorAll('table').forEach(table => {
+        const lines = Array.from(table.querySelectorAll('tr')).filter(row => !row.closest('thead')).map(row => {
+          const head = row.querySelector('th[scope="row"]'), cells = Array.from(row.querySelectorAll('td')).map(cell => clean(cell.textContent)).filter(text => text && text !== '\u2026');
+          const label = head && !head.querySelector('[lang="en"]') ? clean(head.textContent) : '';
+          return cells.length ? (label ? label + ': ' : '') + cells.join(', ') : (label && !head.querySelector('[lang="en"]') ? label : '');
+        }).filter(Boolean);
+        table.replaceWith(...lines.map(line => Object.assign(document.createElement('p'), { textContent: line })));
+      });
+      return readAloud.blocksOf(box).map(block => clean(block.textContent)).filter(text => /[\p{L}\p{N}]/u.test(text));
     },
     /** Starts listening to the slide on screen, or stops when it is on. Says so to a screen reader; nothing is sent anywhere or saved. */
     toggle() {

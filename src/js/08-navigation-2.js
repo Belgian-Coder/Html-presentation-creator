@@ -193,6 +193,7 @@
     sendToPeer('step', { slideName: scene.dataset.name, step: state.step });
     selfRunning.schedule();
     narratedPlay.afterStep();   // Play narrated: Back inside a slide starts its narration again (section 16)
+    readAloud.onStep();   // Listen to this slide stops: its words are the old click's (section 16c)
   }
 
   /* ---- Moves on by itself: a slide with data-advance="8" takes its next click (or goes to the next slide) by itself
