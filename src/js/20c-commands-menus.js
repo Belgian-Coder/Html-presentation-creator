@@ -110,8 +110,7 @@
       document.addEventListener('scroll', event => { if (event.target.matches && event.target.matches('.editor-canvas-scroll')) this.placeTextBar(); }, true);
       this.applyLayout();
       this.showTips(this.tipsShown());
-      let resizeFrame = 0;
-      window.addEventListener('resize', () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => { if (editor.isOpen()) this.applyLayout(); }); });
+      // (a resize runs applyLayout in editorCanvas's one resize listener, before the slide is fitted)
     },
 
     /* ======== TEXT BAR ======== */

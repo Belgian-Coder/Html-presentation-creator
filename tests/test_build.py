@@ -44,6 +44,9 @@ class Canon(unittest.TestCase):
         finally:
             shutil.rmtree(folder, ignore_errors=True)
 
+    def test_chrome_quotes_and_nbsp_are_the_same_text(self):
+        self.assertEqual(build.canon("<div data-languages='[{\"code\":\"nl\"}]' data-cues=\"Son\u00a0: x\">"), build.canon('<div data-languages="[{&quot;code&quot;:&quot;nl&quot;}]" data-cues="Son&nbsp;: x">'))
+
     def test_tbody_is_left_out(self):
         self.assertEqual(build.canon('<table><tbody><tr></tr></tbody></table>'), '<table><tr></tr></table>')
 

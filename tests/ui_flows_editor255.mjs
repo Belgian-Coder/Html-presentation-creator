@@ -36,9 +36,11 @@ export async function editor255({ call, evaluate, sleep, check, problems, startE
     const rows = [];
     for (let width = 1100; width <= 2600; width += 30) {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(140);
-      const now = await evaluate(`(() => { const e = document.querySelector('.editor'), s = document.querySelector('.editor-canvas section.scene'), r = s ? s.getBoundingClientRect() : null;
+      const measure = () => evaluate(`(() => { const e = document.querySelector('.editor'), s = document.querySelector('.editor-canvas section.scene'), r = s ? s.getBoundingClientRect() : null;
         return { width: innerWidth, slide: r ? Math.round(r.width * 10) / 10 : 0, thin: e.classList.contains('is-thin-list'), heads: [...document.querySelectorAll('.editor-chapter-label')].filter(x => x.getClientRects().length && x.getBoundingClientRect().width > 20).length,
           titles: [...document.querySelectorAll('.editor-slide-list .editor-slide-title')].filter(x => x.getClientRects().length).length, cols: getComputedStyle(e).gridTemplateColumns }; })()`);
+      let now = await measure();
+      for (let tries = 0; tries < 12; tries++) { await sleep(300); const again = await measure(); const same = JSON.stringify(again) === JSON.stringify(now); now = again; if (same) break; }   // (round 268: the layout settles in steps after a resize: compare two samples 300 ms apart that are equal)
       rows.push(now);
       if (before) check(now.slide >= before.slide - 0.5, 'editor255: the slide got smaller from ' + before.width + ' to ' + width + ' px wide at ' + height + ' px high ' + JSON.stringify({ before, now }));
       if (width >= 1940) check(!now.thin && now.heads > 0 && now.titles > 0, 'editor255: at ' + width + 'x' + height + ' the slide list shows no names or chapters ' + JSON.stringify(now));

@@ -69,6 +69,7 @@ import { editor252 } from './ui_flows_editor252.mjs';
 import { editor253 } from './ui_flows_editor253.mjs';
 import { editor254 } from './ui_flows_editor254.mjs';
 import { editor255 } from './ui_flows_editor255.mjs';
+import { editor268 } from './ui_flows_editor268.mjs';
 import { editor256 } from './ui_flows_editor256.mjs';
 import { r257b } from './ui_flows_r257b.mjs';
 import { r258b } from './ui_flows_r258b.mjs';
@@ -6615,6 +6616,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r257b', 7, () => r257b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel }));   // (round 257: E1-E9 of the editor and slide pictures in the notes window's preview; tests/ui_flows_r257b.mjs)
     await part('r258b', 0, () => r258b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel }));   // (round 258, fixer B: Undo, swap, several slides, twice, by title as AI commands, the "Understood as" line while typing, the scope row folds with a proposal; tests/ui_flows_r258b.mjs)
     await part('r259b', 6, () => r259b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 259, fixer B: Present ▾ Ready to present and Rehearse, Ctrl+K fit my talk, Alt+↓ after a click, the Ready to present window)
+    await part('editor268', 3, () => editor268({ call, evaluate, sleep, check, problems, startEditor, page }));   // (round 268: the saved noscript stays as built and a save into the identical file asks nothing; tests/ui_flows_editor268.mjs)
     await part('r264b', 3, () => r264b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 264, fixer B: moving picked slides, Save one language unfinished note, Colours and fonts leaves the slide in sight and previews, one count; tests/ui_flows_r264b.mjs)
     await part('r261b', 9, () => r261b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 261, fixer B: Ready to present lists an unfinished slide and deletes it, + Slide search by blank/leeg/vide, Ctrl+K order, the dialog widths; tests/ui_flows_r261b.mjs)
     await part('r266b', 5, () => r266b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 266, fixer B: Layers rows, Translations columns, Share width and Done, Esc from Check, Ready main button, Comments Add, canvas ring; tests/ui_flows_r266b.mjs)
