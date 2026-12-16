@@ -304,6 +304,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-ai-assistant-apply.js: aiFillNotes, aiPutAttribute, AI_CHANGE_KINDS. Methods: aiAssistant.showAnswer, aiAssistant.checkAndFix, aiAssistant.describeParts, aiAssistant.describe, aiAssistant.describeHtml, aiAssistant.drawChanges, aiAssistant.stepLive, aiAssistant.followHistory, aiAssistant.show, aiAssistant.withLabel, aiAssistant.undoChange, aiAssistant.sayApplied, aiAssistant.apply
 - js/17-editor-ai-requests.js: aiTotalSeconds, aiScaleTimes, aiRequestLanguage, aiAsksTiming, aiPlansTalk, aiAnswerLines, aiTrimToAsked, aiAsksNewSlide, aiActionsFor, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiIsQuestion, +10 more
 - js/17-editor-ai-writes.js: aiWritesText
+- js/17-editor-ai-impossible.js: aiNotThis, aiCommandAlias
 - js/17-editor-ai-route.js: AI_SLIDE_WORD, AI_LAYOUT_NOUNS, AI_NOT_A_LIST_COUNT, AI_NOT_A_DURATION, AI_NUMBER_WORDS, AI_ORDINAL_WORDS, AI_NOT_A_COUNT, AI_SLIDE_NUMBER, AI_SLIDE_END, AI_SLIDE_ITSELF, AI_CHART_NOUNS, aiSlideOfRequest, aiLayoutWords, aiOneEdit, +19 more
 - js/17-editor-ai-guard.js: aiGuardText, aiNotesAreDirections, aiGuardProblems, aiSmallFix
 - js/17-editor-ai-commands.js: AI_COURTESY, aiCourtesy, aiSlideRef, aiMoveWhere, aiMoveTarget, aiNewLayoutAsked, aiProofreadAsked, AI_COMMAND_VERBS, aiNumbersOf, aiSlideNumbers, aiCopiesAsked, aiPlainCommand, aiCommands

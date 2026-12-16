@@ -330,6 +330,7 @@ js/17-editor-ai-assistant-point.js
 js/17-editor-ai-assistant-apply.js
 js/17-editor-ai-requests.js
 js/17-editor-ai-writes.js
+js/17-editor-ai-impossible.js
 js/17-editor-ai-route.js
 js/17-editor-ai-guard.js
 js/17-editor-ai-commands.js

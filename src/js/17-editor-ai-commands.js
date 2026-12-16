@@ -100,7 +100,7 @@
   /** A plain command (round 255): { kind ('delete', 'hide', 'show', 'duplicate', 'goto', 'move', 'newLayout'; round 258 also 'undo' and 'swap'), slide (its number; the first missing one when missing), missing, where (a move: aiMoveWhere), layout (a new slide's search words),
       round 258: slides (the numbers of "slides 3 to 5" or "slides 3 and 7": hide, show, duplicate), times (copies a duplicate makes), second (the other slide of a swap) }, or null when the request needs the model. `slides`: [{ name, title, backup }]; `current`: the number of the open slide. */
   function aiPlainCommand(request, slides, current, themes, side) {
-    const text = String(request || '').trim(), list = slides || [];
+    const text = aiCommandAlias(String(request || '').trim()), list = slides || [];   // (round 269: "Maak dia 4 zichtbaar" and the like are read as the command they mean)
     if (!text || aiIsQuestion(text)) return null;
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', tail = '(?:\\s+(?:in|from|during|uit|tijdens)\\s+(?:the|my|de|het)\\s+(?:talk|presentation|show|deck|presentatie))?(?:\\s+(?:please|graag|svp|alsjeblieft|s[\'’]il\\s+(?:te|vous)\\s+pla[iî]t))?[\\s.!?]*$';
     const layout = aiNewLayoutAsked(text);

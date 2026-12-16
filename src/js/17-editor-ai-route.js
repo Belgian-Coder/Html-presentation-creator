@@ -126,14 +126,15 @@
     const scope = named && !info.chosen ? 'slide' : aiChooseScope(info.chosen || '', !!info.selection && !named, text);   // (a named slide: that slide, never the selection on this one)
     const question = aiIsQuestion(text), courtesy = question ? '' : aiCourtesy(text), remove = !question && aiAsksDelete(text), layout = scope === 'selection' || remove || courtesy ? '' : aiLayoutAsked(text);
     const side = { selection: !!info.selection && !named }, command = question || courtesy || layout ? null : aiPlainCommand(text, info.slides, info.current || 0, info.themes, side), version = question || command || aiPlansTalk(text) ? null : aiShorterAsk(text);   // (round 255: plain commands and talk versions need no model)
+    const notThis = command || courtesy || layout || remove ? null : aiNotThis(text);   // (round 269: a font, colour, picture or small talk is answered with a menu path, never sent to the model)
     const timing = question || command || version ? 0 : aiPlansTalk(text) ? aiTotalSeconds(text) : 0, proofread = !command && !layout && aiProofreadAsked(text);
-    const kinds = layout || remove || courtesy || command || version || timing || side.refusal ? [] : proofread ? ['rewrite'] : aiActionsFor(text, scope);
+    const kinds = layout || remove || courtesy || command || version || timing || side.refusal || notThis ? [] : proofread ? ['rewrite'] : aiActionsFor(text, scope);
     const asked = kinds.includes('addSlide') ? aiNewSlidePlace(text) : null, closing = kinds.includes('addSlide') && !(asked && asked.chapter) && aiClosingAsked(text);   // (round 254: "at the end of chapter 2" is no closing slide)
     const place = asked && asked.chapter ? aiChapterEndPlace(asked, info.slides, info.current) : asked || (closing ? { end: true, after: 0, slide: 0 } : null);
     const target = command && command.kind !== 'newLayout' ? command : named;   // (a command's own slide: "Move slide 3 after slide 7" works on slide 3)
     const count = (info.slides || []).length, goneAt = target && target.missing ? (target.list ? target.list.find(each => each > count) : target.range ? Math.max(target.range[0], count + 1) : 0) : 0;   // (round 265: the number a list or range lacks is the one said: "Delete slide 3 and 99" has no slide 99)
     const none = target && target.missing && (target.name || target.missingName) === '0';   // (slide 0: the number is said as "0")
-    return { slide: target && !target.missing ? (target.number || target.slide) : 0, missing: !!(target && target.missing), missingName: target && (target.name || target.missingName) || '', number: none ? '0' : goneAt || (target ? (target.number || target.slide) : 0), refusal: side.refusal || null, range: named && named.range || null, list: named && named.list || null, layout, scope: command || version || timing ? 'deck' : scope, kinds,
+    return { slide: target && !target.missing ? (target.number || target.slide) : 0, missing: !!(target && target.missing), missingName: target && (target.name || target.missingName) || '', number: none ? '0' : goneAt || (target ? (target.number || target.slide) : 0), refusal: side.refusal || notThis || null, range: named && named.range || null, list: named && named.list || null, layout, scope: command || version || timing ? 'deck' : scope, kinds,
       notesEvery: scope === 'deck' && kinds.includes('setNotes'), closing, remove, place, courtesy, command, version, timing, proofread };
   }
   /** Key names a note may tell to press (round 254: "press release", "type of chart", "hit the ground" name no key). */
