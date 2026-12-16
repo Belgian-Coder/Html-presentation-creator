@@ -60,7 +60,7 @@ export async function r265a({ call, evaluate, waitFor, sleep, check, problems, d
     await evaluate(`document.querySelector('.phone-menu [data-do="share"]').click(); 1`);
     await waitFor(`(s => !!s && !s.hidden)(document.querySelector('.phone-share-sheet'))`, 8000);
     const sheet = await evaluate(`(s => ({ value: s.querySelector('textarea').value, shadow: getComputedStyle(s).boxShadow }))(document.querySelector('.phone-share-sheet'))`);
-    check(/file:\/\/\/.+Viewer\.html#poll/.test(sheet.value), 'r265a P7: the share link is not the whole file address ' + JSON.stringify(sheet.value));
+    check(/(?:^|\n)Viewer\.html#poll(?:\n|$)/.test(sheet.value) && !/file:|[\\\/]Users[\\\/]/i.test(sheet.value), 'r265a P7: the share link is the file name only, no local path (round 265 final: the earlier test expected the full path, which leaked the user name) ' + JSON.stringify(sheet.value));
     check(/rgba?\(0, 0, 0/.test(sheet.shadow), 'r265a P7: no scrim behind the share sheet ' + sheet.shadow);
   }
 }

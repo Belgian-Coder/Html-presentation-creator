@@ -43,7 +43,9 @@
         unspoken ? part(unspoken, 'editor.checkSummaryNarration', 'editor.checkSummaryNarrations') : '',
         tips ? part(tips, 'editor.checkSummaryTip', 'editor.checkSummaryTips') : '',
         samples ? part(samples, unfinishedOnly ? 'editor.checkSummaryUnfinishedOne' : 'editor.checkSummarySample', unfinishedOnly ? 'editor.checkSummaryUnfinished' : 'editor.checkSummarySamples') : ''].filter(Boolean);
-      return unfinishedOnly ? parts[0] + ' ' + parts.slice(1).join(', ') : parts.join(', ');
+      if (!unfinishedOnly) return parts.join(', ');
+      const last = parts.pop();   // (the unfinished slides come first after "but")
+      return parts[0] + ' ' + [last].concat(parts.slice(1)).join(', ');
     },
     /** A row's Fix buttons as [fix, its findings], from all of the row's findings (not only the first). With several,
         only fixes that work on all at once; Split slide only when one finding has it. */

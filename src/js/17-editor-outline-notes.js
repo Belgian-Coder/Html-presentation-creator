@@ -277,7 +277,7 @@
     /** `slides` with a title slide first: the outline's own, else one named after its first chapter (or first slide). */
     withTitle(slides) {
       if (!slides.length || slides.some(slide => slide.kind === 'title')) return slides;
-      if (slides[0].kind === 'chapter' && slides.filter(slide => slide.kind === 'chapter').length === 1) {   // (round 265: a lone first "# Title" is the title slide, never a title slide and a chapter 01 of the same words; with a second "#" the chapters stay)
+      if (slides[0].kind === 'chapter' && slides.filter(slide => slide.kind === 'chapter').length === 1 && !(slides[0].points || []).length && !(slides[0].numbers || []).length && !slides[0].subtitle) {   // (round 265: a lone first "# Title" is the title slide, never a title slide and a chapter 01 of the same words; with a second "#" the chapters stay)
         const first = slides[0];
         return [{ kind: 'title', title: first.title, subtitle: '', chapter: '', points: [], numbers: [], notes: first.notes || [] }].concat(slides.slice(1));
       }

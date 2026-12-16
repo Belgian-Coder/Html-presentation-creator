@@ -45,12 +45,14 @@
       new RegExp(lead + '(?:change|switch|set|swap|apply|use|pick|choose|go|verander|wissel|wijzig|zet|gebruik|kies|passe[rz]?|change[rz]?|mets|utilise[rz]?|choisis)\\s+(?:(?:to|naar|op|à|au|aux|the|my|de|het|mijn|le|la|mon|ma)\\s+)*(?:(?:colou?r\\s+)?(?:theme|thema|thème)|colou?rs?|kleuren|couleurs)\\s*(?:to|naar|op|in|en|à|a|sur|:|=)?\\s*(.+)$', 'iu'),
       new RegExp(lead + '(?:switch|change|go|passe[rz]?|wissel|ga|schakel|use|apply|gebruik|utilise[rz]?)\\s+(?:(?:to|naar|over\\s+op|à|au|vers)\\s+)?' + the + '(.+?)[\\s-]+(?:theme|thema|thème|mode|modus)$', 'iu'),
       new RegExp(lead + '(?:theme|thema|thème)\\s*(?:to|naar|op|en|:|=)\\s*(.+)$', 'iu'),   // (round 265: "Thema naar Licht")
-      new RegExp(lead + '(?:make|maak|rends?|mets)\\s+(?:it|this|dit|het|ça|le|la)(?:\\s+(?:deck|presentation|presentatie|présentation))?\\s+(?:go\\s+)?(.+)$', 'iu'),   // ("Make it dark": only a theme's own name counts)
+      new RegExp(lead + '(?:make|maak|rends?|mets)\\s+(?:(?:it|this|dit|het|ça|le|la)(?:\\s+(?:deck|presentation|presentatie|présentation))?|(?:the|de|het|la|le)?\\s*(?:deck|presentation|presentatie|présentation))\\s+(?:go\\s+)?(.+)$', 'iu'),   // ("Make it dark": only a theme's own name counts)
     ];
+    const deckNamed = /(?<![\p{L}])(?:deck|presentation|presentatie|présentation)(?![\p{L}])/iu.test(text), themeNoun = /(?<![\p{L}])(?:theme|thema|thème)(?![\p{L}])/iu.test(text), selected = !!(side && side.selection);   // (round 265 final: a selected text keeps "Make it dark"; only the word theme earns a refusal, never a colour or a mode)
     for (const [at, pattern] of themePatterns.entries()) {
+      if (at === 3 && selected && !deckNamed) continue;
       const found = pattern.exec(text), theme = found && themeOf(found[1]);
       if (theme) return { kind: 'theme', slide: 0, missing: false, missingName: '', theme: theme.name, say: theme.name };
-      const name = found && at < 3 && side && themeClean(found[1]), plain = name && name.split(/\s+/).length <= 2 && name.length <= 30 && !/^(?:the|my|this|a|an|de|het|mijn|le|la|les|mon|ma)$/iu.test(name) && !/(?:er|ere|iger|ier)$/iu.test(name) && !/^(?:match|like|that|with|for|voor|zoals|comme|pour)(?![\p{L}])/iu.test(name);   // (round 265: a plain name that is no theme is said at once, a wish ("calmer") stays with the model)
+      const name = found && at < 3 && side && themeNoun && !selected && themeClean(found[1]), plain = name && name.split(/\s+/).length <= 2 && name.length <= 30 && !/^(?:the|my|this|a|an|de|het|mijn|le|la|les|mon|ma)$/iu.test(name) && !/(?:er|ere|iger|ier)$/iu.test(name) && !/^(?:match|like|that|with|for|voor|zoals|comme|pour)(?![\p{L}])/iu.test(name);   // (round 265: a plain name that is no theme is said at once, a wish ("calmer") stays with the model)
       if (plain) { side.refusal = { key: 'ai.themeUnknown', args: { name: aiLiteralText(found[1], true).replace(/[\s-]+(?:theme|thema|thème|mode|modus)$/iu, ''), themes: (themes || []).map(each => each.label || each.name).join(', ') } }; return null; }
     }
     const note = [
@@ -64,7 +66,7 @@
     }
     const amount = '(?:(\\d{1,4}(?:[.,]\\d)?)\\s*(seconds?|secs?|s|seconden|secondes?|minutes?|mins?|min|minuten)|(\\d{1,3}):([0-5]\\d))';   // (round 265: also 1:30)
     const time = [
-      new RegExp(lead + '(?:set|change|make|adjust|update|zet|stel|verander|wijzig|mets|règle|regle[rz]?|change[rz]?|modifie[rz]?|fixe[rz]?)\\s+' + the + '(?:planned\\s+|estimated\\s+|geplande\\s+|prévue\\s+)?(?:time|timing|duration|length|tijd|duur|temps|durée)\\s+(?:of|for|on|van|voor|de|du|pour|d[\'’])\\s*' + subject + '(?:\\s+in)?\\s+(?:to|at|on|op|naar|à|a|sur|=)\\s+' + amount + '$', 'iu'),
+      new RegExp(lead + '(?:set|change|make|adjust|update|zet|stel|verander|wijzig|mets|règle|regle[rz]?|change[rz]?|modifie[rz]?|fixe[rz]?)\\s+' + the + '(?:planned\\s+|estimated\\s+|geplande\\s+|prévue\\s+)?(?:time|timing|duration|length|tijd|duur|temps|durée)\\s+(?:of|for|on|van|voor|de|du|pour|d[\'’])\\s*' + subject + '(?:\\s+in)?\\s+(?:to|on|op|naar|à|a|sur|=|at(?=\\s+\\d+(?:[.,]\\d)?\\s*[a-z]))\\s+' + amount + '$', 'iu'),
     ];
     for (const pattern of time) {
       const found = pattern.exec(text), seconds = found && (found[4] ? Math.min(Number(found[4]) * 60 + Number(found[5]), 7201) : aiSecondsOf(found[2], found[3]));

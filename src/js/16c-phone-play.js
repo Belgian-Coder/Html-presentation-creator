@@ -73,7 +73,7 @@
       const top = shares.map(button => ({ button, value: parseFloat(button.querySelector('.phone-pct').textContent) || 0 })).sort((a, b) => b.value - a.value)[0];
       if (motion.reduced) { /* no fill to grow, no buzz */ } else {
         buttons.forEach(button => button.classList.add('is-pulse'));
-        if (navigator.vibrate) { try { navigator.vibrate(15); } catch (error) { /* no vibration */ } }
+        hapticTick(15);
       }
       announce([[ui('phone.pollResult') + ' ', true], [top.button.dataset.label + ' ' + top.button.querySelector('.phone-pct').textContent, false]]);   // ("Result: Slides 42 %", the answer in the slides' language)
     },

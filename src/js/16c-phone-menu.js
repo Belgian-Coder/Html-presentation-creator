@@ -157,10 +157,10 @@
       else if (name === 'forgetPlace') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerPlace.forget(); }
       else if (name === 'gestures') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerKeys.open(false); }   // (closing the sheet gives the focus back to ⋯)
     },
-    /** The address of a slide of this page: the page's own web address with #name (and the language), or, from a file, its file name. */
+    /** The address of a slide of this page: the page's own web address with #name (and the language), or, from a file, its file name only. */
     slideLink(name) {
       const webBase = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-      return phoneSlideAddress(webBase, new URLSearchParams(location.search).get('lang'), webBase ? '' : (/^file:$/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : audienceNotebook.pageFile()), name);   // (round 265: from a file, the whole file address, not a bare name that opens nowhere)
+      return phoneSlideAddress(webBase, new URLSearchParams(location.search).get('lang'), webBase ? '' : audienceNotebook.pageFile(), name);   // (a file's link is its file name only: never a local folder or a user name)
     },
     /** Share this slide: the slide's title, its #link and (when the notebook holds one) the viewer's own note go to the share sheet of the phone, else the clipboard, else a small sheet with the text selected. */
     shareSlide() {

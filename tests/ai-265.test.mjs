@@ -118,7 +118,7 @@ test('A9: no problems but example texts left is not "No problems"', () => {
   const group = (kind, count = 1) => ({ kind, items: Array.from({ length: count }, () => [0, 0, 0, [], 0, 0]) });
   assert.equal(words.checkSummary.call({}, [group('sample')]), 'editor.checkSummaryNothingWrong editor.checkSummaryUnfinishedOne:1');
   assert.equal(words.checkSummary.call({}, [group('sample'), group('sample')]), 'editor.checkSummaryNothingWrong editor.checkSummaryUnfinished:2');
-  assert.equal(words.checkSummary.call({}, [group('sample'), group('note')]), 'editor.checkSummaryNothingWrong editor.checkSummaryComment:1, editor.checkSummaryUnfinishedOne:1');
+  assert.equal(words.checkSummary.call({}, [group('sample'), group('note')]), 'editor.checkSummaryNothingWrong editor.checkSummaryUnfinishedOne:1, editor.checkSummaryComment:1');
   assert.equal(words.checkSummary.call({}, [group('fit'), group('sample')]), 'editor.checkSummaryProblem:1, editor.checkSummarySample:1', 'with a problem the old words stay');
   assert.equal(words.checkSummary.call({}, []), 'editor.checkSummaryNoProblems');
   assert.equal(words.checkSummary.call({}, [group('heavy')]), 'editor.checkSummaryNoProblems, editor.checkSummaryHeavy:1');
@@ -148,4 +148,26 @@ test('A11: Dutch and French notes lines are notes; thanks lines of three languag
     assert.equal(outline.OUTLINE_THANKS.test(line), true, line);
   }
   for (const line of ['Thanks to the team for the plan', 'Merci de répondre avant lundi', 'Bedankt voor de bijdrage van Jan']) assert.equal(outline.OUTLINE_THANKS.test(line), false, line);
+});
+test('final: colours and modes are never a theme refusal; selection keeps "Make it dark"; "at 10:30" is no duration', () => {
+  const go = (request, selection) => plain(r.aiRoute(request, { slides: SLIDES, chosen: '', selection: !!selection, current: 2, themes: THEMES }));
+  for (const selection of [false, true]) {
+    for (const wish of ['Change the colour to green', 'Change the colours to blue', 'Change colours to warm']) {
+      const found = go(wish, selection);
+      assert.equal(found.refusal, null, wish + ' ' + selection);
+      assert.equal(found.command, null, wish + ' ' + selection);
+      assert.ok(found.kinds.length > 0, wish + ' goes to the model');
+    }
+    for (const wish of ['Go to edit mode', 'Use the reading mode', 'Go fullscreen mode']) assert.equal(go(wish, selection).refusal, null, wish);
+    const dark = go('Make the presentation dark', selection);
+    assert.equal(dark.command && dark.command.theme, 'Dark', 'Make the presentation dark ' + selection);
+  }
+  assert.equal(go('Change the theme to nonsense', false).refusal.key, 'ai.themeUnknown');
+  assert.equal(go('Change the theme to nonsense', true).refusal, null);
+  assert.equal(go('Make it dark', false).command.theme, 'Dark');
+  assert.equal(go('Make it dark', true).command, null);
+  assert.equal(go('Make this deck light', true).command.theme, 'Light');
+  assert.equal(r.aiEditCommand('Set the time of slide 4 to 1:30', SLIDES, 2, THEMES).seconds, 90);
+  assert.equal(r.aiEditCommand('Set the time of slide 4 at 10:30', SLIDES, 2, THEMES), null);
+  assert.equal(r.aiEditCommand('Set the time of slide 4 at 90 seconds', SLIDES, 2, THEMES).seconds, 90);
 });

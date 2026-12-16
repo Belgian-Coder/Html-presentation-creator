@@ -119,7 +119,6 @@
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
       list.querySelectorAll('.settings-more').forEach(more => { const alone = !more.hidden && !Array.from(more.parentElement.children).some(card => card.matches('section:not([hidden], .is-filtered-out)')); more.classList.toggle('is-alone', alone); if (alone) more.open = true; });   // (a page whose cards all sit in its fold (a copy without the presenter view): the fold is open, with no More line)
       byId('settingsNav').classList.toggle('is-searching', searching);
-      list.closest('.settings-card').classList.toggle('is-fit', this.page === 'quick' && !searching);   // (round 265: Quick is short, the card is as high as its tiles)
       this.tabSemantics(searching);   // (one dot per page: the search's, not also the attention one)
       Array.from(byId('settingsNav').children).forEach(button => {
         // (a card inside an empty, hidden More fold does not count)

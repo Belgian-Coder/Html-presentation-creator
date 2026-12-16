@@ -44,4 +44,3 @@
 .settings-fold.settings-how > summary { font-size: var(--fs-sm); }
 .settings-card .settings-fold.settings-how > .settings-note { margin-block: 0 6px; }
 .settings-fold.settings-how > .settings-note + .settings-note { margin-top: 6px; }
-@media (min-width: 761px) and (min-height: 600px) { .settings-card.is-fit { height: auto; min-height: 420px; max-height: min(820px, calc(100% - 48px)); } }   /* (round 265, P6: the Quick page is about 300 px of tiles; the card is as high as they are, with a floor so the page list keeps its room, not 690 px with half of it empty) */

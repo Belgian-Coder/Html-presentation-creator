@@ -1,5 +1,5 @@
 // ui_flows part r265a (round 265, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r265a node tests/ui_flows.mjs).
-//   P6 the Quick page of Settings is as high as its tiles on a desktop; P8 the chapter bar is one target of 24 px or more; P9 the Quick group says how the arrows work;
+//   P8 the chapter bar is one target of 24 px or more; P9 the Quick group says how the arrows work;
 //   A13 a review copy says "saved" (nothing is sent) and Download is the main button once there is a comment; A15 the show pack lists the first names and "+N more", its button stays in sight.
 import { pathToFileURL } from 'node:url';
 
@@ -17,15 +17,11 @@ export async function r265a({ call, evaluate, waitFor, sleep, press, check, prob
   };
   const folder = mkdtempSync(join(tmpdir(), 'deck-r265a-ui-'));
   try {
-    // ---- P6, P9: Settings on a desktop ----
+    // ---- P9: Settings on a desktop ----
     if (!await open(pathToFileURL(page).href + '#title', 1280, 800)) { problems.push('r265a: the page did not start'); return; }
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await waitFor(`!!document.querySelector('.settings-card') && !document.querySelector('.settings-card').closest('[hidden]')`, 8000); await sleep(600);
-    const card = await evaluate(`(c => ({ h: c.getBoundingClientRect().height, fit: c.classList.contains('is-fit') }))(document.querySelector('.settings-card'))`);
-    check(card.fit && card.h < 620 && card.h >= 400, 'r265a P6: the Quick card is ' + Math.round(card.h) + ' px high of 800 ' + JSON.stringify(card));
     const hint = await evaluate(`(g => { const d = g && document.getElementById(g.getAttribute('aria-describedby') || '-'); return d ? d.textContent : ''; })(document.getElementById('quickTiles'))`);
     check(/arrow keys/i.test(hint), 'r265a P9: the Quick tiles do not say how the arrows work ' + JSON.stringify(hint));
-    await evaluate(`document.querySelector('#settingsNav [data-page="talk"]').click(); 1`); await sleep(400);
-    check(await evaluate(`!document.querySelector('.settings-card').classList.contains('is-fit') && document.querySelector('.settings-card').getBoundingClientRect().height > 650`), 'r265a P6: another Settings page is not full height');
     await key('Escape', 'Escape', 27);
     // ---- P8: the chapter bar ----
     const bar = await evaluate(`(b => { if (!b) return null; const s = [...b.querySelectorAll('button')].map(x => x.getBoundingClientRect().width), r = b.getBoundingClientRect(); return { dense: b.classList.contains('is-dense'), narrow: Math.min(...s), high: r.height, after: getComputedStyle(b, '::after').top, afterH: getComputedStyle(b, '::after').height }; })(document.querySelector('.controls .chapter-bar'))`);
