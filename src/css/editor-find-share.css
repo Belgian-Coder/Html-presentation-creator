@@ -62,6 +62,7 @@
 .trans-progress .trans-meter { flex: 1 0 100%; order: 3; }   /* (name and count on one line while they fit, the meter under them: a language card is two lines high) */
 .trans-progress button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .trans-progress button[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.trans-progress button[aria-pressed="true"]:focus-visible { box-shadow: none; }   /* (round 266: the chosen language with the keyboard: the focus ring only, not a second ring) */
 .trans-meter { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 14%, transparent); overflow: hidden; }
 .trans-meter::after { content: ""; display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--color-teal); transition: width var(--motion-slow) var(--ease-out); }
 .trans-progress span { font-size: var(--fs-sm); }

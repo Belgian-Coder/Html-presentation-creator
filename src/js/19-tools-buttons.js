@@ -70,6 +70,7 @@
         'slide-order': () => this.setSlideOrder(button.dataset.order),
         'check-deck': () => {
           this.checkOpen = true;
+          this.checkOpener = focusReturn.origin || null;   // (round 266: opened from a menu: Esc gives the keyboard back to that menu's button)
           editor.renderPanel();
           this.showCheckResult();   // (the results in view, also from the menu or Ctrl+K)
         }, 'check-go': () => this.checkGo(Number(button.dataset.index)),

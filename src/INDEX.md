@@ -90,8 +90,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-help-versions.css [editor], 113 lines: Section 13, editor: Help and learning (shortcuts sheet, What's new, the pop-ups of the ⓘ), File › Earlier versions, the Layout tip chip, First steps
 - css/editor-dialogs.css [editor], 148 lines: Section 13: editor dialogs (versions, tables, grid tools, fit to a time slot), first part; continues in editor-dialogs-export.css
 - css/editor-dialogs-export.css [editor], 221 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
-- css/editor-dialogs-2.css [editor], 186 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
-- css/editor-find-share.css [editor], 252 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
+- css/editor-dialogs-2.css [editor], 190 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
+- css/editor-find-share.css [editor], 253 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
 - css/editor-translate.css [editor], 60 lines: Section 13: editor: reviewing translations (translationReview, js 17-editor-translate-review): row states, slide counts and preview, the glossary panel, and the faint mark of a machine translation on the canvas
 - css/editor-ai.css [editor], 149 lines: Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides
 - css/editor-ai-point.css [editor], 151 lines: Section 13: on-device AI, second part: point and ask above the ask field, the diff marks and the rest of the AI windows (after editor-ai)
@@ -100,7 +100,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-gallery-tour.css [editor], 233 lines: Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom
 - css/editor-design-ideas.css [editor], 36 lines: Section 13: the Design ideas panel (js 17 designIdeas): a calm side panel over the right panel, two columns of finished slides with a short name
 - css/editor-panels-2.css [editor], 188 lines: Section 13: quick animations, record, easing, motion paths, text styles, morph pairing, Layers tab, small screens, Slide / All slides / Layers tab cards, row drag, overview, lock, grid, panning (second half of editor-panels)
-- css/editor-code-textbar.css [editor], 165 lines: Section 13: Code tab, text bar, spelling, check rows, guides, slide list marks
+- css/editor-code-textbar.css [editor], 166 lines: Section 13: Code tab, text bar, spelling, check rows, guides, slide list marks
 - css/editor-panel-motion.css [editor], 172 lines: Section 13: a calmer panel, icon library, formula window, picture from the web, interface motion, comments
 - css/editor-element.css [editor], 138 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
 - css/editor-touch.css [editor], 238 lines: Section 13: tablets and phones: sheets, typing, pan mode, touch sizes
@@ -129,7 +129,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 403 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7513 lines, 457 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7517 lines, 457 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 114 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -301,7 +301,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-templates-dialog.js [editor], 222 lines: Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window
 - js/17-editor-panel-tabs.js [editor], 135 lines: Section 17: editor methods that draw the right panel's tabs, the tab line and the folding sections
 - js/17-editor-panel-2.js [editor], 396 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel
-- js/17-editor-keys.js [editor], 278 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
+- js/17-editor-keys.js [editor], 286 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
 - js/17-editor-layouts.js [editor], 269 lines: Section 17: thumbnail scaling, slide banners, layoutPreview (the + New slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder)
 - js/17-editor-layout-finder.js [editor], 368 lines: Section 17: layoutFinder, the + New slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles)
 - js/17-editor-design-ideas.js [editor], 305 lines: Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas)
@@ -417,7 +417,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-check-result.js [editor], 395 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts
 - js/19-tools-panel.js [editor], 317 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 344 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
-- js/19-tools-buttons.js [editor], 226 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks
+- js/19-tools-buttons.js [editor], 227 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks
 - js/19-tools-clipboard.js [editor], 373 lines: Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste
 - js/19-tools-paste.js [editor], 256 lines: Section 19: editorTools methods for the clipboard events, pasting text, tab rows and keys, second half of 19-tools-clipboard
 - js/19-tools-clipboard-2.js [editor], 393 lines: Section 19: editorTools methods for select all, the group box and several elements (align, spread, move), second half of 19-tools-clipboard
@@ -430,7 +430,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20-extras-logo-history.js [editor], 169 lines: Section 20: editorLayers methods for the logo, the undo history and the pop-up list, end of editorLayers
 - js/20-editor-gallery.js [editor], 200 lines: Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step)
 - js/20-insert-gallery.js [editor], 226 lines: Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide
-- js/20-editor-comments.js [editor], 201 lines: Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump)
+- js/20-editor-comments.js [editor], 203 lines: Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump)
 - js/20-editor-find.js [editor], 285 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
 - js/20b-editor-motion.js [editor], 436 lines: Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, Record state
 - js/20b-motion-timeline.js [editor], 164 lines: Section 20b: editorMotion methods for the timeline of the Animations tab (ruler, rows, playhead)
@@ -453,7 +453,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-skill.js [editor], 123 lines: Section 20e: editorSkill, Help › Use with an AI assistant…: how to add the animated-presentation skill to Claude, Codex, Gemini CLI and Antigravity, and the skill itself as a .zip (from the deckAiSkill block)
 - js/20e-editor-welcome.js [editor], 195 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks
 - js/20e-editor-first-run.js [editor], 63 lines: Section 20e: editorFirstRun, the checklist pill beside the save state for a new talk: Title, 1 picture, 5 slides, Saved, then Share it
-- js/20e-editor-ready.js [editor], 128 lines: Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a play from the first slide
+- js/20e-editor-ready.js [editor], 132 lines: Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a play from the first slide
 - js/20e-editor-layout-chip.js [editor], 382 lines: Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost
 - js/20e-editor-tray.js [editor], 161 lines: Section 20e: editorTray, the one row under the top bar that holds the floating parts on a small window with a mouse (round 246): the photo chooser, the layout tip, the Ctrl+D fill chip, the selection bar and the messages, never over the slide
 - js/20e-editor-smart-place.js [editor], 169 lines: Section 20e: smart placement on Insert (round 249): freeSpot, the biggest free part of the slide for a new shape or icon (pure), and smartPlace: the block placed there, a Make room chip when the slide has no room, a short ghost from the menu to the spot

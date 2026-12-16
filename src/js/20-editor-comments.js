@@ -121,12 +121,13 @@
             '<button data-action="comment-done" data-index="' + index + '" title="' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '">' + uiIcon(item.done ? 'reopen' : 'check') + '<span>' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '</span></button>' +
             '<button data-action="comment-delete" data-index="' + index + '" title="' + escapeHtml(ui('editor.commentDelete')) + '" aria-label="' + escapeHtml(ui('editor.commentDelete')) + '">' + uiIcon('trash') + '</button></div></article>';
       };
+      const list = '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : emptyState('comment', !all.length ? 'editor.commentsEmptyTitle' : '', !all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone')) + '</div>';
       return '<div class="comments-top"><div class="ctl-seg" role="group">' + switchHtml('comments-open', !this.resolved, ui('editor.commentsOpen', { count: open.length })) +
         switchHtml('comments-done', this.resolved, ui('editor.commentsResolved', { count: done.length })) + '</div><div class="ctl-seg" role="group">' +
-        switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
+        switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' + (this.items.length ? '' : list) +   // (round 266: with no comment yet, the empty state comes first, above the form)
         '<div class="editor-buttons"><input class="comment-new" data-comment-new maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsPlaceholder')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
-        '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
-        '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : emptyState('comment', !all.length ? 'editor.commentsEmptyTitle' : '', !all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone')) + '</div>';
+        '<button data-action="comment-add"' + (editorCanvas.selected ? '' : ' disabled') + '>' + escapeHtml(ui('editor.commentPost')) + '</button>' +
+        '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' + (this.items.length ? list : '');
     },
     /** After the tab is drawn: the reply fields send on Enter; the open thread of the selection scrolls into view. */
     afterRender(body) {
@@ -159,6 +160,7 @@
         'comments-done': () => { this.resolved = true; },
         'comments-slide': () => { this.everySlide = false; },
         'comments-every': () => { this.everySlide = true; },
+        'comment-add': () => { const field = button.parentNode.querySelector('.comment-new'); if (field) this.add(field.value); },
         'review-import': () => editorReview.importFile(),
         'comment-go': () => { if (item) { this.fresh.delete(item.element); this.show(item.scene, item.n); } },
         'comment-done': () => item && this.change(item, item.done ? 'editor.commentReopenHistory' : 'editor.commentResolveHistory', element => { if (item.done) element.removeAttribute('data-editor-note-done'); else element.setAttribute('data-editor-note-done', ''); }),

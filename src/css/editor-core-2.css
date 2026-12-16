@@ -77,7 +77,7 @@
 /* the bar of shapes under the frame: a glass pill like the bar above a selection */
 .editor-cropbar { position: fixed; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; box-sizing: border-box; max-width: calc(100vw - 16px); padding: 4px; border-radius: var(--r-lg); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
   background: color-mix(in srgb, var(--color-presenter-background) 74%, transparent); backdrop-filter: blur(16px) saturate(1.5); box-shadow: var(--shadow-pop), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
-.editor-cropbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; font-size: var(--fs-sm); border: 0; background: none; border-radius: var(--r-lg); transition: var(--state-transition); }
+.editor-cropbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: var(--control-h-bar); padding: 0 9px; font-size: var(--fs-sm); border: 0; background: none; border-radius: var(--r-lg); transition: var(--state-transition); }
 .editor-cropbar button.is-icon { width: 30px; padding: 0; }
 .editor-cropbar .ic { width: 16px; height: 16px; }
 .editor-cropbar button:hover:not([aria-pressed="true"], .is-primary) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
@@ -151,7 +151,7 @@
 .editor:not(.is-compact) .editor-dialog > .editor-dialog-card { max-height: calc(100% - 16px); }
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
 .editor-dialog-card.is-short-card { width: min(600px, calc(100% - 40px)); }
-.editor-dialog-card.is-wide { width: min(1500px, calc(100% - 40px)); }
+.editor-dialog-card.is-wide { width: min(1200px, calc(100% - 40px)); }   /* (round 266: no wider than the other windows below 1800 px) */
 @media (min-width: 1800px) { .editor-dialog-card.is-xl { width: min(1600px, 85vw); max-height: calc(100% - 40px); } }
 @media (min-width: 1800px) and (min-height: 1000px) { .editor-dialog-card.is-xl { min-height: min(1100px, calc(100% - 120px)); } }
 @media (min-width: 1800px) and (min-height: 900px) { .editor-dialog-card.is-wide { width: min(1800px, calc(100% - 40px)); } .is-wide .share-cards { gap: 10px; } .is-wide .share-card { padding: 10px 12px; gap: 6px; } }   /* (Share and export on a big screen: wider and tighter, so the three rows of cards fit without a scroll) */

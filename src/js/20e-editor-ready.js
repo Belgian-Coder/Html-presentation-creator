@@ -64,9 +64,10 @@
     },
     /** Draws the window from a fresh Check (also after the times were spread). */
     draw() {
-      const { problems: found, late } = this.leftOver(), unfinished = this.unfinishedSlides(), problems = found.filter(({ group }) => !(group.scene && unfinished.includes(group.scene) && ['sample', 'empty'].includes(group.kind))), deckElement = editor.model.getElementById('deck'), minutes = parseFloat(deckElement.getAttribute('data-talk-minutes')) || 0;
-      const tooShort = late && minutes > 0 && fitMinimum(editor.fitSlides(editor.modelScenes())).shortest > minutes * 60, ready = !problems.length && !unfinished.length && !late, said = this.cleaned || { samples: 0, empty: 0 };
+      const { groups: all, problems: found, late } = this.leftOver(), unfinished = this.unfinishedSlides(), problems = found.filter(({ group }) => !(group.scene && unfinished.includes(group.scene) && ['sample', 'empty'].includes(group.kind))), deckElement = editor.model.getElementById('deck'), minutes = parseFloat(deckElement.getAttribute('data-talk-minutes')) || 0;
+      const tooShort = late && minutes > 0 && fitMinimum(editor.fitSlides(editor.modelScenes())).shortest > minutes * 60, ready = !problems.length && !unfinished.length && !late, said = this.cleaned || { samples: 0, empty: 0 }, notes = ready ? all.filter(group => !READY_PROBLEMS.includes(group.kind) && group.kind !== 'time').length : 0;   // (notes: what Check my slides still lists that needs no fix to be ready)
       const dialog = editor.openDialog(ui('ready.title'), { icon: 'check', done: true, short: true }), grid = dialog.querySelector('.editor-template-grid');
+      dialog.querySelector('[data-action="close-dialog"]').classList.toggle('is-primary', !ready);   // (round 266: when the talk is ready, Play is the one main button; Done is the plain one)
       grid.innerHTML = '';
       const cleaned = [said.samples ? countText(said.samples, 'ready.cleanedSampleOne', 'ready.cleanedSamples') : '', said.empty ? countText(said.empty, 'ready.cleanedEmptyOne', 'ready.cleanedEmpty') : ''].filter(Boolean).join(' ');
       const unfinishedRows = unfinished.slice(0, 6).map(scene => '<li><span><b>' + escapeHtml(editorTools.checkSlideName(scene)) + '</b> ' + escapeHtml(ui('ready.unfinished')) + '</span> <button type="button" data-ready-open="' + escapeHtml(scene.getAttribute('data-name')) + '">' + escapeHtml(ui('editor.checkGo')) + '</button></li>').join('');
@@ -76,7 +77,7 @@
       const under = !late && !tooShort ? readyUnderPlan(editor.fitSlides(editor.modelScenes()).reduce((sum, slide) => sum + slide.seconds, 0), minutes) : null;   // (round 265: 0:30 planned is not "fits 10 minutes")
       const timeLine = under ? '<p class="editor-note">' + escapeHtml(ui('ready.timeUnder', under)) + '</p>' : tooShort ? '<p>' + escapeHtml(ui('ready.tooShort', { minutes, shortest: formatMinutesSeconds(fitMinimum(editor.fitSlides(editor.modelScenes())).shortest) })) + '</p>' : late ? '<p>' + escapeHtml(ui('ready.late', { minutes })) + '</p>' : '<p class="editor-note">' + escapeHtml(minutes ? ui('ready.timeFits', { minutes }) : ui('ready.noLength')) + '</p>';
       grid.innerHTML = '<div class="editor-ready" style="grid-column:1 / -1">' +
-        '<p class="editor-ready-summary ' + (ready ? 'is-good' : 'is-warn') + '" role="status" tabindex="-1"><b>' + escapeHtml(ready ? ui('ready.done') : countText(problems.length + unfinished.length + (late ? 1 : 0), 'ready.leftOne', 'ready.left')) + '</b></p>' +
+        '<p class="editor-ready-summary ' + (ready ? 'is-good' : 'is-warn') + '" role="status" tabindex="-1"><b>' + escapeHtml(ready ? (notes ? countText(notes, 'ready.doneNoteOne', 'ready.doneNotes') : ui('ready.done')) : countText(problems.length + unfinished.length + (late ? 1 : 0), 'ready.leftOne', 'ready.left')) + '</b>' + (notes ? ' <button type="button" data-ready="notes">' + escapeHtml(ui('ready.seeNotes')) + '</button>' : '') + '</p>' +
         '<p class="editor-note">' + escapeHtml(cleaned || ui('ready.nothingCleaned')) + (cleaned ? ' ' + escapeHtml(ui('ready.undoHint')) : '') + '</p>' +
         (rows || unfinishedRows ? '<h4>' + escapeHtml(ui('ready.yoursHeading')) + '</h4><ul class="editor-ready-list">' + unfinishedRows + rows + '</ul>' + unfinishedMore + more : '') + timeLine +
         '<div class="editor-buttons">' + (unfinished.length ? '<button type="button" data-ready="delete-unfinished">' + escapeHtml(ui(unfinished.length === 1 ? 'ready.deleteUnfinishedOne' : 'ready.deleteUnfinished', { count: unfinished.length })) + '</button>' : '') + ((late && !tooShort) || under ? '<button type="button" data-ready="spread">' + escapeHtml(ui('ready.spread', { minutes })) + '</button>' : '') + (!minutes ? '<button type="button" data-ready="length">' + escapeHtml(ui('ready.setLength')) + '</button>' : '') +
@@ -107,6 +108,9 @@
         const scene = editor.modelScenes().find(each => each.getAttribute('data-name') === button.dataset.readyOpen);
         editor.closeDialog();
         if (scene) editor.select(scene);
+      } else if (button.dataset.ready === 'notes') {
+        editor.closeDialog();
+        editorCommands.revealSetting('deck', { attribute: 'data-action', value: 'check-deck', nth: 0, press: true });
       } else if (button.dataset.ready === 'delete-unfinished') {
         this.deleteUnfinished();
       } else if (button.dataset.readyGo !== undefined) {

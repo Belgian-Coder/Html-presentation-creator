@@ -17,7 +17,7 @@
 .editor-panel-body .editor-subhead { margin: 10px 0 -2px; font-family: inherit; font-size: var(--fs-sm); font-weight: 600; letter-spacing: normal; text-transform: none; color: var(--color-text-muted); }   /* (round 249: the same plain type as the section heads above, one step smaller and quieter: one style of heading in the panel) */
 /* the element's own actions at the top: a row of icons */
 .ctl-actions { flex-wrap: nowrap; gap: 6px; }
-.ctl-actions > .is-icon { min-width: 36px; min-height: 30px; }   /* (five icons that a pointer hits: never 32 x 24 slivers) */
+.ctl-actions > .is-icon { min-width: 36px; min-height: var(--control-h-panel); }   /* (five icons that a pointer hits: never 32 x 24 slivers) */
 .editor-panel-body button.is-icon { display: inline-grid; place-items: center; width: 32px; padding: 0; }
 .editor-panel-body .ctl-actions .ic { width: 16px; height: 16px; }
 .editor-panel-body .ctl-actions [data-action="delete"]:hover:not(:disabled) { border-color: var(--color-rose); color: var(--color-rose); }

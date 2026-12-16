@@ -8,7 +8,7 @@
    copy (class still-slide), so it shows every item in its end state.
    =========================================================================== */
 :where(.draft-ask, .save-stalled, .editor-path) button[hidden], .editor-section-toggle[hidden] { display: none !important; }   /* (round 256: buttons reset with `all: unset` show again when hidden; [hidden] wins here, as in css/base for the shared ones) */
-.editor { --left-width: 236px; --right-width: 420px; --tab-width: 26px;
+.editor { --control-h-bar: 32px; --control-h-panel: 28px; --left-width: 236px; --right-width: 420px; --tab-width: 26px;
   position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: clip;   /* clip: a scrollIntoView never shifts the whole editor */
   background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); user-select: text; -webkit-user-select: text; }
 .editor[hidden] { display: none; }

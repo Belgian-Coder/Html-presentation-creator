@@ -115,7 +115,7 @@
       if (run) editorLanguages.renderCard();   // (round 247: the card says it at the same moment)
       const lead = run ? ui('editor.transRunLeft', { done: counted.done, total: counted.total, eta: ui(eta[0], eta[1]) }) : left ? countText(left, 'editor.transLeftOne', 'editor.transLeft', { eta: ui(eta[0], eta[1]) }) : ui('editor.transNoneToDo');
       chip.hidden = false;
-      chip.textContent = lead + ' \u00b7 ' + model;
+      chip.textContent = run || left ? lead + ' \u00b7 ' + model : lead;   // (round 266: nothing left: no download note beside it)
       chip.title = tip;
     },
     /** A row's state on screen: the chip, the line's class, Checked, Translate, and the register warning. */

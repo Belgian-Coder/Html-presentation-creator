@@ -65,7 +65,7 @@
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });
+      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', done: true, wide: true, quietFocus: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
       SHARE_CARDS.forEach(card => { if (card.safeFirst && this.chosen[card.id]) this.chosen[card.id].variant = card.variants[0][0]; });   // (round 244: speaker notes go to the audience only when chosen this time)

@@ -84,7 +84,7 @@
       else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
       else if (editorTools.playStep >= 0) editorTools.stopPlaying();
       else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
-      else if (this.keysAwayFromSlide(active, false)) this.focusRegion(0, true);   // a button of the panel, a results list, the menu bar: the keyboard goes back to the slide first
+      else if (this.keysAwayFromSlide(active, false)) { if (!this.focusCheckOpener(active)) this.focusRegion(0, true); }   // a button of the panel, a results list, the menu bar: the keyboard goes back to the slide first
       else if (editorFocus.isOn()) editorFocus.set(false);   // Focus mode: Esc brings the panels back (also with a selection, as the hint says; before Esc closes the editor)
       else if (editorForm.on) editorForm.setView(false);   // the Form view: Esc goes back to the Slide view first (a step before the one that closes the editor)
       else if (editorCanvas.selected) editorCanvas.selectElement(editorTools.group.length > 1 ? null : editorCanvas.outerLevelOf(editorCanvas.selected));   // one level out: the part, then the block around it, then nothing
@@ -94,6 +94,14 @@
       else if (this.keysAwayFromSlide(active, true)) this.focusRegion(0, true);   // (the slide list: the keyboard goes to the slide; only Esc on the slide closes the editor)
       else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
       else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)
+    },
+    /** Esc in the Check my slides results, opened from a menu: the keyboard goes back to that menu's button (once); false when there is none to go back to. */
+    focusCheckOpener(active) {
+      const opener = editorTools.checkOpener;
+      editorTools.checkOpener = null;
+      if (!opener || !opener.isConnected || !opener.getClientRects().length || !active.closest('.editor-panel-body') || !editorTools.checkOpen) return false;
+      opener.focus({ preventScroll: true });
+      return document.activeElement === opener;
     },
     /** True when the keyboard is in a part of the editor other than the slide (the panel, a results list, the menu bar; the slide list only when `withList`). */
     keysAwayFromSlide(active, withList) {

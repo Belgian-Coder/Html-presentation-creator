@@ -189,7 +189,7 @@
 .editor-quickbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-quickbar[hidden] { display: none; }
 .editor.has-dialog :is(.editor-quickbar, .editor-textbar), .editor.has-textbar .editor-quickbar { display: none; }   /* (a dialog is open: the bars of the selection wait behind it) */
-.editor-quickbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; font-size: var(--fs-sm); border: 0; background: none; border-radius: var(--r-lg); transition: var(--state-transition); }
+.editor-quickbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: var(--control-h-bar); padding: 0 9px; font-size: var(--fs-sm); border: 0; background: none; border-radius: var(--r-lg); transition: var(--state-transition); }
 .editor-quickbar button.is-icon { width: 30px; padding: 0; }
 .editor-quickbar .ic { width: 16px; height: 16px; }
 .editor-quickbar button:hover:not([disabled]) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
