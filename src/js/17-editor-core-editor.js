@@ -126,6 +126,7 @@
     /** Close asked for by the author (Esc twice, Close): with changes not in the file yet, a question first: keep editing, save, or close (the draft waits). */
     async askToClose() {
       if (!this.element || this.element.hidden) return;
+      dropToasts();   // ("Press Esc again to close the editor." has done its work: the question or the close follows)
       if (!this.dirty) { this.close(); return; }
       editorCanvas.finishTyping();
       editorCommands.hideTextBar();   // (the bold/italic bar of a title in edit stays below the question)

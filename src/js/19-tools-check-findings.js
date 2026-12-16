@@ -248,9 +248,14 @@
       const tips = this.starterTips().length;   // (a starter's tips still in the notes: one row, Remove all)
       if (tips) findings.push([null, null, countText(tips, 'editor.checkTipOne', 'editor.checkTips'), [], 'tip', tips]);
       editorRoutes.problems().forEach(entry => findings.push([null, null, entry.empty ? ui('editor.checkRouteEmpty', { name: entry.route.name }) : ui('editor.checkRoute', { name: entry.route.name, slides: entry.missing.join(', ') }), [], 'route', this.routeLine(entry)]));   // (talk versions with slides that are not there)
+      const firstOf = new Map();
       scenes.forEach(scene => {
         (measured.get(scene) || []).forEach(([element, text, fixes, kind]) => findings.push([scene, element, text, fixes, kind]));
         if (!(scene.getAttribute('data-title') || '').trim()) findings.push([scene, null, ui('editor.checkNoTitle'), [], 'title']);
+        const own = scene.getAttribute('data-name');
+        if (firstOf.has(own)) findings.push([scene, scene, ui('editor.checkDuplicateName', { name: own, number: scenes.indexOf(firstOf.get(own)) + 1 }), ['rename'], 'dupname']);   // (#name, talk versions and links reach the first slide only)
+        else firstOf.set(own, scene);
+        scene.querySelectorAll('img[data-asset]').forEach(image => { const key = (image.getAttribute('data-asset') || '').trim(); if (key && !assets[key]) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkMissingPicture', { file: key }), ['picture', 'delete'], 'missing']); });   // (the file is not in the presentation: a blank picture on the slide)
         const words = wordCount(scene);
         const advance = Number(scene.getAttribute('data-advance')), needed = this.advanceNeededOf(words);   // (a slide that moves on by itself before it can be read: WCAG 2.2.1; the viewer can pause it, but the slide should wait long enough)
         if (advance > 0 && advance < needed) findings.push([scene, scene, ui('editor.checkAdvance', { seconds: advance, needed }), ['advance'], 'advance']);

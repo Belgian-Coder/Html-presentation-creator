@@ -111,6 +111,14 @@
       together ("… brightness(1.1) contrast(1) saturate(1.3)"), so every rule that uses the look keeps them too. */
   const ADJUST_PATTERN = /\s*brightness\(([\d.]+)\) contrast\(([\d.]+)\) saturate\(([\d.]+)\)$/;
   const ADJUSTS = [['brightness', 'editor.adjustBrightness', 30, 170], ['contrast', 'editor.adjustContrast', 30, 170], ['saturate', 'editor.adjustSaturation', 0, 200]];
+  /** Whether every text of a list or table is one of Insert's place-holders and the numbered ones count 1, 2, 3 ... in order ("Row 0" to "Row 199" are real names). */
+  function numberedPlaceholdersOnly(texts, patterns) {
+    if (!texts.length || !texts.every(text => patterns.some(pattern => pattern.test(text)))) return false;
+    const runs = {};
+    texts.forEach(text => { const found = /^(.*?)(\d+)$/.exec(text); if (found) (runs[found[1]] = runs[found[1]] || []).push(Number(found[2])); });
+    const lists = Object.values(runs);
+    return lists.length > 0 && lists.every(list => list.every((number, at) => number === at + 1));
+  }
   /** An image's look in two parts: the chosen look (a list value) and the three adjustments (1 = as it is). */
   function lookParts(image) {
     const look = image.style.getPropertyValue('--image-look').trim();

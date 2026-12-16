@@ -300,8 +300,8 @@
         if (!response.ok) return { list: null };
         data = response.data;
       } catch (error) { return { list: null }; }
-      const collections = data && data.collections || {}, wanted = {}, found = [];
-      (data && data.icons || []).forEach(id => {
+      const collections = data && typeof data.collections === 'object' && data.collections || {}, wanted = {}, found = [];
+      (data && Array.isArray(data.icons) ? data.icons : []).forEach(id => {
         const [prefix, name] = String(id).split(':'), collection = collections[prefix];
         if (!collection || !/^[a-z0-9][a-z0-9-]*$/.test(prefix) || !/^[a-z0-9][a-z0-9-]*$/.test(name || '')) return;
         if (collection.palette === true || !collection.license || !this.LICENCES.includes(collection.license.spdx)) return;   // only what may be used commercially, one colour

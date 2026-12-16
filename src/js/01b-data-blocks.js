@@ -8,7 +8,7 @@
      (editor.buildCopy, serialize and buildPresentationCopy ask `dataBlocks`). deck.py validate reports such a block as an error. */
   const DATA_BLOCK_IDS = ['deckAssets', 'deckUiTexts', 'deckSlideTexts', 'deckThemes', 'deckAnimations', 'deckTextStyles', 'deckTables', 'deckBlocks'];
   /** The names of the blocks as the file's banners and the toast call them. */
-  const DATA_BLOCK_NAMES = { deckAssets: 'ASSETS', deckUiTexts: 'INTERFACE TEXTS', deckSlideTexts: 'SLIDE TEXTS', deckThemes: 'THEMES', deckAnimations: 'ANIMATIONS', deckTextStyles: 'TEXT STYLES', deckTables: 'deckTables', deckBlocks: 'deckBlocks' };
+  const DATA_BLOCK_NAMES = { deckAssets: 'ASSETS', deckUiTexts: 'INTERFACE TEXTS', deckSlideTexts: 'SLIDE TEXTS', deckThemes: 'THEMES', deckAnimations: 'ANIMATIONS', deckTextStyles: 'TEXT STYLES', deckTables: 'Data tables', deckBlocks: 'Reusable blocks' };
   /** The blocks written one "name": "text" entry per line: a broken one still gives the lines that can be read. */
   const DATA_BLOCK_LINES = ['deckAssets', 'deckUiTexts'];
 
