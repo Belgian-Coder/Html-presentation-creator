@@ -55,7 +55,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/controls.css, 93 lines: Section 8: controls bar
 - css/controls-touch.css, 220 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
-- css/talk-end-card.css, 20 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it
+- css/talk-end-card.css, 27 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it
 - css/review-narrated.css, 123 lines: Section 8: review copy bar and comment window; continues in review-narrated-play.css
 - css/review-narrated-play.css, 155 lines: Section 8: narrated play (Start screen, pause note, caption box), lesson checkpoints and transcript; second part of review-narrated.css
 - css/presenter.css [presenter], 217 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
@@ -63,7 +63,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/presenter-routes.css [presenter], 212 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
 - css/presenter-phone-qa.css [presenter], 218 lines: Section 9: presenter view on a phone or a portrait tablet, first part (the Q&A preview and the tablet lying down are in presenter-qa.css). Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-qa.css [presenter], 59 lines: Section 9: the private Q&A preview (js 11b qaPreview), then the Next button of a tablet lying down and a small low window. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
-- css/presenter-glance.css [presenter], 135 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
+- css/presenter-glance.css [presenter], 137 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
 - css/presenter-runshow.css [presenter], 62 lines: Section 9: the Run of show strip above the slide (js 10b-presenter-runshow, round 250): chapters by planned time in their speaker's colour, the now and plan needles, cue diamonds, hatched chapters that can be left out. Inside the PRESENTER-ONLY block
 - css/presenter-2.css [presenter], 208 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
 - css/presenter-speakers.css [presenter], 127 lines: Section 9: presenter view: speakers, time recovery, the Tech check, the presenter's side of production cues (cue light, captions row)
@@ -129,7 +129,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 403 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7517 lines, 457 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7519 lines, 457 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 114 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -190,7 +190,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/08-navigation-2.js, 286 lines: Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash
 - js/08-chapter-morph.js, 99 lines: Section 8: the automatic morph within a chapter: Next to the following slide of the same chapter glides the parts both slides share
 - js/08-picture-popout.js, 173 lines: Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout)
-- js/08-talk-end.js, 339 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
+- js/08-talk-end.js, 340 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
+- js/08-curtain-call.js, 50 lines: Section 8: curtainCall, the audience window's short thank-you summary (minutes presented, slides shown) when the talk ends; run-time only
 - js/09-controls-bar.js, 315 lines: Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen
 - js/09-controls-pointer.js, 220 lines: Section 9: spotlight, laser and zoom (pointerTools), after the blank screen of 09-controls-bar
 - js/09-controls-ink.js, 292 lines: Section 9: pen and highlighter while presenting (ink), setUpPointerTools and full screen (second half of the controls bar and input)

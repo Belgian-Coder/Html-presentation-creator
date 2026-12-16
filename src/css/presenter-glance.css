@@ -61,11 +61,13 @@
 
 /* ==== The talk ended (talkSummary): planned against real time per chapter in the Next picture's box, and Save report ==== */
 .presenter-preview-box.has-summary > .presenter-preview { display: none; }
-.presenter-view[data-talk-ended="true"] .presenter-side > .presenter-next-row { flex-grow: 1; }   /* (the summary takes the room Coming up leaves: every chapter in view) */
+.presenter-preview-box.has-summary { container-type: normal; }   /* (round 266 S2: the summary gives its rows' height to the box; a size container counts as empty) */
+.presenter-view[data-talk-ended="true"] .presenter-side > .presenter-next-row { flex-grow: 1; max-height: max-content; grid-template-rows: auto minmax(96px, auto); }   /* (the summary takes the room Coming up leaves, every chapter in view, and no more than its rows need: round 266 S2, one chapter is not a 370 px card) */
+.presenter-view[data-talk-ended="true"] .presenter-summary { height: auto; max-height: 100%; }
 .presenter-view[data-talk-ended="true"] .presenter-side > .presenter-upnext { display: none; }
 .presenter-view[data-talk-ended="true"] .presenter-next-head > :is(.presenter-cue, .presenter-next-words) { display: none; }   /* (round 256: no empty cue and words rows, 60 px at 1366x768, between "Talk ended" and the summary) */
 .deck.is-presenter #stage .talk-end-hint { bottom: 34px; }   /* (round 256: the live picture cuts the stage's outer edge; the hint sits inside it, in the grid's room under the tiles, talkEnd.HINT_ROOM) */
-.presenter-summary { width: 100%; height: 100%; min-height: 0; box-sizing: border-box; overflow: auto; display: grid; grid-template-rows: auto auto minmax(0, 1fr); align-content: start; gap: 10px; padding: 14px 16px;
+.presenter-summary { width: 100%; height: 100%; min-height: 0; box-sizing: border-box; overflow: auto; display: grid; grid-template-rows: auto auto auto; align-content: start; gap: 10px; padding: 14px 16px;
   border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); scrollbar-width: thin; font-variant-numeric: tabular-nums; }
 .presenter-summary-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .presenter-summary-title { font-weight: 600; color: var(--color-text); }

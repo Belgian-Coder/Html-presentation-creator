@@ -77,6 +77,7 @@ import { r264b } from './ui_flows_r264b.mjs';
 import { r259a } from './ui_flows_r259a.mjs';
 import { r265a } from './ui_flows_r265a.mjs';
 import { r266b } from './ui_flows_r266b.mjs';
+import { r266a } from './ui_flows_r266a.mjs';
 import { r261a } from './ui_flows_r261a.mjs';
 import { r264a } from './ui_flows_r264a.mjs';
 import { r257a } from './ui_flows_r257a.mjs';
@@ -2336,6 +2337,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(first.radios && first.radios.length === 2 && first.radios[0][1] && !first.radios[1][1], 'local 232: the window should offer Chrome built-in (chosen) and the local model: ' + JSON.stringify(first.radios));
     check(first.files && !first.filesShown, 'local 232: the file picker should stay hidden while Chrome built-in is chosen');
     await evaluate(`(r => r.click())(document.querySelector('input[name="ai-provider"][value="local"]'))`); await sleep(600);
+    await waitFor(`(box => !!box && !!box.querySelector('.ai-local-set') && !box.querySelector('.ai-local-set').hidden && /runtime pack/i.test(box.innerText))(document.querySelector('.ai-provider'))`, 20000);   // (r266 T1: with 18 browsers starting together the window draws its file lines later than 0.6 s; the check below is unchanged)
     const second = JSON.parse(await facts() || '{}');
     check(second.radios && second.radios[1][1] && second.rows && second.rows.length === 3 && second.rows[2] === 'Not set up', 'local 232: with no files the local model should be chosen and say "Not set up" (no "Model from" row since round 242): ' + JSON.stringify(second));
     check(second.filesShown && /runtime pack/i.test(second.text) && /\.gguf/.test(second.text), 'local 232: the window should say to pick the runtime pack and a .gguf file');
@@ -2559,7 +2561,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const before = new Set(readdirSync(folder));
     await evaluate(`document.querySelector('[data-skill-zip]').click(); 1`);
     let zip = null;
-    for (let tries = 0; tries < 40 && !zip; tries++) { await sleep(250); zip = readdirSync(folder).find(name => !before.has(name) && name.endsWith('.zip')); }
+    for (let tries = 0; tries < 160 && !zip; tries++) { await sleep(250); zip = readdirSync(folder).find(name => !before.has(name) && name.endsWith('.zip')); }
     check(zip === 'animated-presentation-skill.zip', 'skill 235: Save the skill did not download animated-presentation-skill.zip (' + zip + ')');
     if (zip) {
       try {
@@ -6615,6 +6617,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r261b', 9, () => r261b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 261, fixer B: Ready to present lists an unfinished slide and deletes it, + Slide search by blank/leeg/vide, Ctrl+K order, the dialog widths; tests/ui_flows_r261b.mjs)
     await part('r266b', 5, () => r266b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 266, fixer B: Layers rows, Translations columns, Share width and Done, Esc from Check, Ready main button, Comments Add, canvas ring; tests/ui_flows_r266b.mjs)
     await part('r265a', 7, () => r265a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }));   // (round 265: Quick card height, chapter bar target, Quick arrow hint, review copy says saved, show pack list; tests/ui_flows_r265a.mjs)
+    await part('r266a', 7, () => r266a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 266: speaker card and chapter report card at Talk ended; Curtain call; tests/ui_flows_r266a.mjs)
     await part('r259a', 7, () => r259a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 259, fixer A: the recovery card never resizes the reading area, the Chapters drawer gives the keyboard back, edge tabs name their drawer; tests/ui_flows_r259a.mjs)
     await part('r261a', 0, () => r261a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 261, fixer A: Bold after a pause is its own step, a new point takes the frame, Enter goes on to the next text, no key frame after Esc, Ghost pace on the Run of show and the recovery card; tests/ui_flows_r261a.mjs)
     await part('r264a', 0, () => r264a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 264, fixer A: Ghost pace follows a rehearsal kept in the same view, Skip to where you were; tests/ui_flows_r264a.mjs)

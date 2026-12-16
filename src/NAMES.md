@@ -27,6 +27,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/slides-design-pass.css: 7z. DESIGN PASS
 - css/controls.css: 8. CONTROLS BAR
 - css/controls-touch.css: Keyboard on the controls bar, A phone or tablet in the hand
+- css/talk-end-card.css: Curtain call
 - css/review-narrated.css: Review copy
 - css/review-narrated-play.css: Narrated play, Lesson checkpoints and transcript of
 - css/presenter.css: 9. PRESENTER VIEW
@@ -137,6 +138,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/08-chapter-morph.js: chapterMorph, chapterMorphApplies, chapterMorphPairs
 - js/08-picture-popout.js: picturePopout
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkEnd. Methods: talkEnd.hasCard, talkEnd.hasHint, talkEnd.hasTitle, talkEnd.titleElement, talkEnd.hintElement, talkEnd.cardElement, talkEnd.phoneList, talkEnd.takeNext, talkEnd.tiles, talkEnd.fill, talkEnd.drawTile, talkEnd.firstTiles, talkEnd.prepare, talkEnd.build, talkEnd.watchTiles, talkEnd.unwatch, talkEnd.onKey, talkEnd.zoomOn, talkEnd.open, talkEnd.leave, talkEnd.remove, talkEnd.release, talkEnd.goTo, talkEnd.close
+- js/08-curtain-call.js: curtainCall
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, phoneScrub, segmentAt, markDenseChapterBar, pointSegment, chapterTipShift, keepTipInView, drawChapterThumb, onChapterBarKey, onChapterSliderKey, syncChapterBarSlider, focusChapterSegment, +17 more
 - js/09-controls-pointer.js: spotlightRadiusMinPx, spotlightRadiusMaxPx, spotlightSettings, pointerTools, laserDot
 - js/09-controls-ink.js: INK_KINDS, INK_MAX_POINTS, INK_PEN_REST_MS, inkLines, inkShown, inkTakes, inkPathData, inkPathsHtml, inkSvgHtml, ink, isOverSlide, setUpPointerTools, toggleFullscreen, toggleForcedMotion

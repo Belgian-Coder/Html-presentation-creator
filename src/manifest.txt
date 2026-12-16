@@ -164,6 +164,7 @@ js/08-navigation-2.js
 js/08-chapter-morph.js
 js/08-picture-popout.js
 js/08-talk-end.js
+js/08-curtain-call.js
 js/09-controls-bar.js
 js/09-controls-pointer.js
 js/09-controls-ink.js

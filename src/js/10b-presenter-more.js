@@ -175,14 +175,14 @@
           const over = planned > 0 && used > planned + CONFIG.pace.slideMarginMs;
           html += '<div class="presenter-speaker-now"><span class="presenter-speaker-label">' + escapeHtml(ui('speaker.label')) + '</span><b>' + escapeHtml(name) + '</b>' +
             '<span class="presenter-speaker-time' + (over ? ' is-over' : '') + '" title="' + escapeHtml(tip) + '">' + escapeHtml(time) + '</span></div>';
-        } else html += '<div class="presenter-speaker-now">&nbsp;</div>';
+        } else if (!talkEnd.element) html += '<div class="presenter-speaker-now">&nbsp;</div>';
         if (ahead) {   // (who is next shows all the time: a calm box of the same height, the accent border says it is soon)
           const plan = speakers.planSeconds(speakers.turnOf(ahead.index)), line = speakers.openingLine(ahead.index);
           const opens = line ? ui('speaker.opens', { line }) : ui('speaker.opensNone'), opensHtml = line ? uiHtml('speaker.opens', { line }) : escapeHtml(opens);   // (the opening line is the slide's words, in their language)
           html += '<div class="presenter-speaker-next"><b>' + escapeHtml(ui(ahead.away === 1 ? 'speaker.handoffNext' : 'speaker.handoffIn', { name: ahead.name, count: ahead.away })) + '</b>' +
             (plan ? ' · ' + escapeHtml(ui('speaker.handoffPlan', { time: formatMinutesSeconds(plan) })) : '') + '</div>' +
             '<div class="presenter-speaker-open" title="' + escapeHtml(opens) + '">' + opensHtml + '</div>';
-        } else html += '<div class="presenter-speaker-next">&nbsp;</div><div class="presenter-speaker-open">&nbsp;</div>';
+        } else if (!talkEnd.element) html += '<div class="presenter-speaker-next">&nbsp;</div><div class="presenter-speaker-open">&nbsp;</div>';   // (the talk ended: no empty rows, one line with the last speaker)
         idle = !name && !ahead;
       }
       box.hidden = !html;
