@@ -36,7 +36,7 @@ test('E2: a fill plan or a ghost step half a pixel past an edge (measured on the
 });
 
 test('E4: every first-use tip is one short line on a small or short window: its first sentence, cut at ";" and then after a whole word', () => {
-  const { shortTip } = load([['shortTip', '20c-commands-bar.js']]);
+  const { shortTip } = load([['shortTip', '20c-commands-numbers.js']]);
   const keys = Array.from(texts.matchAll(/"(cmd\.tip(?!s)[A-Za-z]+)":/g)).map(found => found[1]);
   assert.ok(keys.length >= 9, 'the tips are found: ' + keys);
   for (const key of keys) {

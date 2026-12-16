@@ -78,7 +78,7 @@ test('S5: what the audience sees sits at the end of the status strip, never over
   assert.doesNotMatch(sourceOf('presenterNextHtml'), /audienceView/);
   const css = read('src/css/presenter-routes.css');
   assert.match(css, /\.presenter-room > \.presenter-audience-inset:not\(\[hidden\]\) \{ flex: none; position: relative;/);
-  assert.doesNotMatch(css + read('src/css/presenter-qa.css') + read('src/css/presenter-phone-qa.css'), /presenter-next-row > \.presenter-audience-inset/);
+  assert.doesNotMatch(css + read('src/css/presenter-qa.css') + (read('src/css/presenter-phone-qa.css') + read('src/css/presenter-phone-tablet.css')), /presenter-next-row > \.presenter-audience-inset/);
 });
 
 test('S6 (round 247 S2): the cover keeps each "·" at the end of its line, never at the start of the next', () => {
@@ -107,7 +107,7 @@ test('S8: the live ring has a light outer line: 3:1 or more on the dark presente
 });
 
 test('S9: a portrait tablet gives Coming up one line of titles, the notes the room', () => {
-  assert.match(read('src/css/presenter-phone-qa.css'), /\.presenter-side > \.presenter-upnext \{ min-height: 0; height: 52px; justify-content: flex-start; \}/);
+  assert.match((read('src/css/presenter-phone-qa.css') + read('src/css/presenter-phone-tablet.css')), /\.presenter-side > \.presenter-upnext \{ min-height: 0; height: 52px; justify-content: flex-start; \}/);
   assert.match(read('src/js/10b-presenter-upnext.js'), /strip\.classList\.toggle\('is-compact', !this\.room && height >= 46\)/);
 });
 

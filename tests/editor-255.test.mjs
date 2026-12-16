@@ -89,7 +89,7 @@ test('O8: a list opened from a menu row gives the keyboard back to where it was,
 });
 
 test('Neon: a paste of several lines in a notes line keeps its click; the lines are not drawn again at every pixel of a drag; no redraw inside a redraw', () => {
-  const pane = read('src/js/20f-editor-notes-pane.js');
+  const pane = read('src/js/20f-editor-notes-pane.js') + read('src/js/20f-editor-notes-lines.js');
   assert.ok(/if \(words\.includes\('\\n'\)\) \{ const lines = this\.typedLines\(words\); lines\[0\] = \{ step: Number\(row\.dataset\.step\) \|\| lines\[0\]\.step/.test(pane), 'onInput keeps the line\'s step');
   assert.ok(/requestAnimationFrame\(\(\) => \{ frame = 0; this\.height = startHeight \+ startY - last; this\.apply\(false\); \}\)/.test(pane), 'a drag: once a frame, no redraw');
   assert.ok(/addEventListener\('resize', \(\) => \{ if \(this\.open && this\.element && editor\.isOpen\(\)\) this\.apply\(false\); \}\)/.test(pane));

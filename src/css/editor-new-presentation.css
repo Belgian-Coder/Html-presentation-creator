@@ -1,0 +1,77 @@
+/*@ Section 13: editor windows: After Save and the New presentation theme strip and how to start. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== After Save (js 17 savedPulse, js 23): "Saved" shows for a moment (the page behind the reload keeps the editor's colour: css/base, html.is-reopening) ==== */
+.editor-saved-pulse { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--r-pill); background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); font-size: var(--fs-base); pointer-events: none; animation: saved-pulse 1.6s ease-out forwards; }
+.editor-saved-pulse .ic { color: var(--color-accent); }
+@keyframes saved-pulse { 0% { opacity: 0; translate: 0 8px; } 12% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .editor-saved-pulse { animation: saved-pulse-plain 1.6s linear forwards; } @keyframes saved-pulse-plain { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* ==== New presentation (js 17 openNewDialog): the theme strip over the starters, and the how-to-start window ==== */
+.starter-themes { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 2px 4px 6px; }
+.starter-themes-label { flex: none; min-width: 9ch; font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }
+.starter-theme-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 8px; }
+@media (max-width: 900px) { .starter-themes { flex-wrap: wrap; } .starter-themes-label { flex: 1 0 100%; margin: 0; } .starter-theme-list { flex: 1 0 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); } }   /* (a tablet or phone: the label above its control, the ten themes in an even 5 x 2 grid, the language chips wrap) */
+@media (max-height: 500px) { .editor .starter-themes { flex-wrap: nowrap; padding-block: 0 2px; } .editor .starter-themes-label { flex: none; min-width: 0; margin-right: 4px; }
+  .editor .starter-theme-list { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px; gap: 8px; }
+  .editor .starter-theme-list .starter-swatch { flex: none; width: 92px; }
+  .editor .starter-langs { flex-wrap: nowrap; overflow-x: auto; } }   /* (a low window, a phone lying down: the themes are one row that scrolls sideways and the languages one row, so the starters show without scrolling) */
+.editor .starter-themes .starter-swatch { display: grid; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-xs); text-align: center; cursor: pointer; }   /* a theme as a mini slide in its colours and font, its name under it */
+.starter-swatch .gallery-demo.gallery-theme { gap: 3px; padding: 0 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); transition: translate var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
+.editor .starter-swatch .gallery-demo.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 11px; line-height: 1; }   /* (round 251: in the tile's grid and small enough for its height; the gallery's centred 16 px box was cut off at its top) */
+.starter-swatch .gallery-theme > span { right: 6px; bottom: 5px; }
+.starter-swatch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .starter-themes .starter-swatch:hover .gallery-demo { translate: 0 -2px; }
+.editor .starter-themes .starter-swatch[aria-checked="true"] { color: var(--color-text); font-weight: 600; }
+.editor .starter-themes .starter-swatch[aria-checked="true"] .gallery-demo { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text); }
+.editor .starter-themes .starter-swatch:focus-visible { outline: none; }
+.editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* (the keyboard's place among the themes keeps its ring) */
+.editor .starter-langs .starter-lang { display: inline-grid; place-content: center; min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border-width: 2px; border-style: solid; border-color: var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
+.editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
+/* step 2, how to start: the chosen starter and the talk length on one line, then the two ways as two large cards (the first is the main one) */
+.new-how { grid-column: 1 / -1; display: grid; gap: 18px; min-width: 0; }
+.editor .new-how-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-bottom: -6px; }   /* Back to step 1 (js newPresentationBack) */
+.new-how-back > .ic { width: 16px; height: 16px; }
+.new-how-pick { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
+.new-how-pick .editor-thumb-stage { color: var(--deck-text); }
+.new-how-name { display: grid; gap: 2px; min-width: 0; }
+.new-how-name b { font-size: var(--fs-base); }
+.new-how-name small { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.new-how-pick .editor-field { max-width: 15rem; margin: 0; }
+.new-how-pick .new-minutes { width: 7ch; }
+.new-how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.editor-template-grid button.new-how-card { align-content: start; gap: 6px; padding: 18px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); color: var(--color-text); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.editor-template-grid button.new-how-card.is-quiet { padding: 10px 14px; border-color: var(--color-line); background: none; }   /* (the demo is open: Save as a new file is a quiet second choice, still framed as a button) */
+.new-how-card.is-quiet .ic { width: 20px; height: 20px; }
+.new-how-card .ic { width: 26px; height: 26px; color: var(--color-text-muted); }
+.new-how-card b { font-size: var(--fs-base); }
+.new-how-card small { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-text-muted); }
+.editor-template-grid button.new-how-card.is-main { border-width: 2px; border-style: solid; border-color: var(--chrome-accent, var(--color-accent)); background-color: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 10%, var(--color-surface)); }   /* (round 251: its own class, not .is-primary, whose amber hover put light words on amber) */
+.new-how-card.is-main .ic { color: var(--chrome-accent, var(--color-accent)); }
+.editor-template-grid button.new-how-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-text) 30%, var(--color-line)); }
+.editor-template-grid button.new-how-card.is-main:hover { border-color: var(--chrome-accent, var(--color-accent)); background-color: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 16%, var(--color-surface)); }
+@media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
+.is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
+.editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Share and export: who each copy is for, js MENU_HINT_LINES) */
+
+.editor-dialog-back { flex: none; font: inherit; font-size: var(--fs-md); min-height: 32px; padding: 2px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }   /* (js editorShare.addBack) */
+.editor-dialog-back:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.editor-dialog-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.editor-dialog.is-from-share :is(label, .editor-field) { font-size: var(--fs-md); }   /* (the choices of a window opened from Share and export: 14 px like the cards) */
+.editor .editor-dialog-head button.editor-dialog-x[hidden] { display: none; }
+.editor .editor-dialog-head button.editor-dialog-x { margin-left: 6px; }
+.share-theme-only { white-space: nowrap; }
+.editor .share-theme-only input.share-theme-only-box { width: 1em; height: 1em; margin-block: 0; margin-inline-start: .5em; vertical-align: -.125em; }   /* (the "only the theme" tick sits on the intro line) */
+/* round 257: the notes window's preview shows each proposed slide as a small picture with its planned time; chapters are set apart; the dimmed "+ 2 points" */
+.outline-extra { color: var(--color-text-muted); }
+.outline-list.has-thumbs li { grid-template-columns: 2ch 18px auto minmax(0, 1fr) 7rem; }
+.outline-list.has-thumbs .outline-content, .outline-list.has-thumbs .outline-table-as { grid-column: 3 / 5; }
+.outline-list li.is-chapter { margin-top: 8px; border-left-width: 4px; border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface, var(--color-background))); }
+.outline-list li.is-chapter:first-child { margin-top: 0; }
+.outline-thumb-wrap { grid-column: 5; grid-row: 1 / span 3; align-self: start; position: relative; display: block; cursor: pointer; }
+.outline-thumb-wrap .outline-thumb { display: block; width: 100%; }
+.outline-thumb-wrap .editor-thumb-stage:empty { background-color: color-mix(in srgb, var(--color-text) 8%, var(--color-background)); }
+.outline-time { position: absolute; right: 3px; bottom: 3px; padding: 0 5px; border-radius: var(--r-pill); background: #1b1b1f; color: #fff; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; line-height: 1.5; }
+.editor .outline-thumb-wrap:hover .outline-thumb { border-top-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); border-right-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); border-bottom-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); border-left-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
+.outline-syntax summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }   /* (round 257: the touch fold of the outline syntax) */

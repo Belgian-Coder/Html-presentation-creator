@@ -65,5 +65,5 @@ test('Find an action files exports under File, not Edit', () => {
 });
 
 test('the tabs of a docked panel on a touch laptop name only the open tab', () => {
-  assert.ok(/@media \(min-width: 600px\) and \(max-width: 899px\), \(min-width: 2000px\)/.test(read('src/css/editor-touch.css')));
+  assert.ok(/@media \(min-width: 600px\) and \(max-width: 899px\), \(min-width: 2000px\)/.test(read('src/css/editor-touch.css') + read('src/css/editor-touch-sheets.css')));
 });

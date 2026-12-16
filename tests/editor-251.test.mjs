@@ -72,7 +72,7 @@ test('freeSpot (E8): a free part where the block fits whole is room, though smal
 });
 
 test('E6 E11 E14 E15: the main New presentation card has its own class; the starter tiles\' "Aa" sits in the tile; contact finds Thank you; chapter names wrap', () => {
-  const css = read('src/css/editor-find-share.css'), js = read('src/js/17-editor-new-2.js');
+  const css = read('src/css/editor-find-share.css') + read('src/css/editor-new-presentation.css'), js = read('src/js/17-editor-new-2.js');
   assert.ok(/classList\.add\('is-main'\)/.test(js) && !/new-how-card\.is-primary/.test(css) && /new-how-card\.is-main:hover \{[^}]*background-color/.test(css));
   assert.ok(/\.starter-swatch \.gallery-demo\.gallery-theme > b \{ position: static;/.test(css));
   assert.ok(/data-name="template-thanks"[^>]*data-keywords="thank you contact email/.test(read('src/templates/layouts-1b.html')));

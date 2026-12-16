@@ -21,7 +21,7 @@ test('the next words sit under the cue and name the chapter plan in English inte
   assert.match(sourceOf('presenterNextHtml'), /'<div class="presenter-cue"><\/div>' \+\s+'<div class="presenter-next-words"><\/div>'/);
   assert.match(sourceOf('drawNextCue'), /drawNextWords\(panel, index, left\);/);
   for (const key of ['presenter.chapterLeft', 'presenter.nextChapter', 'presenter.heldSays', 'presenter.heldNoMessage', 'qa.foundOne', 'qa.foundMany', 'toast.noPresenterEditable']) assert.ok(texts.includes('"' + key + '"'), key);
-  assert.match(read('src/css/presenter-phone-qa.css'), /\.deck\.is-presenter \.presenter-next-words \{ display: none; \}/);   // (a phone keeps its one Next line)
+  assert.match((read('src/css/presenter-phone-qa.css') + read('src/css/presenter-phone-tablet.css')), /\.deck\.is-presenter \.presenter-next-words \{ display: none; \}/);   // (a phone keeps its one Next line)
 });
 
 test('the private search is a combobox: aria-controls, aria-activedescendant, a status with the count, the slide heading in every match', () => {
@@ -47,7 +47,7 @@ test('slides: the cover tagline wraps inside the hero padding; High contrast has
   assert.match(read('src/css/slides-design-pass.css'), /\.scene\.hero-art > \.hero h1 \+ \.tagline \{ max-width: 100%; \}/);
   assert.match(read('src/css/slides-design-pass.css'), /\.scene\.hero-art > \.hero \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   assert.match(read('src/css/effects-text-compare.css'), /:root\[data-theme="High contrast"\] \.fx-kinetic \.key \{ text-shadow: none; animation: none; \}/);
-  const tablet = read('src/css/presenter-phone-qa.css').split('@media (min-width: 700px) and (max-width: 1100px) and (min-height: 521px) and (orientation: portrait) and (pointer: fine) {')[1].split('\n}\n')[0];
+  const tablet = (read('src/css/presenter-phone-qa.css') + read('src/css/presenter-phone-tablet.css')).split('@media (min-width: 700px) and (max-width: 1100px) and (min-height: 521px) and (orientation: portrait) and (pointer: fine) {')[1].split('\n}\n')[0];
   assert.match(tablet, /\.presenter-state\[data-state="hold"\] \.presenter-state-stop\[data-stop="hold"\] \{ display: none; \}/);
 });
 

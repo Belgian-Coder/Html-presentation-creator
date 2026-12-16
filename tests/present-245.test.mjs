@@ -16,7 +16,7 @@ test('S1 S2: one status strip above the slide holds the hold message once; nothi
   const css = read('src/css/presenter.css');
   assert.doesNotMatch(css, /presenter-live-held|presenter-live-tag|data-blank-label|data-white-label/);
   assert.match(css, /\.presenter-room > \.presenter-esc-chip \{ position: absolute;/);   // ("Esc again" at the strip's end, not over the slide)
-  const phone = read('src/css/presenter-phone-qa.css');
+  const phone = (read('src/css/presenter-phone-qa.css') + read('src/css/presenter-phone-tablet.css'));
   assert.match(phone, /grid-template-rows: var\(--pv-strip-row\) var\(--pm-h\) auto minmax\(140px, 1fr\); grid-template-areas: "room" "slide" "side" "notes";/);
   assert.match(phone, /grid-template-rows: var\(--pv-strip-row\) var\(--pm-h\) minmax\(0, 1fr\); grid-template-areas: "room side" "slide side" "notes side";/);
   assert.match(phone, /\.presenter-room \{ grid-area: 3 \/ 1 \/ 4 \/ -1; \}/);

@@ -35,6 +35,7 @@ css/presenter.css
 css/presenter-panel.css
 css/presenter-routes.css
 css/presenter-phone-qa.css
+css/presenter-phone-tablet.css
 css/presenter-qa.css
 css/presenter-glance.css
 css/presenter-runshow.css
@@ -65,6 +66,7 @@ css/editor-dialogs.css
 css/editor-dialogs-export.css
 css/editor-dialogs-2.css
 css/editor-find-share.css
+css/editor-new-presentation.css
 css/editor-translate.css
 css/editor-ai.css
 css/editor-ai-point.css
@@ -77,6 +79,7 @@ css/editor-code-textbar.css
 css/editor-panel-motion.css
 css/editor-element.css
 css/editor-touch.css
+css/editor-touch-sheets.css
 css/editor-touch-2.css
 css/editor-video-export.css
 css/editor-take.css
@@ -358,9 +361,11 @@ js/17-editor-translate-review.js
 js/17-editor-translate-all.js
 js/17-editor-translate-glossary.js
 js/18-editor-canvas.js
+js/18-editor-canvas-fx.js
 js/18-editor-canvas-show.js
 js/18-editor-canvas-2.js
 js/18-editor-canvas-3.js
+js/18-editor-canvas-4.js
 js/18-canvas-select.js
 js/18-canvas-select-numbers.js
 js/18-canvas-outline.js
@@ -370,6 +375,7 @@ js/18-canvas-element.js
 js/18-canvas-element-kinds.js
 js/18-canvas-element-sections.js
 js/18-canvas-element-2.js
+js/18-canvas-element-place.js
 js/18-canvas-element-animations.js
 js/18-canvas-buttons.js
 js/18-canvas-files.js
@@ -400,6 +406,7 @@ js/19-tools-style-picture.js
 js/19-tools-check-fit.js
 js/19-tools-check-findings.js
 js/19-tools-check-result.js
+js/19-tools-check-go.js
 js/19-tools-panel.js
 js/19-tools-panel-2.js
 js/19-tools-buttons.js
@@ -418,6 +425,7 @@ js/20-insert-gallery.js
 js/20-editor-comments.js
 js/20-editor-find.js
 js/20b-editor-motion.js
+js/20b-motion-mine.js
 js/20b-motion-timeline.js
 js/20b-motion-path.js
 js/20b-motion-path-2.js
@@ -429,10 +437,13 @@ js/20c-commands-menubar.js
 js/20c-commands-spelling.js
 js/20c-commands-palette.js
 js/20c-commands-bar.js
+js/20c-commands-numbers.js
 js/20c-commands-ai.js
 js/20d-editor-timeline.js
+js/20d-timeline-show.js
 js/20d-editor-timeline-2.js
 js/20e-editor-code.js
+js/20e-editor-code-tab.js
 js/20e-editor-code-2.js
 js/20e-editor-help.js
 js/20e-editor-skill.js
@@ -453,6 +464,7 @@ js/20f-editor-touch-typing.js
 js/20f-editor-touch-slides.js
 js/20f-editor-focus.js
 js/20f-editor-notes-pane.js
+js/20f-editor-notes-lines.js
 js/20f-editor-slide-gaps.js
 js/20f-editor-chapters.js
 js/20h-brand-kit.js

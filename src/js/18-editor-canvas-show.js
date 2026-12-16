@@ -1,5 +1,5 @@
 //@ Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas.
-//@ inside: const editorCanvas = { ... } (from 18-editor-canvas)
+//@ inside: const editorCanvas = { ... } (from 18-editor-canvas-fx)
 //@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers, markFreeHolders (from 17-editor-core-editor, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras, 07-cover-title)
 //@ where: editor-only
     /* ---- Showing the slide ---- */
