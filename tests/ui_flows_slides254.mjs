@@ -59,12 +59,14 @@ export async function slides254({ call, evaluate, waitFor, sleep, press, check, 
     check(words.drawing === 0, 'slides254 S4: the icons of the glided cards draw themselves again ' + short(words));
     // S3: Back 150 ms into the glide: afterwards no morph mark, no glide running, the old slide's cards whole, the new slide's gone
     await goTo('share');
-    await evaluate(`window.__run = __sample(1700, t => ({ t, marks: document.querySelectorAll('#stage .is-morph-source, #stage .is-morph-target, #stage .is-morph-fade').length, morphing: document.getElementById('stage').classList.contains('is-morphing'),
+    await evaluate(`window.__t0 = performance.now(); window.__backAt = null; addEventListener('keydown', e => { if (e.key === 'ArrowLeft' && window.__backAt === null) window.__backAt = performance.now() - window.__t0; }, true);
+    window.__run = __sample(2800, t => ({ t, marks: document.querySelectorAll('#stage .is-morph-source, #stage .is-morph-target, #stage .is-morph-fade').length, morphing: document.getElementById('stage').classList.contains('is-morphing'),
       old: Math.min(...[...document.querySelectorAll('[data-name="share"] .card')].map(__seen)), gone: Math.max(...[...document.querySelectorAll('[data-name="share-two"] .card')].map(__seen)) })); 1`);
     await press('ArrowRight'); await sleep(150); await press('ArrowLeft');
-    const backFrames = await evaluate('window.__run'), last = backFrames.filter(frame => frame.t > 1400);
+    const backFrames = await evaluate('window.__run'), backAt = await evaluate('window.__backAt') ?? 150;   // (times are from the Back key itself: a slow machine delays the key, and the glide forward is then still fading the old cards out)
+    const last = backFrames.filter(frame => frame.t > backAt + 1250);
     let dims = 0;
-    const later = backFrames.filter(frame => frame.t > 330);
+    const later = backFrames.filter(frame => frame.t > backAt + 180);
     for (let at = 1; at < later.length; at++) if (later[at].old < later[at - 1].old - .02) dims++;
     const back = { name: await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`), marks: Math.max(...last.map(f => f.marks)), morphing: last.some(f => f.morphing), old: Math.min(...last.map(f => f.old)), gone: Math.max(...last.map(f => f.gone)), dims };
     check(back.name === 'share' && back.marks === 0 && !back.morphing && back.old === 1 && back.gone === 0 && back.dims === 0, 'slides254 S3: Back during the glide leaves a half-faded card, a mark or a flicker ' + JSON.stringify(back));
