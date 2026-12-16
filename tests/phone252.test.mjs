@@ -78,7 +78,7 @@ test('round 252 wiring: P1 forced colours, P2 blocks, P3 language marks, P4-P7 a
   assert.match(readRepo('src/js/16-lesson-answers.js'), /button\.appendChild\(slideWordsSpan\(this\.answerText\(card\)\)\)/);
   assert.match(readRepo('src/js/16-narrated-play.js'), /if \(slidesNotEnglish\(\)\) box\.querySelector\('h2'\)\.setAttribute\('lang', shownLanguage\(\)\)/);
   assert.match(readRepo('src/js/16-transcript-captions.js'), /markInterface\(panel\)/);
-  assert.match(readRepo('src/css/phone-view-2.css'), /\.controls \.chapter-bar \{ position: relative; order: 0; flex: 1 1 auto; min-width: 72px;/);
+  assert.match(readRepo('src/css/phone-view-2.css') + readRepo('src/css/phone-view-3.css'), /\.controls \.chapter-bar \{ position: relative; order: 0; flex: 1 1 auto; min-width: 72px;/);
   assert.match(readRepo('src/css/settings.css'), /grid-template-columns: 13\.125rem minmax\(0, 1fr\)/);
   assert.match(readRepo('src/css/controls-touch.css'), /\.controls > button:not\(\.slide-counter\) \{ width: 44px; flex: none; \}/);
   assert.match(readRepo('src/css/controls-touch.css'), /\.viewer-keys > \.sheet-head \{ position: sticky; top: -14px;/);

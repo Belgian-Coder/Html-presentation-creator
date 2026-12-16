@@ -76,5 +76,5 @@ test('E6 E11 E14 E15: the main New presentation card has its own class; the star
   assert.ok(/classList\.add\('is-main'\)/.test(js) && !/new-how-card\.is-primary/.test(css) && /new-how-card\.is-main:hover \{[^}]*background-color/.test(css));
   assert.ok(/\.starter-swatch \.gallery-demo\.gallery-theme > b \{ position: static;/.test(css));
   assert.ok(/data-name="template-thanks"[^>]*data-keywords="thank you contact email/.test(read('src/templates/layouts-1b.html')));
-  assert.ok(/\.editor-chapter-label \{[^}]*-webkit-line-clamp: 2/.test(read('src/css/editor-core.css')));
+  assert.ok(/\.editor-chapter-label \{[^}]*-webkit-line-clamp: 2/.test(read('src/css/editor-core.css') + read('src/css/editor-core-slides.css')));
 });

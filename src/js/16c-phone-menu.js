@@ -158,15 +158,15 @@
     },
     /** The address of a slide of this page: the page's own web address with #name (and the language), or, from a file, its file name. */
     slideLink(name) {
-      const lang = new URLSearchParams(location.search).get('lang'), base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : '') : audienceNotebook.pageFile();
-      return base + '#' + encodeURIComponent(name);
+      const webBase = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+      return phoneSlideAddress(webBase, new URLSearchParams(location.search).get('lang'), webBase ? '' : audienceNotebook.pageFile(), name);
     },
     /** Share this slide: the slide's title, its #link and (when the notebook holds one) the viewer's own note go to the share sheet of the phone, else the clipboard, else a small sheet with the text selected. */
     shareSlide() {
       const scene = currentScene();
       if (!scene) return;
       const name = scene.dataset.name, note = audienceNotebook.available() ? audienceNotebook.items().filter(item => item.name === name && item.note).map(item => item.note).join('\n') : '';
-      const text = titleOf(scene) + '\n' + this.slideLink(name) + (note ? '\n\n' + ui('phone.shareNote') + ' ' + note : '');
+      const text = phoneShareText(titleOf(scene), this.slideLink(name), note, ui('phone.shareNote'));
       byId('btnPhoneMore').focus({ preventScroll: true });
       const done = () => showToast(ui(note ? 'phone.shareCopiedNote' : 'phone.shareCopied')), fail = () => this.shareSheet(text);
       if (navigator.share) { navigator.share({ title: titleOf(scene), text }).catch(error => { if (!error || error.name !== 'AbortError') this.shareClipboard(text, done, fail); }); return; }

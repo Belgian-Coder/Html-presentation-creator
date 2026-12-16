@@ -101,7 +101,7 @@ test('Reset everything kept in this browser names and forgets the viewer\'s plac
 });
 
 test('phone: "In this talk" keeps its small size on a tablet; Go on is the main action of the first screen; the Seen tick is a picture', () => {
-  const css = read('src/css/phone-view-2.css');
+  const css = read('src/css/phone-view-2.css') + read('src/css/phone-view-3.css');
   assert.equal((css.match(/> \.phone-text h2:not\(\.phone-chapters-title\) \{/g) || []).length, 2);
   assert.match(css, /\.phone-text \.phone-resume \{ min-height: 64px;[^}]*background-color: var\(--color-accent\);/);
   assert.match(css, /\.phone-text \.phone-start\[data-quiet\] \{/);

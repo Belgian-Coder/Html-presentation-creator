@@ -1,5 +1,5 @@
 //@ Section 13: the settings panel, reset buttons and Undo messages (the object continues in 13-settings-panel-2).
-//@ inside: const settingsPanel = { ... } (from 13-settings-panel-nav)
+//@ inside: const settingsPanel = { ... } (from 13-settings-panel-search)
 //@ uses: storage, CONFIG, ui, timePlan, rehearsals, colorSettings, interfaceTexts, byId, chapterMorph, viewerPlace (from 08-chapter-morph, 16c-viewer-place, 02-state, 01-config, 04-texts and earlier parts, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes)
 //@ where: shared
     /** True when this browser keeps slide times or a talk length of its own. */

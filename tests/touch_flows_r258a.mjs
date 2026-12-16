@@ -6,8 +6,8 @@
 //   F  the phone's ⋯ menu has Share this slide: the title, the #link and the viewer's own note go to the clipboard.
 
 /** The part, with the helpers of touch_flows.mjs. */
-export async function r258a({ call, evaluate, sleep, check, problems, device, tap, goTo, pageOf, usePage }) {
-  const openSettings = async () => { await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(500); };
+export async function r258a({ call, evaluate, waitFor, sleep, check, problems, device, tap, goTo, pageOf, usePage }) {
+  const openSettings = async () => { await evaluate(`document.getElementById('btnSettings').click(); 1`); await waitFor(`[...document.querySelectorAll('#settingsNav button')].some(b => !b.hidden)`, 8000); };
   // P1
   for (const [w, h] of [[195, 422], [180, 320], [440, 420], [470, 400]]) {
     if (!await device(w, h)) { problems.push('r258a: the page did not start at ' + w); continue; }

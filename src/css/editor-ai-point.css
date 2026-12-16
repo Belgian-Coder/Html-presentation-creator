@@ -1,0 +1,151 @@
+/*@ Section 13: on-device AI, second part: point and ask above the ask field, the diff marks and the rest of the AI windows (after editor-ai). */
+/*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
+/*@ where: editor-only */
+/* round 242: point and ask, above the ask field while a text is selected */
+.ai-point { display: grid; gap: 6px; padding: 8px 10px; border-width: 1px; border-style: solid; --ai-point-line: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-top-color: var(--ai-point-line); border-right-color: var(--ai-point-line); border-bottom-color: var(--ai-point-line); border-left-color: var(--ai-point-line); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); background-color: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)); }
+.ai-point-label { margin: 0; font-size: var(--fs-sm); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-point-lead { font-weight: 700; }
+.ai-point-what { color: var(--color-text-muted); }
+.ai-point-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.editor .ai-point-button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 12px; white-space: nowrap; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); }
+.ai-point-button .ic { width: 16px; height: 16px; flex: none; }
+@media (max-height: 420px) { .editor-assistant .ai-point { padding: 4px 8px; gap: 4px; } .editor-assistant .ai-point-label { display: none; } }   /* (200% zoom of a laptop: the buttons stay, the ask field still fits) */
+.ai-diff-text del, .ai-diff-text ins, .ai-new-slide ins, .ai-diff del, .ai-diff ins { padding-inline: 2px; border-top-left-radius: 3px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; border-bottom-left-radius: 3px; color: var(--color-text); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ai-diff-text del, .ai-diff del { background-color: color-mix(in srgb, var(--color-rose) 16%, transparent); text-decoration-line: line-through; text-decoration-color: var(--color-rose); text-decoration-thickness: 1.5px; }
+.ai-diff-text ins, .ai-new-slide ins, .ai-diff ins { background-color: color-mix(in srgb, var(--color-teal) 18%, transparent); text-decoration-line: underline; text-decoration-color: var(--color-teal); text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 400; }   /* (removed and added differ by more than colour: struck through, underlined) */
+.ai-diff-text.is-lines { display: grid; gap: 4px; }
+.ai-diff-text.is-lines :is(del, ins) { display: block; justify-self: start; }
+.ai-diff-text.is-lines del::before { content: "\2212\00a0" / ""; font-weight: 700; color: var(--color-rose); }
+.ai-diff-text.is-lines ins::before { content: "+\00a0" / ""; font-weight: 700; color: var(--color-teal); }
+.ai-twin-part { display: grid; gap: 2px; }
+.ai-twin-part + .ai-twin-part { margin-top: 6px; }
+.ai-twin-side { font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted); }
+.ai-new-slide { display: grid; gap: 4px; }
+.ai-new-slide .ai-new-title { justify-self: start; font-weight: 700; }
+.ai-new-slide ul { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 2px; }
+.ai-target-box { position: absolute; box-sizing: border-box; pointer-events: none; --ai-ring: calc(3px / var(--editor-scale, 1)); border-top-width: var(--ai-ring); border-right-width: var(--ai-ring); border-bottom-width: var(--ai-ring); border-left-width: var(--ai-ring); border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-color: var(--color-accent); border-right-color: var(--color-accent); border-bottom-color: var(--color-accent); border-left-color: var(--color-accent); border-top-left-radius: calc(6px / var(--editor-scale, 1)); border-top-right-radius: calc(6px / var(--editor-scale, 1)); border-bottom-right-radius: calc(6px / var(--editor-scale, 1)); border-bottom-left-radius: calc(6px / var(--editor-scale, 1)); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); animation-name: ui-in; animation-duration: var(--motion-quick); animation-timing-function: var(--ease-out); }   /* (the row's text on the slide: overlay only, never saved) */
+.ai-target-box[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .ai-target-box { animation: none; } }
+.calm-motion .ai-target-box { animation: none; }
+.ai-diff { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.ai-change-slide h4 { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--color-text-muted); font-weight: 600; }
+.ai-change-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ai-change-list li { display: grid; gap: 4px; padding: 6px 8px; background-color: var(--color-surface); font-size: var(--fs-sm); }
+.ai-change-list li.is-undone .ai-change-text { color: var(--color-text-muted); text-decoration: line-through; }
+.ai-change-text { overflow-wrap: anywhere; }
+.ai-change-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.editor .ai-change-buttons button { padding: 2px 10px; }
+.ai-undone { color: var(--color-text-muted); font-size: var(--fs-xs); }
+.ai-compose { display: grid; gap: 6px; position: sticky; bottom: -12px; z-index: 1; margin-bottom: -12px; padding-bottom: 12px; background-color: var(--color-presenter-background); }   /* (a short window: the ask field stays in view while the rest of the panel scrolls) */
+@media (max-height: 420px) { .editor-assistant .ai-model-reason { display: none; } .editor-assistant .ai-compose textarea { min-height: 2.6em; height: 2.6em; } .editor-assistant .ai-compose { gap: 4px; } }   /* (200% zoom of a laptop: the ask field fits without scrolling) */
+.ai-scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); }
+.ai-scope-row label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.editor .ai-scope-select { width: auto; max-width: 100%; border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 2px 10px; }
+.ai-looked { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.ai-compose textarea { width: 100%; resize: vertical; max-height: 30vh; }
+.ai-live { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.ai-live[hidden] { display: none; }
+.ai-live-words { color: var(--color-text); overflow-wrap: anywhere; }
+.ai-live-badge { padding-block: 0; padding-inline: 8px; border-width: 1px; border-style: dashed; border-color: var(--color-line); border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); font-size: var(--fs-xs); color: var(--color-text-muted); }
+.ai-live-badge.is-instant { border-style: solid; color: var(--color-text); }
+/* round 258: a proposal listed: the scope row and the "looked at" line fold away until the ask field is chosen (is-composing), so the rows get the room (a tall window too); nothing moves when the keyboard leaves a field */
+.editor-assistant.has-proposal:not(.is-composing) .ai-scope-row { display: none; }
+.editor-assistant .ai-progress { margin: 0; }
+.ai-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+/* round 243: the footer under the rows: the status line and Apply, always in view however long the proposal is */
+.ai-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; flex: none; }
+.ai-foot .ai-status { flex: 1 1 12em; min-width: 0; }
+.ai-apply-bar { flex: none; display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+/* round 244: a short window (200% zoom of a laptop) with a proposal listed: the rows and Apply take the room, the ask field and the model line fold behind New question */
+.editor-assistant .ai-compose-open { display: none; }
+.ai-retry-named:not([hidden]) { display: inline-flex; }
+@media (max-height: 800px) {   /* (E8, round 257: a laptop's 768 px window too: rows listed, the rows get the room) */
+  .editor-assistant.has-proposal:not(.is-composing) :is(.ai-compose, .ai-model) { display: none; }
+  .editor-assistant.has-proposal:not(.is-composing) .ai-compose-open { display: inline-flex; }
+  .editor-assistant.has-proposal.is-composing .ai-compose { position: static; margin-bottom: 0; padding-bottom: 0; }
+}
+.ai-foot.has-apply { padding-block: 6px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); }
+.ai-row.is-off:not(.is-failed) { border-inline-start-width: 4px; border-inline-start-color: var(--color-violet); }
+/* round 243: a translation text by text: the original as context, the translation it replaces struck through, the new one, Keep mine */
+.ai-tr-item { display: grid; gap: 2px; }
+.ai-tr-source { color: var(--color-text-muted); font-size: var(--fs-xs); }
+.ai-tr-keep { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; justify-self: start; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+.editor .ai-tr-keep input { width: 18px; height: 18px; margin: 0; flex: none; min-width: 0; accent-color: var(--color-accent); }
+.ai-elapsed { font-size: var(--fs-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.ai-ask { display: inline-flex; align-items: center; gap: 8px; }
+.ai-key { padding: 0 5px; border-width: 1px; border-style: solid; border-color: color-mix(in srgb, currentColor 45%, transparent); border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; font-family: inherit; font-size: var(--fs-xs); line-height: 1.5; opacity: .9; }
+.editor.is-touch .ai-key { display: none; }   /* (no keyboard on a phone) */
+.editor-assistant.is-asking .ai-compose { display: none; }   /* (the download card asks in the conversation: nothing sits over its buttons) */
+.editor-assistant .ai-model-setup { flex: none; }
+@media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .editor-assistant.is-entering { animation: none; } }
+.calm-motion .editor-assistant.is-entering { animation: none; }
+/* a phone and an upright tablet: a bottom sheet above the status bar, the slide stays above it */
+.editor:is(.is-sheet, .is-narrow) .editor-assistant { position: absolute; left: 0; right: 0; bottom: var(--editor-status-height, 0px); top: auto; grid-row: auto; grid-column: auto; z-index: 70; height: min(72%, 560px); border-left-width: 0; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line);
+  border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: 0 -12px 32px -18px rgb(0 0 0 / .45); }
+@media (max-height: 520px) { .editor:is(.is-sheet, .is-narrow) .editor-assistant { height: min(94%, 560px); } }   /* (200% zoom on a laptop: nearly all the height) */
+.ai-head-buttons { display: inline-flex; align-items: center; gap: 2px; }
+.editor:is(.is-sheet, .is-narrow) .ai-width { display: none; }   /* (the sheet has the full width: nothing to widen) */
+.editor:is(.is-sheet, .is-narrow) .ai-resize { display: none; }
+.editor.is-touch .editor-assistant :is(button, select) { min-height: 44px; }
+.editor.is-touch .ai-head button { min-width: 44px; }
+.editor-assistant [hidden] { display: none !important; }   /* (.editor button resets would show Stop) */
+/* Fit my talk (round 252, js 17-editor-fit-talk): a small window above the status bar's time chip: the slider, the quick choices, aiShorter's line and strip, Apply */
+.fit-talk { position: fixed; z-index: 70; display: grid; gap: 10px; max-height: calc(100dvh - 96px); overflow: auto; padding: 14px 16px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); background-color: var(--color-surface); color: var(--color-text); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); font-size: var(--fs-sm); }
+.fit-talk-title { margin: 0; font-size: var(--fs-md); }
+.fit-talk-now { margin: 0; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.fit-talk-length { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }   /* (round 256: the talk's length and Spread over N min) */
+.fit-talk-length label { display: inline-flex; align-items: center; gap: 6px; }
+.editor .fit-talk-length input { width: 5em; min-height: 28px; box-sizing: border-box; }
+.fit-talk-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; }
+.fit-talk-slider > span { grid-column: 1 / -1; font-weight: 600; }
+.fit-talk-slider input { width: 100%; min-height: 24px; margin: 0; accent-color: var(--color-accent); }
+.fit-talk-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fit-talk-choices, .fit-talk-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.editor .fit-talk button { min-height: 32px; min-width: 32px; }
+.editor .fit-talk [hidden] { display: none; }   /* (the editor's buttons are inline-flex: Apply or Show me, whichever is not offered, stays out) */
+.editor .fit-talk [data-fit-choice][aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.fit-talk-plan { display: grid; gap: 6px; }
+.fit-talk-plan .editor-note { margin: 0; }
+@media (forced-colors: active) { .fit-talk { border-color: CanvasText; } .editor .fit-talk [data-fit-choice][aria-pressed="true"] { outline-width: 2px; outline-style: solid; outline-color: Highlight; } }
+/* round 255: many proposal rows: the notes fold into one line; a large review window (js 17-editor-ai-review-sheet) with each slide's picture, old and new words, a tick box per chapter */
+.ai-proposal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.editor .ai-sheet-open { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.ai-sheet-open .ic { width: 16px; height: 16px; }
+.ai-why > summary, .ai-log-fold > summary { cursor: pointer; min-height: 24px; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.ai-why .editor-note { margin-block: 4px 0; }
+.ai-sheet { display: grid; gap: 10px; }
+.ai-sheet-intro { margin: 0; }
+.ai-sheet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-sheet-count { flex: 1 1 auto; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.ai-sheet-list { display: grid; gap: 14px; align-content: start; padding: 2px; }
+.ai-sheet-list:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+.ai-sheet-chapter { display: grid; gap: 8px; }
+.ai-sheet-chapter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: var(--fs-md); }
+.ai-sheet-chapter-head label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
+.ai-sheet-chapter-count { font-weight: 400; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.ai-sheet-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ai-sheet-row { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px 10px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-md); background-color: var(--color-surface); content-visibility: auto; contain-intrinsic-size: auto 120px; }
+.ai-sheet-row:focus-within { border-color: var(--color-accent); }
+.ai-sheet-row.is-failed { border-inline-start-width: 4px; border-inline-start-color: var(--color-rose); }
+.ai-sheet-text { display: grid; gap: 4px; min-width: 0; }
+.ai-sheet-head { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: var(--fs-sm); font-weight: 700; }
+.ai-sheet-head label { cursor: pointer; overflow-wrap: anywhere; }
+.ai-sheet-number { color: var(--color-text-muted); font-weight: 600; }
+.editor .ai-sheet input[type="checkbox"] { width: 20px; height: 20px; margin: 2px; flex: none; min-width: 0; accent-color: var(--color-accent); }
+.ai-sheet .ai-row-body, .ai-sheet .ai-row-note { padding-inline-start: 0; }
+.ai-sheet .editor-thumb-stage:empty { background-color: color-mix(in srgb, var(--color-text) 8%, var(--color-background)); }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .ai-sheet { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .ai-sheet > * { flex: none; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .ai-sheet > .ai-sheet-list { flex: 1 1 auto; min-height: 0; overflow: auto; }
+@media (max-width: 600px) { .ai-sheet-row { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } }
+@media (forced-colors: active) { .ai-sheet-row { border-color: CanvasText; } }
+/* round 255: the On-device AI window: one plain state line and one action; the parts of the API in a fold */
+.ai-plain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ai-plain-state { margin: 0; flex: 1 1 18em; font-weight: 600; }
+.ai-plain-action { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ai-plain-action:empty { display: none; }
+.ai-box .ai-api-fold > summary { cursor: pointer; min-height: 24px; font-weight: 600; }
+.ai-api-fold[open] { display: grid; gap: 10px; }
+.ai-model-instant { color: var(--color-text-muted); }
+.editor-assistant.is-no-model:not(.is-model-wanted) .ai-model > :is(.ai-model-name, .ai-model-device, .ai-model-state, .ai-model-bar, .ai-model-reason) { display: none; }   /* (round 260: no model set up: one line, "Instant commands work without a model", and the Set up button) */
+.ai-model-instant[hidden] { display: none; }
