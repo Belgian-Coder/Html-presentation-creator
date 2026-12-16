@@ -125,7 +125,7 @@
 .cue-cues li { margin: 0 0 2px; }
 .cue-cues span { color: #555; }
 @media (min-width: 700px) and (max-width: 1100px) and (min-height: 521px) and (orientation: portrait) and (pointer: fine) { .presenter-side.has-recover-card > .presenter-recover .presenter-recover-buttons { flex-direction: row; } .presenter-side.has-recover-card > .presenter-recover .presenter-recover-ask > span:first-child { -webkit-line-clamp: 2; line-clamp: 2; } }   /* (round 259 S1: the upright tablet's Coming up is one 52 px line: the card is as low, its buttons side by side) */
-@media (min-width: 700px) and (max-width: 1100px) {
-  .presenter-speaker-open { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-height: 2.6em; }   /* (round 270: a narrower presenter view lets "Opens with" use two lines, the box the same height on every slide; the title has all of it) */
+@media (min-width: 700px) and (max-width: 1100px) and (min-height: 600px) and (pointer: fine) {
+  .presenter-speaker-open { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-height: 2.6em; }   /* (round 270: a narrower desktop presenter view (not a phone on its side) lets "Opens with" use two lines, the box the same height on every slide; the title has all of it) */
   .presenter-solo-hint > span { white-space: normal; line-height: 1.25; }   /* (and the hint under the slide wraps instead of cutting its words) */
 }
