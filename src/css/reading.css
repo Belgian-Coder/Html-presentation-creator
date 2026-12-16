@@ -62,6 +62,8 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .rv-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--rv-soft); }
 .rv-progress i { display: block; height: 100%; width: 0; border-radius: 0 3px 3px 0; background: var(--rv-link); transition: width var(--motion-slow) var(--ease-out); }
 .rv-page { flex: 1 1 auto; overflow: auto; padding: 36px clamp(16px, 5vw, 72px) 72px; --rv-base: clamp(1.25rem, .55vw + 1rem, 2.6rem); font-size: calc(var(--rv-base) * var(--rv-scale)); line-height: 1.65; outline: none; scroll-behavior: smooth; }
+.rv-bar { padding-left: max(clamp(16px, 4vw, 40px), env(safe-area-inset-left, 0px)); padding-right: max(clamp(16px, 4vw, 40px), env(safe-area-inset-right, 0px)); }   /* (round 269: a notch or rounded corners: the bar's words and buttons and the page's text keep clear of the side insets) */
+.rv-page { padding-left: max(clamp(16px, 5vw, 72px), env(safe-area-inset-left, 0px)); padding-right: max(clamp(16px, 5vw, 72px), env(safe-area-inset-right, 0px)); }
 .rv-page > * { max-width: calc(35 * var(--rv-base) * var(--rv-scale)); margin-left: auto; margin-right: auto; --ui-shift: 8px; }   /* (round 241: about 70 characters a line, the column in the middle; the type grows with the window) */
 .rv-page.is-new-slide > * { animation: ui-in var(--motion-slow) var(--ease-out) both; }   /* (only a new slide comes in; a click step on the same slide does not flash) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rv-page { scroll-behavior: auto; } }

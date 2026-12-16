@@ -20,6 +20,10 @@
   const RESERVED_NAMES = ['__proto__', 'constructor', 'prototype'];
 
   /** A safe theme name: trimmed, at most 40 characters, never a JavaScript reserved property name. */
+  /** The phone browser's bar colour: black or white while the screen is blanked, else the slide's background. */
+  function barColour(background) { return deck.classList.contains('is-white') ? '#ffffff' : deck.classList.contains('is-blank') ? '#000000' : background; }
+  /** Puts the bar colour on the theme-color meta again (the black or white screen came or went). */
+  function refreshBarColour() { const bar = document.head.querySelector('meta[name="theme-color"]'); if (bar && !colorSettings.trial) bar.content = barColour(colorSettings.current()['--color-background']); }
   function cleanThemeName(name, fallback) {
     let clean = String(name || '').trim().slice(0, 40) || fallback;
     if (RESERVED_NAMES.includes(clean)) clean += ' theme';
@@ -306,7 +310,7 @@
         else root.style.setProperty(token, colors[token]);
       });
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
-      if (!this.trial) { let bar = document.head.querySelector('meta[name="theme-color"]'); if (!bar) { bar = document.createElement('meta'); bar.name = 'theme-color'; document.head.appendChild(bar); } bar.content = colors['--color-background']; }   // (the phone browser's bar takes the slide's background)
+      if (!this.trial) { let bar = document.head.querySelector('meta[name="theme-color"]'); if (!bar) { bar = document.createElement('meta'); bar.name = 'theme-color'; document.head.appendChild(bar); } bar.content = barColour(colors['--color-background']); }   // (the phone browser's bar takes the slide's background)
       root.dataset.theme = this.activeThemeName() || '';   // (the theme's name on <html>: CSS fine-tunes one theme, e.g. Swiss has flat cards)
       Object.entries(inkOnFills(colors)).forEach(([token, value]) => root.style.setProperty(token, value));
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
