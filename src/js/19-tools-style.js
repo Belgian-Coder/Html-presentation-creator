@@ -68,7 +68,7 @@
       const holder = editorCanvas.sizeHolderOf(element);
       const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
       const sizeUnit = '%' + (computed ? ' · ' + pixels(getComputedStyle(holder).fontSize) + ' px' : '');
-      return editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="50,300,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>');
+      return editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="25,400,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>');
     },
     /** The Colour field: the theme's colours, a colour of its own (the picker starts from the colour it has now), the colours used in the deck and Pick from screen. */
     styleColourHtml({ MIXED, common, mixedOption, option }, element) {
@@ -144,7 +144,7 @@
       const placeDisabled = editorLayers.isLocked(element) ? ' disabled' : '';   // locked in the Layers tab
       const free = editorCanvas.isFree(element), single = members.length === 1;
       const icons = (action, items, disabled) => '<div class="editor-buttons ctl-icons">' + items.map(([name, key, icon]) => '<button class="is-icon" data-action="' + name + '"' + (disabled || '') + ' data-ui-title="' + key + '" data-ui-aria-label="' + key + '">' + uiIcon(icon) + '</button>').join('') + '</div>';
-      let html = editor.field('editor.rotate', '<input type="number" min="-360" max="360" step="1" data-slider="-180,180,0" data-unit="°" data-tool-field="rotate" value="' + rotate + '"' + (rotate === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '') + '>');
+      let html = editor.field('editor.rotate', '<input type="number" min="-360" max="360" step="1" data-slider="-360,360,0" data-unit="°" data-tool-field="rotate" value="' + rotate + '"' + (rotate === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '') + '>');
       if (members.every(item => flipTargetOf(item))) html += icons('flip', [['flip-x', 'editor.flipX', 'flipX'], ['flip-y', 'editor.flipY', 'flipY']]);
       if (free) html += icons('order', [['to-front', 'editor.toFront', 'toFront'], ['layer-forward', 'editor.layerForward', 'forward'], ['layer-back', 'editor.layerBack', 'backward'], ['to-back', 'editor.toBack', 'toBack']], placeDisabled);
       if (free && single) html += '<p class="editor-note" data-ui="editor.alignOnSlide"></p>' + icons('align', ['left', 'centre', 'right', 'top', 'middle', 'bottom'].map(edge => ['align-' + edge, 'editor.align' + edge.replace(/^./, c => c.toUpperCase()) + 's', 'edge' + edge.replace(/^./, c => c.toUpperCase())]), placeDisabled);

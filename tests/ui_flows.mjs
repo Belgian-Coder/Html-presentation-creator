@@ -92,6 +92,7 @@ import { r273b } from './ui_flows_r273b.mjs';
 import { r274b } from './ui_flows_r274b.mjs';
 import { r274a } from './ui_flows_r274a.mjs';
 import { r275b } from './ui_flows_r275b.mjs';
+import { r276b } from './ui_flows_r276b.mjs';
 import { r261a } from './ui_flows_r261a.mjs';
 import { r264a } from './ui_flows_r264a.mjs';
 import { r257a } from './ui_flows_r257a.mjs';
@@ -6646,6 +6647,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r273b', 8, () => r273b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 273: capability questions never show the download card, a Dutch Blank deck has a Dutch note, Ready to present on one unfinished slide; tests/ui_flows_r273b.mjs)
     await part('r274b', 1, () => r274b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 274: hide on picked slides, whole word, translations out of date, block feedback, slide keys; tests/ui_flows_r274b.mjs)
     await part('r275b', 1, () => r275b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 275: Ready to present keeps real Row N names, repeated slide names and missing pictures in Check my slides, the Downloads message said once; tests/ui_flows_r275b.mjs)
+    await part('r276b', 0, () => r276b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 276: Smart transitions undo, Check my slides not green with a top-heavy slide, slider keys one step, Enter clamps, brand windows without a scroll bar; tests/ui_flows_r276b.mjs)
     await part('r259a', 7, () => r259a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 259, fixer A: the recovery card never resizes the reading area, the Chapters drawer gives the keyboard back, edge tabs name their drawer; tests/ui_flows_r259a.mjs)
     await part('r261a', 0, () => r261a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 261, fixer A: Bold after a pause is its own step, a new point takes the frame, Enter goes on to the next text, no key frame after Esc, Ghost pace on the Run of show and the recovery card; tests/ui_flows_r261a.mjs)
     await part('r264a', 0, () => r264a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 264, fixer A: Ghost pace follows a rehearsal kept in the same view, Skip to where you were; tests/ui_flows_r264a.mjs)
