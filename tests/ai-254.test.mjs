@@ -9,7 +9,7 @@ const route = load(['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI
   'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'aiThanksSlideAsked', 'aiChapterEndPlace', 'AI_ORDINAL_WORDS', 'AI_SLIDE_NUMBER', 'AI_SLIDE_END', 'AI_KEY_NAMES', 'AI_ROUTE_KINDS',
   'aiSlideOfRequest', 'aiLayoutAsked', 'aiLayoutIn', 'aiFixLayoutTypos', 'aiLayoutWords', 'aiOneEdit', 'aiClosingAsked', 'aiAsksDelete', 'aiRoute', 'aiLostFacts', 'aiNotesWords', 'aiNotesPrompt', 'aiGuardText', 'aiGuardProblems', 'aiSmallFix',
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
-  'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace', 'aiCourtesy', 'AI_COURTESY', 'aiNumbersOf', 'aiCopiesAsked', 'aiPlainCommand', 'aiSlideRef', 'aiMoveWhere', 'AI_COMMAND_VERBS', 'aiNewLayoutAsked', 'aiProofreadAsked', 'aiPlansTalk', 'aiShorterAsk', 'aiNotesAreDirections']);
+  'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace', 'aiCourtesy', 'AI_COURTESY', 'aiNumbersOf', 'aiCopiesAsked', 'aiPlainCommand', 'aiLiteralText', 'aiSecondsOf', 'aiEditCommand', 'aiSlideRef', 'aiMoveWhere', 'AI_COMMAND_VERBS', 'aiNewLayoutAsked', 'aiProofreadAsked', 'aiPlansTalk', 'aiShorterAsk', 'aiNotesAreDirections']);
 
 /** A deck of 26 slides: slide 7 is "Pricing", slide 25 "Next steps", slide 26 "Thanks". */
 const SLIDES = Array.from({ length: 26 }, (unused, at) => ({ name: 's' + (at + 1), title: at === 6 ? 'Pricing' : at === 24 ? 'Next steps' : at === 25 ? 'Thanks' : 'Topic ' + (at + 1) }));

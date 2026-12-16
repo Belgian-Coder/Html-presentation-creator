@@ -98,12 +98,14 @@
   }
   /** A plain command (round 255): { kind ('delete', 'hide', 'show', 'duplicate', 'goto', 'move', 'newLayout'; round 258 also 'undo' and 'swap'), slide (its number; the first missing one when missing), missing, where (a move: aiMoveWhere), layout (a new slide's search words),
       round 258: slides (the numbers of "slides 3 to 5" or "slides 3 and 7": hide, show, duplicate), times (copies a duplicate makes), second (the other slide of a swap) }, or null when the request needs the model. `slides`: [{ name, title, backup }]; `current`: the number of the open slide. */
-  function aiPlainCommand(request, slides, current) {
+  function aiPlainCommand(request, slides, current, themes) {
     const text = String(request || '').trim(), list = slides || [];
     if (!text || aiIsQuestion(text)) return null;
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', tail = '(?:\\s+(?:in|from|during|uit|tijdens)\\s+(?:the|my|de|het)\\s+(?:talk|presentation|show|deck|presentatie))?(?:\\s+(?:please|graag|svp|alsjeblieft|s[\'’]il\\s+(?:te|vous)\\s+pla[iî]t))?[\\s.!?]*$';
     const layout = aiNewLayoutAsked(text);
     if (layout) return { kind: 'newLayout', layout, slide: 0, missing: false };
+    const edit = aiEditCommand(text, list, current, themes);   // (round 262: rename a slide, change the theme, add a note, set a time: see 17-editor-ai-commands-2)
+    if (edit) return edit;
     if (new RegExp(lead + '(?:undo|revert|ongedaan(?:\\s+maken)?|maak\\s+(?:dat|het|dit)\\s+ongedaan|annule[rz]?|annuleer|défais|défaire|defais|defaire|take\\s+(?:that|it)\\s+back|zet\\s+(?:dat|het)\\s+terug)(?:\\s+(?:that|this|it|the\\s+last\\s+(?:change|step|action)|dat|dit|het|de\\s+laatste\\s+(?:wijziging|stap|actie)|ça|cela|ceci|le\\s+dernier\\s+(?:changement|pas)|la\\s+dernière\\s+(?:modification|action)))?' + tail, 'iu').test(text)) return { kind: 'undo', slide: 0, missing: false, missingName: '' };   // (round 258: the last change of the panel, taken back)
     const everyHidden = new RegExp(lead + '(?:(?:show|toon|affiche[rz]?|montre[rz]?|put)\\s+(?:me\\s+)?(?:all|every|alle|toutes?|tous)\\s+(?:the\\s+|de\\s+|les\\s+)?(?:(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s)\\s+(?:slides|dia[\'’]?s|diapositives|diapos)|(?:slides|dia[\'’]?s|diapositives|diapos)\\s+(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s))|(?:unhide|unskip|réaffiche[rz]?|reaffiche[rz]?)\\s+(?:all|every|alle|toutes?|tous)(?:\\s+(?:the|de|les))?(?:\\s+(?:hidden|skipped|verborgen|masquées|cachées))?(?:\\s+(?:slides|dia[\'’]?s|diapositives|diapos))?)' + tail, 'iu').test(text);
     if (everyHidden) return { kind: 'show', slide: 0, missing: false, missingName: '', all: true };   // (round 260: "Show all hidden slides": the slides the talk skips, found when it runs)
@@ -160,7 +162,9 @@
     /** Runs the plain command of `route` (route.command) in the editor: one undo step, said in the panel's status line with an Undo button; nothing is asked of the model. */
     run(route, run) {
       toastGate.quiet = true; toastGate.last = '';   // (E7, round 257: the panel's status line and Undo say it; no second message over the slide)
-      try { this.runCommand(route, run); } finally { toastGate.quiet = false; }
+      let work = null;
+      try { work = this.runCommand(route, run); } finally { if (!work || !work.then) toastGate.quiet = false; }
+      if (work && work.then) work.then(() => { toastGate.quiet = false; }, () => { toastGate.quiet = false; });   // (round 262: a theme change waits for its fade)
     },
     /** The work of run. */
     runCommand(route, run) {
@@ -174,6 +178,7 @@
       if (command.kind === 'newLayout') return this.newSlide(command, route, run);
       if (command.kind === 'undo') return this.undoLast(run);
       if (!scene) return;
+      if (['rename', 'theme', 'note', 'time'].includes(command.kind)) return aiEditRun.run(command, scene, number, run, before, this);   // (round 262)
       if (command.kind === 'goto') { editor.select(scene); run.say(ui('ai.slideOpened', { number, title: title() })); return; }
       if (command.kind === 'delete') {
         if (scenes.length < 2) { run.say(ui('editor.lastSlideStays')); return; }

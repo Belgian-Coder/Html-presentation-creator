@@ -121,7 +121,7 @@
     const text = String(request || ''), named = aiIsQuestion(text) ? null : aiSlideOfRequest(text, info.slides);   // (a question about slide 4 is answered, the editor stays where it is)
     const scope = named && !info.chosen ? 'slide' : aiChooseScope(info.chosen || '', !!info.selection && !named, text);   // (a named slide: that slide, never the selection on this one)
     const question = aiIsQuestion(text), courtesy = question ? '' : aiCourtesy(text), remove = !question && aiAsksDelete(text), layout = scope === 'selection' || remove || courtesy ? '' : aiLayoutAsked(text);
-    const command = question || courtesy || layout ? null : aiPlainCommand(text, info.slides, info.current || 0), version = question || command || aiPlansTalk(text) ? null : aiShorterAsk(text);   // (round 255: plain commands and talk versions need no model)
+    const command = question || courtesy || layout ? null : aiPlainCommand(text, info.slides, info.current || 0, info.themes), version = question || command || aiPlansTalk(text) ? null : aiShorterAsk(text);   // (round 255: plain commands and talk versions need no model)
     const timing = question || command || version ? 0 : aiPlansTalk(text) ? aiTotalSeconds(text) : 0, proofread = !command && !layout && aiProofreadAsked(text);
     const kinds = layout || remove || courtesy || command || version || timing ? [] : proofread ? ['rewrite'] : aiActionsFor(text, scope);
     const asked = kinds.includes('addSlide') ? aiNewSlidePlace(text) : null, closing = kinds.includes('addSlide') && !(asked && asked.chapter) && aiClosingAsked(text);   // (round 254: "at the end of chapter 2" is no closing slide)
@@ -153,7 +153,7 @@
   }
   /* ---- "Understood as" (round 254): the route said as chips, and a correction of it (pure helpers, unit-tested in tests/ai-254.test.mjs) ---- */
   /** The action of a route, for its chip: 'layout', 'slide' (a new slide), 'split', 'notes', 'time', 'rewrite', 'answer' (a question or ideas: no change), or route.action when a correction set it;
-      round 255: 'proofread', 'courtesy', a plain command's kind ('delete', 'hide', 'show', 'duplicate', 'move', 'goto', 'newLayout'), 'version' (a talk version) and 'timing' (a timing plan), which have no chips. */
+      round 255: 'proofread', 'courtesy', a plain command's kind ('delete', 'hide', 'show', 'duplicate', 'move', 'goto', 'newLayout'; round 262 also 'rename', 'theme', 'note', 'time'), 'version' (a talk version) and 'timing' (a timing plan), which have no chips. */
   function aiRouteAction(route) {
     if (route.action) return route.action;
     const kinds = route.kinds || [];

@@ -1,0 +1,86 @@
+//@ Section 17: the AI assistant's plain edit commands (round 262), the requests that name the words themselves and need no model: rename a slide ("Rename slide 3 to Pricing"), change the theme ("Switch the theme to Dark"), add a note to a slide ("Add a note to slide 2: ask for questions") and set a slide's time ("Set the time of slide 4 to 90 seconds"), in English, Dutch and French; each is one undo step
+//@ uses: aiSlideRef, aiPlainCommand, aiAssistant, aiWriting, aiPutAttribute, editor, editorLanguages, themeLibrary, ui (from 17-editor-ai-commands, 17-editor-ai-assistant-panel, 17-editor-ai-writing, 17-editor-ai-assistant-apply, 17-editor-core-editor, 17-editor-languages, 13-themes, 03c-interface)
+//@ where: editor-only
+  /* ---- Plain edit commands (pure helper, unit-tested in tests/ai-262.test.mjs) ---- */
+  /** The text a command carries, without the quotes round it and the sentence's last full stop ('' when it is only a wish: "something catchier", "a shorter one"). */
+  function aiLiteralText(words) {
+    const text = String(words || '').trim().replace(/^[\s"'“”‘’«»]+|[\s"'“”‘’«»]+$/gu, '').replace(/[.!]+$/u, '').replace(/^[\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb]+|[\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb]+$/gu, '').trim();
+    const wish = /^(?:something|anything|somethin|a(?:n)?\s+(?:better|catchier|shorter|longer|nicer|new|different|punchier|clearer|stronger|more|good|great|catchy|short|snappier)|(?:better|catchier|shorter|longer|punchier|snappier|nicer|clearer|beter|korter|pakkender|mieux|plus\s+\w+)(?![\p{L}])|more\s|less\s|iets|een\s+(?:betere|pakkende|kortere|nieuwe|andere)|quelque\s+chose|un\s+(?:meilleur|nouveau|autre)|une\s+(?:meilleure|autre))/iu;
+    return !text || text.length > 160 || wish.test(text) || /(?<![\p{L}])(?:that|which|die|dat|qui|que)\s+(?:is|are|sounds?|makes?|zegt|klinkt|est|sonne)(?![\p{L}])/iu.test(text) ? '' : text;
+  }
+  /** The seconds of "90 seconds", "2 minutes", "1,5 min" ("90 s"), or 0 when the number or unit is not one a slide's time takes (1 second to 2 hours). */
+  function aiSecondsOf(number, unit) {
+    const value = Number(String(number).replace(',', '.')), minutes = /^(?:m|mins?|minutes?|minuten|minutes)$/iu.test(unit), seconds = Math.round(minutes ? value * 60 : value);
+    return Number.isFinite(seconds) && seconds >= 1 && seconds <= 7200 ? seconds : 0;
+  }
+  /** A plain edit command (round 262): { kind ('rename', 'theme', 'note', 'time'), slide (its number; 0 for a theme), missing, missingName, text (the title or note), theme (the theme's name), seconds, say (the words for the "Understood as" line) }, or null when the request needs the model.
+      `slides`: [{ name, title, backup }]; `current`: the number of the open slide; `themes`: [{ name, label }] the theme names the editor knows. */
+  function aiEditCommand(request, slides, current, themes) {
+    const text = String(request || '').trim(), list = slides || [];
+    if (!text || /\?\s*$/.test(text)) return null;
+    const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', the = '(?:(?:the|my|de|het|mijn|le|la|les|mon|ma)\\s+|l[\'’]\\s*)?';
+    const slideAt = (words, extra) => { const found = aiSlideRef(String(words || '').replace(/^\s*(?:of|on|for|van|voor|de|du|pour|d['’])\s*/iu, ''), list, current); return found ? Object.assign({ slide: found.number, missing: !!found.missing, missingName: found.name || '' }, extra) : null; };
+    const rename = [
+      new RegExp(lead + '(?:rename|retitle|hernoem|renomme[rz]?|retitre[rz]?)\\s+(.+?)\\s+(?:to|as|into|naar|tot|in|en|à|a)\\s+(.+)$', 'iu'),
+      new RegExp(lead + '(?:change|set|update|edit|make|verander|wijzig|pas|stel|zet|modifie[rz]?|change[rz]?|mets|fixe[rz]?)\\s+' + the + '(?:title|titel|titre)\\s+(?:of|van|de|du|d[\'’])\\s*(.+?)\\s+(?:to|as|into|naar|in|op|en|à|a|sur)\\s+(.+)$', 'iu'),
+    ];
+    for (const pattern of rename) {
+      const found = pattern.exec(text), title = found && aiLiteralText(found[2]);
+      const made = title && slideAt(found[1], { kind: 'rename', text: title, say: title });
+      if (made) return made;
+    }
+    const themeNames = (themes || []).map(each => ({ name: each.name, words: [each.name, each.label].filter(Boolean).map(word => String(word).toLowerCase()) }));
+    const themeOf = words => { const clean = aiLiteralText(words).toLowerCase().replace(/[\s-]+(?:theme|thema|thème)$/u, '').replace(/^(?:the|het|de|le|la)\s+/u, '').trim(); return themeNames.find(each => each.words.includes(clean)) || null; };
+    const themePatterns = [
+      new RegExp(lead + '(?:change|switch|set|swap|apply|use|pick|choose|go|verander|wissel|wijzig|zet|gebruik|kies|passe[rz]?|change[rz]?|mets|utilise[rz]?|choisis)\\s+(?:(?:to|naar|op|à|au|aux|the|my|de|het|mijn|le|la|mon|ma)\\s+)*(?:(?:colou?r\\s+)?(?:theme|thema|thème)|colou?rs?|kleuren|couleurs)\\s*(?:to|naar|op|in|en|à|a|sur|:|=)?\\s*(.+)$', 'iu'),
+      new RegExp(lead + '(?:switch|change|go|passe[rz]?|wissel|ga|schakel|use|apply|gebruik|utilise[rz]?)\\s+(?:(?:to|naar|over\\s+op|à|au|vers)\\s+)?' + the + '(.+?)[\\s-]+(?:theme|thema|thème)$', 'iu'),
+    ];
+    for (const pattern of themePatterns) {
+      const found = pattern.exec(text), theme = found && themeOf(found[1]);
+      if (theme) return { kind: 'theme', slide: 0, missing: false, missingName: '', theme: theme.name, say: theme.name };
+    }
+    const note = [
+      new RegExp(lead + '(?:add|put|write|append|voeg|schrijf|ajoute[rz]?|écris|ecris|mets)\\s+(?:a\\s+|an\\s+|one\\s+|een\\s+|une\\s+)?(?:new\\s+|nieuwe\\s+|nouvelle\\s+)?(?:speaker[\\s-]+|spreker\\s*)?(?:notes?|notities?|notes?\\s+de\\s+présentation)(?:\\s+toe)?\\s+(?:to|on|for|in|at|aan|bij|voor|op|à|a|sur|pour)\\s+(.+?)\\s*(?::|\\s[-–—]\\s|,\\s+saying|\\s+saying|\\s+that\\s+says|\\s+die\\s+zegt|\\s+qui\\s+dit)\\s*(.+)$', 'iu'),
+      new RegExp(lead + '(?:add|put|voeg|ajoute[rz]?)\\s+(?:to|in|toe\\s+aan|aux?|à)\\s+' + the + '(?:speaker\\s+)?(?:notes?|notities|notes)\\s+(?:of|on|for|van|voor|de|du|pour)\\s+(.+?)\\s*:\\s*(.+)$', 'iu'),
+    ];
+    for (const pattern of note) {
+      const found = pattern.exec(text), words = found && aiLiteralText(found[2]);
+      const made = words && slideAt(found[1], { kind: 'note', text: words, say: words });
+      if (made) return made;
+    }
+    const amount = '(\\d{1,4}(?:[.,]\\d)?)\\s*(seconds?|secs?|s|seconden|secondes?|minutes?|mins?|min|minuten)';
+    const time = [
+      new RegExp(lead + '(?:set|change|make|adjust|update|zet|stel|verander|wijzig|mets|règle|regle[rz]?|change[rz]?|modifie[rz]?|fixe[rz]?)\\s+' + the + '(?:planned\\s+|estimated\\s+|geplande\\s+|prévue\\s+)?(?:time|timing|duration|length|tijd|duur|temps|durée)\\s+(?:of|for|on|van|voor|de|du|pour|d[\'’])\\s*(.+?)(?:\\s+in)?\\s+(?:to|at|on|op|naar|à|a|sur|=)\\s+' + amount + '$', 'iu'),
+    ];
+    for (const pattern of time) {
+      const found = pattern.exec(text), seconds = found && aiSecondsOf(found[2], found[3]);
+      const made = seconds && slideAt(found[1], { kind: 'time', seconds, say: seconds + ' s' });
+      if (made) return made;
+    }
+    return null;
+  }
+
+  /* ---- Running a plain edit command ---- */
+  const aiEditRun = {
+    /** The theme names the editor knows: [{ name, label }]. */
+    themes() { return Object.keys(themeLibrary.all()).map(name => ({ name, label: themeLibrary.labelOf(name) })); },
+    /** Runs a rename, theme, note or time command on `scene` as one undo step and says it in the panel (`commands`: aiCommands, which draws the line with Undo). */
+    async run(command, scene, number, run, before, commands) {
+      const title = editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name');
+      if (command.kind === 'rename') {
+        aiWriting.setTitle(scene, command.text, ui('ai.cmdRenameLabel'));
+        commands.done(run, ui('ai.cmdRenamed', { number, text: command.text }), before);
+      } else if (command.kind === 'note') {
+        aiWriting.addNotes(scene, command.text, ui('ai.cmdNoteLabel'));
+        commands.done(run, ui('ai.cmdNoted', { number, title }), before);
+      } else if (command.kind === 'time') {
+        const label = editor.nextLabel;
+        editor.nextLabel = ui('ai.cmdTimeLabel');
+        try { editor.edit(() => { aiPutAttribute(scene, 'data-estimate', String(command.seconds)); editor.changedNodes.add(scene); }, { node: scene }); } finally { editor.nextLabel = label; }
+        commands.done(run, ui('ai.cmdTimed', { number, seconds: command.seconds, title }), before);
+      } else if (command.kind === 'theme') {
+        await editor.pickTheme(command.theme);
+        commands.done(run, ui('ai.cmdThemed', { name: themeLibrary.labelOf(command.theme) }), before);
+      }
+    },
+  };

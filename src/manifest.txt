@@ -321,6 +321,7 @@ js/17-editor-ai-requests.js
 js/17-editor-ai-route.js
 js/17-editor-ai-guard.js
 js/17-editor-ai-commands.js
+js/17-editor-ai-commands-2.js
 js/17-editor-ai-understood.js
 js/17-editor-ai-live.js
 js/17-editor-ai-notes-deck.js

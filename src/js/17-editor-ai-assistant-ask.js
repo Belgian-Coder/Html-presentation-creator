@@ -226,7 +226,7 @@
         Round 255: courtesy is answered and a plain command (delete, hide, duplicate, move or open a slide, a new slide of a layout) is run here, without the model (aiCommands). */
     routeTo(request, run) {
       const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup'), chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
-      const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: this.chosenScope || '', selection: !!run.pick }), fixed = aiUnderstood.fixedRoute(request, slides, words);
+      const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: this.chosenScope || '', selection: !!run.pick, themes: aiEditRun.themes() }), fixed = aiUnderstood.fixedRoute(request, slides, words);
       aiUnderstood.use(request, fixed);
       const route = run.route = fixed || words;
       if (route.courtesy) { run.say(ui({ thanks: 'ai.courtesyThanks', hello: 'ai.courtesyHello' }[route.courtesy] || 'ai.courtesyOk')); return true; }   // (round 255: courtesy is answered here, the model is never asked)

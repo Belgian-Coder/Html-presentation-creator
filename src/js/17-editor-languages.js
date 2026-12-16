@@ -323,7 +323,8 @@
       if (shown && title) {   // the deck's title: its translation, else the translated first heading
         const heading = copy.getElementById('stage').querySelector('section.scene h1, section.scene h2'), translated = heading && deckLanguages.translationOf(heading, code), words = document.createElement('template');
         words.innerHTML = translated ? translated.replace(/<br\s*\/?>/gi, ' ') : '';
-        title.textContent = deckLanguages.translationOf(title, code) || words.content.textContent.replace(/\s+/g, ' ').trim() || title.textContent;
+        const named = deckLanguages.translationOf(title, code), first = words.content.textContent.replace(/\s+/g, ' ').trim();
+        title.textContent = (/^(?:Presentation|Presentatie|Pr[ée]sentation|Präsentation|Presentación)$/i.test((named || '').trim()) && first ? first : named) || first || title.textContent;   // (round 262: the default title "Presentatie" gives way to the first heading, as the editor's own title does)
       }
       if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language
         copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => this.unitsOf(scene).forEach(({ element, kind }) => {
