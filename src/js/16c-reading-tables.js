@@ -35,8 +35,9 @@
     dataTableHtml(caption, columns, rows) {
       if (!rows.length) return '';
       const html = (value, number) => (value && value.english !== undefined ? englishHtml(value.english) : value && value.html !== undefined ? value.html : escapeHtml(number ? this.minusText(value) : value));   // (the interface's words say lang="en": interfaceWords)
-      return '<div class="rv-table"><table><caption>' + html(caption) + '</caption>\n' + (columns ? '<thead>\n<tr>' + columns.map(column => '<th scope="col">' + html(column) + '</th>').join('') + '</tr>\n</thead>\n' : '') + '<tbody>\n' +
-        rows.map(row => '<tr><th scope="row">' + html(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + html(value, true) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
+      const mark = value => (value && value.english !== undefined ? ' data-iface' : '');   // (run-time mark for Listen to this slide: an interface cell, whatever language the slides are in)
+      return '<div class="rv-table"><table><caption' + mark(caption) + '>' + html(caption) + '</caption>\n' + (columns ? '<thead>\n<tr>' + columns.map(column => '<th scope="col">' + html(column) + '</th>').join('') + '</tr>\n</thead>\n' : '') + '<tbody>\n' +
+        rows.map(row => '<tr><th scope="row"' + mark(row[0]) + '>' + html(row[0]) + '</th>' + row.slice(1).map(value => '<td' + mark(value) + '>' + html(value, true) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
     },
     /** A cell's number with a real minus sign (U+2212) in place of a hyphen before a digit. */
     minusText(value) { return String(value == null ? '' : value).replace(/(^|[\s(])[-\u2010\u2011\u2013](?=\s?[\d.,])/g, '$1\u2212'); },

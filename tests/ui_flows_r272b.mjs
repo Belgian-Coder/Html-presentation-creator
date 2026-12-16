@@ -81,4 +81,21 @@ export async function r272b({ call, evaluate, waitFor, sleep, check, problems, s
   await key('Escape', 'Escape', 27); await insert(1, 1, 'dot.png');
   const small = await evaluate(`(i => { const r = i.closest('.image-frame').getBoundingClientRect(); return Math.min(r.width, r.height) / (document.querySelector('.editor-canvas .scene').getBoundingClientRect().width / 1920); })([...document.querySelectorAll('.editor-canvas .image-frame img')].find(i => i.naturalWidth === 1))`);
   check(small >= 40, 'r272b E6: a 1 px picture was inserted as a sliver (' + Math.round(small) + ' px)');
+  // G4: Shift+click two free pictures, the arrow moves both frames, one undo step
+  await key('Escape', 'Escape', 27); await sleep(200);
+  const pics = (await evaluate(`[...document.querySelectorAll('.editor-canvas .image-frame.is-free img')].length`)) || 0;
+  if (pics < 2) { problems.push('r272b G4: fewer than two free pictures (the test proves nothing)'); return; }
+  const shiftClick = async index => {
+    const at = await evaluate(`(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })([...document.querySelectorAll('.editor-canvas .image-frame.is-free img')][${index}])`);
+    for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: 'left', clickCount: 1, modifiers: 8 });
+    await sleep(250);
+  };
+  const xs = () => evaluate(`[...document.querySelectorAll('.editor-canvas .image-frame.is-free')].slice(0, 2).map(f => f.style.getPropertyValue('--x')).join('|')`);
+  await click(`document.querySelectorAll('.editor-canvas .image-frame.is-free img')[0]`); await sleep(300);
+  await shiftClick(1);
+  const g0 = await xs(), gs = await steps();
+  await key('ArrowRight', 'ArrowRight', 39); await sleep(400);
+  const [a0, b0] = g0.split('|').map(parseFloat), [a1, b1] = (await xs()).split('|').map(parseFloat);
+  check(a1 > a0 && b1 > b0, 'r272b G4: the arrow did not move both clicked pictures (' + g0 + ' -> ' + await xs() + ')');
+  check(await steps() === gs + 1, 'r272b G4: the group nudge was not one undo step');
 }

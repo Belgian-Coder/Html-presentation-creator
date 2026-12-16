@@ -87,8 +87,10 @@
     },
     /** The freely placed elements of the group with their boxes (stage pixels). */
     freeMembers() {
-      return this.group.filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item)).map(item => ({ item, box: editorCanvas.boxInStage(item) }));   // a locked one stays
+      return this.frames().filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item)).map(item => ({ item, box: editorCanvas.boxInStage(item) }));   // a locked one stays
     },
+    /** The group's members as the blocks they stand for (a clicked picture is its frame), each once. */
+    frames() { return Array.from(new Set(this.group.map(item => editorCanvas.frameOf(item)))); },
     /** Moves a free element by dx / dy stage pixels (its --x / --y count from its parent: the same scale). */
     shift(item, dx, dy) {
       item.style.setProperty('--x', Math.round(editorCanvas.freeValue(item, '--x') + dx) + 'px');
@@ -363,7 +365,7 @@
     /** Arrow keys with a group: every freely placed element of it moves. */
     nudgeGroup([dx, dy]) {
       const layout = editorCanvas.groupLayoutMembers();   // items in the layout: placed freely where they are first, so all move
-      const moving = () => this.group.filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item));   // a locked one stays
+      const moving = () => this.frames().filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item));   // a locked one stays
       if ((!moving().length && !layout.length)) return;
       [dx, dy] = editorCanvas.nudgeOnSlide(moving().concat(layout).map(item => editorCanvas.boxInStage(item)), [dx, dy]);   // (the group stops at the slide's edge)
       if (!dx && !dy) { if (editorCanvas.nudgeStopped !== this.group[0]) announce(ui('editor.nudgeAtEdge'), true); editorCanvas.nudgeStopped = this.group[0]; return; }   // (said once, as for one element)

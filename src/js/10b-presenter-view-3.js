@@ -234,9 +234,11 @@
       box.querySelectorAll('table').forEach(table => {
         const lines = Array.from(table.querySelectorAll('tr')).filter(row => !row.closest('thead')).map(row => {
           const head = row.querySelector('th[scope="row"]'), cells = Array.from(row.querySelectorAll('td')).map(cell => clean(cell.textContent)).filter(text => text && text !== '\u2026');
-          const label = head && !head.querySelector('[lang="en"]') ? clean(head.textContent) : '';
-          return cells.length ? (label ? label + ': ' : '') + cells.join(', ') : (label && !head.querySelector('[lang="en"]') ? label : '');
+          const label = head && (!head.hasAttribute('data-iface') || clean(head.textContent) === ui('reading.total')) ? clean(head.textContent) : '';   // (an interface row head is dropped, except "Total")
+          return cells.length ? (label ? label + ': ' : '') + cells.join(', ') : label;
         }).filter(Boolean);
+        const title = table.querySelector('caption');
+        if (title && !title.hasAttribute('data-iface') && clean(title.textContent)) lines.unshift(clean(title.textContent));   // (a chart's own title is said first; the kind of chart is not)
         table.replaceWith(...lines.map(line => Object.assign(document.createElement('p'), { textContent: line })));
       });
       return readAloud.blocksOf(box).map(block => clean(block.textContent)).filter(text => /[\p{L}\p{N}]/u.test(text));

@@ -1,5 +1,5 @@
 //@ Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds.
-//@ uses: state, CONFIG, presenter, root, deck, currentScene, breakTimers, prompter, settingsPanel (from 02-state, 01-config, 10-timer, 03-helpers, 07-components-media, 12c-confidence-prompter, 13-settings-panel)
+//@ uses: state, CONFIG, presenter, root, deck, currentScene, breakTimers, prompter, settingsPanel, readAloud (from 02-state, 01-config, 10-timer, 03-helpers, 07-components-media, 12c-confidence-prompter, 13-settings-panel, 16c-read-aloud)
 //@ where: shared
   /* ===========================================================================
      5. ANIMATIONS AND WINDOW SYNC
@@ -272,9 +272,11 @@
   /** Shows the click step the other window showed (message `step`), when both are on the same slide. */
   function followPeerStep(scene, payload) {
     if (scene.dataset.name !== payload.slideName) return;
+    const changed = state.step !== payload.step;
     state.step = payload.step;
     revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
     try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
+    if (changed && !payload.quiet) readAloud.onStep();   // Listen to this slide stops: a click from the other window made its words old
     selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
     slideSettle.moved();   // (round 256: the audience window watches this click build)
   }

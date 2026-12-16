@@ -231,7 +231,7 @@
         editorCanvas.turnBy((event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 1 : 15));
         return true;
       }
-      if (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(selected)) {
+      if (grouped ? editorTools.frames().some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(selected)) {
         event.preventDefault();
         const delta = this.nudgeDelta(event.key, event.shiftKey, withModifier && event.shiftKey);   // (Ctrl+Shift+arrows: 1 px)
         if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
