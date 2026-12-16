@@ -58,7 +58,8 @@
 
 /* the compact top bar: ▤ Slides · (menus) · Undo Redo · + Insert … ▶ Save ⋯ · ⚙ Properties */
 .editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 8px; padding: 4px 6px; }   /* (8 px between buttons: a finger or a pointer never meets two) */
+.editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 8px; padding: 4px 6px; }
+.editor.is-compact .editor-bar { padding-top: calc(4px + env(safe-area-inset-top, 0px)); }   /* (round 269: the top bar clears the notch; --editor-bar-height measures it, so the drawers below it follow) */   /* (8 px between buttons: a finger or a pointer never meets two) */
 .editor.is-compact .editor-bar-group:not(.is-history) { gap: 8px; }
 .editor.is-compact .editor-bar-group.is-history > [data-action="redo"] { border-top-right-radius: var(--r-sm); border-bottom-right-radius: var(--r-sm); }   /* (the steps list after it is hidden here: Redo ends the pair) */
 @media (max-width: 379px) { .editor.is-compact .editor-bar, .editor.is-compact .editor-bar-group:not(.is-history) { gap: 3px; } }   /* (a small phone: seven buttons of 44 px still fit one row) */
@@ -85,6 +86,7 @@
 .editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
 /* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
 .editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
+.editor.is-compact .editor-statusbar { padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)); }   /* (round 269: the status bar's words clear the home bar) */
 @media (max-width: 479px) { .editor.is-compact .editor-statusbar { flex-wrap: wrap; row-gap: 2px; } }   /* (a phone: a bar that is too full wraps its last chips, never scrolls sideways; a tablet's warning chip shrinks instead) */
 @media (max-width: 720px) { .editor.is-compact .editor-statusbar .status-slide > span:not(.status-position) { display: none; } }   /* (a small window: the word count goes first) */
 @media (max-width: 359px) { .editor.is-compact .editor-statusbar .status-time { display: none; } }   /* (a very narrow phone: then the time chip; Play shows the time) */

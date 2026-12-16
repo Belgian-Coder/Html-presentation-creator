@@ -221,7 +221,11 @@
   .deck.is-presenter .presenter-view { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
   .deck.is-presenter .presenter-phone-nav { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
   .editor.is-compact { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); box-sizing: border-box; }
-  .settings-card { margin-left: env(safe-area-inset-left, 0px); margin-right: env(safe-area-inset-right, 0px); }
-  .rv-bar { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .rv-page { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .settings-panel { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); box-sizing: border-box; }   /* (round 269: the panel's content box is the safe box: the card's 100% minus 32 px stays clear of the notch) */
+  .deck.is-presenter .presenter-drawer:not(.is-left) .presenter-drawer-tab { right: calc(100% + 1px + env(safe-area-inset-right, 0px)); }   /* (round 269: the edge tabs lie beside the insets, never under the notch) */
+  .deck.is-presenter .presenter-drawer.is-left .presenter-drawer-tab { left: calc(100% + 1px + env(safe-area-inset-left, 0px)); }
+}
+/* round 269: the wide presenter view of a phone lying down keeps its pinned tools and notes above the home bar */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (min-width: 700px) {
+  .deck.is-presenter { --pv-pad-y: max(16px, env(safe-area-inset-bottom, 0px)); }
 }
