@@ -171,6 +171,23 @@
       });
       return best;
     },
+    /** The chapter of the talk that finished furthest ahead of its plan, { title, aheadMs }, or null (at least 15 s and 10 percent; a chapter with a slide never shown is left out). */
+    bestChapter() {
+      let best = null;
+      (this.chapters() || []).forEach(chapter => {
+        const ahead = chapter.plannedMs - chapter.usedMs;
+        if (chapter.indexes.some(index => !(paceTracker.spentOn(index) > 0))) return;
+        if (chapter.usedMs > 0 && chapter.plannedMs > 0 && ahead >= 15000 && ahead >= chapter.plannedMs * 0.1 && (!best || ahead > best.aheadMs)) best = { title: chapter.title, aheadMs: ahead };
+      });
+      return best;
+    },
+    /** The "Best chapter" line of the summary ('' when none finished clearly early); under a minute it says so. */
+    bestHtml() {
+      const best = this.bestChapter();
+      if (!best) return '';
+      const minutes = Math.round(best.aheadMs / 60000), title = String(best.title).slice(0, 60);
+      return '<p class="presenter-summary-best">' + escapeHtml(minutes >= 1 ? ui('summary.best', { title, minutes }) : ui('summary.bestShort', { title })) + '</p>';
+    },
     /** The "Next time" line of the summary: the slide most over its plan and a button to go to it ('' when none ran over). */
     nextTimeHtml() {
       const worst = this.mostOver();
@@ -239,7 +256,7 @@
         this.keptHtml() + '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
         '<button type="button" class="presenter-summary-copy">' + uiIcon('copy') + '<span>' + escapeHtml(ui('summary.copy')) + '</span></button>' + '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
-        this.chartHtml(chapters) + this.nextTimeHtml();
+        this.chartHtml(chapters) + this.bestHtml() + this.nextTimeHtml();
       box.classList.add('has-summary');
       if (!motion.reduced && summary.animate) summary.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
       return true;

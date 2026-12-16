@@ -47,6 +47,14 @@ class Canon(unittest.TestCase):
     def test_chrome_quotes_and_nbsp_are_the_same_text(self):
         self.assertEqual(build.canon("<div data-languages='[{\"code\":\"nl\"}]' data-cues=\"Son\u00a0: x\">"), build.canon('<div data-languages="[{&quot;code&quot;:&quot;nl&quot;}]" data-cues="Son&nbsp;: x">'))
 
+    def test_nbsp_stays_in_script_and_style(self):
+        self.assertNotEqual(build.canon('<script>var a = "&nbsp;";</script>'), build.canon('<script>var a = "\u00a0";</script>'))
+        self.assertNotEqual(build.canon('<style>a::after{content:"&nbsp;"}</style>'), build.canon('<style>a::after{content:"\u00a0"}</style>'))
+        self.assertEqual(build.canon('<p>a&nbsp;b</p><script>x</script>'), build.canon('<p>a\u00a0b</p><script>x</script>'))
+
+    def test_single_quoted_value_with_entities_matches_chrome(self):
+        self.assertEqual(build.canon("<p title='a \"b\"'>x</p>"), build.canon('<p title="a &quot;b&quot;">x</p>'))
+
     def test_tbody_is_left_out(self):
         self.assertEqual(build.canon('<table><tbody><tr></tr></tbody></table>'), '<table><tr></tr></table>')
 

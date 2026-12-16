@@ -280,7 +280,7 @@
       const first = lit || grid.querySelector('.talk-end-tile');
       if (first) first.focus({ preventScroll: true });   // (the arrows move from the lit slide)
       announce(ui('stage.talkEndAgain'), true);
-      sendToPeer('talkend', { on: true, ms: this.talkMs, shown: curtainCall.slidesShown(), best: curtainCall.bestChapter() });
+      sendToPeer('talkend', { on: true, ms: this.talkMs, shown: curtainCall.slidesShown() });
     },
     /** Leaves the grid `view`, zooming back into `tile` (or fading out), then removes it. */
     leave(view, tile) {

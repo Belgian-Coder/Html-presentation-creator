@@ -667,7 +667,8 @@ SLIDE_START = re.compile(r'^  (?:<!-- =+ (?:TEMPLATE )?SLIDE \d+ · |<section cl
 
 def canon(text):
     """The text with what the editor's own writing changes left out: a part that is the same after this is not rewritten."""
-    text = text.replace('\\u003c', '<').replace('\\u003e', '>').replace('\\u0026', '&').replace('&gt;', '>').replace('&nbsp;', '\u00a0')
+    text = text.replace('\\u003c', '<').replace('\\u003e', '>').replace('\\u0026', '&').replace('&gt;', '>')
+    text = re.sub(r'(<(script|style)\b.*?</\2>)|&nbsp;', lambda found: found.group(1) or '\u00a0', text, flags=re.S)   # (&nbsp; is the same as its character in markup, never inside script or style data)
     text = re.sub(r'<(?!(?:%s)\b)([A-Za-z][\w:-]*)((?:\s[^<>]*?)?)\s*/>' % VOID, r'<\1\2></\1>', text)   # <path/> -> <path></path>
     text = re.sub(r'="[^"]*"', lambda found: found.group(0).replace('&lt;', '<').replace('&gt;', '>'), text)   # (Chrome writes < and > inside values as &lt; and &gt;)
     text = re.sub(r" ([\w-]+)='([^'<>]*)'", lambda found: ' %s="%s"' % (found.group(1), found.group(2).replace('"', '&quot;')), text)   # (a value in single quotes, as the source writes JSON: Chrome writes it in double quotes with &quot;)

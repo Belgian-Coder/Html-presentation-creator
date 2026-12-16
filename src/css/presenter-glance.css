@@ -82,6 +82,7 @@
 .presenter-summary-save:active, .presenter-summary-copy:active { scale: var(--press-scale); }
 .presenter-summary-save:focus-visible, .presenter-summary-copy:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-summary-copy { margin-left: auto; }
+.presenter-summary-best { margin: 10px 0 0; font-size: var(--fs-base); color: var(--color-text); }   /* (the chapter that finished furthest ahead of its plan) */
 .presenter-summary-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; font-size: var(--fs-base); color: var(--color-text); }   /* (the "Next time" line under the bars: the slide most over its plan, and a button to it) */
 .presenter-summary-jump { all: unset; cursor: pointer; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-sm); font-weight: 500; color: var(--color-text); transition: var(--state-transition); }
 .presenter-summary-kept { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: var(--fs-base); color: var(--color-text-muted); }   /* (round 221: the ended rehearsal was kept: when, See report, and the plan from what really happened) */
