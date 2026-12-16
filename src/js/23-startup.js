@@ -109,7 +109,7 @@
     if (!isTouchScreen()) { showToast(ui('toast.animationsOffAtStart')); return; }
     if (storage.read(CONFIG.storageKeys.motionNote) === 'yes') return;
     storage.write(CONFIG.storageKeys.motionNote, 'yes');
-    showToast(ui('toast.animationsReducedTouch'), null, { label: ui('toast.animationsTurnOn'), run: toggleForcedMotion });
+    showToast(ui('toast.animationsReducedTouch'), null, { label: ui('toast.animationsTurnOn'), run: toggleForcedMotion, ms: 6000 });   // (round 275: an offer, gone after 6 s so it never sits over a quiz or poll's words)
   }
 
   /** A file without slides (all deleted, or made by hand): one calm line in the middle of the stage instead of a blank page, and

@@ -164,9 +164,16 @@
     } catch (e) { /* not supported */ }
   }
 
+  /** Keeps the slides a picture of the design when the root text size is not 16 px (larger device text): --root-zoom shrinks every slide by 16 / root size, so its rem sizes land where they were drawn (css transitions .scene). */
+  function rootTextZoom() {
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, zoom = root > 16.01 || root < 15.99 ? Math.round(16 / root * 1000) / 1000 : 1;
+    if (deck.style.getPropertyValue('--root-zoom') !== String(zoom)) { if (zoom === 1) deck.style.removeProperty('--root-zoom'); else deck.style.setProperty('--root-zoom', String(zoom)); }
+  }
+
   /** Scales the 1600 x 900 stage to fit its container (the window, or the presenter's main area). */
   function fitStageToWindow() {
     const size = windowSize();   // (round 256: read once, before the writes below: one layout pass, not five)
+    rootTextZoom();
     phoneView.check();   // (a phone held upright: the slide at the top, its words below)
     if (editorIsOpen()) return;   // (the editor draws its own slide: the hidden stage is fitted when the editor closes; two values on the deck made every step of a window drag style the whole page again, 3 s for 40 steps with 150 slides)
     if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / size.height));   // (a phone lying down: how far the slide shrinks to leave the bar its room)

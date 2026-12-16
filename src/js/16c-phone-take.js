@@ -19,8 +19,8 @@
       } else {
         const own = list.querySelector('.phone-choice.is-picked'), right = list.querySelector('.phone-choice[data-index="' + this.quizRightIndex(scene) + '"]');
         if (!own) return;
-        answer = phoneChoiceText(own.dataset.letter, own.dataset.words);
-        result = phoneQuizResultText(own === right, !!right && right.classList.contains('is-right'), right ? phoneChoiceText(right.dataset.letter, right.dataset.words) : '');
+        answer = phoneChoiceLine(own.dataset.letter, own.dataset.words);
+        result = phoneQuizResultText(own === right, !!right && right.classList.contains('is-right'), right ? phoneChoiceLine(right.dataset.letter, right.dataset.words) : '');
       }
       lines.push(ui('phone.takeAnswer', { answer }));
       if (result) lines.push(result);

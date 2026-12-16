@@ -7,7 +7,7 @@
    left and the new one arrives from the right. Back mirrors that.
    =========================================================================== */
 .scene {
-  position: absolute; inset: 0; overflow: hidden;
+  position: absolute; inset: 0; overflow: hidden; zoom: var(--root-zoom, 1);   /* (larger device text: the slide stays the picture it was drawn as, js rootTextZoom) */
   display: grid; align-content: safe center; justify-items: center;
   padding: 64px 64px 84px;
   opacity: 0; visibility: hidden;

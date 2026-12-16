@@ -18,6 +18,8 @@
   function labelledValue(label, text, lang) { return label ? label + (String(lang || '').toLowerCase().split('-')[0] === 'fr' ? '\u00a0: ' : ': ') + text : String(text); }
   /** The words of a quiz card as one line: its letter and its text ("B Paris"). */
   function phoneChoiceText(letter, words) { return (letter + ' ' + words).trim(); }
+  /** The words of a quiz card for a sentence or a picture: its letter, a full stop, then the words ("A. A folder of 40 files"), so the letter never reads as part of the words. */
+  function phoneChoiceLine(letter, words) { return letter && words ? letter + '. ' + words : phoneChoiceText(letter, words); }
   /** The result line of a quiz answer: Correct when the picked card is the right one, Not right when the right one is not known yet, else which one is right (`rightText` is its words). */
   function phoneQuizResultText(pickedIsRight, rightKnown, rightText) { return pickedIsRight ? ui('phone.quizCorrect') : !rightKnown ? ui('phone.quizNot') : ui('phone.takeRightIs', { answer: rightText }); }
   /** The address of a slide: `webBase` (origin and path) with ?lang= on a web page, `fileAddress` from a file (webBase empty), then #name. */
@@ -148,6 +150,7 @@
     paintStep() {
       const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
       slideCounter.textContent = slideCounterText(state.currentIndex) + (steps && innerWidth >= PHONE_NARROW ? ' \u00b7 ' + phoneClickText(state.step, steps) : '');   // (a screen under 260 px, a phone at 200% zoom, has room for the slide number only)
+      if (steps && slideCounter.clientWidth && slideCounter.scrollWidth > slideCounter.clientWidth + 1) slideCounter.textContent = slideCounterText(state.currentIndex);   // (round 275: a tail that would end in an ellipsis is left off, the slide number stays whole at 320 px)
     },
     /** A tap on the words (not on a link, a control or a selection) at the screen's edge is Back or Next (as on the picture), elsewhere Next while the slide has a click to come, and on the first slide ("Swipe left to start") it starts the talk. */
     tap(event) {

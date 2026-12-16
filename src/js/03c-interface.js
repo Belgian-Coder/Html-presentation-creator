@@ -145,7 +145,7 @@
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
     // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
     // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)
-    let left = action ? CONFIG.toastActionMs : deck.classList.contains('is-phone-view') ? Math.min(CONFIG.toastMs, Math.max(CONFIG.toastPhoneMs, 60 * message.length)) : CONFIG.toastMs, started = Date.now(), timer = 0;
+    let left = action ? action.ms || CONFIG.toastActionMs : deck.classList.contains('is-phone-view') ? Math.min(CONFIG.toastMs, Math.max(CONFIG.toastPhoneMs, 60 * message.length)) : CONFIG.toastMs, started = Date.now(), timer = 0;
     toast.style.setProperty('--toast-ms', left + 'ms');
     const run = () => { if (timer || !toast.isConnected) return; started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
     const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), action ? 2000 : 1000); };

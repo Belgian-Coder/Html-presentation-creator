@@ -120,6 +120,7 @@
           '<div class="rv-progress" aria-hidden="true"><i></i></div>' +
         '</header>' +
         '<main class="rv-page" tabindex="0" data-ui-aria-label="readview.title"></main>' +
+        '<div class="rv-pager" hidden><button type="button" class="rv-pager-previous" data-ui="readview.previous"></button><button type="button" class="rv-pager-next" data-ui="readview.next"></button></div>' +
         '<div class="rv-captions" role="log" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
     },
     /** The bar's buttons: pause and back to live, previous and next, size, bookmark, notebook and read aloud; the look menu closes by a press elsewhere or Escape. */
@@ -129,6 +130,8 @@
       markInterface(box.querySelector('.rv-pill')).addEventListener('click', () => this.backToLive());
       box.querySelector('.rv-previous').addEventListener('click', () => this.move(-1));
       box.querySelector('.rv-next').addEventListener('click', () => this.move(1));
+      box.querySelector('.rv-pager-previous').addEventListener('click', () => this.move(-1));   // (round 275: a phone's Previous and Next stay at the foot of the screen, css reading)
+      box.querySelector('.rv-pager-next').addEventListener('click', () => this.move(1));
       box.querySelector('.rv-smaller').addEventListener('click', () => this.resize(-1));
       box.querySelector('.rv-bigger').addEventListener('click', () => this.resize(1));
       box.querySelector('.rv-mark').addEventListener('click', () => audienceNotebook.toggleBookmark());
@@ -326,6 +329,7 @@
       this.box.querySelector('.rv-live').hidden = this.following || alone;
       this.box.querySelector('.rv-previous').hidden = this.following && !alone;
       this.box.querySelector('.rv-next').hidden = this.following && !alone;
+      this.box.querySelector('.rv-pager').hidden = this.following && !alone;
       this.paintPill(alone);
       const language = deckLanguages.code ? (deckLanguages.list().find(entry => entry.code === deckLanguages.code) || {}).name || deckLanguages.code : deckLanguages.originalName();
       const label = ui('readview.language', { name: language });
