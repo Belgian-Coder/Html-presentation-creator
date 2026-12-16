@@ -41,6 +41,7 @@
       // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
       items.forEach((item, position) => { if (list.children[position] !== item) list.insertBefore(item, list.children[position] || null); });
       while (list.children.length > items.length) list.lastElementChild.remove();
+      items.forEach((item, position) => { item.setAttribute('aria-posinset', position + 1); item.setAttribute('aria-setsize', items.length); });   // (a screen reader says "3 of 12")
       this.listPictures.forEach((picture, pictureKey) => { if (!livePictures.has(pictureKey)) this.listPictures.delete(pictureKey); });
       applyInterfaceTexts(list);
       scaleSlideList(list, freshStages);

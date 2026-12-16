@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides.
 //@ inside: const editor = { ... } (from 17-editor-screen)
-//@ uses: notesStart, editor, editorCanvas, editorTools, showToast, editorLanguages, slideChapters, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps (from 17-editor-outline-notes, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start)
+//@ uses: notesStart, editor, editorCanvas, editorTools, showToast, announce, uiParts, editorLanguages, slideChapters, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps (from 17-editor-outline-notes, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start)
 //@ where: editor-only
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -178,7 +178,9 @@
         this.moveSelectedBy(event.key === 'ArrowUp' ? -1 : 1);
         const at = this.modelScenes().indexOf(this.selected), item = list.querySelector('li[tabindex="0"]');
         if (item) item.focus();
-        if (at !== before) announce(ui('editor.touchMovedTo', { number: at + 1 }), true);
+        const total = this.modelScenes().length;
+        if (at !== before) announce(uiParts('editor.slideMovedTo', { title: editorLanguages.headingOf(this.selected), number: at + 1, total }, ['title']));
+        else announce(ui(event.key === 'ArrowUp' ? 'editor.alreadyFirst' : 'editor.alreadyLast'), true);   // (a move that cannot happen says so)
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
