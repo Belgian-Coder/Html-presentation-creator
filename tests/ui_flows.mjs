@@ -760,6 +760,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await sleep(1500); await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1800);
       await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(900);
       const addLayout = async name => {
+        await waitFor(`!!document.querySelector('[data-action="add-slide"]')`, 15000);   // (a busy full run opens the editor later than the fixed sleeps)
         await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1200);
         await click(`[...document.querySelectorAll('.editor-template-grid span')].find(t => t.textContent.trim() === ${JSON.stringify(name)})`); await sleep(1200);
       };
