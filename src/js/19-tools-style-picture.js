@@ -152,6 +152,17 @@
       [element, ...element.querySelectorAll('[data-sample], .is-sample-text')].filter(node => node.hasAttribute('data-sample') || node.hasAttribute('data-editor-sample') || node.classList.contains('is-sample-text')).forEach(node => { node.removeAttribute('data-sample'); node.classList.remove('is-sample-text'); node.removeAttribute('data-editor-sample'); });   // (the canvas marks too: the dotted line and the tooltip go at once)
       for (let node = element.parentElement; node && !node.matches('section.scene'); node = node.parentElement) node.removeAttribute('data-sample');
     },
+    /** Whether Ready to present may remove an example text by itself: marked (data-sample), a plain place-holder such as "New heading", or a numbered one ("Row 1") inside a list or table that holds nothing but numbered place-holders 1..n; else the author decides (Check my slides still offers Remove). */
+    isSampleSafe(element) {
+      if (!element) return false;
+      const text = element.textContent.trim();
+      if (element.closest('[data-sample]') || element.querySelector('[data-sample]') || !/\d/.test(text)) return true;
+      const list = element.closest('ul, ol, table');
+      if (!list) return false;
+      const texts = Array.from(list.querySelectorAll('*')).filter(node => !node.children.length && node.textContent.trim() && !node.closest('svg, script, style')).map(node => node.textContent.trim());
+      this.isSampleText(text, true);   // (builds the patterns)
+      return numberedPlaceholdersOnly(texts, this.samples.patterns);
+    },
     /** Patterns of the example words new blocks get ("New heading", "Point 3"), as regular expressions. */
     placeholderPatterns() {
       return ['editor.newHeading', 'editor.newText', 'editor.newEyebrow', 'editor.newCardTitle', 'editor.newCardText', 'editor.newQuote', 'editor.newColumnText', 'editor.newStepText',

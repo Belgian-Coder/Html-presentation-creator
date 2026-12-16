@@ -5,7 +5,7 @@
      One window for a first-time author: it runs Check my slides, applies only the safe fixes (example texts left, empty texts and rows) as ONE undo step, lists what only the
      author can do (a picture described by its file name, a text too small ...) with a button to the place, offers to spread the times over the talk length and a short
      preview play. It ends with "Your talk is ready", or says what is left. It reuses Check my slides, Fit my talk and Play; nothing here finds or fixes anything of its own. */
-  const READY_PROBLEMS = ['route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video', 'advance', 'empty', 'sample'];   // (the kinds of Check my slides that need the author)
+  const READY_PROBLEMS = ['route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video', 'advance', 'dupname', 'missing', 'empty', 'sample'];   // (the kinds of Check my slides that need the author)
   /** The words and numbers for a talk that fills little of its length ({ planned, minutes, left } as m:ss, or null when no length is set or the plan fills 80% or more of it); pure, unit-tested in tests/ai-265.test.mjs (round 265). */
   function readyUnderPlan(plannedSeconds, minutes) {
     const total = Math.round(Number(minutes) * 60), planned = Math.max(0, Math.round(Number(plannedSeconds) || 0));
@@ -35,7 +35,7 @@
       const done = { samples: 0, empty: 0 }, back = editor.selected;
       const fixOf = group => (group.kind === 'sample' ? 'remove' : 'drop');
       const unfinished = new Set(this.unfinishedSlides());   // (left as they are: listed in the window with Go to and Delete unfinished slides)
-      const wanted = () => editorTools.checkGroups(editorTools.deckFindings()).filter(group => group.scene && !unfinished.has(group.scene) && ['sample', 'empty'].includes(group.kind) && group.items.some(item => (item[3] || []).includes(fixOf(group))));
+      const wanted = () => editorTools.checkGroups(editorTools.deckFindings()).filter(group => group.scene && !unfinished.has(group.scene) && ['sample', 'empty'].includes(group.kind) && group.items.some(item => (item[3] || []).includes(fixOf(group)) && (group.kind !== 'sample' || editorTools.isSampleSafe(item[1]))));
       if (!wanted().length) return done;
       editor.asOneStep(ui('ready.history'), () => {
         for (let pass = 0; pass < 4; pass++) {
@@ -45,7 +45,7 @@
             const name = group.scene.getAttribute('data-name');
             if (seen.has(name) || !group.scene.isConnected) return;
             seen.add(name);
-            const fix = fixOf(group), elements = group.items.filter(item => (item[3] || []).includes(fix) && item[1] && item[1].isConnected).map(item => item[1]);
+            const fix = fixOf(group), elements = group.items.filter(item => (item[3] || []).includes(fix) && item[1] && item[1].isConnected && (group.kind !== 'sample' || editorTools.isSampleSafe(item[1]))).map(item => item[1]);   // (a numbered place-holder in a real list stays: the window lists it)
             if (!elements.length) return;
             const targets = editorTools.canvasTwinsOf(group.scene, elements).filter(Boolean);
             const result = group.kind === 'sample' ? editorTools.removeSampleTexts(targets) : editorTools.dropEmptyTexts(targets);
