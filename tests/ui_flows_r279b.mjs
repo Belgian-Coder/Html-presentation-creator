@@ -1,5 +1,5 @@
 // ui_flows part r279b (round 279, fixer B): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r279b node tests/ui_flows.mjs).
-//   A3: a text edited while the answer waits: the row is marked stale, Apply goes off.   A5: a reply of six words or more in another language than the slide's starts unticked.
+//   A3: a text edited while the answer waits: the row is marked stale, Apply goes off.   A5: a reply of six words or more in another language than the slide's is flagged and stays ticked.
 //   A6: closing the panel while a question runs lets it finish; a toast with Show says so.
 
 /** A stand-in Prompt API with a model that is set up; window.__mode = { reply, delay }. */
@@ -24,14 +24,14 @@ export async function r279b({ call, evaluate, waitFor, sleep, check, problems, s
     return true;
   };
 
-  // ---- A5: six words of another language start unticked ----
+  // ---- A5: six words of another language are flagged and stay ticked ----
   if (!await open()) return;
   await mode({ reply: reply('t1', 'Dit is een nieuwe titel voor de presentatie van vandaag'), delay: 50 });
   await type('Make the title more friendly'); await send();
   if (await waitFor(`!!document.querySelector('.editor-assistant [data-ai-pick]')`, 20000)) {
     const row = await evaluate(`({ ticked: [...document.querySelectorAll('.editor-assistant [data-ai-pick]')].map(i => i.checked), text: document.querySelector('.editor-assistant .ai-actions').innerText.slice(0, 400) })`);
-    check(/other than asked/.test(row.text), 'r279b: A5 the row does not say it came back other than asked: ' + JSON.stringify(row));
-    check(row.ticked.length >= 1 && row.ticked.every(on => !on), 'r279b: A5 a Dutch reply on an English slide stays ticked: ' + JSON.stringify(row));
+    check(/words in Dutch, not English/.test(row.text), 'r279b: A5 the row does not flag the Dutch words: ' + JSON.stringify(row));
+    check(row.ticked.length >= 1 && row.ticked.every(on => on), 'r279b: A5 a Dutch reply on an English slide stays ticked: ' + JSON.stringify(row));
   } else problems.push('r279b: A5 no proposal came');
 
   // ---- A3: the text is edited while the answer waits ----
