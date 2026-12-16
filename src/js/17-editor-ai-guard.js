@@ -4,15 +4,34 @@
   /* ---- The output guard (pure helpers, unit-tested in tests/ai-255.test.mjs) ---- */
   /** A model's text made safe to use: spaces made one (notes keep their lines), an id of the context copied in front dropped ("t3:", "b2 [b1]:", only when the context sent ids of that kind: `ids`), a slide label in front dropped ("Slide 4:", "Dia 4 –", "Diapositive 4 :"), for notes a label ("Speaker notes:", "Sprekersnotities:", "Notes :");
       '' when nothing real is left: an id or a list of ids alone ("t0", "t0, t1"), "...", "N/A", "TODO", "undefined", "[text]", "<title>". `kind`: 'text' or 'notes'; `ids`: the ids the context sent ([t0, t1, b1]). */
-  function aiGuardText(value, kind, ids) {
+  function aiGuardText(value, kind, ids, old) {
+    const before = String(old || '');
+    /** Tags dropped (their words stay; '' for a script) and paired ** / __ / backticks the old text did not have ("x < y" stays: a tag needs a letter after "<"). */
+    function aiWithoutMarkup(text, old) {
+      if (/<\s*(?:script|style)\b/i.test(text)) return '';
+      let out = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/gi, '');
+      [['\\*\\*', '**'], ['__', '__'], ['`', '`']].forEach(([mark, plain]) => { if (!String(old).includes(plain)) out = out.replace(new RegExp(mark + '(?=\\S)([^\\n]*?\\S)' + mark, 'g'), '$1'); });
+      return out;
+    }
+    /** A one-line text without a leading #, - , * or "1." marker, a wrapping quote pair and a tail of emoji, each only when the old text did not have it. */
+    function aiWithoutDecor(text, old) {
+      let out = text;
+      if (!/(?:^|\n)\s*(?:#{1,6}|[-*•])\s/.test(old)) out = out.replace(/^(?:#{1,6}|[-*•])\s+/, '');
+      if (!/(?:^|\n)\s*\d{1,2}[.)]\s/.test(old)) out = out.replace(/^\d{1,2}[.)]\s+/, '');
+      const pair = out.match(/^(["“«'‘])([^"“”«»'‘’]+)(["”»'’])$/u);
+      if (pair && '"“«\'‘'.includes(pair[1]) && !/(?:^|\n)\s*["“«'‘]/.test(old) && ({ '"': '"”', '“': '”"', '«': '»', "'": "'’", '‘': '’' }[pair[1]] || '').includes(pair[3])) out = pair[2].trim();
+      if (!/\p{Extended_Pictographic}/u.test(old)) out = out.replace(/(?:\s*(?:\p{Extended_Pictographic}|\u200d|\ufe0f))+$/u, '').trim();
+      return out;
+    }
     const sent = new Set((ids || []).map(id => String(id)[0]));
     const front = text => text.replace(/^(t\d+|b\d+)(?:\s*\[b\d+\])?(?:\s*\([^)]*\))?\s*:\s*/, (whole, id) => (sent.has(id[0]) ? '' : whole)).replace(/^(?:\*\*)?(?:slide|dia|diapositive|diapo|folie)\s*#?\s*\d{1,3}(?:\*\*)?\s*(?:[:–—]|-\s)\s*/iu, '');
-    let text = String(value == null ? '' : value);
+    let text = aiWithoutMarkup(String(value == null ? '' : value), before);
+    if (text === '') return '';
     if (kind === 'notes') {
       text = front(text.replace(/\r\n?/g, '\n').split('\n').map(line => line.replace(/[ \t ]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim());
       text = text.replace(/^(?:\*\*)?(?:speaker\s*notes?|notes?\s+(?:de\s+l['’]orateur|du\s+présentateur|for\s+the\s+speaker)|notes|sprekers?\s*notities?|notities)(?:\*\*)?\s*:\s*(?:\*\*)?\s*/iu, '').trim();   // (round 250: a label the model put in front; a note that starts "Note: …" keeps it)
       text = front(text).trim();
-    } else text = front(text.replace(/\s+/g, ' ').trim()).trim();
+    } else text = aiWithoutDecor(front(text.replace(/\s+/g, ' ').trim()).trim(), before);
     if (!/[\p{L}\p{N}]/u.test(text)) return '';
     if (/^(?:[tb]\d{1,3})(?:\s*[,;/&]\s*[tb]\d{1,3})*$/.test(text)) return '';   // (round 255: Granite gave the ids "t0" … "t5" as the points of a new slide)
     if (/^(?:n\/?a|todo|tbd|undefined|null|none|text|new text|placeholder|lorem ipsum.*|\[[^\]]*\]|<[^>]*>|\{[^}]*\})$/iu.test(text)) return '';

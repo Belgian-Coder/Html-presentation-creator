@@ -275,7 +275,7 @@
     close(quiet) {
       const panel = this.panel;
       if (!panel || panel.hidden) return;
-      this.stop();
+      if (quiet || !editor.isOpen()) this.stop();   // (round 279: the panel closed on its own: the question stops; a person closing it lets a question on its way finish, and a toast says when it is ready)
       this.listen(false);
       this.outlineRow(null);   // (a proposal row's outline on the slide goes with the panel)
       panel.hidden = true;
@@ -363,6 +363,6 @@
       if (!box || this.askId !== run.mine) return;
       const seconds = Math.round((Date.now() - run.began) / 1000), doing = onDeviceAI.usingLocal() ? localAI.activityText() : '';
       box.hidden = seconds < 3;
-      box.textContent = seconds < 3 ? '' : ui('ai.elapsed', { seconds }) + (doing ? ' · ' + doing : '');
+      box.textContent = seconds < 3 ? '' : ui('ai.elapsed', { seconds }) + (doing ? ' · ' + doing : '') + (seconds >= 20 ? ' · ' + ui('ai.slowHint') : '');   // (round 279: after 20 s, Stop is offered)
     },
 

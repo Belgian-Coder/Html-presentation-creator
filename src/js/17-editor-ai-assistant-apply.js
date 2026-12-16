@@ -133,6 +133,15 @@
       const made = !total ? '' : undone ? countText(total, 'ai.assistantUndoneOne', 'ai.assistantUndoneSome', { undone }) : countText(total, 'ai.assistantAppliedOne', 'ai.assistantApplied');
       this.panel.querySelector('.ai-progress').textContent = [made, skipped ? countText(skipped, 'ai.applySkippedOne', 'ai.applySkipped') : ''].filter(Boolean).join(' ');
     },
+    /** The slide's text was changed while the answer waited: the rows say so (not spoken again), their ticks and Apply go off, Try again stays. */
+    markStale() {
+      this.panel.querySelectorAll('.ai-row').forEach(row => {
+        row.classList.add('is-stale');
+        row.querySelectorAll('input[type="checkbox"]').forEach(input => { input.checked = false; input.disabled = true; });
+        if (!row.querySelector('.ai-row-stale')) { const note = document.createElement('p'); note.className = 'ai-row-note ai-row-stale'; note.textContent = ui('ai.staleRow'); row.appendChild(note); }
+      });
+      this.panel.querySelectorAll('.ai-apply-bar button').forEach(button => { if (!button.matches('[data-ai="retry-named"]')) button.disabled = true; });
+    },
     /** Does the ticked changes as ONE undo step; the panel then lists what was done, each with Show and Undo. */
     apply() {
       const result = this.result;
@@ -142,7 +151,7 @@
       const picked = [].concat(...Array.from(this.panel.querySelectorAll('[data-ai-pick]')).filter(input => input.checked).map(input => input.dataset.aiPick.split(' ').map(at => result.actions[Number(at)]))).filter(Boolean).map(keepMine).filter(action => action.type !== 'translateSlide' || action.items.length);   // (a keys-and-touch pair: one tick box, two actions)
       if (!picked.length) { this.panel.querySelector('.ai-progress').textContent = ui(kept.size && this.panel.querySelector('[data-ai-pick]:checked') ? 'ai.allKept' : 'ai.noneTicked'); return; }   // (rows not asked for start unticked: Apply says why nothing happened)
       const ctx = result.ctx, scene = ctx.scene;
-      if (scene && !scene.isConnected && picked.some(action => action.type !== 'translateSlide')) { showToast(ui('ai.textGone')); return; }
+      if (scene && !scene.isConnected && picked.some(action => action.type !== 'translateSlide')) { this.markStale(); showToast(ui('ai.textGone')); return; }
       const fromApply = this.panel.querySelector('.ai-actions').contains(document.activeElement) || this.panel.querySelector('.ai-apply-bar').contains(document.activeElement), lastStep = editor.history[editor.history.length - 1];
       const run = { ctx, scene, after: scene, points: new Map(), addedNow: new Set(), skipped: 0, changes: [], titleOf: each => editorLanguages.headingOf(each) || each.getAttribute('data-name') };   // (round 244: a slide by its own heading in the list of changes: the slides of a chapter share a title)
       run.record = (kind, action, target, extra) => run.changes.push(Object.assign({ kind, slide: target.getAttribute('data-name'), title: run.titleOf(target), text: this.describe(action), html: this.describeHtml(action), path: null }, extra));
