@@ -133,7 +133,7 @@
         '<button type="button" data-ai="close" aria-label="' + escapeHtml(ui('ai.close')) + '" title="' + escapeHtml(ui('ai.close')) + '">' + uiIcon('close') + '</button></span></header>' +
         '<div class="ai-model"><span class="ai-model-name"></span><span class="ai-model-device" hidden></span><span class="ai-model-state" role="status" aria-live="polite"></span>' +
         '<span class="ai-model-instant" hidden>' + escapeHtml(ui('ai.modelInstant')) + '</span><progress class="ai-model-bar" max="1" hidden aria-label="' + escapeHtml(ui('ai.modelProgress')) + '"></progress><span class="ai-model-reason" hidden></span><button type="button" class="ai-model-setup" data-ai="setup" hidden>' + escapeHtml(ui('ai.modelSetUp')) + '</button></div>' +
-        '<div class="ai-body" tabindex="0" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
+        '<div class="ai-body" tabindex="0" role="region" aria-label="' + escapeHtml(ui('ai.assistantConversation')) + '"><div class="ai-empty"><p class="editor-note is-tip">' + escapeHtml(ui('ai.assistantIntro')) + '</p><span class="ai-try">' + escapeHtml(ui('ai.tryLabel')) + '</span><div class="ai-chips" role="group" aria-label="' + escapeHtml(ui('ai.quickStart')) + '"></div></div>' +
         '<ul class="ai-log"></ul><div class="ai-actions"></div><div class="ai-changes"></div></div>' +
         '<div class="ai-foot"><div class="ai-status"><p class="ai-progress" role="status" aria-live="polite"></p><span class="ai-elapsed" hidden></span><span class="ai-retry-named" hidden></span></div><div class="ai-apply-bar" hidden></div></div>' +
         '<div class="ai-compose">' + this.pointHtml() + '<div class="ai-scope-row"><label>' + escapeHtml(ui('ai.assistantScope')) + ' <select class="ai-scope-select"><option value="selection">' + escapeHtml(ui('ai.scopeSelection')) + '</option><option value="slide">' + escapeHtml(ui('ai.scopeSlide')) + '</option><option value="deck">' + escapeHtml(ui('ai.scopeDeck')) + '</option></select></label>' +
@@ -213,9 +213,13 @@
     },
     /** The quick-start chips of the empty state: write notes, make shorter, translate into another language of the talk; with no model set up (round 260) four commands that work without one. */
     drawChips() {
+      this.panel.querySelector('.ai-chips').innerHTML = this.chipList().map(([label, ask]) => '<button type="button" class="ai-chip" data-ai-chip="' + escapeHtml(ask) + '">' + escapeHtml(label) + '</button>').join('');
+    },
+    /** The quick-start chips as [label, request] pairs (round 267: also offered after a request that matched nothing). */
+    chipList() {
       const original = editorLanguages.originalCode().split('-')[0], other = ['nl', 'fr', 'en'].find(code => code !== original) || 'en';
-      const chips = this.noModel ? [ui('ai.chipHide'), ui('ai.chipDuplicate'), ui('ai.chipPlan'), ui('ai.chipLayout')].map(text => [text, text]) : [[ui('ai.chipNotes'), ui('ai.chipNotesAsk')], [ui('ai.chipShorter'), ui('ai.chipShorterAsk')], [ui('ai.chipTranslate', { language: AI_LANGUAGE_ENGLISH[other] }), ui('ai.chipTranslateAsk', { language: AI_LANGUAGE_ENGLISH[other] })]];
-      this.panel.querySelector('.ai-chips').innerHTML = chips.map(([label, ask]) => '<button type="button" class="ai-chip" data-ai-chip="' + escapeHtml(ask) + '">' + escapeHtml(label) + '</button>').join('');
+      const chips = this.noModel ? [ui('ai.chipHide'), ui('ai.chipDuplicate'), ui('ai.chipPlan', { minutes: Math.round(Number(editor.model.getElementById('deck').getAttribute('data-talk-minutes'))) || 10 }), ui('ai.chipLayout')].map(text => [text, text]) : [[ui('ai.chipNotes'), ui('ai.chipNotesAsk')], [ui('ai.chipShorter'), ui('ai.chipShorterAsk')], [ui('ai.chipTranslate', { language: AI_LANGUAGE_ENGLISH[other] }), ui('ai.chipTranslateAsk', { language: AI_LANGUAGE_ENGLISH[other] })]];
+      return chips;
     },
     /** Opens the panel beside the slide (AI › AI assistant…); the keyboard goes to the ask field, and Esc gives it back. */
     open() {

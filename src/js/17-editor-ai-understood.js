@@ -1,5 +1,5 @@
 //@ Section 17: aiUnderstood (round 254), the AI assistant's "Understood as" line: before the model runs, the route of a request as chips (Slide, Action, Place), each a short menu; a correction asks again with that route (no guess from the words) and is kept for the same request (the last 20, in this browser, per presentation); Enter on a chip or Ask again asks, Forget drops a kept correction.
-//@ uses: aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
+//@ uses: aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiWritesText, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** Where the kept corrections of this presentation live in this browser (localStorage, per deck id): [{ request, route }], the newest first. */
   const AI_ROUTE_FIXES_KEY = DECK_ID + '-deck.ai.routeFixes';
@@ -75,6 +75,7 @@
     draw(run, request, route, slides) {
       const log = aiAssistant.panel && aiAssistant.panel.querySelector('.ai-log'), action = aiRouteAction(route);
       if (!log || route.missing || action === 'courtesy' || (action === 'answer' && !route.action)) return;
+      if (action === 'rewrite' && !route.kept && !route.proofread && !this.routeOf(request) && !aiWritesText(request)) return;   // (round 267: a request nothing matched is no "Rewrite")
       const id = 'aiUnderstood' + run.mine, line = document.createElement('li'), words = this.fixedWords(route);
       line.className = 'ai-understood';
       if (route.remove && !words) return;   // (round 255: a delete request that is no plain command ("Delete slides 3 to 5", no number) deletes nothing: no "Delete slide 3" line)

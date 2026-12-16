@@ -9,6 +9,11 @@
      titles and planned times. At most MAX slides at once. The outline is typed like an outliner: Tab and Shift+Tab change a line's
      level (chapter, slide, point), Alt+↑ ↓ move the slide the caret is in, Enter goes on with the next line's mark; the list on
      the right can be dragged (by its grip) to put the slides in another order, and a click on a slide finds its lines. */
+  /** The most points one slide of the outline holds when that is more than 8 (a page of notes with no blank line or heading between its slides), else 0 (round 267). */
+  function outlineCrowdedPoints(slides) {
+    const most = Math.max(0, ...(slides || []).map(slide => (slide.points || []).length));
+    return most > 8 ? most : 0;
+  }
   const outlineSlides = {
     MAX: 60,
     SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40, bignumber: 25, steps: 45, timeline: 40, agenda: 30, compare: 45, chart: 40, table: 45, title: 30, thanks: 20 },
@@ -327,6 +332,8 @@
       const warnings = [];
       if (result.capped) warnings.push(ui('editor.outlineCapped', { max: this.MAX, count: result.total }));
       if (result.skipped) warnings.push(countText(result.skipped, 'editor.outlineSkippedOne', 'editor.outlineSkipped'));
+      const crowded = outlineCrowdedPoints(result.slides);
+      if (crowded) warnings.push(ui('editor.outlineCrowded', { count: crowded }));   // (round 267: 17 points on one slide: the blank line or heading between slides is missing)
       warn.textContent = warnings.join(' ');
       warn.hidden = !warnings.length;
       outlineThumbs.draw(list, shown, this.start);

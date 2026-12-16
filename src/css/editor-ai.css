@@ -115,6 +115,13 @@
 .editor-assistant.is-fresh .ai-foot { block-size: 0; overflow: hidden; padding-block: 0; border-top-width: 0; margin-block-start: -8px; margin-block-end: 0; }   /* (no status yet: no empty band under the chips; the role=status line stays in the accessibility tree, so the first status is announced; -8px takes back the panel's gap) */
 .ai-empty { display: grid; gap: 10px; }
 .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-progress.is-echoed { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (round 267: said once on screen, in the conversation next to Undo; still read out) */
+.ai-try { display: none; }
+.ai-empty.is-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ai-empty.is-compact > p { display: none; }
+.ai-empty.is-compact .ai-try { display: inline; color: var(--color-text-muted); font-size: var(--fs-sm); }
+.ai-empty.is-compact .ai-chips > .ai-chip:nth-child(n+4) { display: none; }   /* (round 267: after the first answer the intro goes; one row of up to three chips stays) */
+.ai-log > li > .ai-chip { margin-block: 2px; }
 .editor .ai-chip { border-top-left-radius: var(--r-pill); border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); border-bottom-left-radius: var(--r-pill); padding: 4px 12px; white-space: normal; text-align: start; }
 .ai-heading { margin: 0; font-size: var(--fs-md); font-weight: 700; }
 /* the proposal as rows (round 241): the text's name, old and new words, an outline on the slide while the row is pointed at or has the keyboard */
