@@ -63,6 +63,23 @@
     const folded = ' ' + foldSearchText(text);
     return settingsSearchWords(query).every(word => folded.includes(' ' + word));
   }
+  /** True when two words differ by at most one letter added, left out, changed or swapped with its neighbour (a typo). */
+  function withinOneEdit(a, b) {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let at = 0;
+    while (at < a.length && at < b.length && a[at] === b[at]) at++;
+    if (at === a.length || at === b.length) return true;
+    if (a.length === b.length) return a.slice(at + 1) === b.slice(at + 1) || (a[at] === b[at + 1] && a[at + 1] === b[at] && a.slice(at + 2) === b.slice(at + 2));
+    return a.length > b.length ? a.slice(at + 1) === b.slice(at) : a.slice(at) === b.slice(at + 1);
+  }
+  /** How many of the typed words a loose search finds in `text`: a word that starts one of its words, or a word of four letters or more one typo away from one (or from its start): the fallback when no card holds every word. */
+  function settingsLooseCount(query, text) {
+    const have = foldSearchText(text).split(' ').filter(Boolean);
+    const finds = word => word.length >= 2 && have.some(known => known.startsWith(word) || (word.length >= 4 && (withinOneEdit(word, known) || (known.length > word.length && withinOneEdit(word, known.slice(0, word.length))))));
+    const typed = foldSearchText(query).split(' ').filter(Boolean);
+    return settingsSearchWords(query).filter((word, at) => finds(word) || finds(typed[at])).length;   // (a word as typed too: a plural's s is cut from "captons", which a typo already spoilt)
+  }
   /** How well a search result fits `query`, 0 to 7: the row's own name (`label`) is just the words typed 7; every word a whole word of it 6, the start of one 5; of its card's name (`title`) 4 or 3; of its other words (`text`: a hint, a description) 2 or 1; spread over them 1. */
   function settingsScore(query, { label = '', title = '', text = '' } = {}) {
     const typed = foldSearchText(query).split(' ').filter(Boolean), words = settingsSearchWords(query);   // (as typed, and a plural's s cut: "captions" is whole in "Live captions", "animations" in "animation")
@@ -74,6 +91,11 @@
     if (card) return 2 + card;
     if (rest) return rest;
     return settingsMatch(query, label + ' ' + title + ' ' + text) ? 1 : 0;
+  }
+  /** settingsScore, and for a loose find (a typo, an extra word) a share of a point: below every exact one. */
+  function settingsScoreLoose(query, parts) {
+    const exact = settingsScore(query, parts), words = settingsSearchWords(query);
+    return exact || (words.length ? Math.min(0.9, settingsLooseCount(query, (parts.label || '') + ' ' + (parts.title || '') + ' ' + (parts.text || '')) / (words.length * 2)) : 0);
   }
   /** The units of a settings page (a card, or a fold of cards) in the order a search shows them: best fit first, a fold after the cards named as well (a fold counts 1.5 less), else the page order (round 222: "caption" showed the fold "More caption settings" above the Live captions card). Each unit: { score, index, fold }; returns the units, sorted. */
   function settingsRank(units) {
@@ -213,6 +235,7 @@
       byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
       this.onClick('btnResetBrowser', () => this.resetBrowser());
       this.onClick('btnResetVoice', () => this.resetVoice());
+      this.onClick('btnResetPrint', () => this.resetPrint());
       this.wireUndo();
       if (hasEditor()) byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
       if (hasEditor()) { byId('btnEditorRoutes').hidden = false; byId('btnEditorRoutes').addEventListener('click', () => { this.close(true); editor.showTalkVersions(); }); }   // (talk versions are made in the editor: one press there)

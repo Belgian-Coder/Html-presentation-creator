@@ -260,6 +260,7 @@
       if (!chapterMorph.isOn()) fromBrowser.push(ui('source.glide'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
+      if (['talk', 'look', 'voice', 'files', 'advanced'].some(page => this.extrasChanged(page))) fromBrowser.push(ui('source.options'));   // (round 273: the page switches and choices)
       if (viewerPlace.kept()) fromBrowser.push(ui('source.place'));   // (round 255: a copy for viewing: the slide to go on at and the slides seen)
       return fromBrowser;
     },

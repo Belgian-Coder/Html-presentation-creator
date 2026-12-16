@@ -292,7 +292,7 @@ Then it reloads and clears the browser copies. Save as, exports and New presenta
 
 The browser stores theme, colours, times, Texts-drawer texts, spotlight and swapped images per `data-deck-id`, and they
 win over the file there (texts only while the original text is still in the file). Fix: Settings (S) › Look › Reset the look (or Reset colours in its Theme and colours card),
-Talk › Reset times and talk length, Advanced › Texts › Undo all text changes, or Advanced › Kept in this browser ›
+Talk › Reset the Talk page, Advanced › Texts › Undo all text changes, or Advanced › Kept in this browser ›
 Reset everything kept in this browser; or give the file a new `data-deck-id`.
 
 ## 13. Safe editing and what breaks the file

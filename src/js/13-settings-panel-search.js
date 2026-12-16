@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, search part: card words, results, ranking, highlight and Enter (the object continues in 13-settings-panel-reset).
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel-nav)
-//@ uses: byId, ui, settingsMatch, settingsScore, settingsSearchWords, viewerKeys, keyLabel, SETTINGS_GROUPS (from 03-helpers, 04-texts, 13-settings-panel, 21b-viewer-keys)
+//@ uses: byId, ui, settingsMatch, settingsLooseCount, settingsScore, settingsScoreLoose, settingsSearchWords, viewerKeys, keyLabel, SETTINGS_GROUPS (from 03-helpers, 04-texts, 13-settings-panel, 21b-viewer-keys)
 //@ where: shared
     /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: the key of its English search words). */
     cardText(card) { return this.ownText(card) + ' ' + (card.dataset.keywords ? ui(card.dataset.keywords) : ''); },
@@ -21,8 +21,8 @@
     /** How well search result `row` fits `query` (settingsScore: its own name first, then its card's name, then its other words). */
     resultScore(row, query) {
       const card = row.closest('section') || row, head = card.querySelector('h3');
-      if (row === card || row.matches('.settings-head')) return settingsScore(query, { label: this.resultName(row), text: this.cardText(card) });
-      return settingsScore(query, { label: this.resultName(row), title: head ? head.textContent : '', text: row.textContent });
+      if (row === card || row.matches('.settings-head')) return settingsScoreLoose(query, { label: this.resultName(row), text: this.cardText(card) });
+      return settingsScoreLoose(query, { label: this.resultName(row), title: head ? head.textContent : '', text: row.textContent });
     },
     /** The best result for Enter: the one that fits the words best (resultScore: a whole word of a row's or card's own name before a hint that holds it; page order breaks a tie). */
     firstHit() {
@@ -71,12 +71,13 @@
       let found = 0;
       list.querySelectorAll('.is-search-hidden').forEach(part => part.classList.remove('is-search-hidden'));
       const results = [];
+      const loose = searching && !cards.some(card => settingsMatch(query, this.cardText(card)));   // (no card holds every word: a typo or an extra word still finds cards, the ones with more of the words first)
       cards.forEach(card => {
-        const hit = settingsMatch(query, this.cardText(card));
+        const hit = loose ? settingsLooseCount(query, this.cardText(card)) > 0 : settingsMatch(query, this.cardText(card));
         card.classList.toggle('is-filtered-out', !hit);
         if (hit && !card.hidden) found++;
         const rows = this.rowsOf(card);
-        rows.forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.matches('.gallery-tile') ? this.resultName(row) : row.textContent)));   // (a theme tile by its name: its picture's "Aa" is no word)
+        rows.forEach(row => row.classList.toggle('is-hit', searching && hit && (loose ? settingsLooseCount(query, row.matches('.gallery-tile') ? this.resultName(row) : row.textContent) > 0 : settingsMatch(query, row.matches('.gallery-tile') ? this.resultName(row) : row.textContent))));   // (a theme tile by its name: its picture's "Aa" is no word)
         if (!searching || !hit || card.hidden) return;
         const head = rows.find(row => row.matches('.settings-head')), foundRows = rows.filter(row => row !== head && row.classList.contains('is-hit') && !card.contains(row.closest('[hidden]')));   // (a row hidden inside the card is no result; the pages are not shown yet)
         if (head && !head.classList.contains('is-hit') && foundRows.length) { this.onlyRows(card, foundRows); results.push(...foundRows); }   // (the words are in a switch or a choice: only that row shows, working, under the card's name)
@@ -119,7 +120,7 @@
       cards.forEach(card => {
         if (!card.dataset.pageIndex) card.dataset.pageIndex = String(cards.indexOf(card));
         const head = card.querySelector('h3');
-        score.set(card, searching && !card.classList.contains('is-filtered-out') ? settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) }) : 0);
+        score.set(card, searching && !card.classList.contains('is-filtered-out') ? settingsScoreLoose(query, { label: head ? head.textContent : '', text: this.cardText(card) }) : 0);
       });
       this.element.querySelectorAll('#settingsSections .settings-page').forEach(page => {
         const own = Array.from(page.children).filter(child => child.matches('section, details.settings-more'));   // (a fold of cards is one unit; it comes after the cards named as well)
