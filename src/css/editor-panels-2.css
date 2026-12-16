@@ -123,7 +123,8 @@
 .editor .layer-label { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; border: 0; background: none; padding: 4px 6px; }
 .layer-label small { color: var(--color-text-muted); font-size: var(--fs-xs); }
 .editor :is(.layer-toggle, .layer-act) { place-items: center; width: 26px; height: 24px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--color-text-muted); display: grid; position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; font-size: var(--fs-md); }   /* (out of the row until it is hovered, focused or selected, but still in the tab order, so Shift+Tab reaches them; the name keeps the room; round 266) */
-.layer-row:is(:hover, :focus-within, .is-selected) :is(.layer-toggle, .layer-act), .editor .layer-toggle.is-on { color: var(--color-accent-text, var(--color-accent)); }
+.layer-row:is(:hover, :focus-within, .is-selected) :is(.layer-toggle, .layer-act), .editor .layer-toggle.is-on { position: static; width: 26px; height: 24px; overflow: visible; opacity: 1; pointer-events: auto; }
+.editor .layer-toggle.is-on { color: var(--color-accent-text, var(--color-accent)); }
 .editor :is(.layer-toggle, .layer-act):hover { background: color-mix(in srgb, var(--color-text) 12%, transparent); color: var(--color-text); }
 .editor .layer-rename { min-width: 0; padding: 3px 6px; font: inherit; grid-column: 3 / -1; }
 .editor .layer-filter { width: 100%; box-sizing: border-box; }
