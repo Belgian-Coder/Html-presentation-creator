@@ -17,6 +17,7 @@ css/effects-text-compare.css
 css/effects-text-compare-2.css
 css/effects-browser-chat.css
 css/effects-audience-analysis.css
+css/effects-audience-fun.css
 css/effects-compare-charts.css
 css/effects-live-screen.css
 css/effects-live-camera.css
@@ -44,6 +45,7 @@ css/hid-devices.css
 css/reading.css
 css/phone-view.css
 css/phone-view-2.css
+css/phone-view-3.css
 css/zoom-reading.css
 css/settings.css
 css/settings-sheet.css
@@ -55,6 +57,7 @@ css/settings-goto.css
 css/phone-remote.css
 css/print.css
 css/editor-core.css
+css/editor-core-slides.css
 css/editor-canvas.css
 css/editor-core-2.css
 css/editor-help-versions.css
@@ -64,6 +67,7 @@ css/editor-dialogs-2.css
 css/editor-find-share.css
 css/editor-translate.css
 css/editor-ai.css
+css/editor-ai-point.css
 css/editor-ai-local.css
 css/editor-panels.css
 css/editor-gallery-tour.css
@@ -210,6 +214,7 @@ js/13-files-import.js
 js/13-copy-policy.js
 js/13-settings-panel.js
 js/13-settings-panel-nav.js
+js/13-settings-panel-search.js
 js/13-settings-panel-reset.js
 js/13-settings-panel-2.js
 js/13-settings-quick.js

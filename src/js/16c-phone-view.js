@@ -16,6 +16,14 @@
   function pointerHintKey(key, touch) { return touch ? key : key + 'Pointer'; }
   /** "Label: value" as the slides' language `lang` writes it (round 249: French puts a no-break space before the colon, "Secondes par diapositive : 35 s"); no label gives the value alone. */
   function labelledValue(label, text, lang) { return label ? label + (String(lang || '').toLowerCase().split('-')[0] === 'fr' ? '\u00a0: ' : ': ') + text : String(text); }
+  /** The words of a quiz card as one line: its letter and its text ("B Paris"). */
+  function phoneChoiceText(letter, words) { return (letter + ' ' + words).trim(); }
+  /** The result line of a quiz answer: Correct when the picked card is the right one, Not right when the right one is not known yet, else which one is right (`rightText` is its words). */
+  function phoneQuizResultText(pickedIsRight, rightKnown, rightText) { return pickedIsRight ? ui('phone.quizCorrect') : !rightKnown ? ui('phone.quizNot') : ui('phone.takeRightIs', { answer: rightText }); }
+  /** The address of a slide: `webBase` (origin and path) with ?lang= on a web page, `fileAddress` from a file (webBase empty), then #name. */
+  function phoneSlideAddress(webBase, lang, fileAddress, name) { return (webBase ? webBase + (lang ? '?lang=' + encodeURIComponent(lang) : '') : fileAddress) + '#' + encodeURIComponent(name); }
+  /** The text a viewer shares for a slide: its title, its link and, when there is one, the viewer's own note under `noteLabel`. */
+  function phoneShareText(title, link, note, noteLabel) { return title + '\n' + link + (note ? '\n\n' + noteLabel + ' ' + note : ''); }
   /** The size of the words under the slide after one A− (way -1) or A+ (way 1) from `scale`, kept within `limits` ({ minScale, maxScale, scaleStep }) and rounded to 0.01. */
   function phoneTextScaleAfter(scale, way, limits) {
     const now = Number.isFinite(scale) ? scale : 1;

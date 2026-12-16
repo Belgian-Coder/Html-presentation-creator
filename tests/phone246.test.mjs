@@ -41,7 +41,7 @@ test('P4: the bubble over the finger: hidden from a screen reader, never saved, 
 });
 
 test('P7: six poll rows or more sit 12 px apart: the picture\'s row pads take half of that gap each, so two never overlap', () => {
-  const css = read('src/css/phone-view-2.css'), many = read('src/css/effects-audience-analysis.css');
+  const css = read('src/css/phone-view-2.css') + read('src/css/phone-view-3.css'), many = read('src/css/effects-audience-analysis.css');
   assert.match(many, /\.fx-poll-list \{ position: relative; display: grid; gap: 26px;/);
   assert.match(many, /:nth-last-of-type\(n\+6\) ~ \.fx-poll \{ min-height: 54px; margin-block: -7px; \}/, 'the rows of a long poll: 26 - 2 × 7 = 12 px apart');
   assert.match(css, /\.stage \.fx-poll-list > \.fx-poll:first-of-type:nth-last-of-type\(n\+6\) ~ \.fx-poll::before \{ top: -6px; bottom: -6px; \}/);

@@ -10,7 +10,7 @@ test('P1, P4: the ⋯ menu has a scrim over the slide and the bar, under the men
   assert.doesNotMatch(menu, /document\.addEventListener\('pointerdown'/);
   assert.match(menu, /scrim\.className = 'phone-scrim';/);
   assert.match(menu, /\['touchstart', 'touchmove', 'mousedown', 'mouseup', 'click', 'contextmenu', 'wheel'\]\.forEach\(type => scrim\.addEventListener\(type, eat, \{ passive: false \}\)\);/);
-  const css = read('src/css/phone-view-2.css');
+  const css = read('src/css/phone-view-2.css') + read('src/css/phone-view-3.css');
   const scrim = /\.deck\.is-phone-view:not\(\.is-editing\) > \.phone-scrim:not\(\[hidden\]\) \{ display: block; position: absolute; z-index: (\d+); inset: 0;[^}]*touch-action: none;/.exec(css);
   const sheet = /> \.phone-menu:not\(\[hidden\]\) \{ display: grid; position: absolute; z-index: (\d+);/.exec(css);
   const bar = /\n\.controls \{ position: absolute;[^}]*z-index: (\d+);/.exec(read('src/css/controls.css'));
@@ -47,7 +47,7 @@ test('P2, P3: on a finger screen every slide\'s slider is above its − and + pa
   const { WHAT_IF_LIVE_THUMB_PX } = load([['WHAT_IF_LIVE_THUMB_PX', '07-fx-what-if-touch.js']]), { WHAT_IF_THUMB_PX } = load([['WHAT_IF_THUMB_PX', '07-fx-what-if-touch.js']]);
   assert.equal(Number(range[1]), WHAT_IF_LIVE_THUMB_PX, 'the CSS knob and the finger\'s code agree');
   assert.match(sourceOf('whatIfFinger', '07-fx-what-if-touch.js'), /range\.closest\('\.phone-slide-view\.is-live'\) \|\| isTouchScreen\(\) \? WHAT_IF_LIVE_THUMB_PX : 0\);/);
-  const words = read('src/css/phone-view-2.css');
+  const words = read('src/css/phone-view-2.css') + read('src/css/phone-view-3.css');
   assert.match(words, /\.phone-text \.phone-whatif input\[type="range"\] \{[^}]*appearance: none;[^}]*--wi-thumb: (\d+)px; \}/, 'the words\' slider is drawn as the slide\'s');
   assert.equal(Number(/\.phone-text \.phone-whatif input\[type="range"\] \{[^}]*--wi-thumb: (\d+)px; \}/.exec(words)[1]), WHAT_IF_THUMB_PX);
   assert.match(sourceOf('whatIfControls', '16c-phone-play.js'), /whatIfTrackShare\(finger\.clientX - box\.left, box\.width, WHAT_IF_THUMB_PX\)/, 'and its finger code reckons with that knob');
@@ -107,7 +107,7 @@ test('P8: two presets two places apart: the place between them keeps screen px o
 });
 
 test('P6: the "Your vote" tag and its check lie over the row (absolute), so the voted row never grows and the rows after it never move', () => {
-  const css = read('src/css/phone-view-2.css');
+  const css = read('src/css/phone-view-2.css') + read('src/css/phone-view-3.css');
   assert.match(css, /\.fx-poll\.is-mine \.poll-label \{ position: relative; \}/);
   assert.match(css, /\.fx-poll\.is-mine \.poll-label::before \{ content: "\\2713"; position: absolute; left: 0; top: 100%;/);
   assert.match(css, /\.fx-poll\.is-mine \.poll-label\[data-your-vote\]::after \{ content: attr\(data-your-vote\); position: absolute;[^}]*white-space: nowrap;/);
