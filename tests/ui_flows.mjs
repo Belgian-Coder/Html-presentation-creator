@@ -42,6 +42,7 @@
 //  32. Round 264 editor (r264b, tests/ui_flows_r264b.mjs): Alt+arrows move picked slides together in one undo step, Save one language says how many texts are untranslated, Colours and fonts leaves the slide fully visible and previews a theme or palette tile (Esc restores, Enter applies once), tile sizes, one count of texts.
 //  31. Round 261 editor (r261b, tests/ui_flows_r261b.mjs): Ready to present lists an unfinished slide and deletes it in one undo step, + Slide search finds Empty slide by blank, leeg, vide, Ctrl+K lists greyed commands last, Edit as a grid has no blank column.
 //  31. Round 262 AI panel (ai262b, tests/ui_flows_ai262b.mjs): rename, note, time and theme commands without a model; a wish still asks for it; From my notes count; New presentation in a ?lang=nl deck starts in Dutch.
+//  32. Round 265 AI panel (ai265b, tests/ui_flows_ai265b.mjs): Delete slide 1 and 99 names slide 99; the one-line download question; Ready to present under-planned wording and no focus ring; Check my slides is not green with example texts left.
 //  30. Round 260 AI panel (ai260b, tests/ui_flows_ai260b.mjs): with no model set up the panel shows instant-command chips and a one-line model card until a request needs the model; Show this slide on a hidden slide; Delete slides 3 and 4 leaves the open slide.
 //  29. Round 259 editor (r259b, tests/ui_flows_r259b.mjs): Present ▾ lists Ready to present… and Rehearse, Ctrl+K "fit my talk" ranks Talk length first, Alt+↓ after a click on a thumbnail moves the slide, the Ready to present window.
 //  28. Round 258 AI panel (r258b, tests/ui_flows_r258b.mjs): Undo, a swap, hide/show/duplicate of several slides or twice, an open by title as plain commands; "Understood as" under the ask box while typing (Instant, no model / Needs the AI model, said once by a polite status); the scope row folds while a proposal is listed.
@@ -89,6 +90,7 @@ import { aipanel255 } from './ui_flows_aipanel255.mjs';
 import { ai255 } from './ui_flows_ai255.mjs';
 import { ai260b } from './ui_flows_ai260b.mjs';
 import { ai262b } from './ui_flows_ai262b.mjs';
+import { ai265b } from './ui_flows_ai265b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -6681,6 +6683,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('ai255', 3, () => ai255({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel, page }));   // (round 255: what works without a model, courtesy, plain commands with Undo, a talk version said as words, proofreading with nothing to fix, ids as points dropped, chips that stop Apply, the keyboard on a chip; tests/ui_flows_ai255.mjs)
     await part('ai260b', 8, () => ai260b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 260, fixer B: with no model the panel shows instant chips and a one-line model card; Show this slide on a hidden slide; Delete slides 3 and 4 leaves the open slide)
     await part('ai262b', 8, () => ai262b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 262, fixer B: rename, note, time and theme without a model; a wish still asks for it; the outline count; New presentation in a ?lang=nl deck)
+    await part('ai265b', 8, () => ai265b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 265, fixer B: a list with a missing slide, the calm download question, Ready to present wording and focus, Check my slides wording)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

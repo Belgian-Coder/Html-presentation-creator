@@ -295,12 +295,13 @@
         ask.tabIndex = -1;
         ask.setAttribute('aria-labelledby', 'aiDownloadAskTitle');
         ask.setAttribute('aria-describedby', 'aiDownloadAskNote');
-        ask.innerHTML = '<p><b id="aiDownloadAskTitle"></b></p><p class="editor-note" id="aiDownloadAskNote"></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div>';
+        ask.innerHTML = '<p><b id="aiDownloadAskTitle"></b></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div><details class="ai-download-details"><summary></summary><p class="editor-note" id="aiDownloadAskNote"></p></details>';   // (round 265: one line, two buttons, the hardware words folded)
         ask.querySelector('b').textContent = ui('ai.assistantDownloadAsk');
         ask.querySelector('.editor-note').textContent = ui('ai.sizeNote');
+        ask.querySelector('summary').textContent = ui('ai.downloadDetails');
         const [yes, no] = ask.querySelectorAll('button');
         yes.textContent = ui('ai.download');
-        no.textContent = ui('editor.cancel');
+        no.textContent = ui('ai.notNow');
         const done = answer => {
           const had = ask.contains(document.activeElement);
           ask.remove(); this.panel.classList.remove('is-asking');

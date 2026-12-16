@@ -6,6 +6,13 @@
      author can do (a picture described by its file name, a text too small ...) with a button to the place, offers to spread the times over the talk length and a short
      preview play. It ends with "Your talk is ready", or says what is left. It reuses Check my slides, Fit my talk and Play; nothing here finds or fixes anything of its own. */
   const READY_PROBLEMS = ['route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video', 'advance', 'empty', 'sample'];   // (the kinds of Check my slides that need the author)
+  /** The words and numbers for a talk that fills little of its length ({ planned, minutes, left } as m:ss, or null when no length is set or the plan fills 80% or more of it); pure, unit-tested in tests/ai-265.test.mjs (round 265). */
+  function readyUnderPlan(plannedSeconds, minutes) {
+    const total = Math.round(Number(minutes) * 60), planned = Math.max(0, Math.round(Number(plannedSeconds) || 0));
+    if (!(total > 0) || planned >= total * 0.8) return null;
+    const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    return { planned: clock(planned), minutes: Number(minutes), left: clock(total - planned) };
+  }
   const editorReady = {
     cleaned: null,   // what the safe fixes did this time: { samples, empty }
     /** Whether a slide has texts and every one is still an example word: an unfinished slide the clean-up must not empty. */
@@ -66,12 +73,13 @@
       const unfinishedMore = unfinished.length > 6 ? '<p class="editor-note">' + escapeHtml(ui('ready.more', { count: unfinished.length - 6 })) + '</p>' : '';
       const rows = problems.slice(0, 6).map(({ group, index }) => '<li><span>' + (group.scene ? '<b>' + escapeHtml(editorTools.checkSlideName(group.scene)) + '</b> ' : '') + escapeHtml(editorTools.checkGroupText(group)) + '</span>' + (group.scene ? ' <button type="button" data-ready-go="' + index + '" data-ready-fix="' + (group.kind === 'alt' ? 'alt' : '') + '">' + escapeHtml(ui(group.kind === 'alt' ? 'editor.pictureDescribe' : 'editor.checkGo')) + '</button>' : '') + '</li>').join('');
       const more = problems.length > 6 ? '<p class="editor-note">' + escapeHtml(ui('ready.more', { count: problems.length - 6 })) + '</p>' : '';
-      const timeLine = tooShort ? '<p>' + escapeHtml(ui('ready.tooShort', { minutes, shortest: formatMinutesSeconds(fitMinimum(editor.fitSlides(editor.modelScenes())).shortest) })) + '</p>' : late ? '<p>' + escapeHtml(ui('ready.late', { minutes })) + '</p>' : '<p class="editor-note">' + escapeHtml(minutes ? ui('ready.timeFits', { minutes }) : ui('ready.noLength')) + '</p>';
+      const under = !late && !tooShort ? readyUnderPlan(editor.fitSlides(editor.modelScenes()).reduce((sum, slide) => sum + slide.seconds, 0), minutes) : null;   // (round 265: 0:30 planned is not "fits 10 minutes")
+      const timeLine = under ? '<p class="editor-note">' + escapeHtml(ui('ready.timeUnder', under)) + '</p>' : tooShort ? '<p>' + escapeHtml(ui('ready.tooShort', { minutes, shortest: formatMinutesSeconds(fitMinimum(editor.fitSlides(editor.modelScenes())).shortest) })) + '</p>' : late ? '<p>' + escapeHtml(ui('ready.late', { minutes })) + '</p>' : '<p class="editor-note">' + escapeHtml(minutes ? ui('ready.timeFits', { minutes }) : ui('ready.noLength')) + '</p>';
       grid.innerHTML = '<div class="editor-ready" style="grid-column:1 / -1">' +
         '<p class="editor-ready-summary ' + (ready ? 'is-good' : 'is-warn') + '" role="status" tabindex="-1"><b>' + escapeHtml(ready ? ui('ready.done') : countText(problems.length + unfinished.length + (late ? 1 : 0), 'ready.leftOne', 'ready.left')) + '</b></p>' +
         '<p class="editor-note">' + escapeHtml(cleaned || ui('ready.nothingCleaned')) + (cleaned ? ' ' + escapeHtml(ui('ready.undoHint')) : '') + '</p>' +
         (rows || unfinishedRows ? '<h4>' + escapeHtml(ui('ready.yoursHeading')) + '</h4><ul class="editor-ready-list">' + unfinishedRows + rows + '</ul>' + unfinishedMore + more : '') + timeLine +
-        '<div class="editor-buttons">' + (unfinished.length ? '<button type="button" data-ready="delete-unfinished">' + escapeHtml(ui(unfinished.length === 1 ? 'ready.deleteUnfinishedOne' : 'ready.deleteUnfinished', { count: unfinished.length })) + '</button>' : '') + (late && !tooShort ? '<button type="button" data-ready="spread">' + escapeHtml(ui('ready.spread', { minutes })) + '</button>' : '') + (!minutes ? '<button type="button" data-ready="length">' + escapeHtml(ui('ready.setLength')) + '</button>' : '') +
+        '<div class="editor-buttons">' + (unfinished.length ? '<button type="button" data-ready="delete-unfinished">' + escapeHtml(ui(unfinished.length === 1 ? 'ready.deleteUnfinishedOne' : 'ready.deleteUnfinished', { count: unfinished.length })) + '</button>' : '') + ((late && !tooShort) || under ? '<button type="button" data-ready="spread">' + escapeHtml(ui('ready.spread', { minutes })) + '</button>' : '') + (!minutes ? '<button type="button" data-ready="length">' + escapeHtml(ui('ready.setLength')) + '</button>' : '') +
         '<button type="button" data-ready="preview"' + (ready ? ' class="is-primary"' : '') + '>' + escapeHtml(ui('ready.preview')) + '</button></div></div>';
       grid.querySelector('.editor-ready').addEventListener('click', event => runSafely('ready to present', () => this.onClick(event)));
       const summary = grid.querySelector('.editor-ready-summary');

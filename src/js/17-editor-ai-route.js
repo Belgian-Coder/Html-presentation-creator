@@ -28,6 +28,9 @@
   function aiSlideOfRequest(request, slides) {
     const text = String(request || ''), list = slides || [], found = number => ({ number, missing: number > list.length });
     if (aiAsksNewSlide(text)) return null;   // (the place of a new slide is aiNewSlidePlace's)
+    const comma = new RegExp('(?<![\\p{L}])(?:slides?|dia[\'’]s|dia|diapositives?|diapos?|folien|folie)\\s+#?(\\d{1,3}(?:\\s*,\\s*#?\\d{1,3})*)\\s*(?:,|and|&|en|et|und)\\s*#?(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION + AI_NOT_A_LIST_COUNT, 'iu').exec(text);   // (round 265: "slides 3, 4 and 5" is a list of three)
+    const commaNumbers = comma && /,/.test(comma[0]) ? Array.from(new Set((comma[1] + ',' + comma[2]).split(',').map(each => Number(each.replace('#', '').trim())))).filter(each => each > 0) : [];
+    if (commaNumbers.length > 1) return Object.assign(found(commaNumbers[0]), { missing: commaNumbers.some(each => each > list.length), list: commaNumbers });
     const several = new RegExp('(?<![\\p{L}])(?:slides|dia[\'’]s|diapositives|diapos|folien)\\s+(\\d{1,3})\\s*(to|through|-|–|and|&|tot(?:\\s+en\\s+met)?|t/m|en|à|a|et|bis|und)\\s*(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION + AI_NOT_A_LIST_COUNT, 'iu').exec(text);   // (round 254: "slides 3 to 5"; round 255: "slides 3 and 7", "dia's 3 en 7" are two slides, no range)
     const range = several || new RegExp('(?<![\\p{L}])(?:slide|dia|diapositive|diapo|folie)\\s+(\\d{1,3})\\s*(and|&|en|et|und)\\s*(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION + AI_NOT_A_LIST_COUNT, 'iu').exec(text);   // (round 260: "slide 3 and 4" is two slides as "slides 3 and 4" is; a singular word never makes a range: "move slide 3 to 5")
     const through = range ? null : new RegExp('(?<![\\p{L}])(?:slide|dia|diapositive|diapo|folie)\\s+(\\d{1,3})\\s*(through|thru|tot\\s+en\\s+met|t/m|bis)\\s*(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION, 'iu').exec(text);   // (round 258: "hide slide 3 through 5", "dia 4 tot en met 6": one slide word, a connector that cannot mean a place)
@@ -35,6 +38,7 @@
     if (pair && first > 0 && second > 0 && second !== first) return Object.assign(found(first), { missing: Math.max(first, second) > list.length, list: [first, second] });
     if ((range || through) && !pair && first > 0 && second >= first) return Object.assign(found(first), { missing: second > list.length, range: [first, second] });
     const number = new RegExp('(?<![\\p{L}])(?<!(?<![\\p{L}])(?:this|that|deze|die|dit|cette|cet|ce)\\s+)' + AI_SLIDE_WORD + '(?:' + AI_SLIDE_NUMBER + ')' + AI_NOT_A_DURATION, 'iu').exec(text);   // (round 253: "this slide 10 seconds shorter" names no slide 10)
+    if (number && number[1] && Number(number[1]) === 0) return { number: 0, missing: true, name: '0' };   // (round 265: there is no slide 0; it is never the open slide)
     if (number && (number[1] ? Number(number[1]) > 0 : true)) return found(number[1] ? Number(number[1]) : AI_NUMBER_WORDS[number[2].toLowerCase()]);
     const ordinal = new RegExp('(?<![\\p{L}\\p{N}])(?:(\\d{1,2})(?:st|nd|rd|th|e|de|ste|ème|eme)|(' + Object.keys(AI_ORDINAL_WORDS).join('|') + '))\\s+' + AI_SLIDE_WORD + '(?![\\p{L}])', 'iu').exec(text);   // (round 254: "the 4th slide", "de vierde dia", "la 4e diapositive")
     if (ordinal && (ordinal[1] ? Number(ordinal[1]) > 0 : true)) return found(ordinal[1] ? Number(ordinal[1]) : AI_ORDINAL_WORDS[ordinal[2].toLowerCase()]);
@@ -121,13 +125,15 @@
     const text = String(request || ''), named = aiIsQuestion(text) ? null : aiSlideOfRequest(text, info.slides);   // (a question about slide 4 is answered, the editor stays where it is)
     const scope = named && !info.chosen ? 'slide' : aiChooseScope(info.chosen || '', !!info.selection && !named, text);   // (a named slide: that slide, never the selection on this one)
     const question = aiIsQuestion(text), courtesy = question ? '' : aiCourtesy(text), remove = !question && aiAsksDelete(text), layout = scope === 'selection' || remove || courtesy ? '' : aiLayoutAsked(text);
-    const command = question || courtesy || layout ? null : aiPlainCommand(text, info.slides, info.current || 0, info.themes), version = question || command || aiPlansTalk(text) ? null : aiShorterAsk(text);   // (round 255: plain commands and talk versions need no model)
+    const side = {}, command = question || courtesy || layout ? null : aiPlainCommand(text, info.slides, info.current || 0, info.themes, side), version = question || command || aiPlansTalk(text) ? null : aiShorterAsk(text);   // (round 255: plain commands and talk versions need no model)
     const timing = question || command || version ? 0 : aiPlansTalk(text) ? aiTotalSeconds(text) : 0, proofread = !command && !layout && aiProofreadAsked(text);
-    const kinds = layout || remove || courtesy || command || version || timing ? [] : proofread ? ['rewrite'] : aiActionsFor(text, scope);
+    const kinds = layout || remove || courtesy || command || version || timing || side.refusal ? [] : proofread ? ['rewrite'] : aiActionsFor(text, scope);
     const asked = kinds.includes('addSlide') ? aiNewSlidePlace(text) : null, closing = kinds.includes('addSlide') && !(asked && asked.chapter) && aiClosingAsked(text);   // (round 254: "at the end of chapter 2" is no closing slide)
     const place = asked && asked.chapter ? aiChapterEndPlace(asked, info.slides, info.current) : asked || (closing ? { end: true, after: 0, slide: 0 } : null);
     const target = command && command.kind !== 'newLayout' ? command : named;   // (a command's own slide: "Move slide 3 after slide 7" works on slide 3)
-    return { slide: target && !target.missing ? (target.number || target.slide) : 0, missing: !!(target && target.missing), missingName: target && (target.name || target.missingName) || '', number: target ? (target.number || target.slide) : 0, range: named && named.range || null, list: named && named.list || null, layout, scope: command || version || timing ? 'deck' : scope, kinds,
+    const count = (info.slides || []).length, goneAt = target && target.missing ? (target.list ? target.list.find(each => each > count) : target.range ? Math.max(target.range[0], count + 1) : 0) : 0;   // (round 265: the number a list or range lacks is the one said: "Delete slide 3 and 99" has no slide 99)
+    const none = target && target.missing && (target.name || target.missingName) === '0';   // (slide 0: the number is said as "0")
+    return { slide: target && !target.missing ? (target.number || target.slide) : 0, missing: !!(target && target.missing), missingName: target && (target.name || target.missingName) || '', number: none ? '0' : goneAt || (target ? (target.number || target.slide) : 0), refusal: side.refusal || null, range: named && named.range || null, list: named && named.list || null, layout, scope: command || version || timing ? 'deck' : scope, kinds,
       notesEvery: scope === 'deck' && kinds.includes('setNotes'), closing, remove, place, courtesy, command, version, timing, proofread };
   }
   /** Key names a note may tell to press (round 254: "press release", "type of chart", "hit the ground" name no key). */

@@ -5,7 +5,11 @@
   function aiLiveKind(route, request) {
     if (!String(request || '').trim()) return '';
     if (aiTranslateTarget(request)) return 'model';
-    return route.courtesy || route.command || route.version || route.timing || route.layout || route.remove || route.missing || aiRouteAction(route) === 'layout' ? 'instant' : 'model';
+    return route.courtesy || route.command || route.refusal || route.version || route.timing || route.layout || route.remove || route.missing || aiRouteAction(route) === 'layout' ? 'instant' : 'model';
+  }
+  /** True when the typed request is plainly a command the app will refuse (a slide the deck lacks, a rename of several slides, an unknown theme, a delete of more than one slide): its line says so, never "Understood as" with an "Instant" badge (round 265; pure, unit-tested in tests/ai-265.test.mjs). */
+  function aiLiveRefuses(route) {
+    return !!(route && (route.missing || route.refusal || (route.remove && !route.command)));
   }
   const aiLive = {
     timer: 0,   // the wait after the last key (the line)
@@ -18,6 +22,7 @@
       const fixed = aiUnderstood.fixedWords(route);
       if (fixed) return fixed;
       if (route.courtesy) return ui('ai.liveCourtesy');
+      if (route.refusal) return ui(route.refusal.key, route.refusal.args);
       if (route.missing) return route.number ? ui('ai.slideMissing', { number: route.number, count }) : ui('ai.slideNameMissing', { name: route.missingName });
       if (route.remove) return ui('ai.liveRemove');
       return aiRouteParts(route, slides).map(part => { const found = aiUnderstood.options(part.part, route, slides).find(option => option[0] === part.value); return found ? found[1] : ''; }).filter(Boolean).join(' · ');
@@ -30,12 +35,12 @@
       if (!request || panel.hidden || aiAssistant.controller || request === aiAssistant.lastAsked || !editor.isOpen()) { box.hidden = true; box.innerHTML = ''; this.say(''); return; }
       const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup'), chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
       const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: aiAssistant.chosenScope || '', selection: !!aiAssistant.pick, themes: aiEditRun.themes() }), route = aiUnderstood.fixedRoute(request, slides, words) || words;
-      const kind = aiLiveKind(route, request), badge = ui(kind === 'instant' ? 'ai.liveInstant' : 'ai.liveModel'), text = this.words(route, slides, scenes.length);
+      const refuses = aiLiveRefuses(route), kind = aiLiveKind(route, request), badge = refuses ? '' : ui(kind === 'instant' ? 'ai.liveInstant' : 'ai.liveModel'), text = this.words(route, slides, scenes.length);
       box.hidden = false;
-      box.innerHTML = '<span class="ai-live-label">' + escapeHtml(ui('ai.understood')) + '</span> <span class="ai-live-words"></span> <span class="ai-live-badge' + (kind === 'instant' ? ' is-instant' : '') + '"></span>';
+      box.innerHTML = '<span class="ai-live-label"' + (refuses ? ' hidden' : '') + '>' + escapeHtml(ui('ai.understood')) + '</span> <span class="ai-live-words"></span> <span class="ai-live-badge' + (kind === 'instant' && !refuses ? ' is-instant' : '') + '"' + (refuses ? ' hidden' : '') + '></span>';
       box.querySelector('.ai-live-words').textContent = text;
       box.querySelector('.ai-live-badge').textContent = badge;
-      this.say(ui('ai.liveSaid', { words: ui('ai.understood') + ' ' + text, badge }));
+      this.say(refuses ? text : ui('ai.liveSaid', { words: ui('ai.understood') + ' ' + text, badge }));
     },
     /** Says the line once typing has rested (a polite status, never at every key; the same words are not said twice in a row). */
     say(text) {

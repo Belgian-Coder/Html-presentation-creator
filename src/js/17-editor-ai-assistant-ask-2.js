@@ -6,7 +6,7 @@
     async askModelFor(request, run) {
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
-      if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { this.panel.classList.add('is-model-wanted'); say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow')); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
+      if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { this.panel.classList.add('is-model-wanted'); say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow'), true); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
       const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
       const language = await this.languageOf();
@@ -66,7 +66,7 @@
       if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop during the check: no download card opens afterwards)
       if (!this.base && ['downloadable', 'unknown'].includes(word)) {   // (a download of a few gigabytes: only when asked for)
         say(''); this.panel.classList.add('is-model-wanted');
-        run.note(ui('ai.noModelWorksNow'));   // (round 255: what works now without a model, said before the download is offered)
+        run.note(ui('ai.noModelWorksNow'), true);   // (round 255: what works now without a model, said before the download is offered)
         if (!(await this.askDownload(signal))) { if (signal.aborted) say(ui('ai.stopped')); return null; }
         say(ui('ai.working'));
       }

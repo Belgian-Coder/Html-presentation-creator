@@ -31,7 +31,8 @@
       const translations = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0), samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), heavy = count(['heavy']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => countText(number, one, many);
       const tips = groups.filter(group => group.kind === 'tip').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (starter tips still in the notes)
-      return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
+      const unfinishedOnly = !problems && samples > 0;   // (round 265: no problems but example texts left is not a green "No problems")
+      const parts = [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : unfinishedOnly ? ui('editor.checkSummaryNothingWrong') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
         empty ? part(empty, 'editor.checkEmptyOne', 'editor.checkGroupEmpty') : '',
@@ -41,7 +42,8 @@
         captionless ? part(captionless, 'editor.checkSummaryCaption', 'editor.checkSummaryCaptions') : '',
         unspoken ? part(unspoken, 'editor.checkSummaryNarration', 'editor.checkSummaryNarrations') : '',
         tips ? part(tips, 'editor.checkSummaryTip', 'editor.checkSummaryTips') : '',
-        samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
+        samples ? part(samples, unfinishedOnly ? 'editor.checkSummaryUnfinishedOne' : 'editor.checkSummarySample', unfinishedOnly ? 'editor.checkSummaryUnfinished' : 'editor.checkSummarySamples') : ''].filter(Boolean);
+      return unfinishedOnly ? parts[0] + ' ' + parts.slice(1).join(', ') : parts.join(', ');
     },
     /** A row's Fix buttons as [fix, its findings], from all of the row's findings (not only the first). With several,
         only fixes that work on all at once; Split slide only when one finding has it. */

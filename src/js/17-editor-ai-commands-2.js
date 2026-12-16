@@ -4,8 +4,9 @@
   /* ---- Plain edit commands (pure helper, unit-tested in tests/ai-262.test.mjs) ---- */
   /** The text a command carries, without the quotes round it and the sentence's last full stop ('' when it is only a wish: "something catchier", "a shorter one"). */
   function aiLiteralText(words, strict) {
-    const raw = String(words || '').trim(), quoted = /^["“«‘„]/u.test(raw) && /["”»’“]$/u.test(raw);
-    const text = raw.replace(/^[\s"'“”‘’«»]+|[\s"'“”‘’«»]+$/gu, '').replace(/[.!]+$/u, '').replace(/^[\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb]+|[\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb]+$/gu, '').trim();
+    const raw = String(words || '').trim(), opens = '"\u201c\u00ab\u2018\u201e\'', closes = '"\u201d\u00bb\u2019\u201c\'', quoted = raw.length > 1 && opens.includes(raw[0]) && closes.includes(raw[raw.length - 1]);
+    const unquote = value => (value.length > 1 && opens.includes(value[0]) && closes.includes(value[value.length - 1]) ? value.slice(1, -1).trim() : value);   // (round 265: only a balanced outer pair goes: say "hello: world" keeps its own quotes)
+    const text = unquote(unquote(raw.replace(/[.!]+$/u, '').trim()).replace(/[.!]+$/u, '').trim());
     const wish = /^(?:something|anything|somethin|a(?:n)?\s+(?:better|catchier|shorter|longer|nicer|new|different|punchier|clearer|stronger|more|good|great|catchy|short|snappier)|(?:better|catchier|shorter|longer|punchier|snappier|nicer|clearer|beter|korter|pakkender|mieux|plus\s+\w+)(?![\p{L}])|more\s|less\s|iets|een\s+(?:betere|pakkende|kortere|nieuwe|andere)|quelque\s+chose|un\s+(?:meilleur|nouveau|autre)|une\s+(?:meilleure|autre))/iu;
     const request = /^(?:an?|een|une?|be|sound|het|de|le|la|les|l['’])(?![\p{L}])|^(?:the\s+|het\s+|le\s+)?(?:english|french|dutch|german|spanish|italian|engels|frans|nederlands|duits|spaans|italiaans|anglais|fran[cç]ais|n[ée]erlandais|allemand|espagnol|italien)$/iu;
     return !text || text.length > 160 || (!quoted && wish.test(text)) || (strict && !quoted && request.test(text)) || /(?<![\p{L}])(?:that|which|die|dat|qui|que)\s+(?:is|are|sounds?|makes?|zegt|klinkt|est|sonne)(?![\p{L}])/iu.test(text) ? '' : text;
@@ -16,8 +17,9 @@
     return Number.isFinite(seconds) && seconds >= 1 && seconds <= 7200 ? seconds : 0;
   }
   /** A plain edit command (round 262): { kind ('rename', 'theme', 'note', 'time'), slide (its number; 0 for a theme), missing, missingName, text (the title or note), theme (the theme's name), seconds, say (the words for the "Understood as" line) }, or null when the request needs the model.
-      `slides`: [{ name, title, backup }]; `current`: the number of the open slide; `themes`: [{ name, label }] the theme names the editor knows. */
-  function aiEditCommand(request, slides, current, themes) {
+      `slides`: [{ name, title, backup }]; `current`: the number of the open slide; `themes`: [{ name, label }] the theme names the editor knows.
+      Round 265: `side` (an object, optional) gets `refusal` ({ key, args }, an interface text) when the request is plainly a command that cannot be done (a rename of several slides, a theme that does not exist), so it is answered at once and never goes to the model. */
+  function aiEditCommand(request, slides, current, themes, side) {
     const text = String(request || '').trim(), list = slides || [];
     if (!text || /\?\s*$/.test(text)) return null;
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', the = '(?:(?:the|my|de|het|mijn|le|la|les|mon|ma)\\s+|l[\'’]\\s*)?';
@@ -25,23 +27,31 @@
     const subject = '((?:[^"“«]*?["“«][^"”»]*["”»])|.+?)';   // (a quoted slide name stays whole, even with "to" or a colon inside)
     const rename = [
       new RegExp(lead + '(?:rename|retitle|hernoem|renomme[rz]?|retitre[rz]?)\\s+' + subject + '\\s+(?:to|into|naar|tot|in|en)\\s+(.+)$', 'iu'),
+      new RegExp(lead + '(?:noem|nomme[rz]?|appelle[rz]?|name|call)\\s+' + subject + '\\s*(?::|\\s+(?:to|naar|en)\\s+)\\s*(.+)$', 'iu'),   // (round 265: "Noem dia 2: Overzicht")
       new RegExp(lead + '(?:change|set|update|edit|verander|wijzig|pas|stel|zet|modifie[rz]?|change[rz]?|fixe[rz]?)\\s+' + the + '(?:title|titel|titre)\\s+(?:of|van|de|du|d[\'’])\\s*' + subject + '\\s+(?:to|into|naar|in|op|en|sur)\\s+(.+)$', 'iu'),
     ];
     for (const pattern of rename) {
       const found = pattern.exec(text), title = found && aiLiteralText(found[2], true);
       const made = title && slideAt(found[1], { kind: 'rename', text: title, say: title });
       if (made) return made;
+      const several = title && side && aiSlideOfRequest(text, list);
+      if (several && (several.list || several.range)) { side.refusal = { key: 'ai.refuseRenameMany', args: {} }; return null; }   // (round 265: "Rename slide 3 and 4 to Pricing": one title cannot name two slides, said at once)
     }
     const themeAlias = { dark: ['donker', 'sombre', 'foncé', 'fonce'], light: ['licht', 'clair', 'lichte'], 'high contrast': ['hoog contrast', 'hoge contrast', 'contraste élevé', 'contraste eleve', 'fort contraste'], editorial: ['redactioneel', 'éditorial', 'editorial'], swiss: ['zwitsers', 'suisse'], forest: ['bos', 'forêt', 'foret'], launch: ['lancering', 'lancement'] };   // (the built-in themes' names in Dutch and French)
     const themeNames = (themes || []).map(each => ({ name: each.name, words: [each.name, each.label].concat(themeAlias[String(each.name).toLowerCase()] || []).filter(Boolean).map(word => String(word).toLowerCase()) }));
-    const themeOf = words => { const clean = aiLiteralText(words).toLowerCase().replace(/[\s-]+(?:theme|thema|thème)$/u, '').replace(/^(?:the|het|de|le|la)\s+/u, '').trim(); return themeNames.find(each => each.words.includes(clean)) || null; };
+    const themeClean = words => aiLiteralText(words, true).toLowerCase().replace(/[\s-]+(?:theme|thema|thème|mode|modus)$/u, '').replace(/^(?:the|het|de|le|la)\s+/u, '').trim();
+    const themeOf = words => { const clean = themeClean(words); return themeNames.find(each => each.words.includes(clean)) || null; };
     const themePatterns = [
       new RegExp(lead + '(?:change|switch|set|swap|apply|use|pick|choose|go|verander|wissel|wijzig|zet|gebruik|kies|passe[rz]?|change[rz]?|mets|utilise[rz]?|choisis)\\s+(?:(?:to|naar|op|à|au|aux|the|my|de|het|mijn|le|la|mon|ma)\\s+)*(?:(?:colou?r\\s+)?(?:theme|thema|thème)|colou?rs?|kleuren|couleurs)\\s*(?:to|naar|op|in|en|à|a|sur|:|=)?\\s*(.+)$', 'iu'),
-      new RegExp(lead + '(?:switch|change|go|passe[rz]?|wissel|ga|schakel|use|apply|gebruik|utilise[rz]?)\\s+(?:(?:to|naar|over\\s+op|à|au|vers)\\s+)?' + the + '(.+?)[\\s-]+(?:theme|thema|thème)$', 'iu'),
+      new RegExp(lead + '(?:switch|change|go|passe[rz]?|wissel|ga|schakel|use|apply|gebruik|utilise[rz]?)\\s+(?:(?:to|naar|over\\s+op|à|au|vers)\\s+)?' + the + '(.+?)[\\s-]+(?:theme|thema|thème|mode|modus)$', 'iu'),
+      new RegExp(lead + '(?:theme|thema|thème)\\s*(?:to|naar|op|en|:|=)\\s*(.+)$', 'iu'),   // (round 265: "Thema naar Licht")
+      new RegExp(lead + '(?:make|maak|rends?|mets)\\s+(?:it|this|dit|het|ça|le|la)(?:\\s+(?:deck|presentation|presentatie|présentation))?\\s+(?:go\\s+)?(.+)$', 'iu'),   // ("Make it dark": only a theme's own name counts)
     ];
-    for (const pattern of themePatterns) {
+    for (const [at, pattern] of themePatterns.entries()) {
       const found = pattern.exec(text), theme = found && themeOf(found[1]);
       if (theme) return { kind: 'theme', slide: 0, missing: false, missingName: '', theme: theme.name, say: theme.name };
+      const name = found && at < 3 && side && themeClean(found[1]), plain = name && name.split(/\s+/).length <= 2 && name.length <= 30 && !/^(?:the|my|this|a|an|de|het|mijn|le|la|les|mon|ma)$/iu.test(name) && !/(?:er|ere|iger|ier)$/iu.test(name) && !/^(?:match|like|that|with|for|voor|zoals|comme|pour)(?![\p{L}])/iu.test(name);   // (round 265: a plain name that is no theme is said at once, a wish ("calmer") stays with the model)
+      if (plain) { side.refusal = { key: 'ai.themeUnknown', args: { name: aiLiteralText(found[1], true).replace(/[\s-]+(?:theme|thema|thème|mode|modus)$/iu, ''), themes: (themes || []).map(each => each.label || each.name).join(', ') } }; return null; }
     }
     const note = [
       new RegExp(lead + '(?:add|put|write|append|voeg|schrijf|ajoute[rz]?|écris|ecris|mets)\\s+(?:a\\s+|an\\s+|one\\s+|een\\s+|une\\s+)?(?:new\\s+|nieuwe\\s+|nouvelle\\s+)?(?:speaker[\\s-]+|spreker\\s*)?(?:notes?|notities?|notes?\\s+de\\s+présentation)(?:\\s+toe)?\\s+(?:to|on|for|in|at|aan|bij|voor|op|à|a|sur|pour)\\s+' + subject + '\\s*(?::|\\s[-–—]\\s|,\\s+saying|\\s+saying|\\s+that\\s+says|\\s+die\\s+zegt|\\s+qui\\s+dit)\\s*(.+)$', 'iu'),
@@ -52,13 +62,13 @@
       const made = words && slideAt(found[1], { kind: 'note', text: words, say: words });
       if (made) return made;
     }
-    const amount = '(\\d{1,4}(?:[.,]\\d)?)\\s*(seconds?|secs?|s|seconden|secondes?|minutes?|mins?|min|minuten)';
+    const amount = '(?:(\\d{1,4}(?:[.,]\\d)?)\\s*(seconds?|secs?|s|seconden|secondes?|minutes?|mins?|min|minuten)|(\\d{1,3}):([0-5]\\d))';   // (round 265: also 1:30)
     const time = [
       new RegExp(lead + '(?:set|change|make|adjust|update|zet|stel|verander|wijzig|mets|règle|regle[rz]?|change[rz]?|modifie[rz]?|fixe[rz]?)\\s+' + the + '(?:planned\\s+|estimated\\s+|geplande\\s+|prévue\\s+)?(?:time|timing|duration|length|tijd|duur|temps|durée)\\s+(?:of|for|on|van|voor|de|du|pour|d[\'’])\\s*' + subject + '(?:\\s+in)?\\s+(?:to|at|on|op|naar|à|a|sur|=)\\s+' + amount + '$', 'iu'),
     ];
     for (const pattern of time) {
-      const found = pattern.exec(text), seconds = found && aiSecondsOf(found[2], found[3]);
-      const made = seconds && slideAt(found[1], { kind: 'time', seconds, say: seconds + ' s' });
+      const found = pattern.exec(text), seconds = found && (found[4] ? Math.min(Number(found[4]) * 60 + Number(found[5]), 7201) : aiSecondsOf(found[2], found[3]));
+      const made = seconds && seconds <= 7200 && slideAt(found[1], { kind: 'time', seconds, say: seconds + ' s' });
       if (made) return made;
     }
     return null;
