@@ -18,7 +18,7 @@
   }
   /** The slide that words naming one whole slide name ("slide 4", "the last slide", "this slide", "de laatste dia", "la diapositive dix-sept", "the slide called Pricing"): { number, missing, name }; null when the words name more than a slide or no slide word ("the title of slide 3", "slides 3 to 5", "it"). `current`: the number of the open slide. */
   function aiSlideRef(words, slides, current) {
-    const text = String(words || '').replace(/[\s.!?]+$/u, '').trim();
+    const text = String(words || '').replace(/[\s.!?]+$/u, '').trim().replace(new RegExp('((?<![\\p{L}])(?:' + AI_SLIDE_WORD + '))\\s+(?=["“‘«])', 'iu'), '$1 called ');   // (a bare quoted name, slide "Plan: Q3", is a name)
     const called = /(?<![\p{L}])(?:called|named|titled|with the title|met de (?:naam|titel)|genaamd|getiteld|die heet|intitulée|appelée|nommée|qui s['’]appelle)(?![\p{L}])/iu.exec(text);
     const head = (called ? text.slice(0, called.index) : text).trim();
     const place = '(?:current|open|huidige|open|last|first|final|closing|laatste|eerste|dernière|derniere|première|premiere|\\d{1,2}(?:st|nd|rd|th|e|de|ste|ème|eme)|' + Object.keys(AI_ORDINAL_WORDS).join('|') + ')\\s+';

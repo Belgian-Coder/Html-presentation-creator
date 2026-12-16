@@ -78,7 +78,7 @@
       canvas.toBlob(blob => {
         if (!blob) { fail(); return; }
         const file = new File([blob], fileName, { type: 'image/png' });
-        if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: data.title }).catch(error => { if (!error || error.name !== 'AbortError') fail(); });
+        if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: data.title }).catch(error => { if (error && error.name === 'AbortError') return; downloadFile(fileName, blob, 'image/png'); showToast(ui('phone.takePictureMade')); });
         else { downloadFile(fileName, blob, 'image/png'); showToast(ui('phone.takePictureMade')); }
       }, 'image/png');
     },
@@ -120,7 +120,7 @@
         });
       }
       y += 16;
-      const modules = qrEncoder.encode(data.link), cell = modules ? Math.floor(300 / (modules.length + 8)) : 0, box = cell * (modules ? modules.length + 8 : 0);
+      const modules = /^https?:/i.test(data.link) ? qrEncoder.encode(data.link) : null, cell = modules ? Math.floor(300 / (modules.length + 8)) : 0, box = cell * (modules ? modules.length + 8 : 0);
       if (modules && !dry) {
         ctx.fillStyle = '#fff';
         ctx.fillRect(W - P - box, y, box, box);
@@ -129,7 +129,7 @@
       }
       ctx.font = '500 30px ' + family;
       ctx.fillStyle = muted;
-      const hint = wrap(ui('phone.postcardOpen'), W - P * 2 - box - 40, 3), start = y + 56;
+      const hint = modules ? wrap(ui('phone.postcardOpen'), W - P * 2 - box - 40, 3) : [], start = y + 56;
       hint.forEach((row, index) => { if (!dry) ctx.fillText(row, P, start + index * 40); });
       y += Math.max(box, 56 + hint.length * 40) + P;
       return Math.ceil(y);

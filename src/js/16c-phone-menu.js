@@ -183,6 +183,8 @@
         box.className = 'phone-share-sheet';
         box.hidden = true;
         box.setAttribute('aria-label', ui('phone.shareSlide'));
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
         markInterface(box);
         const field = document.createElement('textarea'), close = document.createElement('button'), label = document.createElement('p');
         field.readOnly = true;

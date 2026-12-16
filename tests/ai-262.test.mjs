@@ -84,3 +84,35 @@ test('A3: fit verbs in French and Dutch', () => {
   }
   assert.equal(edit('Ne pas changer ma présentation').version, null);
 });
+
+// Round 262 final fixes (gate G1, G3, G5, G6): requests that only describe a change stay with the model; quoted names and titles stay whole; Dutch and French theme names.
+const NAMED = [{ name: 'intro', title: 'Intro' }, { name: 'go-to-market', title: 'Go to market' }, { name: 'plan', title: 'Plan: Q3' }];
+const namedCommand = request => plain(r.aiRoute(request, { slides: NAMED, chosen: '', selection: false, current: 1, themes: THEMES })).command;
+test('G1: a rename that describes the change goes to the model', () => {
+  for (const request of ['Make the title of slide 2 a question', 'Make the title of slide 2 a bit shorter', 'Make the title of slide 2 in English', 'Change the title of slide 3 to be more catchy', 'Zet de titel van dia 2 in het Engels',
+    'Mets le titre de la diapo 2 en anglais', 'Rename slide 3 in English', 'Rename slide 2 as a question', 'Change the title of slide 2 to sound more confident', 'Make the title of slide 4 into a question', 'Change the title of slide 2 to French',
+    'Zet de titel van dia 2 naar een vraag', 'Verander de titel van dia 2 in het Nederlands', 'Change le titre de la diapo 2 en une question']) {
+    assert.equal(command(request), null, request);
+  }
+});
+test('G1: a rename that gives the words still works', () => {
+  assert.equal(command('Rename slide 2 to Our results').text, 'Our results');
+  assert.equal(command('Hernoem dia 2 naar Onze resultaten').text, 'Onze resultaten');
+  assert.equal(command('Renomme la diapo 2 en Nos résultats').text, 'Nos résultats');
+  assert.equal(command('Rename slide 2 to "A question"').text, 'A question');
+  assert.equal(command('Rename slide 2 to "English"').text, 'English');
+});
+test('G6: a quoted title is taken as written, even when it starts like a wish', () => {
+  assert.equal(command('Rename slide 3 to "More revenue"').text, 'More revenue');
+  assert.equal(command('Rename slide 3 to More revenue'), null);
+});
+test('G5: a quoted slide name with "to" or a colon stays whole', () => {
+  assert.equal(namedCommand('rename the slide called "Go to market" to Launch').slide, 2);
+  assert.equal(namedCommand('Add a note to slide "Plan: Q3": ask for the budget').slide, 3);
+});
+test('G3: Dutch and French theme names', () => {
+  assert.equal(command('Verander het thema naar Donker').theme, 'Dark');
+  assert.equal(command('Passe au thème Sombre').theme, 'Dark');
+  assert.equal(command('Wissel naar het thema Licht').theme, 'Light');
+  assert.equal(command('Change le thème en Contraste élevé').theme, 'High contrast');
+});

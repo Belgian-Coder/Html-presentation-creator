@@ -3,10 +3,12 @@
 //@ where: editor-only
   /* ---- Plain edit commands (pure helper, unit-tested in tests/ai-262.test.mjs) ---- */
   /** The text a command carries, without the quotes round it and the sentence's last full stop ('' when it is only a wish: "something catchier", "a shorter one"). */
-  function aiLiteralText(words) {
-    const text = String(words || '').trim().replace(/^[\s"'“”‘’«»]+|[\s"'“”‘’«»]+$/gu, '').replace(/[.!]+$/u, '').replace(/^[\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb]+|[\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb]+$/gu, '').trim();
+  function aiLiteralText(words, strict) {
+    const raw = String(words || '').trim(), quoted = /^["“«‘„]/u.test(raw) && /["”»’“]$/u.test(raw);
+    const text = raw.replace(/^[\s"'“”‘’«»]+|[\s"'“”‘’«»]+$/gu, '').replace(/[.!]+$/u, '').replace(/^[\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb]+|[\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb]+$/gu, '').trim();
     const wish = /^(?:something|anything|somethin|a(?:n)?\s+(?:better|catchier|shorter|longer|nicer|new|different|punchier|clearer|stronger|more|good|great|catchy|short|snappier)|(?:better|catchier|shorter|longer|punchier|snappier|nicer|clearer|beter|korter|pakkender|mieux|plus\s+\w+)(?![\p{L}])|more\s|less\s|iets|een\s+(?:betere|pakkende|kortere|nieuwe|andere)|quelque\s+chose|un\s+(?:meilleur|nouveau|autre)|une\s+(?:meilleure|autre))/iu;
-    return !text || text.length > 160 || wish.test(text) || /(?<![\p{L}])(?:that|which|die|dat|qui|que)\s+(?:is|are|sounds?|makes?|zegt|klinkt|est|sonne)(?![\p{L}])/iu.test(text) ? '' : text;
+    const request = /^(?:an?|een|une?|be|sound|het|de|le|la|les|l['’])(?![\p{L}])|^(?:the\s+|het\s+|le\s+)?(?:english|french|dutch|german|spanish|italian|engels|frans|nederlands|duits|spaans|italiaans|anglais|fran[cç]ais|n[ée]erlandais|allemand|espagnol|italien)$/iu;
+    return !text || text.length > 160 || (!quoted && wish.test(text)) || (strict && !quoted && request.test(text)) || /(?<![\p{L}])(?:that|which|die|dat|qui|que)\s+(?:is|are|sounds?|makes?|zegt|klinkt|est|sonne)(?![\p{L}])/iu.test(text) ? '' : text;
   }
   /** The seconds of "90 seconds", "2 minutes", "1,5 min" ("90 s"), or 0 when the number or unit is not one a slide's time takes (1 second to 2 hours). */
   function aiSecondsOf(number, unit) {
@@ -20,16 +22,18 @@
     if (!text || /\?\s*$/.test(text)) return null;
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', the = '(?:(?:the|my|de|het|mijn|le|la|les|mon|ma)\\s+|l[\'’]\\s*)?';
     const slideAt = (words, extra) => { const found = aiSlideRef(String(words || '').replace(/^\s*(?:of|on|for|van|voor|de|du|pour|d['’])\s*/iu, ''), list, current); return found ? Object.assign({ slide: found.number, missing: !!found.missing, missingName: found.name || '' }, extra) : null; };
+    const subject = '((?:[^"“«]*?["“«][^"”»]*["”»])|.+?)';   // (a quoted slide name stays whole, even with "to" or a colon inside)
     const rename = [
-      new RegExp(lead + '(?:rename|retitle|hernoem|renomme[rz]?|retitre[rz]?)\\s+(.+?)\\s+(?:to|as|into|naar|tot|in|en|à|a)\\s+(.+)$', 'iu'),
-      new RegExp(lead + '(?:change|set|update|edit|make|verander|wijzig|pas|stel|zet|modifie[rz]?|change[rz]?|mets|fixe[rz]?)\\s+' + the + '(?:title|titel|titre)\\s+(?:of|van|de|du|d[\'’])\\s*(.+?)\\s+(?:to|as|into|naar|in|op|en|à|a|sur)\\s+(.+)$', 'iu'),
+      new RegExp(lead + '(?:rename|retitle|hernoem|renomme[rz]?|retitre[rz]?)\\s+' + subject + '\\s+(?:to|into|naar|tot|in|en)\\s+(.+)$', 'iu'),
+      new RegExp(lead + '(?:change|set|update|edit|verander|wijzig|pas|stel|zet|modifie[rz]?|change[rz]?|fixe[rz]?)\\s+' + the + '(?:title|titel|titre)\\s+(?:of|van|de|du|d[\'’])\\s*' + subject + '\\s+(?:to|into|naar|in|op|en|sur)\\s+(.+)$', 'iu'),
     ];
     for (const pattern of rename) {
-      const found = pattern.exec(text), title = found && aiLiteralText(found[2]);
+      const found = pattern.exec(text), title = found && aiLiteralText(found[2], true);
       const made = title && slideAt(found[1], { kind: 'rename', text: title, say: title });
       if (made) return made;
     }
-    const themeNames = (themes || []).map(each => ({ name: each.name, words: [each.name, each.label].filter(Boolean).map(word => String(word).toLowerCase()) }));
+    const themeAlias = { dark: ['donker', 'sombre', 'foncé', 'fonce'], light: ['licht', 'clair', 'lichte'], 'high contrast': ['hoog contrast', 'hoge contrast', 'contraste élevé', 'contraste eleve', 'fort contraste'], editorial: ['redactioneel', 'éditorial', 'editorial'], swiss: ['zwitsers', 'suisse'], forest: ['bos', 'forêt', 'foret'], launch: ['lancering', 'lancement'] };   // (the built-in themes' names in Dutch and French)
+    const themeNames = (themes || []).map(each => ({ name: each.name, words: [each.name, each.label].concat(themeAlias[String(each.name).toLowerCase()] || []).filter(Boolean).map(word => String(word).toLowerCase()) }));
     const themeOf = words => { const clean = aiLiteralText(words).toLowerCase().replace(/[\s-]+(?:theme|thema|thème)$/u, '').replace(/^(?:the|het|de|le|la)\s+/u, '').trim(); return themeNames.find(each => each.words.includes(clean)) || null; };
     const themePatterns = [
       new RegExp(lead + '(?:change|switch|set|swap|apply|use|pick|choose|go|verander|wissel|wijzig|zet|gebruik|kies|passe[rz]?|change[rz]?|mets|utilise[rz]?|choisis)\\s+(?:(?:to|naar|op|à|au|aux|the|my|de|het|mijn|le|la|mon|ma)\\s+)*(?:(?:colou?r\\s+)?(?:theme|thema|thème)|colou?rs?|kleuren|couleurs)\\s*(?:to|naar|op|in|en|à|a|sur|:|=)?\\s*(.+)$', 'iu'),
@@ -40,8 +44,8 @@
       if (theme) return { kind: 'theme', slide: 0, missing: false, missingName: '', theme: theme.name, say: theme.name };
     }
     const note = [
-      new RegExp(lead + '(?:add|put|write|append|voeg|schrijf|ajoute[rz]?|écris|ecris|mets)\\s+(?:a\\s+|an\\s+|one\\s+|een\\s+|une\\s+)?(?:new\\s+|nieuwe\\s+|nouvelle\\s+)?(?:speaker[\\s-]+|spreker\\s*)?(?:notes?|notities?|notes?\\s+de\\s+présentation)(?:\\s+toe)?\\s+(?:to|on|for|in|at|aan|bij|voor|op|à|a|sur|pour)\\s+(.+?)\\s*(?::|\\s[-–—]\\s|,\\s+saying|\\s+saying|\\s+that\\s+says|\\s+die\\s+zegt|\\s+qui\\s+dit)\\s*(.+)$', 'iu'),
-      new RegExp(lead + '(?:add|put|voeg|ajoute[rz]?)\\s+(?:to|in|toe\\s+aan|aux?|à)\\s+' + the + '(?:speaker\\s+)?(?:notes?|notities|notes)\\s+(?:of|on|for|van|voor|de|du|pour)\\s+(.+?)\\s*:\\s*(.+)$', 'iu'),
+      new RegExp(lead + '(?:add|put|write|append|voeg|schrijf|ajoute[rz]?|écris|ecris|mets)\\s+(?:a\\s+|an\\s+|one\\s+|een\\s+|une\\s+)?(?:new\\s+|nieuwe\\s+|nouvelle\\s+)?(?:speaker[\\s-]+|spreker\\s*)?(?:notes?|notities?|notes?\\s+de\\s+présentation)(?:\\s+toe)?\\s+(?:to|on|for|in|at|aan|bij|voor|op|à|a|sur|pour)\\s+' + subject + '\\s*(?::|\\s[-–—]\\s|,\\s+saying|\\s+saying|\\s+that\\s+says|\\s+die\\s+zegt|\\s+qui\\s+dit)\\s*(.+)$', 'iu'),
+      new RegExp(lead + '(?:add|put|voeg|ajoute[rz]?)\\s+(?:to|in|toe\\s+aan|aux?|à)\\s+' + the + '(?:speaker\\s+)?(?:notes?|notities|notes)\\s+(?:of|on|for|van|voor|de|du|pour)\\s+' + subject + '\\s*:\\s*(.+)$', 'iu'),
     ];
     for (const pattern of note) {
       const found = pattern.exec(text), words = found && aiLiteralText(found[2]);
@@ -50,7 +54,7 @@
     }
     const amount = '(\\d{1,4}(?:[.,]\\d)?)\\s*(seconds?|secs?|s|seconden|secondes?|minutes?|mins?|min|minuten)';
     const time = [
-      new RegExp(lead + '(?:set|change|make|adjust|update|zet|stel|verander|wijzig|mets|règle|regle[rz]?|change[rz]?|modifie[rz]?|fixe[rz]?)\\s+' + the + '(?:planned\\s+|estimated\\s+|geplande\\s+|prévue\\s+)?(?:time|timing|duration|length|tijd|duur|temps|durée)\\s+(?:of|for|on|van|voor|de|du|pour|d[\'’])\\s*(.+?)(?:\\s+in)?\\s+(?:to|at|on|op|naar|à|a|sur|=)\\s+' + amount + '$', 'iu'),
+      new RegExp(lead + '(?:set|change|make|adjust|update|zet|stel|verander|wijzig|mets|règle|regle[rz]?|change[rz]?|modifie[rz]?|fixe[rz]?)\\s+' + the + '(?:planned\\s+|estimated\\s+|geplande\\s+|prévue\\s+)?(?:time|timing|duration|length|tijd|duur|temps|durée)\\s+(?:of|for|on|van|voor|de|du|pour|d[\'’])\\s*' + subject + '(?:\\s+in)?\\s+(?:to|at|on|op|naar|à|a|sur|=)\\s+' + amount + '$', 'iu'),
     ];
     for (const pattern of time) {
       const found = pattern.exec(text), seconds = found && aiSecondsOf(found[2], found[3]);

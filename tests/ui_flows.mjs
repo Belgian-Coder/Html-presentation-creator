@@ -638,7 +638,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
         await evaluate(`document.querySelector('#settingsNav button[data-page=look]').click(); 1`); await sleep(500);
         await evaluate(`document.getElementById('settingsSections').style.scrollBehavior = 'auto'; document.querySelector('#calmMotion').scrollIntoView({ block: 'center' }); 1`); await sleep(400);
-        await click(`document.querySelector('#calmMotion')`); await sleep(1200);
+        await evaluate(`document.querySelectorAll('.toast').forEach(t => { if (t.stopToast) t.stopToast(); t.remove(); }); 1`);   // (no message of an earlier step of this part's shard is left to be mistaken for the Undo message)
+        await click(`document.querySelector('#calmMotion')`);
+        for (let waited = 0; waited < 40 && !await evaluate(`!!document.querySelector('.toast[data-settings-undo].is-docked')`); waited++) await sleep(150);   // (wait for the message itself: a slow shard places it later than 1.2 s)
         const toast = await evaluate(`(() => { const t = document.querySelector('.toast'), s = document.getElementById('settingsSections').getBoundingClientRect(); if (!t) return null; const r = t.getBoundingClientRect(); return { docked: t.classList.contains('is-docked'), over: r.top < s.bottom - 1 && r.bottom > s.top }; })()`);
         check(!!toast && toast.docked && !toast.over, 'settings: the Undo message is docked below the cards (' + JSON.stringify(toast) + ')');
         const chip = await evaluate(`(() => { const c = document.querySelector('#settingsNow .settings-chip[data-toggle="calmMotion"]'); return c ? c.getAttribute('aria-checked') : null; })()`);

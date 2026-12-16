@@ -1081,7 +1081,7 @@ try {
     check(await evaluate(`!!document.querySelector('.phone-menu [data-do="notes"]') && !!document.querySelector('.phone-menu [data-do="bookmark"]')`), 'viewer 224: the menu has no My notes or Bookmark this slide');
     await tapOn('.phone-menu [data-do="notes"]'); await sleep(600);
     const book = await evaluate(`({ title: document.querySelector('.notebook-here-title').textContent, resize: getComputedStyle(document.querySelector('.notebook-text')).resize, small: [...document.querySelectorAll('.notebook button')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).length })`);
-    check(/^This slide: 5\. The numbers$/.test(book.title), 'viewer 224: the notebook names the chapter, not the slide: ' + book.title);
+    check(/^This slide: 5\.[ \u00a0]The numbers$/.test(book.title), 'viewer 224: the notebook names the chapter, not the slide: ' + book.title);
     check(book.resize === 'none' && book.small === 0, 'viewer 224: the notebook has a resize grip or buttons under 44 px: ' + JSON.stringify(book));
     dropViewer();
   });
