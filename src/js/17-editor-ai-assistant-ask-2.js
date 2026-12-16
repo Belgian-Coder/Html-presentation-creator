@@ -5,8 +5,8 @@
     /** The model asked for the request: the session ready, the answer checked and fixed, then the proposal listed. */
     async askModelFor(request, run) {
       const { scope, signal, say, note } = run;
-      if (!run.point && !run.pick && !(run.route && run.route.proofread) && !aiUnderstood.routeOf(request) && !aiWritesText(request)) { say(ui('ai.noMatch')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return; }   // (round 267: no instant command and no writing words: said, never a Rewrite and a download card)
       const model = await this.readModel();
+      if (model.state !== 'ready' && !run.point && !run.pick && !(run.route && run.route.proofread) && !aiUnderstood.routeOf(request) && !aiWritesText(request)) { say(ui('ai.noMatch')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return; }   // (round 267: no model works and no instant command or writing words match: said, never a Rewrite and a download card; a ready model gets every request)
       if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { this.panel.classList.add('is-model-wanted'); say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow'), true); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
       const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
@@ -63,7 +63,7 @@
     /** After a request nothing matched: the quick-start chips as a "Try:" line in the conversation. */
     drawNoMatch() {
       const line = document.createElement('li'), label = document.createElement('span');
-      label.textContent = ui('ai.noMatchTry') + ' ';
+      label.textContent = ui('ai.tryLabel') + ' ';
       line.append(label);
       this.chipList().forEach(([text, ask]) => { const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'ai-chip'; chip.dataset.aiChip = ask; chip.textContent = text; line.append(chip, ' '); });
       this.panel.querySelector('.ai-log').appendChild(line);

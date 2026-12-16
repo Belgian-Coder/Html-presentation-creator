@@ -121,6 +121,7 @@
       // the language of the new slides: Nederlands, Français or English (first the file's when it is Dutch or French, else this browser's)
       const browserCode = String(navigator.language || '').toLowerCase().split('-')[0], fileCode = String(editorLanguages.originalCode() || '').toLowerCase().split('-')[0];
       const shownCode = String(deckLanguages.code || '').toLowerCase().split('-')[0];   // (round 262: a deck shown with ?lang=nl starts the new talk in Dutch)
+      this.starterLangChosen = false;
       this.starterLang = ['nl', 'fr', 'en'].includes(shownCode) ? shownCode : ['nl', 'fr'].includes(fileCode) ? fileCode : ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : 'en';
       const langs = document.createElement('div');
       langs.className = 'starter-themes starter-langs';
@@ -143,7 +144,7 @@
         const chip = event.target.closest('.starter-lang');
         if (!chip) return;
         event.stopPropagation();
-        this.starterLang = chip.dataset.lang;
+        this.starterLang = chip.dataset.lang; this.starterLangChosen = true;
         langs.querySelectorAll('.starter-lang').forEach(other => { other.setAttribute('aria-checked', String(other === chip)); other.tabIndex = other === chip ? 0 : -1; });
         onChange();
       });

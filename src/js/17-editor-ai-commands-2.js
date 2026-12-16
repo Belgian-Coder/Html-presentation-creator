@@ -64,7 +64,7 @@
       const made = words && slideAt(found[1], { kind: 'note', text: words, say: words });
       if (made) return made;
     }
-    const bare = new RegExp(lead + '(?:add|put|write|append|voeg|schrijf|ajoute[rz]?|écris|ecris|mets)\\s+(?:a\\s+|an\\s+|one\\s+|een\\s+|une\\s+)?(?:new\\s+|nieuwe\\s+|nouvelle\\s+)?(?:speaker[\\s-]+|spreker\\s*)?(?:notes?|notities?|notes?\\s+de\\s+présentation)(?:\\s+toe)?\\s*:\\s*(.+)$', 'iu').exec(text), bareWords = bare && aiLiteralText(bare[1]);   // (round 267: "Add a note: …" with no slide named is for the open slide)
+    const bare = new RegExp(lead + '(?:add|put|append|voeg|ajoute[rz]?|mets)\\s+(?:a\\s+|an\\s+|one\\s+|een\\s+|une\\s+)?(?:new\\s+|nieuwe\\s+|nouvelle\\s+)?(?:speaker[\\s-]+|spreker\\s*)?(?:notes?|notities?|notes?\\s+de\\s+présentation)(?:\\s+toe)?\\s*:\\s*(.+)$', 'iu').exec(text), bareWords = bare && aiLiteralText(bare[1]);   // (round 267: "Add a note: …" with no slide named is for the open slide)
     const bareMade = bareWords && slideAt('this slide', { kind: 'note', text: bareWords, say: bareWords });
     if (bareMade) return bareMade;
     const amount = '(?:(\\d{1,4}(?:[.,]\\d)?)\\s*(seconds?|secs?|s|seconden|secondes?|minutes?|mins?|min|minuten)|(\\d{1,3}):([0-5]\\d))';   // (round 265: also 1:30)

@@ -72,7 +72,7 @@
     /** The Reading comfort row at the top of the ⋯ sheet (round 249): Auto, Light or Dark for the colours, and A− / A+ for the size of the words under the slide; both kept in this browser. `lookOnly`: the colours alone (a phone lying down has no words). */
     comfortHtml(lookOnly) {
       const mode = this.comfortMode(), scale = this.textScale(), limits = CONFIG.phoneText;
-      const look = [['auto', 'phone.comfortAuto', ''], ['light', 'phone.comfortLight', 'sun'], ['dark', 'phone.comfortDark', 'moon']].map(([name, key, icon]) =>
+      const look = [['auto', 'phone.comfortAuto', 'contrast'], ['light', 'phone.comfortLight', 'sun'], ['dark', 'phone.comfortDark', 'moon']].map(([name, key, icon]) =>
         '<button type="button" role="menuitemradio" tabindex="-1" data-comfort="' + name + '" aria-checked="' + (mode === name) + '">' + (icon ? uiIcon(icon) : '') + '<span>' + escapeHtml(ui(key)) + '</span></button>').join('');
       const size = (way, text, key, off) => '<button type="button" role="menuitem" tabindex="-1" data-comfort-size="' + way + '" aria-label="' + escapeHtml(ui(key)) + '"' + (off ? ' aria-disabled="true"' : '') + '><span aria-hidden="true">' + text + '</span></button>';
       if (lookOnly) return '<div class="phone-comfort" role="none"><div class="phone-comfort-look" role="group" aria-label="' + escapeHtml(ui('phone.comfortLook')) + '">' + look + '</div></div>';

@@ -216,3 +216,12 @@
 .presenter-cue-wait { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--color-teal) 50%, var(--color-line)); color: var(--color-teal); font-size: .8em; white-space: nowrap; vertical-align: 1px; }
 .presenter-cue-wait::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: cue-wait 1.6s ease-in-out infinite; }
 @keyframes cue-wait { 50% { opacity: .3; } }
+/* round 267: a phone lying down with a notch or rounded corners (viewport-fit=cover): the bars and panels keep clear of the side insets. Only padding and margins of the containers change, never the buttons (Hold, Start, Black, White, Pause, Next keep their place and size). */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .deck.is-presenter .presenter-view { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+  .deck.is-presenter .presenter-phone-nav { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
+  .editor.is-compact { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); box-sizing: border-box; }
+  .settings-card { margin-left: env(safe-area-inset-left, 0px); margin-right: env(safe-area-inset-right, 0px); }
+  .rv-bar { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .rv-page { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}
