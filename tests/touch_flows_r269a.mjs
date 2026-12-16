@@ -38,7 +38,7 @@ export async function r269a({ call, evaluate, waitFor, sleep, check, problems, d
       await evaluate(`document.getElementById('btnPresenter').click(); 1`); await sleep(1800);
       const pres = '.presenter-drawer-tab, .presenter-notes, .presenter-phone-nav, .presenter-controls';
       check(!await evaluate(outside(pres, ins, 'lrb')), 'r269a P4: the presenter view reaches into the ' + name + ' insets: ' + await evaluate(outside(pres, ins, 'lrb')));
-      await evaluate(`document.getElementById('btnSettings') && 1`);
+      for (let i = 0; i < 3 && await evaluate(`document.getElementById('deck').classList.contains('is-presenter')`); i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(500); }   // (leave the presenter view: the page keeps the place across a reload, so a later part would open in it)
     }
     if (!await open(390, 844, PORTRAIT)) return;
     await evaluate(`Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true }); document.querySelector('.phone-menu-open, [aria-haspopup=menu]')?.click(); 1`); await sleep(600);
