@@ -14,7 +14,7 @@
     set(on) {
       if (!editor.element || on === this.on || (on && !editor.isOpen())) return;
       this.on = on;
-      if (on) { editorCommands.closeMenu(); editorCommands.closeDock('left'); editorCommands.closeDock('right'); }
+      if (on) { editorWelcome.endCoach(); editorCommands.closeMenu(); editorCommands.closeDock('left'); editorCommands.closeDock('right'); }   // (a coach mark points at a part Focus mode hides, and would keep the first Esc)
       const element = editor.element;
       element.classList.toggle('is-focus', on);
       if (on) this.show(); else if (this.bar) this.bar.hidden = true;
