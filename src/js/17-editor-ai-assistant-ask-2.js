@@ -6,6 +6,7 @@
     async askModelFor(request, run) {
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
+      if (model.state !== 'ready' && aiHowToAsked(request) && !run.point && !run.pick) { this.answerHowTo(request, run); return; }   // (round 273: "how do I …" with no model ready: the menu item, never the download card)
       if (model.state !== 'ready' && !run.point && !run.pick && !(run.route && run.route.proofread) && !aiUnderstood.routeOf(request) && !aiWritesText(request)) { say(ui('ai.noMatch')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return; }   // (round 267: no model works and no instant command or writing words match: said, never a Rewrite and a download card; a ready model gets every request)
       if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { this.panel.classList.add('is-model-wanted'); say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow'), true); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
       const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
@@ -59,6 +60,14 @@
       this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, answer: answer.answer, ctx, failing: checked.failing, asked: aiAskedOf(request, run.point) };
       this.drawActions();
       say(answer.ok.length ? this.doneLine(answer.message, request) : proofread && !signal.aborted && !asker.timedOut() ? ui('ai.proofClean', { number: editor.modelScenes().indexOf(editor.selected) + 1 }) : answer.answer ? (base.provider === 'local' ? ui('ai.answerShown') : answer.message || ui('ai.answerShown')) : asker.timedOut() ? (base.provider === 'local' ? ui('ai.localTimedOut', { seconds: Math.round((Date.now() - (run.began || Date.now())) / 1000) }) : ui('ai.assistantTimedOut')) : ui('ai.assistantNothing'));   // (round 250: the local model has no 90 s deadline: the seconds it really took; its own message is often a broken echo, "Answer the question in English.": the plain line)   // (the status line is the live region: it says an answer is there)
+    },
+    /** "How do I …" with no model ready: the menu item that fits best with Show me, else what the assistant can do with the chips. */
+    answerHowTo(request, run) {
+      const best = aiHelpItems(this.helpIndex(), request, 1);
+      this.panel.classList.remove('is-model-wanted');
+      if (best.length) { this.showAnswer(ui('ai.mayHelp', { path: best[0].path }), 'en', best); run.say(ui('ai.answerShown')); return; }
+      run.say(ui('ai.capabilityAnswer'));
+      this.drawNoMatch();
     },
     /** After a request nothing matched: the quick-start chips as a "Try:" line in the conversation. */
     drawNoMatch() {

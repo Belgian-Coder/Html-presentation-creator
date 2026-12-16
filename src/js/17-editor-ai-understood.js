@@ -1,5 +1,5 @@
 //@ Section 17: aiUnderstood (round 254), the AI assistant's "Understood as" line: before the model runs, the route of a request as chips (Slide, Action, Place), each a short menu; a correction asks again with that route (no guess from the words) and is kept for the same request (the last 20, in this browser, per presentation); Enter on a chip or Ask again asks, Forget drops a kept correction.
-//@ uses: aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiWritesText, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
+//@ uses: aiRoute, aiTranslateTarget, aiCapabilityAsked, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiWritesText, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** Where the kept corrections of this presentation live in this browser (localStorage, per deck id): [{ request, route }], the newest first. */
   const AI_ROUTE_FIXES_KEY = DECK_ID + '-deck.ai.routeFixes';
@@ -37,6 +37,14 @@
     },
     /** Sets the corrected route of the request being asked (null: its words decide). */
     use(request, route) { this.forced = route ? { key: aiRouteFixKey(request), route } : null; },
+    /** The route of a request as Ask and the live line both read it (round 273): the words routed, a correction of the chips first, a translation named; { words, fixed, route }. `info`: the aiRoute info. */
+    routeFor(request, info) {
+      const words = aiRoute(request, info), fixed = this.fixedRoute(request, info.slides, words), route = fixed || words;
+      if (!fixed && aiCapabilityAsked(request)) route.capability = true;   // ("what can you do?", "help": answered at once)
+      const translate = !fixed && !route.courtesy && !route.missing && !route.refusal && aiTranslateTarget(request);
+      if (translate) route.translate = AI_LANGUAGE_ENGLISH[translate] || LANGUAGE_NAMES[translate] || translate;
+      return { words, fixed, route };
+    },
     /** The corrected route of this request, or null. */
     routeOf(request) { return this.forced && this.forced.key === aiRouteFixKey(request) ? this.forced.route : null; },
     /** The kinds of action for a request: the corrected route's, else from its words (aiActionsFor). */
@@ -54,6 +62,7 @@
     },
     /** The words of a route that has no chips (round 255: a plain command, a talk version, a timing plan, a translation), or ''. `slides`: [{ name, title }]. */
     fixedWords(route) {
+      if (route.capability) return ui('ai.liveCapability');
       const action = aiRouteAction(route), number = route.slide || route.number, time = seconds => formatMinutesSeconds(Math.round(seconds));
       if (route.translate) return ui('ai.routeTranslate', { language: route.translate });
       if (action === 'version') {   // (round 258: "10:00 shorter, 4:30 in all" for a request by an amount; the plan itself says "A plan for 4:30")

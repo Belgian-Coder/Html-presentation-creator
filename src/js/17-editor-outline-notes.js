@@ -103,7 +103,7 @@
   }
   /** A slide's words as "When: what" when its point starts with a date, a year, a quarter or a month (en, nl, fr); null when it does not. */
   function outlineWhenOf(point) {
-    const found = /^((?:(?:19|20)\d{2}(?:[-–/](?:19|20)?\d{2})?|Q[1-4](?:\s(?:19|20)\d{2})?|(?:week|wk|maand|month|semaine|mois)\s\d{1,2}|\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?|(?:\d{1,2}\s)?(?:jan|feb|febr|mar|mrt|apr|may|mei|jun|jul|aug|sep|sept|oct|okt|nov|dec|janv|févr|fév|mars|avr|mai|juin|juil|août|déc|january|february|march|april|june|july|august|september|october|november|december|januari|februari|maart|juni|juli|augustus|oktober|janvier|février|avril|juillet|septembre|octobre|novembre|décembre)\.?(?:\s(?:19|20)\d{2})?))(?=$|[\s:,–—-])\s*[:,–—-]?\s*(.*)$/iu.exec(String(point).trim());
+    const found = /^((?:(?:19|20)\d{2}(?:[-–/](?:19|20)?\d{2})?|[QT][1-4](?:\s(?:19|20)\d{2})?|H[12](?:\s(?:19|20)\d{2})?|(?:week|wk|maand|month|semaine|mois|kwartaal|trimestre|semestre|semester|quarter)\s\d{1,2}|\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?|(?:\d{1,2}\s)?(?:jan|feb|febr|mar|mrt|apr|may|mei|jun|jul|aug|sep|sept|oct|okt|nov|dec|janv|févr|fév|mars|avr|mai|juin|juil|août|déc|january|february|march|april|june|july|august|september|october|november|december|januari|februari|maart|juni|juli|augustus|oktober|janvier|février|avril|juillet|septembre|octobre|novembre|décembre)\.?(?:\s(?:19|20)\d{2})?))(?=$|[\s:,–—-])\s*[:,–—-]?\s*(.*)$/iu.exec(String(point).trim());
     return found ? { when: found[1], rest: found[2].trim() } : null;
   }
   /** A whole number and its words ("2 days to the first answer") as a figure, for a slide of figures (numberOf leaves such a line a sentence); null for other lines. */

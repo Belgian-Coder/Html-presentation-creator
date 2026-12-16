@@ -28,7 +28,7 @@
     translateSamples(root, code) {
       if (!root || this.sampleWords().languages.indexOf(String(code || '').split('-')[0]) < 0) return;
       const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
-      while (walker.nextNode()) if (walker.currentNode.nodeValue.trim() && !walker.currentNode.parentElement.closest('style, script, svg, code, pre, .speaker-notes')) nodes.push(walker.currentNode);
+      while (walker.nextNode()) if (walker.currentNode.nodeValue.trim() && !walker.currentNode.parentElement.closest('style, script, svg, code, pre')) nodes.push(walker.currentNode);
       const lineOf = node => node.parentElement.closest('h1, h2, h3, h4, p, li, figcaption, blockquote, td, th, div');
       let previous = null;
       nodes.forEach(node => {

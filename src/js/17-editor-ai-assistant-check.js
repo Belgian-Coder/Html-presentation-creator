@@ -71,6 +71,7 @@
       const run = this.beginAsk(request, point), { signal, say } = run;
       try {
         say(ui('ai.working'));
+        if (!point && !aiCapabilityAsked(request) && ['nl', 'fr'].includes(aiRequestLanguage(request))) run.note(ui('ai.panelEnglish'));   // (round 273: the panel's own words are English, said once in a line for a request in another language)
         if (!point && this.routeTo(request, run)) return;   // (round 253: "slide 4" opens slide 4 first; a change of layout is Change layout's search)
         if (run.route && run.route.notesEvery && !aiTranslateTarget(request)) { await aiNotesDeck.write(request, run); return; }   // (round 253: notes for every slide, one slide at a time)
         if (run.route && run.route.proofread && run.route.scope === 'deck' && !aiTranslateTarget(request)) { await aiProofDeck.write(request, run); return; }   // (round 255: proofread every slide, one slide at a time)
@@ -98,14 +99,13 @@
         Round 255: courtesy is answered and a plain command (delete, hide, duplicate, move or open a slide, a new slide of a layout) is run here, without the model (aiCommands). */
     routeTo(request, run) {
       const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup'), chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
-      const words = aiRoute(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: this.chosenScope || '', selection: !!run.pick, themes: aiEditRun.themes() }), fixed = aiUnderstood.fixedRoute(request, slides, words);
+      const { fixed, route } = aiUnderstood.routeFor(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: this.chosenScope || '', selection: !!run.pick, themes: aiEditRun.themes() });
       aiUnderstood.use(request, fixed);
-      const route = run.route = fixed || words;
+      run.route = route;
       if (route.courtesy) { run.say(ui({ thanks: 'ai.courtesyThanks', hello: 'ai.courtesyHello' }[route.courtesy] || 'ai.courtesyOk')); return true; }   // (round 255: courtesy is answered here, the model is never asked)
+      if (route.capability) { run.say(ui('ai.capabilityAnswer')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return true; }   // (round 273: what can you do, help: said with the chips, the model is never asked)
       if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
       if (route.refusal) { run.say(ui(route.refusal.key, route.refusal.args)); return true; }   // (round 265: a command that cannot be done is said at once, never sent to the model)
-      const translate = !fixed && aiTranslateTarget(request);
-      if (translate) route.translate = AI_LANGUAGE_ENGLISH[translate] || LANGUAGE_NAMES[translate] || translate;
       aiUnderstood.draw(run, request, route, slides);
       if (route.command && !fixed) { aiCommands.run(route, run); return true; }   // (round 255: a plain command runs here, one undo step, no model)
       if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 260: asked before any slide is opened, nothing moves; round 254: more than one slide, or none named: Slide › Delete this slide does it, with Undo; round 255: "Delete slide 4" is a plain command)

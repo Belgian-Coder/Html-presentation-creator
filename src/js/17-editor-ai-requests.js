@@ -131,6 +131,14 @@
   }
   /** True when a request asks to keep the length ("as short as now", "niet langer", "pas plus long", "within the limits"). */
   function aiKeepsLength(request) { return /(?:as short as|no longer|not longer|same length|even kort|niet langer|zo kort|aussi court|pas plus long|même longueur|within the)/iu.test(String(request || '')); }
+  /** True when the words ask what the assistant can do ("what can you do?", "help", "?", "wat kun je", "hulp", "que peux-tu faire", "aide"): answered at once with the quick-start chips, never with the model (round 273). */
+  function aiCapabilityAsked(request) {
+    const text = String(request || '').trim();
+    if (/^\W*(?:help(?: me)?|hulp|help mij|aide|aidez-moi|aide-moi|hilfe)\W*$|^[\s?!.¿]*\?[\s?!.]*$/iu.test(text)) return true;
+    return /^\W*(?:(?:so\s+)?what\s+(?:can|could)\s+(?:you|i|this|we)\s+(?:do|ask|say|help|make)|what\s+(?:do|are)\s+you\s+(?:do|able to do|good at|capable of)|what\s+are\s+(?:your|the)\s+(?:features|abilities|options|commands|capabilities)|how\s+can\s+you\s+help|wat\s+(?:kun|kan|kunt)\s+(?:je|jij|u|dit)\b|wat\s+(?:doe|kan)\s+(?:je|jij)\b|wat\s+kan\s+ik\s+(?:vragen|doen|zeggen)|wat\s+zijn\s+(?:je|uw|jouw)\s+mogelijkheden|que\s+(?:peux|peut|sais|fais)-(?:tu|on|vous)|que\s+(?:pouvez|puis)-(?:vous|je)\s+(?:faire|demander)|que\s+(?:puis-je|peut-on|peuvent)|qu['’]est-ce\s+que\s+(?:tu|vous)\s+(?:peux|pouvez|sais|fais)|comment\s+(?:peux|peut)-tu\s+m['’]aider)(?:\s+(?:all|you|allemaal|here|hier|for me|voor mij|pour moi|faire|doen|do|d['’]autre|else|nog meer|more))?[\s?!.]*$/iu.test(text);
+  }
+  /** True when a request asks how to do something with the editor ("how do I …", "hoe kan ik …", "comment puis-je …"): answered from the menus when no model is ready (round 273). */
+  function aiHowToAsked(request) { return /^\W*(?:how\s+(?:do|can|to|would)\b|hoe\s+(?:kan|doe|moet|maak|krijg|voeg|zet)\b|comment\s+(?:faire|puis-je|peut-on|je|on|fait|ajouter|changer)\b)/iu.test(String(request || '')); }
   /** True when a request is a question about how to do something (it gets an answer, not a change). "What", "wat" and "where" count only with a verb after them: "Wat korter graag" and "Where it says 2020, write 2024" are requests. */
   function aiIsQuestion(request) {
     const text = String(request || '');
