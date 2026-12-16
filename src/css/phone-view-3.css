@@ -68,3 +68,7 @@
 .phone-text .phone-chapter-tick > svg { width: 1em; height: 1em; }
 .phone-text .phone-chapter.is-seen > small { color: var(--color-accent-text, var(--color-accent)); }
 @media (forced-colors: active) { .phone-text .phone-resume { border-top-color: ButtonText; border-right-color: ButtonText; border-bottom-color: ButtonText; border-left-color: ButtonText; } .phone-text .phone-chapter.is-seen > small, .phone-text .phone-resume-words > b { color: CanvasText; } }
+/* a screen standing upright (a lobby display, taller than 4:3 turned on its side, not a phone): the slide fills the width; the rest is a calm backdrop of the theme's colours, never a void */
+@media screen {
+  .deck.is-tall-screen:not(.is-editing, .is-presenter, .is-phone-view) { background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 7%, var(--color-background)), var(--color-background) 38%, var(--color-background) 62%, color-mix(in srgb, var(--color-accent) 7%, var(--color-background))); }
+}

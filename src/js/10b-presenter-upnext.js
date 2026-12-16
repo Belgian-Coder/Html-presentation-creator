@@ -184,7 +184,7 @@
     /** The "Best chapter" line of the summary ('' when none finished clearly early); under a minute it says so. */
     bestHtml() {
       const best = this.bestChapter();
-      if (!best) return '';
+      if (!best || talkEnd.talkMs < 30000) return '';
       const minutes = Math.round(best.aheadMs / 60000), title = String(best.title).slice(0, 60);
       return '<p class="presenter-summary-best">' + escapeHtml(minutes >= 1 ? ui('summary.best', { title, minutes }) : ui('summary.bestShort', { title })) + '</p>';
     },

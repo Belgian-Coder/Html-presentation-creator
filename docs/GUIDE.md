@@ -233,6 +233,8 @@ In Chrome or Edge on a computer, the presenter view puts the slides on the proje
 2. The first time, a message offers **Show slides there**. The browser then asks once to manage windows on your screens. Allow it.
 3. The audience window opens on the projector. Press **Full screen** in the message: your click makes it full screen there.
 
+**An upright screen.** On a screen standing upright (a lobby display, much taller than wide, not a phone) the slide fills the full width and a calm backdrop in the theme's colours fills the rest. The slide keeps its size, so text is as small as the width allows: use a landscape screen for dense slides.
+
 **Screens.** The choice is kept per screen name, so the same projector gets the slides at once next time. *More › Connect… › Screens…* (also in the Tech check) lists every screen with its name and size. **Identify** shows a big number on each screen for 2 seconds. Under **Where the windows show** pick a screen for the slides, the confidence monitor, the teleprompter, the overlay and the other extra windows. They open there next time too.
 
 **Unplugged during the talk.** A calm note says the projector is gone; the slides window stays open. Plug it back in and the slides go back there. Press **Full screen** in the note.

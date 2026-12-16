@@ -583,7 +583,8 @@
       fireworksStop(el);
       fx.cssWidth = fx.canvas.offsetWidth || 1600;
       fx.cssHeight = fx.canvas.offsetHeight || 900;
-      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const shown = fx.canvas.getBoundingClientRect().width / fx.cssWidth || 1;   // (the stage may be shown larger than its 1600 px: keep the canvas sharp, up to 2560 px)
+      const ratio = Math.max(1, Math.min(2, (window.devicePixelRatio || 1) * Math.max(1, shown), 2560 / fx.cssWidth));
       fx.canvas.width = Math.round(fx.cssWidth * ratio);
       fx.canvas.height = Math.round(fx.cssHeight * ratio);
       fx.context.setTransform(ratio, 0, 0, ratio, 0, 0);

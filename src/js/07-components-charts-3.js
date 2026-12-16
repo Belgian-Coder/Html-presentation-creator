@@ -126,8 +126,8 @@
     const [old, now] = svg.querySelectorAll('.chart-story-state'), same = frame.from === frame.to;
     old.textContent = same ? '' : names[frame.from];
     now.textContent = names[frame.to];
-    old.style.opacity = 1 - frame.mix;
-    now.style.opacity = same ? 1 : frame.mix;
+    old.style.opacity = clamp(1 - 2.5 * frame.mix, 0, 1);   // (the old name is gone before the new one shows: never both above a third)
+    now.style.opacity = same ? 1 : clamp((frame.mix - 0.55) * 2.3, 0, 1);
   }
   /** How much each row of a moving story chart is covered by a row that climbs past it (0 to 1, by row): its words fade by as much, so two rows that cross never mix their words. */
   function chartStoryCover(frame) {
