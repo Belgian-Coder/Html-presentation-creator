@@ -18,3 +18,10 @@
 .talk-end.is-open:not(.is-closing) .talk-end-hint { opacity: 1; transition: opacity .6s var(--ease-out) 2.4s; }   /* (after the grid has zoomed out) */
 .talk-end.is-fading.is-open:not(.is-closing) .talk-end-hint { transition-delay: 1.2s; }
 .talk-end.is-long.has-hint .talk-end-grid { bottom: 64px; }   /* (the hint's room under a grid that scrolls: talkEnd.HINT_ROOM) */
+
+/* ---- Curtain call (js 08-curtain-call): the audience window's summary card, over the grid for about 2 s ---- */
+.curtain-call { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; opacity: 0; transition-property: opacity; transition-duration: .6s; transition-timing-function: var(--ease-out); background-color: color-mix(in srgb, var(--color-background) 70%, transparent); }
+.curtain-call.is-on { opacity: 1; }
+.curtain-call.is-still { transition-property: none; }
+.curtain-call-card { display: grid; gap: 14px; justify-items: center; font-family: var(--font-body); font-size: 2rem; color: var(--color-text-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.curtain-call-card b { font-family: var(--font-display, var(--font-body)); font-size: 4.2rem; font-weight: 700; color: var(--color-text); }

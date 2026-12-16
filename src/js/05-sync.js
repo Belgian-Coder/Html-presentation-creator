@@ -352,7 +352,7 @@
         break;
       case 'talkend':   // the closing grid after the last slide opened or closed in the other window
         if (!sync.kind.audience) break;
-        if (payload.on) talkEnd.open(); else talkEnd.close();
+        if (payload.on) { talkEnd.open(); curtainCall.show(payload); } else talkEnd.close();
         break;
       case 'runskips':   // slides left out for this run by the presenter's time recovery
         if (sync.isAudience) applyRunSkips(payload.names);
