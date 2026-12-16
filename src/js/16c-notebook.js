@@ -6,7 +6,7 @@
     'h1 { font-size: 2.2rem; line-height: 1.15; letter-spacing: -.02em; } h2 { font-size: 1.25rem; margin: 0 0 .25rem; } ' +
     'section { margin: 1.25rem 0; padding: 1rem 1.25rem; border: 1px solid #d7d8de; border-radius: 14px; } ' +
     'blockquote { margin: .75rem 0 0; padding: .25rem 1rem; border-left: 4px solid #0b57d0; background: #f2f3f6; border-radius: 0 10px 10px 0; } ' +
-    'a { color: #0b57d0; } @media (prefers-color-scheme: dark) { body { color: #ececf1; background: #15161a; } section { border-color: #3a3c46; } blockquote { background: #22242b; border-left-color: #8ab4f8; } a { color: #8ab4f8; } } @media print { section { break-inside: avoid; } }';
+    'a { color: #0b57d0; } @media screen and (prefers-color-scheme: dark) { body { color: #ececf1; background: #15161a; } section { border-color: #3a3c46; } blockquote { background: #22242b; border-left-color: #8ab4f8; } a { color: #8ab4f8; } } @media print { section { break-inside: avoid; } }';
 
   /** The audience notebook: bookmarks and private notes of a viewer, kept in this browser for this deck id. */
   const audienceNotebook = {
