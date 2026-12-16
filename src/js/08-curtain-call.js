@@ -1,5 +1,5 @@
 //@ Section 8: curtainCall, the audience window's short thank-you summary (minutes presented, slides shown) when the talk ends; run-time only.
-//@ uses: talkEnd, sync, stage, motion, paceTracker, mainSlideCount, isBackupSlide, ui, escapeHtml
+//@ uses: talkEnd, sync, stage, motion, paceTracker, timePlan, scenes, mainSlideCount, isBackupSlide, ui, escapeHtml
 //@ where: shared
   /* ---- Curtain call ----
      When the grid of the end opens in the audience window, a small card says how long the talk took and how many slides were
@@ -18,7 +18,22 @@
       for (let index = 0; index < mainSlideCount; index++) if (!isBackupSlide(index) && paceTracker.spentOn(index) > 0) shown++;
       return shown;
     },
-    /** Shows the card for a `talkend` message { ms, shown } in the audience window; nothing when there is nothing to say. */
+    /** The chapter that finished furthest ahead of its plan, { title, aheadMs }, or null when none finished clearly early (at least 15 s and 10 percent). */
+    bestChapter() {
+      const runs = [];
+      for (let index = 0; index < mainSlideCount; index++) {
+        if (isBackupSlide(index)) continue;
+        const title = scenes[index].getAttribute('data-title') || scenes[index].dataset.name, last = runs[runs.length - 1];
+        if (last && last.title === title) last.indexes.push(index); else runs.push({ title, indexes: [index] });
+      }
+      let best = null;
+      runs.forEach(run => {
+        const planned = run.indexes.reduce((sum, at) => sum + timePlan.durationMs(at), 0), used = run.indexes.reduce((sum, at) => sum + paceTracker.spentOn(at), 0), ahead = planned - used;
+        if (used > 0 && planned > 0 && ahead >= 15000 && ahead >= planned * 0.1 && (!best || ahead > best.aheadMs)) best = { title: run.title, aheadMs: ahead };
+      });
+      return best;
+    },
+    /** Shows the card for a `talkend` message { ms, shown, best } in the audience window; nothing when there is nothing to say. */
     show(payload) {
       this.clear();
       if (!sync.isAudience || sync.view || !payload) return;
@@ -29,7 +44,8 @@
       card.className = 'curtain-call' + (motion.reduced ? ' is-still' : '');
       card.setAttribute('aria-hidden', 'true');   // (the grid's own name is what a screen reader hears)
       card.innerHTML = '<div class="curtain-call-card">' + (minutes ? '<span><b>' + minutes + '</b> ' + escapeHtml(ui(minutes === 1 ? 'curtain.minutesOne' : 'curtain.minutes')) + '</span>' : '') +
-        '<span><b>' + shown + '</b> ' + escapeHtml(ui(shown === 1 ? 'curtain.slidesOne' : 'curtain.slides')) + '</span></div>';
+        '<span><b>' + shown + '</b> ' + escapeHtml(ui(shown === 1 ? 'curtain.slidesOne' : 'curtain.slides')) + '</span>' +
+        (payload.best && payload.best.title ? '<span class="curtain-call-best">' + escapeHtml(ui('curtain.best', { title: String(payload.best.title).slice(0, 60), minutes: Math.max(1, Math.round((Number(payload.best.aheadMs) || 0) / 60000)) })) + '</span>' : '') + '</div>';
       stage.appendChild(card);
       this.element = card;
       void card.offsetWidth;

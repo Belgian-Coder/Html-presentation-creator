@@ -463,7 +463,7 @@
       if (animate) {
         fx.labelAnim = fx.labelNode.animate(
           [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }],
-          { duration: 650, easing: 'cubic-bezier(.2,.75,.2,1)' }
+          { duration: 250, easing: 'cubic-bezier(.2,.75,.2,1)' }
         );
       }
     },
