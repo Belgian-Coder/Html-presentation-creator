@@ -1,4 +1,4 @@
-//@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark).
+//@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles and their arrow keys, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark).
 //@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, interfaceTexts, uiIcon, root, slidesNotEnglish, shownLanguage (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons, 04b-languages)
 //@ where: shared
   /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
@@ -65,6 +65,26 @@
     list.addEventListener('focusin', over);
     list.addEventListener('pointerleave', () => { if (!glide.active) stop(); });   // (a fade starting fires a leave: the preview stays until the pick is made)
     return stop;
+  }
+
+  /** The arrow keys, Home and End move the keyboard from tile to tile of a gallery (up and down to the tile nearest above or below); the focus is what previews it. */
+  function watchGalleryArrows(list) {
+    list.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      const tiles = Array.from(list.querySelectorAll('.gallery-tile:not([disabled])')), at = tiles.indexOf(document.activeElement);
+      if (at < 0) return;
+      const here = tiles[at].getBoundingClientRect();
+      const below = event.key === 'ArrowDown', beside = event.key === 'ArrowUp' || below;
+      let next = { ArrowLeft: tiles[at - 1], ArrowRight: tiles[at + 1], Home: tiles[0], End: tiles[tiles.length - 1] }[event.key];
+      if (beside) {   // (the nearest tile in the next row up or down)
+        const rows = tiles.map(tile => tile.getBoundingClientRect()).map((box, index) => ({ index, box })).filter(({ box }) => below ? box.top > here.top + here.height / 2 : box.top < here.top - here.height / 2);
+        const row = rows.length ? (below ? Math.min(...rows.map(({ box }) => box.top)) : Math.max(...rows.map(({ box }) => box.top))) : null;
+        const same = rows.filter(({ box }) => Math.abs(box.top - row) < here.height / 2);
+        next = same.length ? tiles[same.reduce((best, item) => Math.abs(item.box.left - here.left) < Math.abs(best.box.left - here.left) ? item : best).index] : null;
+      }
+      event.preventDefault();
+      if (next) { next.focus(); next.scrollIntoView({ block: 'nearest' }); }
+    });
   }
 
   /** A part of the interface made at run time says which language its texts are in (lang), so a screen reader does not read it in the language

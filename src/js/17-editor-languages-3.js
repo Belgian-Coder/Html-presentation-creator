@@ -29,6 +29,12 @@
     },
     /** Round 247: the rows as the window counts them: a group of rows with the same words (twins, drawn once) counts once, so the cards, the note and the end line say what Show lists. */
     once(rows) { return this.twinFollowers ? rows.filter(row => !this.twinFollowers.has(row.element)) : rows; },
+    /** Round 264: the rows of `code` as a person counts them (a group of the same words once), whichever language the window is showing. */
+    countedRows(code, rows) {
+      if (code === this.target && this.twinFollowers) return this.once(rows);
+      const gone = new Set([].concat(...this.twinsOf(rows, code).values()).map(row => row.element));
+      return rows.filter(row => !gone.has(row.element));
+    },
     /** Round 247: a row and the rows with the same words that it stands for (found by element: a refresh makes new row objects). */
     withTwins(row) { const group = this.twinGroups && this.twinGroups.get(row.element); return group ? [row].concat(this.rowList.filter(item => group.includes(item.element))) : [row]; },
     /** A language card's words ("42 of 60 texts (70%), 12 to check") and its share of done, for `rows` (counted once). */
@@ -243,6 +249,7 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note"></p><label class="editor-field"><span class="saveone-language-label"></span><select class="saveone-language"></select></label>' +
         '<label class="editor-check"><input type="checkbox" class="saveone-view"><span class="saveone-view-label"></span></label>' +
+        '<p class="editor-note saveone-unfinished" role="status" hidden><span></span> <button type="button" class="saveone-translate"></button></p>' +
         '<div class="editor-buttons"><button type="button" class="is-primary saveone-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), select = box.querySelector('.saveone-language'), view = box.querySelector('.saveone-view');
       box.querySelector('.editor-note').textContent = ui('editor.saveOneNote');
@@ -253,7 +260,17 @@
       view.checked = true;
       box.querySelector('.saveone-go').textContent = ui('editor.saveOneGo');
       editorCopyReceipt.place(box, box.querySelector('.editor-buttons'), () => this.saveOneOptions(select.value, view.checked));   // (round 249: what leaves with this copy)
+      const warn = box.querySelector('.saveone-unfinished');
+      const showUnfinished = () => {   // texts still without a translation stay in the original: said before the copy is written, with a way to finish them
+        const code = select.value, { done, total } = code ? this.progress(code, this.countedRows(code, this.rows())) : { done: 0, total: 0 };
+        warn.hidden = !code || done >= total;
+        warn.querySelector('span').textContent = ui('editor.saveOneUnfinished', { count: total - done, total });
+        warn.querySelector('button').textContent = ui('editor.saveOneTranslateFirst');
+      };
+      warn.querySelector('button').addEventListener('click', () => { this.target = select.value; editor.closeDialog(); this.openWindow(); });
       [select, view].forEach(control => control.addEventListener('change', () => editorCopyReceipt.refresh(box)));
+      select.addEventListener('change', showUnfinished);
+      showUnfinished();
       box.querySelector('.saveone-go').addEventListener('click', () => {
         const code = select.value, viewOnly = view.checked;
         editor.closeDialog();

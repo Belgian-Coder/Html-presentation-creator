@@ -149,6 +149,7 @@
       settingsPanel.open();
       byId('settingsTitle').textContent = ui('cmd.themeColours').replace(/…$/, '');   // (round 252: named as Format › Colours and fonts…; All slides says Theme and colours…)   // (after open: it writes the panel's texts)
       byId('themeFold').open = true;
+      this.fitSlideBesideSheet(true);
       const keepInSight = () => {   // (the focused tile 12 px clear of the sections' top and inside their bottom; said again when the layout moved after the first scroll)
         const tile = document.activeElement, box = byId('settingsSections');
         if (panel.hidden || !tile || !panel.contains(tile) || !tile.classList.contains('gallery-tile')) return;
@@ -166,6 +167,14 @@
         setTimeout(again, 400);
       });
     },
+    /** While the Colours and fonts sheet is open the slide area ends where the sheet begins (the right column is as wide as the sheet), so the whole slide stays in sight; closing gives the column back. */
+    fitSlideBesideSheet(on) {
+      if (!this.element) return;
+      const card = on && matchMedia('(min-width: 900px)').matches ? settingsPanel.element.querySelector('.settings-card') : null;
+      if (card) this.element.style.setProperty('--right-width', Math.ceil(card.getBoundingClientRect().width + 16) + 'px'); else this.element.style.removeProperty('--right-width');
+      this.element.classList.toggle('has-look-sheet', !!card);
+      editorCanvas.refitIfResized();   // (the slide is drawn smaller or larger at once)
+    },
     /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
     openThemeStep() { this.themeStep = this.snapshot(); },
     /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step (named `label`), the file counts as changed
@@ -173,6 +182,7 @@
     closeThemeStep(label) {
       if (settingsPanel.element.hidden && settingsPanel.element.classList.contains('is-side-sheet')) {   // (the next Settings opens as the usual window, with its own title; not while Fix makes a step of its own)
         settingsPanel.element.classList.remove('is-side-sheet');
+        this.fitSlideBesideSheet(false);
         byId('settingsTitle').textContent = ui('settings.title');
       }
       const step = this.themeStep;
