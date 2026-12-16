@@ -36,6 +36,7 @@
         else if (select.dataset.slideField === 'transitionSpeed' || select.dataset.elementField === 'tableStyle') this.segments(select);   // (Slow, Normal, Fast: three buttons)
         else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
+      body.querySelectorAll('input[type="number"][min][max]').forEach(input => this.clampOnEnter(input));
       body.querySelectorAll('input[type="color"]').forEach(input => this.pipette(input));
       body.querySelectorAll('input[data-element-field="countUp"]').forEach(input => this.numberPreview(input));
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
@@ -47,6 +48,16 @@
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
       editorEffects.upgrade(body);   // (the Effect section: the Preview, lists as rows; js 18 editorEffects)
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
+    },
+    /** Enter in a number field with limits: a value outside them becomes the nearest limit and is applied at once (not only when the field loses focus). */
+    clampOnEnter(input) {
+      input.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing || input.value === '') return;
+        const value = Number(input.value), min = Number(input.min), max = Number(input.max);
+        if (!Number.isFinite(value) || (value >= min && value <= max)) return;
+        input.value = clamp(value, min, max);
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
     },
     /** The Number field's preview ("Shown as 98.5%"): the typed number written as the slide will write it, with its unit and the words typed beside it, as you type. */
     numberPreview(input) {
@@ -213,14 +224,17 @@
     /** A slider moves its field while it is dragged: the slide follows at once (the panel keeps still), all the moves are ONE undo
         step, and the panel is drawn again on letting go. `range` is the slider, `field` the input whose change it makes (the number, or the slider itself). */
     follow(range, field) {
-      let step = null;
+      let step = null, pointer = false;
       const apply = done => {
+        const key = range.dataset.sliderFor, run = editor.sliderRun, last = () => editor.history[editor.history.length - 1];
+        if (!step && !pointer && key && run && run.key === key && Date.now() - run.at < 600 && run.last === last()) step = run.step;   // (arrow presses on one slider within 600 ms join the step before)
         step = step || { recorded: false };
         editor.oneStep = step;
         editor.keepPanel = !done;
         try { editor.onPanelChange({ target: field, type: 'change' }); } finally { editor.oneStep = null; editor.keepPanel = false; }
-        if (done) step = null;
+        if (done) { editor.sliderRun = key && !pointer && step.recorded ? { key, at: Date.now(), step, last: last() } : null; step = null; pointer = false; }
       };
+      range.addEventListener('pointerdown', () => { pointer = true; });
       range.addEventListener('input', () => apply(false));
       range.addEventListener('change', event => { event.stopPropagation(); apply(true); });
     },
