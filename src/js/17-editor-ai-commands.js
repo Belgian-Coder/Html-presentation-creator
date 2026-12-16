@@ -271,6 +271,7 @@
       const changed = !!step && !(before && editor.history.length <= before.length && step === before.last);
       run.say(changed ? text : toastGate.last ? ui('ai.cmdNothingWhy', { reason: toastGate.last }) : ui('ai.cmdNothing'));   // (a refusal toast was held back: nothing changed, and it says why)
       if (!log || !changed) return;
+      const status = aiAssistant.panel.querySelector('.ai-progress'); if (status) status.classList.add('is-echoed');   // (round 267: the conversation line says it with Undo: the status line is then only for screen readers)
       this.last = { step, text };   // (round 258: "undo" in the ask box takes back this step: the panel's own lines are cleared at every question)
       const ask = aiAssistant.panel.querySelector('textarea');
       if (ask && ask.value) { ask.value = ''; ask.dispatchEvent(new Event('input', { bubbles: true })); }   // (E1, round 257: a command that changed slides is done: a second Enter must not run it again on another slide)

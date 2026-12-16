@@ -148,7 +148,8 @@
       const fromLog = !!document.activeElement && log.contains(document.activeElement);   // (round 255: a button in the conversation, such as Ask again or Forget, goes with it)
       log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; this.drawApply(false); box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = []; this.appliedSkipped = 0;
       const fold = box.querySelector('.ai-log-fold'); if (fold) fold.replaceWith(log);   // (round 255: the notes of the last run were folded: the new run's show as they come)
-      box.querySelector('.ai-empty').hidden = true; box.classList.remove('is-fresh');
+      progress.classList.remove('is-echoed');
+      box.querySelector('.ai-empty').classList.add('is-compact'); box.classList.remove('is-fresh');   // (round 267: the intro goes, one "Try:" row of chips stays)
       if (document.activeElement === go || (document.activeElement && document.activeElement.matches('[data-ai-point], [data-ai="retry-named"]'))) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard; round 244: nor can a point-and-ask button; round 245: nor the named Try again, which the new question takes away)
       else if (fromLog || document.activeElement === document.body) box.querySelector('textarea').focus({ preventScroll: true });   // (round 255: nor a button in the conversation, such as Ask again or Forget, which the new question clears)   // (a disabled button cannot keep the keyboard; round 244: nor can a point-and-ask button; round 245: nor the named Try again, which the new question takes away)
       go.disabled = true; box.querySelector('[data-ai="stop"]').hidden = false;

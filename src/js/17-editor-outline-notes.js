@@ -166,6 +166,19 @@
   }
 
   /* ---- Start a talk from notes: the welcome tile, the New presentation tile, the notes window without a model ---- */
+  /** The language ('nl', 'fr' or 'en') the words of the outline's slides are written in, by how many small common words of each language they hold; `fallback` when no language clearly leads (round 267). */
+  function notesLanguageOf(slides, fallback) {
+    const SMALL = { nl: 'het een van dat voor met niet op te zijn ook we je ik naar aan om dit als maar door bij uit wordt kunnen niet geen onze jullie wij zijn hebben deze', fr: 'le la les un une des et est que qui pour dans pas sur avec nous vous au du ce ces sont ont par plus mais ou nos votre notre cette être avoir', en: 'the and of to that for with are this we you it as be at have our your from not but by an will can their was' };
+    const sets = Object.keys(SMALL).map(code => [code, new Set(SMALL[code].split(' '))]), counts = { nl: 0, fr: 0, en: 0 };
+    const walk = value => {
+      if (typeof value === 'string') (value.toLowerCase().match(/\p{L}+/gu) || []).forEach(word => sets.forEach(([code, set]) => { if (set.has(word)) counts[code]++; }));
+      else if (Array.isArray(value)) value.forEach(walk);
+      else if (value && typeof value === 'object') Object.keys(value).filter(key => key !== 'kind' && key !== 'line').forEach(key => walk(value[key]));
+    };
+    walk(slides);
+    const ranked = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    return counts[ranked[0]] >= 2 && counts[ranked[0]] > counts[ranked[1]] ? ranked[0] : fallback;
+  }
   const notesStart = {
     /** Opens Slides from an outline for a NEW talk (`options`: theme, the slide language and the text already typed); Insert then replaces the slides. */
     open(options = {}) {
@@ -288,7 +301,7 @@
     insertNew(slides, start) {
       const made = this.withTitle(slides);
       const lead = made[0], seconds = outlineSpread(made, outlineSlides.SECONDS, start.minutes), inserted = [];
-      editor.starterLang = start.lang || editorLanguages.originalCode();
+      editor.starterLang = notesLanguageOf(made, start.lang || editorLanguages.originalCode());   // (round 267: a Dutch outline makes a Dutch talk, whatever language the old file was in)
       pastedTables.pending = [];
       try {
         editor.newHere('', start.theme, start.minutes, {
