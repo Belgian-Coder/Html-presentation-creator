@@ -59,6 +59,7 @@
 .remote-typed { font: 600 var(--fs-lg)/1.6 ui-monospace, monospace; letter-spacing: .06em; word-spacing: .3em; -webkit-user-select: all; user-select: all; }
 .remote-row, .remote-tools { display: flex; gap: 10px; flex-wrap: wrap; }
 .remote-row > *, .remote-tools > * { flex: 1 1 0; min-width: 0; }
+@media not all and (orientation: landscape) and (max-height: 500px) { .remote-tools > .remote-go { flex: 1 1 100%; } }   /* (round 273: upright, the slide list takes a row of its own, so its words fit at 390 px and the two buttons keep their room; lying down the three stay in one row) */
 .remote-head { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; color: #aab1bc; }
 .remote-dot { width: 10px; height: 10px; border-radius: 50%; background: #2e9d5b; }
 .remote-clock { margin-left: auto; font-size: 1.2rem; color: #f3f4f6; }
@@ -98,3 +99,10 @@
 .remote-page .remote-paste summary::before { content: ""; flex: none; width: 8px; height: 8px; border-style: solid; border-width: 0 2px 2px 0; border-color: currentColor; transform: rotate(-45deg); transition: transform .15s; }   /* (the fold's marker: a chevron that turns down when it is open) */
 .remote-page .remote-paste[open] > summary::before { transform: rotate(45deg); }
 .remote-page .remote-paste[open] > :is(textarea, button) { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; }
+/* the talk pulse (round 273): a thin bar under the clock toward the slide's planned time; amber from 80 %, red when over */
+.remote-pulse { height: 4px; border-radius: 2px; overflow: hidden; background-color: var(--color-line); }
+.remote-pulse i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(var(--pulse, 0)); background-color: var(--color-accent); transition-property: transform; transition-duration: 400ms; transition-timing-function: linear; }
+.remote-pulse[data-level="1"] i { background-color: #e0a100; }
+.remote-pulse[data-level="2"] i { background-color: #d2452f; }
+@media (prefers-reduced-motion: reduce) { .remote-pulse i { transition-duration: 0s; } }
+.remote-keepon { text-align: center; }

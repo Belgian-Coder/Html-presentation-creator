@@ -1,5 +1,5 @@
 //@ Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel).
-//@ uses: remoteCodec, qrEncoder, CONFIG, deck, scenes, state, sync, modalWindow, applyInterfaceTexts, ui, escapeHtml, showToast, currentScene, stepsOf, titleOf, slideCounterText, slideNumberText, nextSlideIndex, goNext, goBack, goToSlide, setBlank, isBlank, pointerTools, presenterTimer, updatePresenterView, editorIsOpen, openWithTexts (from 12d-phone-remote-codec, 07-qr-code, 01-config, 02-state, 05-sync, 09-controls-modal, 04-texts, 03-helpers, 03c-interface, 08-navigation, 10-stills-print, 10-talk-routes, 09-controls-bar, 10-timer, 10-presenter-bridges, 08-navigation-2, 09-controls-pointer)
+//@ uses: remoteCodec, qrEncoder, CONFIG, deck, scenes, state, sync, modalWindow, applyInterfaceTexts, ui, escapeHtml, showToast, currentScene, stepsOf, plannedSeconds, paceTracker, titleOf, slideCounterText, slideNumberText, nextSlideIndex, goNext, goBack, goToSlide, setBlank, isBlank, pointerTools, presenterTimer, updatePresenterView, editorIsOpen, openWithTexts (from 12d-phone-remote-codec, 07-qr-code, 01-config, 02-state, 05-sync, 09-controls-modal, 04-texts, 03-helpers, 03c-interface, 08-navigation, 10-stills-print, 10-talk-routes, 09-controls-bar, 10-timer, 10-presenter-bridges, 08-navigation-2, 09-controls-pointer)
 //@ where: shared
   /* ---- Phone as remote: a phone on the same Wi-Fi drives the talk, without any server ----
      The laptop (Settings › Phone as remote, or the presenter view's More list) makes a WebRTC offer with host candidates only
@@ -296,6 +296,7 @@
       if (message && message.t === 'hello') { this.sendSlides(); this.sendState(true); return; }
       const action = remoteCodec.action(message, scenes.length, CONFIG.stage.width, CONFIG.stage.height);
       if (!action || editorIsOpen()) return;
+      if (action.kind === 'next' && !presenterTimer.initialized) presenterTimer.init();   // (the talk's clock starts with the first Next of the phone, the presenter view open or not)
       if (action.kind === 'next') goNext();
       else if (action.kind === 'back') goBack();
       else if (action.kind === 'go') { goToSlide(action.index); updatePresenterView(); }
@@ -340,12 +341,12 @@
       if (!scene || !this.isConnected()) return;
       const index = state.currentIndex, next = nextSlideIndex(index);
       const message = { t: 'state', index, counter: slideCounterText(index), title: titleOf(scene), next: next >= 0 ? titleOf(scenes[next]) : '',
-        step: state.step, steps: stepsOf(scene), notes: this.notesText(scene), blank: isBlank() };
+        step: state.step, steps: stepsOf(scene), notes: this.notesText(scene), blank: isBlank(), estimate: plannedSeconds(scene) };
       const key = JSON.stringify(message), now = Date.now();
       if (!force && key === this.lastKey && now - this.lastSentAt < CONFIG.phoneRemote.clockEveryMs) return;
       this.lastKey = key;
       this.lastSentAt = now;
-      message.clock = presenterTimer.initialized ? { ms: presenterTimer.elapsedMs(), paused: presenterTimer.paused } : null;
+      message.clock = presenterTimer.initialized ? { ms: presenterTimer.elapsedMs(), paused: presenterTimer.paused || presenterTimer.waitingForFirstAdvance, slideMs: paceTracker.spentOn(index) } : null;
       this.send(message);
     },
     /** The phone went away: say so, with the way back. */

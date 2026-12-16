@@ -1,5 +1,5 @@
 //@ Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init.
-//@ uses: remoteCodec, remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost, CONFIG, root, storage, DECK_ID, PAGE_PARAMS, applyInterfaceTexts, markInterface, ui, settingsPanel, shownTitle (from 12d-phone-remote-codec, 12d-phone-remote, 01-config, 02-state, 03-helpers, 05-sync, 04-texts, 03c-interface, 13-settings-panel)
+//@ uses: remoteCodec, remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost, CONFIG, root, storage, DECK_ID, PAGE_PARAMS, applyInterfaceTexts, markInterface, ui, formatDuration, settingsPanel, shownTitle (from 12d-phone-remote-codec, 12d-phone-remote, 01-config, 02-state, 03-helpers, 05-sync, 04-texts, 03c-interface, 13-settings-panel)
 //@ where: shared
   const REMOTE_START_HASH = location.hash;   // (read before the first slide changes the address: a phone opened from a QR link carries the laptop's code there)
 
@@ -25,6 +25,8 @@
     clock: null,        // { ms, paused, at }: the laptop's clock and when it came
     pointerSent: 0,
     typed: '',          // the answer as a code to type
+    pulse: { index: -1, seconds: 0, level: 0 },   // the talk pulse: the slide, its planned seconds and the buzz already given (0 none, 1 at 80 %, 2 over)
+    wake: null,         // the screen wake lock, while the remote holds one
 
     /** Shows the remote page (from ?view=remote, or Settings › Use this device as the remote); `hash` may hold a code of the laptop. */
     start(hash) {
@@ -56,9 +58,10 @@
           '<p class="remote-note" data-ui="remote.typedHow"></p><p class="remote-typed" translate="no"></p>' +
           '<div class="remote-row"><button class="remote-copy" data-ui="remote.copy"></button><button class="remote-share" data-ui="remote.share" hidden></button></div></section>' +
         '<section data-screen="pad"><div class="remote-main">' +
-          '<header class="remote-head"><span class="remote-dot" aria-hidden="true"></span><span class="remote-counter"></span><span class="remote-clock"></span></header>' +
+          '<header class="remote-head"><span class="remote-dot" aria-hidden="true"></span><span class="remote-counter"></span><span class="remote-clock" data-ui-aria-label="remote.clockLabel" data-ui-title="remote.clockLabel"></span></header>' +
+          '<div class="remote-pulse" aria-hidden="true" hidden><i></i></div>' +
           '<h1 class="remote-title"></h1><p class="remote-next"><span data-ui="remote.nextLabel"></span> <b></b></p><p class="remote-steps"></p>' +
-          '<div class="remote-notes"></div></div>' +
+          '<div class="remote-notes"></div><p class="remote-keepon remote-note" data-ui="remote.keepOn" hidden></p></div>' +
           '<div class="remote-side"><div class="remote-pointer" hidden><span data-ui="remote.pointerHint"></span></div>' +
           '<div class="remote-nav"><button class="remote-back" data-ui="remote.back"></button><button class="remote-forward" data-ui="remote.next"></button></div>' +
           '<div class="remote-tools"><button class="remote-black" aria-pressed="false" data-ui="remote.black"></button>' +
@@ -92,6 +95,7 @@
       });
       element.querySelector('.remote-go').addEventListener('change', event => { const index = Number(event.target.value); if (index >= 0) this.command({ t: 'go', index }); event.target.value = '-1'; });
       this.wirePointer(element.querySelector('.remote-pointer'));
+      document.addEventListener('visibilitychange', () => this.visible());
     },
     /** Shows one screen (pair, answer, pad, lost). */
     screen(name) {
@@ -178,9 +182,27 @@
         this.send({ t: 'hello' });
         clearInterval(this.clockTimer);
         this.clockTimer = setInterval(() => this.renderClock(), 500);
+        this.keepAwake();
       });
       channel.addEventListener('message', event => this.receive(event.data));
       channel.addEventListener('close', () => { if (this.channel === channel) this.lost('remote.lostHint'); });
+    },
+    /** Asks the phone to keep its screen on (a locked phone ends the link); where it cannot, the note "Keep this screen on" shows. */
+    async keepAwake() {
+      const note = this.element.querySelector('.remote-keepon');
+      note.hidden = false;
+      try {
+        if (!navigator.wakeLock || this.wake) { note.hidden = !!this.wake; return; }
+        this.wake = await navigator.wakeLock.request('screen');
+        this.wake.addEventListener('release', () => { this.wake = null; });
+        note.hidden = true;
+      } catch (error) { this.wake = null; note.hidden = false; }
+    },
+    /** The page is seen again: when the link died while it was hidden (a sleeping or locked phone), the lost screen shows at once; else the screen lock is asked for again. */
+    visible() {
+      if (document.visibilityState !== 'visible' || !this.element || this.element.dataset.screen !== 'pad') return;
+      if (!this.channel || this.channel.readyState !== 'open') { this.lost('remote.lostHint'); return; }
+      this.keepAwake();
     },
     /** Sends a message to the laptop. */
     send(message) {
@@ -189,7 +211,9 @@
     },
     /** A button's command; a short buzz says it went. */
     command(message) {
-      if (this.send(message) && navigator.vibrate) navigator.vibrate(12);
+      if (this.send(message)) { if (navigator.vibrate) navigator.vibrate(12); return; }
+      this.say('remote.unstable');   // (the link is gone or unsteady: a double buzz and the words, not a silent press)
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
     },
     /** A message of the laptop: the slide list or where the talk is. */
     receive(data) {
@@ -209,21 +233,35 @@
       const find = selector => this.element.querySelector(selector);
       find('.remote-counter').textContent = String(message.counter || '');
       find('.remote-title').textContent = String(message.title || '');
-      find('.remote-next b').textContent = message.next ? String(message.next) : ui('remote.lastSlide');
+      const left = Number(message.steps) > Number(message.step) ? ui('remote.clicks', { number: (Number(message.step) || 0) + 1, count: Number(message.steps) }) : '';   // (clicks of this slide are left: Next is the click, not the next slide's title again)
+      find('.remote-next b').textContent = left || (message.next ? String(message.next) : ui('remote.lastSlide'));
       find('.remote-steps').textContent = message.steps > 0 ? ui('remote.clicks', { number: Number(message.step) || 0, count: Number(message.steps) }) : '';
       const notes = Array.isArray(message.notes) ? message.notes : [];
       find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); if (!notes.length) markInterface(line); return line; }));
       find('.remote-black').setAttribute('aria-pressed', String(message.blank === true));
-      if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, paused: message.clock.paused === true, at: performance.now() };
+      if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, paused: message.clock.paused === true, at: performance.now(), slideMs: Number.isFinite(message.clock.slideMs) ? message.clock.slideMs : 0 };
+      if (message.index !== this.pulse.index) this.pulse = { index: message.index, seconds: 0, level: 0 };   // (a new slide: the buzzes may come again)
+      this.pulse.seconds = Number(message.estimate) > 0 ? Number(message.estimate) : 0;
       this.renderClock();
     },
-    /** The laptop's clock, going on here between its messages (before it starts: the time of day). */
+    /** The laptop's clock (talk time, as the presenter view shows it; 00:00 before the talk starts), going on here between its messages; the talk pulse follows it. */
     renderClock() {
       const field = this.element && this.element.querySelector('.remote-clock');
       if (!field) return;
-      if (!this.clock) { field.textContent = new Date().toLocaleTimeString(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
-      const seconds = Math.floor((this.clock.ms + (this.clock.paused ? 0 : performance.now() - this.clock.at)) / 1000);
-      field.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      const sinceMs = this.clock && !this.clock.paused ? performance.now() - this.clock.at : 0;
+      field.textContent = formatDuration(this.clock ? this.clock.ms + sinceMs : 0);
+      this.renderPulse(this.clock ? this.clock.slideMs + sinceMs : 0);
+    },
+    /** The talk pulse: a thin bar under the clock fills toward the slide's planned time (amber from 80 %, red when over); the phone buzzes once at 80 % and twice when over, once per slide; nothing without a plan. */
+    renderPulse(spentMs) {
+      const bar = this.element.querySelector('.remote-pulse'), plan = this.pulse.seconds * 1000;
+      bar.hidden = !(plan > 0 && this.clock);
+      if (bar.hidden) return;
+      const share = spentMs / plan, level = share > 1 ? 2 : share >= 0.8 ? 1 : 0;
+      bar.dataset.level = String(level);
+      bar.firstElementChild.style.setProperty('--pulse', String(Math.min(1, Math.max(0, share))));
+      if (level > this.pulse.level && navigator.vibrate) navigator.vibrate(level === 2 ? [200, 120, 200] : 200);
+      this.pulse.level = Math.max(this.pulse.level, level);
     },
     /** A sideways swipe over the notes is Next (left) or Back (right), with a 10 ms buzz (none with reduced motion). */
     wireSwipe(notes) {
@@ -270,6 +308,8 @@
       this.offerId = '';
       this.chunks = [];
       this.clock = null;
+      this.pulse = { index: -1, seconds: 0, level: 0 };
+      if (this.wake) { try { this.wake.release(); } catch (e) { /* released */ } this.wake = null; }
       try { if (channel) channel.close(); } catch (e) { /* closed */ }
       try { if (connection) connection.close(); } catch (e) { /* closed */ }
     },

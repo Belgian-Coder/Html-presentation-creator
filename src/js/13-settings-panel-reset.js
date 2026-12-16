@@ -2,17 +2,51 @@
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel-search)
 //@ uses: storage, CONFIG, ui, timePlan, rehearsals, colorSettings, interfaceTexts, byId, chapterMorph, viewerPlace (from 08-chapter-morph, 16c-viewer-place, 02-state, 01-config, 04-texts and earlier parts, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes)
 //@ where: shared
-    /** True when this browser keeps slide times or a talk length of its own. */
-    talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null; },
+    /** True when this browser keeps slide times, a talk length or one of the Talk page's switches of its own. */
+    talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null || this.extrasChanged('talk'); },
+    /** The plain controls each page's Reset also puts back (round 273): { box, base } with the value the file or the start gives (a disabled or hidden one is left alone). */
+    extraControls(page) {
+      const sets = {
+        talk: [['ignoreNextBuilding', false], ['zoomReading', true], ['boothSeconds', CONFIG.booth.slideSeconds]], look: [['presenterMatchLook', false]],
+        voice: [['captionsShow', true], ['transcriptKeep', false], ['speechRate', '1']], files: [['printWhiteSlides', true], ['printWhiteHandout', true], ['cueThumbs', false], ['cueStart', '']], advanced: [['letterKeys', true]],
+      };
+      return (sets[page] || []).map(([id, base]) => ({ box: byId(id), base })).filter(({ box }) => box && !box.disabled && !box.closest('section[hidden]'));
+    },
+    /** What a plain control holds now: true or false for a switch, a number for a number field, else its text. */
+    extraValue(box) { return box.type === 'checkbox' ? box.checked : box.type === 'number' ? Number(box.value) : box.value; },
+    /** True when a control of `page`'s extras is not at its base value. */
+    extrasChanged(page) { return this.extraControls(page).some(({ box, base }) => this.extraValue(box) !== base); },
+    /** The changed controls of `page` as [box, value] pairs (for Undo). */
+    extrasNow(page) { return this.extraControls(page).filter(({ box, base }) => this.extraValue(box) !== base).map(({ box }) => [box, this.extraValue(box)]); },
+    /** Sets the plain controls (`pairs`: [box, value]; none given: every control of `page` to its base) and fires each one's own change handler, without an Undo message of its own. */
+    putExtras(page, pairs) {
+      const todo = pairs || this.extraControls(page).map(({ box, base }) => [box, base]);
+      this.undoing = true;
+      try {
+        todo.forEach(([box, value]) => {
+          if (box.type === 'checkbox') box.checked = value; else box.value = String(value);
+          box.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      } finally { this.undoing = false; }
+    },
+    /** Reset of the Files page: the print choices (on white, cue sheet) go back as they start, with Undo in the message. */
+    resetPrint() {
+      const before = this.extrasNow('files');
+      if (!before.length) return;
+      this.putExtras('files');
+      this.undoToast(ui('settings.printReset'), () => this.putExtras('files', before));
+    },
     /** Reset of the Talk page: the slide times and the talk length go back to the file's, with Undo in the message. */
     resetTalk() {
       if (!this.talkChanged()) return;
-      const times = storage.read(CONFIG.storageKeys.estimates), minutes = storage.read(CONFIG.storageKeys.talkMinutes);
+      const times = storage.read(CONFIG.storageKeys.estimates), minutes = storage.read(CONFIG.storageKeys.talkMinutes), extras = this.extrasNow('talk');
       timePlan.reset();
+      this.putExtras('talk');
       storage.write(CONFIG.storageKeys.talkMinutes, null);
       showToast(ui('settings.talkReset'), undefined, { label: ui('toast.themeUndo'), run: () => {
         if (times) timePlan.setMany(times);
         if (minutes !== null) storage.write(CONFIG.storageKeys.talkMinutes, minutes);
+        this.putExtras('talk', extras);
         this.render();
         updatePresenterView();
       } });
@@ -28,6 +62,7 @@
       pointerTools.applySpotlightSettings();
       chapterMorph.reset();
       if (viewerPlace.kept()) viewerPlace.forget(true);   // (round 255: the place to go on at and the slides seen go too)
+      ['talk', 'look', 'voice', 'files', 'advanced'].forEach(page => this.putExtras(page));   // (round 273: the switches and choices of the pages, one-key shortcuts too)
       if (slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length) textEditor.resetAll();
     },
     /** Reset of the Look page: after a yes, the theme and colours, the spotlight, calm motion and the glide go back to the file's (in the editor, the colours are one undo step). */
@@ -38,13 +73,15 @@
       pointerTools.applySpotlightSettings();
       calmMotion.set(false);
       chapterMorph.reset();
+      this.putExtras('look');
     },
     /** Reset of the Voice and captions page: the captions' language, pause, place, size, rows and translations go back as they start, with Undo in the message. */
     resetVoice() {
-      const before = liveCaptions.choices();
-      if (!Object.keys(before).length) return;
+      const before = liveCaptions.choices(), extras = this.extrasNow('voice');
+      if (!Object.keys(before).length && !extras.length) return;
+      this.putExtras('voice');
       liveCaptions.putChoices({}).then(() => this.redraw());
-      this.undoToast(ui('settings.voiceReset'), () => liveCaptions.putChoices(before));
+      this.undoToast(ui('settings.voiceReset'), () => { this.putExtras('voice', extras); return liveCaptions.putChoices(before); });
     },
     /** Draws the panel (when it is open) and the presenter view again. */
     redraw() {
@@ -128,5 +165,5 @@
       return shown && shown.textContent ? shown.textContent : control.value;
     },
     /** True when the Look page has something of this browser's to reset. */
-    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || !!colorSettings.auto() || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn() || !chapterMorph.isOn(); },
+    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || !!colorSettings.auto() || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn() || !chapterMorph.isOn() || this.extrasChanged('look'); },
 
