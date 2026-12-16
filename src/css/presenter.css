@@ -123,7 +123,9 @@
 .presenter-pace.is-waiting { flex: 1 1 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container pv-side (max-width: 431px) { .presenter-pace.is-waiting .pace-more { display: none; } }   /* (round 225 final: a narrow column shows "Planned total 15:00" whole, not cut by an ellipsis; the title has the rest) */
 .presenter-pace.is-waiting em { font-style: normal; }
-.presenter-pace em.pace-total { font-style: normal; }
+.presenter-pace em.pace-total { font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.presenter-pace:not(.is-waiting) { flex: 1 1 0; }   /* (round 276 S4: the planned total sits at the row's right end, so a longer or shorter verdict never moves it) */
+.presenter-pace:not(.is-waiting) > span.pace-total { margin-left: auto; }
 @container pv-side (max-width: 431px) { .presenter-pace .pace-total { display: none; } }   /* (round 228: a narrow column keeps the pace line on the row it had before Start, so Start moves nothing; the plan total is in the title) */
 .presenter-pace.is-waiting::before { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .presenter-pace::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pace-color, var(--color-text-muted)); }

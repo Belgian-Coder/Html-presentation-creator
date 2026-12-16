@@ -288,6 +288,9 @@
       const wrap = line.parentElement, skip = wrap.querySelector('.presenter-ghost-skip');
       this.refresh(panel);
       if (panel.ghostRun === undefined) { panel.ghostRun = this.current(panel); line.hidden = !panel.ghostRun; wrap.hidden = !panel.ghostRun; line.title = ui('presenter.ghostTip'); }   // (chosen again only when a run is kept: Start and Next move nothing)
+      const reserve = !panel.ghostRun && rehearsals.rehearsing;   // (round 276 S3: a first rehearsal is on: its line's room is kept now, so nothing jumps when it is kept)
+      wrap.classList.toggle('is-reserved', reserve);
+      wrap.hidden = !panel.ghostRun && !reserve;
       const run = panel.ghostRun, index = state.currentIndex;
       if (!run || index < 0) { this.clearSkip(panel, skip); return; }
       if (!skip.dataset.wired) { skip.dataset.wired = '1'; skip.addEventListener('click', () => { if (panel.ghostSkipTo < 0) return; const to = panel.ghostSkipTo; const next = panel.querySelector('.presenter-nav-next'); if (next && document.activeElement === skip) next.focus({ preventScroll: true }); goToSlide(to); }); }
