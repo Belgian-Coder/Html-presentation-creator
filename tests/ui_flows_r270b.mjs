@@ -74,4 +74,29 @@ export async function r270b({ call, evaluate, waitFor, sleep, check, problems, s
   await key('End', 'End', 35); await paste('a   b​c﻿d­e\tf'); await sleep(500);
   const e6 = await evaluate(`document.querySelector('.editor-canvas .big-list li > span').textContent`);
   check(e6.endsWith('a bcde f') && !/[\u200b\ufeff\u00ad\t\u00a0]/.test(e6), 'r270b E6: a paste kept hidden characters ' + JSON.stringify(e6));
+
+  // ---- G1: a paste in the middle of typing keeps both undo steps ----
+  await click(spans(0)); await key('End', 'End', 35); const t0 = (await pts())[0];
+  await type('XY'); await key('ArrowLeft', 'ArrowLeft', 37); await paste('p1\np2'); await sleep(700);
+  const g1a = await pts();
+  await key('z', 'KeyZ', 90, 2); await sleep(700);
+  const g1b = await pts();
+  check(g1a.length === g1b.length + 1 && g1b[0] === t0 + 'XY', 'r270b G1: undo after a paste in the middle of typing lost words ' + JSON.stringify([t0, g1a, g1b]));
+  await key('z', 'KeyZ', 90, 2); await sleep(700);
+  check((await pts())[0] === t0, 'r270b G1: the second undo did not bring back the text before the typing ' + JSON.stringify([t0, await pts()]));
+
+  // ---- G2, G3, G6: pasted words on an example line, private marks, shared click ----
+  await evaluate(`(() => { const l = [...document.querySelectorAll('.editor-canvas .big-list li')]; const f = l[0]; f.setAttribute('id', 'zz'); f.setAttribute('data-rid', 'r9'); f.setAttribute('data-tr-nl', 'x'); f.setAttribute('data-reveal-step', '1'); l[1].setAttribute('data-reveal-step', '1'); const sp = f.querySelector('span'); sp.setAttribute('data-sample', ''); sp.classList.add('is-sample-text'); return 1; })()`);
+  await click(spans(0)); await key('End', 'End', 35); await paste('gone\nthere'); await sleep(800);
+  const g2 = await evaluate(`(() => { const l = [...document.querySelectorAll('.editor-canvas .big-list li')]; const sp = l[0].querySelector('span'); return { sample: sp.hasAttribute('data-sample') || sp.classList.contains('is-sample-text'), copy: ['id', 'data-rid', 'data-tr-nl'].filter(a => l[1].hasAttribute(a)), steps: l.slice(0, 3).map(i => i.dataset.revealStep || '') }; })()`);
+  check(!g2.sample, 'r270b G2: pasted words on an example line stayed example text ' + JSON.stringify(g2));
+  check(g2.copy.length === 0, 'r270b G3: a pasted point carried private attributes ' + JSON.stringify(g2));
+  check(g2.steps[0] === g2.steps[1] && g2.steps[0] !== '', 'r270b G6: a pasted point did not share the click ' + JSON.stringify(g2));
+
+  // ---- G4: Enter in a step's description splits the description, not the title ----
+  await evaluate(`(() => { const f = document.querySelector('.editor-canvas .big-list li'); f.innerHTML = '<span contenteditable="true">TITLE</span><span contenteditable="true">desc words</span>'; return 1; })()`);
+  await evaluate(`(() => { const d = document.querySelectorAll('.editor-canvas .big-list li')[0].children[1]; d.focus(); getSelection().collapse(d.firstChild, 4); return 1; })()`); await sleep(300);
+  await enter(); await sleep(700);
+  const g4 = await evaluate(`[...document.querySelectorAll('.editor-canvas .big-list li')].slice(0, 2).map(l => [...l.children].map(c => c.textContent).join('/'))`);
+  check(g4[0] === 'TITLE/desc' && g4[1] === '/words', 'r270b G4: Enter in a step description split the title ' + JSON.stringify(g4));
 }

@@ -80,7 +80,6 @@
       const was = editor.selected;
       was.replaceWith(fresh);
       editor.selected = fresh;
-      if (editorNotesPane.shownFor === was) editorNotesPane.shownFor = fresh;   // (round 270: the notes row stays the row of this slide, so typing in it is not redrawn under the caret)
       editor.changed(fresh);
       runSafely('effect drawings', () => editorFxDrawings.show(this.scene, fresh));   // a typed value: the dial or ring follows it
       runSafely('list columns', () => listColumns(this.scene));   // (a line more or less: a long list takes its columns as when presenting)
@@ -198,15 +197,16 @@
     },
     /** Enter in a point of a list: a copy of it below (Duplicate: one undo step takes it away), its text emptied and the
         cursor in it. `tag`: what was typed in, the point itself (LI) or its one wrapper (a SPAN). */
-    newPointAfter(point, tag, caret) {
-      const own = tag === 'LI' ? point : point.querySelector(':scope > ' + tag) || point;
+    newPointAfter(point, tag, caret, target) {
+      const own = target && point.contains(target) ? target : tag === 'LI' ? point : point.querySelector(':scope > ' + tag) || point;   // (the part typed in: a step's description, not its title)
+      const inside = target ? Array.from(point.querySelectorAll('*')).indexOf(target) : -1;
       const tail = caret >= 0 && caret < own.textContent.length ? this.takeTail(own, caret) : '';   // (Enter in the middle: the words after the caret move to the new point)
       this.selectElement(point);
       editor.nextLabel = ui('editor.historyNewPoint');
       try { this.runAction('duplicate'); } finally { editor.nextLabel = null; }
       const copy = this.selected;
       if (!copy || copy === point || !copy.matches('li') || !copy.isConnected) return;
-      const text = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
+      const text = inside >= 0 ? copy.querySelectorAll('*')[inside] : tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
       [text, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(part => { part.textContent = ''; part.setAttribute('data-editor-empty', ui('editor.typeHere')); });   // (a step's description too)
       const step = revealStepOf(point), alone = Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length <= 2;   // (points that come together on one click: the new one comes with them)
       if (step && alone && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
@@ -249,9 +249,9 @@
       if (text) placeTextCaret(text, offset);
       return true;
     },
-    /** A pasted text as one line of plain words: new lines become spaces; zero-width characters and soft hyphens go; tabs and runs of spaces become one space. */
+    /** A pasted text as one line of plain words: new lines become spaces; zero-width spaces and soft hyphens go (a joiner inside an emoji or a script stays); tabs and runs of spaces become one space. */
     pastedLine(raw) {
-      return String(raw).replace(/\s*\r?\n\s*/g, ' ').replace(/[​-‍⁠﻿­]/g, '').replace(/\t/g, ' ').replace(/[  ]{2,}/g, ' ');
+      return String(raw).replace(/\s*\r?\n\s*/g, ' ').replace(/[​⁠﻿­]/g, '').replace(/\t/g, ' ').replace(/[  ]{2,}/g, ' ');
     },
     /** Several lines pasted into a point of a simple list: the first goes in at the caret, the others become points after it (a bullet sign is dropped, a line indented more than the rest is a sub-point), the words after the caret end the last one. One undo step. True when it took the paste. */
     pastePoints(target, raw) {
@@ -262,6 +262,7 @@
       const items = lines.map(line => ({ sub: width(line) > base, words: this.pastedLine(line.replace(/^[ \t ]*(?:[•◦▪▫●○■□‣⁃·–—*-]|\(?\d+[.)])[ \t ]+/, '').trim()).trim() })).filter(item => item.words);
       if (items.length < 2) return false;
       const selection = getSelection(), tag = text.tagName;
+      this.breakTyping(true);   // (the words typed so far are their own undo step, before the paste cuts the tail)
       if (selection.rangeCount && text.contains(selection.anchorNode)) selection.getRangeAt(0).deleteContents();
       const caret = textCaretOffset(text), tail = caret < text.textContent.length ? this.takeTail(text, caret) : '', tailLength = tail ? new DOMParser().parseFromString(tail, 'text/html').body.textContent.length : 0;
       this.selectElement(point);
@@ -270,14 +271,16 @@
       try {
         this.change(() => {
           text.appendChild(document.createTextNode(items[0].words));
+          editorTools.unmarkSample(text); text.removeAttribute('data-editor-empty');   // (pasted words on an example line are the person's words)
           let step = revealStepOf(point), previous = point;
+          const shared = step && Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length > 1;   // (the point came with others on one click: the pasted ones come with it)
           items.slice(1).forEach(item => {
-            const copy = point.cloneNode(true), part = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
-            [copy, ...copy.querySelectorAll('*')].forEach(node => { node.classList.remove('is-editor-selected', 'is-sample-text'); ['data-sample', 'data-editor-sample', 'data-editor-empty'].forEach(name => node.removeAttribute(name)); });
+            const copy = this.freshCopy(point), part = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
+            [copy, ...copy.querySelectorAll('*')].forEach(node => { Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-(?:rid|trans-state|editor-note|review-ids)$/.test(attribute.name)) node.removeAttribute(attribute.name); }); node.classList.remove('is-editor-selected', 'is-sample-text'); ['data-sample', 'data-editor-sample', 'data-editor-empty'].forEach(name => node.removeAttribute(name)); });
             [part, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(node => { node.textContent = ''; });
             part.textContent = item.words;
             if (item.sub) copy.setAttribute('data-level', '2'); else copy.removeAttribute('data-level');
-            if (step) { step = Math.max(step, revealStepOf(previous)) + 1; this.makeRoomForClick(step); copy.setAttribute('data-reveal-step', step); }
+            if (step && !shared) { step = Math.max(step, revealStepOf(previous)) + 1; this.makeRoomForClick(step); copy.setAttribute('data-reveal-step', step); }
             previous.after(copy);
             previous = copy;
           });

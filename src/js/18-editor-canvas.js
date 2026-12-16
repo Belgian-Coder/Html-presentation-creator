@@ -334,6 +334,6 @@
       if (!point.textContent.trim()) { this.removePoint(point); this.focusPointAbove(hadAbove); return; }
       const next = point.nextElementSibling, sample = next && next.matches('li') ? [next, ...next.querySelectorAll('[contenteditable="true"]')].find(part => part.isContentEditable && part.matches('[data-sample], .is-sample-text')) : null;
       if (sample) { this.selectElement(next); sample.focus(); return; }   // (an example line still waits below: Enter goes into it, and typing replaces it, instead of adding a point)
-      this.newPointAfter(point, text.tagName, caret);
+      this.newPointAfter(point, text.tagName, caret, text);
     },
 

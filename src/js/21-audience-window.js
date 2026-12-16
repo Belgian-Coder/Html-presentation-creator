@@ -174,7 +174,7 @@
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : size.width) * zoomReading.share() : container.clientWidth;   // (the transcript beside the slide takes room; round 250: beside the words, the slide takes its share of the width)
     const height = container === deck ? size.height : container.clientHeight;
-    if (container === deck) deck.classList.toggle('is-tall-screen', size.width < size.height * 0.75 && !deck.classList.contains('is-phone-view') && !isTouchScreen());   // (round 270: a lobby screen standing upright, not a phone: the slide fills the width and a calm backdrop fills the rest, css phone-view-3)
+    if (container === deck) deck.classList.toggle('is-tall-screen', size.width < size.height * 0.75 && !deck.classList.contains('is-phone-view'));   // (round 270: a lobby screen standing upright, not a phone: the slide fills the width and a calm backdrop fills the rest, css phone-view-3)
     stage.style.setProperty('--stage-scale', sharedStageScale || Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
     if (presenter.panel && presenter.panel.dataset.previewFor) scalePreview();
     if (hasPresenterView()) slidesDrawer.rescale();

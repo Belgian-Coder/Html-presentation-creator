@@ -155,7 +155,8 @@
       if (!force && this.shownFor === scene && noteLinesText(this.collect()) === text) { this.showTime(); this.light(); return; }
       const at = inside ? { line: Array.from(box.querySelectorAll('.notes-text')).indexOf(active), offset: textCaretOffset(active) } : null;
       const lines = noteLinesOf(text);
-      try { box.innerHTML = lines.map((line, index) => this.lineHtml(line, index)).join(''); } catch (error) { if (error && error.name === 'NotFoundError') return; throw error; }   // (round 255: the blur of the line it replaced ended the typing, which drew the lines already)
+      let redrawn = false;
+      try { box.innerHTML = lines.map((line, index) => this.lineHtml(line, index)).join(''); redrawn = true; } catch (error) { if (error && error.name === 'NotFoundError') return; throw error; } finally { if (!redrawn && at) { const drawn = box.querySelectorAll('.notes-text'); if (drawn.length) placeTextCaret(drawn[clamp(at.line, 0, drawn.length - 1)], at.offset); } }   // (round 255: the blur of the line it replaced ended the typing, which drew the lines already; round 270: the keyboard goes back into the line)
       this.shownFor = scene;
       if (at) { const texts = box.querySelectorAll('.notes-text'); placeTextCaret(texts[clamp(at.line, 0, texts.length - 1)], at.offset); }
       this.showTime();
@@ -236,7 +237,8 @@
     replaceLines(row, lines, offset) {
       const box = row.parentElement, index = Array.from(box.children).indexOf(row), all = this.collect();
       all.splice(index, 1, ...lines);
-      box.innerHTML = all.map((line, at) => this.lineHtml(line, at)).join('');
+      const html = all.map((line, at) => this.lineHtml(line, at)).join('');
+      try { box.innerHTML = html; } catch (error) { if (!error || error.name !== 'NotFoundError') throw error; box.innerHTML = html; }   // (the blur of the line it replaces ends the typing, which may draw the lines first: once more, the keyboard has left by now)
       placeTextCaret(box.children[index + lines.length - 1].querySelector('.notes-text'), offset === undefined ? Infinity : offset);
       this.write();
       this.light();
