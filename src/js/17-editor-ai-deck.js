@@ -79,7 +79,7 @@
     },
     /** The AI's slides as an outline: "# chapter", "## title", a "layout:" line, "- points", number lines, "> quote", "notes:". */
     toOutline(data, max) {
-      const one = value => String(value === undefined || value === null ? '' : value).replace(/\s+/g, ' ').trim();
+      const one = value => (/<\s*(?:script|style)\b/i.test(String(value)) ? '' : String(value === undefined || value === null ? '' : value).replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/gi, '')).replace(/\s+/g, ' ').trim();
       const point = value => one(value).replace(/^(?:[-*+•>#]+|\d+[.)])\s*/, '');
       const list = value => (Array.isArray(value) ? value : []).map(point).filter(Boolean);
       const lines = [];

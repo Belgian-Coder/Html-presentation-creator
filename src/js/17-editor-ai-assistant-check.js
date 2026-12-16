@@ -175,6 +175,7 @@
           run.say(ui('ai.stopping'));
           localAI.idle().then(() => { this.stopping = false; this.drawPoint(); if (this.askId !== run.mine) return; go.disabled = false; run.say(run.stoppedText || ui('ai.stopped')); this.drawModel(); });
         } else go.disabled = false;
+        if (!this.isOpen() && !run.signal.aborted && this.result && editor.isOpen()) showToast(ui('ai.readyHidden'), null, { label: ui('ai.readyShow'), run: () => this.open() });   // (round 279: the panel was closed while the model worked)
       }
       this.drawModel(); this.drawPoint();
     },
