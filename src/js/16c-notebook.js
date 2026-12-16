@@ -154,7 +154,7 @@
       const list = this.items(), spot = this.spotOpen, here = this.find(list, spot);
       element.querySelector('.notebook-warn').hidden = this.persists();
       const title = element.querySelector('.notebook-here-title');
-      title.textContent = spot ? ui('notebook.thisSlide', { title: this.label({ name: spot.name, step: spot.step, title: this.titleOf(spot.name) }, true) }) : '';
+      title.textContent = spot ? ui('notebook.thisSlide', { title: this.label({ name: spot.name, step: spot.step, title: this.titleOf(spot.name) }, true) }).replace(/(\d+\.) /, '$1\u00a0') : '';   // (the slide's number stays with its first word)
       element.querySelector('.notebook-here').hidden = !spot;
       const field = element.querySelector('.notebook-text');
       if (document.activeElement !== field || field.getAttribute('data-spot') !== (spot ? spot.name + '|' + spot.step : '')) { field.value = here ? here.note : ''; field.setAttribute('data-spot', spot ? spot.name + '|' + spot.step : ''); }

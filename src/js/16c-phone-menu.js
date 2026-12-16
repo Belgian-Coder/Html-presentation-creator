@@ -156,16 +156,51 @@
       else if (name === 'forgetPlace') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerPlace.forget(); }
       else if (name === 'gestures') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerKeys.open(false); }   // (closing the sheet gives the focus back to ⋯)
     },
-    /** Share this slide: puts the slide's title, its #link and (when the notebook holds one) the viewer's own note on the clipboard, and says so politely. */
+    /** The address of a slide of this page: the page's own web address with #name (and the language), or, from a file, its file name. */
+    slideLink(name) {
+      const lang = new URLSearchParams(location.search).get('lang'), base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : '') : audienceNotebook.pageFile();
+      return base + '#' + encodeURIComponent(name);
+    },
+    /** Share this slide: the slide's title, its #link and (when the notebook holds one) the viewer's own note go to the share sheet of the phone, else the clipboard, else a small sheet with the text selected. */
     shareSlide() {
       const scene = currentScene();
       if (!scene) return;
-      const name = scene.dataset.name, base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname + (new URLSearchParams(location.search).get('lang') ? '?lang=' + encodeURIComponent(new URLSearchParams(location.search).get('lang')) : '') : audienceNotebook.pageFile();
-      const note = audienceNotebook.available() ? audienceNotebook.items().filter(item => item.name === name && item.note).map(item => item.note).join('\n') : '';
-      const text = titleOf(scene) + '\n' + base + '#' + encodeURIComponent(name) + (note ? '\n\n' + ui('phone.shareNote') + ' ' + note : '');
+      const name = scene.dataset.name, note = audienceNotebook.available() ? audienceNotebook.items().filter(item => item.name === name && item.note).map(item => item.note).join('\n') : '';
+      const text = titleOf(scene) + '\n' + this.slideLink(name) + (note ? '\n\n' + ui('phone.shareNote') + ' ' + note : '');
       byId('btnPhoneMore').focus({ preventScroll: true });
-      const done = () => showToast(ui(note ? 'phone.shareCopiedNote' : 'phone.shareCopied')), fail = () => showToast(ui('phone.shareFailed'));
+      const done = () => showToast(ui(note ? 'phone.shareCopiedNote' : 'phone.shareCopied')), fail = () => this.shareSheet(text);
+      if (navigator.share) { navigator.share({ title: titleOf(scene), text }).catch(error => { if (!error || error.name !== 'AbortError') this.shareClipboard(text, done, fail); }); return; }
+      this.shareClipboard(text, done, fail);
+    },
+    /** The text to the clipboard; `fail` runs when the browser does not allow it. */
+    shareClipboard(text, done, fail) {
       try { navigator.clipboard.writeText(text).then(done, fail); } catch (error) { fail(); }
+    },
+    /** The last way to share: a small sheet with the text in a read-only field, selected, for the viewer to copy by hand. */
+    shareSheet(text) {
+      if (!this.shareBox) {
+        const box = this.shareBox = document.createElement('div');
+        box.className = 'phone-share-sheet';
+        box.hidden = true;
+        box.setAttribute('aria-label', ui('phone.shareSlide'));
+        markInterface(box);
+        const field = document.createElement('textarea'), close = document.createElement('button'), label = document.createElement('p');
+        field.readOnly = true;
+        field.rows = 4;
+        field.setAttribute('aria-label', ui('phone.shareFieldLabel'));
+        close.type = 'button';
+        close.textContent = ui('phone.shareClose');
+        label.textContent = ui('phone.shareByHand');
+        box.append(label, field, close);
+        const shut = () => modalWindow.hide(box);
+        close.addEventListener('click', shut);
+        modalWindow.wire(box, shut);
+        deck.appendChild(box);
+      }
+      const field = this.shareBox.querySelector('textarea');
+      field.value = text;
+      modalWindow.show(this.shareBox, field);
+      field.select();
     },
     /** A star over the progress bar's segment of every bookmarked slide (a viewer's copy; the bar is the phone's own, so only while the phone view is on). */
     paintMarks() {

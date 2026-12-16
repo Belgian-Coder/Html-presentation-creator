@@ -1,6 +1,6 @@
 //@ Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-reset).
 //@ inside: const settingsPanel = { ... } (from 13-settings-panel)
-//@ uses: settingsSearchWords, viewerKeys, KEYS, keyLabel, byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, SETTINGS_TOGGLES, settingsQuick (from 21b-viewer-keys, 09-controls-input, 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel, 03-helpers, 13-settings-quick)
+//@ uses: deck, hasPresenterView, settingsSearchWords, viewerKeys, KEYS, keyLabel, byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, SETTINGS_TOGGLES, settingsQuick (from 21b-viewer-keys, 09-controls-input, 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel, 03-helpers, 13-settings-quick)
 //@ where: shared
     /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key) and a place for its state (SETTINGS_STATES). */
     buildHeads() {
@@ -123,7 +123,7 @@
       Array.from(byId('settingsNav').children).forEach(button => {
         // (a card inside an empty, hidden More fold does not count)
         const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = Array.from(page.querySelectorAll('section:not([hidden])')).filter(card => !card.closest('.settings-more[hidden]')), current = !searching && button.dataset.page === this.page;
-        button.hidden = button.dataset.page !== 'quick' && !shown.length;   // (Quick has tiles, no cards)
+        button.hidden = (button.dataset.page !== 'quick' && !shown.length) || (!searching && !current && this.pagesFolded() && !['quick', 'look'].includes(button.dataset.page));   // (Quick has tiles, no cards; round 262: a phone's viewer copy shows the tabs an audience needs, All settings on Quick shows the rest)
         button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
         button.classList.toggle('is-current', current);
         button.setAttribute('aria-selected', String(current));
@@ -132,6 +132,8 @@
       buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });   // (one Tab stop: the page shown)
       if (!this.element.hidden) this.fitNavStrip();   // (an opening panel measures it after its first layout: show)
     },
+    /** True while a viewer's phone shows only the Quick and Look tabs: no presenter view, the phone view on, and All settings not pressed yet. */
+    pagesFolded() { return !this.showAllPages && deck.classList.contains('is-phone-view') && !hasPresenterView(); },
     /** The tab list says its direction (a strip along the top on a phone, a list down the side otherwise); while a search shows all pages at once, the pages are plain regions, not tab panels of one selected tab. */
     tabSemantics(searching) {
       const nav = byId('settingsNav');
@@ -387,6 +389,7 @@
       if (ranges.length) CSS.highlights.set('settings-hit', new Highlight(...ranges));
     },
     /** The results of the search shown now, in page order: the rows found, or a card's heading row when the card is found as a whole. */
+    showAllPages: false,   // (a phone's viewer copy: All settings was pressed, so every tab shows)
     results: [],
     /** The result Enter uses (an index of results; -1 none). */
     activeResult: -1,

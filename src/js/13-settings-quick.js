@@ -50,6 +50,8 @@
       box.addEventListener('focusin', event => { if (event.target.matches('button[data-quick], .quick-all')) this.rove(event.target); });
       if (window.ResizeObserver) new ResizeObserver(() => { if (this.shown && this.columns() !== this.drawnColumns) this.render(); }).observe(box);   // (round 254: a wider or narrower grid orders the tiles again, so the eye and the arrows meet them in one order)
       byId('btnQuickAll').addEventListener('click', () => {
+        settingsPanel.showAllPages = true;   // (a phone's viewer copy: the folded tabs come out)
+        settingsPanel.renderNav();
         const tab = Array.from(byId('settingsNav').children).find(button => !button.hidden && button.dataset.page !== 'quick');
         if (!tab) return;
         settingsPanel.showPage(tab.dataset.page);
