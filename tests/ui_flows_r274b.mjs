@@ -42,6 +42,17 @@ export async function r274b({ call, evaluate, waitFor, sleep, check, problems, s
   check(await hiddenCount() === h0, 'r274b E2: one undo did not bring both slides back');
   await key('Escape', 'Escape', 27);
 
+  // ---- G1: the open slide is hidden and three are picked: the row says Show 3 slides, and one press shows all three ----
+  await press('.editor-slide-list li[data-index="0"]'); await press('.editor-slide-list li[data-index="1"]', 2); await press('.editor-slide-list li[data-index="2"]', 2);
+  const gs0 = await steps(), gh0 = await hiddenCount();
+  await menuRow('slide', 'slide-skip'); await evaluate(`document.querySelector('[data-command="slide-skip"]').click(); 1`); await sleep(600);
+  check(await hiddenCount() === gh0 + 3, 'r274b G1: the setup did not hide three slides');
+  const showRow = await menuRow('slide', 'slide-skip');
+  check(showRow && /Show 3 slides/.test(showRow.text), 'r274b G1: the row does not say Show 3 slides while the open slide is hidden: ' + JSON.stringify(showRow));
+  await evaluate(`document.querySelector('[data-command="slide-skip"]').click(); 1`); await sleep(600);
+  check(await hiddenCount() === gh0 && await steps() === gs0 + 2, 'r274b G1: the press did not show all three in one undo step: ' + [gh0, await hiddenCount(), gs0, await steps()]);
+  await key('Escape', 'Escape', 27);
+
   // ---- E7: the keys show; Ctrl+D with the slide list focused copies the slide ----
   const up = await menuRow('slide', 'slide-up');
   check(up && /Alt/.test(up.keys + up.text), 'r274b E7: Move up shows no Alt+Up key: ' + JSON.stringify(up));

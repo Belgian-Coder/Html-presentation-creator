@@ -264,7 +264,7 @@
     /** The words of every translated part on `scenes`: a Map of element -> its original as written now. */
     translatedOriginals(scenes) {
       const map = new Map();
-      scenes.forEach(scene => scene.querySelectorAll('[data-trans-state]').forEach(element => map.set(element, deckLanguages.readUnit(element))));
+      scenes.forEach(scene => [scene].concat(Array.from(scene.querySelectorAll('[data-trans-state]'))).filter(element => element.hasAttribute('data-trans-state')).forEach(element => map.set(element, deckLanguages.readUnit(element))));
       return map;
     },
     /** Every match on every slide: one undo step. */

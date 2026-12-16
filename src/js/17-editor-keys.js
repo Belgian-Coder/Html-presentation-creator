@@ -1,5 +1,5 @@
 //@ Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field.
-//@ inside: const editor = { ... } (from 17-editor-panel-2; the object ends here)
+//@ inside: const editor = { ... } (from 17-editor-panel-picks; the object ends here)
 //@ uses: isTouchScreen, editor, CONFIG, stage, ui, showToast, trapTab, settingsPanel, editorCanvas, editorCommands, editorHelp, editorLayers, editorMotion, editorTimeline, editorTools, editorTouch, editorForm (from 17-editor-core-editor, 01-config, 02-state, 04-texts, 03c-interface, 13-settings-panel, 18-editor-canvas, 20c-commands-menus, 20e-editor-help, 20-editor-extras, 20b-editor-motion, 20d-editor-timeline, 19-tools-animations-2, 03-helpers, 20f-editor-touch-start, 20g-editor-form)
 //@ where: editor-only
     fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)

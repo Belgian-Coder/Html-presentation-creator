@@ -116,21 +116,6 @@
     /** The themes as a gallery (All slides tab): each a small slide in its colours (its background, "Aa" in its text and
         accent colour, its four other colours as dots); a click uses it for the whole presentation (written into the file
         when it is saved, as Theme and colours… does). The one in use is marked. */
-    /** The slides picked with Ctrl/Shift+click in the slide list (two or more, with the open one), or null. */
-    pickedSlides() {
-      if (!this.slidePicks || this.slidePicks.size < 2) return null;
-      return this.modelScenes().filter(scene => this.slidePicks.has(scene.getAttribute('data-name')));
-    },
-    /** The slides a setting of the Slide tab changes: the picked slides when `scene` is one of them (one undo step), else `scene`. */
-    slideTargets(scene) {
-      const picked = this.pickedSlides();
-      return picked && picked.includes(scene) ? picked : [scene];
-    },
-    /** The label of a button that copies a setting to other slides: the picked slides, else every slide. */
-    everySlideLabel(everyKey) {   // (everyKey: what it copies, "Same transition on every slide"; else "Use on every slide")
-      const picked = this.pickedSlides();
-      return picked ? ui('editor.useOnPicked', { count: picked.length }) : ui(everyKey || 'editor.useOnEverySlide');
-    },
     /** The Theme line of the All slides tab: the theme in use and the button of the pane with all of them. */
     themeGalleryHtml() {
       if (!themeLibrary.usableNames().length) return '<div class="editor-buttons"><button data-action="theme-settings" data-ui="editor.themeButton"></button></div>';   // (no themes: Theme and colours… still here)

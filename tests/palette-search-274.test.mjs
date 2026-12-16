@@ -23,3 +23,8 @@ test('exact searches keep their first result', () => {
   assert.equal(top('insert a table'), 't');
   assert.equal(top('xyzzy'), undefined);
 });
+test('a greyed row of the second pass never ranks above a row that can run (G5)', () => {
+  const grey = { ...row('x', 'Add a picture frame', ''), reason: 'not now' };
+  const found = search.matchRows([grey, row('p', 'Insert a picture', 'image'), row('c', 'Add a picture', '')], 'add a picture');
+  assert.equal(found.findIndex(item => item.reason), found.length - 1);
+});

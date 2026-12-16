@@ -275,6 +275,7 @@ js/17-editor-panel.js
 js/17-editor-templates-dialog.js
 js/17-editor-panel-tabs.js
 js/17-editor-panel-2.js
+js/17-editor-panel-picks.js
 js/17-editor-keys.js
 js/17-editor-layouts.js
 js/17-editor-layout-finder.js

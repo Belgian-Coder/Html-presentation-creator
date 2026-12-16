@@ -31,7 +31,7 @@
     /** The label of a row that names what it does now (Place freely or Back into the layout, Lock or Unlock), or '' for any other row. */
     liveLabel(id) {
       const element = editorCanvas.selected;
-      if ((id === 'slide-skip' || id === 'slide-backup') && editor.pickedSlides()) return id === 'slide-skip' ? 'editor.menuHidePicked' : 'editor.menuBackupPicked';   // (several slides picked: the row says how many it takes)
+      if ((id === 'slide-skip' || id === 'slide-backup') && editor.pickedSlides()) return id === 'slide-skip' ? (editor.selected && editor.selected.hasAttribute('data-skip') ? 'editor.menuShowPicked' : 'editor.menuHidePicked') : 'editor.menuBackupPicked';   // (several slides picked: the row says how many it takes)
       if (id !== 'free' && id !== 'lock') return '';
       if (!element) return id === 'free' ? 'editor.menuFree' : 'editor.menuLock';
       return id === 'free' ? (editorCanvas.isFree(element) ? 'editor.menuFixed' : 'editor.menuFree') : (editorLayers.isLocked(element) ? 'editor.menuUnlock' : 'editor.menuLock');
