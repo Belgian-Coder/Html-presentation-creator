@@ -7,7 +7,7 @@
 .fx-radar svg, .fx-slope svg, .fx-dumbbell svg, .fx-bubble-chart svg { display: block; overflow: visible; }
 :is(.fx-radar, .fx-slope, .fx-dumbbell, .fx-bubble-chart).fx-drawn > :is(ul, ol, .fx-c3-caption) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fx-c3-plot .c0 { --c: var(--chart-hi); } .fx-c3-plot .c1 { --c: var(--chart-1); } .fx-c3-plot .c2 { --c: var(--chart-2); } .fx-c3-plot .c3 { --c: var(--chart-3); }   /* (the chart tokens of components-media-charts.css: on a colour slide the slide's ink at four strengths) */
-.fx-c3-plot text { fill: var(--color-text); font-family: var(--font-body); font-size: 24px; font-weight: 600; }
+.fx-c3-plot text { fill: var(--color-text); font-family: var(--font-body); font-size: var(--chart-label-fs); font-weight: 600; }
 .fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
 .fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--label-size); font-weight: 500; letter-spacing: .04em; }
 .fx-c3-plot .head { font-size: var(--label-size); letter-spacing: .1em; text-transform: uppercase; }
@@ -63,9 +63,9 @@
 .fx-dumbbell .dot.b { fill: var(--color-background); stroke: var(--color-text-muted); stroke-width: 5; }
 .fx-dumbbell .row.hi .dot.b { stroke: var(--chart-hi); }
 .fx-dumbbell .row.hi .lab { fill: var(--color-accent); font-weight: 800; }
-.fx-dumbbell .num { font-size: 24px; fill: var(--color-text-muted); }
+.fx-dumbbell .num { font-size: var(--chart-label-fs); fill: var(--color-text-muted); }
 .fx-dumbbell .gap { font-size: 28px; fill: color-mix(in srgb, var(--c) var(--chart-num, 72%), var(--color-text)); }
-.fx-dumbbell .name { font-size: 24px; }
+.fx-dumbbell .name { font-size: var(--chart-label-fs); }
 .fx-dumbbell .lab { font-size: 26px; }
 .fx-dumbbell.fx-live .bar { transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .2s); }
 .fx-dumbbell.fx-live .dot.b { transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .2s), opacity .4s var(--ease-out) var(--d, 0s); }
@@ -79,7 +79,7 @@
 .fx-bubble-chart .bub { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
 .fx-bubble-chart .disc { fill: color-mix(in srgb, var(--c) 52%, transparent); stroke: var(--c); stroke-width: 3; }
 .fx-bubble-chart .bub.c0 .disc { fill: color-mix(in srgb, var(--c) 78%, transparent); stroke-width: 4; }
-.fx-bubble-chart .lab { font-size: 24px; }
+.fx-bubble-chart .lab { font-size: var(--chart-label-fs); }
 .fx-bubble-chart.fx-live .bub:not(.is-on) { transform: scale(.2); opacity: 0; }
 .fx-bubble-chart.fx-live .bublab:not(.is-on) { opacity: 0; }
 .fx-bubble-chart.fx-live .bublab { transition: opacity .5s var(--ease-out) calc(var(--d, 0s) + .35s); }

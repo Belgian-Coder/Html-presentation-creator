@@ -90,6 +90,7 @@ import { r271b } from './ui_flows_r271b.mjs';
 import { r272b } from './ui_flows_r272b.mjs';
 import { r273b } from './ui_flows_r273b.mjs';
 import { r274b } from './ui_flows_r274b.mjs';
+import { r274a } from './ui_flows_r274a.mjs';
 import { r261a } from './ui_flows_r261a.mjs';
 import { r264a } from './ui_flows_r264a.mjs';
 import { r257a } from './ui_flows_r257a.mjs';
@@ -6637,6 +6638,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r270a', 3, () => r270a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 270: an upright screen fills the width with a backdrop, the small print of Share it, tool tooltips at 1024; tests/ui_flows_r270a.mjs)
     await part('r271a', 11, () => r271a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 271: pen off announced, presenter view role and Esc focus, Settings aria, Listen to this slide; tests/ui_flows_r271a.mjs)
     await part('r272a', 6, () => r272a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 272: Listen to this slide says no interface words and one line per chart row, stops on a click step; tests/ui_flows_r272a.mjs)
+    await part('r274a', 2, () => r274a({ call, evaluate, waitFor, sleep, check, problems, leavePage, touchScreen, page }));   // (round 274: chart labels at least 20 px at 1920, no words outside the venn and odometer slides, air under the heading of The numbers; tests/ui_flows_r274a.mjs)
     await part('r270b', 9, () => r270b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 270: notes first line, Enter splits a point, Enter then Tab, Enter on empty, multi-line paste, hidden characters, Backspace at the start; tests/ui_flows_r270b.mjs)
     await part('r271b', 10, () => r271b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 271: Enter on a translated point does not copy its translations; tests/ui_flows_r271b.mjs)
     await part('r272b', 1, () => r272b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 272: arrows, copy and delete on a clicked picture act on its frame; tests/ui_flows_r272b.mjs)
