@@ -447,7 +447,7 @@
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), rehearsal: rehearsals.snapshot(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -466,7 +466,8 @@
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true || place.white === true, white = place.white === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
       const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, goneMs: gone * 1000, pace: kept.pace && typeof kept.pace === 'object' ? kept.pace : null } : null;
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, white, hold, clock } : null;
+      const rehearsal = presenter && place.rehearsal && typeof place.rehearsal === 'object' ? place.rehearsal : null;   // (round 276: a rehearsal that was running goes on)
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, white, hold, clock, rehearsal } : null;
     },
   };
 

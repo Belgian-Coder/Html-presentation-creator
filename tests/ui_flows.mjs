@@ -84,6 +84,7 @@ import { r266a } from './ui_flows_r266a.mjs';
 import { r268a } from './ui_flows_r268a.mjs';
 import { r270a } from './ui_flows_r270a.mjs';
 import { r271a } from './ui_flows_r271a.mjs';
+import { r276a } from './ui_flows_r276a.mjs';
 import { r272a } from './ui_flows_r272a.mjs';
 import { r270b } from './ui_flows_r270b.mjs';
 import { r271b } from './ui_flows_r271b.mjs';
@@ -6638,6 +6639,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r268a', 3, () => r268a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 268: Curtain call scrim and best chapter, message at Talk ended; tests/ui_flows_r268a.mjs)
     await part('r270a', 3, () => r270a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 270: an upright screen fills the width with a backdrop, the small print of Share it, tool tooltips at 1024; tests/ui_flows_r270a.mjs)
     await part('r271a', 11, () => r271a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 271: pen off announced, presenter view role and Esc focus, Settings aria, Listen to this slide; tests/ui_flows_r271a.mjs)
+    await part('r276a', 2, () => r276a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 276: a reload keeps the rehearsal, Esc keeps it with Undo, no box moves when the first rehearsal stops, the planned total stays put, Tab order; tests/ui_flows_r276a.mjs)
     await part('r272a', 6, () => r272a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 272: Listen to this slide says no interface words and one line per chart row, stops on a click step; tests/ui_flows_r272a.mjs)
     await part('r274a', 2, () => r274a({ call, evaluate, waitFor, sleep, check, problems, leavePage, touchScreen, page }));   // (round 274: chart labels at least 20 px at 1920, no words outside the venn and odometer slides, air under the heading of The numbers; tests/ui_flows_r274a.mjs)
     await part('r270b', 9, () => r270b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 270: notes first line, Enter splits a point, Enter then Tab, Enter on empty, multi-line paste, hidden characters, Backspace at the start; tests/ui_flows_r270b.mjs)

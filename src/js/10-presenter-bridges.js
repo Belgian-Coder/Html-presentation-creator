@@ -8,7 +8,7 @@
   /** Opens or closes the presenter view. */
   function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
   /** A reloaded presenting window opens its presenter view again, with the talk's clock where it was (`clock`: talkResume's, or null). */
-  function resumePresenterView(clock) { if (!hasPresenterView()) return; presenterView.restore(); if (clock) presenterTimer.restoreClock(clock, clock.goneMs); }   // (its audience window finds it again by itself)
+  function resumePresenterView(clock, rehearsal) { if (!hasPresenterView()) return; presenterView.restore(); if (clock) presenterTimer.restoreClock(clock, clock.goneMs); if (rehearsal) rehearsals.resumeAfterReload(rehearsal); }   // (round 276: a rehearsal running at the reload goes on)   // (its audience window finds it again by itself)
   /** The presenting window's slide or click changed: the ready light shows that the audience screen still builds it (round 256). */
   function presenterSlideBuilding() { if (hasPresenterView()) readyLight.building(); }
   /** The audience window says its slide `{ name, step }` has finished building. */

@@ -169,7 +169,7 @@
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */
   function resumeKeptPlace(place) {
     if (place.hold) restoreAudienceHold(place.hold);   // (before the view: its message field starts with the words)
-    if (place.presenter) resumePresenterView(place.clock || null);   // (the presenter view that was open, through its bridge: a copy without it skips it)
+    if (place.presenter) resumePresenterView(place.clock || null, place.rehearsal || null);   // (the presenter view that was open, through its bridge: a copy without it skips it)
     if (place.blank) showBlank(true, place.white);   // (the black screen; the audience window hears of it in the snapshot)
   }
 

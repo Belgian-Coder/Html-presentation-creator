@@ -202,8 +202,8 @@
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
           item('white', 'screenWhite', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
           item('zoom-more', 'zoomIn', 'presenter.zoomButton', 'presenter.zoomTooltip', '', 'aria-pressed="false"') +   // (a phone only: the tools row has no Zoom there; a tap on the preview then zooms where you tap)
-          item('hold-type', 'comment', 'hold.messageButton') +   // shows the hold message field, to type it before Hold
-          item('reset', 'rotateCcw', 'presenter.reset') +
+          item('hold-type', 'comment', 'hold.messageButton', 'hold.messageTooltip') +   // shows the hold message field, to type it before Hold
+          item('reset', 'rotateCcw', 'presenter.reset', 'presenter.resetTooltip') +
           (speech.supported() ? item('listen', 'volume', 'ear.button', 'ear.tooltip', 'listen', 'aria-pressed="false"') : '') +   // (round 271: this slide read aloud in your ears; only where the browser can speak)
           item('ink-pdf', 'printer', 'presenter.inkPdf') +   // the slides with the lines drawn in this talk, as a PDF (section 9)
           item('ink-clear', 'trash', 'presenter.inkClear') +   // the lines drawn on every slide go

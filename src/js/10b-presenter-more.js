@@ -280,7 +280,8 @@
       const need = Math.ceil(late / 1000);
       const cut = chaptersToCut(candidates, need);
       const seconds = cut.reduce((sum, chapter) => sum + chapter.seconds, 0);
-      return { late, chapters: cut, seconds, enough: seconds >= need };
+      const landMs = Date.now() + Math.max(0, paceTracker.plannedTotalMs() + late - presenterTimer.elapsedMs() - seconds * 1000);   // (round 276: when the talk ends if these are left out)
+      return { late, chapters: cut, seconds, enough: seconds >= need, land: formatClockTime(new Date(landMs)) };
     },
     /** '"Deep dive" (3:00), "History" (2:00)', with the interface's quote marks (ui.quote). */
     describe(chapters) { return chapters.map(chapter => ui('ui.quote', { text: chapter.title }) + ' (' + formatMinutesSeconds(chapter.seconds) + ')').join(', '); },
@@ -325,6 +326,7 @@
         const what = this.describe(suggestion.chapters), time = formatMinutesSeconds(suggestion.seconds);
         text = suggestion.enough ? ui('recover.suggest', { what, time }) : ui('recover.suggestPartial', { what, time, short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
         late = ui('recover.late', { amount: approximateDuration(suggestion.late) });
+        if (suggestion.enough) text += ' ' + ui('recover.land', { time: suggestion.land });
         const bestDelta = rehearsalGhost.bestDeltaMs(panel);
         if (bestDelta !== null) late += ' ' + bestRunWords(bestDelta);   // (round 261: and how far behind your best kept run you are at this slide)
         html += '<div class="presenter-recover-ask"><span><b data-recover-late></b> <span data-recover-text></span></span><button type="button" data-recover="review">' + escapeHtml(ui('recover.review')) + '</button>' +
