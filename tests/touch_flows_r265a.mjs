@@ -10,7 +10,8 @@ export async function r265a({ call, evaluate, waitFor, sleep, check, problems, d
   for (const kind of ['EDITOR', 'PRESENTER']) html = html.replace(new RegExp('/\\* ' + kind + '-ONLY-START[\\s\\S]*?' + kind + '-ONLY-END \\*/|<!-- ' + kind + '-ONLY-START -->[\\s\\S]*?<!-- ' + kind + '-ONLY-END -->', 'g'), '');
   writeFileSync(viewer, html);
   usePage(viewer);
-  try { await flows(); } finally { await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] }).catch(() => {}); usePage(before); rmSync(folder, { recursive: true, force: true }); }
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (motion on whatever the machine or an earlier part set: the pulse and the eased fill need it)
+  try { await flows(); } finally { await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }).catch(() => {}); usePage(before); rmSync(folder, { recursive: true, force: true }); }
   async function next() { await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900); }
   async function flows() {
     // P5: the ⋯ sheet on a portrait tablet is not full width
@@ -51,7 +52,7 @@ export async function r265a({ call, evaluate, waitFor, sleep, check, problems, d
     await sleep(500);
     check(await evaluate(`window.__buzz.filter(x => x === 15).length === 0 && !document.querySelector('.phone-vote.is-pulse')`), 'r265a pulse: reduced motion still buzzes or grows');
     check(/^Result:/.test(await evaluate(`(document.getElementById('srAnnouncer') || {}).textContent || ''`)), 'r265a pulse: reduced motion has no spoken result');
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] });
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     // P4/P7: share sheet, the whole file address, behind a scrim
     if (!await device(390, 844, '#poll')) { problems.push('r265a: the phone did not restart for the share sheet'); return; }
     await sleep(1200);
