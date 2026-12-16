@@ -35,8 +35,19 @@
       list.appendChild(hint);
       return list;
     },
+    /** The picks this phone kept (round 279): { poll: {slide: answer}, quiz: {slide: index} }, kept in this browser only (memory when storage is blocked), never in the file. */
+    picks() { const kept = storage.read(CONFIG.storageKeys.phonePicks); return { poll: Object.assign({}, kept && kept.poll), quiz: Object.assign({}, kept && kept.quiz) }; },
+    /** Keeps one pick of this phone: kind 'poll' or 'quiz', the slide's name, the answer. */
+    keepPick(kind, name, value) { const kept = this.picks(); kept[kind][name] = value; storage.write(CONFIG.storageKeys.phonePicks, kept); },
+    /** Gives the slide's vote back from an earlier visit once (the answer goes into the slide's own count again, as when it was given). */
+    restoreVote(scene) {
+      this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
+      const name = scene.dataset.name, saved = this.picks().poll[name];
+      if (!this.votes.has(name) && typeof saved === 'string') this.castVote(scene, saved);
+    },
     /** Shows which answer is this device's vote (a check chip, aria-pressed) and the one hint line that fits. */
     paintVotes(list, scene) {
+      this.restoreVote(scene);
       const mine = this.votes.get(scene.dataset.name);
       list.querySelectorAll('.phone-vote').forEach(button => {
         const on = button.dataset.label === mine, chip = button.querySelector('b');
@@ -99,6 +110,7 @@
       if (less) less.click();
       plus.click();
       this.votes.set(name, label);
+      this.keepPick('poll', name, label);
       return true;
     },
     /** A quiz slide: its answers as buttons (the letter, the words) in place of the lines; a tap picks one and says right or wrong, Next still moves on (the slide's own click shows the right answer, set by the cue state as always, never from here). */
@@ -136,6 +148,9 @@
     },
     /** Marks the quiz buttons: the one picked says right or wrong; the right answer is marked once the slide shows it (its click); one hint line fits. */
     paintQuiz(list, scene, quiz) {
+      this.quizPicks = this.quizPicks || new Map();   // (slide name -> the index this device picked)
+      const savedPick = this.picks().quiz[scene.dataset.name];
+      if (!this.quizPicks.has(scene.dataset.name) && Number.isInteger(savedPick) && savedPick >= 0 && savedPick < quiz.cards.length) this.quizPicks.set(scene.dataset.name, savedPick);
       const picked = this.quizPicks && this.quizPicks.get(scene.dataset.name), mark = quiz.right.querySelector('.quiz-correct') || quiz.right;
       const due = Number(quiz.right.getAttribute('data-reveal-step')) || 0;   // (a right card held back for a click: shown only from that click, whatever its reveal effect shows before)
       const shown = !cueAccess.hidden(mark) && state.step >= due;   // (the right answer is on the slide now)
@@ -165,6 +180,7 @@
       if (this.quizPicks.has(scene.dataset.name)) return;
       const index = Number(button.dataset.index);
       this.quizPicks.set(scene.dataset.name, index);
+      this.keepPick('quiz', scene.dataset.name, index);
       this.paintQuiz(list, scene, quiz);
       const fresh = list.querySelector('.phone-choice[data-index="' + index + '"]');
       this.voteTick(index === quiz.rightIndex ? 0 : [10, 60, 10]);

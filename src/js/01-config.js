@@ -202,6 +202,7 @@
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not
       readingView: 'readingView',                     // the reading view's size, colours and Pause following
       notebook: 'notebook',                           // the audience notebook's notes and bookmarks
+      phonePicks: 'phonePicks',                       // the phone view's poll votes and quiz answers of this phone: { poll: {slide name: answer}, quiz: {slide name: index} } (round 279; never in the file)
       viewerPlace: 'viewerPlace',                     // a copy for viewing: the slide, click and slides seen, to go on where the viewer left off (round 254)
       speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } }
       readAloud: 'readAloud',                         // Read aloud of the words under or beside the slide (round 251): { speed: 0.8, 1 or 1.25 }

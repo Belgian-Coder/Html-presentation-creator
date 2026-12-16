@@ -39,6 +39,7 @@ import { r269a } from './touch_flows_r269a.mjs';
 import { r271a } from './touch_flows_r271a.mjs';
 import { r273a } from './touch_flows_r273a.mjs';
 import { r275a } from './touch_flows_r275a.mjs';
+import { r279a } from './touch_flows_r279a.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -2972,6 +2973,7 @@ try {
   await part('r271a', 2, () => r271a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 271: Tab in the phone's More menu keeps the keyboard on ⋯; tests/touch_flows_r271a.mjs)
   await part('r273a', 2, () => r273a({ call, evaluate, waitFor, sleep, check, problems, device, send, pageOf: () => page }));   // (round 273: the remote's talk clock, the click in Next, the slide list row, the keep-awake note, a dead link, the talk pulse; tests/touch_flows_r273a.mjs)
   await part('r275a', 2, () => r275a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 275: larger device text keeps the slides inside the stage, the lying phone's bar, the counter at 320 px, the reading view's foot row; tests/touch_flows_r275a.mjs)
+  await part('r279a', 2, () => r279a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 279: the phone poll makes no claim of a shared count, picks kept after a reload, no editor line in the phone's words, the foot clears the bar; tests/touch_flows_r279a.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
