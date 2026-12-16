@@ -246,7 +246,8 @@
       const refit = () => {
         fitTimer = 0;
         if (!editor.isOpen() || !this.stageElement) return;
-        if (!this.refitIfResized()) return;
+        const beside = !settingsPanel.element.hidden && settingsPanel.element.classList.contains('is-side-sheet');   // (round 264 G6: the Colours and fonts sheet is wider or narrower now: the slide area follows it)
+        if (beside) editor.fitSlideBesideSheet(true); else if (!this.refitIfResized()) return;
         fitAt = performance.now();
         if (!editor.element.querySelector('.editor-dialog').hidden) scaleThumbnails(editor.element.querySelector('.editor-template-grid'));
       };

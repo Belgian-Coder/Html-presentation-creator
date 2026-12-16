@@ -113,6 +113,6 @@ test('the rehearsal ghost: the run\'s time before this slide, the difference in 
   assert.equal(ghostRunName(new Date(2026, 11, 8, 10, 0).getTime(), now), 'presenter.ghostDay Tuesday');
   assert.equal(ghostRunName(new Date(2026, 11, 3, 10, 0).getTime(), now), 'presenter.ghostDate Dec 3');
   for (const key of ['presenter.ghost', 'presenter.ghostReady', 'presenter.ghostTip', 'presenter.ghostToday', 'presenter.ghostYesterday', 'presenter.ghostDay', 'presenter.ghostDate']) assert.ok(texts.includes('"' + key + '"'), key);
-  assert.match(sourceOf('presenterTopHtml'), /'<div class="presenter-ghost-wrap"><div class="presenter-ghost" hidden><\/div><button type="button" class="presenter-ghost-skip" data-ui="presenter.ghostSkip" hidden><\/button><\/div>'/);
+  assert.match(sourceOf('presenterTopHtml'), /'<div class="presenter-ghost-wrap" hidden><div class="presenter-ghost" hidden><\/div><button type="button" class="presenter-ghost-skip" data-ui="presenter.ghostSkip" hidden><\/button><\/div>'/);
   assert.match(sourceOf('drawLine', '10b-presenter-glance.js'), /this\.refresh\(panel\);\s*if \(panel\.ghostRun === undefined\) \{ panel\.ghostRun = this\.current\(panel\); line\.hidden = !panel\.ghostRun;/);   // (chosen again only when a run is kept, never by Start or Next)
 });

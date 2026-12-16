@@ -23,6 +23,12 @@ export async function r264a({ call, evaluate, waitFor, sleep, press, check, prob
   if (await open()) {
     await evaluate(`localStorage.removeItem('presentation-deck.rehearsals'); 1`);
     const hiddenAtFirst = await evaluate(`document.querySelector('.presenter-ghost').hidden`);
+    const wrapHidden = await evaluate(`getComputedStyle(document.querySelector('.presenter-ghost-wrap')).display === 'none'`);   // G4: no rehearsal, no row (and no grid gap)
+    const cardHeight = () => evaluate(`document.querySelector('.presenter-top').getBoundingClientRect().height`);
+    const cardBefore = await cardHeight();
+    await evaluate(`document.querySelector('.presenter-ghost-wrap').hidden = false; 1`); const cardWith = await cardHeight();
+    await evaluate(`document.querySelector('.presenter-ghost-wrap').hidden = true; 1`);
+    check(wrapHidden && cardBefore < cardWith && await cardHeight() === cardBefore, 'r264a G4: the empty ghost row still takes room in the time card ' + JSON.stringify({ wrapHidden, cardBefore, cardWith }));
     await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(800);
     await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(1200);
     for (let k = 0; k < 4; k++) { await evaluate(`document.querySelector('.presenter-nav-next').click(); 1`); await sleep(1700); }
@@ -57,5 +63,19 @@ export async function r264a({ call, evaluate, waitFor, sleep, press, check, prob
     const done = await evaluate(`document.querySelector('.presenter-ghost-skip').hidden`);
     check(done, 'r264a skip: the control stays after the jump');
   } else problems.push('r264a: the presenter view did not open (skip)');
+  await leavePage('about:blank');
+
+  // G2: arrow keys on a theme tile in Settings (no editor, during a talk) move between tiles: Settings stays open and the slide stays
+  await leavePage(url + '#title');
+  if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) {
+    await sleep(1200);
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(500);
+    const slide0 = await evaluate(ACTIVE);
+    await evaluate(`(() => { const t = document.querySelector('#themePane .gallery-tile'); t.focus(); return 1; })()`); await sleep(200);
+    await press('ArrowRight'); await sleep(600);
+    const state = await evaluate(`({ open: !document.querySelector('.settings-panel').hidden && getComputedStyle(document.querySelector('.settings-panel')).display !== 'none', onTile: !!document.activeElement.closest('.gallery-tile') })`);
+    check(state.open && state.onTile && await evaluate(ACTIVE) === slide0, 'r264a G2: an arrow on a theme tile closed Settings or changed the slide ' + JSON.stringify({ state, slide0 }));
+  } else problems.push('r264a: the page did not start (G2)');
   await leavePage('about:blank');
 }

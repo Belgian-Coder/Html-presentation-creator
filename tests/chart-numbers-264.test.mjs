@@ -15,6 +15,14 @@ test('E6: a chart line of only a number is a value, its label its place', () => 
   assert.deepEqual(plain(chartLineSplit('1.200', 0)), ['1', '1.200']);
 });
 
+test('G1: a space or tab between two numbers is label and value; one space group of three digits is one value', () => {
+  assert.deepEqual(plain(chartLineSplit('2023 45', 0)), ['2023', '45']);
+  assert.deepEqual(plain(chartLineSplit('2023\t45', 0)), ['2023', '45']);
+  assert.deepEqual(plain(chartLineSplit('100 200', 0)), ['100', '200']);
+  assert.deepEqual(plain(chartLineSplit('1 250', 3)), ['4', '1 250']);
+  assert.deepEqual(plain(chartLineSplit('1 250 000', 0)), ['1', '1 250 000']);
+});
+
 test('E6: lines with a label are split as before', () => {
   assert.deepEqual(plain(chartLineSplit('Q1 34', 5)), ['Q1', '34']);
   assert.deepEqual(plain(chartLineSplit('09:00: 34', 5)), ['09:00', ' 34']);

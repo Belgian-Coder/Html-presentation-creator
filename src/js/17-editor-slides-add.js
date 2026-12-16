@@ -158,7 +158,9 @@
     },
     /** Moves the open slide, or the picked slides together in their order, `steps` places up or down (one undo step). */
     moveSelectedBy(steps) {
-      const list = this.modelScenes(), group = this.pickedSlides() || [this.selected];
+      const list = this.modelScenes(), picked = this.pickedSlides(), together = picked && picked.every((scene, at) => at === 0 || list.indexOf(scene) === list.indexOf(picked[at - 1]) + 1);   // (round 264 G7: only picks that touch move as a block; spread-out picks leave only the open slide to move)
+      const group = together ? picked : [this.selected];
+      if (picked && !together) announce(ui('editor.movePicksApart'), true);
       const first = list.indexOf(group[0]), last = list.indexOf(group[group.length - 1]);
       if (first < 0 || (steps < 0 ? first + steps < 0 : last + steps >= list.length)) return;
       const picks = group.length > 1 ? new Set(this.slidePicks) : null;

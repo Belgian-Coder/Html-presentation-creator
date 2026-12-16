@@ -172,7 +172,6 @@
       if (!this.element) return;
       const card = on && matchMedia('(min-width: 900px)').matches ? settingsPanel.element.querySelector('.settings-card') : null;
       if (card) this.element.style.setProperty('--right-width', Math.ceil(card.getBoundingClientRect().width + 16) + 'px'); else this.element.style.removeProperty('--right-width');
-      this.element.classList.toggle('has-look-sheet', !!card);
       editorCanvas.refitIfResized();   // (the slide is drawn smaller or larger at once)
     },
     /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */

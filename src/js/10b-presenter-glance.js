@@ -235,6 +235,9 @@
     candidates() { return rehearsals.saved().filter(run => run.kind === 'rehearsal' && (run.route || '') === talkRoutes.activeId() && Object.keys(run.slides).length && Number(run.at) > 0); },
     /** Chooses the runs again when one was kept or the talk version changed (round 264: a rehearsal kept in this presenter view counts at once). */
     refresh(panel) {
+      const now = performance.now();
+      if (panel.ghostKey !== undefined && now - (panel.ghostReadAt || 0) < 400) return;   // (round 264 G8: the kept runs are read once per tick, not at every call)
+      panel.ghostReadAt = now;
       const runs = rehearsals.saved(), last = runs[runs.length - 1], key = runs.length + ':' + (last ? last.at : 0) + ':' + talkRoutes.activeId();
       if (panel.ghostKey === key) return;
       panel.ghostKey = key;
@@ -282,17 +285,23 @@
     drawLine(panel) {
       const line = panel.querySelector('.presenter-ghost');
       if (!line) return;
-      const skip = line.parentElement.querySelector('.presenter-ghost-skip');
+      const wrap = line.parentElement, skip = wrap.querySelector('.presenter-ghost-skip');
       this.refresh(panel);
-      if (panel.ghostRun === undefined) { panel.ghostRun = this.current(panel); line.hidden = !panel.ghostRun; line.title = ui('presenter.ghostTip'); }   // (chosen again only when a run is kept: Start and Next move nothing)
+      if (panel.ghostRun === undefined) { panel.ghostRun = this.current(panel); line.hidden = !panel.ghostRun; wrap.hidden = !panel.ghostRun; line.title = ui('presenter.ghostTip'); }   // (chosen again only when a run is kept: Start and Next move nothing)
       const run = panel.ghostRun, index = state.currentIndex;
-      if (!run || index < 0) return;
-      if (!skip.dataset.wired) { skip.dataset.wired = '1'; skip.addEventListener('click', () => { if (panel.ghostSkipTo >= 0) goToSlide(panel.ghostSkipTo); }); }
+      if (!run || index < 0) { this.clearSkip(panel, skip); return; }
+      if (!skip.dataset.wired) { skip.dataset.wired = '1'; skip.addEventListener('click', () => { if (panel.ghostSkipTo < 0) return; const to = panel.ghostSkipTo; const next = panel.querySelector('.presenter-nav-next'); if (next && document.activeElement === skip) next.focus({ preventScroll: true }); goToSlide(to); }); }
       if (!panel.ghostArrival || panel.ghostArrival.index !== index) panel.ghostArrival = { index, ms: presenterTimer.elapsedMs() };   // (when this talk reached the slide)
       const name = ghostRunName(Number(run.at), Date.now()), then = presenterTimer.waitingForFirstAdvance || talkEnd.element ? null : ghostArrivalMs(this.order(), run.slides, scenes[index].dataset.name);
       const words = then === null ? ui('presenter.ghostReady', { run: name }) : ui('presenter.ghost', { delta: ghostDeltaText(panel.ghostArrival.ms - then), run: name });
       if (line.textContent !== words) line.textContent = words;
       this.drawSkip(panel, line, skip, run, then === null ? 0 : panel.ghostArrival.ms - then);
+    },
+    /** Takes the Skip button and the amber marker away (no run to follow, round 264 G3). */
+    clearSkip(panel, skip) {
+      panel.ghostSkipTo = -1;
+      skip.hidden = true;
+      panel.querySelector('.presenter-time-bar').classList.remove('is-ghost-behind');
     },
     /** The one-press "Skip to where you were": more than 20 s behind the run, the time bar's marker turns amber and the button (laid over the line's end: nothing moves) offers the slide the run had reached by now. */
     drawSkip(panel, line, skip, run, behindMs) {

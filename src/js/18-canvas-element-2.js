@@ -343,7 +343,7 @@
     },
     /** One chart line as [label, value] (`at`: its place, for a line of only a number): cut at the last ": " outside a callout (a time label "09:00: 34" keeps its colon), else at a tab, else before a number at the end ("Q1 34", "09:00 34"), else at the first colon. */
     chartLineSplit(line, at = 0) {
-      if (/^[-\u2212]?[$\u20ac\u00a3\u00a5]?\s?\d[\d.,\s\u00a0\u202f]*(?:%|k|K|M|bn)?\s*[$\u20ac\u00a3\u00a5]?$/.test(line)) return [String(at + 1), line];   // (round 264: a line of only a number is a value; its label is its place, 1, 2, 3)
+      if (/^[-−]?[$€£¥]?\s?(?:\d{1,2}(?:[   ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*)\s?(?:%|k|K|M|bn)?\s?[$€£¥]?$/.test(line)) return [String(at + 1), line];   // (round 264: a line of only a number is a value, thousands groups of one space after one or two digits ("1 250"; "2023 45" and "100 200" are label and value); its label is its place, 1, 2, 3)
       const note = line.indexOf('['), colon = line.lastIndexOf(': ', note < 0 ? line.length : note);
       if (colon >= 0) return [line.slice(0, colon), line.slice(colon + 1)];
       if (line.includes('\t')) return line.split('\t').slice(0, 2);
