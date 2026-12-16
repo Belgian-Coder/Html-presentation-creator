@@ -223,7 +223,7 @@
     },
     /** The arrow keys on the selected element (onCanvasKey): Alt turns a freely placed one, the arrows nudge it (or the group; Ctrl+Shift by 1 px); an element of the layout gets a hint once. True when the key was used. */
     arrowKey(event, onSlide, withModifier) {
-      const selected = editorCanvas.selected, grouped = editorTools.group.length > 1;
+      const selected = editorCanvas.frameOf(editorCanvas.selected), grouped = editorTools.group.length > 1;
       if (!selected || !event.key.startsWith('Arrow')) return false;
       // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
       if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !grouped && editorCanvas.isFree(selected)) {

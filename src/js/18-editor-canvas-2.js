@@ -79,7 +79,7 @@
     fitNewPicture(frame, slot = false) {
       if (!this.scene || !frame.isConnected || frame.matches('.is-bleed, .is-full')) return;   // (a photo behind the whole slide: the layout's own size)
       const lifts = !slot && frame.matches('.image-frame, .video-frame, .fx-webcam');   // (a picture, video or camera: free and on the slide when the layout has no room)
-      const most = this.naturalWidthOf(frame) * 1.5;   // (stage pixels; 0: not a picture, or its size is not known)
+      const most = this.mostWidthOf(frame);   // (stage pixels; 0: not a picture, or its size is not known)
       if (this.isFree(frame)) { if (most && this.freeValue(frame, '--w') > most) frame.style.setProperty('--w', Math.round(most) + 'px'); if (lifts) this.liftFreePicture(frame); return; }
       if (!frame.matches('.image-frame, .video-frame, .fx-webcam, .qr-block, .progress-ring, .chart, svg, :has(> svg)')) return;   // (a text block only grows taller when narrower)
       if (most && /%$/.test(frame.style.width) && frame.parentElement.clientWidth && most < frame.parentElement.clientWidth * parseFloat(frame.style.width) / 100) frame.style.width = Math.floor(most / frame.parentElement.clientWidth * 10000) / 100 + '%';   // (a tiny picture stays small)
@@ -117,6 +117,11 @@
     naturalWidthOf(frame) {
       const image = frame.matches('img') ? frame : frame.querySelector(':scope > img');
       return image && image.naturalWidth > 0 ? image.naturalWidth : 0;
+    },
+    /** The widest a new picture is made (1.5 times its own pixels), never so small that its short side is under 48 px (a 1 px picture is no sliver); 0: not a picture. */
+    mostWidthOf(frame) {
+      const image = frame.matches('img') ? frame : frame.querySelector(':scope > img'), width = this.naturalWidthOf(frame);
+      return width ? Math.max(width * 1.5, Math.round(48 * Math.max(1, width / (image.naturalHeight || width)))) : 0;
     },
     /** The one place rule for a new free block of `size` ({width, height}) on a slide of `slide` ({width, height}), away from the
         boxes `blocks` ({left, top, width, height}, slide pixels: the slide's texts, line by line, and pictures): of the spots fully inside

@@ -202,7 +202,7 @@
         editorCanvas.placeBlock(frame, anchor);
         editorCanvas.selected = frame;
         editorCanvas.placeNear = at;   // (placed freely: at the drop point when that leaves the words free)
-        try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.naturalWidthOf(frame) * 1.5))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
+        try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.mostWidthOf(frame)))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
       }, dropped ? ui('editor.historyAddPicture') : null); if (!dropped) this.askToDescribe(); }).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
     },
     /** Round 255: a picture just pasted with no words (a screenshot: alt ""): a message with Describe this picture, which opens its description field in the Element tab. */
