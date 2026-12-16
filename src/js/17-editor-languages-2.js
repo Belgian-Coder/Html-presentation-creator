@@ -119,7 +119,7 @@
       const rows = this.rows(), parts = [];
       let missing = 0;
       list.forEach(entry => {
-        const progress = this.progress(entry.code, rows);
+        const progress = this.progress(entry.code, this.countedRows(entry.code, rows));   // (round 264: texts with the same words count once, as the Translations window lists them)
         if (progress.done >= progress.total) return;
         missing += progress.total - progress.done;
         const slides = Array.from(new Set(rows.filter(row => this.missing(row, entry.code)).map(row => (row.scene.getAttribute('data-title') || '').trim() || row.scene.getAttribute('data-name'))));
@@ -280,20 +280,20 @@
       this.fillRow(line, row);
     },
     /** Rows with the same words as an earlier row (a deck title, a slide title and a heading that say the same) and the same translation so far: Map first row -> [the later ones], translated once. */
-    twinsOf(rows) {
+    twinsOf(rows, code = this.target) {
       const firsts = new Map(), twins = new Map();
       rows.forEach(row => {
         if (row.wordless || (row.kind !== 'title' && row.kind !== 'text')) return;
         const words = this.toText(row.kind, deckLanguages.readUnit(row.element)).replace(/\s+/g, ' ').trim();
         if (!words || this.TAG_TEST.test(words)) return;
-        const key = words + '\u0000' + this.shownTranslation(row), first = firsts.get(key);
+        const key = words + '\u0000' + this.shownTranslation(row, code), first = firsts.get(key);
         if (!first) firsts.set(key, row);
         else twins.set(first, (twins.get(first) || []).concat([row]));
       });
       return twins;
     },
     /** The translation of a row in the target language as a person reads it (null: none), so a title and a heading compare alike. */
-    shownTranslation(row) { const value = deckLanguages.translationOf(row.element, this.target); return value === null ? null : this.toText(row.kind, value); },
+    shownTranslation(row, code = this.target) { const value = deckLanguages.translationOf(row.element, code); return value === null ? null : this.toText(row.kind, value); },
     /** A short text of what the rows are made from: a change of it needs a new table. */
     signatureOf(rows, list) { return rows.map(row => row.id + '|' + row.kind).join('\n') + '#' + (list || this.list()).map(entry => entry.code).join(',') + '#' + this.target; },
     /** One row shows the original and the translation as they are in the model (not the box that has the keyboard). */

@@ -156,12 +156,13 @@
         return [item, from === undefined || (!seen(from) && !seen(to)) ? 0 : from - to];
       }).forEach(([item, shift]) => { if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' }); });
     },
-    /** Moves the open slide `steps` places up or down. */
+    /** Moves the open slide, or the picked slides together in their order, `steps` places up or down (one undo step). */
     moveSelectedBy(steps) {
-      const list = this.modelScenes();
-      const index = list.indexOf(this.selected);
-      const targetIndex = index + steps;
-      if (index < 0 || targetIndex < 0 || targetIndex >= list.length) return;
-      this.moveSlide(this.selected, steps < 0 ? list[targetIndex] : list[targetIndex + 1] || null);
+      const list = this.modelScenes(), group = this.pickedSlides() || [this.selected];
+      const first = list.indexOf(group[0]), last = list.indexOf(group[group.length - 1]);
+      if (first < 0 || (steps < 0 ? first + steps < 0 : last + steps >= list.length)) return;
+      const picks = group.length > 1 ? new Set(this.slidePicks) : null;
+      this.moveSlide(group.length > 1 ? group : this.selected, steps < 0 ? list[first + steps] : list[last + steps + 1] || null);
+      if (picks) { this.slidePicks = picks; this.renderSlideList(); this.renderPanel(); }   // (the picks stay: the next Alt+↑/↓ moves the same group)
     },
 

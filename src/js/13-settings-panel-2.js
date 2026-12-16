@@ -12,6 +12,7 @@
       ];
       const stops = panes.map(([id, valueOf, , tryOut]) => watchGalleryPreview(byId(id), tile => tryOut(valueOf(tile))));
       this.stopThemePreview = () => stops.forEach(stop => stop());
+      panes.forEach(([id]) => watchGalleryArrows(byId(id)));   // (the arrows move along the tiles: each one the keyboard reaches is shown on the slide)
       panes.forEach(([id, valueOf, keep, , namesOf]) => byId(id).addEventListener('click', async event => {
         const tile = event.target.closest('.gallery-tile');
         if (!tile) return;
