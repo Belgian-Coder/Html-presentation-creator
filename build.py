@@ -671,7 +671,7 @@ def canon(text):
     text = re.sub(r'(<(script|style)\b.*?</\2>)|&nbsp;', lambda found: found.group(1) or '\u00a0', text, flags=re.S)   # (&nbsp; is the same as its character in markup, never inside script or style data)
     text = re.sub(r'<(?!(?:%s)\b)([A-Za-z][\w:-]*)((?:\s[^<>]*?)?)\s*/>' % VOID, r'<\1\2></\1>', text)   # <path/> -> <path></path>
     text = re.sub(r'="[^"]*"', lambda found: found.group(0).replace('&lt;', '<').replace('&gt;', '>'), text)   # (Chrome writes < and > inside values as &lt; and &gt;)
-    text = re.sub(r" ([\w-]+)='([^'<>]*)'", lambda found: ' %s="%s"' % (found.group(1), found.group(2).replace('"', '&quot;')), text)   # (a value in single quotes, as the source writes JSON: Chrome writes it in double quotes with &quot;)
+    text = re.sub(r" ([\w-]+)='([^']*)'", lambda found: ' %s="%s"' % (found.group(1), found.group(2).replace('"', '&quot;')), text)   # (a value in single quotes, as the source writes JSON: Chrome writes it in double quotes with &quot;)
     text = re.sub(r' data-trans-state="[^"]*"', '', text)   # (a stamp the editor writes again on a save: kept when the part is rewritten, never the reason to)
     text = re.sub(r' ([\w-]+)=""', r' \1', text)   # hidden="" -> hidden
     return re.sub(r'</?tbody>', '', text)

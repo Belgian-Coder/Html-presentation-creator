@@ -70,6 +70,10 @@
       editorLayers.unmark(copy);
       return copy;
     },
+    /** Takes the translations (data-tr-*) and their state off an element and everything in it: a new point with other words does not keep the old point's translations. */
+    stripTranslations(root) {
+      [root, ...root.querySelectorAll('*')].forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-trans-state$/.test(attribute.name)) node.removeAttribute(attribute.name); }));
+    },
     /** Puts a new block after `anchor`, or at the end of the slide's content (a free block: of the slide itself,
         before the speaker notes), on a line of its own with the right indentation, so the file stays readable. */
     placeBlock(block, anchor) {

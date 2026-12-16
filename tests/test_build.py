@@ -47,6 +47,10 @@ class Canon(unittest.TestCase):
     def test_chrome_quotes_and_nbsp_are_the_same_text(self):
         self.assertEqual(build.canon("<div data-languages='[{\"code\":\"nl\"}]' data-cues=\"Son\u00a0: x\">"), build.canon('<div data-languages="[{&quot;code&quot;:&quot;nl&quot;}]" data-cues="Son&nbsp;: x">'))
 
+    def test_single_quoted_value_with_markup_round_trips(self):
+        self.assertEqual(build.canon("<p data-tr-nl='<span class=\"sr-only\">x</span>'>"), build.canon('<p data-tr-nl="<span class=&quot;sr-only&quot;>x</span>">'))
+        self.assertEqual(build.canon("<p data-tr-nl='<span class=\"sr-only\">x</span>'>"), build.canon('<p data-tr-nl="&lt;span class=&quot;sr-only&quot;&gt;x&lt;/span&gt;">'))
+
     def test_nbsp_stays_in_script_and_style(self):
         self.assertNotEqual(build.canon('<script>var a = "&nbsp;";</script>'), build.canon('<script>var a = "\u00a0";</script>'))
         self.assertNotEqual(build.canon('<style>a::after{content:"&nbsp;"}</style>'), build.canon('<style>a::after{content:"\u00a0"}</style>'))

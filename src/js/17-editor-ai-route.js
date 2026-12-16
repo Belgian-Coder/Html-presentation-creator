@@ -123,7 +123,7 @@
       `info`: { slides: [{ name, title, backup, chapter (round 254: its chapter's title) }], current (round 254: the number of the slide on show), chosen (the scope the person chose, ''), selection (true when a text is selected) }. */
   function aiRoute(request, info) {
     const text = String(request || ''), named = aiIsQuestion(text) ? null : aiSlideOfRequest(text, info.slides);   // (a question about slide 4 is answered, the editor stays where it is)
-    const scope = named && !info.chosen ? 'slide' : aiChooseScope(info.chosen || '', !!info.selection && !named, text);   // (a named slide: that slide, never the selection on this one)
+    const scope = named && !info.chosen ? 'slide' : aiChooseScope(info.chosen || '', !!info.selection && !named && !(aiAsksNewSlide(text) && !info.chosen), text);   // (round 271: asking for a new slide with a text selected works on the slide)   // (a named slide: that slide, never the selection on this one)
     const question = aiIsQuestion(text), courtesy = question ? '' : aiCourtesy(text), remove = !question && aiAsksDelete(text), layout = scope === 'selection' || remove || courtesy ? '' : aiLayoutAsked(text);
     const side = { selection: !!info.selection && !named }, command = question || courtesy || layout ? null : aiPlainCommand(text, info.slides, info.current || 0, info.themes, side), version = question || command || aiPlansTalk(text) ? null : aiShorterAsk(text);   // (round 255: plain commands and talk versions need no model)
     const notThis = command || courtesy || layout || remove ? null : aiNotThis(text);   // (round 269: a font, colour, picture or small talk is answered with a menu path, never sent to the model)

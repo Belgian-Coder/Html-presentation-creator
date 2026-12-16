@@ -206,6 +206,7 @@
       try { this.runAction('duplicate'); } finally { editor.nextLabel = null; }
       const copy = this.selected;
       if (!copy || copy === point || !copy.matches('li') || !copy.isConnected) return;
+      this.stripTranslations(copy);   // (round 271: the new point has other words; the old point's translations stay with the old one)
       const text = inside >= 0 ? copy.querySelectorAll('*')[inside] : tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
       [text, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(part => { part.textContent = ''; part.setAttribute('data-editor-empty', ui('editor.typeHere')); });   // (a step's description too)
       const step = revealStepOf(point), alone = Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length <= 2;   // (points that come together on one click: the new one comes with them)
@@ -276,7 +277,8 @@
           const shared = step && Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length > 1;   // (the point came with others on one click: the pasted ones come with it)
           items.slice(1).forEach(item => {
             const copy = this.freshCopy(point), part = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
-            [copy, ...copy.querySelectorAll('*')].forEach(node => { Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-(?:rid|trans-state|editor-note|review-ids)$/.test(attribute.name)) node.removeAttribute(attribute.name); }); node.classList.remove('is-editor-selected', 'is-sample-text'); ['data-sample', 'data-editor-sample', 'data-editor-empty'].forEach(name => node.removeAttribute(name)); });
+            [copy, ...copy.querySelectorAll('*')].forEach(node => { Array.from(node.attributes).forEach(attribute => { if (/^data-(?:rid|editor-note|review-ids)$/.test(attribute.name)) node.removeAttribute(attribute.name); }); node.classList.remove('is-editor-selected', 'is-sample-text'); ['data-sample', 'data-editor-sample', 'data-editor-empty'].forEach(name => node.removeAttribute(name)); });
+            this.stripTranslations(copy);
             [part, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(node => { node.textContent = ''; });
             part.textContent = item.words;
             if (item.sub) copy.setAttribute('data-level', '2'); else copy.removeAttribute('data-level');

@@ -37,7 +37,7 @@
       const several = title && side && aiSlideOfRequest(text, list);
       if (several && (several.list || several.range)) { side.refusal = { key: 'ai.refuseRenameMany', args: {} }; return null; }   // (round 265: "Rename slide 3 and 4 to Pricing": one title cannot name two slides, said at once)
     }
-    const themeAlias = { dark: ['donker', 'sombre', 'foncé', 'fonce'], light: ['licht', 'clair', 'lichte'], 'high contrast': ['hoog contrast', 'hoge contrast', 'contraste élevé', 'contraste eleve', 'fort contraste'], editorial: ['redactioneel', 'éditorial', 'editorial'], swiss: ['zwitsers', 'suisse'], forest: ['bos', 'forêt', 'foret'], launch: ['lancering', 'lancement'] };   // (the built-in themes' names in Dutch and French)
+    const themeAlias = { dark: ['donker', 'donkere', 'sombre', 'foncé', 'fonce'], light: ['licht', 'clair', 'lichte'], 'high contrast': ['hoog contrast', 'hoge contrast', 'contraste élevé', 'contraste eleve', 'fort contraste'], editorial: ['redactioneel', 'éditorial', 'editorial'], swiss: ['zwitsers', 'suisse'], forest: ['bos', 'forêt', 'foret'], launch: ['lancering', 'lancement'] };   // (the built-in themes' names in Dutch and French)
     const themeNames = (themes || []).map(each => ({ name: each.name, words: [each.name, each.label].concat(themeAlias[String(each.name).toLowerCase()] || []).filter(Boolean).map(word => String(word).toLowerCase()) }));
     const themeClean = words => aiLiteralText(words, true).toLowerCase().replace(/[\s-]+(?:theme|thema|thème|mode|modus)$/u, '').replace(/^(?:the|het|de|le|la)\s+/u, '').trim();
     const themeOf = words => { const clean = themeClean(words); return themeNames.find(each => each.words.includes(clean)) || null; };
