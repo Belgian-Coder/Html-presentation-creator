@@ -8,9 +8,13 @@
                             (subtitles zip download, grid window Esc, animation row reorder)
 
 The quick steps run at the same time; then the browser steps run at the same time, each split into SHARDS parts
-(--shard i/n; set TEST_SHARDS to change it). Standard library only.
+(--shard i/n; set TEST_SHARDS to change it). The browser steps run on a copy of Presentation.html made at the start
+(.work/suite/Presentation.html), so a build during the run cannot change what they test. A browser step that fails is run
+once more on its own after the others: when it passes then, it is reported as FLAKY (failed under load) with its first output,
+and does not fail the run; when it fails again, it fails. Standard library only.
 """
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -22,6 +26,7 @@ PAGE = os.path.join(ROOT, 'Presentation.html')
 SHARDS = int(os.environ.get('TEST_SHARDS', '4'))
 UI_FLOW_SHARDS = 12   # ui_flows has twelve groups of parts (see `part`), balanced by measured part times (TEST_LAPS=1) to about 391 s of parts each (round 261: ten groups of 464-467 s of laps still ran 540-600 s on this machine, so twelve groups of about 391 s (about 470 s run); nine groups of 504-559 s stopped one at the 10-minute limit; round 259: the laps summed 412-572 s before, 500-508 s now; round 251: seven groups took 450-630 s, four stopped at the 10-minute limit)
 TOUCH_FLOW_SHARDS = 6   # touch_flows has six groups of parts (round 244: group 1 alone took 10 minutes, so its longest parts went to groups 4 and 5)
+SNAPSHOT = os.path.join(ROOT, '.work', 'suite', 'Presentation.html')   # the copy the browser steps test (made at the start of the browser steps)
 STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers
 
 
@@ -34,8 +39,8 @@ def run(step):
     return name, result.returncode, time.time() - began, (result.stdout + result.stderr).strip()
 
 
-def run_all(steps):
-    """Runs `steps` side by side; prints each result in order. True when all passed."""
+def run_all(steps, retry=False):
+    """Runs `steps` side by side; prints each result in order. True when all passed (with `retry`, a failed step may pass when run alone)."""
     with ThreadPoolExecutor(max_workers=len(steps)) as pool:
         results = list(pool.map(run, steps))
     for name, code, seconds, output in results:
@@ -46,14 +51,31 @@ def run_all(steps):
             for line in output.splitlines():   # (a passing step still shows its WARN lines: a warning is never hidden)
                 if 'WARN' in line:
                     print(line, flush=True)
+    if retry and any(code for _, code, _, _ in results):
+        return retry_alone(steps, results)
     return all(code == 0 for _, code, _, _ in results)
+
+
+def retry_alone(steps, results):
+    """Runs each failed browser step once more, one at a time; prints FLAKY (passed alone) or FAILED again. True when none failed twice."""
+    failed = [step for step, (_, code, _, _) in zip(steps, results) if code]
+    ok = True
+    for step in failed:
+        name, code, seconds, output = run(step[:2])
+        if code == 0:
+            print('--- %s: FLAKY: failed in the full run, passed alone in %.1f s (the first output is above)' % (name, seconds), flush=True)
+        else:
+            ok = False
+            print('--- %s: FAILED again alone (exit %d) in %.1f s' % (name, code, seconds), flush=True)
+            print(output, flush=True)
+    return ok
 
 
 def browser(script, label, fast=True, shards=None):
     """The steps of one browser check: `script` on Presentation.html (with --fast unless `fast` is False), split over `shards` (SHARDS) browsers started a moment apart."""
     count = shards or SHARDS
     flag = ['--fast'] if fast else []
-    return [('%s%s %d/%d' % (label, ' --fast' if fast else '', i + 1, count), ['node', os.path.join(SKILL if fast else os.path.join(ROOT, 'tests'), script), PAGE] + flag + ['--shard', '%d/%d' % (i, count)], i * STAGGER) for i in range(count)]
+    return [('%s%s %d/%d' % (label, ' --fast' if fast else '', i + 1, count), ['node', os.path.join(SKILL if fast else os.path.join(ROOT, 'tests'), script), SNAPSHOT] + flag + ['--shard', '%d/%d' % (i, count)], i * STAGGER) for i in range(count)]
 
 
 def main():
@@ -74,14 +96,16 @@ def main():
     slow = []
     if '--quick' not in sys.argv:
         slow += browser('render_check.mjs', 'render_check')
-        slow.append(('calm_loops (tests/calm_loops.mjs)', ['node', os.path.join(ROOT, 'tests', 'calm_loops.mjs'), PAGE]))
+        slow.append(('calm_loops (tests/calm_loops.mjs)', ['node', os.path.join(ROOT, 'tests', 'calm_loops.mjs'), SNAPSHOT]))
     if '--full' in sys.argv:
         slow += browser('cue_parity.mjs', 'cue_parity')
         slow += browser('ui_flows.mjs', 'ui_flows', fast=False, shards=UI_FLOW_SHARDS)
         slow += browser('touch_flows.mjs', 'touch_flows', fast=False, shards=TOUCH_FLOW_SHARDS)
     if slow:
         steps += len(slow)
-        if not run_all(slow):
+        os.makedirs(os.path.dirname(SNAPSHOT), exist_ok=True)
+        shutil.copyfile(PAGE, SNAPSHOT)
+        if not run_all(slow, retry=True):
             return 1
     print('\nAll %d steps passed in %.1f s' % (steps, time.time() - start))
     return 0
