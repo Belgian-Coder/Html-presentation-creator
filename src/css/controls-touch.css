@@ -47,6 +47,7 @@
   .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
   .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
   .slide-jump:not(.viewer-keys) > .sheet-head { display: flex; position: sticky; top: 22px; z-index: 1; margin: 0 -6px 4px; padding: 0 12px 8px 18px; background: var(--color-surface); touch-action: none; }
+  .slide-jump:not(.viewer-keys) > .sheet-head::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; background-image: linear-gradient(to bottom, var(--color-surface), transparent); pointer-events: none; }   /* (round 267: rows fade in under the sticky header instead of a hard edge) */
   .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0 auto 0 0; font: 700 var(--fs-lg) var(--font-body); color: var(--color-text); }
   .slide-jump.viewer-keys { width: auto; }   /* (the key list is a full-width sheet too: the ⋯ button no longer shows through a gap) */
 }

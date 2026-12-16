@@ -38,6 +38,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .deck.is-phone-view:not(.is-editing) .controls #btnNext.is-next-due { animation: phone-next-due 1.6s var(--ease-out) 2; }   /* (the last click of a slide: Next breathes twice; the words say what a tap does) */
   :is(.phone-text, .phone-strip) .phone-vote.is-pulse .phone-bar { animation-name: phone-fill; animation-duration: .6s; animation-timing-function: var(--ease-out); animation-fill-mode: both; }   /* (Poll pulse: the fill grows from the left once, when the result is revealed; js phoneView.pulse) */
+  :is(.phone-text, .phone-strip) .phone-vote .phone-bar { transition-property: width; transition-duration: .5s; transition-timing-function: var(--ease-out); }   /* (Poll pulse live: a share that changes grows or shrinks the fill) */
   @keyframes phone-fill { from { transform: scaleX(0); } }
   @keyframes phone-next-due { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-accent) 35%, transparent); } }
 }

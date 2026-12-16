@@ -34,6 +34,7 @@ import { r258a } from './touch_flows_r258a.mjs';
 import { r260a } from './touch_flows_r260a.mjs';
 import { r262a } from './touch_flows_r262a.mjs';
 import { r265a } from './touch_flows_r265a.mjs';
+import { r267a } from './touch_flows_r267a.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -2962,6 +2963,7 @@ try {
   await part('r262a', 2, () => r262a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 262: Save as picture, Share fallback sheet, folded Settings tabs, notebook heading; tests/touch_flows_r262a.mjs)
 
   await part('r265a', 2, () => r265a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 265: the tablet's answer strip, named poll group and menu, narrow sheet, whole file link, Poll pulse; tests/touch_flows_r265a.mjs)
+  await part('r267a', 2, () => r267a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 267: viewport-fit, theme-color, marked vote, eased poll fill; tests/touch_flows_r267a.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {

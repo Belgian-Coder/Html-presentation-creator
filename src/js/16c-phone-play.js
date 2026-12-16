@@ -44,17 +44,18 @@
         const row = [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === button.dataset.label), share = row && row.classList.contains('is-grown') && row.querySelector(':scope > .poll-percent');   // (the results are on the slide from the poll's click: the row says its share too, in a thin bar)
         const pct = share ? percentText(Number(share.dataset.value) || 0) : '';
         button.setAttribute('aria-label', button.dataset.label + (pct ? ', ' + pct : ''));   // (round 247: aria-pressed says it is the vote; "Your vote" in the name said it twice, in English inside the slides' words)
-        button.querySelectorAll('.phone-pct, .phone-bar').forEach(part => part.remove());
+        const oldBar = pct ? button.querySelector('.phone-bar') : null;   // (kept while a share stays, so the fill eases to its new width as votes come in)
+        button.querySelectorAll('.phone-pct, .phone-bar').forEach(part => { if (part !== oldBar) part.remove(); });
         button.classList.toggle('has-share', !!pct);
         if (pct) {
-          const bar = document.createElement('span'), figure = document.createElement('i');
+          const bar = oldBar || document.createElement('span'), figure = document.createElement('i');
           bar.className = 'phone-bar';
           bar.setAttribute('aria-hidden', 'true');
           bar.style.setProperty('--w', String(Number(row.querySelector(':scope > .poll-track').style.getPropertyValue('--w')) || 0));
           figure.className = 'phone-pct';
           figure.setAttribute('aria-hidden', 'true');
           figure.textContent = pct;
-          button.append(figure, bar);
+          button.append(figure); if (!oldBar) button.append(bar);
         }
         if (chip) chip.remove();
         if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.append('\u2713'); const word = document.createElement('span'); word.className = 'phone-word'; markInterface(word); word.textContent = ' ' + ui('phone.yourVote'); mark.appendChild(word); button.insertBefore(mark, button.querySelector('.phone-pct')); }

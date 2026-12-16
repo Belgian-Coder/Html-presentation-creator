@@ -13,7 +13,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .reading-view.is-dark { --rv-bg: #121217; --rv-fg: #f3f3f7; --rv-muted: #bcbcc8; --rv-line: #4a4a58; --rv-soft: #20202a; --rv-link: #8ab4f8; }
 .reading-view.is-contrast { --rv-bg: #000000; --rv-fg: #ffffff; --rv-muted: #ffffff; --rv-line: #ffffff; --rv-soft: #000000; --rv-link: #ffe94d; }
 .reading-view button, .reading-view select { font: var(--fs-base)/1.2 system-ui, sans-serif; min-height: 38px; padding: 4px 14px; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; transition: var(--state-transition); }
-@media (pointer: coarse) { .reading-view button, .reading-view select { min-height: 44px; touch-action: manipulation; } }   /* (a finger) */
+@media (pointer: coarse), (max-width: 600px) { .reading-view button, .reading-view select { min-height: 44px; touch-action: manipulation; } }   /* (a finger) */
 .reading-view button:hover:not(:disabled), .reading-view select:hover { border-color: var(--rv-link); background: color-mix(in srgb, var(--rv-link) 12%, var(--rv-soft)); }
 .reading-view button:active:not(:disabled) { scale: var(--press-scale); }
 .reading-view button:disabled { opacity: .45; cursor: default; }
