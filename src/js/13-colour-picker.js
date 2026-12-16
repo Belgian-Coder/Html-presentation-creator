@@ -83,6 +83,6 @@
       byId('colorPopover').classList.toggle('has-pick', !pick.hidden);
       pick.innerHTML = uiIcon('pipette');
       pick.addEventListener('click', () => pickScreenColour().then(hex => { if (hex && this.onInput) this.change(hexToHsv(hex)); }));
-      byId('colorPopover').addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(byId('colorPopover'), event); if (event.key !== 'Tab' && !event.ctrlKey && !event.metaKey && !['PageDown', 'PageUp', 'F5'].includes(event.key)) event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
+      byId('colorPopover').addEventListener('keydown', event => { if (event.key === 'Tab') { trapTab(byId('colorPopover'), event); event.stopPropagation(); return; } if (event.key !== 'Tab' && !event.ctrlKey && !event.metaKey && !['PageDown', 'PageUp', 'F5'].includes(event.key)) event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
     },
   };

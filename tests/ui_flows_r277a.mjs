@@ -64,4 +64,22 @@ export async function r277a({ call, evaluate, waitFor, sleep, check, problems, s
   check((await notes()).includes('more'), 'r277a P10: the notes change did not go in');
   await key('z', 'KeyZ', 90, 2); await sleep(600);
   check(await notes() === start, 'r277a P10: Ctrl+Z after the notes change went in left "' + (await notes()).slice(0, 20) + '" in the box');
+
+  // ---- P7b (gate): Tab wraps inside the colour picker in Settings, both ways, without skipping a control ----
+  await call('Page.reload', {}); await sleep(2500);
+  await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(800);
+  await evaluate(`(b => { const tab = b && b.closest('[role=tabpanel]'); const t = tab && document.querySelector('[aria-controls="' + tab.id + '"]'); if (t) t.click(); })(document.getElementById('paletteAccent')); 1`); await sleep(400);
+  await evaluate(`document.getElementById('paletteAccent').click(); 1`); await sleep(500);
+  const open = await evaluate(`document.getElementById('colorPopover').matches(':popover-open')`);
+  check(open, 'r277a P7b: the colour picker did not open from Settings');
+  if (open) {
+    const order = `[...document.getElementById('colorPopover').querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')].filter(e => !e.disabled && e.getClientRects().length)`;
+    await evaluate(`(l => l[l.length - 1].focus())(${order}); 1`);
+    await key('Tab', 'Tab', 9); await sleep(200);
+    const first = await evaluate(`document.activeElement === (${order})[0]`);
+    check(first, 'r277a P7b: Tab on the last control of the colour picker did not land on its first control: ' + await evaluate(`document.activeElement.id || document.activeElement.className`));
+    await key('Tab', 'Tab', 9, 8); await sleep(200);
+    const last = await evaluate(`(l => document.activeElement === l[l.length - 1])(${order})`);
+    check(last, 'r277a P7b: Shift+Tab on the first control of the colour picker did not land on its last control: ' + await evaluate(`document.activeElement.id || document.activeElement.className`));
+  }
 }
