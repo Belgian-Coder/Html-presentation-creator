@@ -77,8 +77,10 @@
       if (editorCode.running) { editorTools.stopPlaying(); return; }   // the canvas holds what scripts made (▶ in the Code tab): never written
       runSafely('connectors', () => editorTools.updateConnectors(this.scene));   // connected arrows follow their elements (section 19)
       const fresh = editor.model.importNode(this.cleanCopy(), true);
-      editor.selected.replaceWith(fresh);
+      const was = editor.selected;
+      was.replaceWith(fresh);
       editor.selected = fresh;
+      if (editorNotesPane.shownFor === was) editorNotesPane.shownFor = fresh;   // (round 270: the notes row stays the row of this slide, so typing in it is not redrawn under the caret)
       editor.changed(fresh);
       runSafely('effect drawings', () => editorFxDrawings.show(this.scene, fresh));   // a typed value: the dial or ring follows it
       runSafely('list columns', () => listColumns(this.scene));   // (a line more or less: a long list takes its columns as when presenting)
@@ -196,7 +198,9 @@
     },
     /** Enter in a point of a list: a copy of it below (Duplicate: one undo step takes it away), its text emptied and the
         cursor in it. `tag`: what was typed in, the point itself (LI) or its one wrapper (a SPAN). */
-    newPointAfter(point, tag) {
+    newPointAfter(point, tag, caret) {
+      const own = tag === 'LI' ? point : point.querySelector(':scope > ' + tag) || point;
+      const tail = caret >= 0 && caret < own.textContent.length ? this.takeTail(own, caret) : '';   // (Enter in the middle: the words after the caret move to the new point)
       this.selectElement(point);
       editor.nextLabel = ui('editor.historyNewPoint');
       try { this.runAction('duplicate'); } finally { editor.nextLabel = null; }
@@ -206,12 +210,88 @@
       [text, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(part => { part.textContent = ''; part.setAttribute('data-editor-empty', ui('editor.typeHere')); });   // (a step's description too)
       const step = revealStepOf(point), alone = Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length <= 2;   // (points that come together on one click: the new one comes with them)
       if (step && alone && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
+      if (tail.trim()) { text.innerHTML = tail.replace(/^\s+/, ''); text.removeAttribute('data-editor-empty'); }
       if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
       this.writeBack();   // (the emptied copy, in the Duplicate's undo step)
       this.freshPoint = copy;
       if (this.selected !== copy && copy.isConnected) this.selectElement(copy);   // (round 261: the frame, breadcrumb and text bar follow the new point)
       text.focus();
+      if (tail.trim()) placeTextCaret(text, 0);
     },
+    /** The words of `text` after the first `offset` letters, cut out of it and given back as HTML (what Enter in the middle of a point moves down). */
+    takeTail(text, offset) {
+      const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT), range = document.createRange();
+      let left = offset, node;
+      range.selectNodeContents(text);
+      while ((node = walker.nextNode())) { if (left <= node.nodeValue.length) { range.setStart(node, left); break; } left -= node.nodeValue.length; }
+      const holder = document.createElement('div');
+      holder.appendChild(range.extractContents());
+      return holder.innerHTML;
+    },
+    simpleList: '.big-list > li, ul:not([class]) > li, ol:not([class]) > li',   // the points that take a sub-level (Tab, Backspace at the start)
+    /** Backspace with the caret at the very start of a point you wrote in a simple list: a sub-point goes out a level; any other point joins the end of the one above (the caret at the join). One undo step. True when it did. */
+    backspaceAtStart(event) {
+      const point = event.target.closest('li'), selection = getSelection();
+      if (!point || !selection.isCollapsed || !event.target.isContentEditable || textCaretOffset(event.target) !== 0 || !point.matches(this.simpleList) || point.closest('table') || point.querySelector('li')) return false;
+      const parts = [point, ...point.querySelectorAll('[contenteditable="true"]')].filter(part => part.isContentEditable);
+      if (parts[0] !== event.target || !point.textContent.trim() || parts.some(part => part.matches('[data-sample], .is-sample-text'))) return false;
+      if (point.getAttribute('data-level') === '2') return this.indentPoint({ target: event.target, shiftKey: true, preventDefault: () => event.preventDefault() });
+      const above = point.previousElementSibling, aboveText = above && above.matches('li') && !above.querySelector('li') && [above, ...above.querySelectorAll('[contenteditable="true"]')].find(part => part.isContentEditable);
+      if (!aboveText || !above.matches(this.simpleList) || above.matches('[data-sample], .is-sample-text') || above.querySelector('[data-sample], .is-sample-text')) return false;
+      event.preventDefault();
+      this.finishTyping();
+      const path = this.pathOf(above), offset = aboveText.textContent.length, moving = event.target;
+      this.selectElement(point);
+      editor.nextLabel = ui('editor.historyJoinPoint');
+      try { this.change(() => { while (moving.firstChild) aboveText.appendChild(moving.firstChild); point.remove(); }, { rerender: true }); } finally { editor.nextLabel = null; }
+      const again = this.elementAtPath(path), text = again && (again.matches('[contenteditable="true"]') ? again : again.querySelector('[contenteditable="true"]'));
+      if (again) this.selectElement(again);
+      if (text) placeTextCaret(text, offset);
+      return true;
+    },
+    /** A pasted text as one line of plain words: new lines become spaces; zero-width characters and soft hyphens go; tabs and runs of spaces become one space. */
+    pastedLine(raw) {
+      return String(raw).replace(/\s*\r?\n\s*/g, ' ').replace(/[​-‍⁠﻿­]/g, '').replace(/\t/g, ' ').replace(/[  ]{2,}/g, ' ');
+    },
+    /** Several lines pasted into a point of a simple list: the first goes in at the caret, the others become points after it (a bullet sign is dropped, a line indented more than the rest is a sub-point), the words after the caret end the last one. One undo step. True when it took the paste. */
+    pastePoints(target, raw) {
+      const text = target.closest && target.closest('[contenteditable="true"]'), point = text && text.closest('li');
+      const lines = String(raw).split(/\r?\n/).filter(line => line.trim());
+      if (lines.length < 2 || !point || !point.matches(this.simpleList) || point.closest('table') || point.querySelector('li') || (text !== point && text.parentElement !== point)) return false;
+      const width = line => Array.from(/^[ \t ]*/.exec(line)[0]).reduce((sum, letter) => sum + (letter === '\t' ? 4 : 1), 0), base = Math.min(...lines.map(width));
+      const items = lines.map(line => ({ sub: width(line) > base, words: this.pastedLine(line.replace(/^[ \t ]*(?:[•◦▪▫●○■□‣⁃·–—*-]|\(?\d+[.)])[ \t ]+/, '').trim()).trim() })).filter(item => item.words);
+      if (items.length < 2) return false;
+      const selection = getSelection(), tag = text.tagName;
+      if (selection.rangeCount && text.contains(selection.anchorNode)) selection.getRangeAt(0).deleteContents();
+      const caret = textCaretOffset(text), tail = caret < text.textContent.length ? this.takeTail(text, caret) : '', tailLength = tail ? new DOMParser().parseFromString(tail, 'text/html').body.textContent.length : 0;
+      this.selectElement(point);
+      editor.nextLabel = ui('cmd.paste');
+      let lastPath = null;
+      try {
+        this.change(() => {
+          text.appendChild(document.createTextNode(items[0].words));
+          let step = revealStepOf(point), previous = point;
+          items.slice(1).forEach(item => {
+            const copy = point.cloneNode(true), part = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
+            [copy, ...copy.querySelectorAll('*')].forEach(node => { node.classList.remove('is-editor-selected', 'is-sample-text'); ['data-sample', 'data-editor-sample', 'data-editor-empty'].forEach(name => node.removeAttribute(name)); });
+            [part, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(node => { node.textContent = ''; });
+            part.textContent = item.words;
+            if (item.sub) copy.setAttribute('data-level', '2'); else copy.removeAttribute('data-level');
+            if (step) { step = Math.max(step, revealStepOf(previous)) + 1; this.makeRoomForClick(step); copy.setAttribute('data-reveal-step', step); }
+            previous.after(copy);
+            previous = copy;
+          });
+          const last = tag === 'LI' ? previous : previous === point ? text : previous.querySelector(':scope > ' + tag) || previous;
+          if (tail.trim()) last.insertAdjacentHTML('beforeend', tail);
+          lastPath = this.pathOf(previous);
+        }, { rerender: true });
+      } finally { editor.nextLabel = null; }
+      const again = lastPath && this.elementAtPath(lastPath), end = again && (again.matches('[contenteditable="true"]') ? again : again.querySelector('[contenteditable="true"]'));
+      if (again) this.selectElement(again);
+      if (end) placeTextCaret(end, end.textContent.length - tailLength);
+      return true;
+    },
+
     /** Tab in a point you wrote in a simple list (not the first, not an example line): it becomes a sub-point of the one above (data-level="2"); Shift+Tab brings it back. One undo step, the cursor stays in it. True when the key was used. */
     indentPoint(event) {
       const point = event.target.closest('li');
@@ -229,6 +309,7 @@
       try { this.change(() => { if (sub) point.removeAttribute('data-level'); else point.setAttribute('data-level', '2'); }, { rerender: true }); } finally { editor.nextLabel = null; }
       const again = this.elementAtPath(path), text = again && (again.matches('[contenteditable="true"]') ? again : again.querySelector('[contenteditable="true"]'));
       if (fresh) this.freshPoint = again;
+      this.tabbed = null;   // (round 270: the keyboard comes back by itself, not from Tab out of another place: it is not taken out of the point again)
       if (text) { text.focus(); getSelection().selectAllChildren(text); getSelection().collapseToEnd(); }
       return true;
     },

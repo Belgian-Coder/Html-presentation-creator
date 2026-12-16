@@ -82,6 +82,7 @@ import { r265a } from './ui_flows_r265a.mjs';
 import { r266b } from './ui_flows_r266b.mjs';
 import { r266a } from './ui_flows_r266a.mjs';
 import { r268a } from './ui_flows_r268a.mjs';
+import { r270b } from './ui_flows_r270b.mjs';
 import { r261a } from './ui_flows_r261a.mjs';
 import { r264a } from './ui_flows_r264a.mjs';
 import { r257a } from './ui_flows_r257a.mjs';
@@ -5616,8 +5617,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await call('Input.insertText', { text: ' Then more' }); await sleep(200); await enter(); await call('Input.insertText', { text: '3:' }); await sleep(200); await call('Input.insertText', { text: ' At three, and many more words to say here so the time grows past the plan.' }); await sleep(1600);
       const typed = await evaluate(`({ lines: [...document.querySelectorAll('.editor-notes-pane .notes-line')].map(l => l.dataset.step + '|' + l.querySelector('.notes-text').textContent), long: document.querySelector('.notes-pane-time').classList.contains('is-long'), notes: [...document.querySelectorAll('.editor-canvas section.scene > .speaker-notes p')].map(p => (p.dataset.noteStep || '') + '|' + p.textContent) })`);
       check(typed.lines[1] && typed.lines[1].startsWith('3|At three') && typed.notes.some(n => n.startsWith('3|At three')) && typed.long, 'editor250: typing "3:" in the notes made no chip, or the slide does not have the line, or the time is not amber ' + JSON.stringify(typed));
-      await keyDown('Backspace', 'Backspace', 8); await sleep(100);
-      await evaluate(`(t => { const r = document.createRange(); r.setStart(t.firstChild, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })(document.querySelectorAll('.editor-notes-pane .notes-text')[1]); 1`);
+      await keyDown('Backspace', 'Backspace', 8); await sleep(1300);   // (round 270: past the typing pause, so the first Backspace is written and the row is not redrawn under the next key)
+      await evaluate(`(t => { t.focus(); const r = document.createRange(); r.setStart(t.firstChild, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })(document.querySelectorAll('.editor-notes-pane .notes-text')[1]); 1`);
       await keyDown('Backspace', 'Backspace', 8); await sleep(1600);
       const unchipped = await evaluate(`[...document.querySelectorAll('.editor-notes-pane .notes-line')].map(l => l.dataset.step)`);
       check(unchipped[1] === '0', 'editor250: Backspace at the start of a line did not take its chip away ' + JSON.stringify(unchipped));
@@ -6626,6 +6627,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r265a', 7, () => r265a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }));   // (round 265: Quick card height, chapter bar target, Quick arrow hint, review copy says saved, show pack list; tests/ui_flows_r265a.mjs)
     await part('r266a', 7, () => r266a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 266: speaker card and chapter report card at Talk ended; Curtain call; tests/ui_flows_r266a.mjs)
     await part('r268a', 3, () => r268a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 268: Curtain call scrim and best chapter, message at Talk ended; tests/ui_flows_r268a.mjs)
+    await part('r270b', 4, () => r270b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 270: notes first line, Enter splits a point, Enter then Tab, Enter on empty, multi-line paste, hidden characters, Backspace at the start; tests/ui_flows_r270b.mjs)
     await part('r259a', 7, () => r259a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 259, fixer A: the recovery card never resizes the reading area, the Chapters drawer gives the keyboard back, edge tabs name their drawer; tests/ui_flows_r259a.mjs)
     await part('r261a', 0, () => r261a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page, startEditor }));   // (round 261, fixer A: Bold after a pause is its own step, a new point takes the frame, Enter goes on to the next text, no key frame after Esc, Ghost pace on the Run of show and the recovery card; tests/ui_flows_r261a.mjs)
     await part('r264a', 0, () => r264a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 264, fixer A: Ghost pace follows a rehearsal kept in the same view, Skip to where you were; tests/ui_flows_r264a.mjs)

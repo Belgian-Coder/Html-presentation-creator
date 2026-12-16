@@ -228,7 +228,9 @@
         event.preventDefault();
         if (this.pasteFileInText(event)) return;   // (a screenshot: a picture placed freely, not into the text)
         if (editorGrid.pasteIntoTable(event)) return;   // (cells from Excel into a table: the grid fills from this cell)
-        const text = (event.clipboardData || window.clipboardData).getData('text/plain').replace(/\s*\r?\n\s*/g, ' ');   // one line: a new paragraph would break the layout
+        const raw = (event.clipboardData || window.clipboardData).getData('text/plain');
+        if (raw.length <= 2000 && this.pastePoints(event.target, raw)) return;   // (round 270: several lines into a point of a list are several points, one undo step)
+        const text = this.pastedLine(raw);   // one line: a new paragraph would break the layout
         if (text.length > 2000) showToast(ui('editor.pasteCut'));   // (as for a slide: the first 2,000 characters)
         this.breakTyping(true);   // (a paste is an undo step of its own: the words typed before it stay when it is taken back)
         this.typingLabel = ui('cmd.paste');
@@ -296,6 +298,7 @@
       if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && this.indentPoint(event)) return;   // (a point of a list: Tab makes it a sub-point, Shift+Tab takes it out)
       if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
       if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) { this.removeEmptyPoint(event); return; }
+      if (event.key === 'Backspace' && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && this.backspaceAtStart(event)) return;   // (round 270: at the start of a point: out of the sub-level, or joined to the point above)
       if (event.key === 'Enter' && !event.shiftKey) { this.enterInText(event); return; }
       const key = event.key.toLowerCase();
       if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
@@ -309,6 +312,10 @@
       const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
       event.target.blur();
       if (point.isConnected) this.removePoint(point);   // (a fresh point already went when the focus left)
+      this.focusPointAbove(hadAbove);
+    },
+    /** The keyboard at the end of the selected point (the one above a point that just went) when there was one. */
+    focusPointAbove(hadAbove) {
       const above = hadAbove && this.selected;   // (the point above, selected by removePoint; the slide was drawn again)
       const text = above && above.matches('li') && (above.matches('[contenteditable="true"]') ? above : above.querySelector('[contenteditable="true"]'));
       if (text) { text.focus(); document.getSelection().selectAllChildren(text); document.getSelection().collapseToEnd(); }
@@ -317,14 +324,16 @@
     enterInText(event) {
       event.preventDefault();
       const point = event.target.closest('li'), text = event.target;
+      const hadAbove = !!(point && point.previousElementSibling), caret = point && getSelection().isCollapsed ? textCaretOffset(text) : -1;   // (before the blur: where the point is split, and whether a point is above)
       if (!point && editorTools.tabToText(text, false)) { if (!document.activeElement || document.activeElement === document.body) editor.focusRegion(0, true); return; }   // (round 261: Enter in a one-line text goes on to the next text, as Tab does)
       event.target.blur();
       editor.keyTravel = false;
       if (!point && (!document.activeElement || document.activeElement === document.body)) editor.focusRegion(0, true);   // (the last text: the keys stay on the slide, not on the page behind it)
+      if (point && !point.isConnected && !point.textContent.trim() && !point.closest('table')) { this.focusPointAbove(hadAbove); return; }   // (round 270: a fresh empty point went when the keyboard left it: the caret goes to the end of the point above)
       if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
-      if (!point.textContent.trim()) { this.removePoint(point); return; }
+      if (!point.textContent.trim()) { this.removePoint(point); this.focusPointAbove(hadAbove); return; }
       const next = point.nextElementSibling, sample = next && next.matches('li') ? [next, ...next.querySelectorAll('[contenteditable="true"]')].find(part => part.isContentEditable && part.matches('[data-sample], .is-sample-text')) : null;
       if (sample) { this.selectElement(next); sample.focus(); return; }   // (an example line still waits below: Enter goes into it, and typing replaces it, instead of adding a point)
-      this.newPointAfter(point, text.tagName);
+      this.newPointAfter(point, text.tagName, caret);
     },
 
