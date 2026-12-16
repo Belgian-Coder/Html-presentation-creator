@@ -27,10 +27,12 @@ export async function editor254({ call, evaluate, sleep, check, problems, startE
     const rows = [];
     for (let width = 1100; width <= 2000; width += 20) {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(160);
-      const now = await evaluate(`(() => { const r = s => (e => e && e.getClientRects().length ? e.getBoundingClientRect() : null)(document.querySelector(s)), editor = document.querySelector('.editor');
+      const measure = () => evaluate(`(() => { const r = s => (e => e && e.getClientRects().length ? e.getBoundingClientRect() : null)(document.querySelector(s)), editor = document.querySelector('.editor');
         const slide = r('.editor-canvas section.scene'), list = r('.editor-slides'), panel = r('.editor-panel');
         return { width: innerWidth, slide: slide ? Math.round(slide.width * 10) / 10 : 0, thin: editor.classList.contains('is-thin-list'), leftFolded: editor.classList.contains('left-unpinned'), rightFolded: editor.classList.contains('right-unpinned'),
           list: list ? Math.round(list.width) : 0, panel: panel ? Math.round(panel.width) : 0 }; })()`);
+      let now = await measure();
+      for (let tries = 0; tries < 12; tries++) { await sleep(300); const again = await measure(); const same = JSON.stringify(again) === JSON.stringify(now); now = again; if (same) break; }   // (round 268: the layout settles in steps after a resize: compare two samples 300 ms apart that are equal)
       rows.push(now);
       check(!now.leftFolded && !now.rightFolded && now.list >= 120 && now.panel >= 300, 'editor254: at ' + width + 'x' + height + ' the slide list or the panel is not pinned ' + JSON.stringify(now));
       if (before) check(now.slide >= before.slide - 0.5, 'editor254: the slide got smaller from ' + before.width + ' to ' + width + ' px wide at ' + height + ' px high' + (notes ? ' (notes under the slide)' : '') + ' ' + JSON.stringify({ before, now }));

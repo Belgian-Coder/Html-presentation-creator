@@ -252,8 +252,11 @@
         if (!editor.element.querySelector('.editor-dialog').hidden) scaleThumbnails(editor.element.querySelector('.editor-template-grid'));
       };
       window.addEventListener('resize', () => {
-        if (!editor.isOpen() || fitTimer) return;
-        fitTimer = setTimeout(refit, Math.max(0, 100 - (performance.now() - fitAt)));   // (the last size always gets its turn)
+        if (!editor.isOpen()) return;
+        runSafely('dock layout', () => editorCommands.applyLayout());   // (the docks and the slide list first, so the slide fits the room they leave, in the same frame)
+        if (fitTimer) return;
+        const wait = Math.max(0, 100 - (performance.now() - fitAt));
+        if (wait === 0) refit(); else fitTimer = setTimeout(refit, wait);   // (the last size always gets its turn)
       });
       editorElement.querySelector('.editor-panel-body').addEventListener('input', event => {
         // keyframe values change while you type; "at %" only when you leave the field (it re-sorts the rows)
