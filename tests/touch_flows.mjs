@@ -2583,6 +2583,7 @@ try {
   await tapOn('.phone-menu [data-comfort="light"]'); await sleep(900);
   check(await evaluate(`document.querySelector('.phone-menu [data-comfort="light"]')?.getAttribute('aria-checked')`) === 'true' && await evaluate(`document.documentElement.style.colorScheme`) === 'light', 'phone 250 P6: Light in the lying menu did not change the colours');
   await evaluate(`document.querySelector('.phone-menu [data-comfort="light"]')?.focus(); 1`); await key('Escape', 'Escape', 27); await sleep(400);
+  await waitFor(`!!document.querySelector('.phone-menu')`, 8000);
   check(await evaluate(`document.querySelector('.phone-menu').hidden && document.activeElement === document.getElementById('btnComfort') && document.getElementById('btnComfort').getAttribute('aria-expanded') === 'false'`), 'phone 250 P6: Esc did not close the Colours menu and give the focus back to its button');
   // upright again: no Colours button (the ⋯ sheet has the row)
   if (!await device(390, 844, '#numbers')) { problems.push('phone 250 upright: the page did not start'); return; }

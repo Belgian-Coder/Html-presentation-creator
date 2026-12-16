@@ -1,5 +1,5 @@
 //@ Section 8: curtainCall, the audience window's short thank-you summary (minutes presented, slides shown) when the talk ends; run-time only.
-//@ uses: talkEnd, sync, stage, motion, paceTracker, presenterTimer, mainSlideCount, isBackupSlide, ui, escapeHtml
+//@ uses: talkEnd, sync, stage, motion, paceTracker, mainSlideCount, isBackupSlide, ui, escapeHtml
 //@ where: shared
   /* ---- Curtain call ----
      When the grid of the end opens in the audience window, a small card says how long the talk took and how many slides were
@@ -8,6 +8,7 @@
   const curtainCall = {
     element: null,
     timer: 0,
+    playedMs: -1,   // the talk time of the card shown last: the same talk's grid reopening shows no second card
     SHOW_MS: 2000,      // how long the card stays
     SHOW_REDUCED_MS: 1200,   // the same with reduced motion (no fade)
 
@@ -22,12 +23,13 @@
       this.clear();
       if (!sync.isAudience || sync.view || !payload) return;
       const shown = Math.floor(Number(payload.shown)) || 0, minutes = Math.round((Number(payload.ms) || 0) / 60000);
-      if (!shown) return;
+      if (!shown || this.playedMs === payload.ms) return;
+      this.playedMs = payload.ms;
       const card = document.createElement('div');
       card.className = 'curtain-call' + (motion.reduced ? ' is-still' : '');
       card.setAttribute('aria-hidden', 'true');   // (the grid's own name is what a screen reader hears)
-      card.innerHTML = '<div class="curtain-call-card">' + (minutes ? '<span><b>' + minutes + '</b> ' + escapeHtml(ui('curtain.minutes')) + '</span>' : '') +
-        '<span><b>' + shown + '</b> ' + escapeHtml(ui('curtain.slides')) + '</span></div>';
+      card.innerHTML = '<div class="curtain-call-card">' + (minutes ? '<span><b>' + minutes + '</b> ' + escapeHtml(ui(minutes === 1 ? 'curtain.minutesOne' : 'curtain.minutes')) + '</span>' : '') +
+        '<span><b>' + shown + '</b> ' + escapeHtml(ui(shown === 1 ? 'curtain.slidesOne' : 'curtain.slides')) + '</span></div>';
       stage.appendChild(card);
       this.element = card;
       void card.offsetWidth;

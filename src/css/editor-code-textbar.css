@@ -87,7 +87,7 @@
 .editor-ready .editor-ready-summary { font-size: var(--fs-md); }
 .editor-ready .editor-ready-summary:focus, .editor-ready .editor-ready-summary:focus-visible { outline-style: none; }   /* (round 265: a heading that takes the keyboard for the screen reader draws no input-like ring) */
 .editor-ready .editor-ready-summary.is-good { color: var(--color-teal); }
-.editor-ready .editor-ready-summary button { margin-left: 8px; padding: 0; border-width: 0; background: none; color: var(--color-accent-text, var(--color-accent)); text-decoration: underline; font-weight: 400; }   /* (round 266: the link to the notes) */
+.editor-ready .editor-ready-links button { margin-left: 0; padding: 0; border-width: 0; background: none; color: var(--color-accent-text, var(--color-accent)); text-decoration: underline; font-weight: 400; }   /* (round 266: the link to the notes) */
 .editor-ready h4 { margin: 6px 0 0; }
 .editor-ready-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .editor-ready-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

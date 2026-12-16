@@ -75,7 +75,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
         use: [...s.querySelectorAll('button')].map(b => b.textContent).find(t => /^Use /.test(t)) })(document.querySelector('.rehearsal-sheet'))`);
       check(shown && shown.bar && shown.bar.route === 'v-5min' && shown.bar.role === 'img' && /^Run of show of 5 min: planned 4:00, last rehearsal \d+:\d\d\.$/.test(shown.bar.label) && shown.bar.plan >= 3 && shown.bar.ghost === shown.bar.plan && shown.bar.h <= 40,
         'present252 feature: the sheet after a rehearsal of "5 min" has no thin Run of show bar of the version (plan and the run as a ghost) ' + JSON.stringify(shown));
-      check(shown && /^Use as the times? of 5 min for \d+ slides?$/.test(shown.use || ''), 'present252 S1: the sheet does not offer "Use as the times of 5 min" ' + JSON.stringify(shown && shown.use));
+      check(shown && /^Use as the times of 5 min for the \d+ furthest slides$|^Use as the time of 5 min for the furthest slide$/.test(shown.use || ''), 'present252 S1: the sheet does not offer "Use as the times of 5 min" ' + JSON.stringify(shown && shown.use));
       await evaluate(`[...document.querySelectorAll('.rehearsal-sheet button')].find(b => /^Use /.test(b.textContent))?.click(); 1`); await sleep(900);
       const used = await evaluate(`({ version: JSON.parse(localStorage.getItem('${KEY}:v-5min') || 'null'), base: localStorage.getItem('${KEY}'), toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' '),
         kept: (list => list && list.length ? list[list.length - 1].route : null)(JSON.parse(localStorage.getItem('presentation-deck.rehearsals') || 'null')), pace: document.querySelector('.presenter-pace').title })`);

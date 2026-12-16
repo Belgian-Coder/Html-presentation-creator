@@ -1,4 +1,4 @@
-/*@ Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it. */
+/*@ Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it; the curtain call card of the audience window. */
 /*@ uses: design tokens (var(--color-*), var(--font-*), var(--ease-out)) of css/base.css; .talk-end of css/controls.css */
 /*@ where: shared */
 .talk-end-card { position: absolute; left: 50%; bottom: 34px; translate: -50% 0; display: flex; align-items: center; gap: 22px; padding: 14px 16px 14px 24px; border-radius: 18px;

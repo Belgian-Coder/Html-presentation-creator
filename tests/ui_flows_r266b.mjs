@@ -13,10 +13,10 @@ export async function r266b({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- E1: the Layers tab ----
   await evaluate(`document.querySelector('.editor-tabs [data-tab="layers"]').click(); 1`); await sleep(700);
-  const layers = await evaluate(`(() => { const rows = [...document.querySelectorAll('.layer-row')].filter(r => r.getClientRects().length && !r.classList.contains('is-selected')); const row = rows[0]; if (!row) return null; const label = row.querySelector('.layer-label').getBoundingClientRect(), box = row.getBoundingClientRect(); const hidden = [...row.querySelectorAll('.layer-toggle:not(.is-on), .layer-act')].every(b => getComputedStyle(b).display === 'none'); return { gap: Math.round(box.right - label.right), hidden }; })()`);
+  const layers = await evaluate(`(() => { const rows = [...document.querySelectorAll('.layer-row')].filter(r => r.getClientRects().length && !r.classList.contains('is-selected')); const row = rows[0]; if (!row) return null; const label = row.querySelector('.layer-label').getBoundingClientRect(), box = row.getBoundingClientRect(); const hidden = [...row.querySelectorAll('.layer-toggle:not(.is-on), .layer-act')].every(b => getComputedStyle(b).position === 'absolute' && getComputedStyle(b).opacity === '0'); return { gap: Math.round(box.right - label.right), hidden }; })()`);
   check(layers && layers.hidden && layers.gap < 14, 'r266b E1: an idle Layers row still holds room for its buttons ' + JSON.stringify(layers));
-  const layersHover = await evaluate(`(() => { const row = [...document.querySelectorAll('.layer-row')].find(r => r.getClientRects().length && !r.classList.contains('is-selected')); row.querySelector('.layer-label').focus(); const b = row.querySelector('.layer-toggle, .layer-act'); return getComputedStyle(b).display; })()`);
-  check(layersHover !== 'none', 'r266b E1: a focused Layers row hides its buttons');
+  const layersHover = await evaluate(`(() => { const row = [...document.querySelectorAll('.layer-row')].find(r => r.getClientRects().length && !r.classList.contains('is-selected')); row.querySelector('.layer-label').focus(); const b = row.querySelector('.layer-toggle, .layer-act'); return getComputedStyle(b).position + getComputedStyle(b).opacity; })()`);
+  check(layersHover === 'static1', 'r266b E1: a focused Layers row hides its buttons');
 
   // ---- E2: Translations ----
   await command('Translations');

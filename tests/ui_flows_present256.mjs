@@ -193,7 +193,7 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
   if (await openPresenter(1366, 768, '#thanks')) {
     await press('End'); await sleep(800); await press('ArrowRight'); await sleep(4500);
     const end = await evaluate(`(() => { const head = document.querySelector('.presenter-next-head').getBoundingClientRect(), box = document.querySelector('.presenter-preview-box').getBoundingClientRect(), hint = document.querySelector('#stage .talk-end-hint'), main = document.querySelector('.presenter-main').getBoundingClientRect();
-      const h = hint && hint.getBoundingClientRect(); return { gap: Math.round(box.top - head.bottom), hint: !!h && h.bottom <= main.bottom - 4 && h.top >= main.top, summary: box.height > 120 }; })()`);
+      const h = hint && hint.getBoundingClientRect(); return { gap: Math.round(box.top - head.bottom), hint: !!h && h.bottom <= main.bottom - 4 && h.top >= main.top, summary: (s => !!s && s.scrollHeight <= s.clientHeight + 1 && box.height >= s.scrollHeight - 2 && box.height <= s.scrollHeight + 8)(document.querySelector('.presenter-summary')) }; })()`);
     check(end.gap <= 16 && end.hint && end.summary, 'present256 L7: an empty band under "Talk ended", or the closing grid\'s hint is cut by the live picture ' + JSON.stringify(end));
   }
 

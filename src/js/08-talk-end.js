@@ -285,6 +285,7 @@
     /** Leaves the grid `view`, zooming back into `tile` (or fading out), then removes it. */
     leave(view, tile) {
       const grid = view.querySelector('.talk-end-grid');
+      curtainCall.clear();   // (a card still on show does not stay over the zoom back)
       this.release(view);   // (the talk goes on at once: Next may open the grid again while this one zooms back)
       this.leaving = view;
       sendToPeer('talkend', { on: false });
