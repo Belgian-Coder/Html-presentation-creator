@@ -52,13 +52,14 @@
   function aiNewLayoutAsked(request) {
     const text = aiFixLayoutTypos(String(request || '').trim());
     if (aiIsQuestion(text)) return '';   // (the pattern below holds the verb: "Voeg een tijdlijndia toe" is one word aiAsksNewSlide does not read)
-    const noun = '(' + AI_LAYOUT_NOUNS + '|titles?|titel|titre|(?:two|2|three|3|twee|drie|deux|trois)[-\\s]+(?:columns?|kolommen?|colonnes?))', place = '(?:\\s+(?:at\\s+the\\s+end|here|after\\s+(?:this(?:\\s+one|\\s+slide)?|slide\\s+\\d{1,3})|aan\\s+het\\s+einde|hier|na\\s+(?:deze(?:\\s+dia)?|dia\\s+\\d{1,3})|à\\s+la\\s+fin|ici|après\\s+(?:celle-ci|cette\\s+diapositive|la\\s+diapositive\\s+\\d{1,3})))?';
+    const columnWords = '(two|2|three|3|twee|drie|deux|trois)[-\\s]+(?:columns?|kolommen?|colonnes?)';   // ("two columns", "drie kolommen": also the layout nouns below)
+    const noun = '(' + AI_LAYOUT_NOUNS + '|titles?|titel|titre|' + columnWords.replace('(two', '(?:two') + ')', place = '(?:\\s+(?:at\\s+the\\s+end|here|after\\s+(?:this(?:\\s+one|\\s+slide)?|slide\\s+\\d{1,3})|aan\\s+het\\s+einde|hier|na\\s+(?:deze(?:\\s+dia)?|dia\\s+\\d{1,3})|à\\s+la\\s+fin|ici|après\\s+(?:celle-ci|cette\\s+diapositive|la\\s+diapositive\\s+\\d{1,3})))?';
     const found = new RegExp('^\\W*(?:please\\s+)?(?:add|insert|create|make|voeg|maak|ajoute[rz]?|insère|insere[rz]?|crée|cree[rz]?)' + place + '\\s+(?:me\\s+)?(?:a|an|one|een|une?)\\s+(?:new\\s+|nieuwe\\s+|nouvelle\\s+|extra\\s+|other\\s+)?' +
       '(?:' + noun + '[-\\s]?(?:slide|dia)|(?:slide|dia|diapositive|diapo)\\s+(?:(?:with|using)\\s+(?:a|an|the)\\s+|met\\s+(?:een|de)\\s+|avec\\s+(?:une?|la|le)\\s+|de\\s+|en\\s+)?' + noun + '(?:\\s+(?:layout|lay-out|indeling|mise\\s+en\\s+page))?)' + place + '(?:\\s+(?:toe|in))?' + place + '\\W*$', 'iu').exec(text);
     if (!found) return '';
     if (found[2] && /^(?:titles?|titel|titre)$/i.test(found[2]) && /(?<![\p{L}])slide\s+titles?(?![\p{L}])/iu.test(text)) return '';   // (round 260: "Add a slide title" asks for words of a title, not a title slide)
     const words = (found[1] || found[2]).replace(/\s+/g, ' ').toLowerCase();
-    const columns = /^(two|2|three|3|twee|drie|deux|trois)[-\s]+(?:columns?|kolommen?|colonnes?)$/.exec(words);   // (round 260: "a two column slide" searches the layout as + New slide names it)
+    const columns = new RegExp('^' + columnWords + '$').exec(words);   // (round 260: "a two column slide" searches the layout as + New slide names it)
     return columns ? ({ two: 'two columns', 2: 'two columns', twee: 'two columns', deux: 'two columns' }[columns[1]] || 'three columns') : /^(?:titles?|titel|titre)$/.test(words) ? 'title' : words;
   }
   /** True when a request asks to proofread ("Proofread this slide", "Fix the typos", "Check the spelling", "Controleer de spelling", "Verbeter de spelfouten", "Corrige les fautes", "Relis cette diapositive"): only mistakes change, and no change is a fine answer. */
@@ -89,7 +90,7 @@
   }
   /** How many copies a duplicate asks for at the end of its words ("twice", "three times", "tweemaal", "drie keer", "deux fois"): { words (the request without it), times }, or { words, times: 1 } when it names none; times: 0 when it asks for more than 10. */
   function aiCopiesAsked(words) {
-    const count = { one: 1, once: 1, een: 1, twee: 2, two: 2, twice: 2, tweemaal: 2, deux: 2, drie: 3, three: 3, thrice: 3, driemaal: 3, trois: 3, vier: 4, four: 4, quatre: 4, vijf: 5, five: 5, cinq: 5, six: 6, zes: 6, seven: 7, zeven: 7, eight: 8, acht: 8, nine: 9, negen: 9, ten: 10, tien: 10, dix: 10 };
+    const count = Object.assign({ one: 1, once: 1, een: 1, twice: 2, tweemaal: 2, thrice: 3, driemaal: 3 }, AI_NUMBER_WORDS);   // (the shared number words, and the once/twice words of a copy count)
     const found = /\s+(?:(\d{1,3}|[\p{L}]+)\s*(?:x|times?|keer|maal|fois)|(twice|thrice|tweemaal|driemaal))$/iu.exec(String(words || ''));
     if (!found) return { words, times: 1 };
     const word = (found[1] || found[2]).toLowerCase(), times = /^\d+$/.test(word) ? Number(word) : count[word];

@@ -63,7 +63,7 @@ test('the download: a file the browser could not keep is let go from memory (Neo
 });
 
 test('localAI.answer: what the one slot holds is known only after a whole answer (Neon)', async () => {
-  const r = load(['AI_LOCAL', 'aiStopped', ['answer', '17-editor-ai-local.js']], { ui: key => key, DOMException, AbortController, setTimeout, clearTimeout });
+  const r = load(['AI_LOCAL', 'aiStopped', ['answer', '17-editor-ai-local-answer.js']], { ui: key => key, DOMException, AbortController, setTimeout, clearTimeout });
   const messages = [{ role: 'system', content: 'GUIDE' }, { role: 'user', content: 'hi' }];
   const self = { slotSystem: 'OLD' };
   const failing = { createChatCompletion: async () => { throw new Error('worker'); } };
@@ -86,7 +86,7 @@ test('localAI.clearWarm: a warm-up of the same guide is waited for; one of anoth
   self.warmJob = new Promise(done => setTimeout(() => { ended = true; done(); }, 5));
   await r.clearWarm.call(self, { messages: [{ role: 'system', content: 'GUIDE' }] });
   assert.ok(ended && !aborted, 'the same guide: waited for, not called off');
-  const source = readRepo('src/js/17-editor-ai-local.js');
+  const source = readRepo('src/js/17-editor-ai-local-answer.js');
   assert.match(source, /await this\.clearWarm\(request\);\n\s+let wllama = await this\.ensure\(\);/);
 });
 
@@ -110,7 +110,7 @@ test('the download question: the card has the keyboard, never Download (Fable F1
   assert.match(panel, /panel\.className = 'editor-assistant is-fresh';/);
   const css = readRepo('src/css/editor-ai.css');
   assert.match(css, /\.editor-assistant\.is-fresh \.ai-body \{ flex: none; overflow: visible; min-height: 0; \}/);
-  assert.match(readRepo('src/js/17-editor-ai-assistant-ask.js'), /box\.classList\.remove\('is-fresh'\)/);
+  assert.match(readRepo('src/js/17-editor-ai-assistant-check.js'), /box\.classList\.remove\('is-fresh'\)/);
 });
 
 test('the large review window: rows grouped by chapter in the order of the deck (Opus O6)', () => {

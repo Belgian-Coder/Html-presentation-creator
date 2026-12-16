@@ -33,7 +33,7 @@ test('A2: "make point 2 shorter" on a slide with one point names point 2 as miss
 });
 
 test('A3: a new question started from the named Try again keeps the keyboard in the ask field', () => {
-  assert.match(read('src/js/17-editor-ai-assistant-ask.js'), /document\.activeElement\.matches\('\[data-ai-point\], \[data-ai="retry-named"\]'\)\)\) box\.querySelector\('textarea'\)\.focus/);
+  assert.match(read('src/js/17-editor-ai-assistant-check.js'), /document\.activeElement\.matches\('\[data-ai-point\], \[data-ai="retry-named"\]'\)\)\) box\.querySelector\('textarea'\)\.focus/);
 });
 
 test('A4: after point and ask the status line is the done line, never the model\'s paraphrase of the English request', () => {

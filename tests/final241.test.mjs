@@ -31,11 +31,11 @@ test('writeNewFile: "a file was made" (with its size) only once the new file is 
   const stubs = { PICKER_FAILED: {}, Blob, ui: key => key, showToast: () => {}, packedTextsOf: async html => html,
     document: { dispatchEvent: event => made.push(event) }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } } };
   const editor = { canWriteFiles: () => true, pickFile: async () => ({ name: 'copy.html' }), previewSaved() {} };
-  const ok = load([['writeNewFile', '17-editor-save.js']], { ...stubs, saveTransaction: async work => { await work({ write: async () => { order.push(made.length); } }); } });
+  const ok = load([['writeNewFile', '17-editor-save-pick.js']], { ...stubs, saveTransaction: async work => { await work({ write: async () => { order.push(made.length); } }); } });
   assert.equal(await ok.writeNewFile.call(editor, 'copy.html', 'hello', true), true);
   assert.deepEqual(order, [0]);
   assert.deepEqual(made.map(event => [event.type, event.detail.size]), [['deck-file-made', 5]]);
-  const failing = load([['writeNewFile', '17-editor-save.js']], { ...stubs, saveTransaction: async () => { throw new Error('disk full'); } });
+  const failing = load([['writeNewFile', '17-editor-save-pick.js']], { ...stubs, saveTransaction: async () => { throw new Error('disk full'); } });
   assert.equal(await failing.writeNewFile.call(editor, 'copy.html', 'hello', true), false);
   assert.equal(made.length, 1);
 });

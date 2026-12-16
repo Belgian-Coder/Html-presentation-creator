@@ -61,7 +61,7 @@ test('E4 and E10: the undo words name the slide after a comma, never in brackets
   assert.match(texts, /"editor\.undid": "Undone: \{what\}\. Ctrl\+Y redoes it\."/);
   assert.match(texts, /"editor\.historyDeleteSlides": "Delete \{count\} slides"/);
   assert.doesNotMatch(texts, /Key moment moment/);
-  const slides = read('src/js/17-editor-slides.js');
+  const slides = read('src/js/17-editor-slides-add.js');
   assert.match(slides, /ui\('editor\.historyDeleteSlides', \{ count: going\.length \}\)/);
   assert.match(slides, /ui\('editor\.historyDuplicateSlides', \{ count: sources\.length \}\)/);
 });
