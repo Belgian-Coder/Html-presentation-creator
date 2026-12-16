@@ -101,7 +101,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(5 of .card), .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(5 of .card) ~ .card { --card-pad: 24px; --card-b: 1.95rem; --card-text: 1.65rem; --card-icon: 60px; --card-min: 0px; }
 .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(n+6 of .card), .cards.is-wordy > .card:nth-child(1 of .card):nth-last-child(n+6 of .card) ~ .card { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }
 .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding-top: var(--card-pad, 52px); padding-right: var(--card-pad, 52px); padding-bottom: var(--card-pad, 52px); padding-left: var(--card-pad, 52px); display: grid; gap: 16px; align-content: start; min-width: 0; }
-.card b { font-family: var(--font-display); font-size: var(--card-b, 3.2rem); line-height: 1.15; text-wrap: balance; }
+.card b { font-family: var(--font-display); font-size: var(--card-b, 3rem); line-height: 1.15; text-wrap: balance; }
 .card span { color: var(--color-text-muted); font-size: var(--card-text, 2.6rem); line-height: 1.35; text-wrap: pretty; }   /* (pretty: no lone last word) */
 /* a row of cards lines up: the titles start on one line and the texts on one line, also when a title wraps. Each card takes
    two or three rows of the row (picture, title, text: subgrid); the last row takes the free room. Only for cards of a title
