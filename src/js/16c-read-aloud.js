@@ -137,7 +137,9 @@
       const next = () => {
         if (token !== this.token) return;
         if (at >= sentences.length) { this.token++; this.current = null; if (options.onEnd) options.onEnd(''); return; }
-        const index = at, item = sentences[index], own = item && typeof item === 'object' && item.lang && captionBase(item.lang) !== captionBase(lang) ? item.lang : '';
+        const index = at, item = sentences[index], wait = item && typeof item === 'object' && item.pause && !item.waited ? item.pause : 0;
+        if (wait) { item.waited = true; setTimeout(next, wait); return; }   // (round 271: a short pause before this sentence, as between the title and the words of Listen to this slide)
+        const own = item && typeof item === 'object' && item.lang && captionBase(item.lang) !== captionBase(lang) ? item.lang : '';
         const said = own ? this.voiceFor(own) : voice, utterance = this.current = new SpeechSynthesisUtterance(item && typeof item === 'object' ? item.text : item);
         if (said) utterance.voice = said;
         utterance.lang = said ? said.lang : own || lang;   // (a block in another language: its own voice, else the browser's for that language)
@@ -274,7 +276,7 @@
       this.where = where;
       this.sentences = sentences;
       const words = where === 'words';
-      this.token = speech.say(sentences.map(sentence => (sentence.lang ? { text: sentence.text, lang: sentence.lang } : sentence.text)), {
+      this.token = speech.say(sentences.map(sentence => (sentence.lang || sentence.pause ? { text: sentence.text, lang: sentence.lang, pause: sentence.pause } : sentence.text)), {
         lang: this.lang(),
         rate: words ? this.speed() : 0,
         onSentence: at => this.mark(at),
@@ -287,6 +289,7 @@
     mark(at) {
       const sentence = this.sentences[at];
       if (!sentence) return;
+      if (this.where === 'ear') return;   // (Listen to this slide: the presenter's ears only, no caption for the audience)
       if (this.where === 'slide') { mediaCaptions.setExtra(sentence.text); return; }
       if (this.where === 'words') { this.at = at; this.unmarkWord(); if (sentence.block.isConnected) sentence.block.scrollIntoView({ block: 'nearest' }); return; }
       if (this.marked && this.marked !== sentence.block) this.marked.classList.remove('is-read-aloud');
@@ -316,9 +319,10 @@
       this.finish();
     },
     /** The slide changed (goToSlide): reading the slide stops; reading the words stops too, and goes on with the new slide's words once they are drawn (drawnWords). */
-    onSlide() { if ((this.where === 'slide' || this.where === 'words') && currentScene() !== this.scene) this.stop(); },
+    onSlide() { if ((this.where === 'slide' || this.where === 'ear' || this.where === 'words') && currentScene() !== this.scene) this.stop(); },
     /** The reading view's button says Read aloud or Stop reading. */
     paint() {
+      document.querySelectorAll('.presenter-listen').forEach(row => row.setAttribute('aria-pressed', String(this.where === 'ear')));   // (the presenter view's Listen to this slide row)
       const button = document.querySelector('.rv-read');
       if (!button) return;
       const reading = this.where === 'page';

@@ -68,6 +68,7 @@
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
+      if (!this.mode) announce(ui('toast.inkOff'), true);   // (round 271: a screen reader hears "Drawing off" also when the chip shows no message)
       const highlighter = this.mode === 'pen' && isTouchScreen() ? { label: ui('keys.highlighter'), run: () => this.toggle('highlighter') } : null;   // (a finger has no H key)
       if (this.chipShows()) return;   // (the presenter view's chip says it, over the slide)
       if (this.mode) this.modeToast = presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'), highlighter);
@@ -85,6 +86,7 @@
       this.mode = '';
       this.end();
       this.render();
+      announce(ui('toast.inkOff'), true);
       if (this.shown().length && !this.chipShows()) this.offToast();   // (Esc says it only when lines are on the slide, with their Wipe button: with nothing drawn the pen button already shows it, and the toast would sit on the notes while sheets close)
       else if (!this.chipShows()) dropToast(this.modeToast);   // (the "Pen: draw..." message goes with the pen; another message stays)
       return true;

@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block).
-//@ uses: showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
+//@ uses: readAloud, readingText, speechSentences, announce, currentScene, showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
 //@ where: presenter-only
   /** Fills the presenter view's chapter list: a button per slide under a heading per chapter (its name, and its used and planned time:
       updatePace), backup slides under their own heading, arrow keys along it. */
@@ -211,3 +211,28 @@
     fitStageToWindow();
   }
 
+
+  /* ---- Listen to this slide (round 271): the slide read aloud in the presenter's ears: title, what shows, then the speaker notes ---- */
+  const earTalk = {
+    PAUSE: 600,   // (ms of quiet before the words and before the notes)
+
+    /** The sentences to say for the slide on screen: its title, the words shown now (the reading view's order), then its speaker notes, each part after a short pause. */
+    sentences(scene) {
+      const reading = readingText.read(scene, true), box = document.createElement('div'), clean = text => text.replace(/\s+/g, ' ').trim();
+      box.innerHTML = reading.html;
+      const notes = Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(part => clean(part.textContent)).filter(Boolean).join('\n');
+      const parts = [[reading.title || ''], readAloud.blocksOf(box).map(block => clean(block.textContent)), [notes]];
+      return parts.flatMap(part => part.filter(Boolean).flatMap(text => speechSentences(text)).map((sentence, at) => ({ text: sentence.text, pause: at === 0 ? this.PAUSE : 0 }))).map((sentence, at) => (at ? sentence : { text: sentence.text, pause: 0 }));
+    },
+    /** Starts listening to the slide on screen, or stops when it is on. Says so to a screen reader; nothing is sent anywhere or saved. */
+    toggle() {
+      if (!hasPresenterView() || !presenter.panel) return;
+      if (readAloud.where === 'ear') { readAloud.stop(); announce(ui('ear.off'), true); return; }
+      const scene = currentScene();
+      if (!scene || !readAloud.canSpeak()) return;
+      const sentences = this.sentences(scene);
+      readAloud.start('ear', sentences);
+      if (readAloud.where === 'ear') readAloud.scene = scene;   // (another slide stops it: readAloud.onSlide)
+      if (readAloud.where === 'ear') announce(ui('ear.on'), true);
+    },
+  };

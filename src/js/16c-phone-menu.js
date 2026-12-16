@@ -24,7 +24,7 @@
         });
         menu.addEventListener('keydown', event => {
           if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); this.openerButton().focus(); }
-          else if (event.key === 'Tab') { this.closeMenu(); this.openerButton().focus({ preventScroll: true }); }   // (round 246: Tab leaves the menu and closes it; the browser's Tab then goes on from ⋯, as from any menu button)
+          else if (event.key === 'Tab') { event.preventDefault(); this.closeMenu(); this.openerButton().focus({ preventScroll: true }); }   // (round 271: Tab leaves the menu, closes it and keeps the keyboard on ⋯; ⋯ is the last stop, so a Tab on would drop it on the page)
           else if (['ArrowLeft', 'ArrowRight'].includes(event.key) && document.activeElement.closest('.phone-comfort')) {   // (round 249: the Reading comfort row is a row: left and right go along it too)
             const row = [...menu.querySelectorAll('.phone-comfort button')], at = row.indexOf(document.activeElement);
             event.preventDefault(); event.stopPropagation();

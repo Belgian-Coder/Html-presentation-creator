@@ -36,6 +36,7 @@ import { r262a } from './touch_flows_r262a.mjs';
 import { r265a } from './touch_flows_r265a.mjs';
 import { r267a } from './touch_flows_r267a.mjs';
 import { r269a } from './touch_flows_r269a.mjs';
+import { r271a } from './touch_flows_r271a.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -2966,6 +2967,7 @@ try {
   await part('r265a', 2, () => r265a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 265: the tablet's answer strip, named poll group and menu, narrow sheet, whole file link, Poll pulse; tests/touch_flows_r265a.mjs)
   await part('r267a', 2, () => r267a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 267: viewport-fit, theme-color, marked vote, eased poll fill; tests/touch_flows_r267a.mjs)
   await part('r269a', 2, () => r269a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 269: safe-area insets on Settings, reading, editor, presenter, share sheet; theme-color while Black and White; tests/touch_flows_r269a.mjs)
+  await part('r271a', 2, () => r271a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 271: Tab in the phone's More menu keeps the keyboard on ⋯; tests/touch_flows_r271a.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {

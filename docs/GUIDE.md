@@ -319,6 +319,8 @@ Limits: Chrome or Edge on a computer only (WebHID); Safari and Firefox cannot. T
 
 Where captions follow the system's default input, make your microphone the default. In Windows: *Settings › System › Sound › Input*, pick it under *Choose a device for speaking or recording*. On a Mac: *System Settings › Sound › Input*.
 
+**Listen to this slide.** *More › Listen to this slide* (or **Alt+L**) reads the slide on screen aloud in your own ears, with the browser's voice for the slides' language: the title, the words that show now, then your speaker notes, with a short pause between. Press it again or **Esc** to stop; moving to another slide stops it too. It needs a browser that can speak (the item is hidden otherwise). Nothing is sent anywhere or saved.
+
 ### Tech check and projector check
 
 **Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Screens and devices › Tech check*) is a short test with a pass or fail list. Press **P** first so the audience window is included. It checks:

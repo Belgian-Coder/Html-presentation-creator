@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel and the presenter view HTML builders (continues the PRESENTER-ONLY block).
-//@ uses: showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
+//@ uses: speech, showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
 //@ where: presenter-only
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
@@ -8,6 +8,8 @@
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
     const panel = presenter.panel = document.createElement('div');
     panel.className = 'presenter-view';
+    panel.setAttribute('role', 'region');   // (round 271: a screen reader names it)
+    panel.setAttribute('aria-label', ui('presenter.windowTitle'));
     markInterface(panel);   // (English; the slide words in it say their own language)
     panel.innerHTML = presenterPanelHtml();
     if (slidesNotEnglish()) { panel.querySelector('.presenter-main').setAttribute('lang', shownLanguage()); markInterface(panel.querySelector('.presenter-tool-chip')); }   // (the slide it holds speaks the slides' language; its tool note is English)
@@ -202,6 +204,7 @@
           item('zoom-more', 'zoomIn', 'presenter.zoomButton', 'presenter.zoomTooltip', '', 'aria-pressed="false"') +   // (a phone only: the tools row has no Zoom there; a tap on the preview then zooms where you tap)
           item('hold-type', 'comment', 'hold.messageButton') +   // shows the hold message field, to type it before Hold
           item('reset', 'rotateCcw', 'presenter.reset') +
+          (speech.supported() ? item('listen', 'volume', 'ear.button', 'ear.tooltip', 'listen', 'aria-pressed="false"') : '') +   // (round 271: this slide read aloud in your ears; only where the browser can speak)
           item('ink-pdf', 'printer', 'presenter.inkPdf') +   // the slides with the lines drawn in this talk, as a PDF (section 9)
           item('ink-clear', 'trash', 'presenter.inkClear') +   // the lines drawn on every slide go
           item('chapters-toggle', 'list', 'presenter.chaptersButton', 'presenter.chaptersTooltip', 'chapters')) +   // (a phone only: the chapters have their edge tab elsewhere)
