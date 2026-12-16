@@ -131,6 +131,7 @@
       this.showPage(this.page);   // (the page last shown, from its top; set while still hidden: the panel is laid out once, for its first frame)
       if (this.element.hidden) this.makePageInert();
       this.element.hidden = false;
+      byId('btnSettings').setAttribute('aria-expanded', 'true');   // (round 271)
       requestAnimationFrame(() => this.fitNavStrip());
       this.element.firstElementChild.classList.remove('is-finding');
       if (!isTouchScreen() && !this.lowWindow()) { byId('settingsSearch').classList.add('is-fresh'); byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting, with a thin ring until a key is pressed; a touch screen opens no keyboard by itself)
@@ -158,6 +159,7 @@
       this.page = 'quick';   // (round 253: Settings opens on Quick every time; a card asked for (openAt) shows its own page)
       if (!byId('settingsSearch').value.trim()) byId('settingsSearchSuggest').hidden = true;   // (the places offered by an empty search: not there at the next opening)
       this.element.hidden = true;
+      byId('btnSettings').setAttribute('aria-expanded', 'false');
       this.restorePage();
       this.keptChips.clear();
       this.stopThemePreview();

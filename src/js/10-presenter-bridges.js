@@ -25,6 +25,8 @@
   function printCueSheetFromAddress(address) { if (hasPresenterView()) presenterView.printCuesFromAddress(address); }
   /** Closes the presenter view when the copy has one. */
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
+  /** Alt+L or More › Listen to this slide: the slide on screen is read aloud in the presenter's ears, or stops. */
+  function listenToSlide() { if (hasPresenterView()) presenterView.listen(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
   function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }
   /** Arrow keys on the presenter toolbar's More button or list move between its items: true when a key was theirs. */

@@ -155,12 +155,12 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-talk-routes.js: talkRoutes, talkPosition, laterInTalk, talkLength, runSkips, isSkipped, putBackRunSkips, sendRunSkips, applyRunSkips, nextSlideIndex, firstSlideOfTalk, lastSlideOfTalk, previousSlideIndex
 - js/10-speakers-cues.js: speakers, productionCues, cueRowsOf, stepCues, cueTableHtml
 - js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, buildPrintPages
-- js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, presenterSlideBuilding, presenterSlideSettled, nextWaitsForSlide, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, closePresenterMore, presenterMoreKey, applyPresenterTexts, +30 more
+- js/10-presenter-bridges.js: updatePresenterView, openPresenterView, resumePresenterView, presenterSlideBuilding, presenterSlideSettled, nextWaitsForSlide, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, listenToSlide, closePresenterMore, presenterMoreKey, +31 more
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
 - js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, drawAllSlidesPreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, +16 more
 - js/10b-presenter-open.js: audienceUrl, presentFromPreviewTab, presentFromPreviewMessage, showPresenterView, closeSoloHint, endSoloHint, showSoloHint, soloMirror, soloScreen
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterHeadHtml, presenterNextHtml, presenterTopHtml, presenterRoomHtml, presenterStatesHtml, presenterSetupHtml, presenterRowsHtml, presenterWindowPopHtml, presenterInfoHtml, presenterToolHtml, presenterControlsHtml, presenterMoreHtml, +4 more
-- js/10b-presenter-view-3.js: fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView
+- js/10b-presenter-view-3.js: fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView, earTalk
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/10b-presenter-states.js: presenterStates, foldLevels, PHONE_PRESENTER_QUERY, presenterSetup, closeSetUpBox, presenterLook
 - js/10b-presenter-live.js: breakControl, audienceView, readyLight

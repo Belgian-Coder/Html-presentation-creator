@@ -141,6 +141,7 @@
     onClick('btnPen', () => ink.toggle('pen'));
     onClick('btnNarrated', () => narratedPlay.pressButton());
     onClick('btnCaptions', () => mediaCaptions.toggle());
+    byId('btnSettings').setAttribute('aria-haspopup', 'dialog');   // (round 271: Settings is a dialog; aria-expanded says when it is open)
     onClick('btnSettings', () => settingsPanel.open());
     onClick('btnEditor', () => { if (hasEditor()) editor.open(); });
     byId('slideCounter').addEventListener('click', event => slideJump.toggle(event.currentTarget));   // the list of all slides (below)

@@ -1,5 +1,5 @@
 //@ Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
-//@ uses: readAloud, CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceWindowOpen, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 03c-interface, 07-components-media, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-stills-print, 13-projector-check, 14-texts, 16-narrated-play, 17-editor-core-editor, 16-live-captions, 10-rehearsals, 16c-read-aloud)
+//@ uses: listenToSlide, readAloud, CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceWindowOpen, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 03c-interface, 07-components-media, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-stills-print, 13-projector-check, 14-texts, 16-narrated-play, 17-editor-core-editor, 16-live-captions, 10-rehearsals, 16c-read-aloud)
 //@ where: shared
   /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
@@ -168,6 +168,8 @@
     if (!escapeGuard.passes(repeat)) return;
     const timed = presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance;
     closePresenterView();
+    const opener = byId('btnPresenter');
+    if (opener && opener.getClientRects().length) opener.focus({ preventScroll: true });   // (round 271: the keyboard goes back to the Presenter button, not to the page)
     if (timed) showToast(ui('presenter.closedUndo'), null, { label: ui('editor.undo'), run: () => openPresenterView() });
   }
 
@@ -176,6 +178,7 @@
   function escapeKey(repeat) {
     if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
     else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
+    else if (readAloud.where === 'ear') readAloud.stop();   // (round 271: Esc first stops Listen to this slide)
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
     else if (closePresenterMore()) { if (escapeGuard.armAfterClose()) return; }   // Esc first closes the More list, an open drawer (?, G, C, T) or the Set up box of the presenter view
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
@@ -246,6 +249,7 @@
     if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'KeyL') { event.preventDefault(); pointerTools.toggleLaser(); return true; }   // Ctrl+L: the laser dot stays on
     if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === 'KeyR' && readAloudKeyWorks() && !narratedPlay.on) { event.preventDefault(); if (!event.repeat) { if (deck.classList.contains('is-phone-view')) readAloud.toggleWords(); else readAloud.toggleSlide(); } return true; }   // Alt+R: Read aloud of the words under or beside the slide (round 251), else of the slide with its sentence as a caption (round 252); not while a narration plays (its own voice would stop)
     if (event.key === ' ' && !event.ctrlKey && !event.altKey && !event.metaKey && readAloud.readsWords() && !(active && active.closest('button, input, select, textarea, summary, a[href]'))) { event.preventDefault(); if (!event.repeat) readAloud.pauseWords(); return true; }   // Space while the words are read: pause, again: go on
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === 'KeyL' && presenter.panel && !sync.isAudience) { event.preventDefault(); if (!event.repeat) listenToSlide(); return true; }   // Alt+L: Listen to this slide (presenter view, round 271)
     if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyD' && !sync.isAudience) { event.preventDefault(); if (!event.repeat) readAloud.describeSlide(); return true; }   // Alt+D: the slide's words through the live region
     if (event.ctrlKey || event.altKey || event.metaKey) return true;
     return false;

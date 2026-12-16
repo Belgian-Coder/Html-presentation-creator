@@ -112,7 +112,7 @@
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
   const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'camera', 'zoom', 'bigger', 'smaller', 'captionSmaller', 'captionBigger', 'exitPresenter', 'chapters', 'keyList',
-    'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold', 'describe'];
+    'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold', 'describe', 'listen'];
 
   const PRESENTER_KEYLESS = ['notebook', 'bookmark', 'readAloud', 'goTo'];   // (keys that do nothing in the presenter view: the viewer's notebook and bookmark, Read aloud (readAloudKeyWorks) and Go to… (goToBox.available): not listed there)
 
