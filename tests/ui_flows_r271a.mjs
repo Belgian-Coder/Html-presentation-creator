@@ -27,8 +27,10 @@ export async function r271a({ call, evaluate, waitFor, sleep, press, check, prob
   const view = await evaluate(`(v => v ? v.getAttribute('role') + '|' + v.getAttribute('aria-label') : '')(document.querySelector('.presenter-view'))`);
   check(view === 'region|Presenter', 'r271a P3: the presenter view role and name are ' + view);
   // P2
-  await evaluate(`document.body.focus(); 1`); await press('d'); await sleep(300); await press('Escape'); await sleep(400);
-  const inkOff = await said();
+  await evaluate(`document.body.focus(); 1`); await press('d'); await sleep(300);
+  await evaluate(`(a => { window.__heard = []; if (a) new MutationObserver(() => window.__heard.push(a.textContent)).observe(a, { childList: true, characterData: true, subtree: true }); 1 })(document.getElementById('srAnnouncer'))`);   // (every announcement after Esc: a later one, such as a waiting editor draft, may follow it)
+  await press('Escape'); await sleep(400);
+  const inkOff = (await evaluate(`(window.__heard || []).join(' | ')`)) || await said();
   check(/Drawing off/i.test(inkOff), 'r271a P2: Esc after the pen was not announced: ' + inkOff);
   // Feature
   const hasNotes = await evaluate(`!!document.querySelector('.scene.is-active aside.speaker-notes')`);
