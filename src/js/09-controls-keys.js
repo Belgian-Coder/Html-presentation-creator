@@ -167,11 +167,14 @@
   function closePresenterAfterEsc(repeat) {
     if (!escapeGuard.passes(repeat)) return;
     const timed = presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance;
+    const closing = rehearsals.closing = { toast: null };
     closePresenterView();
+    rehearsals.closing = null;
     const opener = byId('btnPresenter');
     if (opener && opener.getClientRects().length) opener.focus({ preventScroll: true });   // (round 271: the keyboard goes back to the Presenter button, not to the page)
     const words = rehearsals.closedWords();   // (a rehearsal that ran is kept: the message says so, and Undo goes on with it)
-    if (timed || words.saved) showToast(words.text, null, { label: ui('editor.undo'), run: () => { openPresenterView(); if (words.saved) rehearsals.resumeAfterReload(words.saved, 'rehearse.resumedUndo'); } });
+    const action = { label: ui('editor.undo'), run: () => { openPresenterView(); if (words.saved) rehearsals.resumeAfterReload(words.saved, 'rehearse.resumedUndo'); } };
+    if (timed || words.saved) { closing.toast = { text: words.text, action }; showToast(words.text, null, action); }
   }
 
   /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,

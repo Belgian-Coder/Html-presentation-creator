@@ -280,7 +280,7 @@
       const need = Math.ceil(late / 1000);
       const cut = chaptersToCut(candidates, need);
       const seconds = cut.reduce((sum, chapter) => sum + chapter.seconds, 0);
-      const landMs = Date.now() + Math.max(0, paceTracker.plannedTotalMs() + late - presenterTimer.elapsedMs() - seconds * 1000);   // (round 276: when the talk ends if these are left out)
+      const landMs = Date.now() + Math.max(0, paceTracker.plannedTotalMs() + paceTracker.deviationMs() - presenterTimer.elapsedMs() - seconds * 1000);   // (round 276: when the talk ends if these are left out)
       return { late, chapters: cut, seconds, enough: seconds >= need, land: formatClockTime(new Date(landMs)) };
     },
     /** '"Deep dive" (3:00), "History" (2:00)', with the interface's quote marks (ui.quote). */

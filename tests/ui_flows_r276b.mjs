@@ -68,6 +68,16 @@ export async function r276b({ call, evaluate, waitFor, sleep, check, problems, s
     check(shown === '25', 'r276b E4: Enter in Text size left ' + shown + ' instead of the lowest value 25');
   }
 
+  // ---- G5: arrow keys on Text size for one element, then another element within 600 ms: two undo steps ----
+  const second = await evaluate(`(r => r ? ({ x: r.x + 20, y: r.y + r.height / 2 }) : null)(document.querySelector('.editor-canvas section.scene h2')?.getBoundingClientRect())`);
+  if (second && size) {
+    const sizeKey = async () => { await evaluate(`document.querySelector('input[data-tool-field="fontSize"]')?.focus(); 1`); await key('ArrowUp', 'ArrowUp', 38); };
+    const g = await steps();
+    await sizeKey(); await sleep(100);
+    await mouse('mousePressed', second.x, second.y); await mouse('mouseReleased', second.x, second.y); await sleep(150);
+    if (await evaluate(`!!document.querySelector('input[data-tool-field="fontSize"]')`)) { await sizeKey(); await sleep(500); check(await steps() === g + 2, 'r276b G5: arrows on two elements within 600 ms are not two undo steps: ' + g + ' -> ' + await steps()); }
+  }
+
   // ---- E2: Check my slides is not green with a top-heavy slide in the list ----
   await palette('Check my slides');
   if (await waitFor(`!!document.querySelector('.editor-check-summary')`, 60000)) {

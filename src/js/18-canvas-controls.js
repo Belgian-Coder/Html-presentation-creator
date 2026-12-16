@@ -227,12 +227,12 @@
       let step = null, pointer = false;
       const apply = done => {
         const key = range.dataset.sliderFor, run = editor.sliderRun, last = () => editor.history[editor.history.length - 1];
-        if (!step && !pointer && key && run && run.key === key && Date.now() - run.at < 600 && run.last === last()) step = run.step;   // (arrow presses on one slider within 600 ms join the step before)
+        if (!step && !pointer && key && run && run.key === key && run.target === editorCanvas.selected && run.scene === editorCanvas.scene && Date.now() - run.at < 600 && run.last === last()) step = run.step;   // (arrow presses on one slider within 600 ms join the step before)
         step = step || { recorded: false };
         editor.oneStep = step;
         editor.keepPanel = !done;
         try { editor.onPanelChange({ target: field, type: 'change' }); } finally { editor.oneStep = null; editor.keepPanel = false; }
-        if (done) { editor.sliderRun = key && !pointer && step.recorded ? { key, at: Date.now(), step, last: last() } : null; step = null; pointer = false; }
+        if (done) { editor.sliderRun = key && !pointer && step.recorded ? { key, target: editorCanvas.selected, scene: editorCanvas.scene, at: Date.now(), step, last: last() } : null; step = null; pointer = false; }
       };
       range.addEventListener('pointerdown', () => { pointer = true; });
       range.addEventListener('input', () => apply(false));

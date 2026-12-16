@@ -11,7 +11,7 @@ const slides = [['intro', 'One'], ['two', 'Two'], ['three', 'Three'], ['four', '
 function recovery({ late, here = 1, remaining = 600 }) {
   const tr = load(['parseJsonOr', 'timeRecovery'], {
     scenes: slides, mainSlideCount: slides.length, deck: { getAttribute: () => '["three"]' }, console,
-    state: { currentIndex: here }, isBackupSlide: () => false, presenterTimer: { initialized: true, waitingForFirstAdvance: false, elapsedMs: () => 300000 }, paceTracker: { plannedTotalMs: () => 900000 }, formatClockTime: () => '15:00', timePlan: { totalMs: () => 900000 },
+    state: { currentIndex: here }, isBackupSlide: () => false, presenterTimer: { initialized: true, waitingForFirstAdvance: false, elapsedMs: () => 300000 }, paceTracker: { plannedTotalMs: () => 900000, deviationMs: () => 0 }, formatClockTime: () => '15:00', timePlan: { totalMs: () => 900000 },
     CONFIG: { pace: { onTimeMarginMs: 15000 }, recovery: { askAgainMs: 60000, minLateMs: 60000, minShare: 0.05 } }, currentScene: () => slides[here],
     chaptersToCut: list => list, nextSlideIndex: () => -1,
   }).timeRecovery;

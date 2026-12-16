@@ -19,6 +19,7 @@
     pickedAt: 0,          // the run shown in the view (its start time); 0: the newest
     comparedAt: undefined,   // the run it is compared with (0: none; undefined: the run before it)
     endKept: null,        // the rehearsal that ended at the closing grid (the talk's summary says it was kept and offers its report and plan)
+    closing: null,        // set by Esc while the view closes: { toast } is the message on screen, for the voice result to join
     leftWith: null,       // the rehearsal running as the page was left: { run, click, visitMs } for talkResume
     startNote: null,      // the last message of this rehearsal's start: { text, action, at } (note)
     place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
@@ -142,8 +143,10 @@
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
       const kept = { at: run.at, kind: run.kind, totalMs, slides, ...(run.route ? { route: run.route } : {}) };   // (round 252: the talk version rehearsed, so its report and times stay its own)
       if (coached) { kept.coach = { lang: coached.lang }; Object.keys(slides).forEach(name => { slides[name].coach = coached.slides[name] || { words: 0 }; }); }
+      else if (run.coach) { kept.coach = run.coach; Object.keys(slides).forEach(name => { if (run.slides[name].coach) slides[name].coach = run.slides[name].coach; }); }   // (a resumed run keeps the coach words of before the reload)
       const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id)
       if (voice) kept.audio = voice;
+      else if (run.audio) kept.audio = run.audio;   // (a resumed run that was not recorded again keeps its recording)
       const list = this.saved().concat([kept]);
       storage.write(CONFIG.storageKeys.rehearsals, list.slice(-this.keep));
       if (!rehearsalAudio.leaving) rehearsalAudio.prune(false);   // (the recordings of runs that fell out of the last few go)
@@ -168,14 +171,24 @@
       const run = saved && saved.run;
       if (!run || run.kind !== 'rehearsal' || !run.slides || typeof run.slides !== 'object' || !this.allowed() || !currentScene()) return;
       if (this.run) this.stop(false);
+      const old = this.saved().find(kept => kept.at === run.at);
+      if (old && old.audio && !run.audio) run.audio = old.audio;   // (the recording and the coach's words kept at pagehide stay with the run)
+      if (old && old.coach && !run.coach) { run.coach = old.coach; Object.keys(old.slides || {}).forEach(name => { if (run.slides[name] && old.slides[name].coach) run.slides[name].coach = old.slides[name].coach; }); }
       const list = this.saved().filter(kept => kept.at !== run.at);   // (the pagehide kept it as a run of its own; it is one run again)
       storage.write(CONFIG.storageKeys.rehearsals, list);
       Object.keys(run.slides).forEach(name => { const slide = run.slides[name]; slide.steps = slide.steps || []; slide.early = slide.early || []; slide.visits = slide.visits || []; });
       this.run = run;
       this.rehearsing = true;
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
+      this.takeBackVisit(saved.visitMs);
       this.renderButton();
       showToast(ui(key || 'rehearse.resumed'));
+    },
+    /** The visit to the slide shown that the page-leaving stop closed (`visitMs` long) is open again, so one visit across a reload is one visit. */
+    takeBackVisit(visitMs) {
+      const slide = this.run && this.place && this.run.slides[this.place.name], visits = slide && slide.visits;
+      if (!(visitMs > 0) || !visits || !visits.length || Math.abs(visits[visits.length - 1] - visitMs) > 1) return;
+      this.place.visitMs = visits.pop();
     },
     /** Rehearse (presenter view): on starts a rehearsal from here, off keeps it. */
     toggle() {
@@ -201,6 +214,7 @@
         }
       }
       this.renderButton();
+      talkResume.save();   // (a crash right after Rehearse off must not bring the stopped rehearsal back)
       updatePresenterView();   // (the ghost line's room follows Rehearse at once)
     },
     /** The plan times (seconds per slide name) one kept run proposes: only visits of passMs or more count; a slide passed through has none. */
@@ -285,7 +299,8 @@
     onPresenterClose() {
       this.leftWith = this.snapshot();
       this.rehearsing = false;
-      this.voiceSaid(this.stop()).then(voice => { if (voice) showToast(voice); });
+      const closed = this.closing;   // (Esc is closing the view: its Undo message is on screen, the voice result joins it)
+      this.voiceSaid(this.stop()).then(voice => { if (!voice) return; if (closed && closed.toast) showToast(closed.toast.text + ' ' + voice, null, closed.toast.action); else showToast(voice); });
     },
     /** What the voice recording of a kept run (`kept`) says once it is stored ('' without one). */
     voiceSaid(kept) { return kept && kept.audio ? rehearsalAudio.saving : Promise.resolve(''); },
