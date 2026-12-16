@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list; continues in 19-tools-check-go.
 //@ inside: const editorTools = { ... } (from 19-tools-check-findings)
-//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, uiIcon, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda, followQrLink, qrShortLink, editorLanguages, onlyLittleWords (from 17-editor-core-editor, 17-editor-core, 02-state, 04-texts, 03-helpers, 03b-icons, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-qr-code, 07-components-agenda-morph, 17-editor-languages)
+//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, uiIcon, aiWriting, editorLanguages (from 17-editor-core-editor, 02-state, 17-editor-core, 04-texts, 03-helpers, 03b-icons, 17-editor-ai-writing, 17-editor-languages)
 //@ where: editor-only
     CHECK_MAX_WORDS: 70,
     CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', video: 'editor.checkFixVideo', big: 'editor.checkFixBig', advance: 'editor.checkFixAdvance', centre: 'editor.checkFixCentre', rename: 'editor.checkFixRename', picture: 'editor.checkFixPicture', delete: 'editor.checkFixDeletePicture' },

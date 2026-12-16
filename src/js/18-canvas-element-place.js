@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for lesson, link, place and appear changes from the Element tab.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element-2)
-//@ uses: editor, stepsOf, playStepOf, uiIcon, escapeHtml, ui, hasOwn, EXTRA_KEYFRAME_FIELDS, KEYFRAME_DEFAULTS, editorEffects, editorTables, editorCaptions, editorLayers, showToast, splitCountUpTyped, countUpSeparator, writeTextItem, clamp, CONFIG, countUpText, chartColour, chartHeaderRow, chartRows, editorTools, deck, followQrLink, LIST_BULLETS, animationName, chartSeriesOf, chartRowsOf, chartNoteSplit, chartCellText, ANIMATION_PRESETS, EMPHASIS_EFFECTS, sortedKeyframes, originShift, state, webAnimation (from 17-editor-core-editor, 07-components-media, 03b-icons, 03-helpers, 04-texts, 18-editor-canvas, 07-components-motion, 18-canvas-effects, 19c-tables, 17-editor-captions, 20-editor-extras, 03c-interface, 14-texts, 01-config, 05c-count-ups, 07-fx-charts-3, 07-components-charts, 19-tools-animations-2, 02-state, 07-qr-code, 07-components-charts-3)
+//@ uses: editor, stepsOf, ui, editorLayers, clamp, chartHeaderRow, editorTools, animationName, chartSeriesOf, chartRowsOf, chartNoteSplit, chartCellText (from 17-editor-core-editor, 03-helpers, 04-texts, 20-editor-extras, 07-components-charts, 19-tools-animations-2, 07-components-motion, 07-components-charts-3)
 //@ where: editor-only
     /** The Element tab's changes to a quiz answer and to a link, by field name. */
     lessonAndLinkChanges({ element, value, linkAddress }) {

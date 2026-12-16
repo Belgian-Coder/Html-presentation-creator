@@ -1,6 +1,6 @@
-//@ Section 18: editorCanvas methods for writing the canvas back into the model, typing and bullet points, third part of 18-editor-canvas; continues in 18-editor-canvas-4.
+//@ Section 18: editorCanvas methods for the clean copy, writing the canvas back into the model, change, appear and leaving, and typing input; third part of 18-editor-canvas; continues in 18-editor-canvas-4.
 //@ inside: const editorCanvas = { ... } (from 18-editor-canvas-2)
-//@ uses: editor, editorLanguages, runSafely, stage, CONFIG, parseCountUpValue, setCountUpValue (from 17-editor-core-editor, 17-editor-languages, 02-state, 01-config, 03-helpers, 14-texts)
+//@ uses: editor, editorLanguages, runSafely, motion, countUpText, cueAccess, unsplitText, effects, listColumns, fitHeroTitle, WORD_HEADS, typographyWhileTyping, editorFxDrawings, editorTools, editorCode, editorLayoutChip (from 17-editor-core-editor, 17-editor-languages, 03-helpers, 05-sync, 05c-count-ups, 06-behaviours, 07-components-motion, 07-effects-registry, 07-cover-title, 17-editor-typography, 18-editor-canvas-fx, 19-tools-animations-2, 20e-editor-code-tab, 20e-editor-layout-chip)
 //@ where: editor-only
     /* ---- Writing the canvas back into the model ---- */
     /** The canvas copy without the editor's own marks and the drawings the script makes when it runs. */

@@ -1,5 +1,5 @@
 //@ Section 18: ANIMATION_PRESETS, the animation and layout constants and helpers; continues in 18-editor-canvas-fx.
-//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers (from 17-editor-core-editor, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras)
+//@ uses: editor, deck, cssTimeMs, ui, agenda, animationEasing, segmentEasing, usedProperties, originShift, keyframeCss, sortedKeyframes (from 17-editor-core-editor, 02-state, 03-helpers, 04-texts, 07-components-agenda-morph, 07-components-motion)
 //@ where: editor-only
   /* ===========================================================================
      18. EDITOR CANVAS: the slide in the middle of the editor and the Element tab

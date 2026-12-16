@@ -1,5 +1,5 @@
 //@ Section 20e: the Code tab helpers (snippets, value hints); editorCode continues in 20e-editor-code-tab.
-//@ uses: editor, editorCanvas, escapeHtml, customCode, deck, root, showToast, editorLayers (from 17-editor-core-editor, 18-editor-canvas, 03-helpers, 16b-custom-code, 02-state, 03c-interface, 20-editor-extras)
+//@ uses: editor, escapeHtml, deck (from 17-editor-core-editor, 03-helpers, 02-state)
 //@ where: editor-only
   /* ===========================================================================
      20e. EDITOR CODE: the Code tab (the object editorCode)

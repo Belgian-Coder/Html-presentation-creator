@@ -1,4 +1,4 @@
-/*@ Section 13: tablets and phones: sheets, typing, pan mode, touch sizes. */
+/*@ Section 13: tablets and phones, first part: the 44 px touch size rule, big handles, compact top bar, status bar and the drawers; continues in editor-touch-sheets. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== Tablets and phones (script section 20f, editorTouch) ====

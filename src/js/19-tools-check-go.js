@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 4: canvas twins, Go and Fix, example and empty texts.
 //@ inside: const editorTools = { ... } (from 19-tools-check-result)
-//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, uiIcon, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda, followQrLink, qrShortLink, editorLanguages, onlyLittleWords (from 17-editor-core-editor, 17-editor-core, 02-state, 04-texts, 03-helpers, 03b-icons, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-qr-code, 07-components-agenda-morph, 17-editor-languages)
+//@ uses: editor, deck, countText, ui, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, followQrLink, qrShortLink, editorLanguages, onlyLittleWords (from 17-editor-core-editor, 02-state, 17-editor-core, 04-texts, 18-editor-canvas-fx, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-qr-code, 17-editor-languages)
 //@ where: editor-only
     canvasTwinsOf(scene, elements) {
       elements.forEach((element, number) => element.setAttribute('data-check-target', String(number)));

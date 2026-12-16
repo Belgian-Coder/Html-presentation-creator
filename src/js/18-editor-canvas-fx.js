@@ -1,5 +1,5 @@
 //@ Section 18: editorFxDrawings and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show.
-//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers (from 17-editor-core-editor, 19-tools-animations-2, 03-helpers, 02-state, 01-config, 17-editor-languages, 20-editor-extras)
+//@ uses: editor, editorTools, runSafely, stage, showToast, ui, effectsIn, settingsPanel, textCaretOffset, scaleThumbnails, editorGrid, editorCommands (from 17-editor-core-editor, 19-tools-animations-2, 03-helpers, 02-state, 03c-interface, 04-texts, 07-effects-registry, 13-settings-panel-open, 17-editor-keys, 17-editor-layouts, 19c-grid, 20c-commands-menus)
 //@ where: editor-only
   /* ---- Effects drawn at run time, on the canvas (the gauge's dial, the donut's ring, the heatmap's squares, the wheel, the waffle) ----
      The canvas shows a slide as written and never runs effects, so these would show only their texts and their place on

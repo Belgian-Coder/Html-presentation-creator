@@ -1,6 +1,6 @@
-//@ Section 20f: editorNotesPane methods for the note lines: labels, collecting, typing and pasting. Closes `editorNotesPane`.
+//@ Section 20f: editorNotesPane methods for the note lines: labels, collecting and writing, typing and keys, the click-step menu, time and resizing. Closes `editorNotesPane`.
 //@ inside: const editorNotesPane = { ... } (from 20f-editor-notes-pane; the object ends here)
-//@ uses: CONFIG, editor, editorCommands, editorCanvas, editorLanguages, plainTextEditable, editorTools, editorTimeline, ui, escapeHtml, uiIcon, clamp, plannedSeconds, formatMinutesSeconds, placeTextCaret, textCaretOffset, runSafely, showToast, noteLinesOf, noteLinesText, stepsOf, revealStepOf, editorForm, editorOutline (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 20d-editor-timeline, 17-editor-languages, 17-editor-outline-view, 04-texts, 03-helpers, 03b-icons, 17-editor-keys, 03c-interface, 17-editor-core, 20g-editor-form)
+//@ uses: editor, editorCanvas, editorTools, editorTimeline, ui, escapeHtml, clamp, plannedSeconds, formatMinutesSeconds, placeTextCaret, textCaretOffset, runSafely, noteLinesOf, noteLinesText, stepsOf, revealStepOf, NOTES_PANE_WPM, notesPaneSaySeconds, notesPaneDefaultHeight, notesPlainLine, notesPaneStepLabel (from 17-editor-core-editor, 18-editor-canvas-fx, 19-tools-animations-2, 20d-editor-timeline, 04-texts, 03-helpers, 17-editor-keys, 17-editor-core, 20f-editor-notes-pane)
 //@ where: editor-only
     /** What a screen reader hears for line `index`: its number and, with a step, its click. */
     lineLabel(index, step) { return ui(step ? 'notesPane.lineAtClick' : 'notesPane.line', { number: index + 1, step }); },

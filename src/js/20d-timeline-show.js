@@ -1,6 +1,6 @@
 //@ Section 20d: editorTimeline methods for the time display, key rows and graph lanes.
 //@ inside: const editorTimeline = { ... } (from 20d-editor-timeline)
-//@ uses: editor, editorCanvas, escapeHtml, editorMotion, showToast, clamp, editorTools, CONFIG (from 17-editor-core-editor, 18-editor-canvas, 03-helpers, 20b-editor-motion, 03c-interface, 19-tools-animations-2, 01-config)
+//@ uses: editor, editorCanvas, escapeHtml, editorMotion, showToast, editorTools, CONFIG, ui, countUpText, animationEasing, KEYFRAME_DEFAULTS, segmentEasing, sortedKeyframes, easingFunction, TIMELINE_LANES (from 17-editor-core-editor, 18-editor-canvas-fx, 03-helpers, 20b-editor-motion, 03c-interface, 19-tools-animations-2, 01-config, 04-texts, 05c-count-ups, 07-components-motion, 20d-editor-timeline)
 //@ where: editor-only
     /** The time next to Play: where the red line is. */
     showTime(ms) {

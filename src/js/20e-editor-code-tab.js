@@ -1,5 +1,5 @@
 //@ Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation); continues in 20e-editor-code-2.
-//@ uses: editor, editorCanvas, escapeHtml, customCode, deck, root, showToast, editorLayers (from 17-editor-core-editor, 18-editor-canvas, 03-helpers, 16b-custom-code, 02-state, 03c-interface, 20-editor-extras)
+//@ uses: editor, editorCanvas, escapeHtml, customCode, showToast, state, uiIcon, ui, editorTools, emptyState, CODE_SNIPPETS, JS_SNIPPETS, codeHints (from 17-editor-core-editor, 18-editor-canvas-fx, 03-helpers, 16b-custom-code, 03c-interface, 02-state, 03b-icons, 04-texts, 19-tools-animations-2, 20-editor-gallery, 20e-editor-code)
 //@ where: editor-only
   const editorCode = {
     liveBefore: null,   // the page's own CUSTOM CSS when the editor opened (shown again when it closes)
