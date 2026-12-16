@@ -121,6 +121,11 @@
       if (!this.slidePicks || this.slidePicks.size < 2) return null;
       return this.modelScenes().filter(scene => this.slidePicks.has(scene.getAttribute('data-name')));
     },
+    /** The slides a setting of the Slide tab changes: the picked slides when `scene` is one of them (one undo step), else `scene`. */
+    slideTargets(scene) {
+      const picked = this.pickedSlides();
+      return picked && picked.includes(scene) ? picked : [scene];
+    },
     /** The label of a button that copies a setting to other slides: the picked slides, else every slide. */
     everySlideLabel(everyKey) {   // (everyKey: what it copies, "Same transition on every slide"; else "Use on every slide")
       const picked = this.pickedSlides();
@@ -338,12 +343,12 @@
         const seconds = Math.round(Number(value));
         this.edit(() => { if (seconds > 0) scene.setAttribute('data-advance', Math.min(seconds, CONFIG.selfRunningMaxSeconds)); else scene.removeAttribute('data-advance'); }, { node: scene });
       }
-      else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
+      else if (field === 'backup') { this.edit(() => this.slideTargets(scene).forEach(one => { one.toggleAttribute('data-backup', value); this.changedNodes.add(one); }), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
       else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker
       else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide
       else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay
       else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends
-      else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
+      else if (field === 'skip') { this.edit(() => this.slideTargets(scene).forEach(one => { one.toggleAttribute('data-skip', value); this.changedNodes.add(one); }), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
       else if (field === 'opening') this.edit(() => { if (value) scene.setAttribute('data-opening', 'cinematic'); else scene.removeAttribute('data-opening'); }, { node: scene });   // the cinematic title opening (section 8)
       else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
       else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });

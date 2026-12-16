@@ -191,7 +191,7 @@
     ['pen-help', 'cmd.penHelp', '', () => showToast(ui('editor.penHelp'))],
     ['check-spelling', 'cmd.checkSpelling', 'F7', () => editorCommands.startSpelling()],
     ['shrink-to-fit', 'cmd.shrinkToFit', '', () => editorTools.shrinkToFit(), 'text'],
-    ['split-slide', 'cmd.splitSlide', '', () => editorTools.splitSlide(), 'element'],
+    ['split-slide', 'cmd.splitSlide', '', () => editorTools.splitSlide(), 'splitlist'],
     ['insert-link', 'cmd.insertLink', '', () => editorCommands.insertLink()],
     ['box-border', 'cmd.boxBorder', '', () => editorCommands.revealSetting('element', { attribute: 'data-tool-field', value: 'border', nth: 0 }), 'element'],   // (low in the Element tab: the Format menu goes there)
   ];

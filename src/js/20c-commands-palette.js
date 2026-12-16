@@ -36,6 +36,7 @@
       if (needs === 'undo') return editor.history.length ? '' : ui('cmd.needsUndo');
       if (needs === 'redo') return editor.future.length ? '' : ui('cmd.needsRedo');
       if (needs === 'several') return editorTools.group.filter(item => item.isConnected).length >= 2 ? '' : ui('cmd.needsSeveral');   // (Shift+click)
+      if (needs === 'splitlist') return element && editorTools.splitListOf(element) ? '' : ui('cmd.needsSplitList');   // (Split the slide: the slide needs a list or a table)
       if (!element) return ui('cmd.needsElement');
       if (needs === 'grouped' && !element.closest('[data-group]')) return ui('cmd.needsGroup');
       if (needs === 'free' && !editorCanvas.isFree(element)) return ui('cmd.needsFree');
@@ -264,9 +265,13 @@
     /** The rows that fit `query`, best first. A setting counts by its own name, its place and everyday words; an action by its name and everyday words.
         One that can run now first (a greyed one says what it needs, and comes after them all); then the best tier, the closer fit, an action before a setting. */
     matchRows(all, query) {
-      return all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
+      const once = typed => all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, typed) })).filter(item => item.score)
         .map(item => ({ row: item.row, score: this.rankScore(item.row, item.score) }))
         .sort((a, b) => (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || Math.floor(b.score / 100) - Math.floor(a.score / 100) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+      const first = once(query), words = query.toLowerCase().split(/\s+/).filter(Boolean), kept = words.filter(word => !/^(add|new|change|set|make|create|show|open|insert|a|an|the|my|to)$/.test(word));
+      if (!kept.length || kept.length === words.length || first.some(row => !row.reason && commandScore(row.label, row.setting ? row.search : row.words, query) >= 300)) return first;   // (a good fit: as typed; else once more without the filler words: "add a picture" is "picture")
+      const second = once(kept.join(' '));
+      return second.concat(first.filter(row => !second.includes(row)));
     },
     /** The score that orders the rows: a match through the everyday words (every typed word is in the name or its words) counts as one tier better, and a match of word starts inside a long name (a sentence) one tier worse, so "new slide" finds Add a slide before a long setting that happens to say it. */
     rankScore(row, score) {

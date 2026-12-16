@@ -31,6 +31,7 @@
     /** The label of a row that names what it does now (Place freely or Back into the layout, Lock or Unlock), or '' for any other row. */
     liveLabel(id) {
       const element = editorCanvas.selected;
+      if ((id === 'slide-skip' || id === 'slide-backup') && editor.pickedSlides()) return id === 'slide-skip' ? 'editor.menuHidePicked' : 'editor.menuBackupPicked';   // (several slides picked: the row says how many it takes)
       if (id !== 'free' && id !== 'lock') return '';
       if (!element) return id === 'free' ? 'editor.menuFree' : 'editor.menuLock';
       return id === 'free' ? (editorCanvas.isFree(element) ? 'editor.menuFixed' : 'editor.menuFree') : (editorLayers.isLocked(element) ? 'editor.menuUnlock' : 'editor.menuLock');
@@ -59,7 +60,7 @@
       const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
       const own = reason && this.aiRows && needs !== this.aiRows.note ? ui(needs === 'text' ? 'menu.noteSelectText' : needs === 'image' ? 'menu.noteSelectImage' : 'menu.noteSelectElement') : '';   // (round 255: the AI menu: a greyed row the heading's note does not cover says why on a second line)
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(own || reason) + '"' + (own ? ' aria-description="' + escapeHtml(own) + '"' : '') : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : short !== label ? ' title="' + escapeHtml(ui(label)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (this.aiRows && AI_ROW_ICONS[row] ? uiIcon(AI_ROW_ICONS[row]) : COMMAND_ICONS[row] && !this.aiRows ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + this.netBadgeOf(row) +
+        (this.aiRows && AI_ROW_ICONS[row] ? uiIcon(AI_ROW_ICONS[row]) : COMMAND_ICONS[row] && !this.aiRows ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short, { count: (editor.pickedSlides() || []).length })) + this.netBadgeOf(row) +
         (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : own ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(own) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** The Internet mark at the end of a row's label; in the AI menu none: it only notes that some row needs it. */

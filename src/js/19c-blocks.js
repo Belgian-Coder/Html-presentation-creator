@@ -290,6 +290,7 @@
       } finally { editor.nextLabel = null; }
       editor.panelTab = 'element';
       editor.renderPanel();
+      showToast(ui('block.inserted', { name, number: editor.selectedIndex() + 1 }));
     },
 
     /* ---- The Element tab ---- */

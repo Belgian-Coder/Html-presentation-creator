@@ -1,5 +1,5 @@
 //@ Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all.
-//@ uses: editor, editorCanvas, editorForm, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts, 03b-icons, 03c-interface)
+//@ uses: editor, editorCanvas, editorForm, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run)
 //@ where: editor-only
   /* ===========================================================================
      FIND AND REPLACE (editorFind; css/13 "Find and replace bar")
@@ -10,7 +10,7 @@
      =========================================================================== */
   const editorFind = {
     element: null,
-    text: '', replaceText: '', notes: false, matchCase: false, replacing: true,   // (kept while the editor is open)
+    text: '', replaceText: '', notes: false, matchCase: false, wholeWord: false, thisSlide: false, replacing: true,   // (kept while the editor is open)
     matches: [],    // { spot, index }: the places where the words are, in slide order (index: which of them within that text)
     current: -1,    // the match the slide shows
     SKIP: 'script, style, svg, .count-up, .break-timer time, .qr-code, [data-no-edit]',   // (numbers and drawings a script makes stay as they are)
@@ -51,7 +51,7 @@
         '<div class="editor-find-rows"><div class="editor-find-row">' +
         '<input type="text" class="editor-find-input" data-find-field="find" data-ui-placeholder="editor.find" data-ui-aria-label="editor.find" autocomplete="off" spellcheck="false">' +
         '<span class="editor-find-count" role="status" aria-live="polite"></span>' +
-        button('case', 'editor.matchCase', 'Aa', ' aria-pressed="false"') + button('notes', 'editor.findNotes', '<span data-ui="editor.findNotesShort"></span>', ' aria-pressed="false"') +
+        button('case', 'editor.matchCase', 'Aa', ' aria-pressed="false"') + button('word', 'editor.findWholeWord', '<span data-ui="editor.findWholeWordShort"></span>', ' aria-pressed="false"') + button('slide', 'editor.findThisSlide', '<span data-ui="editor.findThisSlideShort"></span>', ' aria-pressed="false"') + button('notes', 'editor.findNotes', '<span data-ui="editor.findNotesShort"></span>', ' aria-pressed="false"') +
         button('prev', 'editor.findPrev', uiIcon('chevron', 'is-up')) + button('next', 'editor.findNext', uiIcon('chevron', 'is-down')) + button('close', 'editor.findClose', uiIcon('close')) +
         '</div><div class="editor-find-row is-replace">' +
         '<input type="text" class="editor-find-input" data-find-field="replace" data-ui-placeholder="editor.replaceWith" data-ui-aria-label="editor.replaceWith" autocomplete="off" spellcheck="false">' +
@@ -80,12 +80,12 @@
       else if (what === 'replace') this.replaceOne();
       else if (what === 'replace-all') this.replaceAll();
       else if (what === 'toggle') { this.replacing = !this.replacing; this.drawOptions(); }
-      else { if (what === 'case') this.matchCase = !this.matchCase; else this.notes = !this.notes; this.drawOptions(); this.search(true); }
+      else { if (what === 'case') this.matchCase = !this.matchCase; else if (what === 'word') this.wholeWord = !this.wholeWord; else if (what === 'slide') this.thisSlide = !this.thisSlide; else this.notes = !this.notes; this.drawOptions(); this.search(true); }
     },
     /** The toggles show their state; the Replace row shows or hides. */
     drawOptions() {
       const set = (what, on) => this.element.querySelector('[data-find="' + what + '"]').setAttribute('aria-pressed', String(on));
-      set('case', this.matchCase); set('notes', this.notes);
+      set('case', this.matchCase); set('word', this.wholeWord); set('slide', this.thisSlide); set('notes', this.notes);
       this.element.querySelector('[data-find="toggle"]').setAttribute('aria-expanded', String(this.replacing));
       this.element.querySelector('.is-replace').hidden = !this.replacing;
       this.element.querySelector('[data-find-field="replace"]').value = this.replaceText;
@@ -93,7 +93,11 @@
 
     /* ---- Looking ---- */
     /** What to look for as a pattern (null: nothing typed). */
-    pattern() { return this.text ? new RegExp(this.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g' + (this.matchCase ? '' : 'i')) : null; },
+    pattern() {
+      if (!this.text) return null;
+      const body = this.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), edge = this.wholeWord ? ['(?<![\\p{L}\\p{N}_])', '(?![\\p{L}\\p{N}_])'] : ['', ''];   // (whole word: no letter or digit of any language, é ë ç too, next to it)
+      return new RegExp(edge[0] + body + edge[1], 'gu' + (this.matchCase ? '' : 'i'));
+    },
     /** Whether a text node of a slide (the file's copy or the canvas's) is looked in. */
     isLookedIn(node) {
       const parent = node.parentElement;
@@ -170,7 +174,7 @@
     scan(first) {
       const pattern = this.pattern(), order = editor.modelScenes(), shown = editor.selectedIndex();
       this.matches = [];
-      if (pattern) order.forEach(scene => this.spotsOf(scene).forEach(spot => {
+      if (pattern) order.filter(scene => !this.thisSlide || scene === editor.selected).forEach(scene => this.spotsOf(scene).forEach(spot => {
         const total = (spot.get().match(pattern) || []).length;
         for (let index = 0; index < total; index++) this.matches.push({ spot, index });
       }));
@@ -257,6 +261,12 @@
       if (this.matches.length) this.current = (keep + (this.replaceText.match(pattern) || []).length) % this.matches.length;   // (past the new words: "title" -> "titles" does not stay on the same place)
       this.show();
     },
+    /** The words of every translated part on `scenes`: a Map of element -> its original as written now. */
+    translatedOriginals(scenes) {
+      const map = new Map();
+      scenes.forEach(scene => scene.querySelectorAll('[data-trans-state]').forEach(element => map.set(element, deckLanguages.readUnit(element))));
+      return map;
+    },
     /** Every match on every slide: one undo step. */
     replaceAll() {
       if (!this.matches.length) return;
@@ -265,6 +275,7 @@
       editor.nextLabel = ui('editor.findHistory');
       const only = editor.modelScenes().indexOf([...scenes][0]) + 1;
       editor.nextWhere = found.slides > 1 ? ui('editor.historySlides', { count: found.slides }) : only ? ui('editor.historySlide', { number: only }) : undefined;   // (Undo says "Replace text (4 slides)", or the slide that changed, never the one that is selected)
+      const before = this.translatedOriginals(scenes);
       try {
         editor.edit(() => {
           const spots = new Set(this.matches.map(match => match.spot));
@@ -278,7 +289,9 @@
           });
         });
       } finally { editor.nextLabel = null; editor.nextWhere = undefined; }
-      showToast(ui('editor.replacedCount' + (found.slides === 1 ? 'One' : ''), found));
+      let stale = 0;
+      before.forEach((words, element) => { if (deckLanguages.readUnit(element) !== words) stale += Object.keys(translationMarks.of(element)).length; });   // (the translations of the words that changed: they stay as they were and are marked as changed)
+      showToast(ui('editor.replacedCount' + (found.slides === 1 ? 'One' : ''), found) + (stale > 0 ? ' ' + ui('editor.replacedStale', { count: stale }) : ''));
       this.search(true);
       this.element.querySelector('[data-find-field="find"]').focus();   // (the Replace all button is off now: the keyboard stays in the bar)
     },

@@ -59,7 +59,7 @@
     ['theme-colours', 'cmd.themeColours', '', { action: 'theme-settings' }],   // Format > Look: the theme designer, as the All slides tab's button (not twice in Find an action)
     ['brand-kit', 'cmd.brandKit', '', { action: 'brand-kit' }],   // Theme from a brand… (20h-brand-kit)
     ['make-it-mine', 'cmd.makeItMine', '', { action: 'make-it-mine' }],   // Make it mine… (logo, theme, name and date)
-    ['slide-up', 'cmd.slideUp', '', { action: 'slide-up' }], ['slide-down', 'cmd.slideDown', '', { action: 'slide-down' }],
+    ['slide-up', 'cmd.slideUp', 'Alt+↑', { action: 'slide-up' }, undefined, 'cmd.slideMoveKeyHint'], ['slide-down', 'cmd.slideDown', 'Alt+↓', { action: 'slide-down' }, undefined, 'cmd.slideMoveKeyHint'],
     ['line-up-left', 'cmd.lineUpLeft', '', { action: 'line-up-left' }, 'free'], ['line-up-right', 'cmd.lineUpRight', '', { action: 'line-up-right' }, 'free'],
     ['line-up-top', 'cmd.lineUpTop', '', { action: 'line-up-top' }, 'free'], ['line-up-bottom', 'cmd.lineUpBottom', '', { action: 'line-up-bottom' }, 'free'],
   ];

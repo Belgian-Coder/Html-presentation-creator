@@ -165,6 +165,12 @@
         return;
       }
       if (onSlide && (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !event.ctrlKey && !event.altKey))) { event.preventDefault(); event.stopPropagation(); editorTouch.openSlideMenu(event.target); return; }   // (the slide's menu, above it)
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'd' && onSlide) {   // Ctrl+D copies the picked slides (or the open one), as in the slide's menu
+        event.preventDefault();
+        event.stopPropagation();
+        this.duplicateSlide();
+        return;
+      }
       if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it
         event.preventDefault();
         event.stopPropagation();
