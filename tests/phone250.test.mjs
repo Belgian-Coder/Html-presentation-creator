@@ -52,7 +52,7 @@ test('zoomReadingApplies: a zoomed-in mouse window at most 640 px wide with the 
 
 test('the switch, its texts and its wiring: Settings › Talk › Reading view and notes, on by default, English texts', () => {
   assert.match(readRepo('src/markup/settings.html'), /<section id="readingSection"[^]*?<input type="checkbox" id="zoomReading"><span><b data-ui="settings\.zoomReading"><\/b><small data-ui="settings\.zoomReadingHint"><\/small><\/span><\/label>\n {8}<details class="settings-fold settings-how"><summary data-ui="settings\.howItWorks"><\/summary><p class="settings-note" data-ui="readview\.settingsNoteMore"><\/p><\/details>\n {6}<\/section>/);   // (round 253: the card's How it works fold follows the switch)
-  assert.match(readRepo('src/js/13-settings-panel.js'), /byId\('zoomReading'\)\.addEventListener\('change', event => zoomReading\.set\(event\.target\.checked\)\)/);
+  assert.match(readRepo('src/js/13-settings-panel-open.js'), /byId\('zoomReading'\)\.addEventListener\('change', event => zoomReading\.set\(event\.target\.checked\)\)/);
   assert.match(readRepo('src/js/13-settings-panel-2.js'), /byId\('zoomReading'\)\.checked = zoomReading\.isOn\(\);/);
   assert.match(readRepo('src/js/16c-zoom-reading.js'), /isOn\(\) \{ return storage\.read\(CONFIG\.storageKeys\.zoomReading\) !== false; \}/, 'on until turned off');
   for (const key of ['settings.zoomReading', 'settings.zoomReadingHint', 'zoomReading.tip']) assert.ok(uiText(key) && !/[À-ÿ]/.test(uiText(key)), key + ' has an English text');
@@ -75,7 +75,7 @@ test('P5: the agenda becomes buttons in the words and the slide\'s own is hidden
 });
 
 test('round 250 parts stay under 38 KB', () => {
-  for (const part of ['js/16c-phone-view.js', 'js/16c-phone-menu.js', 'js/16c-phone-marks.js', 'js/16c-zoom-reading.js', 'js/13-settings-panel.js', 'js/13-settings-panel-2.js', 'css/phone-view.css', 'css/phone-view-2.css', 'css/zoom-reading.css', 'css/settings-rehearsals.css', 'markup/settings.html']) {
+  for (const part of ['js/16c-phone-view.js', 'js/16c-phone-menu.js', 'js/16c-phone-marks.js', 'js/16c-zoom-reading.js', 'js/13-settings-panel.js', 'js/13-settings-panel-open.js', 'js/13-settings-panel-2.js', 'css/phone-view.css', 'css/phone-view-2.css', 'css/zoom-reading.css', 'css/settings-rehearsals.css', 'markup/settings.html']) {
     assert.ok(statSync(new URL('../src/' + part, import.meta.url)).size < 38 * 1024, part + ' is 38 KB or more');
   }
 });

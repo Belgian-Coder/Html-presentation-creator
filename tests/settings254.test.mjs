@@ -70,6 +70,6 @@ test('Go on where you left off: interface texts, a key of its own, only in a cop
 });
 
 test('round 254 parts stay under 38 KB', () => {
-  for (const part of ['src/js/13-settings-quick.js', 'src/js/13-settings-panel.js', 'src/js/16c-phone-view.js', 'src/js/16c-phone-view-words.js', 'src/js/16c-phone-menu.js', 'src/js/16c-viewer-place.js', 'src/css/settings-quick.css', 'src/css/phone-view-2.css'])
+  for (const part of ['src/js/13-settings-quick.js', 'src/js/13-settings-panel.js', 'src/js/13-settings-panel-open.js', 'src/js/16c-phone-view.js', 'src/js/16c-phone-view-words.js', 'src/js/16c-phone-menu.js', 'src/js/16c-viewer-place.js', 'src/css/settings-quick.css', 'src/css/phone-view-2.css'])
     assert.ok(statSync(new URL('../' + part, import.meta.url)).size < 38 * 1024, part + ' is under 38 KB');
 });

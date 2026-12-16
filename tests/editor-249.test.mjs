@@ -79,7 +79,7 @@ test('E4: no untranslated mark on a year, a number or a short code in capitals',
   const { sameInEveryLanguage } = load([['sameInEveryLanguage', '17-editor-languages.js']]);
   for (const text of ['2021', '2025', '3.5 %', 'CC', 'EN', 'AI', 'Q3 2025', '', '—']) assert.equal(sameInEveryLanguage(text), true, text);
   for (const text of ['Go', 'Plain words', 'NASA', 'Hello 2025', '日本']) assert.equal(sameInEveryLanguage(text), false, text);
-  assert.match(sourceOf('showOnCanvas', '17-editor-languages.js'), /else if \(!this\.sameInEveryLanguage\(/);
+  assert.match(sourceOf('showOnCanvas', '17-editor-languages-canvas.js'), /else if \(!this\.sameInEveryLanguage\(/);
 });
 
 test('E1, E3, E5, E12: short status words below 800 px, Check again under the summary, one tip at a time, Ctrl+B', () => {

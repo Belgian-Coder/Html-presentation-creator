@@ -107,6 +107,6 @@ test('round 251 wiring: CONFIG, interface texts in English, the keys, the ⋯ it
   assert.match(readRepo('src/js/16c-phone-view.js'), /isTouchScreen\(\) \? '<p class="phone-start">' \+ englishHtml\(ui\('phone\.tapStart'\)\)/);
   const print = readRepo('src/css/print.css');
   assert.match(print, /@media \(prefers-reduced-transparency: reduce\) \{\n  :is\(\.controls, \.controls \.chapter-bar, \.chapter-bar \.chapter-tip,[^\n]*backdrop-filter: none !important; \}/);
-  for (const part of ['src/js/16c-read-aloud.js', 'src/js/16c-phone-view.js', 'src/js/16c-phone-menu.js', 'src/js/16c-zoom-reading.js', 'src/js/03c-interface.js', 'src/js/09-controls-bar.js', 'src/js/13-settings-panel.js', 'src/js/13-settings-panel-nav.js', 'src/css/zoom-reading.css', 'src/css/print.css'])
+  for (const part of ['src/js/16c-read-aloud.js', 'src/js/16c-phone-view.js', 'src/js/16c-phone-menu.js', 'src/js/16c-zoom-reading.js', 'src/js/03c-interface.js', 'src/js/09-controls-bar.js', 'src/js/13-settings-panel.js', 'src/js/13-settings-panel-open.js', 'src/js/13-settings-panel-nav.js', 'src/css/zoom-reading.css', 'src/css/print.css'])
     assert.ok(statSync(new URL('../' + part, import.meta.url)).size < 38 * 1024, part + ' is under 38 KB');
 });

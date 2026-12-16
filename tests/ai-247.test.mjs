@@ -173,7 +173,7 @@ test('A14: start-up: no second fit when the fonts come again with nothing new; t
   c.measureAgain.call(self);
   assert.equal(resumed, 3, 'a theme change always measures again');
   assert.match(read('src/js/07-cover-title.js'), /setTimeout\(\(\) => whenIdle\(next\), Math\.max\(0, CONFIG\.startUpQuietMs - since\)\);/);
-  const panel = read('src/js/13-settings-panel.js');
+  const panel = read('src/js/13-settings-panel-open.js');
   assert.match(panel, /setTimeout\(\(\) => whenIdle\(start\), CONFIG\.settingsWarmMs\);/);
   assert.match(panel, /types\.forEach\(type => button\.addEventListener\(type, start, \{ passive: true \}\)\);/);
   const config = read('src/js/01-config.js');

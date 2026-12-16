@@ -1,5 +1,5 @@
 //@ Section 13: the settings panel, middle part: the card heads, the section list, the state chips (the object continues in 13-settings-panel-search, then 13-settings-panel-reset with the reset buttons and Undo).
-//@ inside: const settingsPanel = { ... } (from 13-settings-panel)
+//@ inside: const settingsPanel = { ... } (from 13-settings-panel-open)
 //@ uses: deck, hasPresenterView, settingsSearchWords, viewerKeys, KEYS, keyLabel, byId, CONFIG, ui, storage, timePlan, rehearsals, colorSettings, interfaceTexts, settingsMatch, settingsScore, SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, SETTINGS_NOW, SETTINGS_TOGGLES, settingsQuick (from 21b-viewer-keys, 09-controls-input, 02-state, 01-config, 04-texts, 10-timer, 10-rehearsals, 13-themes, 13-settings-panel, 03-helpers, 13-settings-quick)
 //@ where: shared
     /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key) and a place for its state (SETTINGS_STATES). */

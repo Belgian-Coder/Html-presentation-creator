@@ -122,6 +122,7 @@ js/03d-zip.js
 js/04-texts.js
 js/04b-languages.js
 js/05-sync.js
+js/05-sync-messages.js
 js/05b-numbers.js
 js/05c-count-ups.js
 js/06-behaviours.js
@@ -214,6 +215,7 @@ js/13-themes.js
 js/13-files-import.js
 js/13-copy-policy.js
 js/13-settings-panel.js
+js/13-settings-panel-open.js
 js/13-settings-panel-nav.js
 js/13-settings-panel-search.js
 js/13-settings-panel-reset.js
@@ -235,6 +237,7 @@ js/16-microphone.js
 js/16-live-captions.js
 js/16-caption-settings.js
 js/16-caption-translation.js
+js/16-caption-controls.js
 js/16-on-device-models.js
 js/16-transcript-helpers.js
 js/16-transcript-keeper.js
@@ -275,6 +278,7 @@ js/17-editor-panel.js
 js/17-editor-templates-dialog.js
 js/17-editor-panel-tabs.js
 js/17-editor-panel-2.js
+js/17-editor-panel-3.js
 js/17-editor-panel-picks.js
 js/17-editor-keys.js
 js/17-editor-layouts.js
@@ -297,6 +301,7 @@ js/17-editor-reading-version.js
 js/17-editor-reading-version-2.js
 js/17-editor-captions.js
 js/17-editor-languages.js
+js/17-editor-languages-canvas.js
 js/17-editor-languages-2.js
 js/17-editor-languages-3.js
 js/17-editor-link-map.js
@@ -321,6 +326,7 @@ js/17-editor-ai-writing.js
 js/17-editor-outline-layouts.js
 js/17-editor-ai-deck.js
 js/17-editor-ai-assistant.js
+js/17-editor-ai-assistant-helpers.js
 js/17-editor-ai-rows.js
 js/17-editor-ai-assistant-panel.js
 js/17-editor-ai-assistant-ask.js
@@ -329,10 +335,12 @@ js/17-editor-ai-assistant-ask-2.js
 js/17-editor-ai-assistant-rows.js
 js/17-editor-ai-assistant-point.js
 js/17-editor-ai-assistant-apply.js
+js/17-editor-ai-assistant-changes.js
 js/17-editor-ai-requests.js
 js/17-editor-ai-writes.js
 js/17-editor-ai-impossible.js
 js/17-editor-ai-route.js
+js/17-editor-ai-route-plan.js
 js/17-editor-ai-guard.js
 js/17-editor-ai-commands.js
 js/17-editor-ai-commands-2.js

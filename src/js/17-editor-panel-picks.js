@@ -1,5 +1,5 @@
 //@ Section 17: editor methods for the slides picked in the slide list (pickedSlides, slideTargets, everySlideLabel), split off 17-editor-panel-2.
-//@ inside: const editor = { ... } (from 17-editor-panel-2)
+//@ inside: const editor = { ... } (from 17-editor-panel-3)
 //@ uses: editor, ui (from 17-editor-core-editor, 03c-interface)
 //@ where: editor-only
     /** The slides picked with Ctrl/Shift+click in the slide list (two or more, with the open one), or null. */

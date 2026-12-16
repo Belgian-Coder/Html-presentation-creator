@@ -88,7 +88,7 @@ test('P2: a copy for viewing has words of its own, and none of them speaks of th
     assert.ok(text, key + ' is an interface text');
     assert.ok(!/presenter view|projector|your words|you speak/i.test(text), key + ': ' + text);
   }
-  assert.match(readRepo('src/js/13-settings-panel.js'), /\[data-ui-viewer\]/, 'build() puts the viewer\'s words on');
+  assert.match(readRepo('src/js/13-settings-panel-open.js'), /\[data-ui-viewer\]/, 'build() puts the viewer\'s words on');
 });
 
 test('P6: Next on the closing grid says "End of the talk" each time; P4: a side note in small print is a part of its own', () => {
@@ -99,7 +99,7 @@ test('P6: Next on the closing grid says "End of the talk" each time; P4: a side 
 });
 
 test('round 253 parts stay under 38 KB', () => {
-  for (const part of ['src/js/13-settings-panel.js', 'src/js/13-settings-panel-nav.js', 'src/js/13-settings-quick.js', 'src/js/16c-phone-view.js', 'src/js/16c-phone-menu.js', 'src/js/08-navigation.js', 'src/js/08-talk-end.js', 'src/markup/settings.html', 'src/css/settings-quick.css', 'src/css/phone-view-2.css']) {
+  for (const part of ['src/js/13-settings-panel.js', 'src/js/13-settings-panel-open.js', 'src/js/13-settings-panel-nav.js', 'src/js/13-settings-quick.js', 'src/js/16c-phone-view.js', 'src/js/16c-phone-menu.js', 'src/js/08-navigation.js', 'src/js/08-talk-end.js', 'src/markup/settings.html', 'src/css/settings-quick.css', 'src/css/phone-view-2.css']) {
     assert.ok(statSync(new URL('../' + part, import.meta.url)).size < 38 * 1024, part + ' is under 38 KB');
   }
 });

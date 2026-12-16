@@ -131,7 +131,7 @@ test('L8: the counter keeps the file\'s numbers (as the slide labels, Go to and 
 });
 
 test('L2: the presenting window keeps the chapters left out for this run over a reload and tells the audience window', () => {
-  const sync = read('src/js/05-sync.js');
+  const sync = read('src/js/05-sync-messages.js');
   assert.match(sync, /skips: Array\.from\(runSkips\)\.map\(left => left\.dataset\.name\), savedAt: Date\.now\(\)/);
   assert.match(sync, /if \(Array\.isArray\(place\.skips\) && place\.skips\.length\) \{ applyRunSkips\(place\.skips\); sendRunSkips\(\); \}/);
   assert.doesNotMatch(read('src/js/10-talk-routes.js'), /a reload, Reset or Put back brings them back/);
@@ -146,7 +146,7 @@ test('L1: Enter ends a typed slide number before a focused button takes it, neve
 test('the feature is wired: the settled message is the presenter\'s own (never forwarded), Next asks first, Settings has the switch, the texts are English', () => {
   const sync = read('src/js/05-sync.js');
   assert.match(sync, /'camera', 'camera-state', 'settled'\];/);
-  assert.match(sync, /case 'settled':[^\n]*\n\s+if \(!sync\.isAudience\) presenterSlideSettled\(payload\);/);
+  assert.match(read('src/js/05-sync-messages.js'), /case 'settled':[^\n]*\n\s+if \(!sync\.isAudience\) presenterSlideSettled\(payload\);/);
   assert.match(read('src/js/08-navigation-2.js'), /if \(nextWaitsForSlide\(automatic\)\) return;/);
   assert.match(read('src/markup/settings.html'), /<input type="checkbox" id="ignoreNextBuilding">/);
   assert.equal(englishUi('settings.ignoreNextBuilding'), 'Ignore Next while a slide builds');
