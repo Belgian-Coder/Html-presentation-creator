@@ -164,9 +164,9 @@
     } catch (e) { /* not supported */ }
   }
 
-  /** Keeps the slides a picture of the design when the root text size is not 16 px (larger device text): --root-zoom shrinks every slide by 16 / root size, so its rem sizes land where they were drawn (css transitions .scene). */
+  /** Keeps the slides a picture of the design when the root text size is not 16 px (larger device text): --root-zoom shrinks the live slide (not the editor's) by 16 / root size, so its rem sizes land where they were drawn (css transitions .scene). */
   function rootTextZoom() {
-    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, zoom = root > 16.01 || root < 15.99 ? Math.round(16 / root * 1000) / 1000 : 1;
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, zoom = !editorIsOpen() && (root > 16.01 || root < 15.99) ? Math.round(16 / root * 1000) / 1000 : 1;
     if (deck.style.getPropertyValue('--root-zoom') !== String(zoom)) { if (zoom === 1) deck.style.removeProperty('--root-zoom'); else deck.style.setProperty('--root-zoom', String(zoom)); }
   }
 

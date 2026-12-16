@@ -5,7 +5,7 @@
     CHECK_MAX_WORDS: 70,
     CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', video: 'editor.checkFixVideo', big: 'editor.checkFixBig', advance: 'editor.checkFixAdvance', centre: 'editor.checkFixCentre', rename: 'editor.checkFixRename', picture: 'editor.checkFixPicture', delete: 'editor.checkFixDeletePicture' },
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
-    CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll', big: 'editor.checkFixBig' },
+    CHECK_FIXES_ALL: { delete: 'editor.checkFixDeleteAll', shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll', big: 'editor.checkFixBig' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
     CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', dupname: '', missing: 'editor.checkGroupMissing', qr: 'editor.checkGroupQr', note: 'editor.checkGroupNote', advance: '', title: '', eye: 'editor.checkGroupEye', heavy: '', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', tip: '', sample: 'editor.checkGroupSample' },
     /** True when a QR code's text is a link or an address a phone can open (https://…, www.site.be, mailto:, tel:, WIFI:, an e-mail address); deck.py validate has the same rule. */
@@ -180,7 +180,7 @@
         if (fix === 'alt') { editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 }); return; }   // (the words are yours to write)
         if (fix === 'video') { editorCanvas.runAction('replace-video'); return; }
         if (fix === 'picture') { editorCanvas.runAction('replace-image'); return; }   // (the file is yours to choose)
-        if (fix === 'delete') { editorCanvas.runAction('delete'); this.backToCheck(index); return; }   // (the broken picture goes, one undo step)   // (the file is yours to choose)
+        if (fix === 'delete') { editorCanvas.runAction('delete'); this.backToCheck(index); return; }   // (the broken picture goes, one undo step)
         if (fix === 'captions') { editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)); return; }   // (the file is yours to choose)
         if (fix === 'shrink') this.shrinkToFit();
         else if (fix === 'split') this.splitSlide();
@@ -200,6 +200,11 @@
           if (fix === 'drop') {
             const done = this.dropEmptyTexts(targets);
             if (done) message = this.emptyFixMessage(done);
+            return;
+          }
+          if (fix === 'delete') {
+            targets.map(target => editorCanvas.pathOf(target)).reverse().forEach(path => { const target = editorCanvas.elementAtPath(path); if (target) { editorCanvas.selectElement(target); editorCanvas.runAction('delete'); } });   // (last first: the paths of the others stay right, and a redraw after one delete cannot leave a stale element)
+            message = ui('editor.checkDeletedAll', { count: targets.length });
             return;
           }
           let left = 0;   // (texts the fix could not repair: said honestly, as the single Fix does)

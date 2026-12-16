@@ -22,7 +22,7 @@ export async function r275b({ call, evaluate, waitFor, sleep, check, problems, s
   const rows = Array.from({ length: 40 }, (unused, n) => `<tr><td>Row ${n}</td><td>${n * 3}</td><td>${n % 7}</td></tr>`).join('');
   const extra = `<section class="scene" data-name="r275-table" data-title="Table"><h1>Table of rows</h1><table><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody>${rows}</tbody></table></section>
 <section class="scene" data-name="r275-table" data-title="Again"><h1>Same name again</h1></section>
-<section class="scene" data-name="r275-broken" data-title="Broken"><h1>Missing picture</h1><img data-asset="img/not-there.png" alt="A missing picture"></section>
+<section class="scene" data-name="r275-broken" data-title="Broken"><h1>Missing picture</h1><img data-asset="img/not-there.png" alt="A missing picture"><img data-asset="img/not-there-2.png" alt="A second missing picture"></section>
 `;
   html = html.slice(0, end) + extra + html.slice(end);
   writeFileSync(copy, html);
@@ -41,14 +41,33 @@ export async function r275b({ call, evaluate, waitFor, sleep, check, problems, s
   await waitFor(`!!document.querySelector('.editor-check-item.is-dupname')`, 15000);
   const found = await evaluate(`({ dup: [...document.querySelectorAll('.editor-check-item.is-dupname')].map(e => e.textContent), missing: [...document.querySelectorAll('.editor-check-item.is-missing')].map(e => e.textContent) })`);
   check(found.dup.length === 1 && /r275-table/.test(found.dup[0]), 'r275b A2: no finding for the repeated slide name: ' + JSON.stringify(found));
-  check(found.missing.length === 1 && /not-there/.test(found.missing[0]), 'r275b A3: no finding for the missing picture: ' + JSON.stringify(found));
+  check(found.missing.length === 1 && /2 pictures/.test(found.missing[0]), 'r275b A3: no finding for the missing pictures: ' + JSON.stringify(found));
   const s0 = await steps();
   await evaluate(`document.querySelector('.editor-check-item.is-dupname [data-fix="rename"]').click(); 1`); await sleep(700);
   check(await steps() === s0 + 1, 'r275b A2: Rename is not one undo step: ' + s0 + ' -> ' + await steps());
   check(await evaluate(`!document.querySelector('.editor-check-item.is-dupname')`), 'r275b A2: the slide did not get its own name');
   const s1 = await steps();
   await evaluate(`document.querySelector('.editor-check-item.is-missing [data-fix="delete"]').click(); 1`); await sleep(900);
-  check(await steps() === s1 + 1 && await evaluate(`!document.querySelector('.editor-check-item.is-missing')`), 'r275b A3: Delete the picture is not one undo step, or the picture stays: ' + s1 + ' -> ' + await steps());
+  check(await steps() === s1 + 1 && await evaluate(`!document.querySelector('.editor-check-item.is-missing')`), 'r275b A3: Delete the pictures (two on one slide) is not one undo step, or a picture stays: ' + s1 + ' -> ' + await steps());
+  check(await evaluate(`!document.querySelector('.editor-canvas section.scene[data-name="r275-broken"] img[data-asset]')`), 'r275b A3: a missing picture is still on the slide after Delete');
+
+  // ---- G1: a larger root text size never zooms the editor canvas or the slide list ----
+  await evaluate(`document.documentElement.style.fontSize = '20px'; dispatchEvent(new Event('resize')); 1`); await sleep(800);
+  await evaluate(`(async () => { document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); await new Promise(r => setTimeout(r, 250)); const head = [...document.querySelectorAll('.menu-sub-head')].find(b => /Shape/i.test(b.textContent)); if (head) head.click(); await new Promise(r => setTimeout(r, 200)); document.querySelector('.editor-menubar-menu [data-command="insert-rect"]').click(); })()`); await sleep(1200);
+  const box = () => evaluate(`(s => { if (!s) return null; const r = s.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })([...document.querySelectorAll('.editor-canvas section.scene .shape.is-free')].pop())`);
+  const was = await box();
+  const mouse = (type, x, y) => call('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  if (was) {
+    const fromX = was[0] + was[2] / 2, fromY = was[1] + was[3] / 2;
+    await mouse('mouseMoved', fromX, fromY); await mouse('mousePressed', fromX, fromY);
+    for (let n = 1; n <= 10; n++) { await mouse('mouseMoved', fromX + n * 10, fromY); await sleep(30); }
+    await mouse('mouseReleased', fromX + 100, fromY); await sleep(500);
+    const now = await box();
+    check(now && Math.abs(now[0] - was[0] - 100) <= 2, 'r275b G1: at a 20 px root text size a 100 px drag moved the shape ' + (now ? Math.round(now[0] - was[0]) : 'nowhere') + ' px');
+  } else problems.push('r275b G1: the shape was not inserted');
+  check(await evaluate(`[...document.querySelectorAll('.editor section.scene')].every(s => getComputedStyle(s).zoom === '1')`), 'r275b G1: a slide in the editor (canvas or slide list) is zoomed at a 20 px root text size');
+  await evaluate(`document.documentElement.style.fontSize = ''; dispatchEvent(new Event('resize')); 1`); await sleep(500);
+  await key('Escape', 'Escape', 27); await sleep(500); await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await sleep(4500);   // (the shape is let go, so the Esc of A5 below is the first one again)
 
   // ---- A5: a refused save window says the Downloads folder once ----
   await evaluate(`window.__said = []; new MutationObserver(() => { const t = (document.getElementById('srAnnouncer') || {}).textContent; if (t) window.__said.push(t); }).observe(document.body, { childList: true, subtree: true, characterData: true });

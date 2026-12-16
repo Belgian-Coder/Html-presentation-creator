@@ -7,12 +7,13 @@
    left and the new one arrives from the right. Back mirrors that.
    =========================================================================== */
 .scene {
-  position: absolute; inset: 0; overflow: hidden; zoom: var(--root-zoom, 1);   /* (larger device text: the slide stays the picture it was drawn as, js rootTextZoom) */
+  position: absolute; inset: 0; overflow: hidden;
   display: grid; align-content: safe center; justify-items: center;
   padding: 64px 64px 84px;
   opacity: 0; visibility: hidden;
   transition: opacity var(--scene-out) var(--ease-leave), transform var(--scene-out) var(--ease-in-out), visibility 0s linear var(--scene-out);
 }
+.deck:not(.is-editing, .is-presenter, .is-extra) > .stage > .scene { zoom: var(--root-zoom, 1); }   /* (larger device text: the live slide stays the picture it was drawn as, js rootTextZoom; never the editor, the presenter or other windows) */
 .scene:not(.is-active):not(.is-leaving) { content-visibility: hidden; }   /* (waiting slides cost no layout or paint: a big deck stays smooth; a still copy has is-active, fitHeroTitle shows its slide while it measures) */
 .scene:not(.is-active):not(.is-leaving) { transition: none; }   /* waiting slides jump to their start side at once */
 /* the next slide drawn ahead (js 8 slideWarmUp): for two frames it is painted under the live slide at 0.4%, its click items shown, so its

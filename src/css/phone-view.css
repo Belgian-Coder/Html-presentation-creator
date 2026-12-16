@@ -107,6 +107,7 @@
   .phone-text .phone-rotate.is-nudging > span { display: inline-block; animation: phone-turn .9s var(--ease-out); }
   @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
+  .deck.is-phone-view:not(.is-editing) > .stage { touch-action: pan-x pan-y; }   /* (the deck itself lets a pinch through for the words below; the slide keeps its own touch view) */
   .deck.is-phone-view:not(.is-editing) > .phone-text { touch-action: pan-y pinch-zoom; }   /* (round 275: the words scroll up and down and a pinch makes them larger, as the page's own zoom: the deck's pan-only rule stops at this scroll area) */
   .phone-text { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent); box-shadow: inset 0 9px 9px -9px rgba(0, 0, 0, .22); }   /* (a slim bar in the theme's own tone, the last line fading out above the nav bar, and a faint shadow under the slide so a light theme's picture stands out from its words) */
   .phone-text::-webkit-scrollbar { width: 6px; }

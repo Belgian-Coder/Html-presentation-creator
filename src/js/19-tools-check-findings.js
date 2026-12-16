@@ -237,7 +237,7 @@
     /** Everything Check my slides finds in the whole deck, as rows [slide, element, words, fixes, kind]. */
     deckFindings() {
       const scenes = editor.modelScenes(), names = new Set(scenes.map(scene => scene.getAttribute('data-name')));
-      const findings = [], assets = editor.modelAssets();
+      const findings = [], assets = editor.modelAssets(), assetsReadable = dataBlocks.readable('deckAssets', editor.model);   // (a broken ASSETS block: every picture would look missing)
       const measured = this.measureScenes(scenes);
       // the talk length (minutes, in the check): the planned times of the slides that are presented
       const deckElement = editor.model.getElementById('deck'), target = parseFloat(deckElement && deckElement.getAttribute('data-talk-minutes')) || 0;
@@ -253,9 +253,9 @@
         (measured.get(scene) || []).forEach(([element, text, fixes, kind]) => findings.push([scene, element, text, fixes, kind]));
         if (!(scene.getAttribute('data-title') || '').trim()) findings.push([scene, null, ui('editor.checkNoTitle'), [], 'title']);
         const own = scene.getAttribute('data-name');
-        if (firstOf.has(own)) findings.push([scene, scene, ui('editor.checkDuplicateName', { name: own, number: scenes.indexOf(firstOf.get(own)) + 1 }), ['rename'], 'dupname']);   // (#name, talk versions and links reach the first slide only)
-        else firstOf.set(own, scene);
-        scene.querySelectorAll('img[data-asset]').forEach(image => { const key = (image.getAttribute('data-asset') || '').trim(); if (key && !assets[key]) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkMissingPicture', { file: key }), ['picture', 'delete'], 'missing']); });   // (the file is not in the presentation: a blank picture on the slide)
+        if (own && firstOf.has(own)) findings.push([scene, scene, ui('editor.checkDuplicateName', { name: own, number: scenes.indexOf(firstOf.get(own)) + 1 }), ['rename'], 'dupname']);   // (#name, talk versions and links reach the first slide only)
+        else if (own) firstOf.set(own, scene);
+        scene.querySelectorAll('img[data-asset]').forEach(image => { const key = (image.getAttribute('data-asset') || '').trim(); if (key && !assets[key] && assetsReadable) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkMissingPicture', { file: key }), ['picture', 'delete'], 'missing']); });   // (the file is not in the presentation: a blank picture on the slide)
         const words = wordCount(scene);
         const advance = Number(scene.getAttribute('data-advance')), needed = this.advanceNeededOf(words);   // (a slide that moves on by itself before it can be read: WCAG 2.2.1; the viewer can pause it, but the slide should wait long enough)
         if (advance > 0 && advance < needed) findings.push([scene, scene, ui('editor.checkAdvance', { seconds: advance, needed }), ['advance'], 'advance']);
