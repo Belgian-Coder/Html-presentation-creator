@@ -99,13 +99,13 @@
   }
   /** A plain command (round 255): { kind ('delete', 'hide', 'show', 'duplicate', 'goto', 'move', 'newLayout'; round 258 also 'undo' and 'swap'), slide (its number; the first missing one when missing), missing, where (a move: aiMoveWhere), layout (a new slide's search words),
       round 258: slides (the numbers of "slides 3 to 5" or "slides 3 and 7": hide, show, duplicate), times (copies a duplicate makes), second (the other slide of a swap) }, or null when the request needs the model. `slides`: [{ name, title, backup }]; `current`: the number of the open slide. */
-  function aiPlainCommand(request, slides, current, themes) {
+  function aiPlainCommand(request, slides, current, themes, side) {
     const text = String(request || '').trim(), list = slides || [];
     if (!text || aiIsQuestion(text)) return null;
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', tail = '(?:\\s+(?:in|from|during|uit|tijdens)\\s+(?:the|my|de|het)\\s+(?:talk|presentation|show|deck|presentatie))?(?:\\s+(?:please|graag|svp|alsjeblieft|s[\'’]il\\s+(?:te|vous)\\s+pla[iî]t))?[\\s.!?]*$';
     const layout = aiNewLayoutAsked(text);
     if (layout) return { kind: 'newLayout', layout, slide: 0, missing: false };
-    const edit = aiEditCommand(text, list, current, themes);   // (round 262: rename a slide, change the theme, add a note, set a time: see 17-editor-ai-commands-2)
+    const edit = aiEditCommand(text, list, current, themes, side);   // (round 262: rename a slide, change the theme, add a note, set a time: see 17-editor-ai-commands-2)
     if (edit) return edit;
     if (new RegExp(lead + '(?:undo|revert|ongedaan(?:\\s+maken)?|maak\\s+(?:dat|het|dit)\\s+ongedaan|annule[rz]?|annuleer|défais|défaire|defais|defaire|take\\s+(?:that|it)\\s+back|zet\\s+(?:dat|het)\\s+terug)(?:\\s+(?:that|this|it|the\\s+last\\s+(?:change|step|action)|dat|dit|het|de\\s+laatste\\s+(?:wijziging|stap|actie)|ça|cela|ceci|le\\s+dernier\\s+(?:changement|pas)|la\\s+dernière\\s+(?:modification|action)))?' + tail, 'iu').test(text)) return { kind: 'undo', slide: 0, missing: false, missingName: '' };   // (round 258: the last change of the panel, taken back)
     const everyHidden = new RegExp(lead + '(?:(?:show|toon|affiche[rz]?|montre[rz]?|put)\\s+(?:me\\s+)?(?:all|every|alle|toutes?|tous)\\s+(?:the\\s+|de\\s+|les\\s+)?(?:(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s)\\s+(?:slides|dia[\'’]?s|diapositives|diapos)|(?:slides|dia[\'’]?s|diapositives|diapos)\\s+(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s))|(?:unhide|unskip|réaffiche[rz]?|reaffiche[rz]?)\\s+(?:all|every|alle|toutes?|tous)(?:\\s+(?:the|de|les))?(?:\\s+(?:hidden|skipped|verborgen|masquées|cachées))?(?:\\s+(?:slides|dia[\'’]?s|diapositives|diapos))?)' + tail, 'iu').test(text);
@@ -115,7 +115,7 @@
     /* several slides ("slides 3 to 5", "slides 3 and 7", "dia 4 tot en met 6"): { number, missing, numbers }, or null */
     const many = words => {
       const clean = String(words || '').replace(/[\s.!?]+$/u, '').trim();
-      if (!new RegExp('^(?:(?:the|de|les)\\s+)?(?:slides?|dia[\'’]?s|dia|diapositives?|diapos?|folien?)\\s*#?\\d{1,3}\\s*(?:to|through|thru|-|–|and|&|tot(?:\\s+en\\s+met)?|t/m|en|à|et|bis|und)\\s*(?:(?:slides?|dia|diapositives?)\\s*)?#?\\d{1,3}$', 'iu').test(clean)) return null;
+      if (!new RegExp('^(?:(?:the|de|les)\\s+)?(?:slides?|dia[\'’]?s|dia|diapositives?|diapos?|folien?)\\s*#?\\d{1,3}(?:\\s*,\\s*#?\\d{1,3})*\\s*(?:to|through|thru|-|–|,|and|&|tot(?:\\s+en\\s+met)?|t/m|en|à|et|bis|und)\\s*(?:(?:slides?|dia|diapositives?)\\s*)?#?\\d{1,3}$', 'iu').test(clean)) return null;
       const named = aiSlideOfRequest(clean.replace(/^(?:the|de|les)\s+/iu, ''), list), numbers = named && (named.range || named.list) ? aiNumbersOf(named) : [];
       if (!numbers.length) return null;
       const gone = numbers.find(number => number > list.length);

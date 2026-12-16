@@ -193,7 +193,7 @@
           return;
         }
         if (!line) { quote = null; cover = null; return; }   // (an empty line ends a quote, and the title slide's subtitle)
-        if ((found = /^notes?\s*:\s*(.*)$/i.exec(line))) {   // speaker notes: for the slide just made (none yet: the next one)
+        if ((found = /^(?:notes?|notit(?:ie|ies)|remarques?|opmerkingen?)\s*:\s*(.*)$/i.exec(line))) {   // speaker notes: for the slide just made (none yet: the next one)
           const note = this.clean(found[1]);
           if (note) (last ? last.notes : pendingNotes).push(note);
           return;

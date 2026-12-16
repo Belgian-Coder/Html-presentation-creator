@@ -40,7 +40,7 @@
     if (out.some(line => /^\s*#{1,6}\s/.test(line))) return out;   // (an outline already: its own titles)
     const text = out.map(line => line.trim()), blank = at => at < 0 || at >= text.length || !text[at];
     const isPoint = at => !blank(at) && /^(?:[-*+]|\d{1,3}[.)])\s/.test(text[at]);
-    const isMarker = at => /^(notes?|layout|title)\s*:|^>|^\||^(```|~~~|<!--)/i.test(text[at]) || /\S\t+\S/.test(out[at]);
+    const isMarker = at => /^(notes?|notit(?:ie|ies)|remarques?|opmerkingen?|layout|title)\s*:|^>|^\||^(```|~~~|<!--)/i.test(text[at]) || /\S\t+\S/.test(out[at]);
     const titleLike = at => !blank(at) && !isPoint(at) && !isMarker(at) && text[at].length <= 80 && !/[.,;]$/.test(text[at]) && /\p{L}/u.test(text[at]);
     const nextLine = at => { let next = at + 1; while (next < text.length && blank(next)) next++; return next < text.length ? next : -1; };
     const starts = at => blank(at - 1) || (isPoint(at - 1) && isPoint(at + 1));   // (after an empty line, or between two runs of points)
@@ -116,7 +116,7 @@
   /** The head of a "Head: item" point that names a column of a comparison (before, after, pros, cons, old, new, today, tomorrow, in en, nl, fr). */
   const OUTLINE_COLUMN_HEADS = /^(before|after|pros?|cons?|old|new|today|tomorrow|now|then|voor|na|voordelen?|nadelen?|oud|nieuw|vandaag|morgen|nu|straks|avant|après|pour|contre|avantages?|inconvénients?|aujourd'hui|demain|ancien|nouveau)$/i;
   /** The words of a last slide that thanks or asks for questions (en, nl, fr). */
-  const OUTLINE_THANKS = /^(thank(s| you)( all| everyone)?|(any )?questions|q\s?&\s?a|bedankt|dank (je|u)( wel)?|dankjewel|vragen|nog vragen|merci( beaucoup)?|des questions|questions\s?)[\s!?.…]*$/i;
+  const OUTLINE_THANKS = /^(thank(s| you)( all| everyone| so much| very much)?( for (listening|watching|your (attention|time)|coming))?|(any )?questions|q\s?&\s?a|bedankt( voor (jullie|uw|je) (aandacht|tijd))?|dank (je|u)( wel)?( voor (jullie|uw|je) (aandacht|tijd))?|dankjewel|vragen|nog vragen|merci( beaucoup)?( (de|pour) (votre|ton|à tous) (attention|écoute))?|des questions|questions\s?)[\s!?.…]*$/i;
   /** The layout a slide's words fit (round 256), for a slide without a "layout:" line: its kind, and its points made ready for it (a date as "When: what", numbers as figures). `numberOf` reads "42% fewer errors". */
   function outlineAutoKind(slide, numberOf) {
     const points = slide.points, count = points.length;
@@ -277,6 +277,10 @@
     /** `slides` with a title slide first: the outline's own, else one named after its first chapter (or first slide). */
     withTitle(slides) {
       if (!slides.length || slides.some(slide => slide.kind === 'title')) return slides;
+      if (slides[0].kind === 'chapter' && slides.filter(slide => slide.kind === 'chapter').length === 1) {   // (round 265: a lone first "# Title" is the title slide, never a title slide and a chapter 01 of the same words; with a second "#" the chapters stay)
+        const first = slides[0];
+        return [{ kind: 'title', title: first.title, subtitle: '', chapter: '', points: [], numbers: [], notes: first.notes || [] }].concat(slides.slice(1));
+      }
       const lead = slides.find(slide => slide.kind === 'chapter') || slides[0];
       return [{ kind: 'title', title: outlineSlides.titleOf(lead), subtitle: '', chapter: '', points: [], numbers: [], notes: [] }].concat(slides);
     },

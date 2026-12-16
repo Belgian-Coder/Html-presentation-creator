@@ -103,6 +103,7 @@
       const route = run.route = fixed || words;
       if (route.courtesy) { run.say(ui({ thanks: 'ai.courtesyThanks', hello: 'ai.courtesyHello' }[route.courtesy] || 'ai.courtesyOk')); return true; }   // (round 255: courtesy is answered here, the model is never asked)
       if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
+      if (route.refusal) { run.say(ui(route.refusal.key, route.refusal.args)); return true; }   // (round 265: a command that cannot be done is said at once, never sent to the model)
       const translate = !fixed && aiTranslateTarget(request);
       if (translate) route.translate = AI_LANGUAGE_ENGLISH[translate] || LANGUAGE_NAMES[translate] || translate;
       aiUnderstood.draw(run, request, route, slides);
@@ -138,7 +139,12 @@
       const box = this.panel, controller = this.controller = new AbortController(), mine = ++this.askId;
       const progress = box.querySelector('.ai-progress'), log = box.querySelector('.ai-log'), go = box.querySelector('[data-ai="ask"]');
       const say = text => { if (this.askId === mine) progress.textContent = text; };   // (Stop clears the controller first: "Stopped." is still said; a newer question owns the line)
-      const note = text => { const line = document.createElement('li'); line.textContent = text; log.appendChild(line); };
+      const note = (text, fold) => {   // (round 265: a long hint shows its first sentence and folds the rest under it)
+        const line = document.createElement('li'), at = fold ? text.indexOf('. ') : -1;
+        if (at < 0) line.textContent = text;
+        else { const more = document.createElement('details'), head = document.createElement('summary'); head.textContent = text.slice(0, at + 1); more.append(head, document.createTextNode(text.slice(at + 1))); line.append(more); }
+        log.appendChild(line);
+      };
       const fromLog = !!document.activeElement && log.contains(document.activeElement);   // (round 255: a button in the conversation, such as Ask again or Forget, goes with it)
       log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; this.drawApply(false); box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = []; this.appliedSkipped = 0;
       const fold = box.querySelector('.ai-log-fold'); if (fold) fold.replaceWith(log);   // (round 255: the notes of the last run were folded: the new run's show as they come)

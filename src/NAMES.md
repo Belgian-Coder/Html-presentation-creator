@@ -306,7 +306,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-ai-commands.js: AI_COURTESY, aiCourtesy, aiSlideRef, aiMoveWhere, aiMoveTarget, aiNewLayoutAsked, aiProofreadAsked, AI_COMMAND_VERBS, aiNumbersOf, aiSlideNumbers, aiCopiesAsked, aiPlainCommand, aiCommands
 - js/17-editor-ai-commands-2.js: aiLiteralText, aiSecondsOf, aiEditCommand, aiEditRun
 - js/17-editor-ai-understood.js: AI_ROUTE_FIXES_KEY, AI_ROUTE_PART_LABELS, aiUnderstood
-- js/17-editor-ai-live.js: aiLiveKind, aiLive
+- js/17-editor-ai-live.js: aiLiveKind, aiLiveRefuses, aiLive
 - js/17-editor-ai-notes-deck.js: aiNotesDeck
 - js/17-editor-ai-proof-deck.js: AI_PROOF_LINE, aiProofDeck
 - js/17-editor-ai-review-sheet.js: AI_SHEET_ROWS, aiReviewSheet
@@ -396,7 +396,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20e-editor-skill.js: SKILL_NAME, SKILL_REPO, SKILL_MARKETPLACE, SKILL_TOOLS, skillZipFiles, skillCommands, editorSkill
 - js/20e-editor-welcome.js: WELCOME_TILES, COACH_MARKS, editorWelcome
 - js/20e-editor-first-run.js: FIRST_RUN_KEY, FIRST_RUN_STEPS, editorFirstRun
-- js/20e-editor-ready.js: READY_PROBLEMS, editorReady
+- js/20e-editor-ready.js: READY_PROBLEMS, readyUnderPlan, editorReady
 - js/20e-editor-layout-chip.js: LAYOUT_CHIP_KEY, editorLayoutChip, GALLERY_PLACES, chipWords, chipKeys, galleryChoice, overlayRoom, dupFill
 - js/20e-editor-tray.js: TRAY_ROOM, editorTray
 - js/20e-editor-smart-place.js: freeSpot, smartPlace
