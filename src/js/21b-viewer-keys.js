@@ -143,7 +143,7 @@
       hint.setAttribute('aria-hidden', 'true');   // (a screen reader has the controls and the keys; this only reminds)
       const atEnd = state.currentIndex >= mainSlideCount - 1;   // (the last slide: → does nothing there, Home starts over)
       const parts = hasEditor() ? [part(['E'], 'hint.edit'), atEnd ? part([keyLabel('Home')], 'hint.startOver') : part(['→'], 'hint.present')] : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')];
-      hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
+      hint.innerHTML = touch ? escapeHtml(ui(Math.min(innerWidth, innerHeight) >= 700 && !deck.classList.contains('is-phone-view') ? 'hint.swipeZones' : 'hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
       if (touch && (this.coveredByTouch() || this.isOpen() || this.liftAboveWords(hint))) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch, an answer strip or an open list: the pill would sit on them; the next slide tries again)
