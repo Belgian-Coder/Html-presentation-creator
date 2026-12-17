@@ -344,7 +344,7 @@
     showCard(id) {
       const card = SHARE_CARDS.find(entry => entry.variants.some(variant => variant[2] === id) || (entry.more && entry.more[0] === id)), variant = card && card.variants.find(entry => entry[2] === id);
       if (!card) return false;
-      editorShare.open();
+      editorShare.open(card.id);   // (a card under More formats… opens it)
       const element = editor.element.querySelector('.share-card[data-card="' + card.id + '"]');
       if (!element) return false;
       const choice = variant && element.querySelector('[data-choice="' + variant[0] + '"]');

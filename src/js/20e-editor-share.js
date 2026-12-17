@@ -40,6 +40,8 @@
       ['full', 'share.colleague.full', 'save-as', { newFile: true }],
       ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
   ];
+  /** Round 287: the cards on the first screen of Share and export, in order; every other card waits under More formats…. */
+  const SHARE_FIRST = ['audience', 'print', 'feedback'];
   /** The private things COPY_POLICY can name, by a row's "what" (a 'remove' row: its whole selector; other rows: their first name): the interface text that names it for people (other rows are plumbing). */
   const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-transcripts': 'share.privTranscripts', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
 
@@ -53,6 +55,7 @@
 
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
+    moreOpen: false,   // true while More formats is open (this editor session only)
     made: {},   // card id -> { variant, language, at }: what was made last from the card, while the editor is open (the "Last made" line)
 
     pending: null,   // what the last Save asked for, until a file is written
@@ -62,18 +65,24 @@
       if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now(), size: size > 0 ? size : 0, download: !!(event && event.detail && event.detail.download) };
       this.pending = null;
     },
-    /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
-    open() {
+    /** The window: three cards first (Send to the audience, Print or PDF, Get feedback), then "More formats…" holding every other card, the ones that cannot be made yet last (each with the tool that makes it possible); `want` is a card id that must be on show (round 287). */
+    open(want) {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('share.title'), { icon: 'send', done: true, wide: true, quietFocus: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
       SHARE_CARDS.forEach(card => { if (card.safeFirst && this.chosen[card.id]) this.chosen[card.id].variant = card.variants[0][0]; });   // (round 244: speaker notes go to the audience only when chosen this time)
-      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only"><input type="checkbox" class="share-theme-only-box"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p><div class="share-cards" style="--share-cols:' + this.columnsFor(SHARE_CARDS.length - later.length) + '">' +
-        SHARE_CARDS.filter(card => !later.includes(card)).map((card, n) => this.cardHtml(card, n)).join('') + '</div>' +
-        (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>';
+      const ready = SHARE_CARDS.filter(card => !later.includes(card)), first = SHARE_FIRST.map(id => ready.find(card => card.id === id)).filter(Boolean), rest = ready.filter(card => !first.includes(card));
+      if (want && !first.some(card => card.id === want)) this.moreOpen = true;   // (a card in More formats that someone asked for: shown open)
+      const cards = (list, from) => '<div class="share-cards" style="--share-cols:' + this.columnsFor(list.length) + '">' + list.map((card, n) => this.cardHtml(card, n + from)).join('') + '</div>';
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only"><input type="checkbox" class="share-theme-only-box"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p>' + cards(first, 0) +
+        (rest.length || later.length ? '<button type="button" class="share-more-toggle" aria-expanded="' + !!this.moreOpen + '" aria-controls="shareMore">' + uiIcon('chevron') + '<span>' + escapeHtml(ui('share.moreFormats')) + '</span></button>' +
+          '<div class="share-more" id="shareMore"' + (this.moreOpen ? '' : ' hidden') + '>' + (rest.length ? cards(rest, first.length) : '') +
+          (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>' : '') + '</div>';
       const box = grid.querySelector('.share-box');
       box.addEventListener('click', event => {
+        const toggle = event.target.closest('.share-more-toggle');
+        if (toggle) { this.moreOpen = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(this.moreOpen)); box.querySelector('.share-more').hidden = !this.moreOpen; return; }   // (one click; kept while the editor is open, never saved)
         const button = event.target.closest('button');
         const element = button && button.closest('.share-card');
         if (!button || button.disabled || !element) return;

@@ -43,6 +43,7 @@
 //  31. Round 261 editor (r261b, tests/ui_flows_r261b.mjs): Ready to present lists an unfinished slide and deletes it in one undo step, + Slide search finds Empty slide by blank, leeg, vide, Ctrl+K lists greyed commands last, Edit as a grid has no blank column.
 //  31. Round 262 AI panel (ai262b, tests/ui_flows_ai262b.mjs): rename, note, time and theme commands without a model; a wish still asks for it; From my notes count; New presentation in a ?lang=nl deck starts in Dutch.
 //  32h. Round 284 editor power use (r284b, tests/ui_flows_r284b.mjs): Hide footer and Change layout apply to every picked slide in one undo step, Format has strikethrough, superscript and subscript.
+//  32i. Round 287 Share and export (r287a, tests/ui_flows_r287a.mjs): three cards on the first screen that fit at 1366x768 and 1920x1080, More formats... holds the other six, Ctrl+K finds Share and export for the folded copies.
 //  32g. Round 283 start-up (r283b, tests/ui_flows_r283b.mjs): the first slide's font faces are loaded before the page is shown, for the first slide and a #name start, CLS 0.
 //  32f. Round 282 editor polish (r282b, tests/ui_flows_r282b.mjs): the Deck tab's long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share and export, the time chip's contrast.
 //  32e. Round 280 editor learning curve (r280b, tests/ui_flows_r280b.mjs): a list point comes one per click from the picker and the empty On a click card, Hide slide in the Slide menu, Background focuses the colour, Print or PDF.
@@ -128,6 +129,7 @@ import { r284a } from './ui_flows_r284a.mjs';
 import { r286a } from './ui_flows_r286a.mjs';
 import { r284b } from './ui_flows_r284b.mjs';
 import { r286b } from './ui_flows_r286b.mjs';
+import { r287a } from './ui_flows_r287a.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -565,7 +567,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await sleep(4500); await press('Escape'); await sleep(400);
       await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);
       await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); await sleep(900);
-      return await evaluate(`!!document.querySelector('.share-cards')`) ? '' : 'Share and export did not open';
+      if (!await evaluate(`!!document.querySelector('.share-cards')`)) return 'Share and export did not open';
+      await evaluate(`(b => { if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('.share-more-toggle')); 1`); await sleep(300);   // (round 287: More formats… opens first, so every card is measured as before)
+      return await evaluate(`document.querySelectorAll('.share-card').length === 10 && !document.querySelector('.share-more').hidden`) ? '' : 'More formats did not show all ten cards (nine ready, one not ready yet)';
     };
     for (const [width, height, query, touch] of [[1366, 768, '', false], [1920, 1080, '', false], [2560, 1440, '', false], [768, 1024, '?lang=nl', true], [768, 1024, '?lang=fr', false], [390, 844, '?lang=fr', true]]) {
       const where = `share ${width}x${height}${query}${touch ? ' touch' : ''}`;
@@ -1434,6 +1438,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // Share and export: one picture per card, one option style
     await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);
     await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent))?.click(); 1`); await sleep(900);
+    await evaluate(`(b => { if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('.share-more-toggle')); 1`); await sleep(300);   // (round 287: More formats… opens first)
     const cards = await evaluate(`(() => { const all = [...document.querySelectorAll('.share-cards > .share-card')]; const choices = [...document.querySelectorAll('.share-cards .share-choices')]; return { count: all.length, icons: all.filter(c => c.querySelector('.share-head > .share-ic') && getComputedStyle(c.querySelector('.share-head > .share-ic')).display !== 'none').length, outlined: choices.filter(c => parseFloat(getComputedStyle(c).borderTopWidth) > 0).length, choices: choices.length }; })()`);
     check(cards.count > 3 && cards.icons === 0 && cards.outlined === 0, 'editor 227: Share and export cards have two icons or more than one option style: ' + JSON.stringify(cards));
     await press('Escape'); await sleep(400);
@@ -3036,10 +3041,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
       const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; 1`);
     const fileCommand = async words => { await evaluate(`document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: words }); await sleep(600); await press('Enter'); await sleep(600); };   // (Ctrl+K, the command's words, Enter)
+    const shareThen = async selector => { await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: 'share and export' }); await sleep(600); await press('Enter'); await sleep(900); await evaluate(`(b => { if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('.share-more-toggle')); document.querySelector(${JSON.stringify(selector)}).click(); 1`); await sleep(800); };   // (round 287: the copies are cards of Share and export, no rows of Ctrl+K: this opens the window and presses the card's button)
     const nextFile = async (run, label) => { const before = await evaluate(`window.__files.length`); await run(); if (!await waitFor(`window.__files.length > ${before}`, 20000)) { problems.push('startup 237: ' + label + ' wrote no file'); return null; } await sleep(300); return evaluate(`window.__files[window.__files.length - 1].blob.text()`); };
     const savedAs = await nextFile(() => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', code: 'KeyS', ctrlKey: true, shiftKey: true, bubbles: true })); 1`), 'Save as');
-    const slidesOnly = await nextFile(async () => { await fileCommand('Save a copy with the slides only'); await waitFor(`!!document.querySelector('.scope-save:not([disabled])')`, 8000); await evaluate(`document.querySelector('.scope-save').click(); 1`); }, 'a copy with the slides only');
-    const review = await nextFile(() => fileCommand('Save a copy for review'), 'a copy for review');
+    const slidesOnly = await nextFile(async () => { await shareThen('.share-card[data-card=audience] [data-more]'); await waitFor(`!!document.querySelector('.scope-save:not([disabled])')`, 8000); await evaluate(`document.querySelector('.scope-save').click(); 1`); }, 'a copy with the slides only');
+    const review = await nextFile(() => shareThen('.share-card[data-card=feedback] [data-go]'), 'a copy for review');
     if (savedAs) {
       check(/<p class="marker-words">@@deck-part-0@@ @@deck-part-4@@ @@deck-part&amp;x-1@@<\/p>/.test(savedAs) && !/@@deck-part&[a-z0-9]+-\d+@@/.test(savedAs.replace('@@deck-part&amp;x-1@@', '')) && savedAs.length > html.length * 0.9,
         'startup 237: Save as did not keep the slide\'s marker words, or left a marker in the file (' + savedAs.length + ' of ' + html.length + ')');
@@ -6534,11 +6540,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       if (!await startEditor(1366, 900, false, page, 'title')) { problems.push('fixes249: the editor did not open'); return; }
       await evaluate(`window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
         const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download, blob: window.__blobs[this.href] }); else ac.call(this); }; 1`);
+      const shareThen = async selector => { await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: 'share and export' }); await sleep(600); await press('Enter'); await sleep(900); await evaluate(`(b => { if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('.share-more-toggle')); document.querySelector(${JSON.stringify(selector)}).click(); 1`); await sleep(800); };   // (round 287: the copies are cards of Share and export, no rows of Ctrl+K: this opens the window and presses the card's button)
       const command = async words => { await evaluate(`document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: words }); await sleep(600); await press('Enter'); await sleep(800); };
       const openReceipt = async within => { await evaluate(`(d => { if (d) d.open = true; })(document.querySelector(${JSON.stringify(within + ' details.copy-receipt')})); 1`); return waitFor(`!!document.querySelector(${JSON.stringify(within + ' .copy-receipt-list')})`, 8000); };
       const receipt = within => evaluate(`(d => d ? d.querySelector('.copy-receipt-body').innerText : '')(document.querySelector(${JSON.stringify(within + ' details.copy-receipt')}))`);
       // the receipt of Save a copy with the slides only…, then the file that window writes
-      await command('Save a copy with the slides only');
+      await shareThen('.share-card[data-card=audience] [data-more]');
       await waitFor(`!!document.querySelector('.scope-save:not([disabled])')`, 8000);
       if (!await openReceipt('.scope-slides-box')) problems.push('fixes249: Save a copy with the slides only… has no receipt');
       const slidesReceipt = await receipt('.scope-slides-box');
@@ -6566,7 +6573,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await press('Escape'); await sleep(400);
       }
       // Show pack…: the talk copy keeps the notes and the presenter view, and leaves out the editor's parts
-      await command('Show pack');
+      await shareThen('.share-card[data-card=elsewhere] [data-go]');
       if (!await waitFor(`!!document.querySelector('.pack-save')`, 8000) || !await openReceipt('.reading-box')) problems.push('fixes249: the Show pack window has no receipt');
       else {
         const pack = await receipt('.reading-box');
@@ -6752,6 +6759,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r284b', 6, () => r284b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 284, fixer B: Hide footer and Change layout on picked slides in one undo step, Strikethrough and sub/superscript in Format; tests/ui_flows_r284b.mjs)
     await part('r286a', 10, () => r286a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 286, fixer A: New presentation in one window, Ctrl+M while typing, a new slide joins the chapter before it, closing with unsaved work shows the file with a strip; tests/ui_flows_r286a.mjs)
     await part('r286b', 0, () => r286b({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 286, fixer B: Present button says new tab and Esc, no preset jargon in the presenter's next-click line, Run of show legend, what-if never -100%, race chart width; tests/ui_flows_r286b.mjs)
+    await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

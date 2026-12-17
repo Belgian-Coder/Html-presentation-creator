@@ -21,6 +21,7 @@ export async function r282b({ call, evaluate, waitFor, sleep, check, problems, s
   // ---- E6: Share and export, the Save buttons of one row are level ----
   await evaluate(`document.querySelector('[data-menu-id="file"]').click(); 1`); await sleep(400);
   await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent))?.click(); 1`); await sleep(1000);
+  await evaluate(`(b => { if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('.share-more-toggle')); 1`); await sleep(300);   // (round 287: More formats… opens first, so all nine rows' buttons are measured)
   const rows = await evaluate(`(() => { const by = {}; document.querySelectorAll('.share-cards > .share-card [data-go]').forEach(b => { const r = b.getBoundingClientRect(); (by[Math.round(b.closest('.share-card').getBoundingClientRect().top)] ||= []).push(Math.round(r.top)); }); return Object.values(by); })()`);
   check(rows && rows.length && rows.every(r => r.every(v => Math.abs(v - r[0]) <= 1)), 'r282b E6: the Save buttons of a Share row are not level: ' + JSON.stringify(rows));
   await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(400);
