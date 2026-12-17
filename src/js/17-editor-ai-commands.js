@@ -277,7 +277,7 @@
       if (ask && ask.value) { ask.value = ''; ask.dispatchEvent(new Event('input', { bubbles: true })); }   // (E1, round 257: a command that changed slides is done: a second Enter must not run it again on another slide)
       const line = document.createElement('li');
       line.className = 'ai-command-done';
-      line.innerHTML = '<span></span> <button type="button" data-ai-command-undo>' + escapeHtml(ui('editor.undo')) + '</button>';
+      line.innerHTML = '<span></span> <button type="button" data-ai-command-undo>' + escapeHtml(ui('toast.undoAction')) + '</button>';
       line.querySelector('span').textContent = text;
       line.querySelector('button').addEventListener('click', event => {
         if (editor.history[editor.history.length - 1] !== step) { showToast(ui('ai.cmdUndoLater')); return; }

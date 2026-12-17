@@ -143,7 +143,7 @@
         if (steps.length) scene.setAttribute(this.at('data-narration-steps'), steps.join(',')); else scene.removeAttribute(this.at('data-narration-steps'));
       });
       this.note = '';
-      showToast(ui('editor.narrationSaved', { length: this.secondsText(length) }), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.draw(); } });
+      showToast(ui('editor.narrationSaved', { length: this.secondsText(length) }), null, { label: ui('toast.undoAction'), run: () => { editor.undo(); this.draw(); } });
     },
     /** Delete narration: the sound, its times and its captions leave the slide (one undo step). */
     remove() {
@@ -152,7 +152,7 @@
       this.stopPlayer();
       this.change('editor.narrationHistoryDelete', (assets, scene) => [this.at('data-narration'), this.at('data-narration-length'), this.at('data-narration-steps'), this.at('data-narration-captions'), this.lang ? '' : 'data-narration-media'].forEach(name => name && scene.removeAttribute(name)));   // (how the slide's clips share the sound is for every language)
       this.note = '';
-      showToast(ui('editor.narrationDeleted'), null, { label: ui('editor.undo'), run: () => editor.undo() });
+      showToast(ui('editor.narrationDeleted'), null, { label: ui('toast.undoAction'), run: () => editor.undo() });
     },
     /** Use an audio file instead of recording. */
     importFile() {
