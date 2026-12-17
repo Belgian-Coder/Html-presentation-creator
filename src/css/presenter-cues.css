@@ -2,7 +2,7 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: presenter-only */
 /* the operator window: always dark (a broadcast desk), so amber and green mean the same on every theme: a dark theme's presenter background, a light theme's taken nearly to black */
-.operator { --op-bg: light-dark(color-mix(in srgb, var(--color-presenter-background) 10%, #0d1114), var(--color-presenter-background)); --op-fg: #f2f5f7; --op-muted: #a9b4bc; --op-line: color-mix(in srgb, var(--op-fg) 16%, var(--op-bg)); --op-amber: #ffb300; --op-green: #2ecc71; --op-red: #ff6b6b;
+.operator { --op-bg: var(--color-presenter-background); --op-fg: #f2f5f7; --op-muted: #a9b4bc; --op-line: color-mix(in srgb, var(--op-fg) 16%, var(--op-bg)); --op-amber: #ffb300; --op-green: #2ecc71; --op-red: #ff6b6b;
   --op-card: color-mix(in srgb, var(--op-fg) 5%, var(--op-bg)); --op-radius: clamp(var(--r-md), 1.8vmin, var(--r-xl));
   position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .45fr); gap: 2vmin; padding: 2.4vmin 3vmin;
   background-image: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--op-fg) 9%, var(--op-bg)), var(--op-bg) 60%); color: var(--op-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }
@@ -110,7 +110,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-third.is-in { opacity: 1; translate: 0 0; }
 .ov-chapter { padding: .5vmin 1.8vmin; border-radius: var(--r-pill); background: var(--color-accent); color: var(--on-accent); font: 700 clamp(.8rem, 2.2vmin, 1.7rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; transition: opacity var(--duration-fast) var(--ease-out) .25s; }
 .ov-third.is-in .ov-chapter { opacity: 1; }
-.ov-plate { position: relative; display: grid; gap: .5vmin; padding: 1.7vmin 3.4vmin 1.7vmin 4vmin; border-radius: var(--win-radius); background-color: color-mix(in srgb, var(--color-surface) 94%, transparent); box-shadow: 0 1vmin 3vmin rgb(0 0 0 / .35), inset 0 1px 0 color-mix(in srgb, var(--color-text) 10%, transparent); clip-path: inset(0 100% 0 0); transition-property: clip-path; transition-duration: var(--duration-slow); transition-timing-function: var(--ease-in-out); transition-delay: var(--motion-quick); }
+.ov-plate { position: relative; display: grid; gap: .5vmin; padding: 1.7vmin 3.4vmin 1.7vmin 4vmin; border-radius: var(--win-radius); background-color: var(--color-surface); box-shadow: 0 1vmin 3vmin rgb(0 0 0 / .35), inset 0 1px 0 color-mix(in srgb, var(--color-text) 10%, transparent); clip-path: inset(0 100% 0 0); transition-property: clip-path; transition-duration: var(--duration-slow); transition-timing-function: var(--ease-in-out); transition-delay: var(--motion-quick); }
 .overlay[data-align="right"] .ov-plate { clip-path: inset(0 0 0 100%); }
 .ov-third.is-in .ov-plate { clip-path: inset(0 0 0 0); }
 .ov-plate::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1vmin; background: var(--color-accent); }
@@ -168,4 +168,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-sheet-actions button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @media (pointer: coarse) { .rehearsal-sheet-actions button { min-height: 44px; } }
 @media (hover: none) and (pointer: coarse) { .deck.is-presenter .presenter-open-drawer[data-drawer="keys-drawer"] { display: none; } }   /* (round 228: a touch screen has no keys to list: the Keys button is gone, the Slides button stays) */
+@supports (color: light-dark(#000, #fff)) { .operator { --op-bg: light-dark(color-mix(in srgb, var(--color-presenter-background) 10%, #0d1114), var(--color-presenter-background)); } }   /* (older browsers keep the presenter background, dark enough for the operator's light words) */
+.overlay[data-bg="transparent"] .ov-plate { background-color: color-mix(in srgb, var(--color-surface) 94%, transparent); }   /* (only over a transparent window; over a chroma-key colour the plate is solid, so no key colour bleeds into it) */
 /* PRESENTER-ONLY-END */

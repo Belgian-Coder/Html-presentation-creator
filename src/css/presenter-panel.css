@@ -70,6 +70,7 @@
 .presenter-checks .check.is-bad { color: var(--color-rose); font-weight: 600; }
 .presenter-checks .check.is-bad i { background: var(--color-rose); }
 .presenter-checks button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 24px; font-size: var(--fs-sm); padding: 0 7px; border-top-left-radius: var(--r-sm); border-top-right-radius: var(--r-sm); border-bottom-right-radius: var(--r-sm); border-bottom-left-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-rose); color: var(--color-text); }
+@media (pointer: coarse), (max-width: 1100px) { .presenter-checks button { min-height: 44px; padding-left: 12px; padding-right: 12px; } }   /* (round 292: a tablet's Open audience window is a 44 px press, as the tools beside it) */
 .presenter-checks button:hover, .presenter-checks button:focus-visible { background: var(--color-surface); }
 .presenter-checks button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* (all: unset above took the ring) */
 

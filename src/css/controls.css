@@ -25,8 +25,9 @@
   .controls #btnPrevious { order: -3; }
   .controls .slide-counter { order: -2; min-width: 7ch; justify-content: center; text-align: center; }   /* (wide enough for "99 / 99": the pill keeps its width from slide to slide) */
   .controls #btnNext { order: -1; margin-right: auto; }
-  .controls .chapter-bar { position: absolute; left: 18px; right: 18px; bottom: calc(100% + 6px); height: 14px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
+  .controls .chapter-bar { position: absolute; left: 18px; right: 18px; top: calc(100% + 2px); bottom: auto; height: 10px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
+  .controls .chapter-bar .chapter-tip { bottom: calc(100% + 72px); }   /* (round 292: the strip lies in the free margin under the pill, never over slide words; its card opens above the pill) */
   .controls .chapter-bar::after, .controls .chapter-bar button::after { content: ""; position: absolute; inset: -5px 0; }
   .controls .chapter-bar::after { inset: -6px 0 -6px; }   /* (round 242: the bar's target reaches down to the pill, no dead line between them) */
   .controls .chapter-bar { cursor: pointer; }

@@ -40,6 +40,7 @@
   .psv-chevron { position: absolute; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--r-pill); background-color: rgb(0 0 0 / .6); border-width: 1px; border-style: solid; border-color: rgb(255 255 255 / .4); color: #fff; opacity: 1; transition: opacity .4s; }   /* (a chevron in each end zone; paint() places and turns it) */
   .phone-slide-view.is-quiet .psv-chevron:not(:focus-visible) { opacity: 0; }   /* (they fade 2 s after opening or moving, so they never sit over the slide's words; a touch brings them back) */
   .psv-chevron svg { width: 22px; height: 22px; }
+  .phone-slide-view.is-turned :is(.psv-close, .psv-turn) > svg { rotate: 90deg; }   /* (round 292: a turned slide turns the Close and Turn symbols with it, as the chevrons turn) */
   @media (pointer: coarse) { .phone-slide-view.is-live .psv-chevron { pointer-events: none; } }   /* (round 245: on a live slide a finger goes through a chevron to the control under it; a tap in the end zone still goes back or on, js phoneSlideView.end) */
   .psv-chevron:focus-visible { outline-style: solid; outline-width: 2px; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: var(--focus-offset); opacity: 1; }
   .phone-slide-view.is-touch-opened .psv-chevron:focus-visible { outline-style: none; }

@@ -38,6 +38,12 @@
     return to >= 0 && to < count ? to : at;
   }
 
+  /** The words above the closing grid's key hint: the time spoken against the plan and the slides shown ("14:32 of 15:00 · 27 slides shown"); '' when no time was spoken or no slide shown. `format` writes ms as m:ss. */
+  function talkTimeLine(spokenMs, planMs, shown, format) {
+    if (!(shown > 0) || !(spokenMs >= 1000)) return '';
+    const spoken = format(spokenMs), time = planMs > 0 ? ui('end.timeOf', { time: spoken, plan: format(planMs) }) : spoken;
+    return time + ' · ' + shown + ' ' + ui(shown === 1 ? 'curtain.slidesOne' : 'curtain.slides');
+  }
   const talkEnd = {
     element: null,  // the open grid (null again as soon as it starts to close)
     waiting: null,  // the grid laid out ahead, unseen, on the last slide (open() only changes its classes)
@@ -48,7 +54,7 @@
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
     GAP: 24,
     CARD_ROOM: 130,   // the stage's height (of 900) the end card takes under the grid
-    HINT_ROOM: 64,    // the stage's height the presenter's key hint takes under the grid
+    HINT_ROOM: 100,    // the stage's height the presenter's key hint (and the line with the talk's time above it) takes under the grid
     SCROLLBAR: 16,    // the width a scrolling grid keeps free for its scroll bar
     watch: null,      // IntersectionObserver of a scrolling grid: a tile that comes near gets its picture
     queue: null,      // the pictures to draw, a few in each frame (frameQueue)
@@ -74,6 +80,16 @@
       hint.setAttribute('aria-hidden', 'true');   // (a screen reader hears the grid's own name and the tiles)
       hint.innerHTML = '<kbd>' + escapeHtml(keyLabel('Escape')) + '</kbd><span>' + escapeHtml(ui('end.hintBack')) + '</span><i>·</i><span>' + escapeHtml(ui('end.hintPick')) + '</span>';
       return hint;
+    },
+    /** The line above the hint: the time the talk took against its plan and the slides shown ("14:32 of 15:00 · 27 slides shown"); null when nothing was spoken. */
+    timeElement() {
+      const text = talkTimeLine(this.talkMs, hasPresenterView() ? talkSummary.shownPlanMs() : 0, curtainCall.slidesShown(), ms => formatMinutesSeconds(Math.floor(ms / 1000)));
+      if (!text) return null;
+      const line = document.createElement('div');
+      line.className = 'talk-end-hint talk-end-time';
+      line.setAttribute('aria-hidden', 'true');   // (the presenter view's time card says it to a screen reader)
+      line.textContent = text;
+      return line;
     },
     /** The end card: the end in words and three buttons (Start over, Print / PDF, Reading view). */
     cardElement() {
@@ -195,7 +211,7 @@
         grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
         view.appendChild(grid);
         if (this.hasCard()) view.appendChild(this.cardElement());
-        else if (this.hasHint()) view.appendChild(this.hintElement());
+        else if (this.hasHint()) { const spent = this.timeElement(); if (spent) view.appendChild(spent); view.appendChild(this.hintElement()); }
         else if (this.hasTitle()) view.appendChild(this.titleElement());
         stage.appendChild(view);
       }

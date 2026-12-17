@@ -1,0 +1,9 @@
+# Slide text under 20 design px (24 px on a 1920x1080 screen) that stays small on purpose; see tools/lint_slide_text_floor.py.
+components-2.css :: .slide-footer :: 18px # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
+components-roadmap-states.css :: .picture-credit :: 1rem # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
+effects-audience-analysis-2.css :: .fx-multiples.fx-mul-many > ol > li :: 1.2rem # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
+effects-cycle-pyramid-iceberg.css :: .fx-cycle.cy-many .cy-node b :: 1.1rem # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
+effects-live-screen.css :: .fx-livescreen.fx-live.is-on .fx-ls-badge :: 15px # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
+effects-live-screen.css :: .fx-livescreen.fx-live.is-on .fx-ls-tools button:not([hidden]) :: 15px # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
+effects-text-compare.css :: .fx-word-cloud :: 1rem # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
+slides.css :: .chip::before :: 1rem # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit

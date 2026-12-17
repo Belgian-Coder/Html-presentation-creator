@@ -51,7 +51,7 @@
 .fx-chat { position: relative; box-sizing: border-box; width: 1000px; height: 540px; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 80px 28px 14px; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .25); }
 .fx-chat .fx-chat-head { position: absolute; left: 0; right: 0; top: 0; z-index: 2; box-sizing: border-box; height: 70px; display: flex; align-items: center; gap: 12px; padding: 0 24px; font-size: 1.6rem; background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
 .fx-chat .fx-chat-head small { color: var(--color-teal); font-family: var(--font-mono); font-size: .8em; font-weight: 700; }
-.fx-chat .fx-avatar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-violet) 40%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-violet) 70%, transparent); }
+.fx-chat .fx-avatar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; color: var(--color-text); background-color: color-mix(in srgb, var(--color-violet) 40%, var(--color-surface)); --avatar-line: color-mix(in srgb, var(--color-violet) 70%, transparent); border-width: 1px; border-style: solid; border-color: var(--avatar-line); }
 .fx-chat .me .fx-avatar { background: color-mix(in srgb, var(--color-accent) 40%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-accent) 70%, transparent); }
 .fx-chat .fx-msg { display: flex; align-items: flex-end; gap: 10px; max-width: 78%; }
 .fx-chat .fx-msg.me { flex-direction: row-reverse; align-self: flex-end; }
@@ -89,7 +89,7 @@
 .fx-notifications .fx-icon.c { background: color-mix(in srgb, var(--color-violet) 45%, var(--color-surface)); }
 .fx-notifications .fx-icon.d { background: color-mix(in srgb, var(--color-rose) 45%, var(--color-surface)); }
 .fx-notifications .fx-note-body { min-width: 0; display: grid; gap: 4px; align-content: center; }
-.fx-notifications .fx-note-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-notifications .fx-note-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-notifications .fx-note-top b { font-weight: 700; }
 .fx-notifications .fx-note-top small { font-size: 1em; font-weight: 700; }   /* (bold 19 px: reads on the tinted note in every theme) */
 .fx-notifications .fx-note p { margin: 0; font-size: 1.55rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

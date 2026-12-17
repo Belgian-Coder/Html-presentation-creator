@@ -251,7 +251,7 @@
     const id = 'presenter-' + kind.split(' ').pop();   // (the id the edge tab and the top-bar button name in aria-controls)
     return '<' + tag + ' id="' + id + '" class="presenter-drawer ' + kind + '" data-ui-aria-label="' + key + '">' +
       '<button type="button" class="presenter-sheet-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +
-      '<button type="button" class="presenter-drawer-tab" aria-expanded="false" aria-controls="' + id + '" data-ui-aria-label="' + key + '" data-ui-title="' + tip + '">' + uiIcon(icon) + '</button>' + inner + '</' + tag + '>';
+      '<button type="button" class="presenter-drawer-tab" aria-expanded="false" aria-controls="' + id + '" data-ui-aria-label="' + key + '" data-ui-title="' + tip + '">' + uiIcon(icon) + '<span class="presenter-drawer-tab-word" aria-hidden="true" data-ui="' + key + '"></span></button>' + inner + '</' + tag + '>';
   }
 
   /** The four drawers: Chapters (right edge) and Texts (left edge) have an edge tab; Slides and Keys open from the top bar. */

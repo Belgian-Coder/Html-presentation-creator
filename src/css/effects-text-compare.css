@@ -5,7 +5,7 @@
 /* (its size: 11rem, smaller for a long word (--kin-word: it fits the column) or a long sentence (--kin-len: about four lines fit under a title); both from js build) */
 .fx-kinetic { margin: 0; font-family: var(--font-display); font-size: max(var(--label-size), min(calc(11rem * var(--title-scale, 1)), calc(1280px / (var(--kin-word, 4) * .62)), calc(sqrt(680000 / var(--kin-len, 20)) * 1px))); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
 .fx-kinetic .split-part { display: inline-block; margin-inline: .04em; }
-.fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.fx-kinetic .key { color: var(--color-accent); text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
 /* the rise plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end): a word moves up by its own height while
    its clip opens by as much, so its foot stays on one line, the mask */
 .scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 350ms + var(--i, 0) * var(--kin-step, var(--split-stagger, 420ms))); animation-name: fx-kinetic-rise; animation-duration: 620ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); animation-delay: var(--fx-at); animation-fill-mode: backwards; }   /* (backwards: once risen no clip is left, so the key word's glow shows whole) */

@@ -147,7 +147,7 @@
     const widest = Math.max(...rows.map(row => chartTextWidth(row.label, labelSize, figure)));
     const left = Math.round(Math.min(width * .3, Math.max(150, widest + 30))), right = width - Math.max(...texts.map(text => chartTextWidth(text, valueSize, figure))) - 26, scale = (right - left) / high;
     const labels = chartLabelLayout(figure, rows.map(row => row.label), left - 22, 1), middle = rowHeight / 2;
-    let svg = chartStoryNamesSvg(width - 6, Math.round(nameSize * .8) + 4, nameSize);
+    let svg = chartStoryNamesSvg(Math.round(right), Math.round(nameSize * .8) + 4, nameSize);   // (round 292: the big name ends where the track ends, over the last grid line, not at the drawing's far edge)
     svg += chartGridSvg(ticks, value => { const x = (left + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + pad + '" y2="' + (height - 8) + '"'; });
     rows.forEach((row, i) => {
       svg += '<g class="chart-story-row">' + chartLabelSvg('chart-label is-row', left - 14, (middle + labels.size * .35).toFixed(1), labels.size, labels.lines[i], row.label) +

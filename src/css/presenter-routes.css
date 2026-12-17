@@ -42,16 +42,19 @@
 .presenter-drawer:not(.is-hover-off):hover, .presenter-drawer.is-focused, .presenter-drawer.is-open { transform: none; pointer-events: auto; z-index: 51; }   /* (over a message: a toast never hides what the drawer shows) */
 .presenter-drawer:is(:not(.is-hover-off):hover, .is-focused, .is-open) { box-shadow: var(--shadow-edge-drawer); }   /* (a closed drawer casts no shadow into the window) */
 /* the tab is a button: a keyboard opens its drawer with Enter (a closed drawer's contents are inert: drawerAccess) */
-.presenter-drawer-tab { appearance: none; margin: 0; position: absolute; top: calc(50% - 30px); right: 100%; width: 28px; height: 60px; padding: 0; display: grid; place-items: center; cursor: default;
+.presenter-drawer-tab { appearance: none; margin: 0; position: absolute; top: 50%; translate: 0 -50%; right: 100%; width: 28px; min-height: 60px; box-sizing: border-box; padding-top: 8px; padding-bottom: 8px; padding-left: 0; padding-right: 0; display: grid; grid-auto-flow: row; align-content: center; justify-items: center; gap: 6px; cursor: default;
   border: 1px solid var(--color-line); border-right: 0; border-radius: var(--r-md) 0 0 var(--r-md); background: var(--color-surface); color: var(--color-teal); }
 .presenter-drawer-tab .ic { width: 16px; height: 16px; }
+.presenter-drawer-tab-word { writing-mode: vertical-rl; font-size: var(--fs-xs); line-height: 1; letter-spacing: .04em; white-space: nowrap; color: var(--color-text-muted); }   /* (round 292: the edge tab says what it holds, in its own words) */
+.presenter-drawer-tab:is(:hover, [aria-expanded="true"]) .presenter-drawer-tab-word { color: var(--color-text); }
 .presenter-drawer-tab:hover, .presenter-drawer-tab[aria-expanded="true"] { color: var(--color-text); }
 .presenter-drawer-tab:focus-visible { outline: var(--focus-ring); outline-offset: -4px; }
 .presenter-drawer:not(.is-left) .presenter-drawer-tab { right: calc(100% + 1px); }   /* (round 243: the drawer's own 1 px edge lies outside the window: the tab ends at the window's edge, its focus ring whole) */
 :is(.slides-drawer, .keys-drawer) .presenter-drawer-tab { display: none; }   /* (they open from the top bar) */
 /* the left edge: the same drawers, mirrored */
 .presenter-drawer.is-left { right: auto; left: 0; border-right: 1px solid var(--color-line); border-left: 0; border-radius: 0 var(--r-lg) var(--r-lg) 0; transform: translateX(-100%); }
-.presenter-drawer.is-left:not(.is-hover-off):hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { transform: none; box-shadow: 14px 0 30px light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .35)); }
+.presenter-drawer.is-left:not(.is-hover-off):hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { transform: none; box-shadow: 14px 0 30px rgb(0 0 0 / .35); }
+@supports (color: light-dark(#000, #fff)) { .presenter-drawer.is-left:not(.is-hover-off):hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { box-shadow: 14px 0 30px light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .35)); } }
 .presenter-drawer.is-left .presenter-drawer-tab { right: auto; left: calc(100% + 1px); border-right-width: 1px; border-right-style: solid; border-right-color: var(--color-line); border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); }
 /* a finger: 44 px targets, the tabs a little wider */
 @media (pointer: coarse) {
@@ -166,6 +169,7 @@
   .text-row textarea { font-size: var(--fs-base); }
 }
 /* a large window: larger notes and time */
+@media (min-width: 1600px) and (min-height: 900px) { .deck.is-presenter .presenter-side { --fs-xs: .9375rem; --fs-sm: 1rem; --fs-md: 1.0625rem; } }   /* (round 292: a wide window steps the right column's small type up: the pace pills, Coming up captions, tool labels and counters read from the speaker's stance, next to the large notes) */
 @media (min-width: 1600px) and (min-height: 900px) { .presenter-notes { font-size: calc(1.6rem * var(--notes-scale, 1)); } .presenter-countdown { font-size: 3.2rem; } .presenter-cue { font-size: var(--fs-lg); }
   .presenter-tools > button { min-width: 56px; min-height: 56px; font-size: .875rem; } .presenter-tools > button .ic { width: 24px; height: 24px; } .presenter-nav button { min-width: 48px; min-height: 48px; } }   /* (tools and Back / Next grow with the screen) */
 @media (min-width: 2000px) and (min-height: 1200px) { .presenter-tools > button { min-width: 70px; min-height: 70px; font-size: 1.0625rem; } .presenter-tools > button .ic { width: 30px; height: 30px; } .presenter-nav button { min-width: 60px; min-height: 60px; font-size: 1.125rem; } .presenter-next-head .presenter-label { font-size: 1rem; } }   /* (round 288: at 2560x1440 the tool row, Back / Next and the Next-slide label grow another step, readable from the back of a room) */

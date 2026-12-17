@@ -27,7 +27,7 @@
 /* a spot: a ring over the picture, the click item that zooms; its caption is a bubble beside it */
 .fx-zoom-detail .zd-spot[data-reveal-step][data-reveal-step] { position: absolute; opacity: 1; transform: none; transition: none; box-sizing: border-box; border: 3px solid var(--color-accent); border-radius: calc(16px * var(--radius-scale)); }
 .fx-zoom-detail .zd-spot::after { content: ""; position: absolute; inset: -3px; border: 3px solid var(--color-accent); border-radius: inherit; opacity: 0; pointer-events: none; }
-.fx-zoom-detail .zd-num { position: absolute; top: -17px; left: -17px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--color-accent); color: var(--color-background); font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
+.fx-zoom-detail .zd-num { position: absolute; top: -17px; left: -17px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--color-accent); color: var(--color-background); font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; }
 .fx-zoom-detail .zd-caption { position: absolute; z-index: 3; width: max-content; max-width: 360px; padding: 12px 20px; border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); font-family: var(--font-body); font-size: 1.5rem; font-weight: 700; line-height: 1.25; transition: opacity .4s var(--ease-out), scale .5s var(--ease-pop); }
 .fx-zoom-detail .zd-caption::before { content: ""; position: absolute; width: 14px; height: 14px; background: inherit; rotate: 45deg; }
 .fx-zoom-detail .zd-spot[data-side="below"] .zd-caption { top: calc(100% + 16px); left: 0; transform-origin: 30px 0; }

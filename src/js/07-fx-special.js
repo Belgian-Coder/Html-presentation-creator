@@ -555,6 +555,7 @@
     const fx = el._fx;
     if (!fx) return;
     fx.running = false;
+    clearTimeout(fx.prepare);
     cancelAnimationFrame(fx.frame);
     fx.rockets = [];
     fx.sparks = [];
@@ -563,6 +564,42 @@
     if (fx.flash) fx.flash.cancel();
     fx.flash = null;
     if (fx.context) fx.context.clearRect(0, 0, fx.cssWidth || 0, fx.cssHeight || 0);
+  }
+
+  const FIREWORKS_PREPARE_MS = 700;   // (how long after the slide came on its canvas is sized: its entrance is over by then)
+  /** Sizes the canvas to the slide, reads the theme's colours and the boxes of the texts to keep clear; then launches the volley that waited. */
+  function fireworksPrepare(el) {
+    const fx = el._fx;
+    if (!fx || fx.ready || !el.isConnected) return;
+    fx.cssWidth = fx.canvas.offsetWidth || 1600;
+    fx.cssHeight = fx.canvas.offsetHeight || 900;
+    const shown = fx.canvas.getBoundingClientRect().width / fx.cssWidth || 1;   // (the stage may be shown larger than its 1600 px: keep the canvas sharp, up to twice its size)
+    const ratio = Math.max(1, Math.min(2, (window.devicePixelRatio || 1) * Math.max(1, shown)));
+    fx.canvas.width = Math.round(fx.cssWidth * ratio);
+    fx.canvas.height = Math.round(fx.cssHeight * ratio);
+    fx.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const scene = el.closest('section.scene');   // the boxes of the texts, in canvas pixels
+    const canvasBox = fx.canvas.getBoundingClientRect();
+    const scale = canvasBox.width ? fx.cssWidth / canvasBox.width : 1;
+    fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, h3, p, li, figure, .fx-fireworks-title, .thanks-qr')).filter(item => item.getClientRects().length).map(item => {
+      const box = item.getBoundingClientRect();
+      return { left: (box.left - canvasBox.left) * scale, right: (box.right - canvasBox.left) * scale, top: (box.top - canvasBox.top) * scale, bottom: (box.bottom - canvasBox.top) * scale };
+    }) : [];
+    const style = getComputedStyle(el);
+    const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+    fx.colors = [read('--color-accent', '#e8a33d'), read('--color-teal', '#2fb8a6'), read('--color-rose', '#e0527a'), read('--color-violet', '#8a6be0'), read('--color-text', '#ffffff')];
+    fx.ready = true;
+    if (fx.volley) { fx.volley = false; fireworksVolley(el, fx); }
+  }
+  /** Three rockets, one after the other, and the loop that draws them. */
+  function fireworksVolley(el, fx) {
+    const now = performance.now();
+    fx.queue.push(now + 100, now + 450, now + 850);
+    if (!fx.running) {
+      fx.running = true;
+      fx.last = now;
+      fx.frame = requestAnimationFrame(time => fireworksFrame(el, time));
+    }
   }
 
   effects.push({
@@ -574,42 +611,23 @@
       fireworksStop(el);
       const canvas = chartPart('canvas', 'fx-fireworks-canvas');
       el.appendChild(canvas);
-      el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900 };
+      el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900, ready: false, volley: false, prepare: 0 };
     },
-    /** The slide comes on: size the canvas to the slide and read the theme's colours. */
+    /** The slide comes on: the canvas is sized and the theme's colours read a moment later (fireworksPrepare), once its entrance is over, so the entrance never waits on the canvas. */
     enter(el) {
       const fx = el._fx;
       if (!fx) return;
       fireworksStop(el);
-      fx.cssWidth = fx.canvas.offsetWidth || 1600;
-      fx.cssHeight = fx.canvas.offsetHeight || 900;
-      const shown = fx.canvas.getBoundingClientRect().width / fx.cssWidth || 1;   // (the stage may be shown larger than its 1600 px: keep the canvas sharp, up to twice its size)
-      const ratio = Math.max(1, Math.min(2, (window.devicePixelRatio || 1) * Math.max(1, shown)));
-      fx.canvas.width = Math.round(fx.cssWidth * ratio);
-      fx.canvas.height = Math.round(fx.cssHeight * ratio);
-      fx.context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const scene = el.closest('section.scene');   // the boxes of the texts, in canvas pixels
-      const canvasBox = fx.canvas.getBoundingClientRect();
-      const scale = canvasBox.width ? fx.cssWidth / canvasBox.width : 1;
-      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, h3, p, li, figure, .fx-fireworks-title, .thanks-qr')).filter(item => item.getClientRects().length).map(item => {
-        const box = item.getBoundingClientRect();
-        return { left: (box.left - canvasBox.left) * scale, right: (box.right - canvasBox.left) * scale, top: (box.top - canvasBox.top) * scale, bottom: (box.bottom - canvasBox.top) * scale };
-      }) : [];
-      const style = getComputedStyle(el);
-      const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
-      fx.colors = [read('--color-accent', '#e8a33d'), read('--color-teal', '#2fb8a6'), read('--color-rose', '#e0527a'), read('--color-violet', '#8a6be0'), read('--color-text', '#ffffff')];
+      fx.ready = false;
+      fx.volley = false;
+      fx.prepare = setTimeout(() => fireworksPrepare(el), FIREWORKS_PREPARE_MS);
     },
     /** Every step (the first right after enter, then each click) launches a volley of three rockets. */
     step(el, step, scene, info) {
       const fx = el._fx;
       if (!fx || info.showEndState || info.reduced) return;
-      const now = performance.now();
-      fx.queue.push(now + 100, now + 450, now + 850);
-      if (!fx.running) {
-        fx.running = true;
-        fx.last = now;
-        fx.frame = requestAnimationFrame(time => fireworksFrame(el, time));
-      }
+      if (!fx.ready) { fx.volley = true; return; }   // (the canvas is not made yet: the volley goes when it is, fireworksPrepare)
+      fireworksVolley(el, fx);
     },
     /** The slide goes: stop the loop. */
     leave(el) {

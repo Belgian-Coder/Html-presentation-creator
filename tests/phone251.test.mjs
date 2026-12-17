@@ -98,7 +98,7 @@ test('settingsSearchWords: a plural finds the setting ("animations", "screen rea
 
 test('round 251 wiring: CONFIG, interface texts in English, the keys, the ⋯ item, the start line for keys, reduced transparency, and the part sizes', () => {
   const config = readRepo('src/js/01-config.js');
-  assert.match(config, /zoomReading: \{ maxWidth: 1320, smallWidth: 800, minZoom: 1\.75, slideShare: \.4, smallHeight: 400, lowHeight: 260, lowShare: \.3 \}/);
+  assert.match(config, /zoomReading: \{ maxWidth: 1320, narrowWidth: 480, smallWidth: 800, minZoom: 1\.75, slideShare: \.4, smallHeight: 400, lowHeight: 260, lowShare: \.3 \}/);
   assert.match(config, /readAloud: 'readAloud',/);
   for (const key of ['phone.keyStart', 'speech.wordsKey', 'speech.speedButton', 'speech.speedLabel', 'speech.speedNow', 'keys.readAloud', 'zoomReading.tip']) assert.ok(uiText(key) && !/[À-ÖØ-öø-ÿ]/.test(uiText(key)), key + ' has an English text');
   assert.equal(uiText('phone.keyStart'), 'Press → to start');

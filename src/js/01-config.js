@@ -165,7 +165,7 @@
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
     phoneText: { minScale: .85, maxScale: 1.6, scaleStep: .15 },   // text size of the words under the slide on a phone (⋯ › A− / A+)
-    zoomReading: { maxWidth: 1320, smallWidth: 800, minZoom: 1.75, slideShare: .4, smallHeight: 400, lowHeight: 260, lowShare: .3 },   // words beside the slide (round 250): a mouse window at most this wide (a 1366 to 2560 screen at 200 % zoom or more: round 255), zoomed in at least this much (the smaller of outer over inner width and height; round 251); Firefox (no zoom signal): at most smallWidth wide and smallHeight high; the slide's share of a window wider than high, lowShare under lowHeight px
+    zoomReading: { maxWidth: 1320, narrowWidth: 480, smallWidth: 800, minZoom: 1.75, slideShare: .4, smallHeight: 400, lowHeight: 260, lowShare: .3 },   // words beside the slide (round 250): a mouse window at most this wide (a 1366 to 2560 screen at 200 % zoom or more: round 255), zoomed in at least this much (the smaller of outer over inner width and height; round 251); Firefox (no zoom signal): at most smallWidth wide and smallHeight high; the slide's share of a window wider than high, lowShare under lowHeight px
     print: { slidePageWidthMm: 338, portraitWidthMm: 160, linesWidthMm: 116, cueThumbnailMm: 22, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); linesWidthMm: a slide of the handout with writing lines (two with their lines fit an A4 page); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
     toastPhoneMs: 3000,                             // a plain message over the phone view's words stays this long

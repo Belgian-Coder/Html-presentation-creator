@@ -47,6 +47,7 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
     const target = (await send('Target.getTargets')).result.targetInfos.find(t => t.type === 'page' && !known.has(t.targetId));
     if (!target) return null;
     const { sessionId } = (await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result;
+    await media('no-preference', sessionId); await sleep(300);   // (round 292: a new window takes the machine's own setting; with Animation effects off (a remote session) its page is on Less motion and answers `settled` at once, so the Ignore Next check had nothing to hold)
     const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); return r.result?.result?.value; };
     return { sessionId, run };
   };

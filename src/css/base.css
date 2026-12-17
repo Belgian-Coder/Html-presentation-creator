@@ -80,12 +80,12 @@
      corners: buttons and fields share --r-sm, cards --r-md, popovers (menus, tips, toasts, lists) --r-lg, dialogs and sheets --r-xl */
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px; --r-sheet: var(--r-xl);
   /* depth: a resting part, a popover, a dialog (lighter on a light theme) */
-  --shadow-1: 0 1px 2px light-dark(rgb(16 24 40 / .08), rgb(0 0 0 / .25));
-  --shadow-pop: 0 12px 32px light-dark(rgb(16 24 40 / .16), rgb(0 0 0 / .45));
-  --shadow-pop-up: 0 -8px 30px light-dark(rgb(16 24 40 / .16), rgb(0 0 0 / .45));   /* a popover that opens upward */
-  --shadow-edge-drawer: -14px 0 30px light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .35));   /* a drawer from the right edge (a left one flips the sign) */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .25);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / .45);
+  --shadow-pop-up: 0 -8px 30px rgb(0 0 0 / .45);   /* a popover that opens upward */
+  --shadow-edge-drawer: -14px 0 30px rgb(0 0 0 / .35);   /* a drawer from the right edge (a left one flips the sign) */
   --win-radius: clamp(var(--r-sm), 1.2vmin, var(--r-lg));   /* the corners of the operator, overlay and confidence windows */
-  --shadow-dialog: 0 24px 64px light-dark(rgb(16 24 40 / .22), rgb(0 0 0 / .55));
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / .55);
   /* text sizes */
   --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem;
   /* a small label over a group (presenter view, Settings): the size and spacing of its capitals */
@@ -96,6 +96,15 @@
   --color-elevated: var(--color-surface);
   /* the words on an accent fill (a primary button): the theme's ink for its accent (js inkOnFills) */
   --on-accent: var(--ink-on-accent, var(--color-background));
+}
+@supports (color: light-dark(#000, #fff)) {   /* (browsers before Chrome 123 / Firefox 120 / Safari 17.5 keep the dark values above) */
+  :root {
+    --shadow-1: 0 1px 2px light-dark(rgb(16 24 40 / .08), rgb(0 0 0 / .25));
+    --shadow-pop: 0 12px 32px light-dark(rgb(16 24 40 / .16), rgb(0 0 0 / .45));
+    --shadow-pop-up: 0 -8px 30px light-dark(rgb(16 24 40 / .16), rgb(0 0 0 / .45));
+    --shadow-edge-drawer: -14px 0 30px light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .35));
+    --shadow-dialog: 0 24px 64px light-dark(rgb(16 24 40 / .22), rgb(0 0 0 / .55));
+  }
 }
 /* the deck's own colours, kept at the root: the editor's chrome and the presenter view's own dark look change the --color-* names for their parts, and give these back to whatever draws a slide inside them */
 :root { --deck-background: var(--color-background); --deck-surface: var(--color-surface); --deck-line: var(--color-line); --deck-text: var(--color-text); --deck-text-muted: var(--color-text-muted); --deck-presenter-background: var(--color-presenter-background); --deck-accent: var(--color-accent); --deck-accent-text: var(--color-accent-text, var(--color-accent)); --deck-teal: var(--color-teal); --deck-rose: var(--color-rose); --deck-ink-on-accent: var(--ink-on-accent, var(--color-background)); }

@@ -9,7 +9,7 @@
 /* − value + on a number the presenter may change (adjustableValues): shows on hover, never in a still copy or print */
 :where([data-fx-adjustable]:not(.is-free)) { position: relative; }
 .fx-adjust { position: absolute; z-index: 5; top: -22px; right: -22px; display: flex; align-items: center; gap: 2px; padding: 4px;
-  font: 600 1.1rem/1 var(--font-body); letter-spacing: 0; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
+  font-family: var(--font-body); font-weight: 600; font-size: 1.3rem; line-height: 1; letter-spacing: 0;   color: var(--color-text); background-color: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line);
   border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / .35); opacity: 0; pointer-events: none; transition-property: opacity; transition-duration: .2s; transition-timing-function: var(--ease-out); }
 .fx-poll.fx-live > .fx-adjust { top: 50%; transform: translateY(-50%); right: -30px; }
 .fx-poll.fx-live > .fx-adjust button { width: 26px; height: 26px; }   /* (a poll row: the bar sits in the middle of its own row, never up beside the neighbour's count) */
