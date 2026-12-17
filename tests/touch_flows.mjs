@@ -2029,7 +2029,8 @@ try {
     await evaluate(spy); await sleep(200);
     await dragToEnd('.psv-stage .fx-what-if input[type=range]');
     const dragged = await counts(), end = await evaluate(`document.querySelector('.psv-stage .fx-what-if input[type=range]').value`);
-    check(end === '24' && dragged.ticks >= 1 && dragged.pops >= 1, label + ': a finger\'s drag onto a preset did not tick and pop it ' + JSON.stringify({ end, dragged }));
+    // (round 286: the slider runs 20..42 s, 22 places, so the drag to the end lands on place 22, the last preset (42 s); it was 24 for 20..44 s)
+    check(end === '22' && dragged.ticks >= 1 && dragged.pops >= 1, label + ': a finger\'s drag onto a preset did not tick and pop it ' + JSON.stringify({ end, dragged }));
     await evaluate(`(i => { i.value = 15; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); })(document.querySelector('.psv-stage .fx-what-if input[type=range]')); 1`); await sleep(200);
     const before = await counts();
     for (let i = 0; i < 5; i++) await press('ArrowRight', 'ArrowRight', 39);
@@ -2748,7 +2749,7 @@ try {
       small: [...document.querySelectorAll('#quickTiles button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map(b => b.dataset.quick),
       stops: [...document.querySelectorAll('#quickTiles button')].filter(b => b.tabIndex === 0).length }; })()`;
   const openSettings = async phone => { if (phone) { await tapOn('#btnPhoneMore'); await sleep(450); await tapOn('.phone-menu [data-opens="btnSettings"]'); } else await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700); };
-  const PRESENTER = ['language', 'captions', 'theme', 'easy', 'calm', 'length'], VIEWER_PHONE = ['language', 'captions', 'theme', 'size', 'easy', 'calm', 'readAloud', 'notes'], VIEWER_WIDE = ['language', 'captions', 'theme', 'easy', 'calm', 'readAloud', 'reading', 'notes'];   // (round 254: a viewer has Live captions; an upright phone leaves out Reading view)
+  const PRESENTER = ['language', 'captions', 'theme', 'easy', 'calm', 'length', 'rehearse', 'tech', 'print'], VIEWER_PHONE = ['language', 'captions', 'theme', 'size', 'easy', 'calm', 'readAloud', 'notes'], VIEWER_WIDE = ['language', 'captions', 'theme', 'easy', 'calm', 'readAloud', 'reading', 'notes'];   // (round 254: a viewer has Live captions; an upright phone leaves out Reading view)
   try {
     for (const [width, height, file, want] of [[390, 844, before, PRESENTER], [1366, 768, before, PRESENTER], [390, 844, viewer, VIEWER_PHONE], [1366, 768, viewer, VIEWER_WIDE]]) {
       const label = `settings 253 ${width}x${height} ${file === viewer ? 'viewer' : 'presenter'}`;

@@ -4968,7 +4968,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(await evaluate(`[...document.querySelectorAll('.shortcuts-sheet [data-find]')].some(row => row.dataset.find.includes("ctrl+shift+arrows") && row.dataset.find.includes("1 px"))`), 'final 243: Help › Keyboard shortcuts does not list Ctrl+Shift+arrows ' + await evaluate(`JSON.stringify([!!document.querySelector('.shortcuts-sheet'), [...document.querySelectorAll('.shortcuts-sheet [data-find]')].map(r => r.dataset.find).filter(f => /arrow/.test(f))])`));
       await press('Escape'); await sleep(300);
     } else problems.push('final 243: the editor did not open on the free slide');
-    // 2. a paste in the chapter's first heading: the slide name follows at once; typing next in the second slide's heading keeps it in the chapter
+    // 2. a paste in the chapter's first heading: the slide name follows at once; typing next in the second slide's heading keeps it in the chapter (round 286: the paste renamed the whole chapter, so the second slide is in "Revenue")
     if (await startEditor(1366, 768, false, deckFile, 'f243-sales')) {
       await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
       await click(`document.querySelector('.editor-canvas h2')`); await sleep(300);
@@ -4983,7 +4983,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await call('Input.insertText', { text: ' Europe' }); await sleep(300);
       await blurText(); await press('Escape'); await sleep(600);
       const kept = await evaluate(`document.querySelector('.editor-canvas section.scene').getAttribute('data-title') + ' | ' + document.querySelector('.editor-canvas h2').textContent`);
-      check(/^Sales \| Q3 numbers Europe$/.test(kept), 'final 243: typing in the second slide\'s heading after a paste elsewhere took it out of its chapter (' + kept + ')');
+      check(/^Revenue \| Q3 numbers Europe$/.test(kept), 'final 243: typing in the second slide\'s heading after a paste elsewhere took it out of its chapter (the chapter is now named Revenue by the paste in its first slide; round 286) (' + kept + ')');
     } else problems.push('final 243: the editor did not open on the chapter');
     // 3. seven pictures on a full slide: their own slide, without the full slide's private marks
     if (await startEditor(1366, 768, false, deckFile, 'f243-full')) {
