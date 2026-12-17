@@ -32,6 +32,7 @@
     },
     /** Gives the chapter of `scene` to the speaker `text` ('' takes the name off: the chapter continues with the one before), as ONE undo step. */
     assign(scene, text) {
+      if (scene.hasAttribute('data-backup')) { editor.renderPanel(); return; }   // (a backup slide has no speaker)
       const name = speakers.clean(text), chapter = this.chapterOf(scene);
       const unchanged = chapter.every((slide, at) => (at === 0 ? speakers.clean(slide.getAttribute('data-speaker')) === name : !slide.hasAttribute('data-speaker')));
       if (unchanged) { editor.renderPanel(); return; }

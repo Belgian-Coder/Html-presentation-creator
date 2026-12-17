@@ -166,13 +166,14 @@
       if (target.quiet && control.disabled) return;
       editor.unfoldAround(control);   // (in a folded section: it opens)
       if (target.press) { control.click(); return; }   // (its own action shows what it does)
-      if (control.type === 'checkbox' && target.choose === undefined && !target.quiet) { control.click(); this.focusSlideAfterToggle = true; }   // (round 284: a checkbox setting is switched, not only shown; the keyboard stays with the slide)
+      if (control.type === 'checkbox' && target.choose === undefined && !target.quiet && tab !== 'element') { control.click(); this.focusSlideAfterToggle = true; }   // (round 284: a checkbox setting is switched, not only shown; the keyboard stays with the slide)
       if (target.choose !== undefined && control.value === target.choose && target.quiet) showToast(ui('cmd.alreadySo'));
       if (target.choose !== undefined && control.value !== target.choose) {
         control.value = target.choose;
         control.dispatchEvent(new Event('change', { bubbles: true }));   // as a choice made by hand: one undo step
       }
       // (a change can draw the panel again: point at the field as it is now)
+      const keepFocus = this.focusSlideAfterToggle; this.focusSlideAfterToggle = false;   // (the flag is read once, even when the frame returns early)
       requestAnimationFrame(() => {
         const now = find() || control;
         if (!now.isConnected) return;
@@ -183,7 +184,7 @@
         field.classList.remove('is-found');
         void field.offsetWidth;   // (restarts the glow when it is found again)
         field.classList.add('is-found');
-        if (this.focusSlideAfterToggle) { this.focusSlideAfterToggle = false; setTimeout(() => field.classList.remove('is-found'), 2200); editorCanvas.selected && editor.focusRegion(0, true); return; }
+        if (keepFocus) { setTimeout(() => field.classList.remove('is-found'), 2200); editorCanvas.selected && editor.focusRegion(0, true); return; }
         const stand = now.hidden ? now.nextElementSibling : null;   // (a select shown as icons, swatches or a gallery button: the keyboard goes to what replaces it)
         const focused = stand && (stand.matches('button') ? stand : stand.querySelector('button')) || now;
         focused.focus({ preventScroll: true });

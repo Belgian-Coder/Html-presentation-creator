@@ -92,11 +92,12 @@
         editorCanvas.onPanelChange(event);
       }
     },
-    manySlideFields: ['estimate', 'hideLogo', 'noFooter', 'speaker', 'cues'],   // the Slide-tab fields that apply to every picked slide
+    manySlideFields: ['estimate', 'hideLogo', 'noFooter', 'speaker'],   // the Slide-tab fields that apply to every picked slide
     /** A field of the Slide tab changed (data-slide-field): its name, time, title, transition, speaker, cues and the rest, one undo step each. */
     onSlideFieldChange(input, scene, each) {
       const field = input.dataset.slideField;
       const targets = !each && this.manySlideFields.includes(field) ? this.slideTargets(scene) : [scene];
+      if (field === 'estimate' && targets.length > 1 && parseMinutesSeconds(input.value) === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }   // (a bad time says so once, not once per picked slide)
       if (targets.length > 1) { this.asOneStep(ui('editor.historyPickedField', { count: targets.length }), () => targets.forEach(one => this.onSlideFieldChange(input, one, true))); this.renderPanel(); return; }   // (round 284: several picked slides, one undo step)
       const value = input.type === 'checkbox' ? input.checked : input.value;
       if (field === 'name') {

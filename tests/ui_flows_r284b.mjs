@@ -62,6 +62,48 @@ export async function r284b({ call, evaluate, waitFor, sleep, check, problems, s
   check(await steps() === e0 + 1 && await footerOff(), 'r284b E5: a checkbox setting from Ctrl+K was not switched: ' + [e0, await steps(), await footerOff()]);
   await key('z', 'KeyZ', 90, 2);
 
+  // ---- G2: Ctrl+K "resize" + Enter on a free element leaves it free ----
+  await openSlide(1);
+  await evaluate(`document.querySelector('[data-menu-id="insert"]').click(); 1`); await sleep(400);
+  await evaluate(`document.querySelector('.editor-menubar-menu [data-command="insert-textbox"]').click(); 1`); await sleep(900);
+  await key('Escape', 'Escape', 27);
+  const isFree = () => evaluate(`!!document.querySelector('.editor-panel-body [data-element-field="free"]:checked')`);
+  await evaluate(`document.querySelector('.editor [data-tab="element"]').click(); 1`); await sleep(400);
+  const freeBefore = await isFree();
+  await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
+  await key('k', 'KeyK', 75, 2); await sleep(300);
+  await call('Input.insertText', { text: 'resize' }); await sleep(600);
+  const topRow = await evaluate(`(document.querySelector('.palette-row.is-current') || {}).textContent || ''`);
+  await key('Enter', 'Enter', 13); await sleep(900);
+  await evaluate(`document.querySelector('.editor [data-tab="element"]').click(); 1`); await sleep(400);
+  check(freeBefore && await isFree(), 'r284b G2: Ctrl+K "resize" + Enter freed or un-freed an element: ' + [freeBefore, await isFree(), topRow]);
+
+  // ---- G3 and G4: picked slides: cues change only the open slide; a backup slide gets no speaker ----
+  await openSlide(0);
+  await evaluate(`(() => { const l = document.querySelectorAll('${lines}'); [1, 2].forEach(i => l[i].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))); return 1; })()`); await sleep(500);
+  await evaluate(`document.querySelector('.editor [data-tab="slide"]').click(); 1`); await sleep(400);
+  await evaluate(`(() => { const t = document.querySelector('.editor-panel-body [data-slide-field="cues"]'); t.value = 'Sound: g3 test'; t.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`); await sleep(500);
+  const cuesOf = i => openSlide(i).then(() => evaluate(`(document.querySelector('.editor-panel-body [data-slide-field="cues"]') || {}).value || ''`));
+  const cueList = [await cuesOf(0), await cuesOf(1), await cuesOf(2)];
+  check(/g3 test/.test(cueList[0]) && !/g3 test/.test(cueList[1] + cueList[2]), 'r284b G3: cues written with 3 slides picked reached more than the open slide: ' + cueList);
+  // G4: slide 4 becomes a backup slide, is picked with slide 2, and a speaker is typed: the backup slide gets none
+  await openSlide(3);
+  await evaluate(`document.querySelector('.editor-panel-body [data-slide-field="backup"]').click(); 1`); await sleep(500);
+  await openSlide(1);
+  await evaluate(`(() => { const l = document.querySelectorAll('${lines}'); l[3].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true })); return 1; })()`); await sleep(500);
+  await evaluate(`(() => { const t = document.querySelector('.editor-panel-body [data-slide-field="speaker"]'); t.value = 'Gee Four'; t.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`); await sleep(600);
+  const backupSpeaker = await evaluate(`[...document.querySelectorAll('.editor-stage section.scene[data-backup]')].map(s => s.getAttribute('data-speaker') || '').join('|')`);
+  check(!/Gee Four/.test(backupSpeaker), 'r284b G4: a picked backup slide got the speaker: ' + backupSpeaker);
+
+  // ---- G5: the Change layout dialog names the picked slides ----
+  await openSlide(0);
+  await evaluate(`(() => { const l = document.querySelectorAll('${lines}'); [1, 2].forEach(i => l[i].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))); return 1; })()`); await sleep(500);
+  await evaluate(`document.querySelector('.editor-panel-body [data-action="change-layout"]').click(); 1`); await sleep(700);
+  const dlg = await evaluate(`[...document.querySelectorAll('.editor-dialog [data-picked-note]')].map(n => n.textContent).join(' / ') + ' | picked ' + document.querySelectorAll('${lines}.is-picked').length`);
+  const pill = await evaluate(`(document.querySelector('.editor-dialog .layout-add-pill') || {}).textContent || ''`);
+  check(/the 3 picked slides/.test(dlg) && /3/.test(pill), 'r284b G5: the Change layout dialog does not name the 3 picked slides: ' + [dlg, pill]);
+  await key('Escape', 'Escape', 27);
+
   // ---- Format menu: strikethrough, superscript, subscript ----
   await evaluate(`document.querySelector('[data-menu-id="format"]').click(); 1`); await sleep(400);
   const menuText = await evaluate(`document.querySelector('.editor-menubar-menu') ? document.querySelector('.editor-menubar-menu').textContent : ''`);

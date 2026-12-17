@@ -21,8 +21,8 @@
 .fx-plans.is-wordy .plan-price { font-size: 3rem; }
 .fx-plans.is-wordy ul { margin-top: 0; gap: 6px; }
 /* five points or more in a plan: smaller words and closer lines, so the card ends on the slide */
-.fx-plans li:first-child:nth-last-child(n+5), .fx-plans li:first-child:nth-last-child(n+5) ~ li { font-size: 1.55rem; line-height: 1.2; }
-.fx-plans li:first-child:nth-last-child(n+7), .fx-plans li:first-child:nth-last-child(n+7) ~ li { font-size: 1.5rem; line-height: 1.12; margin-block: -3px; }
+.fx-plans .plan-card > ul > li:first-child:nth-last-child(n+5), .fx-plans .plan-card > ul > li:first-child:nth-last-child(n+5) ~ li { font-size: 1.55rem; line-height: 1.2; }
+.fx-plans .plan-card > ul > li:first-child:nth-last-child(n+7), .fx-plans .plan-card > ul > li:first-child:nth-last-child(n+7) ~ li { font-size: 1.5rem; line-height: 1.12; margin-block: -3px; }
 .fx-plans li::before { content: "✓ "; color: var(--color-teal); font-weight: 700; }
 /* end state: the best card lifted, scaled and glowing, the others dimmed */
 .fx-plans .plan-best .plan-card { z-index: 2; transform: translateY(-18px) scale(1.07); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); border-color: transparent; box-shadow: 0 22px 60px color-mix(in srgb, var(--color-accent) 35%, transparent); }

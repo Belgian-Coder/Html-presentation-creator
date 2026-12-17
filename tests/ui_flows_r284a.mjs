@@ -39,7 +39,7 @@ export function fills(html, kind) {
 }
 
 /** The part, with the helpers of ui_flows.mjs. */
-export async function r284a({ call, evaluate, waitFor, sleep, check, problems, leavePage, page, folder }) {
+export async function r284a({ call, evaluate, waitFor, sleep, check, problems, leavePage, page, folder, startEditor }) {
   const html = readFileSync(page, 'utf8');
   const measure = name => evaluate(`(() => { const s = document.querySelector('#stage > section.scene[data-name="${name}"]'); if (!s) return ['no slide']; s.classList.add('is-active');
     const sr = s.getBoundingClientRect(), k = sr.width / s.offsetWidth, found = [], leaves = [];
@@ -67,4 +67,21 @@ export async function r284a({ call, evaluate, waitFor, sleep, check, problems, l
       }
     }
   }
+
+  // ---- G6: a nested list in a Compare column of 5 points keeps its own size (not shrunk twice) ----
+  const nested = sectionOf(html, 'template-compare', 'r284-nested').replace(/<ul>[\s\S]*?<\/ul>/, `<ul>${lis(4)}<li>Parent<ul><li>Child one</li><li>Child two</li></ul></li></ul>`);
+  const nestedFile = join(folder, 'r284a-nested.html');
+  writeFileSync(nestedFile, html.replace('<!-- ==================== END OF THE SLIDES', nested + '<!-- ==================== END OF THE SLIDES'));
+  await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await leavePage(pathToFileURL(nestedFile).href);
+  await waitFor(`!!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(800);
+  await evaluate(`location.hash = '#r284-nested'; 1`); await sleep(1500);
+  const sizes = await evaluate(`(() => { const u = document.querySelector('[data-name="r284-nested"] .compare-column ul'); const top = u.querySelector(':scope > li'), kid = u.querySelector('li li'); return [parseFloat(getComputedStyle(top).fontSize), parseFloat(getComputedStyle(kid).fontSize)]; })()`);
+  check(sizes[1] >= sizes[0] * 0.99 || sizes[1] >= sizes[0] - 0.5, 'r284a G6: a nested list is shrunk again inside a Compare column of 5 points: ' + sizes);
+
+  // ---- G1: typing a third line into a Kanban card in the editor shows it (the 2-line clamp is off while typing) ----
+  if (!await startEditor(1366, 768, false, join(folder, 'r284a-many.html'), 'r284-kanban')) { problems.push('r284a G1: the editor did not open'); return; }
+  const clamp = await evaluate(`(() => { const s = document.querySelector('.editor-stage .fx-kanban .fx-card > span'); if (!s) return 'no card'; if (!s.isContentEditable) return 'not editable'; s.focus();
+    const c = getComputedStyle(s); return c.webkitLineClamp + '|' + c.overflow; })()`);
+  check(clamp === 'none|visible', 'r284a G1: a Kanban card keeps its 2-line clamp while its text is typed: ' + clamp);
 }

@@ -75,8 +75,8 @@
 .compare-column ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 14px; font-size: 2.7rem; line-height: 1.25; }
 .compare-column li { position: relative; padding-left: 1.05em; }
 /* five points or more in a column: smaller words, so the column ends on the slide (a count rule on the li; no :has) */
-.compare-column li:first-child:nth-last-child(n+5), .compare-column li:first-child:nth-last-child(n+5) ~ li { font-size: .84em; }
-.compare-column li:first-child:nth-last-child(n+7), .compare-column li:first-child:nth-last-child(n+7) ~ li { font-size: .7em; line-height: 1.15; }
+.compare-column > ul > li:first-child:nth-last-child(n+5), .compare-column > ul > li:first-child:nth-last-child(n+5) ~ li { font-size: .84em; }
+.compare-column > ul > li:first-child:nth-last-child(n+7), .compare-column > ul > li:first-child:nth-last-child(n+7) ~ li { font-size: .7em; line-height: 1.15; }
 .compare-column li::before { content: ""; position: absolute; left: 0; top: .5em; width: .3em; height: .3em; border-radius: 4px; background: var(--color-accent); }   /* (the accent square of the big list) */
 .compare-column h3::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 18%, transparent); }   /* (a status dot: rose before, teal after) */
 .compare-column.before h3 { color: var(--color-rose); }
