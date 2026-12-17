@@ -42,6 +42,7 @@
 //  32. Round 264 editor (r264b, tests/ui_flows_r264b.mjs): Alt+arrows move picked slides together in one undo step, Save one language says how many texts are untranslated, Colours and fonts leaves the slide fully visible and previews a theme or palette tile (Esc restores, Enter applies once), tile sizes, one count of texts.
 //  31. Round 261 editor (r261b, tests/ui_flows_r261b.mjs): Ready to present lists an unfinished slide and deletes it in one undo step, + Slide search finds Empty slide by blank, leeg, vide, Ctrl+K lists greyed commands last, Edit as a grid has no blank column.
 //  31. Round 262 AI panel (ai262b, tests/ui_flows_ai262b.mjs): rename, note, time and theme commands without a model; a wish still asks for it; From my notes count; New presentation in a ?lang=nl deck starts in Dutch.
+//  32h. Round 284 editor power use (r284b, tests/ui_flows_r284b.mjs): Hide footer and Change layout apply to every picked slide in one undo step, Format has strikethrough, superscript and subscript.
 //  32g. Round 283 start-up (r283b, tests/ui_flows_r283b.mjs): the first slide's font faces are loaded before the page is shown, for the first slide and a #name start, CLS 0.
 //  32f. Round 282 editor polish (r282b, tests/ui_flows_r282b.mjs): the Deck tab's long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share and export, the time chip's contrast.
 //  32e. Round 280 editor learning curve (r280b, tests/ui_flows_r280b.mjs): a list point comes one per click from the picker and the empty On a click card, Hide slide in the Slide menu, Background focuses the colour, Print or PDF.
@@ -123,6 +124,7 @@ import { r279b } from './ui_flows_r279b.mjs';
 import { r280b } from './ui_flows_r280b.mjs';
 import { r282b } from './ui_flows_r282b.mjs';
 import { r283b } from './ui_flows_r283b.mjs';
+import { r284b } from './ui_flows_r284b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -6743,6 +6745,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r282a', 2, () => r282a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 282: curtain call counts every slide, the pace label clears the bar, no full screen pill after a reload; tests/ui_flows_r282a.mjs)
     await part('r282b', 9, () => r282b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 282, fixer B: a long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share, the time chip's contrast; tests/ui_flows_r282b.mjs)
     await part('r283b', 11, () => r283b({ call, evaluate, waitFor, sleep, check, problems, leavePage, page }));   // (round 283, fixer B: the first slide's font faces are loaded when the page is shown, CLS 0, #name start)
+    await part('r284b', 4, () => r284b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 284, fixer B: Hide footer and Change layout on picked slides in one undo step, Strikethrough and sub/superscript in Format; tests/ui_flows_r284b.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

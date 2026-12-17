@@ -57,6 +57,7 @@
         insert: () => this.insertBlock(editor.element.querySelector('[data-insert-kind]').value),
         bold: () => this.boldSelected(element),
         accent: () => this.accentSelected(element),
+        strikethrough: () => this.formatSelected(element, 's'), superscript: () => this.formatSelected(element, 'sup'), subscript: () => this.formatSelected(element, 'sub'),   // (round 284: Format menu and Ctrl+K)
         plain: () => this.plainSelected(element),
         'add-keyframe': () => this.editKeyframes(frames => {
           const last = frames[frames.length - 1];
@@ -134,6 +135,11 @@
       this.formatSelection('b');
       editorCommands.hideTextBar();
       if (heavy) showToast(ui('editor.boldAlready'));
+    },
+    /** Struck, raised or lowered: the selected words (a toast says when none are). */
+    formatSelected(element, kind) {
+      if (!this.wordsSelectedIn(element)) { showToast(ui('editor.selectWordsFirst')); return; }
+      this.formatSelection(kind); editorCommands.hideTextBar();
     },
     /** Highlight: the selected words, or the whole element in the accent colour (again: its own colour back). */
     accentSelected(element) {
