@@ -170,7 +170,7 @@
       if (done) { button.setAttribute('data-ui', key); button.textContent = ui(key); }   // (Done is the window's one text button: the main action)
       else { button.setAttribute('data-ui-aria-label', key); button.setAttribute('data-ui-title', key); button.setAttribute('aria-label', ui(key)); button.title = ui(key); button.innerHTML = uiIcon('close'); }   // (every other window closes with the same × in the same corner)
       button.classList.toggle('is-close', !done);
-      dialog.querySelector('.editor-dialog-x').hidden = !done;   // (one pattern: × in every window; a window that edits also has Done, the main action)
+      dialog.querySelector('.editor-dialog-x').hidden = !done || !!(options && options.plainDone);   // (one pattern: × in every window; a window that edits also has Done, the main action; round 289: a window of cards whose Done only closes it has no second × beside it)
       button.classList.toggle('is-primary', done && !(options && options.plainDone));   // (plainDone: a window of cards whose own buttons act; Done only closes it, Share and export)
       grid.classList.toggle('is-overview', !!(options && options.overview));
       if (grid.slideGaps) grid.slideGaps.button.hidden = true;   // (the Overview's + between slides goes with it: this window may show something else)
