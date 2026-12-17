@@ -8,7 +8,7 @@
 .editor .editor-find[hidden] { display: none; }
 .editor-find.is-entering { animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-find-rows { display: grid; gap: 4px; min-width: 0; }
-.editor-find-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.editor-find-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .editor-find-row[hidden] { display: none; }
 .editor .editor-find button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0 6px; border-radius: var(--r-sm); border: 1px solid transparent; background: none; color: var(--color-text-muted); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: var(--state-transition); }
 .editor .editor-find button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
@@ -84,12 +84,12 @@
 .editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
 .editor-routes fieldset { border-radius: var(--r-lg); }
 /* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
-.share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
+.share-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
 .share-box { container-type: inline-size; }
-.share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
+.share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; padding: 2px 2px 8px; }
 @container (min-width: 1000px) { .share-cards { grid-template-columns: repeat(var(--share-cols, 4), minmax(0, 1fr)); } }   /* (a wide window: equal columns, the last row never a lone card) */
-.share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+.share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .share-cards .share-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
 .share-later-title { margin: 4px 0 -4px; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* the cards that cannot be made yet: last, one small line each */
@@ -110,7 +110,7 @@
 /* the small picture of what you get: a slide, a page, a strip of pictures or a stack of files, with the file type */
 .share-pic { position: relative; display: block; width: 72px; height: 44px; }   /* (the badge sits inside the box: nothing sticks out of it, in any language) */
 .share-pic i { position: absolute; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
-.share-pic b { position: absolute; right: 0; bottom: 0; padding: 3px 5px; border-radius: var(--r-sm); background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: .04em; }
+.share-pic b { position: absolute; right: 0; bottom: 0; padding: 3px 5px; border-radius: var(--r-sm); background: var(--color-text); color: var(--color-background); font-weight: 700; font-size: var(--fs-xs); line-height: 1; font-family: var(--font-mono); letter-spacing: .04em; }
 .share-pic.is-slide i:nth-child(1) { left: 0; top: 0; width: 56px; height: 36px; }
 .share-pic.is-slide i:nth-child(2) { left: 6px; top: 8px; width: 26px; height: 5px; border: 0; background: var(--color-accent); }
 .share-pic.is-slide i:nth-child(3) { left: 6px; top: 18px; width: 38px; height: 4px; border: 0; }
@@ -125,7 +125,7 @@
 .share-pic.is-stack i:nth-child(3) { left: 0; top: 12px; width: 44px; height: 30px; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
-.editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
+.editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background-color: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); color: var(--color-text); font-weight: 600; box-shadow: none; }   /* (the chosen one: a tinted pill without a ring, so the one filled button of the card stays the one accent; round 282) */
 .share-top { position: absolute; top: 14px; right: 14px; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }   /* (the first card: the one most people want) */
 .share-choices.is-few, .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card, two choices or many: the same separate pills, so a row that wraps never sits inside one outline and no card has its own option style; round 227) */
 .editor-template-grid .share-box .share-choices button { border-color: var(--color-line); }
@@ -134,7 +134,7 @@
 .share-facts .is-out span:focus { outline: none; }
 .share-last { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }   /* (a card made before in this session: when, and one click to make it again) */
 .editor-template-grid .share-box .share-last button { display: inline-flex; min-height: 32px; padding: 4px 8px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; text-decoration: underline; white-space: nowrap; }
-.share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.share-facts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
 .share-facts .ic { width: 16px; height: 16px; margin-top: 1px; }
 .share-facts .is-in .ic { color: var(--color-teal); }
@@ -161,7 +161,7 @@
 .editor-dialog .editor-empty { padding-block: 26px; }
 .editor-dialog .empty-art { width: 150px; height: auto; }
 /* Reusable blocks window (js 19c): a card per block, a live picture of its master beside the name, uses and buttons */
-.block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
+.block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 10px; transition: var(--state-transition); animation-name: ui-in; animation-duration: var(--motion-base); animation-timing-function: var(--ease-out); animation-fill-mode: both; }
 .block-row:is(:hover, :focus-within) { background: color-mix(in srgb, var(--color-text) 8%, transparent); box-shadow: var(--shadow-pop); }
 .block-row { content-visibility: auto; contain-intrinsic-size: auto 124px; }   /* (a card off screen is not laid out: opening or closing one HTML stays quick with many blocks) */
 .block-row .insert-preview { width: 168px; }

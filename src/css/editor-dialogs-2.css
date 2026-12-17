@@ -81,7 +81,7 @@
 .narr-slide { display: grid; margin: 0; text-align: center; min-width: 0; }
 .narr-slide b { font-size: var(--fs-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .narr-slide span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.narr-ask { grid-column: 1 / -1; display: grid; gap: 14px; }
+.narr-ask { grid-column: 1 / -1; display: grid; gap: 12px; }
 .narr-ask p { margin: 0; }
 .narr-notes-preview { margin: 0; padding: 8px 12px; list-style: none; display: grid; gap: 8px; max-height: 40vh; overflow: auto; border: 1px solid var(--color-line); border-radius: 8px; font-size: var(--fs-sm); }   /* (the notes that would go in the copy) */
 .narr-notes-preview li { display: grid; gap: 2px; }
@@ -141,13 +141,13 @@
 /* Compare talk versions (js 17 editorRoutes.compareHtml) */
 .editor-compare { display: grid; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); min-width: 0; }
 .editor-compare h4, .editor-compare h5 { margin: 0; }
-.editor-compare-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
+.editor-compare-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
 .editor-compare-pick label { display: grid; gap: 2px; font-size: var(--fs-md); }
 .editor-compare-times { margin: 0; display: grid; gap: 2px; font-size: var(--fs-md); }
 .editor-compare-times .is-over { color: var(--color-rose); font-weight: 600; }
-.editor-compare-group { display: grid; gap: 3px; min-width: 0; }
+.editor-compare-group { display: grid; gap: 4px; min-width: 0; }
 .editor-compare-group h5 { font-size: var(--fs-md); color: var(--color-text-muted); }
-.editor-compare-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.editor-compare-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .editor-compare-list button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 4.5em; gap: 8px; align-items: center; text-align: left; padding: 4px 8px; }
 .editor-compare-list button span:nth-child(n+2) { text-align: center; color: var(--color-text-muted); font-size: var(--fs-md); }
 .editor-compare-list .is-moved button { border-color: var(--color-accent); }

@@ -2,9 +2,9 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css; .editor-thumb of css/editor-core.css; the welcome card of css/editor-gallery-tour.css */
 /*@ where: editor-only */
 /* ==== Brand kit: a drop place, your name, three themes as the title slide in their colours ==== */
-.brand-kit { grid-column: 1 / -1; display: grid; gap: 14px; width: 100%; margin: 0; }   /* (left, under the window's title: no indent) */
+.brand-kit { grid-column: 1 / -1; display: grid; gap: 12px; width: 100%; margin: 0; }   /* (left, under the window's title: no indent) */
 .brand-kit > .editor-note { margin: 0; }
-.editor .brand-drop { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; height: auto; padding: 16px 18px; text-align: left; white-space: normal; border: 2px dashed color-mix(in srgb, var(--color-text) 28%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.editor .brand-drop { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; height: auto; padding: 16px 18px; text-align: left; white-space: normal; border-width: 2px; border-style: dashed; border-top-color: color-mix(in srgb, var(--color-text) 28%, transparent); border-right-color: color-mix(in srgb, var(--color-text) 28%, transparent); border-bottom-color: color-mix(in srgb, var(--color-text) 28%, transparent); border-left-color: color-mix(in srgb, var(--color-text) 28%, transparent); border-radius: var(--r-lg); background-color: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .brand-drop > .ic { grid-row: span 2; width: 22px; height: 22px; padding: 9px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .brand-drop > small, .welcome-mine > small { color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.35; }
 .editor .brand-drop:hover, .editor .brand-drop.is-over { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 9%, transparent); }

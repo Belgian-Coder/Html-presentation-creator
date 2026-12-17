@@ -46,5 +46,5 @@
   .editor :is(.scene, .editor-stage) { --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
 }
 .editor-panel .editor-dock-head > b[data-tab-name]::after { content: " · " attr(data-tab-name); }
-.editor-statusbar .status-time { border: 0; background: color-mix(in srgb, var(--color-text) 8%, transparent); border-radius: var(--r-pill); padding: 1px 8px; font-size: var(--fs-xs); color: var(--color-text-muted); }
-.editor-statusbar .status-time.is-over { color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.editor-statusbar .status-time { border: 0; background-color: color-mix(in srgb, var(--color-text) 8%, transparent); border-radius: var(--r-pill); padding: 1px 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text); }   /* (one chip recipe with .status-position, round 282: the ink colour, 4.5:1 on the tint in every theme) */
+.editor-statusbar .status-time.is-over { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }

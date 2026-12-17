@@ -136,7 +136,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor-tour-card p { margin: 0 0 16px; line-height: 1.5; }
 .editor-tour-foot { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 480px) { .editor-tour-foot { flex-wrap: wrap; } .editor-tour-dots { flex: 1 0 100%; margin-bottom: 6px; } }   /* (a phone: the dots on their own line, the buttons whole) */
-.editor-tour-dots { display: flex; gap: 5px; margin-right: auto; }
+.editor-tour-dots { display: flex; gap: 6px; margin-right: auto; }
 .editor-tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 22%, transparent); transition: width var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
 .editor-tour-dots i.is-done { background: color-mix(in srgb, var(--color-accent) 55%, transparent); }
 .editor-tour-dots i.is-on { width: 18px; background: var(--color-accent); }
@@ -192,7 +192,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor-coach::before { content: ""; position: absolute; left: calc(var(--arrow, 24px) - 6px); top: -7px; width: 12px; height: 12px; rotate: 45deg; background: inherit; border: inherit; border-right: 0; border-bottom: 0; border-radius: 3px 0 0; }   /* the small arrow to the part */
 .editor-coach.is-above::before { top: auto; bottom: -7px; rotate: 225deg; }
 .editor-coach.is-right::before { left: -7px; top: calc(var(--arrow, 24px) - 6px); rotate: -45deg; }
-.editor-coach .coach-dots { display: flex; gap: 5px; }
+.editor-coach .coach-dots { display: flex; gap: 6px; }
 .editor-coach .coach-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 25%, transparent); transition: width var(--motion-base) var(--ease-out); }
 .editor-coach .coach-dots i.is-on { width: 16px; background: var(--color-accent); }
 .editor-coach p { margin: 0 0 10px; line-height: 1.45; }
@@ -213,7 +213,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor-menu button:hover:not([disabled]), .editor-menu button:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-menu hr { width: 100%; border: 0; border-top: 1px solid var(--color-line); margin: 4px 0; }
 /* zoom (section 19): - / the size / +, bottom right of the canvas; Ctrl+wheel and Ctrl+plus / minus / 0 too */
-.editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border: 1px solid var(--color-line); }
+.editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: var(--r-sm); background-color: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border-width: 1px; border-style: solid; border-color: var(--color-line); }
 .editor .editor-zoom button { padding: 2px 9px; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
 .editor .editor-zoom button:has(.ic) { display: inline-grid; place-items: center; }
 .editor-zoom-level { min-width: 4.2em; text-align: center; }

@@ -6,7 +6,7 @@
 .editor.is-thin-list:not(.left-unpinned) { --left-width: 132px; }
 .editor.is-thin-list:not(.right-unpinned) { --right-width: 300px; }
 .editor.is-thin-list .editor-slide-list { padding: 6px 4px; gap: 10px; }   /* (round 254: 10 px between pictures: room for the + between slides, which never sits on a picture) */
-.editor.is-thin-list .editor-slide-list > li { grid-template-columns: 16px minmax(0, 1fr); gap: 2px 3px; padding: 3px 3px 3px 2px; contain-intrinsic-block-size: auto 62px; }
+.editor.is-thin-list .editor-slide-list > li { grid-template-columns: 16px minmax(0, 1fr); gap: 2px 4px; padding: 3px 3px 3px 2px; contain-intrinsic-block-size: auto 62px; }
 .editor.is-thin-list .editor-slide-list .editor-slide-title { display: none; }
 .editor.is-thin-list .editor-badge { padding: 0 4px; font-size: .6875rem; }
 .editor.is-thin-list .editor-slides .editor-dock-head { padding: 4px 4px 4px 8px; letter-spacing: .03em; }

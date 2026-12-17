@@ -2,7 +2,7 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== Help and learning (js 20e): the shortcuts sheet, What's new, the pop-ups of the ⓘ ==== */
-.shortcuts-sheet { grid-column: 1 / -1; display: grid; gap: 14px; }
+.shortcuts-sheet { grid-column: 1 / -1; display: grid; gap: 12px; }
 .shortcuts-top { position: sticky; top: -18px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 0; background: var(--color-elevated); }
 .shortcuts-find { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; max-width: 440px; padding: 0 12px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-surface); transition: var(--state-transition); }
 .shortcuts-find:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
@@ -47,7 +47,7 @@
 .editor .help-new-tour { border-color: transparent; background: transparent; color: var(--color-text-muted); }
 .editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); }
 @media (max-width: 700px) { .help-new { right: 0; left: 0; width: auto; bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; max-height: 55%; overflow-y: auto; }   /* (a bottom sheet) */
-   .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
+   .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 4px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */
 .editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: -18px; z-index: 2; padding-block: 6px; background: var(--color-elevated); }   /* (Insert stays in view while you scroll the slides) */
 .editor-import-note { grid-column: 1 / -1; margin: 0; }
@@ -56,7 +56,7 @@
 .editor-template-grid button[data-import-index][aria-pressed="true"] { outline: 3px solid var(--color-accent); outline-offset: 1px; }
 .editor-import-go:not(:disabled) { background: var(--color-accent); color: var(--on-accent); }
 /* File > Earlier versions (17 editorVersions): a card a version, its first slide as a still picture over its time, what changed and its buttons */
-.editor-versions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, 242px); justify-content: start; gap: 14px; }
+.editor-versions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, 242px); justify-content: start; gap: 12px; }
 .editor-version { display: flex; flex-wrap: wrap; align-content: start; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-background); transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
 .editor-version:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); translate: 0 -2px; box-shadow: var(--shadow-pop); }
 .editor-version .editor-thumb { flex: 0 0 100%; width: 224px; }
@@ -66,7 +66,7 @@
 .editor-versions-note > .ic { flex: none; width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }
 .editor-versions-note p { margin: 0; }
 .editor-versions-note:has(.editor-empty) { display: block; border: 0; background: none; }
-.editor-version > button { display: inline-flex; align-items: center; gap: 5px; padding-inline: 9px; }
+.editor-version > button { display: inline-flex; align-items: center; gap: 6px; padding-inline: 9px; }
 .editor-version > button .ic { width: 16px; height: 16px; }
 .editor-version-text { flex: 1 1 100%; display: grid; gap: 2px; min-width: 0; padding: 0 2px; }
 .editor-version-text b { font-family: var(--font-heading); }

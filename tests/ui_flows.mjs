@@ -42,6 +42,7 @@
 //  32. Round 264 editor (r264b, tests/ui_flows_r264b.mjs): Alt+arrows move picked slides together in one undo step, Save one language says how many texts are untranslated, Colours and fonts leaves the slide fully visible and previews a theme or palette tile (Esc restores, Enter applies once), tile sizes, one count of texts.
 //  31. Round 261 editor (r261b, tests/ui_flows_r261b.mjs): Ready to present lists an unfinished slide and deletes it in one undo step, + Slide search finds Empty slide by blank, leeg, vide, Ctrl+K lists greyed commands last, Edit as a grid has no blank column.
 //  31. Round 262 AI panel (ai262b, tests/ui_flows_ai262b.mjs): rename, note, time and theme commands without a model; a wish still asks for it; From my notes count; New presentation in a ?lang=nl deck starts in Dutch.
+//  32f. Round 282 editor polish (r282b, tests/ui_flows_r282b.mjs): the Deck tab's long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share and export, the time chip's contrast.
 //  32e. Round 280 editor learning curve (r280b, tests/ui_flows_r280b.mjs): a list point comes one per click from the picker and the empty On a click card, Hide slide in the Slide menu, Background focuses the colour, Print or PDF.
 //  32d. Round 279 AI panel (r279b, tests/ui_flows_r279b.mjs): a wrong-language reply starts unticked, a text edited while the answer waits, closing the panel mid-request.
 //  32c. Round 269 AI panel (ai269b, tests/ui_flows_ai269b.mjs): a font, a picture or small talk is answered at once with the menu path; a one-language copy marks no numbers with a language.
@@ -118,6 +119,7 @@ import { ai267b } from './ui_flows_ai267b.mjs';
 import { ai269b } from './ui_flows_ai269b.mjs';
 import { r279b } from './ui_flows_r279b.mjs';
 import { r280b } from './ui_flows_r280b.mjs';
+import { r282b } from './ui_flows_r282b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -6735,6 +6737,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('ai269b', 5, () => ai269b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 269, fixer B: a font or small talk answered with the menu path, a one-language copy marks no numbers)
     await part('r279b', 10, () => r279b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 279, fixer B: a wrong-language reply starts unticked, a stale row, closing the panel mid-request; tests/ui_flows_r279b.mjs)
     await part('r280b', 2, () => r280b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 280, fixer B: one point per click, + Add on a click, Hide slide, Background, Print or PDF; tests/ui_flows_r280b.mjs)
+    await part('r282b', 9, () => r282b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 282, fixer B: a long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share, the time chip's contrast; tests/ui_flows_r282b.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

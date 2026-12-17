@@ -12,7 +12,7 @@
     },
     /** One row of a right-click menu: its icon (or a drawn shape), the name and its key, if the text ends in one in brackets, in a <kbd>. */
     menuItemHtml(action, label, enabled) {
-      const [, name, keys] = /^(.*?) \(((?:Ctrl|Del|Alt)[^)]*)\)$/.exec(ui(label)) || [, ui(label), ''];
+      const [, name, keys] = /^(.*?) \(((?:Ctrl|Del|Alt)[^)]*|F\d+|[←→])\)$/.exec(ui(label)) || [, ui(label), ''];
       const kind = action.startsWith('here-') ? action.slice(5) : '';
       const icons = { front: 'toFront', back: 'toBack', animations: 'animations', layers: 'layers', crop: 'image', 'edit-data': 'table', 'here-textbox': 'type', 'here-label': 'text', 'here-note': 'file', 'here-icon': 'diamond' };
       const icon = SHAPES[kind] ? '<svg class="ic is-shape" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + SHAPES[kind] + '</svg>' : uiIcon(icons[action] || COMMAND_ICONS[action] || 'square');
