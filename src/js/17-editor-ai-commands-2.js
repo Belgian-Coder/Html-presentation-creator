@@ -47,7 +47,7 @@
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', the = '(?:(?:the|my|de|het|mijn|le|la|les|mon|ma)\\s+|l[\'’]\\s*)?';
     const slideAt = (words, extra) => { const found = aiSlideRef(String(words || '').replace(/^\s*(?:of|on|for|van|voor|de|du|pour|d['’])\s*/iu, ''), list, current); return found ? Object.assign({ slide: found.number, missing: !!found.missing, missingName: found.name || '' }, extra) : null; };
     const sized = aiTextSizeAsked(text);   // (round 289: Bigger text / Smaller text, 10% a time, on the selected text or the slide)
-    if (sized) { const made = slideAt(sized.slideWords || 'this slide', { kind: 'textSize', up: sized.up, factor: sized.up ? 1.1 : 1 / 1.1, picked: !sized.slideWords && !!(side && side.selection), say: '' }); if (made) return made; }
+    if (sized) { const made = slideAt(sized.slideWords || 'this slide', { kind: 'textSize', up: sized.up, factor: sized.up ? 1.1 : 1 / 1.1, named: !!sized.slideWords, picked: !sized.slideWords && !!(side && side.selection), say: '' }); if (made) return made; }
     const subject = '((?:[^"“«]*?["“«][^"”»]*["”»])|.+?)';   // (a quoted slide name stays whole, even with "to" or a colon inside)
     const rename = [
       new RegExp(lead + '(?:rename|retitle|hernoem|renomme[rz]?|retitre[rz]?)\\s+' + subject + '\\s+(?:to|into|naar|tot|in|en)\\s+(.+)$', 'iu'),
@@ -128,20 +128,37 @@
         commands.done(run, ui('ai.cmdThemed', { name: themeLibrary.labelOf(command.theme) }), before);
       }
     },
-    /** Round 289: Bigger text / Smaller text: 10% on the selected text (when the request names no slide), else on every text of the slide, as one undo step, in % of each text's own designed size (as A+ / A− and Text size write it). */
+    /** The top-level texts of a slide (round 289 final): every element with words of its own (a heading, a point, a tagline, a label, a stat's number), not the notes, footer, runtime parts, a chart's data table or screen-reader text, and none inside another one. */
+    sizeTexts(root) {
+      const skip = '.speaker-notes, template, svg, script, style, code, pre, [data-fx-runtime], [data-no-edit], .qr-code, .slide-footer, [data-editor-drawing], .sr-only, figure.chart table';
+      const found = Array.from(root.querySelectorAll('*')).filter(element => !element.closest(skip) && this.hasWords(element));
+      return found.filter(element => !found.some(other => other !== element && other.contains(element)));
+    },
+    /** True when the element has words of its own (a text node with a letter or digit). */
+    hasWords(element) { return Array.from(element.childNodes).some(node => node.nodeType === 3 && /[\p{L}\p{N}]/u.test(node.nodeValue)); },
+    /** The style text of `target` with its font size written again as the browser holds it, every other part left as it was written (so a size that returns to the start leaves the style as it was). */
+    keepStyle(target, original) {
+      const size = target.style.getPropertyValue('font-size'), priority = target.style.getPropertyPriority('font-size');
+      const base = String(original || '').replace(/(^|;)\s*font-size\s*:[^;]*(;|$)/gi, (all, lead, end) => (end ? lead : '')).trim();
+      const text = size ? (base ? base.replace(/;?\s*$/, '; ') : '') + 'font-size: ' + size + (priority ? ' !' + priority : '') : base;
+      if (text) target.setAttribute('style', text); else target.removeAttribute('style');
+    },
+    /** Round 289: Bigger text / Smaller text: 10% on the selected text (decided now, when the request names no slide), else on every top-level text of the slide, as one undo step, in % of each text's own designed size (as A+ / A− and Text size write it). */
     textSize(command, scene, number, run, before, commands) {
       if (editor.selected !== scene) editor.select(scene);
       const shown = editorCanvas.scene;
       if (!shown) { run.say(ui('ai.cmdNothing')); return; }
-      const own = editorCanvas.selected && shown.contains(editorCanvas.selected) ? (editorTools.group.length > 1 ? editorTools.group.filter(item => shown.contains(item)) : [editorCanvas.selected]) : [];
-      const picked = command.picked && own.length ? own : null;
-      const targets = Array.from(new Set((picked || aiWriting.textsOf(shown)).map(item => editorCanvas.sizeHolderOf(item))));
+      const own = editorCanvas.selected && shown.contains(editorCanvas.selected) && editorCanvas.selected !== shown ? (editorTools.group.length > 1 ? editorTools.group.filter(item => shown.contains(item)) : [editorCanvas.selected]) : [];
+      const picked = !command.named && own.length ? Array.from(new Set(own.map(item => editorCanvas.sizeHolderOf(item)))).filter(item => !item.matches('img, svg, canvas, figure.chart, .image-frame') && (this.hasWords(item) || this.sizeTexts(item).length)) : null;
+      if (picked && !picked.length) { run.say(ui('ai.needText')); return; }
+      const targets = Array.from(new Set((picked || this.sizeTexts(shown)).map(item => editorCanvas.sizeHolderOf(item))));
       const next = target => { const now = /%$/.test(textSizeOf(target)) ? parseFloat(textSizeOf(target)) : 100, size = Math.round(clamp(now * command.factor, 25, 400)); return size === 100 ? '' : size + '%'; };
       const changes = targets.map(target => [target, next(target)]).filter(([target, size]) => size !== textSizeOf(target));
+      const styles = new Map(changes.map(([target]) => [target, target.getAttribute('style')]));
       if (!changes.length) { run.say(ui('ai.cmdSizeLimit')); return; }
       const label = editor.nextLabel;
       editor.nextLabel = ui(command.up ? 'editor.historyBigger' : 'editor.historySmaller');
-      try { editorCanvas.change(() => changes.forEach(([target, size]) => { writeTextSize(target, size); if (!target.getAttribute('style')) target.removeAttribute('style'); })); } finally { editor.nextLabel = label; }
+      try { editorCanvas.change(() => changes.forEach(([target, size]) => { writeTextSize(target, size); this.keepStyle(target, styles.get(target)); })); } finally { editor.nextLabel = label; }
       commands.done(run, ui(picked ? (command.up ? 'ai.cmdBiggerPick' : 'ai.cmdSmallerPick') : (command.up ? 'ai.cmdBigger' : 'ai.cmdSmaller'), { number }), before);
     },
   };

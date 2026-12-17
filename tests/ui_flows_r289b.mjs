@@ -77,6 +77,36 @@ export async function r289b({ call, evaluate, waitFor, sleep, check, problems, s
     await evaluate(`(b => b && b.click())(document.querySelector('.editor-assistant [data-ai-command-undo]')); 1`); await sleep(500);
   } else problems.push('r289b F2: the first slide has no title to select');
 
+  // ---- G1, G6, G7: Bigger text on a slide with stats, taglines and a chart table; G2: a picture selected is no text ----
+  if (await startEditor(1366, 800, false, page, 'numbers')) {
+    if (!await openPanel()) { problems.push('r289b G1: the AI assistant did not open'); return; }
+    await waitFor(`document.querySelector('.editor-assistant').classList.contains('is-no-model')`, 8000);
+    const skipped = '.speaker-notes, template, svg, script, style, code, pre, [data-fx-runtime], [data-no-edit], .qr-code, .slide-footer, [data-editor-drawing], .sr-only, figure.chart table';
+    const scan = `(() => { const scene = document.querySelector('.editor-canvas section.scene'), own = e => [...e.childNodes].some(n => n.nodeType === 3 && /[\\p{L}\\p{N}]/u.test(n.nodeValue));
+      const found = [...scene.querySelectorAll('*')].filter(e => !e.closest(${JSON.stringify(skipped)}) && own(e)), tops = found.filter(e => !found.some(o => o !== e && o.contains(e)));
+      return { total: tops.length, grown: tops.filter(e => ((e.getAttribute('data-text-size') || '').split(' ')[0] || e.style.fontSize) === '110%').length, tables: [...scene.querySelectorAll('figure.chart :is(th, td)')].filter(e => e.style.fontSize).length, styles: [...scene.querySelectorAll('[style]')].map(e => e.getAttribute('style')).join('|') }; })()`;
+    const base = await evaluate(scan);
+    await ask('Bigger text');
+    await waitFor(`/10% bigger|as big/.test(${said})`, 8000);
+    const grown = await evaluate(scan);
+    check(grown.total > 10 && grown.grown === grown.total && !grown.tables, 'r289b G1: "Bigger text" did not grow every text of the slide (stats, taglines, labels): ' + JSON.stringify({ base: base.total, grown }));
+    await ask('Smaller text');
+    await waitFor(`/10% smaller|as big/.test(${said})`, 8000);
+    const back = await evaluate(scan);
+    check(back.styles === base.styles && back.grown === 0, 'r289b G7: Bigger then Smaller text did not give the slide its own styles back: ' + JSON.stringify({ before: base.styles, after: back.styles }));
+  } else problems.push('r289b G1: the editor did not open on #numbers');
+  if (await startEditor(1366, 800, false, page, 'versions') && await openPanel()) {
+    await waitFor(`document.querySelector('.editor-assistant').classList.contains('is-no-model')`, 8000);
+    const frame = await evaluate(`(e => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })(document.querySelector('.editor-canvas section.scene .image-frame img'))`);
+    if (frame) {
+      await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: frame[0], y: frame[1], button: 'left', clickCount: 1 }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: frame[0], y: frame[1], button: 'left', clickCount: 1 }); await sleep(600);
+      const styles = `[...document.querySelectorAll('.editor-canvas section.scene [style]')].map(e => e.getAttribute('style')).join('|')`, one = await evaluate(styles);
+      await ask('Bigger text');
+      await waitFor(`/Select a text|10% bigger|as big/.test(${said})`, 8000);
+      check(/Select a text/.test(await evaluate(said)) && await evaluate(styles) === one, 'r289b G2: "Bigger text" with a picture selected changed the slide or did not ask for a text: ' + await evaluate(said));
+    } else problems.push('r289b G2: no picture to select on #versions');
+  } else problems.push('r289b G2: the editor did not open on #versions');
+
   // ---- F4: the AI menu's internet note ----
   for (const menus of ['simple', 'full']) {
     if (!await startEditor(1366, 800, false, page, 'title', '', false, menus)) { problems.push('r289b F4: the editor did not open with the ' + menus + ' menus'); continue; }

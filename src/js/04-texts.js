@@ -104,7 +104,9 @@
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */
   function applyInterfaceTexts(container) {
     const attributes = { uiTitle: 'title', uiAriaLabel: 'aria-label', uiPlaceholder: 'placeholder' };
+    const noTools = !hasPresenterView();   // (a copy without the presenter view drops the presenter tools' texts: their hidden cards need none)
     container.querySelectorAll('[data-ui], [data-ui-title], [data-ui-aria-label], [data-ui-placeholder]').forEach(element => {
+      if (noTools && element.closest('[data-presenter-tool]')) return;
       if (element.dataset.ui) element.textContent = ui(element.dataset.ui);
       if (element.dataset.internet) setInternetBadge(element, element.dataset.internet);   // the Needs internet mark (03c-interface)
       if (element.dataset.ui || element.matches(INTERFACE_CONTROLS)) markInterface(element);   // (its own text or a control's name is English whatever language the slides show; a box that only takes a label from here may hold slide words: its window's root says lang="en")

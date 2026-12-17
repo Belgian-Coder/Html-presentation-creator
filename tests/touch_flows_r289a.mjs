@@ -1,5 +1,6 @@
 // touch_flows part r289a (round 289, fixer A): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=r289a node tests/touch_flows.mjs Presentation.html).
 //   P3 Settings > Quick at 360 px: the small switch sits below the name's line and the tiles leave room for the scrollbar.
+//   G5 Settings > Quick at 800 x 720: the tiles and All settings fit without a scroll. G8 the same at 360 x 640: no scroll either (not even 1 px).
 //   P4 the phone's ... sheet puts the keyboard on the colour already chosen (the focus ring and the selected fill are one button).
 //   P6 the phone's kicker above a slide's words balances its lines (no lone "· demo" at big text).
 
@@ -15,6 +16,13 @@ export async function r289a({ call, evaluate, waitFor, sleep, check, problems, d
   const found = JSON.parse(quick);
   check(found.switches.length > 0 && found.switches.every(item => item.gap >= 24), 'r289a P3: a switch tile at 360 px has text beside or over its switch: ' + quick);
   check(found.room >= 4, 'r289a P3: the tiles touch the scrollbar edge at 360 px: ' + quick);
+  const scroll = JSON.parse(await evaluate(`(() => { const box = document.getElementById('quickTiles'); let s = box; while (s && !/auto|scroll/.test(getComputedStyle(s).overflowY)) s = s.parentElement; return JSON.stringify({ over: s ? s.scrollHeight - s.clientHeight : -1, all: !!document.querySelector('.quick-all') && document.querySelector('.quick-all').getBoundingClientRect().bottom <= innerHeight }); })()`));
+  check(scroll.over <= 0, 'r289a G8: Settings > Quick at 360 x 640 scrolls by ' + scroll.over + ' px');
+  // G5 800 x 720
+  if (!await device(800, 720)) { problems.push('r289a: the 800 x 720 window did not start'); return; }
+  await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+  const wide = JSON.parse(await evaluate(`(() => { const box = document.getElementById('quickTiles'); let s = box; while (s && !/auto|scroll/.test(getComputedStyle(s).overflowY)) s = s.parentElement; return JSON.stringify({ over: s ? s.scrollHeight - s.clientHeight : -1, all: !!document.querySelector('.quick-all') && document.querySelector('.quick-all').getBoundingClientRect().bottom <= innerHeight }); })()`));
+  check(wide.over <= 0 && wide.all, 'r289a G5: Settings > Quick at 800 x 720 overflows or hides All settings: ' + JSON.stringify(wide));
   // P4 the sheet: the colour chosen has the keyboard, and it is the only ring
   if (!await device(390, 844)) { problems.push('r289a: the 390 phone did not start'); return; }
   await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(900);

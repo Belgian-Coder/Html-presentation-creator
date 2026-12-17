@@ -68,3 +68,8 @@ test('route: a request about the notes is Notes only, never a rewrite of the sli
   for (const request of ['Shorten the title and the notes', 'Make the text shorter and write notes', 'Rewrite this slide to say we grew', 'Make the points shorter and add notes'])
     assert.ok(route(request).kinds.includes('rewrite'), request + ' still rewrites the slide');
 });
+test('route: a request for the slide AND its notes is not Notes only', () => {
+  for (const request of ['Simplify slide 3, its notes too', 'Make slide 3 shorter, notes too', 'Shorten slide 3 as well as its notes', 'Shorten the slide, notes included', 'Shorten everything on slide 3 including the notes',
+    'Shorten the heading of slide 3; update its notes', 'Raccourcis la diapo 3 avec ses notes', 'Korter maken: dia 3 plus notities'])
+    assert.ok(route(request).kinds.includes('rewrite'), request + ' still rewrites the slide');
+});

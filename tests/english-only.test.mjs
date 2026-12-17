@@ -52,7 +52,7 @@ test('markInterface says lang="en" on a part of the interface in a Dutch page, a
 test('applyInterfaceTexts marks an English text and a control, never a box that only takes its label (it may hold slide words)', () => {
   const made = (tag, data) => { const attributes = {}; return { tag, dataset: data, textContent: '', attributes, hasAttribute: name => name in attributes, setAttribute: (name, value) => { attributes[name] = value; }, matches: selector => selector.split(', ').includes(tag) }; };
   const text = made('span', { ui: 'presenter.pause' }), button = made('button', { uiAriaLabel: 'presenter.notesSmaller' }), notes = made('div', { uiAriaLabel: 'presenter.notesLabel' });
-  const { applyInterfaceTexts } = load(['INTERFACE_CONTROLS', 'markInterface', 'applyInterfaceTexts'], { ui: key => key, setInternetBadge() {}, document: { documentElement: { getAttribute: () => 'nl' } } });
+  const { applyInterfaceTexts } = load(['INTERFACE_CONTROLS', 'markInterface', 'applyInterfaceTexts'], { ui: key => key, hasPresenterView: () => true, setInternetBadge() {}, document: { documentElement: { getAttribute: () => 'nl' } } });
   applyInterfaceTexts({ querySelectorAll: () => [text, button, notes] });
   assert.equal(text.attributes.lang, 'en');
   assert.equal(button.attributes.lang, 'en');

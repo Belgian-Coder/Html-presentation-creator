@@ -67,7 +67,7 @@
       if (searching && this.lookStale) this.renderLook();   // (before the words are matched: the tiles hold theme and font names)
       byId('settingsSearch').value = query;
       list.classList.toggle('is-searching', searching);
-      const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
+      const cards = Array.from(this.element.querySelectorAll('#settingsSections section')).filter(card => !(card.hidden && card.matches('[data-presenter-tool]')));   // (a hidden presenter tool of a copy without the presenter view has no texts to search)
       let found = 0;
       list.querySelectorAll('.is-search-hidden').forEach(part => part.classList.remove('is-search-hidden'));
       const results = [];
