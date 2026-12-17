@@ -213,7 +213,7 @@ async function r292bw3({ call, evaluate, waitFor, sleep, check, problems, startE
   await evaluate(`document.querySelector('.editor-menubar-menu [data-more]')?.click(); 1`); await sleep(700);
   const helpAfter = await rows();
   const mode = await evaluate(`localStorage.getItem('presentation-editor.mode')`);
-  check(mode === 'full' && helpAfter.length > helpBefore.length && !await evaluate(`!!document.querySelector('.editor-menubar-menu [data-more]')`), 'r292bw3 M2: More… did not show every row of the same menu ' + JSON.stringify({ mode, before: helpBefore.length, after: helpAfter.length }));
+  check(mode === 'simple' && helpAfter.length > helpBefore.length && !await evaluate(`!!document.querySelector('.editor-menubar-menu [data-more]')`), 'r292bw3 M2: More… did not show every row of the same menu, or it saved the choice (the kept mode must stay simple) ' + JSON.stringify({ mode, before: helpBefore.length, after: helpAfter.length }));
   await key('Escape', 'Escape', 27); await sleep(300);
 
   // ---- S1: Share and export ----

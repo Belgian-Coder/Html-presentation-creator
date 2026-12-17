@@ -108,7 +108,7 @@
       if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
       if (route.refusal) { run.say(ui(route.refusal.key, route.refusal.args)); return true; }   // (round 265: a command that cannot be done is said at once, never sent to the model)
       aiUnderstood.draw(run, request, route, slides);
-      if (route.talk) { run.say(ui('ai.talkOpened')); aiDeck.notes = request; aiDeck.openNotes(); return true; }   // (round 293: a whole new talk: Slides from my notes, the request in it, never a rewrite of this slide)
+      if (route.talk) { run.say(ui('ai.talkOpened')); aiDeck.notes = aiDeck.notes.trim() ? aiDeck.notes.replace(/\s+$/, '') + '\n' + request : request; aiDeck.openNotes(); return true; }   // (round 293: a whole new talk: Slides from my notes, the request in it, never a rewrite of this slide)
       if (route.command && !fixed) { aiCommands.run(route, run); return true; }   // (round 255: a plain command runs here, one undo step, no model)
       if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 260: asked before any slide is opened, nothing moves; round 254: more than one slide, or none named: Slide › Delete this slide does it, with Undo; round 255: "Delete slide 4" is a plain command)
       if (route.slide) {

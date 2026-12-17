@@ -161,6 +161,7 @@
 .editor .editor-dialog-head button.is-close { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }   /* (the one × in the corner of every window: text buttons are for the main action, Done) */
 .editor .editor-dialog-head button.is-close:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
 .editor-dialog-head button.is-close .ic { width: 18px; height: 18px; }
+.editor.is-touch .editor-dialog-head button.is-close { width: 44px; height: 44px; }   /* (a finger: a 44 px target) */
 .editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-md); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-dialog-icon[hidden] { display: none; }
 .editor-dialog-icon .ic { width: 20px; height: 20px; }

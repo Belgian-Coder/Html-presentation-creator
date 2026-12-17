@@ -35,6 +35,7 @@
         '<div class="formula-preview" aria-live="polite"></div><ul class="formula-errors" role="status"></ul>' +
         '<div class="editor-row">' + editor.field('editor.formulaSize', '<select class="formula-size">' + this.sizeOptions(size) + '</select>') + '</div>' +
         '<div class="editor-buttons"><button type="button" class="is-primary formula-ok">' + escapeHtml(ui(this.target ? 'editor.formulaApply' : 'editor.formulaInsert')) + '</button></div></div>';
+      editor.markFieldRows(grid);   // (the size row is a row of fields: it wraps in a narrow window)
       const field = grid.querySelector('.formula-source');
       field.value = source;
       const preview = () => this.showPreview(grid, field.value);

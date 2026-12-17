@@ -63,6 +63,12 @@
         editor.renderPanel();
       }
     },
+    /** Shows all menus for this session only (the More… row): nothing is saved, the next start is as kept. */
+    showAll() {
+      this.kept = 'full';
+      const check = typeof byId === 'function' && byId('menuModeAll');
+      if (check) check.checked = true;
+    },
     /** Switches between Simple and all menus. */
     toggle() { this.set(!this.isFull()); },
     /** True when the open file uses the feature of row `id`. */

@@ -192,12 +192,13 @@
       return false;
     },
     /** One row of the bar's Align and Appear lists: it runs the panel's own button `run`. */
-    barRunItem(run, label) {
-      return '<button data-action="bar-run" data-run="' + run + '">' + escapeHtml(ui(label)) + '</button>';
+    barRunItem(run, label, reason = '') {
+      return '<button data-action="bar-run" data-run="' + run + '"' + (reason ? ' disabled title="' + escapeHtml(reason) + '"' : '') + '>' + escapeHtml(ui(label)) + '</button>';
     },
     /** The bar's Align list for `count` selected elements: line them up, and with several also spread, match sizes, a grid (two: swap). One: on the slide. */
     alignListHtml(count) {
-      const item = (run, label) => this.barRunItem(run, label), several = count > 1;
+      const several = count > 1, reason = several ? editorTools.alignReason() : '';   // (several picked: lining up needs two freely placed ones, as in the panel; one alone lines up on the slide)
+      const item = (run, label) => this.barRunItem(run, label, /^(align|spread|same)-/.test(run) ? reason : '');
       return (several ? '' : '<p class="editor-note">' + escapeHtml(ui('editor.alignOnSlide')) + '</p>') + item('align-left', 'editor.alignLefts') + item('align-centre', 'editor.alignCentres') + item('align-right', 'editor.alignRights') + '<hr>' +
         item('align-top', 'editor.alignTops') + item('align-middle', 'editor.alignMiddles') + item('align-bottom', 'editor.alignBottoms') +
         (several ? '<hr>' + item('spread-across', 'editor.spreadAcross') + item('spread-down', 'editor.spreadDown') + '<hr>' + item('same-width', 'editor.matchWidth') + item('same-height', 'editor.matchHeight') + '<hr>' + item('arrange-grid', 'editor.arrangeGrid') + (count === 2 ? item('swap-places', 'editor.swapPlaces') : '') : '');

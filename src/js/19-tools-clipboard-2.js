@@ -67,7 +67,7 @@
       if (this.group.length < 2) return '';
       const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
       const free = this.group.filter(item => editorCanvas.isFree(item)).length;
-      const gated = (action, label) => button(action, label).replace('<button ', this.freeMembers().length < 2 ? '<button disabled title="' + escapeHtml(ui('editor.alignNeedsTwoFree')) + '" ' : '<button ');   // (lining up needs two freely placed elements: greyed with its reason)
+      const alignReason = this.alignReason(), gated = (action, label) => button(action, label).replace('<button ', alignReason ? '<button disabled title="' + escapeHtml(alignReason) + '" ' : '<button ');   // (lining up needs two freely placed elements: greyed with its reason)
       return '<h4>' + escapeHtml(ui('editor.groupTitle', { count: this.group.length })) + '</h4>' +
         (free < this.group.length ? '<p class="editor-note">' + escapeHtml(ui('editor.groupNeedsFree', { count: this.group.length - free })) + '</p><div class="editor-buttons">' + button('free-all', 'editor.menuFreeAll') + '</div>' : '') +
         '<div class="editor-buttons">' + gated('align-left', 'editor.alignLefts') + gated('align-centre', 'editor.alignCentres') + gated('align-right', 'editor.alignRights') + '</div>' +

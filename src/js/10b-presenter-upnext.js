@@ -306,3 +306,4 @@
       showToast(ui('summary.saved', { name }));
     },
   };
+  talkEnd.planMs = () => talkSummary.shownPlanMs();   // (the presenter view tells the closing grid the plan of the slides shown; without it the grid knows none)

@@ -73,8 +73,8 @@ export async function r287b({ call, evaluate, waitFor, sleep, check, problems, s
   // ---- S4: the example deck (talk versions): Talk versions shows in Simple; S5: no tip toast while the AI assistant is open ----
   if (!await startEditor(1366, 800, false, page, '', '', false, null)) { problems.push('r287b: the editor did not open on the example deck'); return; }
   await evaluate(`document.querySelector('.editor-menubar [data-menu-id="slide"]').click(); 1`); await sleep(300);
-  const talk = await evaluate(`({ versions: !!document.querySelector('.editor-menubar-menu [data-command="talk-versions"]'), ideas: !!document.querySelector('.editor-menubar-menu [data-command="reset-layout"]') })`);
-  check(await mode() === 'simple' && talk.versions && !talk.ideas, 'r287b S4: the Simple Slide menu of a deck with talk versions does not show Talk versions (or shows every row) ' + JSON.stringify(talk));
+  const talk = await evaluate(`({ versions: !!document.querySelector('.editor-menubar-menu [data-command="talk-versions"]'), fullOnly: !!document.querySelector('.editor-menubar-menu [data-command="reset-layout"]') })`);
+  check(await mode() === 'simple' && talk.versions && !talk.fullOnly, 'r287b S4: the Simple Slide menu of a deck with talk versions does not show Talk versions (or shows every row) ' + JSON.stringify(talk));
   await key('Escape', 'Escape', 27);
   if (!await openPanel()) { problems.push('r287b S5: the AI assistant did not open'); return; }
   const heading = 'section.scene h1, section.scene h2';

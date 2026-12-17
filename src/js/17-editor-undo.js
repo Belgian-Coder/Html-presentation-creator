@@ -62,7 +62,8 @@
         colorSettings.apply();
       }
       UNDO_BLOCKS.forEach(([id, empty, put], at) => {   // (a block made after that step goes back to empty)
-        if (snapshot.blocks[at] !== null) put(snapshot.blocks[at]); else if (this.model.getElementById(id)) put(empty);
+        const now = this.model.getElementById(id), want = snapshot.blocks[at] !== null ? snapshot.blocks[at] : now ? empty : null;
+        if (want !== null && (!now || now.textContent !== want)) put(want);   // (a block the step did not change is not written back: the fonts and pictures can be megabytes)
       });
       editorCode.afterRestore();
       editorInk.afterRestore(snapshot);   // (Undo or Redo of Keep drawings: the talk's lines back, or gone again)

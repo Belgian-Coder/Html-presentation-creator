@@ -54,7 +54,9 @@
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
     GAP: 24,
     CARD_ROOM: 130,   // the stage's height (of 900) the end card takes under the grid
-    HINT_ROOM: 100,    // the stage's height the presenter's key hint (and the line with the talk's time above it) takes under the grid
+    HINT_ROOM: 64,     // the stage's height the presenter's key hint takes under the grid
+    TIME_ROOM: 36,     // the stage's height the line with the talk's time takes above the hint (only when it is drawn)
+    planMs: () => 0,   // the plan of the slides shown, in ms (the presenter view sets it; a copy without it has none)
     SCROLLBAR: 16,    // the width a scrolling grid keeps free for its scroll bar
     watch: null,      // IntersectionObserver of a scrolling grid: a tile that comes near gets its picture
     queue: null,      // the pictures to draw, a few in each frame (frameQueue)
@@ -83,7 +85,7 @@
     },
     /** The line above the hint: the time the talk took against its plan and the slides shown ("14:32 of 15:00 · 27 slides shown"); null when nothing was spoken. */
     timeElement() {
-      const text = talkTimeLine(this.talkMs, hasPresenterView() ? talkSummary.shownPlanMs() : 0, curtainCall.slidesShown(), ms => formatMinutesSeconds(Math.floor(ms / 1000)));
+      const text = talkTimeLine(this.talkMs, this.planMs(), curtainCall.slidesShown(), ms => formatMinutesSeconds(Math.floor(ms / 1000)));
       if (!text) return null;
       const line = document.createElement('div');
       line.className = 'talk-end-hint talk-end-time';
@@ -141,8 +143,9 @@
       const order = [];
       for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
       const key = order.join(',');
-      if (this.built && this.built.key === key) return this.built;
-      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : this.hasHint() || this.hasTitle() ? this.HINT_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
+      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : this.hasHint() ? this.HINT_ROOM + (curtainCall.slidesShown() > 0 ? this.TIME_ROOM : 0) : this.hasTitle() ? this.HINT_ROOM + this.TIME_ROOM : 0);   // (the audience window keeps the room of the presenter's grid with its time line)
+      if (this.built && this.built.key === key && this.built.room === room) return this.built;
+      const long = order.length > CONFIG.talkEndGrid.scrollAbove;
       const layout = long ? endGridLayout(order.length, CONFIG.stage.width - this.SCROLLBAR, room, this.GAP, CONFIG.talkEndGrid.columns) : endGridLayout(order.length, CONFIG.stage.width, room, this.GAP);
       const last = endGridPlace(layout, Math.max(0, order.length - 1), order.length, this.GAP);
       const scrollTop = long ? clamp(last.top + layout.tileHeight / 2 - room / 2, 0, Math.max(0, layout.contentHeight - room)) : 0;   // (the last slide in view)
@@ -211,9 +214,14 @@
         grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
         view.appendChild(grid);
         if (this.hasCard()) view.appendChild(this.cardElement());
-        else if (this.hasHint()) { const spent = this.timeElement(); if (spent) view.appendChild(spent); view.appendChild(this.hintElement()); }
+        else if (this.hasHint()) view.appendChild(this.hintElement());
         else if (this.hasTitle()) view.appendChild(this.titleElement());
         stage.appendChild(view);
+      }
+      if (this.hasHint()) {   // (the line with the talk's time is made now: a grid laid out ahead did not know the time yet)
+        const hint = view.querySelector('.talk-end-hint:not(.talk-end-time)'), spent = this.timeElement(), old = view.querySelector('.talk-end-time');
+        if (old) old.remove();
+        if (spent && hint) view.insertBefore(spent, hint);
       }
       const grid = view.firstChild;
       if (grid.builtFor !== built) { grid.builtFor = built; grid.scrolledToEnd = false; }   // (other slides in the talk: scrolled again)

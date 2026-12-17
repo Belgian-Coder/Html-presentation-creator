@@ -38,8 +38,8 @@
       body.classList.toggle('is-cards', ['element', 'slide', 'deck'].includes(this.panelTab));   // (the Element, Slide and All slides tabs: each section a card)
       if (this.panelTab === 'slide') runSafely('look picture', () => this.mountLookPicture(body));
       runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
-      this.markFieldRows(body);
       if (this.panelTab === 'element') runSafely('video trim', () => videoTrim.mount(body));   // (a video's strip of frames and its two handles)
+      this.markFieldRows(body);   // (after the rows mounted above are in)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       body.querySelectorAll('h4').forEach(heading => { heading.setAttribute('role', 'heading'); heading.setAttribute('aria-level', '2'); });   // (the panel's sections come after the slide on the canvas (h1, h2): no level skipped; the look stays that of h4)

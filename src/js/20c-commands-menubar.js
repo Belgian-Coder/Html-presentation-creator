@@ -186,7 +186,7 @@
       if (/^insert-/.test(id)) smartPlace.remember(item);   // (round 249: the new block's ghost flies from this row)
       const again = item.hasAttribute('data-more') && this.menu ? this.menu.id : '';   // (More…: the same menu opens again with every row)
       this.closeMenu();
-      this.runCommand(id);
+      if (again) menuMode.showAll(); else this.runCommand(id);   // (More…: every row for this session only; the Menus command and Settings keep the lasting choice)
       if (again) this.openMenu(again);
       setTimeout(() => { focusReturn.origin = null; }, 400);   // (a window that opens a moment later still finds it)
     },
