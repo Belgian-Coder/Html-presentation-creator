@@ -330,6 +330,7 @@
       const inMenus = MENUS.some(menu => holds(menu[2], id));
       if (!inMenus && this.showCard(id)) return true;
       const command = inMenus ? id : 'share-export', menu = MENUS.find(entry => holds(entry[2], command));
+      if (menu) menuMode.reveal(command);   // (Simple menus: the row pointed at shows for this session)
       const box = menu && editorCommands.openMenu(menu[0]), row = box && box.querySelector('[data-command="' + command + '"]');
       if (!row) return false;
       const sub = row.closest('.menu-sub');

@@ -441,6 +441,7 @@ js/20c-commands-palette.js
 js/20c-commands-bar.js
 js/20c-commands-numbers.js
 js/20c-commands-ai.js
+js/20c-commands-menu-mode.js
 js/20d-editor-timeline.js
 js/20d-timeline-show.js
 js/20d-editor-timeline-2.js

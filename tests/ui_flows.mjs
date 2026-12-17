@@ -43,6 +43,7 @@
 //  31. Round 261 editor (r261b, tests/ui_flows_r261b.mjs): Ready to present lists an unfinished slide and deletes it in one undo step, + Slide search finds Empty slide by blank, leeg, vide, Ctrl+K lists greyed commands last, Edit as a grid has no blank column.
 //  31. Round 262 AI panel (ai262b, tests/ui_flows_ai262b.mjs): rename, note, time and theme commands without a model; a wish still asks for it; From my notes count; New presentation in a ?lang=nl deck starts in Dutch.
 //  32h. Round 284 editor power use (r284b, tests/ui_flows_r284b.mjs): Hide footer and Change layout apply to every picked slide in one undo step, Format has strikethrough, superscript and subscript.
+//  32i. Round 287 Simple menus (r287b, tests/ui_flows_r287b.mjs): a new browser gets the Simple menus (35 to 50 items), View › Show all menus, the All menus chip in Ctrl+K, talk versions keep their row, no tip toast over the AI assistant.
 //  32g. Round 283 start-up (r283b, tests/ui_flows_r283b.mjs): the first slide's font faces are loaded before the page is shown, for the first slide and a #name start, CLS 0.
 //  32f. Round 282 editor polish (r282b, tests/ui_flows_r282b.mjs): the Deck tab's long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share and export, the time chip's contrast.
 //  32e. Round 280 editor learning curve (r280b, tests/ui_flows_r280b.mjs): a list point comes one per click from the picker and the empty On a click card, Hide slide in the Slide menu, Background focuses the colour, Print or PDF.
@@ -128,6 +129,7 @@ import { r284a } from './ui_flows_r284a.mjs';
 import { r286a } from './ui_flows_r286a.mjs';
 import { r284b } from './ui_flows_r284b.mjs';
 import { r286b } from './ui_flows_r286b.mjs';
+import { r287b } from './ui_flows_r287b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -232,11 +234,12 @@ async function freshPage(url = pathToFileURL(page).href) {
   return clean;
 }
 // The AI assistant parts' helpers: the editor opened at a size (touch or not), the panel opened, an element's box, a request asked (true when a proposal came).
-const startEditor = async (width, height, touch, file = page, slide = '', query = '', firstRun = false) => {
+const startEditor = async (width, height, touch, file = page, slide = '', query = '', firstRun = false, menus = 'full') => {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
   await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
   if (!await freshPage(pathToFileURL(resolve(file)).href + query)) return false;
   if (!firstRun) await evaluate(`try { localStorage.setItem('presentation-editor.notes-pane', JSON.stringify({ open: false, height: 0, v: 2 })); } catch (e) {} 1`);   // (round 256: the notes row opens by itself the first time on a roomy window; the parts expect it closed unless they ask for the first run)
+  await evaluate(menus ? `try { localStorage.setItem('presentation-editor.mode', ${JSON.stringify(menus)}); } catch (e) {} 1` : `try { localStorage.removeItem('presentation-editor.mode'); } catch (e) {} 1`);   // (round 287: the parts test the editor with all menus; menus null: as a new browser, which gets the Simple menus)
   if (slide) { await evaluate(`location.hash = ${JSON.stringify('#' + slide)}; 1`); await sleep(800); }
   await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
   if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]') || !!document.querySelector('.editor-bar')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
@@ -257,6 +260,7 @@ const askNow = async text => { await evaluate(`document.querySelector('.editor-a
 try {
   if (Number(process.env.UI_FLOWS_CPU) > 1) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.UI_FLOWS_CPU) });   // (UI_FLOWS_CPU=6: a slow machine, to bring out races that a busy full run shows now and then)
   await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_SPEECH });
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (!localStorage.getItem('presentation-editor.mode')) localStorage.setItem('presentation-editor.mode', 'full'); } catch (e) {}` });   // (round 287: every part tests the editor with all menus, as before; startEditor(..., menus null) starts as a new browser, with the Simple menus)
   await call('Page.setInterceptFileChooserDialog', { enabled: true });   // (Insert › Picture opens the file chooser: none shows)
   await call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
   if (!await openDeck({ call, waitFor }, page)) { console.log('ui_flows: the presentation did not start'); process.exitCode = 2; }
@@ -6752,6 +6756,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r284b', 6, () => r284b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 284, fixer B: Hide footer and Change layout on picked slides in one undo step, Strikethrough and sub/superscript in Format; tests/ui_flows_r284b.mjs)
     await part('r286a', 10, () => r286a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 286, fixer A: New presentation in one window, Ctrl+M while typing, a new slide joins the chapter before it, closing with unsaved work shows the file with a strip; tests/ui_flows_r286a.mjs)
     await part('r286b', 0, () => r286b({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 286, fixer B: Present button says new tab and Esc, no preset jargon in the presenter's next-click line, Run of show legend, what-if never -100%, race chart width; tests/ui_flows_r286b.mjs)
+    await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

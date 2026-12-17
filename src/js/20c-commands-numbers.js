@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`.
 //@ inside: const editorCommands = { ... } (from 20c-commands-bar; the object ends here)
-//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorTouch, editorFocus, TIPS, clamp, ui, smartPlace, deck, escapeHtml, uiIcon, keyWords, showToast, fadeOut, announce, applyInterfaceTexts, emptyState, TIPS_KEY, editorCommands (from 17-editor-core-editor, 17-editor-office-import, 18-editor-canvas-fx, 19-tools-animations-2, 20-editor-extras, 20f-editor-touch-start, 20f-editor-focus, 20c-editor-commands-2, 03-helpers, 04-texts, 20e-editor-smart-place, 02-state, 03b-icons, 03c-interface, 20-editor-gallery, 20c-commands-menus)
+//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorTouch, editorFocus, TIPS, clamp, ui, smartPlace, deck, escapeHtml, uiIcon, keyWords, showToast, fadeOut, announce, applyInterfaceTexts, emptyState, TIPS_KEY, editorCommands, helpSurface (from 17-editor-core-editor, 17-editor-office-import, 18-editor-canvas-fx, 19-tools-animations-2, 20-editor-extras, 20f-editor-touch-start, 20f-editor-focus, 20c-editor-commands-2, 03-helpers, 04-texts, 20e-editor-smart-place, 02-state, 03b-icons, 03c-interface, 20-editor-gallery, 20c-commands-menus)
 //@ where: editor-only
     /* ======== NUMBER LABELS ======== */
 
@@ -146,6 +146,7 @@
       if (this.tipToast && this.tipWhere !== where) { if (this.tipToast.isConnected) fadeOut(this.tipToast); this.tipToast = null; }   // (a tip belongs to its selection: one held under a window never shows later on another slide)
       if (!element || element === this.tippedElement || editorTools.playStep >= 0 || editorFocus.isOn()) return;   // (Focus mode: no toast over the quiet screen; the tip waits for the next selection)
       if (smartPlace.holdTip || (editor.element && editor.element.querySelector('.editor-layout-chip'))) return;   // (one tip at a time: the new slide's layout tip or the Make room chip is showing; this one waits for a later selection)
+      if (!helpSurface.claim('tip')) return;   // (round 287: never over the tour, a window, Find an action or Settings; it waits for a later selection)
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
       if (!tip || document.querySelector('.editor-dialog:not([hidden]) .data-grid')) return;   // (not over the grid window: the toast would cover its buttons)
@@ -156,10 +157,17 @@
       seen.push(tip[1]);
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
       const words = keyWords(ui(tip[1])), short = this.shortTip(words, window.innerWidth, window.innerHeight);
+      this.tipWhere = where;
+      if (editor.panelTab === 'element' && !editorTouch.isFolded('right')) { this.panelTip = { element, words, steps: editor.history.length }; editor.renderPanel(); announce(words, true); return; }   // (round 287: the Element tab is in view: the tip is its first line, never a toast too)
       showToast(short, 'info');
       this.tipToast = deck.querySelector('.toast');
       if (short !== words) { if (this.tipToast) this.tipToast.classList.add('is-tip'); announce(words, true); }   // (a short window: one line over the slide; a screen reader hears it all)
-      this.tipWhere = where;
+    },
+    /** The tip shown as the Element tab's first line (HTML), while its element stays selected and nothing was changed; '' otherwise. */
+    panelTipHtml() {
+      const tip = this.panelTip;
+      if (!tip || tip.element !== editorCanvas.selected || editor.history.length !== tip.steps) { this.panelTip = null; return ''; }
+      return '<p class="editor-note editor-tip-line" role="status">' + uiIcon('info') + '<span>' + escapeHtml(tip.words) + '</span></p>';
     },
     /** The tip `words` for a window of `width` x `height`: on a short or narrow one (200 % zoom, a tablet held upright) only its first sentence, so it stays one line and leaves the slide free;
         a first sentence too long for one line ends at its first ";" (about 7 px a letter of the small tip type; round 245: the editor's tip box is at most 560 px wide, so never past 72 letters),
