@@ -130,6 +130,7 @@ import { r284a } from './ui_flows_r284a.mjs';
 import { r286a } from './ui_flows_r286a.mjs';
 import { r284b } from './ui_flows_r284b.mjs';
 import { r286b } from './ui_flows_r286b.mjs';
+import { r288a } from './ui_flows_r288a.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
@@ -6763,6 +6764,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r284b', 6, () => r284b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 284, fixer B: Hide footer and Change layout on picked slides in one undo step, Strikethrough and sub/superscript in Format; tests/ui_flows_r284b.mjs)
     await part('r286a', 10, () => r286a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 286, fixer A: New presentation in one window, Ctrl+M while typing, a new slide joins the chapter before it, closing with unsaved work shows the file with a strip; tests/ui_flows_r286a.mjs)
     await part('r286b', 0, () => r286b({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 286, fixer B: Present button says new tab and Esc, no preset jargon in the presenter's next-click line, Run of show legend, what-if never -100%, race chart width; tests/ui_flows_r286b.mjs)
+    await part('r288a', 9, () => r288a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }));   // (round 288, fixer A: presenter view visible on a short wide window, Start moves nothing, bigger controls at 2560x1440, poll count beside percent; tests/ui_flows_r288a.mjs)
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('zoom250', 1, async () => {

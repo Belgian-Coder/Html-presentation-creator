@@ -114,7 +114,7 @@
 .fx-donut.fx-first .fx-donut-seg { stroke-dasharray: 0 100; }
 
 /* ---- fx-bar-race: a bar chart race, one click per period ---- */
-.fx-bar-race { position: relative; --br-track: 780px; --br-name: 230px; }
+.fx-bar-race { position: relative; --br-track: calc(100cqw - var(--br-name) - 110px); --br-name: 230px; }   /* (round 288: the longest bar ends where the value label still fits before the right margin, whatever the chart's width; cqw is the chart's, .fx-br-chart) */
 .fx-bar-race table { width: 100%; border-collapse: collapse; font-size: 1.5rem; }
 .fx-bar-race th, .fx-bar-race td { padding: 8px 14px; border-bottom: 1px solid var(--color-line); text-align: right; font-weight: 500; }
 .fx-bar-race th:first-child { text-align: left; }
@@ -123,7 +123,7 @@
 .fx-bar-race .fx-br-click { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 /* the chart (made by the script): every row sits at --rank rows from the top, its bar is --v of the longest */
 .fx-bar-race:not(.fx-live):not(.fx-still) .fx-br-chart { display: none; }
-.fx-bar-race .fx-br-chart { --row-h: min(84px, calc(440px / var(--rows))); --br-ms: 900ms; position: relative; height: calc(var(--rows) * var(--row-h)); }
+.fx-bar-race .fx-br-chart { container-type: inline-size; --row-h: min(84px, calc(440px / var(--rows))); --br-ms: 900ms; position: relative; height: calc(var(--rows) * var(--row-h)); }
 .fx-bar-race .fx-br-row {
   position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: calc(var(--row-h) - 12px); display: flex; align-items: center;
   transform: translateY(calc(var(--rank) * var(--row-h))); transition: transform var(--br-ms) var(--ease-in-out);
@@ -139,7 +139,7 @@
   transform: translate(calc(var(--v) * var(--br-track)), -50%); transition: transform var(--br-ms) var(--ease-in-out);
 }
 .fx-bar-race .fx-br-period {
-  position: absolute; z-index: 0; left: calc(var(--br-name) + var(--br-track)); translate: -100% 0; bottom: -10px; font-family: var(--font-display); font-weight: 800; font-size: 10rem; line-height: 1;
+  position: absolute; z-index: 0; left: 100%; translate: -100% 0; bottom: -10px; font-family: var(--font-display); font-weight: 800; font-size: 10rem; line-height: 1;
   color: var(--color-text-muted); opacity: .17; pointer-events: none;
 }
 .fx-bar-race .fx-br-period span { display: block; }
