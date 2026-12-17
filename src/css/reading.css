@@ -18,7 +18,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .reading-view button:active:not(:disabled) { scale: var(--press-scale); }
 .reading-view button:disabled { opacity: .45; cursor: default; }
 .reading-view button[aria-pressed="true"] { background: var(--rv-fg); color: var(--rv-bg); border-color: var(--rv-fg); }
-.reading-view button:focus-visible, .reading-view select:focus-visible, .rv-page:focus-visible, .reading-view a:focus-visible { outline: var(--focus-ring); outline-color: var(--rv-link); outline-offset: var(--focus-offset); }
+.reading-view button:focus-visible, .reading-view select:focus-visible, .rv-page:focus-visible, .reading-view a:focus-visible { outline-style: solid; outline-width: 2px; outline-color: var(--rv-link); outline-offset: var(--focus-offset); }
 .reading-view.is-contrast :is(button, select, .rv-page, a):focus-visible { outline-width: 3px; }
 .reading-view.is-contrast button, .reading-view.is-contrast select { border-width: 2px; }
 .reading-view.is-contrast button[aria-pressed="true"] { background: #ffe94d; color: #000; border-color: #ffe94d; }
@@ -39,7 +39,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .rv-look.is-compact > summary::after { content: none; }   /* (a phone: "⋯" holds the look, the caption language, bookmark, notes and read aloud) */
 .rv-look-menu > button { justify-self: stretch; text-align: start; }
 .rv-look > summary:hover { border-color: var(--rv-link); }
-.rv-look > summary:focus-visible { outline: var(--focus-ring); outline-color: var(--rv-link); outline-offset: var(--focus-offset); }
+.rv-look > summary:focus-visible { outline-style: solid; outline-width: 2px; outline-color: var(--rv-link); outline-offset: var(--focus-offset); }
 .rv-look-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 10px; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--rv-bg); box-shadow: var(--shadow-pop); white-space: nowrap; }
 @media (max-width: 599px) { .rv-look { position: static; } .rv-look-menu { top: auto; left: 12px; right: 12px; margin-top: 6px; white-space: normal; } }   /* (a phone: the "⋯" menu spans the bar, under its button) */
 .reading-view .rv-pill { align-self: flex-start; min-height: 36px; padding: 2px 14px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--rv-link); background-color: var(--rv-soft); color: var(--rv-link); font-weight: 600; font-size: var(--fs-sm); line-height: 1.2; font-family: inherit; cursor: pointer; }
