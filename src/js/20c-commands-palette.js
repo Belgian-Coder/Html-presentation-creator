@@ -198,6 +198,7 @@
     /** Opens Find an action (Ctrl+K): a search field and the actions that match. */
     openPalette(textFirst) {   // (textFirst: the Find button: the words found in the slides come before the actions)
       if (this.palette) return;
+      const fromMenu = this.menu ? this.menu.button : (focusReturn.origin && focusReturn.origin.isConnected ? focusReturn.origin : null);   // (opened from a menu: Esc gives the keyboard back to that menu's button)
       this.closeMenu();   // (an open menu of the menu bar never stays drawn over Find an action)
       editorTools.closeMenu();
       editorLayers.closeHistory();
@@ -205,7 +206,7 @@
       // where the keyboard and the selected words were: back there when it closes (Backspace then edits that text again,
       // Bold works on those words)
       const selection = window.getSelection();
-      this.before = { active: document.activeElement, ranges: selection ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange()) : [] };
+      this.before = { active: fromMenu || document.activeElement, ranges: selection ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange()) : [] };
       const box = document.createElement('div');
       box.className = 'editor-palette';
       box.setAttribute('role', 'dialog');

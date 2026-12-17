@@ -105,7 +105,7 @@
         if (event.target.closest('.presenter-hold-edit')) { audienceHold.reveal(); return; }   // (the hold message: its field opens under the time card)
         const button = event.target.closest('button[data-stop]');
         if (!button) return;
-        button.blur();   // (the keys go back to the slides)
+        if (event.detail) button.blur();   // (a mouse press: the keys go back to the slides; Enter or Space keeps focus)
         runSafely('stop ' + button.dataset.stop, () => this.stops[button.dataset.stop]());
         updatePresenterView();
       });

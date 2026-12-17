@@ -114,6 +114,7 @@ import { r257a } from './ui_flows_r257a.mjs';
 import { ai251 } from './ui_flows_ai251.mjs';
 import { aidownload251 } from './ui_flows_aidownload251.mjs';
 import { present252 } from './ui_flows_present252.mjs';
+import { r291a } from './ui_flows_r291a.mjs';
 import { present256 } from './ui_flows_present256.mjs';
 import { ai252 } from './ui_flows_ai252.mjs';
 import { ai253 } from './ui_flows_ai253.mjs';
@@ -6784,6 +6785,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r284b', 6, () => r284b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 284, fixer B: Hide footer and Change layout on picked slides in one undo step, Strikethrough and sub/superscript in Format; tests/ui_flows_r284b.mjs)
     await part('r286a', 10, () => r286a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 286, fixer A: New presentation in one window, Ctrl+M while typing, a new slide joins the chapter before it, closing with unsaved work shows the file with a strip; tests/ui_flows_r286a.mjs)
     await part('r286b', 0, () => r286b({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 286, fixer B: Present button says new tab and Esc, no preset jargon in the presenter's next-click line, Run of show legend, what-if never -100%, race chart width; tests/ui_flows_r286b.mjs)
+    await part('r291a', 10, () => r291a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 291, fixer A: Enter keeps the focus on presenter buttons, Esc from Find an action and the Help dialogs returns to the menu button, no empty band in Quick; tests/ui_flows_r291a.mjs)
     await part('r289a', 1, () => r289a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 289, fixer A: count-up alignment, the first Tab's chapter card, bigger Quick tiles, one close control and the Print card's private line in Share and export; tests/ui_flows_r289a.mjs)
     await part('r288a', 9, () => r288a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }));   // (round 288, fixer A: presenter view visible on a short wide window, Start moves nothing, bigger controls at 2560x1440, poll count beside percent; tests/ui_flows_r288a.mjs)
     await part('r290a', 4, () => r290a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }));   // (round 290, fixer A: the operator, reading, overlay and popovers on the tokens; the lifted agenda, myth-fact, in-the-room and compare slides without overflow in en, nl and fr; tests/ui_flows_r290a.mjs)

@@ -369,7 +369,7 @@
       panel.querySelector('.presenter-recover').addEventListener('click', event => {
         const button = event.target.closest('button[data-recover]');
         if (!button) return;
-        button.blur();   // (the keys go back to the slides)
+        if (event.detail) button.blur();   // (a mouse press: the keys go back to the slides; Enter or Space keeps focus)
         if (button.dataset.recover === 'review') this.open = true;
         else if (button.dataset.recover === 'skip') { this.open = false; this.apply(this.suggest()); }
         else if (button.dataset.recover === 'later') { this.open = false; this.askedAt = this.lateMs(); }
