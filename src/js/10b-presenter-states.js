@@ -1,6 +1,12 @@
 //@ Section 10b: the presenter view's status strip for the room (presenterStates: LIVE / HELD and the live states above the slide), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides').
 //@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, audienceConnection, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, paceTracker, plannedTimeLeftMs, countdownText, talkEnd, formatMinutesSeconds, updatePresenterView, isBlank, isWhite, isTouchScreen, qaPreview (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 12-checks, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges, 09-controls-bar, 11b-private-preview, 10b-presenter-preview, 08-talk-end)
 //@ where: presenter-only
+  /** Round 291 G10: after a keyboard press on a button that took itself away (Stop, Put back, Not now), the keyboard goes on from a button that stays (never from the page). */
+  function presenterRefocus(panel, button) {
+    if (button.isConnected && button.getClientRects().length && document.activeElement === button) return;
+    const next = Array.from(panel.querySelectorAll('.presenter-recover button, .presenter-states button, .presenter-nav-next')).find(other => other.getClientRects().length && !other.disabled);
+    if (next) next.focus({ preventScroll: true });
+  }
   /* ---- The status strip for the room (round 245) ----
      ONE slim strip above the presenter's slide, its room always kept (Hold, Start, Black and the first Next move nothing): the room
      tag (LIVE while an audience window answers, HELD while it shows the hold screen), then one chip for whatever runs now and matters
@@ -108,6 +114,7 @@
         if (event.detail) button.blur();   // (a mouse press: the keys go back to the slides; Enter or Space keeps focus)
         runSafely('stop ' + button.dataset.stop, () => this.stops[button.dataset.stop]());
         updatePresenterView();
+        if (!event.detail) presenterRefocus(panel, button);   // (G10: Stop takes its chip away: the keyboard goes on from a button that stays)
       });
     },
     tipFor: null,   // (the chip whose words show in the tip under the strip)

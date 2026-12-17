@@ -65,7 +65,7 @@
   /** Round 291: true when a request asks for a new slide and names nothing of it ("Add a slide", "Add a slide after this one", "Voeg een dia toe", "Ajoute une diapositive à la fin"): with no model, + New slide opens at that place. */
   function aiBareNewSlide(request) {
     const place = '(?:\\s+(?:at\\s+the\\s+end|here|after\\s+(?:this(?:\\s+one|\\s+slide)?|slide\\s+\\d{1,3}|the\\s+(?:last|current)(?:\\s+(?:one|slide))?)|aan\\s+het\\s+einde|hier|na\\s+(?:deze(?:\\s+dia)?|dia\\s+\\d{1,3})|à\\s+la\\s+fin|ici|après\\s+(?:celle-ci|cette\\s+diapositive|la\\s+diapositive\\s+\\d{1,3})))?';
-    return new RegExp('^\\W*(?:(?:please|graag|svp)\\s+)?(?:add|insert|create|make|voeg|maak|ajoute[rz]?|insère|insere[rz]?|crée|cree[rz]?)' + place + '\\s+(?:me\\s+)?(?:a|an|one|een|une?)\\s+(?:(?:new|nieuwe|nouvelle|extra|empty|blank|lege|another|andere|autre)\\s+)?(?:slide|dia|diapositive|diapo)(?:\\s+vide)?' + place + '(?:\\s+(?:toe|in))?' + place + '(?:\\s+(?:please|graag|svp))?[\\s.!]*$', 'iu').test(String(request || '').trim());
+    return new RegExp('^\\W*(?:(?:please|graag|svp)\\s+)?(?:add|insert|create|make|voeg|maak|ajoute[rz]?|insère|insere[rz]?|crée|cree[rz]?)' + place + '\\s+(?:me\\s+)?(?:(?:a|an|one|een|une?)\\s+)?(?:(?:new|nieuwe|nouvelle|extra|empty|blank|lege|another|andere|autre)\\s+)?(?:slide|dia|diapositive|diapo)(?:\\s+vide)?' + place + '(?:\\s+(?:toe|in))?' + place + '(?:\\s+(?:please|graag|svp))?[\\s.!]*$', 'iu').test(String(request || '').trim());
   }
   /** True when a request asks to proofread ("Proofread this slide", "Fix the typos", "Check the spelling", "Controleer de spelling", "Verbeter de spelfouten", "Corrige les fautes", "Relis cette diapositive"): only mistakes change, and no change is a fine answer. */
   function aiProofreadAsked(request) {
@@ -253,8 +253,9 @@
       if (!editor.future.length) { run.say(ui('ai.cmdNothingToRedo')); return; }
       editor.redo();
       const step = editor.history[editor.history.length - 1];
-      run.say(toastGate.last || ui('ai.cmdRedone'));
-      if (step) { this.last = { step, text: toastGate.last || ui('ai.cmdRedone') }; this.steps = (this.steps || []).concat(this.last); }
+      const said = toastGate.last || ui('ai.cmdRedone'), prefix = ui('editor.redid', { what: '' });
+      run.say(said);
+      if (step) { this.last = { step, text: said.startsWith(prefix) ? said.slice(prefix.length) : said }; this.steps = (this.steps || []).concat(this.last); }   // (G9: "undo" then says "Undone: Hid slide 3", never "Undone: Done again: …")
     },
     /** The Undo buttons of the panel that still work, oldest first. */
     panelUndoButtons() { return aiAssistant.panel ? Array.from(aiAssistant.panel.querySelectorAll('[data-ai-command-undo], [data-ai-undo]')).filter(button => !button.disabled && !button.hidden) : []; },

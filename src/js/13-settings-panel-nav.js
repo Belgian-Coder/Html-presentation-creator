@@ -215,8 +215,9 @@
         escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>';
       }).join('');
       const now = byId('settingsNow');
-      const held = this.page === 'quick';   // (round 255: the Quick tiles say the same states: no chips over them; the row keeps its height, so the page list never moves under the pointer)
+      const held = this.page === 'quick';   // (round 255: the Quick tiles say the same states: no chips over them; round 291: the chips sit over the page only (css settings.css), so the page list never moves under the pointer)
       now.classList.toggle('is-held', held); now.inert = held;
+      this.element.firstElementChild.classList.toggle('is-quick', held);   // (the page takes the chips' place on Quick)
       if (now.innerHTML !== chips) {
         const held = now.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.jump : '';   // (the chip with the keyboard is drawn again: the keyboard stays on it)
         now.innerHTML = chips;

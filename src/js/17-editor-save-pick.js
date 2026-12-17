@@ -100,21 +100,55 @@
     async writeInto(handle, save) {
       if (!(await this.allowWriting(handle))) { showToast(ui('editor.notAllowed')); return; }
       const savedAt = new Date().toISOString();
+      const fresh = this.ownsFreshFile(handle);   // (a fresh talk's own file: its first save, or a later one into it)
       let savedHtml = '';
       try {
-        // a file with another name is a separate presentation: it gets a deck id of its own
-        savedHtml = handle.name === currentFileName() ? this.serialize({ savedAt }) : this.serialize({ newFile: true });
+        // a file with another name is a separate presentation: it gets a deck id of its own (not a fresh talk's own file: it keeps the talk's id)
+        savedHtml = handle.name === currentFileName() || fresh ? this.serialize({ savedAt }) : this.serialize({ newFile: true });
         await save.write(handle, savedHtml);
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));
         return;
       }
+      if (fresh) { await this.bindFreshFile(handle, savedHtml, savedAt, save.revision); return; }
       if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return; }
       this.fileHandle = handle;
       await editorFiles.set('file', handle);
       const written = await this.readHandle(handle);   // (its size and time: the next Save knows the file is untouched without reading it)
       await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml), size: written && written.size, modified: written && written.lastModified });   // (the next Save checks the file against this)
       await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed; Earlier versions keeps the file once the page is back: finishSaveAfterReload)
+    },
+    /** Round 291: whether `handle` is the own file of a fresh talk (Start fresh or From my notes in the shipped example): the file it was saved into before, or any new name its first save picks. */
+    ownsFreshFile(handle) {
+      const bound = boundFreshFile();
+      if (bound) return bound.handle === handle || bound.name === handle.name;
+      return !!freshFileName() && handle.name !== currentFileName();
+    },
+    /** Round 291: a fresh talk was written into its own file: that file is now the one Save writes into (same deck id, no save window
+        next time). This page stays the example's address, so nothing is reloaded: the status bar and the window title name the new file. */
+    async bindFreshFile(handle, savedHtml, savedAt, savedRevision) {
+      const written = await this.readHandle(handle);
+      const record = { savedAt, print: textFingerprint(savedHtml), size: written && written.size, modified: written && written.lastModified };
+      const first = !boundFreshFile();
+      const savedId = (this.model.getElementById('deck').getAttribute('data-deck-id') || 'deck').replace(/[^\w-]/g, '') || 'deck';
+      this.freshFile = { handle, name: handle.name, record, deckId: this.model.getElementById('deck').getAttribute('data-deck-id') };
+      this.fileHandle = handle;
+      const there = editorStore('files', savedId);   // (where the file itself finds its save target when it is opened later: never the example's own record)
+      await there.set('file', handle);
+      await there.set('fileSaved', record);
+      if ((this.revision || 0) === (savedRevision || 0)) {   // (nothing changed while it was written: the work is saved)
+        this.cleanHtml = this.serialize();
+        this.cleanPrint = undefined;
+        this.dirty = false;
+        if (this.wroteDraft) { this.wroteDraft = false; await editorDrafts.remove(draftKey()); }   // (the draft is in the file now)
+      }
+      this.downloadedRevision = undefined;
+      this.renderStatus();
+      this.savedPulse();
+      if (first) showToast(ui('editor.savedFreshFile', { file: handle.name, current: currentFileName() }));
+      else announce(ui('editor.saved', { file: handle.name }), true);
+      runSafely('first steps', () => { editorFirstRun.savedSeen = true; editorFirstRun.update(); });   // (no reload tells it: the step is ticked here)
+      editorVersions.keepSaved(savedHtml, savedAt);
     },
     /** The page opens the saved file again (the editor comes back on the same slide). Only when the reloaded
         page carries this save's stamp are the browser's own copies of settings and the draft cleared

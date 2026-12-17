@@ -143,11 +143,11 @@ test('F7: the From my notes tile keeps its words inside', () => {
 });
 
 test('F8: a fresh talk\'s first save suggests a name made of its first slide\'s title', () => {
-  const make = ({ id = 'deck-new', fresh = 'deck-new', heading = 'Project Aurora', sample = false, title = 'New presentation', path = '/Presentation.html' } = {}) => {
+  const make = ({ id = 'deck-new', fresh = 'deck-new', heading = 'Project Aurora', sample = false, title = 'New presentation', path = '/Presentation.html', example = true, bound = null } = {}) => {
     const deckElement = { getAttribute: name => (name === 'data-deck-id' ? id : null) };
     const head = heading === null ? null : { textContent: heading, closest: () => (sample ? {} : null) };
-    const editor = { freshDeckId: fresh, model: { title, getElementById: () => deckElement }, modelScenes: () => [{ querySelector: () => head }] };
-    return load(['currentFileName', 'freshFileName', 'saveFileName', 'fileSlug'], { editor, location: { pathname: path }, CONFIG: { copyFileName: 'Presentation.html' } });
+    const editor = { freshDeckId: fresh, freshFile: bound, model: { title, getElementById: () => deckElement }, modelScenes: () => [{ querySelector: () => head }] };
+    return load(['currentFileName', 'freshFileName', 'boundFreshFile', 'saveFileName', 'fileSlug'], { editor, location: { pathname: path }, CONFIG: { copyFileName: 'Presentation.html' }, deck: { hasAttribute: name => example && name === 'data-sample-deck' } });
   };
   assert.equal(make().freshFileName(), 'project-aurora.html');
   assert.equal(make().saveFileName(), 'project-aurora.html');
@@ -156,4 +156,48 @@ test('F8: a fresh talk\'s first save suggests a name made of its first slide\'s 
   assert.equal(make({ id: 'deck-old' }).saveFileName(), 'Presentation.html', 'Undo brought the old talk back');
   assert.equal(make({ fresh: null }).saveFileName(), 'Presentation.html', 'no fresh talk');
   assert.equal(make({ path: '/my-talk.html' }).saveFileName(), 'my-talk.html', 'a file with a name of its own keeps it');
+  assert.equal(make({ example: false }).saveFileName(), 'Presentation.html', 'G3: a user\'s own Presentation.html (no data-sample-deck) keeps its name');
+  assert.equal(make({ example: false, path: '/talks/' }).saveFileName(), 'Presentation.html', 'G3: an address without .html is no example either');
+  assert.equal(make({ bound: { name: 'aurora-final.html', deckId: 'deck-new' } }).saveFileName(), 'aurora-final.html', 'G1: after the first save, the file it was saved into');
+  assert.equal(make({ id: 'deck-old', bound: { name: 'aurora-final.html', deckId: 'deck-new' } }).saveFileName(), 'Presentation.html', 'G1: Undo of Start fresh: the example\'s file again');
+});
+
+test('G7: "much bigger text" and "veel grotere tekst" are 25% bigger; "Make the title bigger" points to the title\'s own Text size', () => {
+  for (const request of ['much bigger text', 'veel grotere tekst', 'Make the text much bigger']) {
+    const found = route(request);
+    assert.equal(found.command && found.command.kind, 'textSize', request);
+    assert.equal(found.command.up, true, request);
+    assert.equal(found.command.percent, 25, request);
+  }
+  assert.equal(route('bigger text').command.percent, 10);
+  for (const request of ['Make the title bigger', 'Maak de titel groter']) assert.equal((route(request).refusal || {}).key, 'ai.notTitleSize', request);
+  assert.match(englishUi('ai.notTitleSize'), /Text size/);
+  assert.ok(!/drag a corner/i.test(englishUi('ai.notTitleSize')));
+  assert.equal(route('Make the picture bigger').refusal.key, 'ai.notSize');
+});
+
+test('G8: only a real how-to question starts with hoe or comment', () => {
+  for (const request of ['Comment this slide', 'comment: too long', 'comment out the code', 'Comment ça va', 'hoe', 'Comment', 'Comment on slide 3']) assert.equal(a.aiHowToAsked(request), false, request);
+  for (const request of ['comment enregistrer ?', 'comment faire une copie ?', 'Comment ajouter une image', 'comment je change le thème', 'Comment ça marche ?', 'hoe druk ik af?', 'hoe sla ik dit bestand op', 'how do I add a chart?']) assert.equal(a.aiHowToAsked(request), true, request);
+});
+
+test('G9: "undo" after "redo" says what came back, never "Undone: Done again: …"', () => {
+  const step = { id: 1 }, said = [];
+  const editor = { future: [step], history: [], redo() { this.history.push(this.future.pop()); } };
+  const ctx = load([['redoLast', '17-editor-ai-commands.js'], ['undoLast', '17-editor-ai-commands.js']], { editor: Object.assign(editor, { undo() { this.future.push(this.history.pop()); } }), ui: englishUi, toastGate: { last: englishUi('editor.redid', { what: 'Hide slide 3' }) } });
+  const self = { last: null, steps: [], panelUndoButtons: () => [] }, run = { say: text => said.push(text) };
+  ctx.redoLast.call(self, run);
+  ctx.undoLast.call(self, run);
+  assert.equal(said[0], 'Done again: Hide slide 3');
+  assert.equal(said[1], 'Undone: Hide slide 3');
+});
+
+test('G12: "light theme please" switches the theme; "add slide" without an article is a bare new slide', () => {
+  for (const request of ['light theme please', 'theme light please', 'Licht thema graag']) {
+    const found = route(request);
+    assert.equal(found.command && found.command.kind, 'theme', request);
+    assert.equal(found.command.theme, 'light', request);
+  }
+  for (const request of ['add slide', 'Add new slide', 'voeg dia toe', 'add slide at the end']) assert.ok(a.aiBareNewSlide(request), request);
+  assert.ok(!a.aiBareNewSlide('add slide about pricing'));
 });

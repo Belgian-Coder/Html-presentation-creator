@@ -111,11 +111,21 @@
         'changed' (same name, other content: changed outside the editor, or another copy of the file) or 'none'
         (another name, no permission, or gone). A name and a time are not enough: two copies can share both. */
     async fileCheck(handle) {
+      const bound = boundFreshFile();
+      if (handle && bound && handle === bound.handle) return this.freshFileCheck(handle, bound.record);
       if (!handle || handle.name !== currentFileName()) return 'none';
       if (!(await this.allowWriting(handle))) return 'none';   // a new session asks permission first (one click)
       const file = await this.readHandle(handle);
       if (!file) return 'none';
       return (await this.isThisPage(file)) ? 'same' : 'changed';
+    },
+    /** Round 291: fileCheck for a fresh talk's own file (bindFreshFile): 'same' while it holds what the last save wrote into it. */
+    async freshFileCheck(handle, record) {
+      if (!(await this.allowWriting(handle))) return 'none';
+      const file = await this.readHandle(handle);
+      if (!file) return 'none';
+      if (record.size === file.size && record.modified === file.lastModified) return 'same';
+      return textFingerprint(await file.text()) === record.print ? 'same' : 'changed';
     },
     /** The file behind a handle (its text is read only when needed), or null when it cannot be read. */
     async readHandle(handle) {
@@ -244,7 +254,7 @@
         if (handle && !this.handleBound(handle)) { this.askWhereToSave(handle, true); return; }   // same content is not proof: which copy is it? you say so once per tab
         if (!handle) {
           // the save window opens straight from the click (a question first would use up the browser's permission)
-          showToast(freshFileName() ? ui('editor.pickFreshFile', { file: freshFileName(), current: currentFileName() }) : ui('editor.pickThisFile', { file: currentFileName() }));   // (round 291: a fresh talk's first save suggests its own name)
+          showToast(saveFileName() !== currentFileName() ? ui('editor.pickFreshFile', { file: saveFileName(), current: currentFileName() }) : ui('editor.pickThisFile', { file: currentFileName() }));   // (round 291: a fresh talk's first save suggests its own name)
           await this.pickAndSave(save);
           return;
         }
@@ -255,11 +265,13 @@
     downloadWork(instead) {
       const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
       const html = this.serialize({ savedAt });
-      const name = saveFileName();   // (round 291: a fresh talk downloads under its own name)
+      const name = saveFileName(), fresh = !!freshFileName();   // (round 291: a fresh talk downloads under its own name)
       downloadFile(name, html, 'text/html');
       this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
+      this.downloadedName = name;   // (and under which name: round 291, G2)
       runSafely('first steps', () => editorFirstRun.update());
-      showToast(instead ? ui('editor.savedToDownloads', { file: name }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: name }));
+      // (a download is never bound: a fresh talk's toast says this page stays the example and the downloaded file is the one to open)
+      showToast(fresh ? ui('editor.downloadedFresh', { file: name, current: currentFileName() }) : instead ? ui('editor.savedToDownloads', { file: name }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: name }));
       editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
     },
     /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */

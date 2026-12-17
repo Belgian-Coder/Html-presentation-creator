@@ -375,6 +375,7 @@
         else if (button.dataset.recover === 'later') { this.open = false; this.askedAt = this.lateMs(); }
         else this.putBack();
         updatePresenterView();
+        if (!event.detail) presenterRefocus(panel, button);   // (G10: the buttons are drawn again or go: the keyboard stays in the box or beside it)
       });
     },
   };

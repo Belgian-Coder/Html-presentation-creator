@@ -58,6 +58,7 @@
         '<button type="button" class="welcome-mine" data-welcome="mine">' + uiIcon('star') + '<b>' + escapeHtml(ui('welcome.mineTitle')) + '</b><small>' + escapeHtml(ui('welcome.mineHint')) + '</small></button>' +
         '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button></div></section>';
       const choose = name => {
+        this.opener = null;   // (a choice goes on from the slide area: only Esc, Close or the backdrop give the keyboard back to the menu's button, G6)
         this.end();
         if (name === 'template') editor.openNewDialog(true);
         else if (name === 'notes') notesStart.open();

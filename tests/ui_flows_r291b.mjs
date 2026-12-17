@@ -2,6 +2,7 @@
 //   F4 while Download / Not now waits, "delete slide 2" runs at once and takes the card away; "add a slide after this one" opens + New slide (no model).
 //   F3 "undo" twice takes back two plain commands, newest first.   F5 the outline preview numbers only its own rows (a thumbnail's points are no slides).
 //   F7 the From my notes tile keeps its words inside at 1366, 1100 and 900 px.   F8 a fresh talk from notes shows and suggests its own file name at its first save.
+//   G3 a user's own Presentation.html is no example.   G2 the download fallback names the downloaded file.   G1 the file a fresh talk is saved into is the one Save writes into (no save window the second time).
 // The unit tests are tests/ai-291.test.mjs.
 
 /** A stand-in Prompt API that stays 'downloadable': no model is set up. */
@@ -97,6 +98,48 @@ export async function r291b({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`document.querySelector('.editor [data-action="save"]').click(); 1`);
   await waitFor(`!!window.__r291Picked`, 8000);
   check(await evaluate(`window.__r291Picked`) === 'project-aurora.html', 'r291b F8: the first save of the fresh talk does not suggest project-aurora.html: ' + await evaluate(`window.__r291Picked`));
+  const toasts = `[...document.querySelectorAll('.toast')].filter(t => t.getClientRects().length).map(t => t.textContent).join(' | ')`;
+  const clearToasts = () => evaluate(`document.querySelectorAll('.toast').forEach(t => t.remove()); 1`);
+  const save = () => evaluate(`document.querySelector('.editor [data-action="save"]').click(); 1`);
+
+  // ---- G3: a user's own Presentation.html (no data-sample-deck) is no example: Save suggests its own name and says nothing of an example ----
+  await clearToasts();
+  await evaluate(`window.__r291Picked = ''; document.getElementById('deck').removeAttribute('data-sample-deck'); document.querySelectorAll('.editor-slide-list > li')[0]?.click(); 1`); await sleep(500);
+  const ownChip = await evaluate(`document.querySelector('.editor-file > span').textContent`);
+  await save(); await waitFor(`!!window.__r291Picked`, 8000); await sleep(300);
+  const own = { chip: ownChip, picked: await evaluate(`window.__r291Picked`), said: await evaluate(toasts) };
+  check(own.chip === 'Presentation.html' && own.picked === 'Presentation.html' && !/example/i.test(own.said), 'r291b G3: a user\'s own Presentation.html is still taken for the example: ' + JSON.stringify(own));
+  await evaluate(`document.getElementById('deck').setAttribute('data-sample-deck', ''); document.querySelectorAll('.editor-slide-list > li')[0]?.click(); 1`); await sleep(500);
+
+  // ---- G2: the download fallback names the file it downloaded and says this page cannot save into it ----
+  await clearToasts();
+  await evaluate(`window.__r291Keep = window.showSaveFilePicker; window.showSaveFilePicker = undefined; window.__files = []; window.__blobs = {}; window.__r291Mk = URL.createObjectURL; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
+    window.__r291Click = HTMLAnchorElement.prototype.click; const ac = window.__r291Click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__files.push({ name: this.download }); else ac.call(this); }; 1`);
+  await save();
+  await waitFor(`window.__files.length > 0 && /Downloaded/.test(document.querySelector('.editor-status').title)`, 8000);
+  const down = await evaluate(`({ files: window.__files.map(f => f.name), status: document.querySelector('.editor-status').title, said: ${toasts} })`);
+  check(down.files[0] === 'project-aurora.html' && /project-aurora\.html/.test(down.status) && !/Presentation\.html/.test(down.status), 'r291b G2: the status bar does not name the downloaded file: ' + JSON.stringify(down));
+  check(/open project-aurora\.html/i.test(down.said) && !/remembers/i.test(down.said), 'r291b G1: the download fallback does not say plainly that this page cannot save into the downloaded file: ' + JSON.stringify(down));
+  await evaluate(`HTMLAnchorElement.prototype.click = window.__r291Click; URL.createObjectURL = window.__r291Mk; 1`);
+
+  // ---- G1: saving the fresh talk to its suggested name makes that file the one Save writes into: the second save opens no save window ----
+  await clearToasts();
+  await evaluate(`window.__r291Disk = {}; window.__r291Mod = {}; window.__r291Picks = 0; window.__r291Writes = 0; window.__r291Mark = 1;
+    window.showSaveFilePicker = async options => { window.__r291Picks++; const name = options.suggestedName; return { kind: 'file', name, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+      getFile: async () => new File([window.__r291Disk[name] || ''], name, { lastModified: window.__r291Mod[name] || 1 }),
+      createWritable: async () => { const parts = []; return { write: async x => { parts.push(x); }, close: async () => { window.__r291Disk[name] = await new Blob(parts).text(); window.__r291Mod[name] = Date.now(); window.__r291Writes++; }, abort: async () => {} }; } }; }; 1`);
+  await save();
+  await waitFor(`window.__r291Writes === 1 && !document.querySelector('.editor').classList.contains('is-saving')`, 10000); await sleep(800);
+  const idOf = `((window.__r291Disk['project-aurora.html'] || '').match(/data-deck-id="([^"]+)"/) || [])[1] || ''`;
+  const firstSave = await evaluate(`({ picks: window.__r291Picks, writes: window.__r291Writes, id: ${idOf}, chip: document.querySelector('.editor-file > span').textContent, unsaved: document.querySelector('.editor-status').classList.contains('is-unsaved'), mark: window.__r291Mark, said: ${toasts}, title: document.title })`);
+  check(firstSave.picks === 1 && firstSave.writes === 1 && firstSave.id && firstSave.chip === 'project-aurora.html' && !firstSave.unsaved && firstSave.mark === 1 && /project-aurora\.html/.test(firstSave.title), 'r291b G1: the first save into project-aurora.html did not make it this talk\'s file: ' + JSON.stringify(firstSave));
+  check(/Save now writes into project-aurora\.html/.test(firstSave.said), 'r291b G1: the first save does not say Save now writes into project-aurora.html: ' + JSON.stringify(firstSave.said));
+  await clearToasts();
+  await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
+  await key('s', 'KeyS', 83, 2);
+  await waitFor(`window.__r291Writes === 2`, 10000); await sleep(600);
+  const secondSave = await evaluate(`({ picks: window.__r291Picks, writes: window.__r291Writes, id: ${idOf}, dialog: !!document.querySelector('.editor-dialog:not([hidden])'), chip: document.querySelector('.editor-file > span').textContent, mark: window.__r291Mark })`);
+  check(secondSave.picks === 1 && secondSave.writes === 2 && secondSave.id === firstSave.id && !secondSave.dialog && secondSave.chip === 'project-aurora.html' && secondSave.mark === 1, 'r291b G1: the secondSave save opened the save window, asked, or gave the file a new deck id: ' + JSON.stringify({ firstSave, secondSave }));
   await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await sleep(900);
   check(await evaluate(`document.querySelector('.editor-file > span').textContent`) === 'Presentation.html', 'r291b F8: after Undo of the fresh talk the file chip does not say Presentation.html again');
 }

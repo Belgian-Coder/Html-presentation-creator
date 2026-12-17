@@ -95,7 +95,7 @@
         const raw = (event.clipboardData || window.clipboardData).getData('text/plain');
         const code = event.target.closest('.fx-code-body');
         if (code && (/[\r\n]/.test(raw) || this.codeSpansRows())) {   // (round 290: code keeps its lines and indents; the editor's own paste does not run again; a few words in one line stay an in-line paste)
-          if (raw.length > 20000) showToast(ui('editor.codePasteCut'));
+          if (raw.length > 20000) { showToast(ui('editor.codePasteCut')); this.codeCutAt = Date.now(); }   // (the overflow warning that may follow keeps this message: checkOverflow)
           if (this.codeEdit(event.target, raw.slice(0, 20000), ui('cmd.paste'))) { event.stopPropagation(); return; }
         }
         if (!code && raw.length <= 2000 && this.pastePoints(event.target, raw)) return;   // (round 270: several lines into a point of a list are several points, one undo step)

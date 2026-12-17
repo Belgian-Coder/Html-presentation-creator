@@ -176,6 +176,7 @@
 .editor-title { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .editor-file { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-muted); }
 .editor-file .ic { width: 16px; height: 16px; }
+.editor-file.is-fresh > span { font-style: italic; }   /* (round 291: a name not written yet, only what Save suggests) */
 .status-slide { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); }
 .status-position { padding: 1px 8px; border-radius: var(--r-pill); background-color: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); font-weight: 600; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-bar-group { display: flex; gap: 6px; }

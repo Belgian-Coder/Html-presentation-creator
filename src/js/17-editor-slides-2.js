@@ -95,11 +95,11 @@
     renderStatus() {
       if (!this.element) return;
       const fileChip = this.element.querySelector('.editor-file');
-      const fresh = freshFileName();   // (round 291: a fresh talk shows the name its first save suggests)
-      setPlainText(fileChip.querySelector(':scope > span'), fresh || currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
-      fileChip.title = fresh ? ui('editor.fileFresh', { file: fresh, current: currentFileName() }) : currentFileName();   // (below 1100 px wide the chip is hidden: the Save button's tooltip and the page title keep the name)
+      const bound = boundFreshFile(), fresh = bound ? '' : freshFileName(), shownName = bound ? bound.name : fresh || currentFileName();   // (round 291: a fresh talk shows the name its first save suggests, then the file it was saved into)
+      setPlainText(fileChip.querySelector(':scope > span'), shownName);   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
+      fileChip.title = fresh ? ui('editor.fileFresh', { file: fresh, current: currentFileName() }) : shownName;   // (below 1100 px wide the chip is hidden: the Save button's tooltip and the page title keep the name)
       fileChip.classList.toggle('is-fresh', !!fresh);
-      const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusDownloaded', { file: currentFileName() }) : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
+      const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusDownloaded', { file: this.downloadedName || currentFileName() }) : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
       runSafely('first steps', () => editorFirstRun.update());
       const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
       const shortText = this.saving ? statusText : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusShortDownloaded') : this.dirty ? ui(this.draftFailed ? 'editor.statusShortDraftFailed' : 'editor.statusShortUnsaved') : ui(this.draftsOff ? 'editor.statusShortDraftsOff' : 'editor.statusShortSaved');   // (round 250: "Saved, no drafts" when this browser keeps none)
@@ -108,7 +108,7 @@
       status.classList.toggle('is-unsaved', this.dirty);
       this.element.classList.toggle('is-unsaved', this.dirty);   // (the dot on Save of a phone's bar: css/13, a class instead of a :has() rule)
       status.classList.toggle('is-saving', !!this.saving);   // (the dot before the words: css/13)
-      if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
+      if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + shownName + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
       this.element.querySelector('[data-action="redo"]').disabled = !this.future.length;
       const lastSlide = this.modelScenes().length <= 1;

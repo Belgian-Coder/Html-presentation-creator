@@ -26,7 +26,7 @@
     const place = '(?:\\s+(?:on|of|in|for|across|op|van|in|voor|de|du|sur|dans)\\s+((?:(?:this|that|the|deze|die|de|het|cette|la|le)\\s+)?(?:(?:current|huidige|last|first|laatste|eerste|dernière|première)\\s+)?(?:slide|dia|diapositive|diapo)(?:\\s*#?\\d{1,3})?))?';
     const patterns = [
       [lead + '(?:(?:make|set|turn|get|maak|zet|rends|mets|fais)\\s+)?' + noun + place + '\\s+' + bit + way + place + tail, 2, [1, 3]],   // ("make the font bigger", "tekst op dia 3 groter", "le texte plus grand")
-      [lead + '(?:(?:make|use|give\\s+me|maak|gebruik)\\s+)?(?:a\\s+|een\\s+)?(bigger|larger|smaller|grotere|kleinere)\\s+' + noun + place + tail, 1, [2]],   // ("bigger text", "grotere letters")
+      [lead + '(?:(?:make|use|give\\s+me|maak|gebruik)\\s+)?(?:a\\s+|een\\s+)?(?:(?:' + strong + ')\\s+)?(bigger|larger|smaller|grotere|kleinere)\\s+' + noun + place + tail, 1, [2]],   // ("bigger text", "grotere letters")
       [lead + '(increase|enlarge|grow|raise|decrease|reduce|shrink|lower|vergroot|verklein|verhoog|verlaag|agrandi\\p{L}*|augmente\\p{L}*|r[ée]dui\\p{L}*|diminue\\p{L}*)\\s+' + noun + '(?:\\s+size)?' + place + tail, 1, [2]],   // ("increase the font size", "verklein de tekst", "agrandis le texte")
       [lead + '(?:make|maak|fais|rends|mets)\\s+(?:(?:it|this|that|het|dit|dat|ça|ca|le|la|les)\\s+)?' + bit + way + place + tail, 1, [2]],   // (round 291: "make it bigger", "maak het groter", "fais plus grand": the selected text, else the slide)
       [lead + '(agrandi\\p{L}*|r[ée]dui\\p{L}*|grossi\\p{L}*|vergroot|verklein)(?:-(?:le|la|les)|\\s+(?:het|dit))' + tail, 1, []],   // (round 291: "agrandis-le", "verklein het")
@@ -37,7 +37,7 @@
       if (!found) continue;
       const word = found[wayAt].toLowerCase(), slideWords = placesAt.map(at => found[at]).find(Boolean) || '';
       const made = { up: /^(?:bigger|larger|greater|groter|grotere|plus\s+grand|increase|enlarge|grow|raise|vergroot|verhoog|agrandi|augmente|grossi)/u.test(word), slideWords };
-      if (new RegExp('(?<![\\p{L}])(?:' + strong + ')\\s+(?:' + up + '|' + down + ')', 'iu').test(text)) made.strong = true;   // (round 291: 25% instead of 10%)
+      if (new RegExp('(?<![\\p{L}])(?:' + strong + ')\\s+(?:' + up + '|' + down + '|grotere|kleinere)', 'iu').test(text)) made.strong = true;   // (G7: "much bigger text", "veel grotere tekst")   // (round 291: 25% instead of 10%)
       return made;
     }
     return null;
