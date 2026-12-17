@@ -1,6 +1,6 @@
 // touch_flows part r281a (round 281): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=r281a node tests/touch_flows.mjs Presentation.html).
 //   P1 the presenter's top bar buttons stay 44 px on a tall tablet, P2 Hold is 44 px on a tablet, P3 the editor's docks fold while the keyboard is up on a tablet lying down,
-//   P5 a tablet upright gives the slide a tall centred region and the words a short strip (a phone keeps its view), P6 the first hint on a tablet names the tap zones.
+//   P6 the first hint on a tablet names the tap zones.
 
 /** The part, with the helpers of touch_flows.mjs. */
 export async function r281a({ call, evaluate, waitFor, sleep, check, problems, device }) {
@@ -14,20 +14,8 @@ export async function r281a({ call, evaluate, waitFor, sleep, check, problems, d
   await evaluate(`document.getElementById('btnPresenter').click(); 1`); await sleep(1800);
   const hold = await evaluate(`(() => { const nav = document.querySelector('.presenter-phone-nav'), b = nav && nav.querySelector('.presenter-phone-hold'); if (!b) return null; nav.classList.add('has-output'); b.hidden = false; const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })()`);
   check(hold && hold.h >= 44, 'r281a P2: Hold is under 44 px high at 820: ' + JSON.stringify(hold));
-  // P5 the audience view of a tablet and of a phone
-  const region = () => evaluate(`JSON.stringify({ tablet: document.getElementById('deck').classList.contains('is-tablet-view'), phone: document.getElementById('deck').classList.contains('is-phone-view'), region: Math.round(parseFloat(document.getElementById('deck').style.getPropertyValue('--phone-slide-height'))), cls: document.getElementById('deck').className, slide: (r => ({ w: Math.round(r.width), h: Math.round(r.height) }))(document.querySelector('#stage > section.scene.is-active').getBoundingClientRect()), words: Math.round(((document.querySelector('.phone-text') || { getBoundingClientRect: () => ({ height: -1 }) }).getBoundingClientRect()).height), high: innerHeight, wide: innerWidth })`).then(JSON.parse);
-  await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);   // (the presenter view above is kept for the next start)
-  for (const [w, h] of [[1024, 1366], [820, 1180], [768, 1024]]) {
-    if (!await device(w, h, '#numbers')) { problems.push('r281a: the tablet ' + w + ' did not start'); return; }
-    await sleep(900);
-    if (await evaluate(`document.getElementById('deck').classList.contains('is-presenter')`)) { await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`); await device(w, h, '#numbers'); await sleep(900); }   // (a presenter view kept from the part above)
-    const v = await region();
-    check(v.tablet && v.phone && v.region >= v.high * 0.6 && v.slide.w >= v.wide - 2 && v.words <= v.high * 0.4, 'r281a P5: the tablet ' + w + ' x ' + h + ' view is not large: ' + JSON.stringify(v));
-  }
-  if (!await device(390, 844, '#numbers')) { problems.push('r281a: the phone did not start'); return; }
-  await sleep(900);
-  const ph = await region();
-  check(ph.phone && !ph.tablet && Math.abs(ph.region - 390 * 9 / 16) < 2, 'r281a P5: the phone view changed: ' + JSON.stringify(ph));
+  const fit = await evaluate(`(() => { const nav = document.querySelector('.presenter-phone-nav'), mid = nav && nav.querySelector('.presenter-phone-mid'); return mid ? { nav: nav.clientHeight, mid: mid.scrollHeight } : null; })()`);
+  check(fit && fit.mid <= fit.nav + 1, 'r281a G10: the middle column of the bar is higher than the bar: ' + JSON.stringify(fit));
   // P6 the first hint on a landscape tablet names the tap zones
   if (!await device(1180, 820)) { problems.push('r281a: the lying tablet did not start'); return; }
   await evaluate(`localStorage.clear(); 1`);
@@ -45,4 +33,11 @@ export async function r281a({ call, evaluate, waitFor, sleep, check, problems, d
   await fake(false); await sleep(900);
   const down = await folded();
   check(!before.l && up.kb && up.l && up.r && !down.l && !down.r, 'r281a P3: the docks (before, keyboard up, after): ' + JSON.stringify([before, up, down]));
+  // G9 the keyboard goes up, the editor closes and opens again: the docks are not folded
+  await fake(true); await sleep(900);
+  await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1200);
+  await fake(false); await sleep(600);
+  await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(2500);
+  const again = await folded();
+  check(!again.l && !again.r, 'r281a G9: the docks are folded after the editor opens again: ' + JSON.stringify(again));
 }

@@ -13,7 +13,7 @@ On `<section class="scene" ...>`. `deck.py set-slide` writes them.
 | Title | `data-title="..."` | Any text (chapter bar, presenter view, lists) |
 | Name | `data-name="..."` | Required, unique, `^[a-z0-9][a-z0-9-]*$`. Renaming updates `data-goto` and `data-until`. |
 | Time | `data-estimate="50"` | Seconds. A time set in Settings wins in that browser. |
-| Transition | `data-transition="fade"` | Absent (slides in), `fade`, `zoom`, `rise`, `blur`, `flip`, `push`, `cover`, `uncover`, `wipe`, `circle`, `split`, `cube`, `none` |
+| Transition | `data-transition="fade"` | Absent (slides in), `fade`, `zoom`, `rise`, `blur`, `flip`, `push`, `cover`, `uncover`, `wipe`, `circle`, `split`, `cube`, `morph`, `none` |
 | Speed | `data-transition-speed="fast"` | `fast`, `slow` (absent = normal) |
 | Self-running | `data-advance="8"` | 1-600 s: takes the next click or slide after N s. With `data-loop` on `#deck` it restarts after the last slide. |
 | Skip | `data-skip` | Next and Back pass over it; still in the slide and chapter lists; not in the time plan |

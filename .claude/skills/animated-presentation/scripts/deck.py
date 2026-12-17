@@ -1023,7 +1023,7 @@ def check_lean_effects(deck, slides, errors, warnings):
             warnings.append('slide %s: names %s, but this file has no style for it (a copy that left out the style of the effects it did not use); paste the slide into the full file instead' % (slide.get('data-name') or '?', ', '.join(missing)))
 
 
-TRANSITIONS = ('fade', 'zoom', 'rise', 'blur', 'flip', 'push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube', 'none')   # (file-format / features.md: data-transition)
+TRANSITIONS = ('fade', 'zoom', 'rise', 'blur', 'flip', 'push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube', 'morph', 'none')   # (file-format / features.md: data-transition)
 
 
 def check_slide_motion(deck, slides, errors, warnings):
@@ -1042,6 +1042,8 @@ def check_slide_motion(deck, slides, errors, warnings):
             if unknown:
                 warnings.append('%s: class %s is no effect of this page (no effect or layout makes it)' % (where, ', '.join(unknown)))
         for name in sorted(morphs[index]):
+            if name.startswith('agenda-'):   # (a layout's name: its partner, the agenda, is made when the slide is added)
+                continue
             if not any(name in morphs[other] for other in range(len(slides)) if other != index):
                 warnings.append('%s: data-morph="%s" has no partner on another slide (nothing glides)' % (where, name))
 
@@ -1397,7 +1399,7 @@ DECK_ATTRIBUTES = set(DECK_ENUMS) | {   # file-format.md 3: every other attribut
     'data-deck-id', 'data-footer-text', 'data-loop', 'data-talk-minutes', 'data-routes', 'data-spotlight', 'data-editor-guides', 'data-saved-at',
     'data-preview-copy', 'data-no-editor', 'data-no-presenter', 'data-smart-transitions', 'data-optional-chapters', 'data-speaker-roles', 'data-sample-deck',
     'data-languages', 'data-decimal', 'data-thousands', 'data-review', 'data-review-of', 'data-narrated', 'data-narrated-id', 'data-rehearsal-audio',
-    'data-transcripts', 'data-cues', 'style', 'data-booth', 'data-ai'}
+    'data-transcripts', 'data-cues', 'style', 'data-booth', 'data-ai', 'data-backdrop', 'data-glossary', 'data-show-pack', 'data-open-language'}
 
 
 def check_deck_setting(name, value):
@@ -1597,9 +1599,10 @@ def cmd_replace_text(deck, command, rest, options):
             if escaped_old in raw:
                 times = raw.count(escaped_old) if options.get('--all') else 1
                 edit.replace(start, end, raw.replace(escaped_old, html.escape(new, quote=False), times))
-                if 'data-sample' in owner.attrs and id(owner) not in typed:
-                    typed.add(id(owner))
-                    edit.replace(owner.start, owner.open_end, start_tag_with(deck, owner, {}, ['data-sample']))
+                marked = next((a for a in ancestors(owner) if 'data-sample' in a.attrs and a.tag != 'section'), None)   # (the nearest example mark within the slide)
+                if marked is not None and id(marked) not in typed:
+                    typed.add(id(marked))
+                    edit.replace(marked.start, marked.open_end, start_tag_with(deck, marked, {}, ['data-sample']))
                 count += times
                 if not options.get('--all'):
                     break
@@ -1665,6 +1668,16 @@ def cmd_set_block(deck, command, rest, options):
     return 0
 
 
+OPTIONAL_THEME_KEYS = ('--color-accent-text', '--font-display', '--font-body', '--font-mono', '--radius-scale', '--title-tracking', '--display-stretch', '--title-scale')   # (file-format.md 7.1: the keys a theme may add)
+
+
+def write_backdrop(deck, edit, color):
+    """The first-paint background on #deck (data-backdrop) follows the active theme's background."""
+    node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    if node and re.fullmatch(r'#[0-9a-fA-F]{6}', str(color)):
+        edit.replace(node.start, node.open_end, start_tag_with(deck, node, {'data-backdrop': color}))
+
+
 def cmd_set_theme_color(deck, command, rest, options):
     """set-theme-color: one colour of a theme."""
     edit = Edit(deck, options)
@@ -1679,14 +1692,16 @@ def cmd_set_theme_color(deck, command, rest, options):
     if not variable.startswith('--'):
         variable = '--' + variable
     known = themes['themes'][name]
-    if not re.fullmatch(r'#[0-9a-fA-F]{6}', str(value)):
+    if variable.startswith('--color-') and not re.fullmatch(r'#[0-9a-fA-F]{6}', str(value)):
         raise SystemExit('"%s" is not a colour: write it as #rrggbb, like #e86a92.' % value)
-    if variable not in known:
+    if variable not in known and variable not in OPTIONAL_THEME_KEYS:
         if '--force' not in options:
             raise SystemExit('Theme "%s" has no %s (it has: %s). Use --force to add it anyway.' % (name, variable, ', '.join(k for k in known if k.startswith('--'))))
         print('note: %s is new in theme "%s"' % (variable, name))
     known[variable] = value
     edit.replace(node.open_end, node.close_start, '\n' + json.dumps(themes, indent=2, ensure_ascii=False) + '\n')
+    if variable == '--color-background' and name == themes.get('active'):
+        write_backdrop(deck, edit, value)
     edit.commit('theme "%s": %s = %s' % (name, variable, value))
     return 0
 
@@ -1701,6 +1716,7 @@ def cmd_activate_theme(deck, command, rest, options):
         raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes.get('themes', {}))))
     themes['active'] = name
     edit.replace(node.open_end, node.close_start, '\n' + json.dumps(themes, indent=2, ensure_ascii=False) + '\n')
+    write_backdrop(deck, edit, themes['themes'][name].get('--color-background'))
     edit.commit('active theme: ' + name)
     return 0
 
@@ -1747,7 +1763,8 @@ def cmd_add_chart(deck, command, rest, options):
     rows = ''.join('<tr><th>%s</th><td>%s</td></tr>' % (html.escape(label, quote=False), html.escape(value, quote=False)) for label, value in pairs)
     figure = '<figure class="chart reveal" style="--order:%d" data-chart="%s"%s%s>%s<table>%s</table></figure>' % (order, kind, unit, attrs, caption, rows)
     notes = next((c for c in slide.children if c.tag == 'aside' and 'speaker-notes' in c.classes()), None)
-    at = notes.start if notes else slide.close_start
+    content = [c for c in slide.children if 'content' in c.classes() and c.close_start is not None]
+    at = content[-1].close_start if content else (notes.start if notes else slide.close_start)   # (inside the last .content, where the layout's flow keeps it on the slide)
     edit = Edit(deck, options)
     edit.replace(at, at, figure + deck.nl)
     edit.commit('chart (%s, %d rows) added to "%s"' % (kind, len(pairs), rest[0]))

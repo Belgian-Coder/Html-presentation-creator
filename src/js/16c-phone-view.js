@@ -120,9 +120,7 @@
         this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); readAloud.stopWords();   // (no words on screen: their reading stops)
       }
       this.paintStrip();   // (a turn upright or the editor opening takes the strip away; the same key does nothing twice)
-      const slideHigh = CONFIG.stage.height * size.width * zoomReading.share() / CONFIG.stage.width, tablet = phone && Math.min(size.width, size.height) >= 700;   // (round 281: a tablet upright gives the slide most of the height, centred, and the words a short strip)
-      deck.classList.toggle('is-tablet-view', tablet);
-      deck.style.setProperty('--phone-slide-height', on ? (tablet ? Math.max(slideHigh, Math.round(size.height * 0.64)) : slideHigh) + 'px' : '');
+      deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * size.width * zoomReading.share() / CONFIG.stage.width + 'px' : '');
       if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
       if (on === this.on) return;
       this.closeMenu();   // (the phone turned: a menu of the other way round closes)

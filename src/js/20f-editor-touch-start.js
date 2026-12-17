@@ -311,6 +311,7 @@
     /** The editor closed: the touch wording of the texts, the toast room and the sheet's history step end with it. */
     onClose() {
       interfaceTexts.adapt = null;
+      this.keyboardFold = false;   // (a closed editor folds nothing: the next open starts with its docks as they were)
       const deckElement = document.getElementById('deck');
       if (deckElement) deckElement.style.removeProperty('--toast-room');
       if (this.backEntry) { this.backEntry = false; if (history.state && history.state.sheet) { this.ownBack = true; history.back(); } }

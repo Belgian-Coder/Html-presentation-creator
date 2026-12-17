@@ -128,6 +128,43 @@ class Round281(DeckFile):
         self.assertEqual(self.run_deck('add-chart', self.path, 'one', '--type', 'cone', '--data', 'a=1')[0], 1)
         self.assertEqual(self.run_deck('add-chart', self.path, 'one', '--data', 'a=x')[0], 1)
 
+    def test_g1_morph_is_a_known_transition(self):
+        _, warnings = self.warnings(slide('one', '<h2 data-morph="t">A</h2>', ' data-transition="morph"'), slide('two', '<h2 data-morph="t">B</h2>'))
+        self.assertEqual([w for w in warnings if 'transition' in w], [])
+
+    def test_g2_chart_goes_inside_the_content(self):
+        self.write(page([slide('one', '<h2>Hi</h2><div class="content"><p>a</p></div><aside class="speaker-notes"><p>n</p></aside>')]))
+        code, said = self.run_deck('add-chart', self.path, 'one', '--data', 'Q1=12,Q2=20')
+        self.assertEqual(code, 0, said)
+        self.assertRegex(self.read(), r'<p>a</p>\s*<figure class="chart[^>]*>.*</figure>\s*</div>\s*<aside')
+
+    def test_g3_optional_theme_keys(self):
+        self.write(page([slide('one')]).replace('{"themes": {}}</script>', '{"active": "Dark", "themes": {"Dark": {"--color-accent": "#000000"}}}</script>', 1))
+        self.assertEqual(self.run_deck('set-theme-color', self.path, 'color-accent-text', '#112233')[0], 0)
+        self.assertEqual(self.run_deck('set-theme-color', self.path, 'radius-scale', '0')[0], 0)
+        self.assertEqual(self.run_deck('set-theme-color', self.path, 'color-accent-text', 'red')[0], 1)
+        self.assertIn('"--radius-scale": "0"', self.read())
+
+    def test_g4_backdrop_follows_the_active_theme(self):
+        self.write(page([slide('one')]).replace('{"themes": {}}</script>', '{"active": "Dark", "themes": {"Dark": {"--color-background": "#000000"}, "Light": {"--color-background": "#ffffff"}}}</script>', 1))
+        self.assertEqual(self.run_deck('activate-theme', self.path, 'Light')[0], 0)
+        self.assertIn('data-backdrop="#ffffff"', self.read())
+        self.assertEqual(self.run_deck('set-theme-color', self.path, 'color-background', '#123456')[0], 0)
+        self.assertIn('data-backdrop="#123456"', self.read())
+
+    def test_g5_deck_attributes_the_page_reads(self):
+        for name in ('data-backdrop', 'data-glossary', 'data-show-pack', 'data-open-language'):
+            self.assertIn(name, deckpy.DECK_ATTRIBUTES)
+
+    def test_g6_agenda_morph_of_a_layout_needs_no_partner(self):
+        _, warnings = self.warnings(slide('one', '<h2 data-morph="agenda-chart">A</h2>'))
+        self.assertEqual([w for w in warnings if 'morph' in w], [])
+
+    def test_g7_replace_text_clears_the_mark_of_an_ancestor(self):
+        self.write(page([slide('one', '<p data-sample=""><b>Example</b> words</p>', ' data-samples=""')]))
+        self.assertEqual(self.run_deck('replace-text', self.path, 'Example', 'Real')[0], 0)
+        self.assertIn('<p><b>Real</b> words</p>', self.read())
+
 
 if __name__ == '__main__':
     unittest.main()
