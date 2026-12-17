@@ -6,7 +6,7 @@
   display: grid; grid-template-columns: 52px 1fr; grid-template-rows: 1fr 46px; gap: 10px 14px; height: 520px;
 }
 .fx-matrix .fx-axis {
-  font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .14em; text-transform: uppercase;
+  font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .14em; text-transform: uppercase;
   color: var(--color-text-muted); display: flex; align-items: center; justify-content: center; gap: 12px;
 }
 .fx-matrix .fx-axis-y { grid-area: 1 / 1; place-self: center; width: max-content; white-space: nowrap; transform: rotate(-90deg); }
@@ -80,6 +80,7 @@
 .fx-kanban .fx-lane h3 {
   margin: 0; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 600; letter-spacing: .12em;
   text-transform: uppercase; color: var(--color-text-muted);
+  line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;   /* (a long title takes two lines at most: the first card starts below them) */
 }
 .fx-kanban .fx-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 
@@ -93,6 +94,7 @@
   background: var(--color-background); border-style: solid; border-width: 1px 1px 1px 5px; border-color: var(--color-line) var(--color-line) var(--color-line) var(--tone);
   border-radius: calc(12px * var(--radius-scale)); box-shadow: 0 3px 10px color-mix(in srgb, var(--color-text) 10%, transparent);
 }
+.fx-kanban :is(.fx-card, .fx-ghost) > span { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }   /* (a long card text takes two lines at most: the card keeps its height) */
 .fx-kanban .fx-card { --col: 0; top: calc(60px + var(--row) * var(--row-pitch)); translate: calc(var(--col) * var(--pitch)) 0; }
 .fx-kanban .fx-card:nth-child(1) { --row: 0; }
 .fx-kanban .fx-card:nth-child(2) { --row: 1; --tilt: -.9deg; }

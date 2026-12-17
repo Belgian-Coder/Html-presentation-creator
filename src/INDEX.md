@@ -29,7 +29,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/base.css, 215 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 214 lines: Section 4: slide transitions
 - css/components.css, 123 lines: Section 5: shared text and components (lists, cards, icons), first part; then components-blocks.css, components-media-charts.css and components-2.css
-- css/components-blocks.css, 177 lines: Section 5: shared components, second part of components.css: generic building blocks of the slide templates (columns, frames, shapes, placeholders, count-ups)
+- css/components-blocks.css, 181 lines: Section 5: shared components, second part of components.css: generic building blocks of the slide templates (columns, frames, shapes, placeholders, count-ups)
 - css/components-media-charts.css, 131 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
 - css/picture-popout.css, 14 lines: Section 5: picture pop-out (js 08 picturePopout): a picture shown full screen over the slide while presenting, and the pictures that open
 - css/components-2.css, 152 lines: Section 5: shared text and components, first part of the second half: agenda, morph, placed freely, shapes, labels, backgrounds, progress bar, table, image looks, progress ring
@@ -39,12 +39,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-charts-line-map.css, 179 lines: Section 5b: line draw, funnel, heatmap, map pins
 - css/effects-diagrams.css, 162 lines: Section 5b: equation, mind map, org tree, venn
 - css/effects-cycle-pyramid-iceberg.css, 175 lines: Section 5b: cycle, pyramid, iceberg
-- css/effects-boards.css, 257 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
-- css/effects-text-compare.css, 311 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
-- css/effects-text-compare-2.css, 135 lines: Section 5b: second half of effects-text-compare: plans, ranking, device (the rest is in effects-browser-chat.css)
+- css/effects-boards.css, 259 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
+- css/effects-text-compare.css, 312 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
+- css/effects-text-compare-2.css, 144 lines: Section 5b: second half of effects-text-compare: plans, ranking, device (the rest is in effects-browser-chat.css)
 - css/effects-browser-chat.css, 170 lines: Section 5b: browser, chat, notifications, code diff, photo pile
 - css/effects-audience-analysis.css, 152 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css)
-- css/effects-audience-fun.css, 151 lines: Section 5b: emoji rain, checklist, particles, parallax, cube (middle of the audience effects, between effects-audience-analysis and effects-audience-analysis-2)
+- css/effects-audience-fun.css, 154 lines: Section 5b: emoji rain, checklist, particles, parallax, cube (middle of the audience effects, between effects-audience-analysis and effects-audience-analysis-2)
 - css/effects-compare-charts.css, 89 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-live-screen.css, 54 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
 - css/effects-live-camera.css, 75 lines: Section 5b: live camera (the camera bubble on the stage, shared with Record a take; the fx-webcam element and its placeholder; the presenter view's Camera row) and the applause meter (gauge, peak mark, stamp). Inside the EFFECTS CSS block

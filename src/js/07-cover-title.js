@@ -183,7 +183,7 @@
     });
   }
   /** Rows of cards, figures, steps and compare columns whose longest item holds many words get `is-wordy` (the sizes before round 223, so long text keeps its room; short text keeps the bigger look). Counts words only: no layout is read. */
-  const WORDY_ROWS = [['.cards:not(.quiz-answers)', ':scope > .card', 16], ['.stats', ':scope > .stat .stat-label', 7], ['.process-steps', ':scope > li', 14], ['.compare-columns', ':scope > .compare-column', 30]];
+  const WORDY_ROWS = [['.cards:not(.quiz-answers)', ':scope > .card', 16], ['.stats', ':scope > .stat .stat-label', 7], ['.process-steps', ':scope > li', 14], ['.compare-columns', ':scope > .compare-column', 30], ['.fx-plans', ':scope .plan-card ul', 18]];   // (a plan with many points: the card takes less room around them)
   function markWordyRows(container) {
     WORDY_ROWS.forEach(([row, item, limit]) => container.querySelectorAll(row).forEach(list => {
       const longest = Math.max(0, ...Array.from(list.querySelectorAll(item)).map(part => (part.textContent.match(/\S+/g) || []).length));

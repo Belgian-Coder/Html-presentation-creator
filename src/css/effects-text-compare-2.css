@@ -4,16 +4,25 @@
 /* ---- fx-plans: three plan cards, the recommended one lifts and glows on click 1 ---- */
 @property --plan-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .fx-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding: 28px 0 14px; align-items: stretch; }
-.fx-plans .plan { display: grid; }
+.fx-plans .plan { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 /* the recommended plan is the click item, but it is always on screen: its card does the moving */
 .fx-plans .plan[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
 .fx-plans .plan-card { position: relative; display: grid; align-content: start; gap: 16px; padding: 32px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); transition: transform .7s var(--ease-pop), opacity .5s var(--ease-out), filter .5s var(--ease-out), box-shadow .5s var(--ease-out), border-color .5s var(--ease-out), color .5s var(--ease-out), background-color .5s var(--ease-out); }
+.fx-plans .plan-card { grid-template-columns: minmax(0, 1fr); }
 .fx-plans .plan-card > * { position: relative; }
 .fx-plans h3 { margin: 0; font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
 .fx-plans .plan-price { font-family: var(--font-display); font-size: 4rem; font-weight: 800; line-height: 1; }
 .fx-plans .plan-price small { margin-left: 10px; font-family: var(--font-body); font-size: 1.5rem; font-weight: 500; color: var(--color-text-muted); }
 .fx-plans ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
 .fx-plans li { font-family: var(--font-body); font-size: 1.7rem; line-height: 1.3; }
+.scene .fx-plans :is(h3, li) { overflow-wrap: anywhere; }
+/* a plan with many points (the script sets is-wordy: a list of 18 words or more): a closer card, so its points end on the slide */
+.fx-plans.is-wordy .plan-card { padding: 22px 26px; gap: 10px; }
+.fx-plans.is-wordy .plan-price { font-size: 3rem; }
+.fx-plans.is-wordy ul { margin-top: 0; gap: 6px; }
+/* five points or more in a plan: smaller words and closer lines, so the card ends on the slide */
+.fx-plans li:first-child:nth-last-child(n+5), .fx-plans li:first-child:nth-last-child(n+5) ~ li { font-size: 1.55rem; line-height: 1.2; }
+.fx-plans li:first-child:nth-last-child(n+7), .fx-plans li:first-child:nth-last-child(n+7) ~ li { font-size: 1.5rem; line-height: 1.12; margin-block: -3px; }
 .fx-plans li::before { content: "✓ "; color: var(--color-teal); font-weight: 700; }
 /* end state: the best card lifted, scaled and glowing, the others dimmed */
 .fx-plans .plan-best .plan-card { z-index: 2; transform: translateY(-18px) scale(1.07); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); border-color: transparent; box-shadow: 0 22px 60px color-mix(in srgb, var(--color-accent) 35%, transparent); }
@@ -56,7 +65,7 @@
 .fx-ranking .rank-num { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--color-accent); color: var(--color-background); font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; line-height: 1; }
 .fx-ranking .rank-num::before { content: counter(rk-final); }
 .fx-ranking .rank-name { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; line-height: 1; }
-.fx-ranking .rank-note { margin-left: auto; font-family: var(--font-body); font-size: 1.4rem; color: var(--color-text-muted); }
+.fx-ranking .rank-note { margin-left: auto; font-family: var(--font-body); font-size: 1.5rem; color: var(--color-text-muted); }
 /* while playing: the number shows the row's present place (the script sets --rk-num); rows not yet in place stay plain */
 .fx-ranking.fx-live .rank-num::before { counter-reset: rk-now var(--rk-num); content: counter(rk-now); }
 .fx-ranking.fx-live .rank-row:not(.is-revealed) .rank-num { background: var(--color-line); color: var(--color-text-muted); }

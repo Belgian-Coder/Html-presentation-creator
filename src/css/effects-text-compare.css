@@ -245,7 +245,7 @@
 .fx-balance .bal-plate::before { content: ""; position: absolute; z-index: -1; bottom: 100%; left: calc(50% - 1px); width: 2px; height: 272px; background: var(--color-text-muted); opacity: .45; }
 .fx-balance .bal-plate { position: absolute; left: 20px; right: 20px; bottom: 0; height: 48px; display: grid; place-items: center; background: linear-gradient(color-mix(in srgb, var(--color-text) 8%, var(--color-surface)), var(--color-surface));
   border: 0; border-top: 3px solid var(--color-text-muted); border-radius: 0 0 200px 200px / 0 0 48px 48px; box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-text-muted) 60%, transparent); }
-.fx-balance .bal-plate b { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .14em; text-transform: uppercase; }
+.fx-balance .bal-plate b { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .14em; text-transform: uppercase; }
 .fx-balance .bal-pros .bal-plate b { color: var(--color-teal); }
 .fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
 .fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 48px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
@@ -262,12 +262,13 @@
 .fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
 /* the whole box is the click item: it is always on screen, its parts play */
 .fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
-.fx-versus .vs-side { position: absolute; inset: 0; isolation: isolate; display: grid; align-content: center; gap: 22px; padding: 0 56px; }
+.fx-versus .vs-side { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 22px; padding: 0 56px; }
 .fx-versus .vs-side::before { content: ""; position: absolute; inset: 0; z-index: -1; }
-.fx-versus .vs-left { padding-right: 54%; }
+.fx-versus .vs-left { padding-right: calc(50% + 9rem); }   /* (the words stop short of the VS badge in the middle, a gutter of 9rem each side) */
 .fx-versus .vs-left::before { clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%); background: linear-gradient(120deg, color-mix(in srgb, var(--color-teal) 48%, var(--color-background)), color-mix(in srgb, var(--color-teal) 18%, var(--color-background))); }
-.fx-versus .vs-right { padding-left: 54%; justify-items: end; text-align: right; }
+.fx-versus .vs-right { padding-left: calc(50% + 9rem); justify-items: end; text-align: right; }
 .fx-versus .vs-right::before { clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%); background: linear-gradient(240deg, color-mix(in srgb, var(--color-rose) 48%, var(--color-background)), color-mix(in srgb, var(--color-rose) 18%, var(--color-background))); }
+.scene .fx-versus :is(h3, li) { overflow-wrap: anywhere; }   /* (.scene: after the base rule; the right side shrink-wraps its words, so a long word must count as breakable) */
 .fx-versus h3 { margin: 0; font-family: var(--font-display); font-size: calc(4rem * var(--title-scale, 1)); font-weight: 800; line-height: 1; letter-spacing: var(--title-tracking); }
 .fx-versus ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .fx-versus li { font-family: var(--font-body); font-size: 1.7rem; font-weight: 600; line-height: 1.25; }
