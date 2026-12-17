@@ -9,7 +9,7 @@
 .editor.is-outline-view .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was) */
 .editor.is-outline-view :is(.editor-quickbar, .editor-textbar, .editor-timeline, .editor-typing-done) { display: none !important; }
 .editor.is-outline-view .editor-statusbar :is(.editor-zoom, .editor-pan-button) { display: none; }
-.oview-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; box-sizing: border-box;
+.oview-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; box-sizing: border-box;
   padding: 12px max(20px, calc((100% - 820px) / 2)) 10px; background: color-mix(in srgb, var(--color-presenter-background) 92%, transparent);
   backdrop-filter: blur(8px); border-bottom: 1px solid var(--color-line); }
 .oview-title { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }

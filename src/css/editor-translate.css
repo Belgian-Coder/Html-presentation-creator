@@ -44,7 +44,7 @@
 .trans-io-menu[hidden] { display: none; }
 .trans-io-menu button { text-align: left; border: 0; background: none; }
 .trans-io-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--color-line); }
-.trans-machine { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; flex: 0 1 auto; }   /* (round 245: Translate everything in the bar, beside Show: the button and its note on one line while there is room) */
+.trans-machine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; flex: 0 1 auto; }   /* (round 245: Translate everything in the bar, beside Show: the button and its note on one line while there is room) */
 .trans-machine .trans-model { max-width: 26em; line-height: 1.35; }
 .trans-machine .trans-model[hidden] { display: none; }
 .trans-row.is-translating { outline-width: 2px; outline-style: solid; outline-color: color-mix(in srgb, var(--color-teal) 70%, transparent); outline-offset: -2px; }   /* (round 245: the text Translate everything works on now; the ones before it are in their rows already, To check) */

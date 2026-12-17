@@ -16,7 +16,7 @@
 :is(.editor-bottom-bar, .editor-statusbar) .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
 .editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); scrollbar-width: thin; }
 .editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
-.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; box-sizing: border-box; padding: 4px; border-radius: var(--r-md); border: 2px solid transparent; background: none; position: relative; text-align: left; }
+.editor .film-item { flex: none; display: grid; gap: 4px; width: 148px; box-sizing: border-box; padding: 4px; border-radius: var(--r-md); border: 2px solid transparent; background: none; position: relative; text-align: left; }
 .editor .film-add { display: grid; place-items: center; align-content: center; gap: 4px; width: 96px; height: 100%; min-height: 96px; padding: 4px; border-radius: var(--r-md); border: 2px dashed var(--color-line); background: none; color: var(--color-text-muted); font-size: var(--fs-md); }
 .editor .film-add .ic { width: 22px; height: 22px; }
 .editor .film-item.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
@@ -135,7 +135,7 @@
 .editor-tray-idle { display: flex; align-items: center; gap: 8px; min-width: 0; }   /* (round 250: the empty row names the open slide and offers Change layout: js 20e editorTray.idle) */
 .editor-tray-idle[hidden] { display: none; }
 .editor-tray-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--color-text-muted); }
-.editor .editor-tray-layout { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 28px; padding-top: 3px; padding-bottom: 3px; font-size: var(--fs-sm); }
+.editor .editor-tray-layout { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 28px; padding-top: 3px; padding-bottom: 3px; font-size: var(--fs-sm); }
 .editor .editor-tray-layout > .ic { width: 16px; height: 16px; }
 .editor-tray-message { width: 0; align-self: stretch; pointer-events: none; }   /* (the room the message at the row's end takes: js sets its width; the message is placed on it) */
 /* round 247: a row that adapts (js 20e placeMessage): icon chips when tight, a second line only when a message has too little room, never a control cut off */

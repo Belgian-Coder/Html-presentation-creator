@@ -73,7 +73,7 @@
 .editor .ai-tr-keep input { width: 18px; height: 18px; margin: 0; flex: none; min-width: 0; accent-color: var(--color-accent); }
 .ai-elapsed { font-size: var(--fs-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .ai-ask { display: inline-flex; align-items: center; gap: 8px; }
-.ai-key { padding: 0 5px; border-width: 1px; border-style: solid; border-color: color-mix(in srgb, currentColor 45%, transparent); border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; font-family: inherit; font-size: var(--fs-xs); line-height: 1.5; opacity: .9; }
+.ai-key { padding: 0 6px; border-width: 0; background: color-mix(in srgb, currentColor 16%, transparent); border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; font-family: inherit; font-size: var(--fs-xs); line-height: 1.5; }   /* (a soft keycap, not a second button: no outline) */
 .editor.is-touch .ai-key { display: none; }   /* (no keyboard on a phone) */
 .editor-assistant.is-asking .ai-compose, .editor-assistant.is-asking .ai-model { display: none; }   /* (the download card asks in the conversation: nothing sits over its buttons) */
 .editor-assistant .ai-model-setup { flex: none; }
@@ -117,7 +117,7 @@
 .ai-sheet-intro { margin: 0; }
 .ai-sheet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ai-sheet-count { flex: 1 1 auto; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.ai-sheet-list { display: grid; gap: 14px; align-content: start; padding: 2px; }
+.ai-sheet-list { display: grid; gap: 12px; align-content: start; padding: 2px; }
 .ai-sheet-list:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
 .ai-sheet-chapter { display: grid; gap: 8px; }
 .ai-sheet-chapter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: var(--fs-md); }

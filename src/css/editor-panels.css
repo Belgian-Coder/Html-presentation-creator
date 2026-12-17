@@ -76,7 +76,7 @@
 .timeline-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 5px 8px; border-bottom: 1px solid var(--color-line); font-size: var(--fs-sm); }
 .tl-title { display: flex; color: var(--color-text-muted); }
 .tl-title .ic, .editor .timeline-head button .ic { width: 16px; height: 16px; }
-.editor .timeline-head button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; font-size: var(--fs-xs); }
+.editor .timeline-head button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; font-size: var(--fs-xs); }
 .editor .timeline-head :is([data-tl="zoom-fit"], [data-tl="graph"]).is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .tl-time { min-width: 4.4em; margin-left: 6px; font: 600 var(--fs-xs) var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-rose); }
 .tl-zoom { display: inline-flex; gap: 2px; margin-left: auto; }   /* (a second line: still at the right) */
@@ -172,10 +172,10 @@
 .palette-text { flex: 1; min-width: 0; display: grid; }
 .palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-row small { margin-left: 6px; color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); font-size: var(--fs-xs); }
-.palette-keys, .palette-foot span { display: inline-flex; gap: 3px; white-space: nowrap; }
+.palette-keys, .palette-foot span { display: inline-flex; gap: 4px; white-space: nowrap; }
 .palette-row kbd, .palette-foot kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 6%, transparent); font: var(--fs-xs) var(--font-mono); color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); }   /* (small: a little darker than muted text, readable on the chosen row too) */
 .palette-foot { display: flex; gap: 16px; margin: 0; padding: 6px 10px 2px; border-top: 1px solid var(--color-line); font-size: var(--fs-xs); color: var(--color-text-muted); }
-.palette-foot span { align-items: center; gap: 5px; }
+.palette-foot span { align-items: center; gap: 6px; }
 @media (max-width: 600px) { .editor-palette { top: 56px; } .palette-keys, .palette-foot { display: none; } }
 /* a setting found with Ctrl+K: where it is (its tab and section), and the glow on the field once it is opened */
 .palette-row .palette-where { margin: 0; font-size: var(--fs-xs); color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

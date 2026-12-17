@@ -17,7 +17,7 @@
 .code-lang { font: 600 var(--fs-xs)/1 var(--font-mono); letter-spacing: .06em; padding: 3px 6px; border-radius: var(--r-sm); color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .code-card .editor-empty { padding-block: 14px; }
 .code-field { display: flex; border: 1px solid var(--color-line); border-radius: var(--r-sm); overflow: hidden; background: color-mix(in srgb, var(--color-text) 6%, var(--color-background)); transition: var(--state-transition); }
-.code-field:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.code-field:focus-within { border-color: var(--color-accent); outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .code-gutter { flex: none; min-width: 2.2em; box-sizing: border-box; padding: 8px 8px 24px 6px; overflow: hidden; text-align: right; white-space: pre; user-select: none; font: var(--fs-sm)/1.5 var(--font-mono); color: var(--color-text-muted); opacity: .7; background: color-mix(in srgb, var(--color-text) 5%, transparent); border-right: 1px solid var(--color-line); }
 .editor .code-field textarea.editor-code { flex: 1; min-width: 0; margin: 0; padding: 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: var(--fs-sm)/1.5 var(--font-mono); white-space: pre; tab-size: 2; resize: vertical; min-height: 80px; }
 .code-run { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--r-lg); }
@@ -63,14 +63,14 @@
 .editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
 .deck.has-menu > .toast { visibility: hidden; }
-.editor .editor-textbar button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 4px 9px; font-size: var(--fs-sm); border-radius: var(--r-lg); transition: var(--state-transition); }
+.editor .editor-textbar button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 9px; font-size: var(--fs-sm); border-radius: var(--r-lg); transition: var(--state-transition); }
 .editor .editor-textbar button .ic { width: 16px; height: 16px; }
 .editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-textbar .is-bold { font-weight: 800; } .editor-textbar .is-italic { font-style: italic; font-family: Georgia, serif; }
 .editor .editor-textbar-link { width: 220px; padding: 3px 8px; font-size: var(--fs-sm); }
 .editor-textbar .is-strike { text-decoration: line-through; }
 .editor-textbar .is-underline { text-decoration: underline; }
-.editor-textbar-colours { display: flex; gap: 3px; padding: 0 4px; border-left: 1px solid var(--color-line); }
+.editor-textbar-colours { display: flex; gap: 4px; padding: 0 4px; border-left-width: 1px; border-left-style: solid; border-left-color: var(--color-line); }
 .editor-textbar-colours[hidden] { display: none; }
 .editor .editor-textbar-colours button { width: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid var(--color-line); font-size: var(--fs-xs); line-height: 1; color: var(--color-presenter-background); }
 .editor .editor-textbar-colours button:hover { background: var(--swatch); outline: 2px solid var(--color-accent); }

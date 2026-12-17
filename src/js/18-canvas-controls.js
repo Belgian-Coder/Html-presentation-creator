@@ -189,6 +189,8 @@
       const asTime = input.type === 'text', wrap = document.createElement('span');
       const button = (direction, icon, key) => '<button type="button" data-step="' + direction + '" title="' + escapeHtml(ui(key)) + '" aria-label="' + escapeHtml(ui(key)) + '">' + uiIcon(icon) + '</button>';
       wrap.className = 'editor-stepper';
+      const nameOf = input.parentElement.querySelector(':scope > span');
+      if (nameOf && nameOf.textContent.length > 20) input.parentElement.classList.add('has-long-name');   // (a long name takes a line of its own over the stepper)
       input.parentElement.classList.add('has-stepper');   // (the style sheet has no :has(): that would check the whole page on every change)
       input.replaceWith(wrap);
       wrap.append(input);

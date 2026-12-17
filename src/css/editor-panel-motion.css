@@ -167,6 +167,6 @@
 .comment-lost { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: var(--r-pill); border: 1px dashed var(--color-rose); color: var(--color-rose); font-size: var(--fs-xs); }
 .comment-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
 .comment-actions .comment-reply, .comment-new { flex: 1 1 120px; min-width: 0; border-radius: var(--r-pill); padding: 4px 12px; }
-.editor .comment-actions button { display: inline-flex; align-items: center; gap: 5px; border-radius: var(--r-pill); }
+.editor .comment-actions button { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--r-pill); }
 .comment-actions .ic, .comments-top + .editor-buttons .ic { width: 16px; height: 16px; }
 .editor .comments-top + .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }
