@@ -72,7 +72,7 @@
       try {
         say(ui('ai.working'));
         if (!point && !this.panelEnglishSaid && !aiCapabilityAsked(request) && ['nl', 'fr'].includes(aiRequestLanguage(request))) { this.panelEnglishSaid = true; run.note(ui('ai.panelEnglish')); }   // (round 273: the panel's own words are English, said once in a line for a request in another language)
-        if (!point && this.routeTo(request, run)) return;   // (round 253: "slide 4" opens slide 4 first; a change of layout is Change layout's search)
+        if (!point && this.routeTo(request, run)) { run.instant = true; return; }   // (round 253: "slide 4" opens slide 4 first; a change of layout is Change layout's search)
         if (run.route && run.route.notesEvery && !aiTranslateTarget(request)) { await aiNotesDeck.write(request, run); return; }   // (round 253: notes for every slide, one slide at a time)
         if (run.route && run.route.proofread && run.route.scope === 'deck' && !aiTranslateTarget(request)) { await aiProofDeck.write(request, run); return; }   // (round 255: proofread every slide, one slide at a time)
         const translateTo = aiTranslateTarget(request);
@@ -108,6 +108,7 @@
       if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
       if (route.refusal) { run.say(ui(route.refusal.key, route.refusal.args)); return true; }   // (round 265: a command that cannot be done is said at once, never sent to the model)
       aiUnderstood.draw(run, request, route, slides);
+      if (route.talk) { run.say(ui('ai.talkOpened')); aiDeck.notes = request; aiDeck.openNotes(); return true; }   // (round 293: a whole new talk: Slides from my notes, the request in it, never a rewrite of this slide)
       if (route.command && !fixed) { aiCommands.run(route, run); return true; }   // (round 255: a plain command runs here, one undo step, no model)
       if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 260: asked before any slide is opened, nothing moves; round 254: more than one slide, or none named: Slide › Delete this slide does it, with Undo; round 255: "Delete slide 4" is a plain command)
       if (route.slide) {
@@ -133,7 +134,7 @@
     },
     /** The start of a question: the old one stops, the panel is cleared, Ask waits and Stop shows; gives the run: { request, scope, controller, signal, mine, say, note, session, pick, point }. `point`: { point (the button's kind), pick } for point and ask. */
     beginAsk(request, point) {
-      this.request = request; this.lastAsked = request;   // (round 260: aiLive shows no second Understood as line for it)
+      this.request = request; this.lastAsked = request; this.pointAsked = !!point;   // (round 293: drawApply keeps the point-and-ask buttons at hand after their answer)   // (round 260: aiLive shows no second Understood as line for it)
       this.stop();
       if (onDeviceAI.usingLocal()) runSafely('ai retry', () => localAI.retry());   // (a load that failed before is tried again: one failure never blocks every later question)
       this.pick = point ? point.pick : this.panel.contains(document.activeElement) && this.pick ? this.pick : this.readPick();   // (point and ask: the text selected when the button was pressed, always)
@@ -143,7 +144,7 @@
       const note = (text, fold) => {   // (round 265: a long hint shows its first sentence and folds the rest under it)
         const line = document.createElement('li'), at = fold ? text.indexOf('. ') : -1;
         if (at < 0) line.textContent = text;
-        else { const more = document.createElement('details'), head = document.createElement('summary'); head.textContent = text.slice(0, at + 1); more.append(head, document.createTextNode(text.slice(at + 1))); line.append(more); }
+        else { line.className = 'ai-note-fold'; const more = document.createElement('details'), head = document.createElement('summary'); head.textContent = text.slice(0, at + 1); more.append(head, document.createTextNode(text.slice(at + 1))); line.append(more); }
         log.appendChild(line);
       };
       const fromLog = !!document.activeElement && log.contains(document.activeElement);   // (round 255: a button in the conversation, such as Ask again or Forget, goes with it)
@@ -160,6 +161,16 @@
       this.ticker = setInterval(() => this.tick(run), 1000);   // (the seconds and what the model does, for a long question)
       return run;
     },
+    /** Round 293: the result of an instant command, said in the status line, gets its own row in the conversation right after its "Understood as" line (the footer is then for screen readers only), unless a row with Undo, an answer or a card already says it. */
+    echoInstant() {
+      const box = this.panel, progress = box && box.querySelector('.ai-progress'), log = box && box.querySelector('.ai-log'), text = progress ? progress.textContent.trim() : '';
+      if (!log || !text || text === ui('ai.working') || progress.classList.contains('is-echoed') || box.querySelector('.ai-answer, .ai-shorter, .ai-row, .ai-download-ask')) return;
+      const line = document.createElement('li'), after = Array.from(log.children).filter(item => item.matches('.ai-asked, .ai-understood')).pop();
+      line.className = 'ai-instant-said';
+      line.textContent = text;
+      if (after) after.after(line); else log.prepend(line);
+      progress.classList.add('is-echoed');
+    },
     /** The end of a question: its session goes, and Ask and Stop come back unless a newer question owns them. */
     endAsk(run) {
       const box = this.panel, stop = box.querySelector('[data-ai="stop"]');
@@ -167,6 +178,7 @@
       if (this.controller === run.controller) this.controller = null;
       if (this.askId === run.mine) {
         clearInterval(this.ticker); this.ticker = 0;
+        if (run.instant && !run.signal.aborted) this.echoInstant();   // (round 293: an instant command's result in its own row, next to its question)
         const elapsed = box.querySelector('.ai-elapsed'), go = box.querySelector('[data-ai="ask"]');
         elapsed.hidden = true; elapsed.textContent = '';
         if (document.activeElement === stop) box.querySelector('textarea').focus({ preventScroll: true });   // (Stop hides: the keyboard goes to the ask field, not to the page)

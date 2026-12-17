@@ -255,7 +255,18 @@
       const step = editor.history[editor.history.length - 1];
       const said = toastGate.last || ui('ai.cmdRedone'), prefix = ui('editor.redid', { what: '' });
       run.say(said);
-      if (step) { this.last = { step, text: said.startsWith(prefix) ? said.slice(prefix.length) : said }; this.steps = (this.steps || []).concat(this.last); }   // (G9: "undo" then says "Undone: Hid slide 3", never "Undone: Done again: …")
+      if (step) this.keepStep({ step, text: said.startsWith(prefix) ? said.slice(prefix.length) : said });   // (G9: "undo" then says "Undone: Hid slide 3", never "Undone: Done again: …"; round 293: the same pruning and limit as every command)
+      this.clearAsk();   // (round 293: done, as a command that changed slides: a second Enter must not run it again)
+    },
+    /** Round 293: one change of a command kept for "undo": the steps the editor no longer has go, at most 50 stay; it is the newest. */
+    keepStep(entry) {
+      this.last = entry;
+      this.steps = (this.steps || []).filter(each => editor.history.includes(each.step)).concat(entry).slice(-50);
+    },
+    /** Empties the ask field (and its live line) once a command is done. */
+    clearAsk() {
+      const ask = aiAssistant.panel && aiAssistant.panel.querySelector('textarea');
+      if (ask && ask.value) { ask.value = ''; ask.dispatchEvent(new Event('input', { bubbles: true })); }
     },
     /** The Undo buttons of the panel that still work, oldest first. */
     panelUndoButtons() { return aiAssistant.panel ? Array.from(aiAssistant.panel.querySelectorAll('[data-ai-command-undo], [data-ai-undo]')).filter(button => !button.disabled && !button.hidden) : []; },
@@ -292,10 +303,8 @@
       run.say(changed ? text : toastGate.last ? ui('ai.cmdNothingWhy', { reason: toastGate.last }) : ui('ai.cmdNothing'));   // (a refusal toast was held back: nothing changed, and it says why)
       if (!log || !changed) return;
       const status = aiAssistant.panel.querySelector('.ai-progress'); if (status) status.classList.add('is-echoed');   // (round 267: the conversation line says it with Undo: the status line is then only for screen readers)
-      this.last = { step, text };   // (round 258: "undo" in the ask box takes back this step: the panel's own lines are cleared at every question)
-      this.steps = (this.steps || []).filter(entry => editor.history.includes(entry.step)).concat(this.last).slice(-50);   // (round 291: and the one before, at a second "undo")
-      const ask = aiAssistant.panel.querySelector('textarea');
-      if (ask && ask.value) { ask.value = ''; ask.dispatchEvent(new Event('input', { bubbles: true })); }   // (E1, round 257: a command that changed slides is done: a second Enter must not run it again on another slide)
+      this.keepStep({ step, text });   // (round 258: "undo" in the ask box takes back this step: the panel's own lines are cleared at every question; round 291: and the one before, at a second "undo")
+      this.clearAsk();   // (E1, round 257: a command that changed slides is done: a second Enter must not run it again on another slide)
       const line = document.createElement('li');
       line.className = 'ai-command-done';
       line.innerHTML = '<span></span> <button type="button" data-ai-command-undo>' + escapeHtml(ui('toast.undoAction')) + '</button>';

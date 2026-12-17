@@ -49,6 +49,7 @@
 //  32l. Round 290 editor (r290b, tests/ui_flows_r290b.mjs): a code paste keeps its lines and indents, Ctrl+A in a code line, Replace code, the code window's first click, one title scale and close rule, the editor's toast, the Animate menu's reason line, the sheet and Share and export widths.
 //  32k. Round 289 AI panel (r289b, tests/ui_flows_r289b.mjs): the question quoted while the download question waits, no ticking seconds, the ask field kept; Bigger / Smaller text without a model; the notes chip; the AI menu's note; the On-device AI window's width.
 //  32m. Round 291 AI review (r291b, tests/ui_flows_r291b.mjs): an instant command while the download card waits, "add a slide" without a model, "undo" twice, the outline preview's numbers, the From my notes tile, a fresh talk's file name at its first save.
+//  32n. Round 293 AI review (r293ai, tests/ui_flows_r293ai.mjs): how-to and "where is" with a text selected, the live "Understood as", a whole new talk, an instant result's own row, the waiting card, the Try chips with a proposal, focus after ×.
 //  32g. Round 283 start-up (r283b, tests/ui_flows_r283b.mjs): the first slide's font faces are loaded before the page is shown, for the first slide and a #name start, CLS 0.
 //  32f. Round 282 editor polish (r282b, tests/ui_flows_r282b.mjs): the Deck tab's long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share and export, the time chip's contrast.
 //  32e. Round 280 editor learning curve (r280b, tests/ui_flows_r280b.mjs): a list point comes one per click from the picker and the empty On a click card, Hide slide in the Slide menu, Background focuses the colour, Print or PDF.
@@ -144,6 +145,7 @@ import { r288b } from './ui_flows_r288b.mjs';
 import { r290b } from './ui_flows_r290b.mjs';
 import { r289b } from './ui_flows_r289b.mjs';
 import { r291b } from './ui_flows_r291b.mjs';
+import { r293ai } from './ui_flows_r293ai.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -6797,6 +6799,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r290b', 6, () => r290b({ call, evaluate, waitFor, sleep, check, problems, startEditor, click }));   // (round 290, fixer B: code paste keeps lines and indents, Ctrl+A in a code line, Replace code, first click takes the code window, one title scale and close rule, the editor's toast, Animate's reason line and label, the Colours and fonts sheet and Share and export widths; tests/ui_flows_r290b.mjs)
     await part('r289b', 5, () => r289b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 289, fixer B: the question quoted and the ask field kept while Download / Not now waits, no ticking seconds; Bigger text / Smaller text without a model; Notes chip; the AI menu's note; the On-device AI window ~640 px; tests/ui_flows_r289b.mjs)
     await part('r291b', 7, () => r291b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 291, fixer B: a command while the download card waits, "add a slide" without a model, "undo" twice, the outline preview's numbers, the From my notes tile, a fresh talk's file name; tests/ui_flows_r291b.mjs)
+    await part('r293ai', 2, () => r293ai({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 293, the AI review: how-to and where-is with a text selected, the live line, a whole new talk, an instant result's row, the waiting card, the Try chips, focus after ×)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

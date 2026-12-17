@@ -16,7 +16,7 @@ const a = load(ROUTE, pageStub('en'));
 const slides = Array.from({ length: 8 }, (unused, at) => ({ name: 's' + (at + 1), title: 'Topic ' + (at + 1) }));
 const THEMES = [{ name: 'dark', label: 'Dark' }, { name: 'light', label: 'Light' }];
 const route = (text, selection) => plain(a.aiRoute(text, { slides, current: 2, chosen: '', selection: !!selection, themes: THEMES }));
-const understood = load([['routeFor', '17-editor-ai-understood.js']], { aiRoute: a.aiRoute, aiMenuAsked: a.aiMenuAsked, aiTranslateTarget: a.aiTranslateTarget, aiCapabilityAsked: a.aiCapabilityAsked, AI_LANGUAGE_ENGLISH: { fr: 'French', nl: 'Dutch', en: 'English' }, LANGUAGE_NAMES: {} });
+const understood = load([['routeFor', '17-editor-ai-understood.js']], { aiRoute: a.aiRoute, aiMenuAsked: a.aiMenuAsked, aiTranslateTarget: a.aiTranslateTarget, aiCapabilityAsked: a.aiCapabilityAsked, aiDraftsTalk: load(['AI_TALK_NUMBERS', 'aiDraftsTalk']).aiDraftsTalk, AI_LANGUAGE_ENGLISH: { fr: 'French', nl: 'Dutch', en: 'English' }, LANGUAGE_NAMES: {} });
 const routeFor = request => plain(understood.routeFor.call({ fixedRoute: () => null }, request, { slides, current: 2, chosen: '', selection: false, themes: THEMES }).route);
 const help = load(['AI_HELP_WORDS', 'AI_HELP_ALIKE', 'aiHelpWeak']);
 
@@ -184,8 +184,8 @@ test('G8: only a real how-to question starts with hoe or comment', () => {
 test('G9: "undo" after "redo" says what came back, never "Undone: Done again: …"', () => {
   const step = { id: 1 }, said = [];
   const editor = { future: [step], history: [], redo() { this.history.push(this.future.pop()); } };
-  const ctx = load([['redoLast', '17-editor-ai-commands.js'], ['undoLast', '17-editor-ai-commands.js']], { editor: Object.assign(editor, { undo() { this.future.push(this.history.pop()); } }), ui: englishUi, toastGate: { last: englishUi('editor.redid', { what: 'Hide slide 3' }) } });
-  const self = { last: null, steps: [], panelUndoButtons: () => [] }, run = { say: text => said.push(text) };
+  const ctx = load([['redoLast', '17-editor-ai-commands.js'], ['undoLast', '17-editor-ai-commands.js'], ['keepStep', '17-editor-ai-commands.js']], { editor: Object.assign(editor, { undo() { this.future.push(this.history.pop()); } }), ui: englishUi, toastGate: { last: englishUi('editor.redid', { what: 'Hide slide 3' }) } });
+  const self = { last: null, steps: [], panelUndoButtons: () => [], keepStep: ctx.keepStep, clearAsk() {} }, run = { say: text => said.push(text) };   // (round 293: redo keeps its step through keepStep and empties the ask field)
   ctx.redoLast.call(self, run);
   ctx.undoLast.call(self, run);
   assert.equal(said[0], 'Done again: Hide slide 3');

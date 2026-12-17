@@ -1,10 +1,12 @@
 //@ Section 17: aiLive (round 258), the AI assistant's "Understood as" while typing: a moment after the last key, the route of the typed words as one line under the ask field with a badge (Instant, no model / Needs the AI model); pure routing only, the model is never asked while typing; the badge is also said once by a polite status when typing rests.
-//@ uses: aiAssistant, aiRouteAction, aiRouteParts, aiTranslateTarget, aiUnderstood, editor, editorLanguages, escapeHtml, ui (from 17-editor-ai-assistant-panel, 17-editor-ai-route, 17-editor-ai-assistant, 17-editor-ai-understood, 17-editor-core-editor, 17-editor-languages, 03-helpers, 04-texts)
+//@ uses: aiHowToAsked, aiBareNewSlide, aiAssistant, aiRouteAction, aiRouteParts, aiTranslateTarget, aiUnderstood, editor, editorLanguages, escapeHtml, ui (from 17-editor-ai-requests, 17-editor-ai-commands, 17-editor-ai-assistant-panel, 17-editor-ai-route, 17-editor-ai-assistant, 17-editor-ai-understood, 17-editor-core-editor, 17-editor-languages, 03-helpers, 04-texts)
 //@ where: editor-only
-  /** 'instant' when the request is done by the app alone (courtesy, a plain command, a talk version, a timing plan, a change of layout, a delete that asks for the menu, a slide the deck lacks), 'model' when the model must answer, '' when nothing is typed (pure: unit-tested in tests/ai-258.test.mjs). */
-  function aiLiveKind(route, request) {
+  /** 'instant' when the request is done by the app alone (courtesy, a plain command, a talk version, a timing plan, a change of layout, a delete that asks for the menu, a slide the deck lacks), 'model' when the model must answer, '' when nothing is typed (pure: unit-tested in tests/ai-258.test.mjs).
+      Round 293: `noModel` true (no model is ready): a how-to or "where is" question and a bare "add a slide" are instant too, as Ask then answers them; a whole new talk opens Slides from my notes. */
+  function aiLiveKind(route, request, noModel) {
     if (!String(request || '').trim()) return '';
-    if (route.capability) return 'instant';
+    if (route.capability || route.talk) return 'instant';
+    if (noModel && (aiHowToAsked(request) || aiBareNewSlide(request))) return 'instant';
     if (route.translate || aiTranslateTarget(request)) return 'model';
     return route.courtesy || route.command || route.menu || route.refusal || route.version || route.timing || route.layout || route.remove || route.missing || aiRouteAction(route) === 'layout' ? 'instant' : 'model';
   }
@@ -19,9 +21,10 @@
     /** Called at every key in the ask field: the line is made again a moment after the last key. */
     schedule() { clearTimeout(this.timer); this.timer = setTimeout(() => this.update(), 160); },
     /** The words of a route for the line: a plain command or a talk version as its sentence, courtesy, a slide the deck lacks, a delete, else its chips as "Slide 4 · Rewrite". */
-    words(route, slides, count) {
+    words(route, slides, count, request, noModel) {
       const fixed = aiUnderstood.fixedWords(route);
       if (fixed) return fixed;
+      if (noModel && aiHowToAsked(request)) return ui('ai.liveHowTo');   // (round 293: answered from the menus, whatever is selected)
       if (route.courtesy) return ui('ai.liveCourtesy');
       if (route.menu) return ui('ai.liveMenu');   // (round 291: save, print, export, zoom: the menu item, at once)
       if (route.refusal) return ui(route.refusal.key, route.refusal.args);
@@ -37,7 +40,7 @@
       if (!request || panel.hidden || aiAssistant.controller || request === aiAssistant.lastAsked || !editor.isOpen()) { box.hidden = true; box.innerHTML = ''; this.say(''); return; }
       const scenes = editor.modelScenes(), slides = scenes.map(scene => ({ name: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene), backup: scene.hasAttribute('data-backup'), chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
       const route = aiUnderstood.routeFor(request, { slides, current: scenes.indexOf(editor.selected) + 1, chosen: aiAssistant.chosenScope || '', selection: !!aiAssistant.pick, themes: aiEditRun.themes() }).route;   // (the same routing Ask uses)
-      const refuses = aiLiveRefuses(route), kind = aiLiveKind(route, request), badge = refuses ? '' : ui(kind === 'instant' ? 'ai.liveInstant' : 'ai.liveModel'), text = this.words(route, slides, scenes.length);
+      const noModel = aiAssistant.modelState !== 'ready', refuses = aiLiveRefuses(route), kind = aiLiveKind(route, request, noModel), badge = refuses ? '' : ui(kind === 'instant' ? 'ai.liveInstant' : 'ai.liveModel'), text = this.words(route, slides, scenes.length, request, noModel);   // (round 293: what Ask will do with the model as it is now)
       box.hidden = false;
       box.innerHTML = '<span class="ai-live-label"' + (refuses ? ' hidden' : '') + '>' + escapeHtml(ui('ai.understood')) + '</span> <span class="ai-live-words"></span> <span class="ai-live-badge' + (kind === 'instant' && !refuses ? ' is-instant' : '') + '"' + (refuses ? ' hidden' : '') + '></span>';
       box.querySelector('.ai-live-words').textContent = text;

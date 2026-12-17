@@ -131,13 +131,20 @@
       if (!on || !was) this.panel.classList.remove('is-composing');
       if (!on) { bar.innerHTML = ''; bar.hidden = true; const named = this.panel.querySelector('.ai-retry-named'); if (named) { named.hidden = true; named.innerHTML = ''; } return; }
       if (!bar.querySelector('[data-ai="apply"]')) bar.innerHTML = '<button type="button" class="ai-compose-open" data-ai="compose">' + escapeHtml(ui('ai.askOther')) + '</button><button type="button" class="is-primary" data-ai="apply">' + escapeHtml(ui('ai.assistantApply')) + '</button>';
-      const go = bar.querySelector('[data-ai="apply"]'), differs = this.routeChanged();
-      go.disabled = differs;   // (round 255: an "Understood as" chip still differs: the proposal is for the route before, Apply waits for Ask again)
-      if (differs) go.title = ui('ai.routeAskFirst'); else go.removeAttribute('title');
+      this.drawApplyState();
       bar.hidden = false;
       const compose = this.panel.querySelector('.ai-compose');
-      if (compose && compose.contains(document.activeElement) && !compose.getClientRects().length && !matchMedia('(max-height: 420px)').matches) this.panel.classList.add('is-composing');   // (round 257: a laptop window folds the field too, but a person typing in it keeps it)
+      if ((was || this.pointAsked) && compose && compose.contains(document.activeElement) && !compose.getClientRects().length && !matchMedia('(max-height: 420px)').matches) this.panel.classList.add('is-composing');   // (round 257: a laptop window folds the field too, but a person typing in it keeps it; round 293: only a proposal drawn again or one of point and ask, whose buttons stay at hand; never a new one after Enter, which would crush the rows)
       else if (compose && compose.contains(document.activeElement) && !compose.getClientRects().length) { const heading = this.panel.querySelector('.ai-actions .ai-heading'); if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); } }   // (the folded ask field had the keyboard: it goes to the proposal)
+    },
+    /** Round 293: Apply's state, one rule: off while an "Understood as" chip differs (the proposal is for the route before: Ask again first); marked unavailable while no row is ticked (aria-disabled: a press still says why). */
+    drawApplyState() {
+      const go = this.panel && this.panel.querySelector('.ai-apply-bar [data-ai="apply"]');
+      if (!go) return;
+      const differs = this.routeChanged(), boxes = Array.from(this.panel.querySelectorAll('.ai-actions [data-ai-pick]')), none = boxes.length > 0 && !boxes.some(input => input.checked);
+      go.disabled = differs;
+      if (none && !differs) go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled');
+      if (differs || none) go.title = ui(differs ? 'ai.routeAskFirst' : 'ai.noneTicked'); else go.removeAttribute('title');
     },
     /** Round 244: New question, in a short window with a proposal listed: the folded ask field comes back (no longer fixed over the rows) and gets the keyboard. */
     openCompose() {
