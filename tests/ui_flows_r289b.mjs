@@ -1,5 +1,5 @@
 // ui_flows part r289b (round 289, fixer B, the AI panel): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r289b node tests/ui_flows.mjs).
-//   F1 a question that needs the model: the question is quoted above "Understood as", no seconds count while Download / Not now waits, the ask field stays in view (waiting, with the question);
+//   F1 a question that needs the model: the question is quoted above "Understood as", no seconds count while Download / Not now waits, the ask field stays in view (open since round 291, with the question);
 //      Not now gives the field back with the question in it.
 //   F2 "Make the font bigger" is no font refusal: Bigger text / Smaller text run at once without a model (nl and fr words too), 10% on the slide or the selected text, one undo step.
 //   F5 "Shorten the notes of slide 3": the Understood as chip says Notes.   F4 the AI menu's internet note says "Some of these" only over more than one row.
@@ -38,7 +38,7 @@ export async function r289b({ call, evaluate, waitFor, sleep, check, problems, s
     await shot('r289b-wait.png');
     check(wait.askedFirst && wait.asked.includes(question), 'r289b F1: the question is not quoted at the top, above Understood as: ' + JSON.stringify(wait));
     check(!wait.elapsed, 'r289b F1: the seconds keep counting while Download / Not now waits: ' + JSON.stringify(wait));
-    check(wait.compose > 40 && wait.field > 30 && wait.inView && wait.disabled && wait.value === question && /Download or Not now/.test(wait.note), 'r289b F1: the ask field does not stay in view, waiting with the question and one line why: ' + JSON.stringify(wait));
+    check(wait.compose > 40 && wait.field > 30 && wait.inView && !wait.disabled && wait.value === question && /Download or Not now/.test(wait.note), 'r289b F1: the ask field does not stay in view, open (round 291: a command that needs no model runs while the card waits), with the question and one line why: ' + JSON.stringify(wait));
     await notNow();
     const back = await evaluate(`(p => { const field = p.querySelector('.ai-compose textarea'); return { disabled: field.disabled, value: field.value, focused: document.activeElement === field, asked: !!p.querySelector('.ai-log .ai-asked'), ask: !p.querySelector('[data-ai="ask"]').disabled, note: (n => !!n && n.getClientRects().length > 0)(p.querySelector('.ai-wait')) }; })(document.querySelector('.editor-assistant'))`);
     check(!back.disabled && back.value === question && back.focused && back.ask && !back.note && !back.asked, 'r289b F1: Not now does not give back the ask field with the question in it: ' + JSON.stringify(back));

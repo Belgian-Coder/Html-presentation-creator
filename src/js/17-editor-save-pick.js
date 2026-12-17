@@ -1,6 +1,6 @@
 //@ editor methods for saving continued: choosing where to save (pick, replace, save into, write, reload, Save as).
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
+//@ uses: dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, saveFileName, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
 //@ where: editor-only
     /** The save window, then Save into the chosen file. Another name: a new, empty file gets the work as a separate
         presentation; one with something in it is replaced only when you say so. The same name is not enough (another
@@ -8,7 +8,7 @@
         file unchanged. A file with other content (changed outside, or another presentation): replaced only when you say so
         (askToReplace, in the editor: no browser question). */
     async pickAndSave(save) {
-      const handle = await this.pickFile(currentFileName());
+      const handle = await this.pickFile(saveFileName());   // (round 291: a fresh talk suggests its own name, never the example's file)
       if (!handle) return;
       if (handle === PICKER_FAILED) { this.downloadWork(true); return; }
       if (handle.name !== currentFileName()) {

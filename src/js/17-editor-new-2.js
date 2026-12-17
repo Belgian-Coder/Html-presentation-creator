@@ -127,7 +127,9 @@
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
+      this.freshDeckId = this.model.getElementById('deck').getAttribute('data-deck-id');   // (round 291: its first save suggests a name of its own, freshFileName)
       this.select(this.modelScenes()[0]);
+      this.renderStatus();
       this.undoToast(made ? made.done : ui('editor.newHereDone'));   // (its Undo takes back this step only: never a later one)
       editorFirstRun.start();   // (the First steps pill beside Save, until Share it or Hide)
     },

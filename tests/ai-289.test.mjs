@@ -31,7 +31,7 @@ test('aiTextSizeAsked: a slide named before or after the size word', () => {
   assert.deepEqual(plain(a.aiTextSizeAsked('Smaller text on this slide')), { up: false, slideWords: 'this slide' });
 });
 test('aiTextSizeAsked: no text size for other things made bigger, questions or wishes', () => {
-  for (const request of ['Make it bigger', 'Maak het groter', 'Make the title bigger', 'Make the picture bigger', 'Is the text too small?', 'Make a bigger impact', 'Make the text shorter', 'Bigger is better for this slide', 'Agrandis-le'])
+  for (const request of ['Make the title bigger', 'Make the picture bigger', 'Is the text too small?', 'Make a bigger impact', 'Make the text shorter', 'Bigger is better for this slide'])   // (round 291: "Make it bigger", "Maak het groter", "Agrandis-le" are Bigger text now: tests/ai-291.test.mjs)
     assert.equal(a.aiTextSizeAsked(request), null, request);
 });
 test('route: Bigger text / Smaller text is an instant command (no model, no refusal), on the selection or the slide', () => {

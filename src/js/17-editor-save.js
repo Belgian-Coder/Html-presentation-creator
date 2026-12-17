@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, locks; choosing where to save and Save as are in 17-editor-save-pick).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
+//@ uses: dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, freshFileName, saveFileName (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -244,7 +244,7 @@
         if (handle && !this.handleBound(handle)) { this.askWhereToSave(handle, true); return; }   // same content is not proof: which copy is it? you say so once per tab
         if (!handle) {
           // the save window opens straight from the click (a question first would use up the browser's permission)
-          showToast(ui('editor.pickThisFile', { file: currentFileName() }));
+          showToast(freshFileName() ? ui('editor.pickFreshFile', { file: freshFileName(), current: currentFileName() }) : ui('editor.pickThisFile', { file: currentFileName() }));   // (round 291: a fresh talk's first save suggests its own name)
           await this.pickAndSave(save);
           return;
         }
@@ -255,10 +255,11 @@
     downloadWork(instead) {
       const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
       const html = this.serialize({ savedAt });
-      downloadFile(currentFileName(), html, 'text/html');
+      const name = saveFileName();   // (round 291: a fresh talk downloads under its own name)
+      downloadFile(name, html, 'text/html');
       this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
       runSafely('first steps', () => editorFirstRun.update());
-      showToast(instead ? ui('editor.savedToDownloads', { file: currentFileName() }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
+      showToast(instead ? ui('editor.savedToDownloads', { file: name }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: name }));
       editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
     },
     /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */

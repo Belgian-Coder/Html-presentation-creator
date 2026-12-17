@@ -8,10 +8,11 @@
     presentator: 'presenter', presentateur: 'presenter', ondertitels: 'captions', 'sous-titres': 'captions', lettertype: 'font', police: 'font', terugzetten: 'restore', herstellen: 'restore', retrouver: 'restore', hele: 'whole', toute: 'whole', presentatie: 'deck',
     toevoegen: 'add', voeg: 'add', ajouter: 'add', ajoute: 'add', ajoutez: 'add', druk: 'print', 'hand-out': 'handout', 'hand-outs': 'handout', handouts: 'handout', nieuwe: 'new', nieuw: 'new', nouvelle: 'new', nouveau: 'new',
     folie: 'slide', folien: 'slides', hinzufugen: 'add', fuge: 'add', teilen: 'share', drucken: 'print', speichern: 'save', ubersetzen: 'translate', farbe: 'colour', farben: 'colours', notizen: 'notes', bild: 'picture', zeit: 'time', sprache: 'language',
-    schriftart: 'font', untertitel: 'captions', neue: 'new', neu: 'new', wiederherstellen: 'restore', ton: 'sound', ubergang: 'transition', overgang: 'transition', zeitleiste: 'timeline', tijdlijn: 'timeline', chronologie: 'timeline' };
+    schriftart: 'font', untertitel: 'captions', neue: 'new', neu: 'new', wiederherstellen: 'restore', ton: 'sound', ubergang: 'transition', overgang: 'transition', zeitleiste: 'timeline', tijdlijn: 'timeline', chronologie: 'timeline',
+    sla: 'save', bewaar: 'save', sauvegarder: 'save', sauvegarde: 'save', enregistre: 'save', imprime: 'print', print: 'print', image: 'picture', images: 'pictures', afbeeldingen: 'pictures', plaatje: 'picture', fotos: 'pictures', vertaling: 'translate', traduction: 'translate', dupliceer: 'duplicate', dupliquer: 'duplicate', verberg: 'hide', masquer: 'hide', verwijder: 'delete', supprimer: 'delete' };   // (round 291: "hoe sla ik dit op", "comment ajouter une image")
   /** Words of a question that say nothing about which menu item answers it (question words, "make", "my", "slides", "use", "press"): left out when the items are scored (in English, Dutch, French and German, without accents). */
   const AI_HELP_SKIP = new Set(['how', 'what', 'where', 'which', 'can', 'could', 'make', 'get', 'the', 'and', 'with', 'from', 'this', 'that', 'my', 'slides', 'slide', 'file', 'hoe', 'wat', 'waar', 'welke', 'kan', 'kun', 'maak', 'mijn', 'van', 'het', 'een', 'naar', 'dia', "dia's", 'dia’s', 'bestand', 'comment',
-    'faire', 'est-ce', 'que', 'mes', 'mon', 'des', 'les', 'une', 'diapositives', 'diapositive', 'fichier', 'change', 'verander', 'use', 'open', 'choose', 'press', 'click', 'go', 'gebruik', 'utiliser', 'wie', 'kann', 'ich', 'meine', 'mein', 'eine', 'einen', 'der', 'die', 'das', 'und', 'mit', 'folie', 'folien', 'datei']);
+    'faire', 'est-ce', 'que', 'mes', 'doe', 'ik', 'moet', 'puis-je', 'peut-on', 'dois-je', 'mon', 'des', 'les', 'une', 'diapositives', 'diapositive', 'fichier', 'change', 'verander', 'use', 'open', 'choose', 'press', 'click', 'go', 'gebruik', 'utiliser', 'wie', 'kann', 'ich', 'meine', 'mein', 'eine', 'einen', 'der', 'die', 'das', 'und', 'mit', 'folie', 'folien', 'datei']);
   /** A word folded for the help lists: lower case, without accents (NFD), "vidéo" is "video". */
   function aiHelpFold(word) { return String(word || '').toLowerCase().normalize('NFD').replace(/\p{M}+/gu, ''); }
   /** A word without a plural's s ("colours" is "colour", "process" stays). */
@@ -33,6 +34,13 @@
     const share = at => named[at].size ? Array.from(named[at]).filter(word => wide.some(term => aiHelpSame(term, word))).length / named[at].size : 0;
     return items.map((item, at) => ({ item, at, score: Array.from(sets[at]).filter(hit).reduce((sum, word) => sum + Math.log(1 + items.length / often[word]) * (named[at].has(word) ? 2 : 1), 0) }))   // (a rare word, such as "pdf", counts more than "slide")
       .filter(entry => entry.score > 0).sort((x, y) => y.score - x.score || share(y.at) - share(x.at) || x.at - y.at).slice(0, count).map(entry => entry.item);   // (round 250: a tie goes to the item whose own name the question covers most: "Add a slide" before "Add slides from another presentation file")
+  }
+  /** Round 291: true when the best menu item for a how-to question (`item`: { path, words }, or null) shares none of the question's own words, only the generic verbs (add, new, change …): "Comment ajouter une image ?" is no File › New presentation. */
+  function aiHelpWeak(item, request) {
+    const generic = new Set(['add', 'new', 'change', 'remove', 'delete', 'show', 'set', 'put', 'use', 'get', 'see', 'find', 'want']), terms = aiHelpTerms(request).filter(term => !generic.has(term));
+    if (!item || !terms.length) return true;
+    const words = (aiHelpFold(item.path + ' ' + item.words).match(/[\p{L}\p{N}-]+/gu) || []).map(aiHelpStem);
+    return !terms.some(term => words.some(word => aiHelpSame(term, word)));
   }
   /** Words that name the same menu step (round 253: the editor's "Add slide" is "New slide", so a made-up "Ajouter une diapositive" or "Add a slide" still fits it). */
   const AI_HELP_ALIKE = { add: 'new', skip: 'hide' };   // (round 254: "skip a slide" asks for Hide slide)
