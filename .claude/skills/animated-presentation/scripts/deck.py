@@ -24,6 +24,8 @@ Read:
 Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run shows what would change):
   set-slide NAME attr=value ... [--remove attr ...]   slide settings (data-title, data-estimate, data-skip, ...)
   set-deck attr=value ... [--remove attr ...]         deck settings on <div id="deck"> (data-footer, data-progress-line, ...)
+  activate-theme NAME                                 make that theme the active one
+  add-chart SLIDE --type bar --data "Q1=12,Q2=20" [--unit %] [--title TEXT] [--table NAME [--column NAME]]   a chart at the end of the slide
   set-title "TEXT"                                    the browser-tab title (<title>)
   set-lang CODE                                       the language the slides are written in (<html lang>), e.g. fr
   export --kind view|no-presenter|slides-only|audience --out COPY.html   a copy to share, as the editor's Share and export makes it (audience: all three)
@@ -315,21 +317,21 @@ class Edit:
     def commit(self, message):
         text = renumber_banners(self.result())
         out = self.args.get('--out') or self.deck.path
-        if self.args.get('--dry-run'):
-            print('(dry run) ' + message + ' — nothing written.')
-            return
         candidate = Deck.__new__(Deck)
         candidate.path, candidate.text = out, text
         candidate.parse()
         errors, warnings = validate(candidate)
         new_errors = [e for e in errors if e not in validate(self.deck)[0]]
         if new_errors and not self.args.get('--force'):
-            print('Not written: the change would add these errors (use --force to write anyway):')
+            print('(dry run) Would be refused: the change would add these errors (use --force to write anyway):' if self.args.get('--dry-run') else 'Not written: the change would add these errors (use --force to write anyway):')
             for error in new_errors:
                 print('  ERROR ' + error)
             if any('points to no slide' in error for error in new_errors):
                 print('Another slide links to it: delete that slide first, or change its link (show-slide, replace-slide).')
             sys.exit(1)
+        if self.args.get('--dry-run'):
+            print('(dry run) ' + message + ' — nothing written.')
+            return
         if os.path.exists(out):
             if not os.path.exists(out + '.orig'):   # (the file as it was before the first change: kept once, never overwritten)
                 shutil.copyfile(out, out + '.orig')
@@ -500,6 +502,29 @@ def check_narration(slide, suffix, where, narration_assets, errors, warnings):
             errors.append(where + ': %s="%s" must be seconds, smallest first, like "1.2,4.8"' % (name('data-narration-steps'), times))
 
 
+def check_click_steps(deck, slide, where, warnings):
+    """Click-step numbers of one slide: whole numbers from 1, no gap, and no note step beyond the last click."""
+    steps = set()
+    for node in walk(slide):
+        value = node.get('data-reveal-step')
+        if value is None:
+            continue
+        if not value.strip().isdigit() or int(value) < 1:
+            warnings.append(where + ': data-reveal-step="%s" must be a whole number from 1' % value)
+        else:
+            steps.add(int(value))
+    if steps and sorted(steps) != list(range(1, max(steps) + 1)):
+        warnings.append(where + ': click steps %s skip %s (the clicks must count 1, 2, 3 ...)' % (', '.join(map(str, sorted(steps))), ', '.join(str(n) for n in range(1, max(steps)) if n not in steps)))
+    clicks = clicks_of(deck, slide)
+    for node in walk(slide):
+        value = node.get('data-note-step')
+        if value is not None and 'speaker-notes' in [c for a in ancestors(node) for c in a.classes()]:
+            if not value.strip().isdigit() or int(value) < 1:
+                warnings.append(where + ': data-note-step="%s" must be a whole number from 1' % value)
+            elif int(value) > clicks:
+                warnings.append(where + ': data-note-step="%s" but the slide has only %d click(s) (the note never lights up)' % (value, clicks))
+
+
 def check_slides(deck, slides, errors, warnings):
     """Each slide: its name, title, speaker, production cues, numbers, narration, and what must not be inside it."""
     names = [s.get('data-name') for s in slides]
@@ -541,6 +566,7 @@ def check_slides(deck, slides, errors, warnings):
                         raise ValueError
                 except ValueError:
                     errors.append(where + ': %s="%s" is not a number' % (attribute, value))
+        check_click_steps(deck, slide, where, warnings)
         # the narration of a slide (round 24B): a sound in the assets block, its length, the times of its click steps, its captions;
         # each language of the slides may have its own, the same names plus "-<code>" (round 171)
         codes = sorted(set(found.group(2) for found in (NARRATION_LANGUAGE.match(attribute) for attribute in slide.attrs) if found))
@@ -997,6 +1023,55 @@ def check_lean_effects(deck, slides, errors, warnings):
             warnings.append('slide %s: names %s, but this file has no style for it (a copy that left out the style of the effects it did not use); paste the slide into the full file instead' % (slide.get('data-name') or '?', ', '.join(missing)))
 
 
+TRANSITIONS = ('fade', 'zoom', 'rise', 'blur', 'flip', 'push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube', 'none')   # (file-format / features.md: data-transition)
+
+
+def check_slide_motion(deck, slides, errors, warnings):
+    """A transition the page does not know, an fx-* class no effect has, a data-morph with no partner on the next or previous slide."""
+    registered = {name for script in packed_css_texts(deck.text, 'js') for selector in re.findall(r"selector:\s*'([^']*)'", script) for name in re.findall(r'\.(fx-[a-z0-9-]+)', selector)}
+    styles = [deck.text[n.open_end:n.close_start] for n in deck.nodes if n.tag == 'style' and n.close_start is not None]
+    registered |= set(re.findall(r'\.(fx-[a-z0-9-]+)', ' '.join(packed_css_texts(deck.text) + styles + packed_css_texts(deck.text, 'js'))))   # (a part's class is styled or named inside its effect's code)
+    morphs = [{n.get('data-morph') for n in walk(slide) if n.get('data-morph')} for slide in slides]
+    for index, slide in enumerate(slides):
+        where = 'slide %s' % (slide.get('data-name') or index + 1)
+        transition = slide.get('data-transition')
+        if transition and transition not in TRANSITIONS:
+            warnings.append('%s: data-transition="%s" is not one of %s' % (where, transition, ', '.join(TRANSITIONS)))
+        if registered:
+            unknown = sorted({c for n in walk(slide) for c in n.classes() if c.startswith('fx-') and c not in registered and c != 'fx-live'})
+            if unknown:
+                warnings.append('%s: class %s is no effect of this page (no effect or layout makes it)' % (where, ', '.join(unknown)))
+        for name in sorted(morphs[index]):
+            if not any(name in morphs[other] for other in range(len(slides)) if other != index):
+                warnings.append('%s: data-morph="%s" has no partner on another slide (nothing glides)' % (where, name))
+
+
+def check_chart_tables(deck, slides, errors, warnings):
+    """A chart that follows a data table (data-from-table, data-from-column) shows the table's numbers."""
+    tables = data_tables(deck, [])
+    for slide in slides:
+        for node in walk(slide):
+            name, column = node.get('data-from-table'), node.get('data-from-column')
+            if node.tag != 'figure' or not name or not column or name not in tables or column not in tables[name]['columns']:
+                continue
+            at = tables[name]['columns'].index(column)
+            want = {str(r[0]).strip(): str(r[at]).strip() for r in tables[name]['rows'] if len(r) > at}
+            shown = {}
+            for row in walk(node):
+                if row.tag == 'tr':
+                    cells = [c for c in row.children if c.tag in ('th', 'td')]
+                    if len(cells) == 2 and cells[1].tag == 'td':
+                        shown[text_of(deck, cells[0]).strip()] = text_of(deck, cells[1]).strip()
+            def same(a, b):
+                try:
+                    return float(a.replace(',', '.')) == float(b.replace(',', '.'))
+                except ValueError:
+                    return a == b
+            off = [label for label, value in shown.items() if label in want and not same(want[label], value)]
+            if off:
+                warnings.append('slide %s: the chart follows the table "%s" but %s differ from it (the editor rewrites them from the table)' % (slide.get('data-name'), name, ', '.join(off)))
+
+
 VALIDATE_CHECKS = (   # the checks of validate, in the order their messages are listed
     check_slides,
     check_runtime_markup,
@@ -1014,6 +1089,8 @@ VALIDATE_CHECKS = (   # the checks of validate, in the order their messages are 
     check_assets,
     check_offline,
     check_lean_effects,
+    check_slide_motion,
+    check_chart_tables,
 )
 
 
@@ -1313,6 +1390,26 @@ def cmd_set_slide(deck, command, rest, options):
     return 0
 
 
+DECK_ENUMS = {   # file-format.md 3: attribute -> its allowed values
+    'data-footer': ('number', 'text', 'both'), 'data-progress-line': ('top', 'bottom'), 'data-font-headings': ('body', 'mono', 'serif', 'system'),
+    'data-font-text': ('display', 'mono', 'serif', 'system'), 'data-text-scale': ('bigger', 'biggest')}
+DECK_ATTRIBUTES = set(DECK_ENUMS) | {   # file-format.md 3: every other attribute the page reads on #deck
+    'data-deck-id', 'data-footer-text', 'data-loop', 'data-talk-minutes', 'data-routes', 'data-spotlight', 'data-editor-guides', 'data-saved-at',
+    'data-preview-copy', 'data-no-editor', 'data-no-presenter', 'data-smart-transitions', 'data-optional-chapters', 'data-speaker-roles', 'data-sample-deck',
+    'data-languages', 'data-decimal', 'data-thousands', 'data-review', 'data-review-of', 'data-narrated', 'data-narrated-id', 'data-rehearsal-audio',
+    'data-transcripts', 'data-cues', 'style', 'data-booth', 'data-ai'}
+
+
+def check_deck_setting(name, value):
+    """Refuse a value outside the list of an attribute with a list (and a talk length outside 1-600); say so for a name the page does not read."""
+    if name in DECK_ENUMS and value is not None and value not in DECK_ENUMS[name]:
+        raise SystemExit('%s="%s": use one of %s (file-format.md 3).' % (name, value, ', '.join(DECK_ENUMS[name])))
+    if name == 'data-talk-minutes' and value is not None and not (value.isdigit() and 1 <= int(value) <= 600):
+        raise SystemExit('data-talk-minutes="%s": whole minutes, 1 to 600.' % value)
+    if name not in DECK_ATTRIBUTES and not name.startswith('data-tr-'):
+        print('warning: "%s" is not a deck setting the page reads (file-format.md 3: %s)' % (name, ', '.join(sorted(DECK_ATTRIBUTES))))
+
+
 def cmd_set_deck(deck, command, rest, options):
     """set-deck: set or remove the attributes of #deck."""
     edit = Edit(deck, options)
@@ -1325,6 +1422,7 @@ def cmd_set_deck(deck, command, rest, options):
         if name in ('id', 'class'):
             raise SystemExit('Keep id and class of #deck as they are.')
         changes[name] = value if '=' in pair else None
+        check_deck_setting(name, changes[name])
     edit.replace(node.start, node.open_end, start_tag_with(deck, node, changes, options.get('--remove', [])))
     edit.commit('deck: ' + ', '.join(rest + ['-' + r for r in options.get('--remove', [])]))
     return 0
@@ -1406,6 +1504,8 @@ def new_slide_fragment(deck, command, fragment, base, options, taken):
     taken.add(name)
     changes = {'data-name': name}
     title = options.get('--title') or (node.get('data-title') or '').replace('Template: ', '')
+    if '--template' in options and not options.get('--title') and title[:1].islower():
+        title = title[:1].upper() + title[1:]   # (the layout's label, as a heading of the chapter bar: "Quote")
     if title:
         changes['data-title'] = title
     tag_end = node.open_end
@@ -1487,6 +1587,7 @@ def cmd_replace_text(deck, command, rest, options):
     old, new = rest[0], rest[1]
     targets = [deck.slide(options['--slide'])] if '--slide' in options else deck.slides()
     count = 0
+    typed = set()   # (owners whose example mark goes: the words are typed over)
     for slide in targets:
         for start, end, owner, data in deck.tree.texts:
             if not (slide.start <= start < slide.end) or owner.tag in ('script', 'style'):
@@ -1496,6 +1597,9 @@ def cmd_replace_text(deck, command, rest, options):
             if escaped_old in raw:
                 times = raw.count(escaped_old) if options.get('--all') else 1
                 edit.replace(start, end, raw.replace(escaped_old, html.escape(new, quote=False), times))
+                if 'data-sample' in owner.attrs and id(owner) not in typed:
+                    typed.add(id(owner))
+                    edit.replace(owner.start, owner.open_end, start_tag_with(deck, owner, {}, ['data-sample']))
                 count += times
                 if not options.get('--all'):
                     break
@@ -1575,11 +1679,78 @@ def cmd_set_theme_color(deck, command, rest, options):
     if not variable.startswith('--'):
         variable = '--' + variable
     known = themes['themes'][name]
+    if not re.fullmatch(r'#[0-9a-fA-F]{6}', str(value)):
+        raise SystemExit('"%s" is not a colour: write it as #rrggbb, like #e86a92.' % value)
     if variable not in known:
-        print('note: %s is new in theme "%s" (it has: %s)' % (variable, name, ', '.join(k for k in known if k.startswith('--'))))
+        if '--force' not in options:
+            raise SystemExit('Theme "%s" has no %s (it has: %s). Use --force to add it anyway.' % (name, variable, ', '.join(k for k in known if k.startswith('--'))))
+        print('note: %s is new in theme "%s"' % (variable, name))
     known[variable] = value
     edit.replace(node.open_end, node.close_start, '\n' + json.dumps(themes, indent=2, ensure_ascii=False) + '\n')
     edit.commit('theme "%s": %s = %s' % (name, variable, value))
+    return 0
+
+
+def cmd_activate_theme(deck, command, rest, options):
+    """activate-theme: make one theme the active one."""
+    edit = Edit(deck, options)
+    node = deck.block('themes')
+    themes = deck.block_json('themes')
+    name = rest[0] if rest else ''
+    if name not in themes.get('themes', {}):
+        raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes.get('themes', {}))))
+    themes['active'] = name
+    edit.replace(node.open_end, node.close_start, '\n' + json.dumps(themes, indent=2, ensure_ascii=False) + '\n')
+    edit.commit('active theme: ' + name)
+    return 0
+
+
+CHART_TYPES = ('bar', 'line', 'pie', 'hbar', 'area', 'stacked', 'hstacked')
+
+
+def cmd_add_chart(deck, command, rest, options):
+    """add-chart: a chart figure at the end of a slide (before its notes), from --data "Q1=12,Q2=20" or from a data table (--table NAME [--column NAME])."""
+    if len(rest) < 1:
+        raise SystemExit('add-chart FILE SLIDE --type bar --data "Q1=12,Q2=20" [--unit %] [--title TEXT] [--table NAME [--column NAME]]')
+    slide = deck.slide(rest[0])
+    kind = options.get('--type', 'bar')
+    if kind not in CHART_TYPES:
+        raise SystemExit('--type: one of %s.' % ', '.join(CHART_TYPES))
+    attrs = ''
+    if '--table' in options:
+        tables = data_tables(deck, [])
+        table = tables.get(options['--table'])
+        if not table:
+            raise SystemExit('No data table "%s". Tables: %s' % (options['--table'], ', '.join(tables) or 'none'))
+        column = options.get('--column') or (table['columns'][1] if len(table['columns']) > 1 else '')
+        if column not in table['columns'][1:]:
+            raise SystemExit('No number column "%s" in the table. Columns: %s' % (column, ', '.join(table['columns'][1:])))
+        at = table['columns'].index(column)
+        pairs = [(str(r[0]), str(r[at])) for r in table['rows'] if len(r) > at]
+        attrs = ' data-from-table="%s" data-from-column="%s"' % (html.escape(options['--table']), html.escape(column))
+    else:
+        pairs = []
+        for part in (options.get('--data') or '').split(','):
+            label, sep, value = part.rpartition('=')
+            if not sep or not label.strip():
+                raise SystemExit('--data: label=number pairs, like "Q1=12,Q2=20".')
+            try:
+                float(value.replace(',', '.'))
+            except ValueError:
+                raise SystemExit('--data: "%s" is not a number.' % value)
+            pairs.append((label.strip(), value.strip()))
+    if not pairs:
+        raise SystemExit('No rows: give --data or --table.')
+    unit = ' data-unit="%s"' % html.escape(options['--unit']) if options.get('--unit') else ''
+    order = max([int(n) for n in re.findall(r'--order:\s*(\d+)', deck.outer(slide))] + [0]) + 1
+    caption = '<figcaption>%s</figcaption>' % html.escape(options['--title']) if options.get('--title') else ''
+    rows = ''.join('<tr><th>%s</th><td>%s</td></tr>' % (html.escape(label, quote=False), html.escape(value, quote=False)) for label, value in pairs)
+    figure = '<figure class="chart reveal" style="--order:%d" data-chart="%s"%s%s>%s<table>%s</table></figure>' % (order, kind, unit, attrs, caption, rows)
+    notes = next((c for c in slide.children if c.tag == 'aside' and 'speaker-notes' in c.classes()), None)
+    at = notes.start if notes else slide.close_start
+    edit = Edit(deck, options)
+    edit.replace(at, at, figure + deck.nl)
+    edit.commit('chart (%s, %d rows) added to "%s"' % (kind, len(pairs), rest[0]))
     return 0
 
 
@@ -1712,6 +1883,8 @@ def cmd_set_translations(deck, command, rest, options):
                 removals.append('data-trans-state')
         edit.replace(node.start, node.open_end, start_tag_with(deck, node, changes, removals))
         written += 1
+    if not written:
+        raise SystemExit('Nothing to write: the file holds no translation for "%s" (fill in its "%s" values first).' % (code, code))
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     listed = json.loads(deck_node.get('data-languages') or '[]') if deck_node else []
     added = ''
@@ -2093,6 +2266,8 @@ COMMANDS = {   # command -> its function (python deck.py COMMAND file.html ...)
     'remove-asset': cmd_add_or_remove_asset,
     'set-block': cmd_set_block,
     'set-theme-color': cmd_set_theme_color,
+    'activate-theme': cmd_activate_theme,
+    'add-chart': cmd_add_chart,
     'renumber': cmd_renumber,
     'translations': cmd_translations,
     'set-translations': cmd_set_translations,
@@ -2109,6 +2284,8 @@ def main(argv):
         print(__doc__)
         return 0
     command = argv[0]
+    if command not in COMMANDS:
+        raise SystemExit('Unknown command "%s". Commands: %s (python deck.py help).' % (command, ', '.join(COMMANDS)))
     positional, options = parse_args(argv[1:])
     if not positional:
         raise SystemExit('Give the presentation file: python deck.py %s <file.html> …' % command)
