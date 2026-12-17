@@ -69,7 +69,7 @@
     /** The Internet mark at the end of a row's label; in the AI menu none: it only notes that some row needs it. */
     netBadgeOf(row) {
       const kind = typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row];
-      if (this.aiRows) { if (kind === 'always' || kind === 'first') this.aiRows.net = true; return ''; }
+      if (this.aiRows) { this.aiRows.rows++; if (kind === 'always' || kind === 'first') this.aiRows.net = true; return ''; }   // (round 289: the rows are counted, so a menu of one row says it of that row)
       return internetBadge(kind, true);
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
@@ -114,11 +114,11 @@
       const back = sheet === 'back' ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
       const title = sheet === 'title' ? '<span class="menu-sheet-title">' + escapeHtml(ui(entry[1])) + '</span>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
       const head = sheet ? '<div class="menu-sheet-head" role="presentation">' + back + title + '<button type="button" role="menuitem" class="close-x menu-sheet-close" aria-label="' + escapeHtml(ui('editor.closeButton')) + '"></button></div>' : '';   // (a sheet at every size: its name and a close)
-      this.aiRows = id === 'ai' ? { net: false } : null;   // (the AI menu: no star and no globe on every row; one note line says it once)
+      this.aiRows = id === 'ai' ? { net: false, rows: 0 } : null;   // (the AI menu: no star and no globe on every row; one note line says it once)
       this.drawingMenu = id;   // (Simple menus: menuMode.shows filters the rows of this menu)
       const rowsHtml = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
       this.drawingMenu = null;
-      const aiNote = this.aiRows && this.aiRows.net ? '<p class="editor-menu-note is-top" role="presentation">' + escapeHtml(ui('menu.aiNetNote')) + '</p>' : '';
+      const aiNote = this.aiRows && this.aiRows.net ? '<p class="editor-menu-note is-top" role="presentation">' + escapeHtml(ui(this.aiRows.rows > 1 ? 'menu.aiNetNote' : 'menu.aiNetNoteOne')) + '</p>' : '';   // (round 289: "Some of these" only over more than one row)
       this.aiRows = null;
       box.innerHTML = head + aiNote + rowsHtml;
       editor.element.appendChild(box);

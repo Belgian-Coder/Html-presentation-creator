@@ -179,7 +179,7 @@
       if (command.kind === 'newLayout') return this.newSlide(command, route, run);
       if (command.kind === 'undo') return this.undoLast(run);
       if (!scene) return;
-      if (['rename', 'theme', 'note', 'time'].includes(command.kind)) return aiEditRun.run(command, scene, number, run, before, this);   // (round 262)
+      if (['rename', 'theme', 'note', 'time', 'textSize'].includes(command.kind)) return aiEditRun.run(command, scene, number, run, before, this);   // (round 262)
       if (command.kind === 'goto') { editor.select(scene); run.say(ui('ai.slideOpened', { number, title: title() })); return; }
       if (command.kind === 'delete') {
         if (scenes.length < 2) { run.say(ui('editor.lastSlideStays')); return; }

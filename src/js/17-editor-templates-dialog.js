@@ -179,6 +179,7 @@
       dialog.querySelector('.editor-dialog-card').classList.remove('is-layouts-card');
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-short-card', !!(options && options.short));   // (a window of a few lines, Ready to present: a narrow card, not the full width)
+      dialog.querySelector('.editor-dialog-card').classList.toggle('is-medium-card', !!(options && options.medium));   // (round 289: a window of one column of settings, On-device AI: about 640 px, its buttons near their sentences)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-wide', !!(options && options.wide));   // (Share and export: room for four or five cards a row)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-xl', !!(options && options.xl));   // (Translations, Talk versions: on a big screen up to 85% of its width and nearly its height)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)
