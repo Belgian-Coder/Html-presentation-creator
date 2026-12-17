@@ -41,6 +41,7 @@
     ['language', 'globe', 'settings.quickLanguage', 'both', 'card', 'lang.heading'], ['captions', 'text', 'settings.nowCaptions', 'both', 'switch', 'captionsOn'],
     ['theme', 'palette', 'settings.nowTheme', 'both', 'theme'], ['size', 'type', 'settings.quickSize', 'viewer', 'size'], ['easy', 'eye', 'settings.easyHeading', 'both', 'easy'],
     ['calm', 'pause', 'settings.calmHeading', 'both', 'switch', 'calmMotion'], ['length', 'clock', 'settings.timesHeading', 'presenter', 'card', 'settings.timesHeading'],
+    ['rehearse', 'timer', 'rehearse.heading', 'presenter', 'card', 'rehearse.heading'], ['tech', 'check', 'tech.heading', 'presenter', 'card', 'tech.heading'], ['print', 'file', 'settings.printHeading', 'presenter', 'card', 'settings.printHeading'],   // (round 286: the presenter's page holds the next things a presenter looks for, not a mostly empty page)
     ['readAloud', 'volume', 'speech.readAloud', 'viewer', 'button', 'btnReadAloud'], ['reading', 'book', 'settings.quickReadingView', 'viewer', 'button', 'btnReadingView'], ['notes', 'edit', 'readview.notebook', 'viewer', 'button', 'btnOpenNotes'],
   ];
   /** The text of the chosen option of the select `id` ('' when there is none). */

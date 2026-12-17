@@ -41,7 +41,7 @@
     ].join(' '),
     noPresenter: [
       'qa. ear. log. chip. more. pace. setup. voice. checks. states. upnext. recover. runshow. summary. timebar. ai.follow chapters. conf.held conf.left',
-      'conf.lost conf.over cue.glows cue.hides cue.jumps cue.shows cue.ticks duration. tech.note tech.open tech.skip conf.blank conf.clear conf.close',
+      'conf.lost conf.over cue.glows cue.hides cue.jumps cue.shows cue.ticks duration. tech.open tech.skip conf.blank conf.clear conf.close',
       'conf.white connect.go cue.goesOn cue.goesTo cue.pulses cue.shakes tech.again tech.micNo tech.start tech.step. tech.title conf.button cue.circles',
       'cue.clickOf cue.fxWaits cue.strikes hold.button hold.hintOn operator.go second.only second.open tech.button tech.micAsk tech.micYes tech.where.',
       'coach.button conf.elapsed conf.noNotes conf.slideOf conf.speaker conf.tooltip connect.isOn connect.show cue.fxStarts devices.none hold.tooltip',

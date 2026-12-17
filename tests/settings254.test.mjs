@@ -19,8 +19,8 @@ test('P4 quickTilesOrdered: a two-column tile never leaves a hole, so the screen
     same(ids(ordered).slice().sort(), ids(tiles).slice().sort(), 'every tile once');
     assert.equal(holesOf(ordered, columns), 0, `${presenter ? 'presenter' : 'viewer'} [${missing}] ${columns} columns: ${ids(ordered)} leaves a hole`);
   }
-  same(ids(pure.quickTilesOrdered(pure.quickTilesFor(pure.QUICK_TILES, true, ['language']), 2, span)), ['captions', 'easy', 'theme', 'calm', 'length'], 'no languages: Easy reading moves up beside Live captions, Theme starts a row');
-  same(ids(pure.quickTilesOrdered(pure.quickTilesFor(pure.QUICK_TILES, true), 2, span)), ['language', 'captions', 'theme', 'easy', 'calm', 'length'], 'the table\'s order when it fits');
+  same(ids(pure.quickTilesOrdered(pure.quickTilesFor(pure.QUICK_TILES, true, ['language']), 2, span)), ['captions', 'easy', 'theme', 'calm', 'length', 'rehearse', 'tech', 'print'], 'no languages: Easy reading moves up beside Live captions, Theme starts a row');
+  same(ids(pure.quickTilesOrdered(pure.quickTilesFor(pure.QUICK_TILES, true), 2, span)), ['language', 'captions', 'theme', 'easy', 'calm', 'length', 'rehearse', 'tech', 'print'], 'the table\'s order when it fits');
 });
 
 test('P5: a copy for viewing has the Live captions tile; the phone leaves out Reading view instead', () => {
