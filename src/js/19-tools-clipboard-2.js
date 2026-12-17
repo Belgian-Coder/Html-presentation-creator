@@ -364,6 +364,7 @@
     },
     /** Arrow keys with a group: every freely placed element of it moves. */
     nudgeGroup([dx, dy]) {
+      const asked = dx + ',' + dy;   // (the step asked for, before the slide's edge cuts it)
       const layout = editorCanvas.groupLayoutMembers();   // items in the layout: placed freely where they are first, so all move
       const moving = () => this.frames().filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item));   // a locked one stays
       if ((!moving().length && !layout.length)) return;
@@ -373,7 +374,7 @@
       editorCanvas.changeByKeys('editor.historyNudge', () => {
         if (layout.length) editorCanvas.freeTogether(layout);
         moving().forEach(item => this.shift(item, dx, dy));
-      }, this.group.map(item => editorCanvas.pathOf(item).join('/')).join(','));   // (one run for the same chosen elements)
+      }, this.group.map(item => editorCanvas.pathOf(item).join('/')).join(',') + '@' + asked);   // (one run for the same chosen elements, direction and step)
       if (layout.length) showToast(ui('editor.groupFreedToMove'));
     },
     /** Ctrl+D (or Duplicate) with several selected: each gets a copy right after itself; the copies are the new group. */

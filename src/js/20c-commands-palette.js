@@ -166,6 +166,7 @@
       if (target.quiet && control.disabled) return;
       editor.unfoldAround(control);   // (in a folded section: it opens)
       if (target.press) { control.click(); return; }   // (its own action shows what it does)
+      if (control.type === 'checkbox' && target.choose === undefined && !target.quiet) { control.click(); this.focusSlideAfterToggle = true; }   // (round 284: a checkbox setting is switched, not only shown; the keyboard stays with the slide)
       if (target.choose !== undefined && control.value === target.choose && target.quiet) showToast(ui('cmd.alreadySo'));
       if (target.choose !== undefined && control.value !== target.choose) {
         control.value = target.choose;
@@ -182,6 +183,7 @@
         field.classList.remove('is-found');
         void field.offsetWidth;   // (restarts the glow when it is found again)
         field.classList.add('is-found');
+        if (this.focusSlideAfterToggle) { this.focusSlideAfterToggle = false; setTimeout(() => field.classList.remove('is-found'), 2200); editorCanvas.selected && editor.focusRegion(0, true); return; }
         const stand = now.hidden ? now.nextElementSibling : null;   // (a select shown as icons, swatches or a gallery button: the keyboard goes to what replaces it)
         const focused = stand && (stand.matches('button') ? stand : stand.querySelector('button')) || now;
         focused.focus({ preventScroll: true });
@@ -274,9 +276,16 @@
       const merged = second.concat(first.filter(row => !second.includes(row)));
       return merged.filter(row => !row.reason).concat(merged.filter(row => row.reason));   // (a greyed row of the second pass never ranks above a row that can run)
     },
+    /** True when several elements, or one that is not a text, are selected (Find an action puts Line up before Align text). */
+    elementsPicked() {
+      const picked = typeof editorTools !== 'undefined' && editorTools.group ? editorTools.group.filter(item => item.isConnected).length : 0;
+      const element = typeof editorCanvas !== 'undefined' ? editorCanvas.selected : null;
+      return picked > 1 || !!(element && !element.isContentEditable && !element.querySelector('[contenteditable="true"]'));
+    },
     /** The score that orders the rows: a match through the everyday words (every typed word is in the name or its words) counts as one tier better, and a match of word starts inside a long name (a sentence) one tier worse, so "new slide" finds Add a slide before a long setting that happens to say it. */
     rankScore(row, score) {
       const tier = Math.floor(score / 100);
+      if (/^line-up-/.test(row.id) && (typeof editorCommands !== 'undefined' && editorCommands.elementsPicked())) return (tier === 2 ? score + 100 : score) + 100;   // (round 284: "align left" with elements picked: line them up before aligning words)
       if (tier === 2) return score + 100;
       return tier === 4 && row.label.length > 30 ? score - 100 : score;
     },

@@ -88,7 +88,8 @@
       if (!scene) return '';
       const titled = editorLanguages.titleOf(scene), lang = this.model.documentElement.getAttribute('lang');
       const placeholder = [ui('editor.newTitle'), ui('editor.blankTitle'), this.sampleWord('New presentation', lang)].includes(titled.trim()) || this.layoutNames(lang).includes(titled.trim().toLowerCase());   // (still the layout's or the new talk's name: the field shows the slide's own heading, as the slide list does)
-      return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(placeholder && editorLanguages.headingOf(scene) || titled) + '">', ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
+      const pickedNote = this.slideTargets(scene).length > 1 ? '<p class="editor-note is-tip" data-picked-note>' + escapeHtml(ui('editor.appliesToPicked', { count: this.slideTargets(scene).length })) + '</p>' : '';   // (round 284: time, footer, logo, speaker, cues and layout change all picked slides)
+      return pickedNote + this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(placeholder && editorLanguages.headingOf(scene) || titled) + '">', ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         this.slideLookHtml(scene) +
         // In the talk

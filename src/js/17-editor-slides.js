@@ -123,16 +123,19 @@
       this.layoutChange = false;
       if (!old) return;
       let made = null, pictured = 0, unplaced = [];
+      const targets = finish ? [old] : this.slideTargets(old);   // (round 284: several picked slides get the layout in one undo step)
       this.nextLabel = ui('editor.historyChangeLayout');
       try {
-        this.edit(() => {
-          ({ made, pictured, unplaced } = this.remakeSlide(old, source, finish));
-          placeSlide(old.parentNode, made, old.nextSibling);
-          this.detachSlide(old);   // (the old slide goes, with its banner comment)
-        }, { render: false });
+        this.edit(() => targets.forEach(one => {
+          const result = this.remakeSlide(one, source, one === old ? finish : undefined);
+          placeSlide(one.parentNode, result.made, one.nextSibling);
+          this.detachSlide(one);   // (the old slide goes, with its banner comment)
+          if (one === old) ({ made, pictured, unplaced } = result);
+        }), { render: false });
       } finally { this.nextLabel = null; }
       this.select(made);
       this.closeDialog();
+      if (targets.length > 1) { showToast(ui('editor.layoutPicked', { count: targets.length })); return; }
       showToast(ui(unplaced.length ? (pictured ? (unplaced.length === 1 ? 'editor.layoutChangedNotesPicturesOne' : 'editor.layoutChangedNotesPictures') : (unplaced.length === 1 ? 'editor.layoutChangedNotesOne' : 'editor.layoutChangedNotes')) : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
     },
     /** The layout column of a slide (the slide itself when it has none). */
