@@ -464,11 +464,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20c-commands-menus.js [editor], 272 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
 - js/20c-commands-menubar.js [editor], 296 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling
 - js/20c-commands-spelling.js [editor], 259 lines: Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar
-- js/20c-commands-palette.js [editor], 356 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
+- js/20c-commands-palette.js [editor], 364 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
 - js/20c-commands-bar.js [editor], 208 lines: Section 20c: editorCommands methods for the selection bar, its actions; continues in 20c-commands-numbers
 - js/20c-commands-numbers.js [editor], 217 lines: Section 20c: editorCommands methods for number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
 - js/20c-commands-ai.js [editor], 41 lines: Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS
-- js/20c-commands-menu-mode.js [editor], 110 lines: Section 20c: SIMPLE_MENUS, MENU_USED_BY, menuMode (Simple menus or all menus: which menu rows and panel tabs show), helpSurface (one help at a time)
+- js/20c-commands-menu-mode.js [editor], 112 lines: Section 20c: SIMPLE_MENUS, MENU_USED_BY, menuMode (Simple menus or all menus: which menu rows and panel tabs show), helpSurface (one help at a time)
 - js/20d-editor-timeline.js [editor], 203 lines: Section 20d: editorTimeline, the animation panel along the bottom. (first part; continues in 20d-timeline-show, then 20d-editor-timeline-2)
 - js/20d-timeline-show.js [editor], 244 lines: Section 20d: editorTimeline methods for the time display, key rows and graph lanes
 - js/20d-editor-timeline-2.js [editor], 506 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline

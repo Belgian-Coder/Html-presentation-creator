@@ -263,7 +263,7 @@
     /** File › Share and export… › Narrated copy: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();
-      if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
+      if (!this.hasAny()) { menuMode.reveal('narration'); showToast(ui('editor.narrationNoneAnywhere')); return; }
       const name = exportStem() + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
       const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && this.transcriptNotes(scene, '').some(item => item.text.trim()));
@@ -292,7 +292,7 @@
     /** File › Play narrated: the work as it is now in a new tab, from the slide on screen; the tab asks for a Start click first. */
     playInTab() {
       editorCanvas.finishTyping();
-      if (!this.hasAny(editorLanguages.code())) { showToast(ui('editor.narrationNoneAnywhere')); return; }   // (the copy plays the language shown here: editor.serialize bakes it)
+      if (!this.hasAny(editorLanguages.code())) { menuMode.reveal('narration'); showToast(ui('editor.narrationNoneAnywhere')); return; }   // (the copy plays the language shown here: editor.serialize bakes it)
       const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1');
       showToast(ui(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
     },

@@ -42,6 +42,21 @@ export async function r287b({ call, evaluate, waitFor, sleep, check, problems, s
   check(found && found.chip === 'All menus', 'r287b S3: Ctrl+K in Simple does not find the Operator window with the All menus chip: ' + JSON.stringify(found));
   await key('Escape', 'Escape', 27);
 
+  // ---- S6 (round 287 final): Import in the Simple File menu; empty Ctrl+K lists Simple rows before All menus rows; "carousel" opens its Share card ----
+  await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); await sleep(300);
+  const fileRows = await evaluate(`(m => m ? { heads: [...m.querySelectorAll('.menu-sub-head')].map(h => h.textContent.trim()), versions: !!m.querySelector('[data-command="versions"]'), office: !!m.querySelector('[data-command="import-office"]'), outline: !!m.querySelector('[data-command="outline-slides"]') } : null)(document.querySelector('.editor-menubar-menu'))`);
+  check(fileRows && fileRows.heads.some(text => /^Import/.test(text)) && fileRows.versions && fileRows.office && fileRows.outline, 'r287b S6: the Simple File menu has no Import (PowerPoint, outline) or Earlier versions: ' + JSON.stringify(fileRows));
+  await key('Escape', 'Escape', 27);
+  await evaluate(`document.body.focus(); 1`); await key('k', 'KeyK', 75, 2); await sleep(500);
+  const chips = await evaluate(`[...document.querySelectorAll('.palette-row')].slice(0, 60).map(r => (r.querySelector('.palette-chip') ? 1 : 0))`);
+  const lastPlain = chips.lastIndexOf(0), firstChip = chips.indexOf(1);
+  check(chips.length > 10 && (firstChip < 0 || chips.slice(0, 12).every(flag => flag === 0)), 'r287b S6: empty Ctrl+K in Simple shows All menus chips among its first rows: ' + chips.join(''));
+  await key('Escape', 'Escape', 27);
+  await command('carousel');
+  const card = await evaluate(`(c => c ? c.dataset.card + ':' + [...c.querySelectorAll('[data-choice][aria-pressed="true"]')].map(b => b.textContent.trim()).join() : '')(document.querySelector('.share-card.is-shown-me'))`);
+  check(/carousel/i.test(card), 'r287b S6: Ctrl+K "carousel" did not open Share and export at the carousel card: ' + card);
+  await key('Escape', 'Escape', 27); await sleep(300);
+
   // ---- S2: View › Show all menus ----
   await evaluate(`document.querySelector('.editor-menubar [data-menu-id="view"]').click(); 1`); await sleep(300);
   const row = await evaluate(`(r => r && { role: r.getAttribute('role'), checked: r.getAttribute('aria-checked') })(document.querySelector('.editor-menubar-menu [data-command="menu-mode"]'))`);

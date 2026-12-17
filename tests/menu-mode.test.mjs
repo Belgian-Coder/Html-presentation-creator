@@ -19,3 +19,17 @@ test('Simple shows 35 to 50 top-level items', () => {
   const count = Object.values(SIMPLE_MENUS).reduce((sum, keys) => sum + keys.length, 0);
   assert.ok(count >= 35 && count <= 50, 'Simple lists ' + count + ' items');
 });
+
+test('the Simple File menu lists Earlier versions and Import, and Import holds a PowerPoint file and an outline', () => {
+  assert.ok(SIMPLE_MENUS.file.includes('versions') && SIMPLE_MENUS.file.includes('menu.subImport'));
+  const sub = MENUS.find(([id]) => id === 'file')[2].find(row => Array.isArray(row) && row[0] === 'menu.subImport');
+  assert.ok(sub[1].includes('import-office') && sub[1].includes('outline-slides'));
+});
+
+test('Simple keeps Keep drawings in the file for a talk with unkept drawings (round 287 G1)', () => {
+  const make = (strokes, kept) => load(['MENU_USED_BY'], { document: { addEventListener() {} }, editor: { model: {}, modelScenes: () => (kept ? [{ matches: () => true, querySelector: () => null }] : []) }, ink: { byName: () => new Map(strokes) } }).MENU_USED_BY;
+  assert.equal(make([], false)['keep-ink'](), false);
+  assert.equal(make([['a', [1]]], false)['keep-ink'](), true);
+  assert.equal(make([], true)['keep-ink'](), true);
+  assert.equal(make([['a', [1]]], false)['remove-kept-ink'](), false);
+});

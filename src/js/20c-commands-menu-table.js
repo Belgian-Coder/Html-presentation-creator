@@ -16,7 +16,7 @@
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'versions', 'new', '-',
-      ['menu.subImport', ['import-office', 'import-slides', 'open-shared-copy', 'review-import']], 'media-inventory', 'shrink-file', '-',
+      ['menu.subImport', ['import-office', 'import-slides', 'outline-slides', 'open-shared-copy', 'review-import']], 'media-inventory', 'shrink-file', '-',
       'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],

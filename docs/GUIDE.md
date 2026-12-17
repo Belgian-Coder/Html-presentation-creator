@@ -679,11 +679,11 @@ Tips for single layouts:
 
 **Find and replace.** **Ctrl+H** (or **Ctrl+F**) opens a small bar over the slide. It counts the matches ("3 of 12") and lights them on the slide. **Enter** and **Shift+Enter** go to the next and previous one. **Replace** or **Replace all** change them (one undo step). **F7** checks spelling text by text (Shift+F7 goes back, Esc stops). **Whole word** (the **ab** button) skips matches inside longer words, in any language ("the" is not "there" or "café" in "cafés"), and **1** looks only on the open slide. When Replace all changes words that have a translation, the message says how many translations may now be out of date.
 
-**+ Insert.** The *Insert* menu or the top-bar button adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, picture, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more).
+**Insert.** The *Insert* menu or the **Insert** button in the top bar adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, picture, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more).
 - **Smart placement.** A new shape or icon goes to the biggest free part of the slide, made smaller when that part is small, so it never lands on your words. From a menu, a short ghost flies from the menu to the spot. When the slide has no free room, a chip offers **Make room**: the slide's words move into a left column and the new block into the right one (Ctrl+Z takes it back in one step). When the words would run off the slide in half its width (three cards or numbers in a row), Make room leaves the slide as it is and offers **Put it on a new slide** instead.
-- **Gallery.** The **+ Insert** button opens a gallery with three tabs (Blocks, Shapes, Icons). Each tile shows the real block. Pointing at one shows a dashed ghost on the slide where it will land. Drag a tile onto the slide to place it there. Start typing to search: the letters go into the search field, also when a tile has the keyboard (a tablet or phone).
+- **Gallery.** The **Insert** button opens a gallery with three tabs (Blocks, Shapes, Icons). Each tile shows the real block. Pointing at one shows a dashed ghost on the slide where it will land. Drag a tile onto the slide to place it there. Start typing to search: the letters go into the search field, also when a tile has the keyboard (a tablet or phone).
 
-![+ Insert](editor-insert.png)
+![Insert](editor-insert.png)
 
 **Icons.** *Insert › More media › Icon from the library… (All menus)* opens 2,100+ line icons to search by name or word. Choose a colour and size first; recently used icons come first. A click puts one on the slide. There you can resize it, recolour it, change its line thickness and let it draw itself in. **Replace icon** swaps the drawing.
 
@@ -1071,7 +1071,9 @@ The cards:
 | Reading version | A plain page, text only or with notes |
 | Hand over to a colleague | A copy that opens in the editor: full, or without the presenter view |
 
-**The File menu.** It holds saving, every copy and export, printing and the extra windows. *Save a copy*, *Export*, *Import* and *Windows* each open their choices under them.
+**The File menu.** The Simple menus show *Share and export…*, *Save*, *Save as…*, *Earlier versions…*, *New presentation*, *Import*, *Settings* and *Close*. *Import* holds slides from a PowerPoint or Word file, from another presentation file and from an outline (Markdown). All menus (*View › Show all menus*) add the other copies and exports, printing, the pictures list and the extra windows. *Import* and *Windows* open their choices under them.
+
+The picture below shows all menus.
 
 ![File menu](editor-file-menu.png)
 

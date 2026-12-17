@@ -53,8 +53,8 @@
     /** All rows: the actions, then "Go to" every slide. */
     entries() {
       const extras = this.extraCommands();
-      const folded = this.SHARE_PALETTE_FOLDED, foldedWords = folded.map(id => { const command = this.commandById(id); return (command ? ui(command[1]) : '') + ' ' + (COMMAND_WORDS[id] || ''); }).join(' ');
-      const rows = COMMANDS.concat(['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0]) && !folded.includes(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(id === 'menu-mode' && menuMode.isFull() ? 'cmd.menuModeSimple' : label), words: (COMMAND_WORDS[id] || '') + (id === 'share-export' ? ' ' + foldedWords : ''), keys, run, reason: this.blockedReason(needs), full: menuMode.fullOnly(id) }));   // (full: Simple menus leave it out; its row says All menus)
+      const folded = this.SHARE_PALETTE_FOLDED, foldedTexts = folded.map(id => { const command = this.commandById(id); return { id, label: command ? ui(command[1]) : '', words: COMMAND_WORDS[id] || '' }; }), foldedWords = foldedTexts.map(item => item.label).join(' ');   // (only the labels widen the match: round 287 final)
+      const rows = COMMANDS.concat(['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0]) && !folded.includes(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(id === 'menu-mode' && menuMode.isFull() ? 'cmd.menuModeSimple' : label), words: (COMMAND_WORDS[id] || '') + (id === 'share-export' ? ' ' + foldedWords : ''), folded: id === 'share-export' ? foldedTexts : null, keys, run, reason: this.blockedReason(needs), full: menuMode.fullOnly(id) }));   // (full: Simple menus leave it out; its row says All menus)
       editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
       return rows.concat(this.settingRows());
     },
@@ -235,7 +235,7 @@
         const recent = this.recent().map(id => state.all.find(row => row.id === id)).filter(Boolean).map(row => ({ ...row, group: 'recent' }));
         const order = Object.keys(PALETTE_GROUPS);
         const forSelection = editorCanvas.selected ? state.all.filter(row => row.setting && !row.reason && !recent.some(item => item.id === row.id)).slice(0, 4).map(row => ({ ...row, group: 'selection' })) : [];   // (what can be set on the selected element, a few)
-        rows = recent.concat(forSelection, state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
+        rows = recent.concat(forSelection, state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || (a.full ? 1 : 0) - (b.full ? 1 : 0)));   // (Simple rows first in each group: the All menus chip is for the rest)
       } else {
         rows = this.matchRows(state.all, query);
       }
@@ -318,13 +318,21 @@
       if (event.key === 'Enter') { event.preventDefault(); this.runRow(state.index); return true; }
       return true;   // typing in the field: nothing reaches the slide
     },
+    /** The folded copy (an id of SHARE_PALETTE_FOLDED) that `typed` names by its own label and words, or '' when it fits Share and export itself. */
+    foldedCard(row, typed) {
+      if (!typed || commandScore(row.label, COMMAND_WORDS[row.id] || '', typed) >= 200) return '';
+      const best = row.folded.map(item => ({ id: item.id, score: commandScore(item.label, item.words, typed) })).filter(item => item.score).sort((a, b) => b.score - a.score)[0];
+      return best ? best.id : '';
+    },
     /** Runs the row `index` of Find an action (a greyed one says why instead). */
     runRow(index) {
       const row = this.palette && this.palette.rows[index];
       if (!row) return;
       if (row.reason) { showToast(row.reason); return; }
+      const card = row.folded ? this.foldedCard(row, this.palette.input.value.trim()) : '';   // (Share and export typed through a folded copy's name: its card)
       this.closePalette(true);   // the keyboard and the selected words where they were (Bold, Accent use them)
       this.remember(row.id);
+      if (card && runSafely('editor command: share card ' + card, () => aiAssistant.showCard(card), false)) return;
       if (row.id.startsWith('go-') || row.id === 'find-words' || row.setting) { runSafely('editor command: ' + row.id, row.run); return; }
       this.runCommand(row.id);
     },

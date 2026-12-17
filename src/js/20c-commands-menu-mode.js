@@ -6,8 +6,8 @@
      Only the drawing of a menu is filtered: MENUS, MENU_OF and Find an action stay whole. A new command is in the full menus only, unless it is listed here. */
   /** The rows of each menu that Simple shows (a command id, or a submenu's label key: the whole submenu). */
   const SIMPLE_MENUS = {
-    file: ['share-export', 'save', 'save-as', 'new', 'settings', 'close'],
-    edit: ['undo', 'redo', 'duplicate', 'delete', 'find', 'check-deck'],
+    file: ['share-export', 'save', 'save-as', 'versions', 'new', 'menu.subImport', 'settings', 'close'],
+    edit: ['undo', 'redo', 'cut', 'copy', 'paste', 'duplicate', 'delete', 'find', 'check-deck'],
     insert: ['insert-heading', 'insert-text', 'insert-list', 'insert-image', 'insert-video', 'insert-table', 'insert-chart', 'menu.subShapes'],
     format: ['style-title', 'style-heading', 'style-body', 'bold', 'accent', 'theme-colours'],
     slide: ['add-slide', 'duplicate-slide', 'delete-slide', 'change-layout', 'slide-background', 'slide-notes', 'slide-transition'],
@@ -25,11 +25,11 @@
     const deckHas = name => { const deck = editor.model && editor.model.getElementById('deck'); return !!deck && deck.hasAttribute(name); };
     const routes = () => deckHas('data-routes') || slides('[data-routes]'), speakers = () => slides('[data-speaker], [data-cues]'), languages = () => deckHas('data-languages');
     const tables = () => { try { const block = editor.model.getElementById('deckTables'); return !!block && (JSON.parse(block.textContent).tables || []).length > 0; } catch (e) { return false; } };
-    const narration = () => slides('[data-narration]'), ink = () => slides('svg[data-ink]'), blocks = () => slides('[data-block]');
+    const narration = () => slides('[data-narration]'), keptInk = () => slides('svg[data-ink]'), blocks = () => slides('[data-block]');
     return { 'talk-versions': routes, 'slide-in-versions': routes, 'slide-speaker': speakers, 'slide-cues': speakers, 'operator-window': speakers, 'overlay-window': speakers,
       translations: languages, 'language-add': languages, 'data-tables': tables, 'make-reusable': blocks, 'update-reusable': blocks, 'detach-reusable': blocks, 'reusable-blocks': blocks,
       'slide-skip': () => slides('[data-skip]'), 'slide-backup': () => slides('[data-backup]'), 'slide-advance': () => slides('[data-advance]'),
-      narration, 'play-narrated': narration, 'keep-ink': ink, 'remove-kept-ink-slide': ink, 'remove-kept-ink': ink };
+      narration, 'play-narrated': narration, 'keep-ink': () => keptInk() || ink.byName().size > 0, 'remove-kept-ink-slide': keptInk, 'remove-kept-ink': keptInk };
   })();
   const MENU_MODE_KEY = 'presentation-editor.mode';   // 'simple' | 'full', this browser only (never in the file)
   /** Editor keys that only an earlier visit writes: a browser with any of them is no new user and keeps every menu. */
@@ -45,6 +45,8 @@
         kept = localStorage.getItem(MENU_MODE_KEY);
         if (kept !== 'simple' && kept !== 'full') { kept = EARLIER_EDITOR_KEYS.some(key => localStorage.getItem(key) !== null) ? 'full' : 'simple'; localStorage.setItem(MENU_MODE_KEY, kept); }
       } catch (e) { kept = 'full'; }   // (no storage: every menu, nothing to remember)
+      const check = typeof byId === 'function' && byId('menuModeAll');
+      if (check) check.checked = kept === 'full';   // (the Settings switch is right from the first decision, not only after a focus)
       return (this.kept = kept);
     },
     /** True when every menu row shows. */
