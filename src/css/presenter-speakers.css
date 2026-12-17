@@ -29,7 +29,7 @@
 .presenter-side.has-recover-card { position: relative; }
 .presenter-side.has-recover-card > .presenter-upnext { visibility: hidden; }
 .presenter-side.has-recover-card[data-recover-over="speaker"] > .presenter-speaker { visibility: hidden; }   /* (round 259 S1: a phone has no Coming up: the card takes the speaker box's place, so the notes keep their size) */
-.presenter-side.has-recover-card > .presenter-recover { position: absolute; z-index: 4; box-sizing: border-box; align-content: center; box-shadow: 0 -6px 18px rgb(0 0 0 / .35); }
+.presenter-side.has-recover-card > .presenter-recover { position: absolute; z-index: 4; box-sizing: border-box; align-content: center; box-shadow: var(--shadow-pop-up); }
 .presenter-side.has-recover-card > .presenter-recover :is(.presenter-recover-ask, .presenter-recover-done) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
 .presenter-side.has-recover-card > .presenter-recover .presenter-recover-ask > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }   /* (its whole words on hover, and for a screen reader) */
 /* (over the speaker box, a phone, closed: ONE row no taller than the box: the speaker's name, how late, Review; Review opens the card, which may grow, still over the notes' place only) */

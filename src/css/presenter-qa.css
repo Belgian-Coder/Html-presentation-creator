@@ -21,7 +21,7 @@
 .qa-result-stage, .qa-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .qa-result-stage { transform: scale(.12); }
 .qa-result-words { display: grid; gap: 3px; min-width: 0; }
-.qa-result-words b { font-size: 1.05rem; }
+.qa-result-words b { font-size: var(--fs-lg); }
 .qa-result-words small { font-size: var(--fs-md); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .qa-result-words mark { background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); border-radius: 3px; padding: 0 2px; }
 .qa-result-words em { font-style: normal; font-size: var(--fs-sm); color: var(--color-teal); }

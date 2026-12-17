@@ -2,6 +2,8 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== The Code tab (section 20e): a card per code area, a field with line numbers ==== */
+/* the Effect panel's Replace code box of a code window (round 290): code in the code font, a tab four spaces wide */
+.editor-panel-body textarea.fx-code-input { font-family: var(--font-mono); tab-size: 4; }
 .code-card { margin: 10px 0; border: 1px solid var(--color-line); border-radius: var(--r-lg); padding: 0 10px 8px; background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
 .code-card > :is(header, summary) { display: flex; align-items: center; gap: 8px; margin: 0 -10px 8px; padding: 9px 10px; border-bottom: 1px solid var(--color-line); border-radius: var(--r-lg) var(--r-lg) 0 0; cursor: default; list-style: none; }
 .editor .code-card > summary { cursor: pointer; transition: var(--state-transition); }

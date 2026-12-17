@@ -46,6 +46,7 @@
 //  32i. Round 287 Share and export (r287a, tests/ui_flows_r287a.mjs): three cards on the first screen that fit at 1366x768 and 1920x1080, More formats... holds the other six, Ctrl+K finds Share and export for the folded copies.
 //  32i. Round 287 Simple menus (r287b, tests/ui_flows_r287b.mjs): a new browser gets the Simple menus (35 to 50 items), View › Show all menus, the All menus chip in Ctrl+K, talk versions keep their row, no tip toast over the AI assistant.
 //  32j. Round 288 editor (r288b, tests/ui_flows_r288b.mjs): the Code layout (colours in the slide, lines lit per click), First steps as actions, "code" + Enter adds Code, no false Text does not fit for code, Animations tab names, Theme and settings on Look, Share and export buttons.
+//  32l. Round 290 editor (r290b, tests/ui_flows_r290b.mjs): a code paste keeps its lines and indents, Ctrl+A in a code line, Replace code, the code window's first click, one title scale and close rule, the editor's toast, the Animate menu's reason line, the sheet and Share and export widths.
 //  32k. Round 289 AI panel (r289b, tests/ui_flows_r289b.mjs): the question quoted while the download question waits, no ticking seconds, the ask field kept; Bigger / Smaller text without a model; the notes chip; the AI menu's note; the On-device AI window's width.
 //  32g. Round 283 start-up (r283b, tests/ui_flows_r283b.mjs): the first slide's font faces are loaded before the page is shown, for the first slide and a #name start, CLS 0.
 //  32f. Round 282 editor polish (r282b, tests/ui_flows_r282b.mjs): the Deck tab's long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share and export, the time chip's contrast.
@@ -134,9 +135,11 @@ import { r284b } from './ui_flows_r284b.mjs';
 import { r286b } from './ui_flows_r286b.mjs';
 import { r289a } from './ui_flows_r289a.mjs';
 import { r288a } from './ui_flows_r288a.mjs';
+import { r290a } from './ui_flows_r290a.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
 import { r288b } from './ui_flows_r288b.mjs';
+import { r290b } from './ui_flows_r290b.mjs';
 import { r289b } from './ui_flows_r289b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
@@ -6783,9 +6786,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r286b', 0, () => r286b({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 286, fixer B: Present button says new tab and Esc, no preset jargon in the presenter's next-click line, Run of show legend, what-if never -100%, race chart width; tests/ui_flows_r286b.mjs)
     await part('r289a', 1, () => r289a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 289, fixer A: count-up alignment, the first Tab's chapter card, bigger Quick tiles, one close control and the Print card's private line in Share and export; tests/ui_flows_r289a.mjs)
     await part('r288a', 9, () => r288a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }));   // (round 288, fixer A: presenter view visible on a short wide window, Start moves nothing, bigger controls at 2560x1440, poll count beside percent; tests/ui_flows_r288a.mjs)
+    await part('r290a', 4, () => r290a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }));   // (round 290, fixer A: the operator, reading, overlay and popovers on the tokens; the lifted agenda, myth-fact, in-the-room and compare slides without overflow in en, nl and fr; tests/ui_flows_r290a.mjs)
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('r288b', 11, () => r288b({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, page, folder, press, click }));   // (round 288, fixer B: the Code layout lights its lines per click, First steps as actions, "code" finds Code first, no false Text does not fit for code, code parts named in the Animations tab, Theme and settings on Look, Share and export button weights; tests/ui_flows_r288b.mjs)
+    await part('r290b', 6, () => r290b({ call, evaluate, waitFor, sleep, check, problems, startEditor, click }));   // (round 290, fixer B: code paste keeps lines and indents, Ctrl+A in a code line, Replace code, first click takes the code window, one title scale and close rule, the editor's toast, Animate's reason line and label, the Colours and fonts sheet and Share and export widths; tests/ui_flows_r290b.mjs)
     await part('r289b', 5, () => r289b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 289, fixer B: the question quoted and the ask field kept while Download / Not now waits, no ticking seconds; Bigger text / Smaller text without a model; Notes chip; the AI menu's note; the On-device AI window ~640 px; tests/ui_flows_r289b.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),

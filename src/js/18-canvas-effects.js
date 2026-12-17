@@ -48,6 +48,8 @@
           const grid = setting.grid && Object.assign({ min: setting.min, max: setting.max }, typeof setting.grid === 'function' ? setting.grid(host) : setting.grid);   // (the cells of a row; rows() reads it)
           input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + ' data-fx-min="' + setting.min + '" data-fx-max="' + setting.max + '"' + (grid ? ' data-grid="' + escapeHtml(JSON.stringify(grid)) + '"' : '') + '>' + escapeHtml(value.join('\n')) + '</textarea>' +
             (grid && !fed ? editorGrid.buttonHtml(grid) : '');   // (Edit as a grid…)
+        } else if (setting.type === 'code') {   // (round 290: a box to paste code into: its lines and indents kept, never cut into rows)
+          input = '<textarea class="fx-code-input" rows="4" spellcheck="false" wrap="off" placeholder="' + escapeHtml(ui('fx.set.codeReplacePlaceholder')) + '"' + attributes + '>' + escapeHtml(String(value)) + '</textarea>';
         } else if (setting.type === 'choice') {
           input = '<select' + attributes + '>' + setting.options(host).map(([optionValue, text]) =>
             '<option value="' + escapeHtml(optionValue) + '"' + (optionValue === String(value) ? ' selected' : '') + '>' + escapeHtml(text) + '</option>').join('') + '</select>';
@@ -67,7 +69,7 @@
         // what the effect cannot use of the values (a negative slice of a donut): said under the field, never silently dropped
         const problems = setting.problems ? runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.problems(host), []) : [];
         (problems || []).forEach(text => { html += '<p class="editor-note is-warning" data-fx-problem>' + escapeHtml(text) + '</p>'; });
-        groups[setting.type === 'list' || setting.type === 'text' ? 'content' : 'options'] += html;
+        groups[['list', 'text', 'code'].includes(setting.type) ? 'content' : 'options'] += html;
       });
       const head = key => '<h5 class="editor-subhead">' + escapeHtml(ui(key)) + '</h5>';
       const both = groups.content && groups.options;
@@ -89,7 +91,7 @@
       const preview = body.querySelector('.fx-preview');
       if (preview && this.playing) this.startPreview(preview);
       else if (!body.closest('.editor-form')) this.endPreview();   // (the form has no Preview: the one of the panel goes on)
-      body.querySelectorAll('textarea[data-fx-setting]').forEach(area => this.rows(area));
+      body.querySelectorAll('textarea[data-fx-setting]:not(.fx-code-input)').forEach(area => this.rows(area));
     },
     /** The Play effect button: the slide plays in the box (pressed again: stops). */
     togglePlay(button) {
@@ -203,6 +205,8 @@
         value = String(value).split('\n').map(line => line.trim()).filter(Boolean);
         if (value.length < setting.min) { showToast(ui('fx.set.tooFew', { min: setting.min })); editor.renderPanel(); return; }
         if (value.length > setting.max) { showToast(ui('fx.set.tooMany', { max: setting.max })); value = value.slice(0, setting.max); }
+      } else if (setting.type === 'code') {
+        value = String(value).replace(/\r\n?/g, '\n').replace(/\s+$/, '');   // (the indent of the first line stays)
       } else {
         value = String(value).trim();
       }
