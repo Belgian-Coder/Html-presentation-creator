@@ -131,6 +131,7 @@
       this.onClick('btnResetPrint', () => this.resetPrint());
       this.wireUndo();
       if (hasEditor()) byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
+      if (hasEditor()) byId('settingsShareMore').hidden = false;   // (round 287: the print block points to Share and export)
       if (hasEditor()) { byId('btnEditorRoutes').hidden = false; byId('btnEditorRoutes').addEventListener('click', () => { this.close(true); editor.showTalkVersions(); }); }   // (talk versions are made in the editor: one press there)
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)

@@ -48,10 +48,13 @@
       if (needs === 'image' && !element.matches('img, .image-frame') && !element.querySelector(':scope > img')) return ui('cmd.needsImage');
       return '';
     },
+    /** Round 287: the copies Share and export already offers as choices: not palette rows of their own; their names and words find Share and export instead (the commands stay for the cards, Show me and the menus; Save one language… stays a row: its window is not on a card). */
+    SHARE_PALETTE_FOLDED: ['export-clean', 'export-no-presenter', 'export-slides-only', 'review-copy', 'show-pack', 'narrated-copy', 'reading-version', 'save-pictures', 'export-carousel', 'print-handout', 'print-lines', 'print-cues', 'export-video', 'record-take'],
     /** All rows: the actions, then "Go to" every slide. */
     entries() {
       const extras = this.extraCommands();
-      const rows = COMMANDS.concat(['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
+      const folded = this.SHARE_PALETTE_FOLDED, foldedWords = folded.map(id => { const command = this.commandById(id); return (command ? ui(command[1]) : '') + ' ' + (COMMAND_WORDS[id] || ''); }).join(' ');
+      const rows = COMMANDS.concat(['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0]) && !folded.includes(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(label), words: (COMMAND_WORDS[id] || '') + (id === 'share-export' ? ' ' + foldedWords : ''), keys, run, reason: this.blockedReason(needs) }));
       editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
       return rows.concat(this.settingRows());
     },

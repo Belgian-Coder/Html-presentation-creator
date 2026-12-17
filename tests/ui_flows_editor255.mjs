@@ -186,7 +186,7 @@ export async function editor255({ call, evaluate, sleep, check, problems, startE
     const option = await evaluate(`(li => ({ lang: li.lang, label: li.getAttribute('aria-label'), about: (d => d && (d.lang + ':' + d.textContent))(document.getElementById(li.getAttribute('aria-describedby') || '-')) }))(document.querySelector('.editor-slide-list > li.is-chapter-start') || document.querySelector('.editor-slide-list > li'))`);
     check(option.lang === 'nl' && !/chapter of/.test(option.label || '') && (!option.about || /^en:/.test(option.about)), 'editor255: a Dutch slide list option mixes English into its Dutch name ' + JSON.stringify(option));
     const dutch = await evaluate(`[...document.querySelectorAll('.editor-slide-list .editor-slide-title')].map(t => t.textContent).slice(0, 3)`);
-    await command('Save a reading version');
+    await command('share and export'); await evaluate(`(b => { if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); document.querySelector('.share-card[data-card=reading] [data-go]').click(); })(document.querySelector('.share-more-toggle')); 1`); await sleep(800);   // (round 287: the reading version is a card of Share and export, no row of Ctrl+K)
     const listed = await evaluate(`[...document.querySelectorAll('.editor-dialog:not([hidden]) .scope-list li')].map(li => li.textContent).slice(0, 3)`);
     check(listed.filter(text => dutch.includes(text)).length >= 2, 'editor255: the reading version\'s list is not in the language edited ' + JSON.stringify({ dutch, listed }));
     await key('Escape', 'Escape', 27);

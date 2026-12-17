@@ -92,6 +92,12 @@
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .share-cards .share-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-template-grid .share-box .share-more-toggle { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 36px; padding: 6px 12px; border-color: transparent; background: none; color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-md); font-weight: 600; }   /* (More formats…: one quiet row under the three cards; round 287) */
+.share-more-toggle .ic { width: 14px; height: 14px; rotate: 90deg; }
+.share-more-toggle[aria-expanded="true"] .ic { rotate: -90deg; }
+.share-more { display: grid; gap: 12px; min-width: 0; }
+.share-more[hidden] { display: none; }
+.editor.is-touch .editor-template-grid .share-box .share-more-toggle { min-height: 44px; }
 .share-later-title { margin: 4px 0 -4px; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* the cards that cannot be made yet: last, one small line each */
 .share-later { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 8px; }
 .share-later .share-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-style: dashed; background: none; animation: none; }

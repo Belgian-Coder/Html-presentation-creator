@@ -18,3 +18,11 @@ test('columnsFor: no count up to 12 leaves a lone card on the last row', () => {
     assert.notEqual(count % columns, 1, count + ' cards in ' + columns + ' columns leave one alone');
   }
 });
+
+test('columnsFor: the three cards of the first screen are one row of 3 (round 287)', () => {
+  assert.equal(columnsFor(3), 3);
+});
+
+test('columnsFor: the cards under More formats (1 to 7) never leave a lone card (round 287)', () => {
+  for (let count = 2; count <= 7; count++) assert.notEqual(count % columnsFor(count), 1, count + ' cards under More formats leave one alone');
+});
