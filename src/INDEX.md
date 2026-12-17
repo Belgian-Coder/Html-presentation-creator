@@ -465,7 +465,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20c-commands-menus.js [editor], 272 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
 - js/20c-commands-menubar.js [editor], 297 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling
 - js/20c-commands-spelling.js [editor], 259 lines: Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar
-- js/20c-commands-palette.js [editor], 364 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
+- js/20c-commands-palette.js [editor], 365 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
 - js/20c-commands-bar.js [editor], 208 lines: Section 20c: editorCommands methods for the selection bar, its actions; continues in 20c-commands-numbers
 - js/20c-commands-numbers.js [editor], 217 lines: Section 20c: editorCommands methods for number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
 - js/20c-commands-ai.js [editor], 41 lines: Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS
@@ -476,9 +476,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-code.js [editor], 191 lines: Section 20e: the Code tab helpers (snippets, value hints); editorCode continues in 20e-editor-code-tab
 - js/20e-editor-code-tab.js [editor], 262 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation); continues in 20e-editor-code-2
 - js/20e-editor-code-2.js [editor], 313 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
-- js/20e-editor-help.js [editor], 167 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
+- js/20e-editor-help.js [editor], 171 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-skill.js [editor], 123 lines: Section 20e: editorSkill, Help › Use with an AI assistant…: how to add the animated-presentation skill to Claude, Codex, Gemini CLI and Antigravity, and the skill itself as a .zip (from the deckAiSkill block)
-- js/20e-editor-welcome.js [editor], 195 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks
+- js/20e-editor-welcome.js [editor], 199 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks
 - js/20e-editor-first-run.js [editor], 76 lines: Section 20e: editorFirstRun, the checklist pill beside the save state for a new talk: Write the title, Add a picture, Add slides, Save the file (each a button that does it), then Share it
 - js/20e-editor-ready.js [editor], 134 lines: Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a play from the first slide
 - js/20e-editor-layout-chip.js [editor], 382 lines: Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost

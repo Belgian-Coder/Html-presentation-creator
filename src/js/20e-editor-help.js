@@ -64,6 +64,7 @@
     whatsNew(asked) {
       const old = editor.element.querySelector('.help-new');
       if (old) { old.querySelector('button').focus(); return; }
+      this.opener = asked && focusReturn.origin && focusReturn.origin.isConnected ? focusReturn.origin : null;   // (opened from the Help menu: Esc gives the keyboard back to that menu's button)
       const card = document.createElement('section');
       card.className = 'help-new';
       card.setAttribute('aria-labelledby', 'helpNewTitle');
@@ -90,7 +91,10 @@
       if (!card) return false;
       const had = card.contains(document.activeElement);
       fadeOut(card);
-      if (had) editor.focusRegion(0, true);
+      const opener = this.opener;
+      this.opener = null;
+      if (had && opener && opener.isConnected && opener.getClientRects().length) opener.focus({ preventScroll: true });
+      else if (had) editor.focusRegion(0, true);
       return true;
     },
     /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update (not over an empty deck: its card says what to do first). */
