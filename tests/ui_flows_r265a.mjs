@@ -41,7 +41,10 @@ export async function r265a({ call, evaluate, waitFor, sleep, press, check, prob
     if (!await startEditor(1366, 900, false)) { problems.push('r265a: the editor did not open'); return; }
     await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await key('k', 'KeyK', 75, 2); await sleep(300);
     await call('Input.insertText', { text: 'show pack' }); await sleep(600); await key('Enter', 'Enter', 13); await sleep(900);
-    await waitFor(`!!document.querySelector('.pack-save')`, 8000);
+    // (round 287: Ctrl+K finds the show pack as Share and export, opened at its card; the card's Save opens the show pack window)
+    if (!await waitFor(`(b => !!b && b.getClientRects().length > 0)(document.querySelector('.share-card[data-card="elsewhere"] [data-go]'))`, 8000)) { problems.push('r265a A15: Ctrl+K "show pack" did not open Share and export at the show pack card'); return; }
+    await evaluate(`document.querySelector('.share-card[data-card="elsewhere"] [data-go]').click(); 1`);
+    if (!await waitFor(`!!document.querySelector('.pack-save')`, 8000)) { problems.push('r265a A15: the show pack card did not open the show pack window'); return; }
     const pack = await evaluate(`(() => { const list = document.querySelector('.editor-dialog:not([hidden]) .scope-list'), rows = [...list.children], shown = rows.filter(r => !r.hidden && !r.classList.contains('scope-more')), more = list.querySelector('.scope-more-button'), save = document.querySelector('.pack-save').getBoundingClientRect();
       return { total: rows.length - 1, shown: shown.length, more: more ? more.textContent : '', save: [Math.round(save.top), Math.round(save.bottom)], inView: save.bottom <= innerHeight && save.top >= 0 }; })()`);
     check(pack.total > 6 && pack.shown === 5 && /^\+\d+ more$/.test(pack.more) && pack.inView, 'r265a A15: the show pack list is not cut to five names with a +N more ' + JSON.stringify(pack));

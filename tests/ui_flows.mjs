@@ -1868,19 +1868,23 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) { problems.push('editor 230: the editor did not open'); return; }
     await sleep(1500);
     if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(700); await press('Escape'); await sleep(500); }
-    const askAction = async text => {
+    const askAction = async (text, card, choice) => {
       for (let tries = 0; tries < 4 && !await evaluate(`!!document.querySelector('.palette-input')`); tries++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); 1`); await sleep(700); }
       await evaluate(`(i => { i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })(document.querySelector('.palette-input')); 1`); await sleep(1500);
+      if (!card) return;   // (round 287: Ctrl+K finds a copy as Share and export, opened at its card with the choice made; its Save makes the copy)
+      if (!await waitFor(`(b => !!b && b.getClientRects().length > 0)(document.querySelector('.share-card[data-card="${card}"] [data-go]'))`, 8000)) { problems.push('editor 230: Ctrl+K "' + text + '" did not open Share and export at the ' + card + ' card'); return; }
+      if (choice) check(await evaluate(`document.querySelector('.share-card[data-card="${card}"] [data-choice="${choice}"]').getAttribute('aria-pressed') === 'true'`), 'editor 230: Ctrl+K "' + text + '" did not pick the ' + choice + ' choice on its card');
+      await evaluate(`document.querySelector('.share-card[data-card="${card}"] [data-go]').click(); 1`); await sleep(1500);
     };
     const fileText = name => evaluate(`(async () => { const f = window.__files.find(x => ${JSON.stringify(name)} === 'last' ? true : x.name.includes(${JSON.stringify(name)})); return f ? await f.blob.text() : null; })()`);
     // copies open in the language they were saved in, and their files are named by the talk's title, not by the generic word
-    await askAction('view-only copy with notes');
+    await askAction('view-only copy with notes', 'audience', 'notes');
     const view = await evaluate(`window.__files.length ? JSON.stringify({ name: window.__files[window.__files.length - 1].name, text: null }) : null`);
     const viewText = await fileText('last');
     check(viewText && /data-open-language="nl"/.test(viewText), 'editor 230: a view-only copy saved while the slides show Dutch does not open in Dutch');
     check(view && !/^Presentatie/i.test(JSON.parse(view).name), 'editor 230: a copy saved in Dutch is named with the generic word: ' + (view && JSON.parse(view).name));
     // the show pack in Dutch: the cue sheet lists Dutch titles and the title of the files is the talk's
-    await askAction('show pack');
+    await askAction('show pack', 'elsewhere');
     if (await waitFor(`!!document.querySelector('.pack-save')`, 8000)) {
       await evaluate(`document.querySelector('.pack-save').click(); 1`);
       await waitFor(`window.__files.some(f => /\\.zip$/.test(f.name))`, 60000);
@@ -4039,6 +4043,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`document.querySelector('[data-action="preview-transition"]')?.click(); 1`); await sleep(800);
     await evaluate(`document.body.focus(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500);
     await call('Input.insertText', { text: 'Save slides as pictures' }); await sleep(600); await press('Enter'); await sleep(800);
+    // (round 287: Ctrl+K finds the pictures as Share and export, opened at the Pictures card with its choice made; its Save opens the pictures window)
+    if (await waitFor(`(b => !!b && b.getClientRects().length > 0 && document.querySelector('.share-card[data-card="images"] [data-choice="pictures"]').getAttribute('aria-pressed') === 'true')(document.querySelector('.share-card[data-card="images"] [data-go]'))`, 8000)) { await evaluate(`document.querySelector('.share-card[data-card="images"] [data-go]').click(); 1`); await sleep(800); }
+    else problems.push('final 237: Ctrl+K "Save slides as pictures" did not open Share and export at the Pictures card with Pictures chosen');
     await evaluate(`(r => r && r.click())(document.querySelector('.reading-box input[name="scope"][value="current"]')); 1`); await sleep(200);
     await evaluate(`document.querySelector('.pic-go')?.click(); 1`);
     await waitFor(`window.__stages.some(s => /still-slide/.test(s.cls))`, 30000);
@@ -5325,7 +5332,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (await startEditor(683, 384, false, deckFile, 'e246-list')) {
       const opened = await evaluate(`(async () => { for (const m of document.querySelectorAll('.editor-menubar [data-menu-id]')) { m.click(); await new Promise(r => setTimeout(r, 250)); const c = document.querySelector('[data-command="ai-assistant"]'); if (c) { c.click(); return true; } } return false; })()`); await sleep(1200);
       await click(`document.querySelector('.editor-canvas h2')`); await sleep(500);
-      await keyDown('d', 'KeyD', 68, 2); await sleep(900);   // (a copy: a tip in the tray and the quick bar)
+      // (round 287: no tip shows while the AI assistant is open, so the message in the tray is Undo's: Esc leaves the typing, Ctrl+D a copy, Ctrl+Z its message, the quick bar stays)
+      await keyDown('Escape', 'Escape', 27); await sleep(400); await keyDown('d', 'KeyD', 68, 2); await sleep(600); await keyDown('z', 'KeyZ', 90, 2); await sleep(900);
       const narrow = await evaluate(`(() => { const box = e => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, t: r.top, b: r.bottom, h: r.height }; };
         return { assistant: !!document.querySelector('.editor.has-assistant'), tray: box(document.querySelector('.editor-tray')), toast: box(document.querySelector('#deck > .toast.in-tray:not(.is-waiting, .is-leaving)')), bar: box(document.querySelector('.editor-tray .editor-quickbar:not([hidden])')) }; })()`);
       const t = narrow.tray, m = narrow.toast;
@@ -5584,8 +5592,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       // 4. E1: a first-use tip stands above the open Animations timeline
       await evaluate(`document.querySelector('.editor [data-action="view-timeline"]')?.click(); 1`); await sleep(700);
       await click(`document.querySelector('.editor-canvas section.scene .content > h2')`); await sleep(900);
-      const tip = await evaluate(`(t => { const line = document.querySelector('.editor-timeline').getBoundingClientRect(); return { open: document.querySelector('.editor').classList.contains('timeline-open'), tip: t && t.textContent.slice(0, 30), bottom: t && Math.round(t.getBoundingClientRect().bottom), top: Math.round(line.top) }; })([...document.querySelectorAll('#deck > .toast:not(.is-leaving)')].pop())`);
-      check(tip.open && !!tip.tip && tip.bottom <= tip.top, 'editor250: a tip lies over the open Animations timeline ' + JSON.stringify(tip));
+      // (round 287: with the Element tab in view the tip is that tab's first line, never a toast; either way it is seen whole and lies over no part of the timeline)
+      const tip = await evaluate(`(t => { const line = document.querySelector('.editor-timeline').getBoundingClientRect(), p = document.querySelector('.editor-panel-body .editor-tip-line'), pr = p && p.getClientRects().length ? p.getBoundingClientRect() : null;
+        const over = r => !!r && r.left < line.right - 1 && r.right > line.left + 1 && r.top < line.bottom - 1 && r.bottom > line.top + 1;
+        return { open: document.querySelector('.editor').classList.contains('timeline-open'), tip: t && t.textContent.slice(0, 30), bottom: t && Math.round(t.getBoundingClientRect().bottom), top: Math.round(line.top),
+          line: pr && p.textContent.slice(0, 30), lineOver: over(pr), lineSeen: !!pr && (at => !!at && p.contains(at))(document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2)) }; })([...document.querySelectorAll('#deck > .toast:not(.is-leaving)')].pop())`);
+      check(tip.open && (!!tip.tip || !!tip.line) && (!tip.tip || tip.bottom <= tip.top) && (!tip.line || (tip.lineSeen && !tip.lineOver)), 'editor250: a tip lies over the open Animations timeline ' + JSON.stringify(tip));
       await evaluate(`document.querySelector('.editor [data-action="view-timeline"]')?.click(); 1`); await sleep(500);
     } else problems.push('editor250: the editor did not open at 1366x768');
     // 5. E2: Colours and fonts… opens under the editor's top bar, named for what it is, with Customise open and no other pages; Settings is itself again afterwards

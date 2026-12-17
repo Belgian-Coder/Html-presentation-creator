@@ -88,7 +88,8 @@
     onDocumentKey(event) {
       this.open = this.open.filter(element => element.isConnected && !element.hidden);
       const top = this.open[this.open.length - 1];
-      if (!top || top.contains(event.target) || event.target.closest('[aria-modal="true"], .settings-panel, .editor-tour, dialog[open]')) return;
+      const target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;   // (a key sent to the document or a text node)
+      if (!top || (target && top.contains(target)) || (target && target.closest('[aria-modal="true"], .settings-panel, .editor-tour, dialog[open]'))) return;
       if (event.key === 'Tab') { trapTab(top, event); return; }
       const onEscape = this.escapes.get(top);
       if (!onEscape) return;
