@@ -17,12 +17,32 @@ export async function r286a({ call, evaluate, waitFor, sleep, check, problems, s
   const titles = () => evaluate(`(async () => { const out = []; const items = [...document.querySelectorAll('.editor-slide-list > li')];
     for (const li of items) { (li.querySelector('.editor-slide-thumb, button, [data-index]') || li).click(); await new Promise(r => setTimeout(r, 250)); out.push(document.querySelector('.editor-canvas section.scene')?.getAttribute('data-title')); }
     return out; })()`);
+  const viewOutline = () => evaluate(`(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('.editor-menubar [data-menu-id="view"]').click(); await wait(350); const sub = [...document.querySelectorAll('.menu-sub-head')].find(b => b.textContent.includes('More')); if (sub) { sub.click(); await wait(300); } const row = document.querySelector('.editor-menubar-menu [data-command="view-outline"]'); if (!row) return null; row.click(); return 1; })()`);
   const themeNow = () => evaluate(`document.documentElement.dataset.theme || ''`);
 
   if (!await startEditor(1366, 800, false)) { problems.push('r286a: the editor did not open at 1366 x 800'); return; }
   const fileSlides = await evaluate(`document.querySelectorAll('#stage > section.scene').length`);
   const themeBefore = await themeNow();
 
+  // G1: New presentation opened, cancelled and opened again: a double click on a starter starts one new deck, one undo step
+  await command('New presentation'); await key('Escape', 'Escape', 27); await sleep(400);
+  await command('New presentation'); await sleep(600);
+  await evaluate(`(t => { const r = t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: r.x + 5, clientY: r.y + 5 })); })([...document.querySelectorAll('.editor-dialog:not([hidden]) .starter-tile[data-action="new-start"]')].pop()); 1`); await sleep(2000);
+  const started = await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
+  await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await key('z', 'KeyZ', 90, 2); await sleep(1200);
+  check(started > 0 && await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) === fileSlides, 'r286a G1: a double click on a starter after reopening New presentation did not make one undo step back to the file (' + started + ' slides, then ' + await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) + ', file ' + fileSlides + ')');
+  // G5: Ctrl+Shift+D while typing in the Outline view keeps the typed words in the duplicate
+  await viewOutline(); await sleep(1200);
+  const outlineOk = await evaluate(`(e => { if (!e) return false; e.focus(); return true; })(document.querySelector('.editor-oview .oview-text'))`);
+  if (outlineOk) {
+    await call('Input.insertText', { text: 'Typed words r286' }); await sleep(300);
+    await key('D', 'KeyD', 68, 2 | 8);
+    await sleep(1500);
+    const count = await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
+    const seen = await evaluate(`(async () => { let n = 0; for (const li of document.querySelectorAll('.editor-slide-list > li')) { (li.querySelector('.editor-slide-thumb, button, [data-index]') || li).click(); await new Promise(r => setTimeout(r, 250)); if ((document.querySelector('.editor-canvas section.scene')?.textContent || '').includes('Typed words r286')) n++; } return n; })()`);
+    check(count === fileSlides + 1 && seen >= 2, 'r286a G5: Ctrl+Shift+D while typing in the Outline view lost the typed words in the duplicate ' + JSON.stringify({ count, started, seen }));
+  } else problems.push('r286a G5: no editable line found in the Outline view');
+  await viewOutline(); await sleep(1200); await sleep(600);   // (back to the slide view)
   // ---- F2: New presentation in one window ----
   await command('New presentation');
   const firstTitle = await dialogTitle();
@@ -65,6 +85,9 @@ export async function r286a({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`(b => b && b.click())([...document.querySelectorAll('button')].filter(b => b.getClientRects().length && /^Close$/.test(b.textContent.trim()) && !b.closest('.editor-bar')).pop()); 1`); await sleep(1200);
   const strip = await evaluate(`(s => s && s.getClientRects().length ? { text: s.textContent, back: !!s.querySelector('[data-draft="back"]'), save: !!s.querySelector('[data-draft="save"]'), discard: !!s.querySelector('[data-draft="discard"]') } : null)(document.querySelector('.draft-strip'))`);
   check(strip && strip.back && strip.save && strip.discard && /not saved/i.test(strip.text), 'r286a F1: no "Not saved" strip with Back, Save and Discard after closing ' + JSON.stringify(strip));
+  // G3: the strip is visible at once even when the page was idle, and a screen reader is told
+  check(await evaluate(`(s => s && getComputedStyle(s).opacity !== '0' && !document.getElementById('deck').classList.contains('is-idle'))(document.querySelector('.draft-strip'))`), 'r286a G3: the strip is not visible right after closing (the page was idle)');
+  check(await evaluate(`/not saved/i.test((document.getElementById('srAnnouncer') || {}).textContent || '')`), 'r286a G3: the strip\'s words were not announced in the live region');
   check(await themeNow() === themeBefore, 'r286a F1: the page shows the file\'s slides in the unsaved theme (' + await themeNow() + ', file: ' + themeBefore + ')');
   await evaluate(`document.querySelector('.draft-strip [data-draft="back"]').click(); 1`);
   await waitFor(`!!document.querySelector('.editor-canvas') && !document.querySelector('.editor').hidden`, 15000); await sleep(1200);
@@ -72,12 +95,23 @@ export async function r286a({ call, evaluate, waitFor, sleep, check, problems, s
   check(await evaluate(`!document.querySelector('.draft-strip') || !document.querySelector('.draft-strip').getClientRects().length`), 'r286a F1: the strip stays while the editor is open');
   await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`); await sleep(700);
   await evaluate(`(b => b && b.click())([...document.querySelectorAll('button')].filter(b => b.getClientRects().length && /^Close$/.test(b.textContent.trim()) && !b.closest('.editor-bar')).pop()); 1`); await sleep(1200);
+  let settingsTheme = '';
+  // G2: a theme picked in Settings while the work waits stays on the page after Back to my changes and closing again
+  await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(800); await evaluate(`document.getElementById('settingsTab-look').click(); 1`); await sleep(800);
+  const picked = await evaluate(`(t => t ? (t.click(), t.dataset.name) : null)([...document.querySelectorAll('#themePane .gallery-tile')].find(t => !t.classList.contains('is-current')))`); await sleep(800);
+  settingsTheme = await themeNow();
+  await key('Escape', 'Escape', 27);
+  await evaluate(`document.querySelector('.draft-strip [data-draft="back"]')?.click(); 1`);
+  await waitFor(`!!document.querySelector('.editor-canvas') && !document.querySelector('.editor').hidden`, 15000); await sleep(1200);
+  await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`); await sleep(700);
+  await evaluate(`(b => b && b.click())([...document.querySelectorAll('button')].filter(b => b.getClientRects().length && /^Close$/.test(b.textContent.trim()) && !b.closest('.editor-bar')).pop()); 1`); await sleep(1200);
+  check(picked && settingsTheme !== themeBefore && await themeNow() === settingsTheme, 'r286a G2: the theme picked in Settings while the work waited was lost (file ' + themeBefore + ', picked ' + picked + ', ' + await themeNow() + ', picked ' + settingsTheme + ')');
   await evaluate(`document.querySelector('.draft-strip [data-draft="discard"]')?.click(); 1`); await sleep(600);
   await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask [data-choice="discard"]')); 1`); await sleep(1200);
   check(await evaluate(`!document.querySelector('.draft-strip') || !document.querySelector('.draft-strip').getClientRects().length`), 'r286a F1: the strip stays after Discard');
-  check(await themeNow() === themeBefore, 'r286a F1: Discard did not keep the file\'s theme');
+  check(await themeNow() === (settingsTheme || themeBefore), 'r286a F1: Discard did not keep the file\'s theme');
   await evaluate(`document.body.focus(); 1`); await key('e', 'KeyE', 69);
   await waitFor(`!!document.querySelector('.draft-ask') || (!!document.querySelector('.editor-canvas') && !document.querySelector('.editor').hidden)`, 15000); await sleep(1200);
-  check(await evaluate(`!document.querySelector('.draft-ask')`) && await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) === fileSlides, 'r286a F1: after Discard the editor does not open the file as it is (' + fileSlides + ' slides)');
+  check(await evaluate(`!document.querySelector('.draft-ask')`) && await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) === fileSlides, 'r286a F1: after Discard the editor does not open the file as it is (' + fileSlides + ' slides, now ' + await evaluate(`document.querySelectorAll('.editor-slide-list > li').length + " ask:" + !!document.querySelector('.draft-ask')`) + ')');
   await key('Escape', 'Escape', 27);
 }

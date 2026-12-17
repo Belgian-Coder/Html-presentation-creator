@@ -25,6 +25,8 @@
       }
       this.element.querySelector('.draft-strip-text').textContent = ui(editor.draftFailed ? 'editor.draftStripNoDraft' : 'editor.draftStrip');
       this.element.hidden = false;
+      if (typeof showControlsBriefly === 'function') showControlsBriefly(true);   // (an idle page shows its controls, and the strip with them)
+      announce(ui('editor.draftStrip'), true);   // (a screen reader is told the work waits)
     },
     /** Hides the strip (the editor opened, or the work was discarded). */
     hide() { if (this.element) this.element.hidden = true; },

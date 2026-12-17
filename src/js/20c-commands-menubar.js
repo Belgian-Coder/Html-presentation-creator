@@ -257,6 +257,7 @@
       const slideKey = ctrl && !event.altKey && ((!event.shiftKey && event.key.toLowerCase() === 'm') || (event.shiftKey && event.key.toLowerCase() === 'd'));
       if (typing && slideKey && editor.element.querySelector('.editor-dialog').hidden && document.activeElement.isContentEditable && editor.element.contains(document.activeElement)) {   // (round 286: Ctrl+M and Ctrl+Shift+D also while typing in a slide text: the words go in as their own step first)
         event.preventDefault();
+        runSafely('outline view', () => editorOutline.commit());   // (words typed in the Outline view are written first)
         editorCanvas.finishTyping();
         document.activeElement.blur();
         this.runCommand(event.shiftKey ? 'duplicate-slide' : 'add-slide');

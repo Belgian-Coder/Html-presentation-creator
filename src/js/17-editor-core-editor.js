@@ -172,7 +172,7 @@
     /** Opening: the theme the page shows without the work is remembered (closing with unsaved work puts it back), and the work's own theme comes back on screen. */
     enterTheme() {
       draftStrip.hide();
-      if (!this.dirty || this.themeAtOpen === undefined) this.themeAtOpen = JSON.stringify(settingsPanel.themeState());
+      this.themeAtOpen = JSON.stringify(settingsPanel.themeState());   // (the page's theme now, also one picked in Settings while the work waited)
       if (this.draftTheme !== undefined) { settingsPanel.putThemeState(JSON.parse(this.draftTheme)); this.draftTheme = undefined; }
     },
     /** Closing with unsaved work: the theme follows the slides, so the page shows the file's theme; the work keeps its own for the next opening (draftTheme). */
@@ -188,9 +188,10 @@
     async discardWork() {
       clearTimeout(this.draftTimer);
       this.draftPending = false;
-      if (this.draftWrites > 0) await this.lastDraftWrite;
+      const writing = this.draftWrites > 0 ? this.lastDraftWrite : null;
+      Object.assign(this, { model: null, selected: null, dirty: false, history: [], future: [], wroteDraft: false, draftFailed: false, cleanHtml: undefined, cleanPrint: undefined, draftTheme: undefined, themeAtOpen: undefined, applied: null, htmlCache: new WeakMap() });   // (first: an E press during the waits below opens the file, not the work)
+      if (writing) await writing;
       await editorDrafts.remove(draftKey());
-      Object.assign(this, { model: null, selected: null, dirty: false, history: [], future: [], wroteDraft: false, draftFailed: false, cleanHtml: undefined, cleanPrint: undefined, draftTheme: undefined, themeAtOpen: undefined, applied: null, htmlCache: new WeakMap() });
       draftStrip.hide();
       showToast(ui('editor.discarded'));
     },
@@ -220,7 +221,6 @@
       this.dropOpenLanguage(model);
       this.model = model;
       this.dirty = true;
-      if (typeof draft.themeBefore === 'string') this.themeAtOpen = draft.themeBefore;   // (round 286: the work's theme comes back with it; the page's own one is the one closing puts back)
       if (typeof draft.theme === 'string' && draft.theme !== JSON.stringify(settingsPanel.themeState())) settingsPanel.putThemeState(JSON.parse(draft.theme));
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
       if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;

@@ -87,7 +87,9 @@
       };
       row.querySelector('.new-here').addEventListener('click', () => this.newHere(this.newStarter, this.starterTheme || '', minutes()));
       row.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(), id = this.newStarter, theme = this.starterTheme || ''; this.closeDialog(); this.newPresentationFile(id, theme, chosen); });
-      grid.addEventListener('dblclick', event => { if (event.target.closest('.starter-tile[data-action="new-start"]')) row.querySelector('.new-how-card.is-main').click(); });   // (a double click on a starter: started the main way)
+      if (grid.newDblclick) grid.removeEventListener('dblclick', grid.newDblclick);   // (the grid is reused: one listener, for this row only)
+      grid.newDblclick = event => { if (row.isConnected && event.target.closest('.starter-tile[data-action="new-start"]')) row.querySelector('.new-how-card.is-main').click(); };
+      grid.addEventListener('dblclick', grid.newDblclick);   // (a double click on a starter: started the main way)
     },
     /** A starter tile pressed in New presentation: it is the one chosen (Blank at first); the talk length and the note of Start fresh follow it. */
     pickStarter(tile) {
