@@ -16,6 +16,7 @@
     initStage();
     initTalk();
     runSafely('fonts', () => slideComponents.whenFontsCome());   // (the fonts came: other widths, so the charts measure their texts again; round 256: asked once the first slide is set up, as asking styles the page)
+    runSafely('chapter bar density', markDenseChapterBar);   // (round 283: the bar is marked dense before the first frame, not by its resize observer a frame later: no layout shift of its hit areas)
     if (document.currentScript) document.currentScript.deckStarted = true;   // (the first slide is up: the unpack script (shell/unpack.js) shows the page; a later step that fails is reported, never a "cannot start" screen)
     runSafely('reopening the editor', reopenEditorAfterSave);
     root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
