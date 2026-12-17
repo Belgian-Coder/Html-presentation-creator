@@ -113,5 +113,15 @@ export async function r286a({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`document.body.focus(); 1`); await key('e', 'KeyE', 69);
   await waitFor(`!!document.querySelector('.draft-ask') || (!!document.querySelector('.editor-canvas') && !document.querySelector('.editor').hidden)`, 15000); await sleep(1200);
   check(await evaluate(`!document.querySelector('.draft-ask')`) && await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) === fileSlides, 'r286a F1: after Discard the editor does not open the file as it is (' + fileSlides + ' slides, now ' + await evaluate(`document.querySelectorAll('.editor-slide-list > li').length + " ask:" + !!document.querySelector('.draft-ask')`) + ')');
+  // after Discard and reopening, the main shortcuts work like before
+  await key('k', 'KeyK', 75, 2); await sleep(700);
+  check(await evaluate(`!!document.querySelector('.editor-palette') && document.querySelector('.editor-palette').getClientRects().length > 0`), 'r286a F1: Ctrl+K does not open the command palette after Discard and reopening');
+  await key('Escape', 'Escape', 27); await sleep(300);
+  await key('m', 'KeyM', 77, 2); await sleep(700);
+  check(await evaluate(`!!document.querySelector('.editor-dialog:not([hidden]) .layout-finder input')`), 'r286a F1: Ctrl+M does not open + New slide after Discard and reopening');
+  await key('Escape', 'Escape', 27); await sleep(300);
+  await evaluate(`(b => b && b.click())(document.querySelector('.editor-bar [data-action="insert-menu"]')); 1`); await sleep(500);
+  check(await evaluate(`(m => !!m && m.getClientRects().length > 0)(document.querySelector('.editor-insert-menu'))`), 'r286a F1: the Insert menu does not open after Discard and reopening');
+  await key('Escape', 'Escape', 27); await sleep(300);
   await key('Escape', 'Escape', 27);
 }
