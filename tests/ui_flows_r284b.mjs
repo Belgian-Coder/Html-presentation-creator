@@ -1,6 +1,6 @@
 // ui_flows part r284b (round 284, fixer B, the editor): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r284b node tests/ui_flows.mjs).
 //   E1 picked slides: Hide footer applies to all, one undo step, with a note.  E2 Change layout on picked slides, one undo step.
-//   E5 a checkbox setting found with Ctrl+K is switched.  E6 nudges of another direction start a new undo step.  Strikethrough, superscript and subscript are in the Format menu.
+//   E5 a checkbox setting found with Ctrl+K is switched.  E6 a run of nudges in any direction stays one undo step.  Strikethrough, superscript and subscript are in the Format menu.
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r284b({ call, evaluate, waitFor, sleep, check, problems, startEditor }) {
@@ -41,7 +41,7 @@ export async function r284b({ call, evaluate, waitFor, sleep, check, problems, s
   await key('z', 'KeyZ', 90, 2);
   check(await steps() === s1 && before.length === 4, 'r284b E2: one Ctrl+Z did not undo the layout of every picked slide: ' + [s1, await steps()]);
 
-  // ---- E6: arrow nudges in another direction are another undo step ----
+  // ---- E6: a run of arrow nudges in any direction is one undo step ----
   await openSlide(1);
   await evaluate(`document.querySelector('[data-menu-id="insert"]').click(); 1`); await sleep(400);
   await evaluate(`document.querySelector('.editor-menubar-menu [data-command="insert-textbox"]').click(); 1`); await sleep(900);
@@ -49,8 +49,8 @@ export async function r284b({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`document.activeElement && document.activeElement.blur && document.activeElement.blur(); 1`);
   const n0 = await steps();
   for (const [name, code, vk] of [['ArrowRight', 'ArrowRight', 39], ['ArrowRight', 'ArrowRight', 39], ['ArrowDown', 'ArrowDown', 40]]) await key(name, code, vk);
-  check(await steps() - n0 === 2, 'r284b E6: two right nudges and one down nudge are not two undo steps: ' + (await steps() - n0));
-  await key('z', 'KeyZ', 90, 2); await key('z', 'KeyZ', 90, 2); await key('z', 'KeyZ', 90, 2);
+  check(await steps() - n0 === 1, 'r284b E6: two right nudges and one down nudge are not one undo step: ' + (await steps() - n0));
+  await key('z', 'KeyZ', 90, 2);
 
   // ---- E5: a checkbox setting found with Ctrl+K is switched by Enter ----
   await openSlide(3);

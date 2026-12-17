@@ -103,7 +103,7 @@
         this.unlinkConnector(element);
         element.style.setProperty('--x', this.freeValue(element, '--x') + dx + 'px');
         element.style.setProperty('--y', this.freeValue(element, '--y') + dy + 'px');
-      }, this.pathOf(this.selected).join('/') + '@' + delta.join(','));   // (round 284: another direction or step size starts a new undo step)
+      });
     },
     /** A move by keys [dx, dy] made smaller so the boxes (stage pixels) do not go further off the slide than they are (they stop at its edge). */
     nudgeOnSlide(boxes, [dx, dy]) {
