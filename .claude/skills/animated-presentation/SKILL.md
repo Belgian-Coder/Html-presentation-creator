@@ -23,6 +23,11 @@ name, chapter title and "heading". Find a slide by what it says with `D texts F 
 | A slide setting: time, transition, skip, backup, background, chapter title | `D set-slide F S data-estimate=45 data-skip data-title="Results"` (`--remove attr` undoes) |
 | A setting for all slides: footer, slide numbers, progress line, fonts, text size | `D set-deck F data-footer=both "data-footer-text=Q1 2026"` (attributes: `file-format.md` 3) |
 | A theme colour | `D set-theme-color F color-accent "#e86a92"` (the active theme; `--theme NAME` for another) |
+| Switch the theme | `D activate-theme F Light` (themes: `D block F themes`) |
+| A chart from numbers | `D add-chart F S --type bar --data "Q1=12,Q2=20" --unit % [--table NAME]` (more: `features.md` chart rows) |
+| Talk versions (routes) | `data-routes` in `file-format.md` 3; read `D set-deck` first: it replaces the whole list, so send every version |
+| Data tables | `deckTables` in `file-format.md` 7.4b (`D block F tables`, `D set-block`); a chart or stats follows a table with `data-from-table` |
+| Picture sizes, masks, looks | `features.md` 2 (Image rows), file with `add-asset` |
 | Words in one piece changed | `D replace-text F "old" "new" [--slide S] [--all]` (text only, never tags) |
 | Anything else inside a slide (layout, cards, click steps, words split by tags) | `D show-slide F S > s.html`, edit with the markup in `features.md`, `D replace-slide F S --file s.html` |
 | A new slide | `D templates F`, then `D add-slide F --template T --after S --title "..."`, then fill it in as above |
