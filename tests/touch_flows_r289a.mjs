@@ -23,12 +23,13 @@ export async function r289a({ call, evaluate, waitFor, sleep, check, problems, d
   await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
   const wide = JSON.parse(await evaluate(`(() => { const box = document.getElementById('quickTiles'); let s = box; while (s && !/auto|scroll/.test(getComputedStyle(s).overflowY)) s = s.parentElement; return JSON.stringify({ over: s ? s.scrollHeight - s.clientHeight : -1, all: !!document.querySelector('.quick-all') && document.querySelector('.quick-all').getBoundingClientRect().bottom <= innerHeight }); })()`));
   check(wide.over <= 0 && wide.all, 'r289a G5: Settings > Quick at 800 x 720 overflows or hides All settings: ' + JSON.stringify(wide));
-  // P4 the sheet: the colour chosen has the keyboard, and it is the only ring
+  // P4 the sheet: the first item has the keyboard with a double ring; the chosen colour is a filled pill with a check
   if (!await device(390, 844)) { problems.push('r289a: the 390 phone did not start'); return; }
   await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(900);
-  const sheet = await evaluate(`JSON.stringify((() => { const a = document.activeElement; return { checked: a && a.getAttribute('aria-checked'), comfort: !!(a && a.closest('.phone-comfort-look')), count: document.querySelectorAll('.phone-menu [aria-checked="true"]').length }; })())`);
+  const sheet = await evaluate(`JSON.stringify((() => { const a = document.activeElement, sel = document.querySelector('.phone-menu [aria-checked="true"]'); const ring = getComputedStyle(a), fill = getComputedStyle(sel), mark = getComputedStyle(sel, '::after'); return { first: a === document.querySelector('.phone-menu button'), focusStyle: ring.outlineStyle, focusWidth: parseFloat(ring.outlineWidth), count: document.querySelectorAll('.phone-menu [aria-checked="true"]').length, selOutline: fill.outlineStyle, selFill: fill.backgroundColor, selMark: mark.content, plainFill: getComputedStyle(document.querySelector('.phone-comfort-look > button:not([aria-checked="true"])')).backgroundColor }; })())`);
   const seen = JSON.parse(sheet);
-  check(seen.checked === 'true' && seen.comfort && seen.count === 1, 'r289a P4: the ... sheet does not start on the chosen colour: ' + sheet);
+  check(seen.first && seen.count === 1 && seen.focusStyle === 'double' && seen.focusWidth >= 3, 'r289a P4: the ... sheet starts on the first item with a double focus ring: ' + sheet);
+  check(seen.selOutline === 'none' && seen.selFill !== seen.plainFill && /\u2713/.test(seen.selMark), 'r289a P4: the chosen colour is not one filled pill with a check mark, apart from the ring: ' + sheet);
   // P6 the kicker balances
   await evaluate(`document.activeElement && document.activeElement.blur(); document.querySelector('.phone-scrim') && document.querySelector('.phone-scrim').dispatchEvent(new Event('pointerup')); 1`); await sleep(400);
   const wrap = await evaluate(`(() => { const box = document.querySelector('.phone-text'); if (!box) return null; const e = document.createElement('p'); e.className = 'phone-eyebrow'; e.textContent = 'x'; box.appendChild(e); const wrap = getComputedStyle(e).textWrap || getComputedStyle(e).textWrapStyle; e.remove(); return wrap; })()`);
