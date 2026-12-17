@@ -145,15 +145,16 @@
 .fx-code .fx-code-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); }
 .fx-code .fx-code-head small { color: var(--color-text-muted); font-size: .85em; text-transform: uppercase; letter-spacing: .08em; }
 .fx-code .fx-code-body { display: block; padding: 10px 0 14px; font: inherit; }
-.fx-code .code-line { display: block; position: relative; min-height: 1.6em; line-height: 1.6; padding-left: 82px; padding-right: 20px; white-space: pre; color: var(--color-text); counter-increment: fx-code-line; }   /* (a block, not a grid: the colour pieces of a line stay on one line) */
+.fx-code .code-line { display: block; position: relative; min-height: 1.6em; line-height: 1.6; padding-left: 82px; padding-right: 20px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; color: var(--color-text); counter-increment: fx-code-line; }   /* (a block, not a grid: the colour pieces of a line stay on one line) */
 .fx-code .code-line::before { content: counter(fx-code-line); position: absolute; left: 0; width: 64px; text-align: right; color: var(--color-text-muted); opacity: .7; }
-.fx-code .code-line[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: opacity .35s ease, background-color .35s ease, box-shadow .35s ease; }   /* (a line with a click is there before it: the click lights it up) */
+.fx-code .code-line[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: opacity .35s ease, color .35s ease, background-color .35s ease, box-shadow .35s ease; }   /* (a line with a click is there before it: the click lights it up) */
 .fx-code .tok-k { color: var(--color-violet); }
 .fx-code .tok-s { color: var(--color-teal); }
 .fx-code .tok-n { color: color-mix(in srgb, var(--color-accent-text, var(--color-accent)) 65%, var(--color-text)); }   /* (toward the text colour: readable on the lit line in every theme) */
 .fx-code .tok-c { color: var(--color-text-muted); font-style: italic; }
-.fx-code.fx-code-focusing .code-line[data-reveal-step], .fx-code.fx-code-focusing .code-line { opacity: .55; }
-.fx-code.fx-code-focusing .code-line.is-focus { opacity: 1; background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: inset 4px 0 var(--color-accent); }
+.fx-code.fx-code-focusing .code-line[data-reveal-step], .fx-code.fx-code-focusing .code-line { color: var(--color-text-muted); }   /* (a dimmed line is one flat muted colour, not see-through: opacity would drop it below 4.5:1 in most themes) */
+.fx-code.fx-code-focusing .code-line:not(.is-focus) :is(.tok-k, .tok-s, .tok-n, .tok-c) { color: inherit; }
+.fx-code.fx-code-focusing .code-line.is-focus { opacity: 1; color: var(--color-text); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: inset 4px 0 var(--color-accent); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-code .code-line { transition: none !important; } }
 
 /* ---- fx-photo-pile: polaroid photos drop onto a table one per click, landing at random angles with a bounce ---- */

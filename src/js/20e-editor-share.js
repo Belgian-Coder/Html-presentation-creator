@@ -68,7 +68,8 @@
     /** The window: three cards first (Send to the audience, Print or PDF, Get feedback), then "More formats…" holding every other card, the ones that cannot be made yet last (each with the tool that makes it possible); `want` is a card id that must be on show (round 287). */
     open(want) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', done: true, wide: true, quietFocus: true });
+      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });   // (round 293: one close control, the ×; only the first card's button is amber)
+      this.keepFocusPlace(dialog);
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
       SHARE_CARDS.forEach(card => { if (card.safeFirst && this.chosen[card.id]) this.chosen[card.id].variant = card.variants[0][0]; });   // (round 244: speaker notes go to the audience only when chosen this time)
@@ -76,13 +77,13 @@
       if (want && !first.some(card => card.id === want)) this.moreOpen = true;   // (a card in More formats that someone asked for: shown open)
       const cards = (list, from) => '<div class="share-cards" style="--share-cols:' + this.columnsFor(list.length) + '">' + list.map((card, n) => this.cardHtml(card, n + from)).join('') + '</div>';
       grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only"><input type="checkbox" class="share-theme-only-box"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p>' + cards(first, 0) +
-        (rest.length || later.length ? '<button type="button" class="share-more-toggle" aria-expanded="' + !!this.moreOpen + '" aria-controls="shareMore">' + uiIcon('chevron') + '<span>' + escapeHtml(ui('share.moreFormats')) + '</span></button>' +
+        (rest.length || later.length ? '<button type="button" class="share-more-toggle" aria-expanded="' + !!this.moreOpen + '" aria-controls="shareMore">' + uiIcon('chevron') + '<span>' + escapeHtml(ui(this.moreOpen ? 'share.fewerFormats' : 'share.moreFormats')) + '</span></button>' +
           '<div class="share-more" id="shareMore"' + (this.moreOpen ? '' : ' hidden') + '>' + (rest.length ? cards(rest, first.length) : '') +
           (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>' : '') + '</div>';
       const box = grid.querySelector('.share-box');
       box.addEventListener('click', event => {
         const toggle = event.target.closest('.share-more-toggle');
-        if (toggle) { this.moreOpen = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(this.moreOpen)); box.querySelector('.share-more').hidden = !this.moreOpen; return; }   // (one click; kept while the editor is open, never saved)
+        if (toggle) { this.moreOpen = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(this.moreOpen)); toggle.querySelector('span').textContent = ui(this.moreOpen ? 'share.fewerFormats' : 'share.moreFormats'); box.querySelector('.share-more').hidden = !this.moreOpen; return; }   // (one click; kept while the editor is open, never saved)
         const button = event.target.closest('button');
         const element = button && button.closest('.share-card');
         if (!button || button.disabled || !element) return;
@@ -99,6 +100,18 @@
         const element = event.target.closest('.share-card');
         if (element && event.target.matches('select')) { const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card); Object.assign(this.selection(card), { language: event.target.value, languagePicked: true }); this.refresh(element, card); }
       });
+    },
+    /** After the window closes with the keyboard on the page body (the control that opened it is gone or hidden: the File menu on a small screen, the palette), the keyboard goes to the first visible control of the bar. */
+    keepFocusPlace(dialog) {
+      new MutationObserver((records, observer) => {
+        if (!dialog.hidden) return;
+        observer.disconnect();
+        setTimeout(() => {   // (after the palette has faded and the keyboard went back by itself)
+          if (document.activeElement && document.activeElement !== document.body) return;
+          const fallback = Array.from(editor.element.querySelectorAll('.editor-menubar [data-menu-id="file"], .editor-more-button, .editor-bar [data-action="undo"]')).find(item => item.getClientRects().length && !item.closest('[inert], [hidden]'));
+          if (fallback) fallback.focus({ preventScroll: true });
+        }, 450);
+      }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
     },
     /** How many equal columns a wide window gives `count` cards, so the last row is never a lone card (9: 3 by 3, 8: 4 by 2, 6: 3 by 2). */
     columnsFor(count) { return (count % 4 !== 0 && count % 3 === 0) || count % 4 === 1 ? 3 : 4; },
@@ -127,7 +140,7 @@
       element.innerHTML = (n ? '' : '<span class="share-top">' + escapeHtml(ui('share.mostPeople')) + '</span>') + '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' + this.lastHtml(card) +
-        '<div class="share-actions"><button type="button" class="is-primary" data-go="1" aria-label="' + escapeHtml(ui(card.go || 'share.save').replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
+        '<div class="share-actions"><button type="button" class="' + (n ? '' : 'is-primary') + '" data-go="1" aria-label="' + escapeHtml(ui(card.go || 'share.save').replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
     },

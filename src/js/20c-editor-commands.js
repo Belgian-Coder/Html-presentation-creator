@@ -51,7 +51,7 @@
      =========================================================================== */
 
   /** The actions to find: [id, interface text, key (shown), what it does, what it needs]. Needs: 'element' (a selection),
-      'free' (a freely placed one), 'text', 'image'. What it does: { action } (a button's data-action), { menu } (the
+      'free' (a freely placed one), 'align' (free, or two free when several are picked), 'text', 'image'. What it does: { action } (a button's data-action), { menu } (the
       right-click menu), { insert } (a block), or a function. */
   const COMMANDS = [
     ['insert-textbox', 'cmd.insertTextbox', '', { insert: 'textbox' }], ['insert-label', 'cmd.insertLabel', '', { insert: 'label' }], ['insert-note', 'cmd.insertNote', '', { insert: 'note' }], ['insert-icon', 'cmd.insertIcon', '', { insert: 'icon-art' }], ['insert-heading', 'cmd.insertHeading', '', { insert: 'heading' }],
@@ -70,7 +70,7 @@
     ['parent', 'cmd.parent', 'Alt+↑', { action: 'parent' }, 'element'], ['free', 'cmd.free', '', { menu: 'free' }, 'element'], ['notes-pane', 'cmd.notesPane', 'Ctrl+Alt+N', () => editorNotesPane.toggle(undefined, true)], ['make-room', 'cmd.makeRoom', '', () => smartPlace.makeRoom(editor.selected.getAttribute('data-name'), editorCanvas.pathOf(editorCanvas.selected)), 'room'],
     ['flip-x', 'cmd.flipX', '', { action: 'flip-x' }, 'element'], ['flip-y', 'cmd.flipY', '', { action: 'flip-y' }, 'element'],
     ['to-front', 'cmd.toFront', 'Ctrl+Shift+]', { action: 'to-front' }, 'free'], ['layer-forward', 'cmd.layerForward', 'Ctrl+]', { action: 'layer-forward' }, 'free'], ['layer-back', 'cmd.layerBack', 'Ctrl+[', { action: 'layer-back' }, 'free'], ['to-back', 'cmd.toBack', 'Ctrl+Shift+[', { action: 'to-back' }, 'free'],
-    ['line-up-centre', 'cmd.lineUpCentre', '', { action: 'line-up-centre' }, 'free'], ['line-up-middle', 'cmd.lineUpMiddle', '', { action: 'line-up-middle' }, 'free'],
+    ['line-up-centre', 'cmd.lineUpCentre', '', { action: 'line-up-centre' }, 'align'], ['line-up-middle', 'cmd.lineUpMiddle', '', { action: 'line-up-middle' }, 'align'],
     ['copy-style', 'cmd.copyStyle', 'Ctrl+Alt+C', { action: 'copy-style' }, 'element'], ['paste-style', 'cmd.pasteStyle', 'Ctrl+Alt+V', { action: 'paste-style' }, 'element'],
     ['copy-appear', 'cmd.copyAppear', '', { action: 'copy-appear' }, 'element'], ['paste-appear', 'cmd.pasteAppear', '', { action: 'paste-appear' }, 'element'],
     ['spread-across', 'cmd.spreadAcross', '', { action: 'spread-across' }, 'several'], ['spread-down', 'cmd.spreadDown', '', { action: 'spread-down' }, 'several'],

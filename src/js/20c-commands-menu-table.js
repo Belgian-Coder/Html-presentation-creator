@@ -60,8 +60,8 @@
     ['brand-kit', 'cmd.brandKit', '', { action: 'brand-kit' }],   // Theme from a brand… (20h-brand-kit)
     ['make-it-mine', 'cmd.makeItMine', '', { action: 'make-it-mine' }],   // Make it mine… (logo, theme, name and date)
     ['slide-up', 'cmd.slideUp', 'Alt+↑', { action: 'slide-up' }, undefined, 'cmd.slideMoveKeyHint'], ['slide-down', 'cmd.slideDown', 'Alt+↓', { action: 'slide-down' }, undefined, 'cmd.slideMoveKeyHint'],
-    ['line-up-left', 'cmd.lineUpLeft', '', { action: 'line-up-left' }, 'free'], ['line-up-right', 'cmd.lineUpRight', '', { action: 'line-up-right' }, 'free'],
-    ['line-up-top', 'cmd.lineUpTop', '', { action: 'line-up-top' }, 'free'], ['line-up-bottom', 'cmd.lineUpBottom', '', { action: 'line-up-bottom' }, 'free'],
+    ['line-up-left', 'cmd.lineUpLeft', '', { action: 'line-up-left' }, 'align'], ['line-up-right', 'cmd.lineUpRight', '', { action: 'line-up-right' }, 'align'],
+    ['line-up-top', 'cmd.lineUpTop', '', { action: 'line-up-top' }, 'align'], ['line-up-bottom', 'cmd.lineUpBottom', '', { action: 'line-up-bottom' }, 'align'],
   ];
   /** Everyday words for settings: a setting whose name or place has the key also answers to these words in "find an
       action" (a basic user types "transparent", not "Opacity"). English only, like the search itself. */

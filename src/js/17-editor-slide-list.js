@@ -30,10 +30,17 @@
           items.push(picture.item);
           return;
         }
+        const chapterKey = chapters[index].size + chapters[index].text + folds[index];
+        if (picture && picture.item && picture.markup === markup && picture.selected === selected && picture.picked === picked && (picture.chapter === chapterKey || (!folds[index] && !picture.fold))) {   // (round 292: only its number or its chapter's count moved (a slide added or taken out before it): the line is renumbered where it is, its picture never leaves the page)
+          this.renumberLine(picture.item, this.slideLine(scene, index, chapters[index], selected, picked, folds[index]));
+          Object.assign(picture, { node: scene, stamp, index, chapter: chapterKey });
+          items.push(picture.item);
+          return;
+        }
         const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
         if (newCopy) { picture = { markup, copy: null }; if (!repeated) this.listPictures.set(pictureKey, picture); }
         const item = this.slideLine(scene, index, chapters[index], selected, picked, folds[index]);
-        Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text + folds[index] });
+        Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapterKey, fold: folds[index] });
         item.listPicture = picture;
         if (folds[index] === 'hidden') { /* (folded away: its picture is made when its chapter opens) */ } else if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
         items.push(item);
@@ -99,6 +106,16 @@
       if (about.length) { item.insertAdjacentHTML('beforeend', '<span class="editor-slide-about" id="editor-slide-about-' + index + '" lang="en" hidden>' + escapeHtml(about.join(', ')) + '</span>'); item.setAttribute('aria-describedby', 'editor-slide-about-' + index); }
       else item.removeAttribute('aria-describedby');
       return item;
+    },
+    /** Gives the line `item` the number, names and marks of `fresh` (a line slideLine just made for it) and keeps its own picture box in place, so the picture is not styled and laid out again. */
+    renumberLine(item, fresh) {
+      item.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging', 'is-lifted');
+      Array.from(item.attributes).forEach(attribute => { if (!fresh.hasAttribute(attribute.name)) item.removeAttribute(attribute.name); });
+      Array.from(fresh.attributes).forEach(attribute => { if (item.getAttribute(attribute.name) !== attribute.value) item.setAttribute(attribute.name, attribute.value); });
+      const keep = item.querySelector(':scope > .editor-thumb'), model = fresh.querySelector(':scope > .editor-thumb');
+      Array.from(item.childNodes).forEach(node => { if (node !== keep) node.remove(); });
+      let before = true;
+      Array.from(fresh.childNodes).forEach(node => { if (node === model) before = false; else if (before && keep) item.insertBefore(node, keep); else item.appendChild(node); });
     },
     /** Puts a slide-list line's picture in its box (built first when it is not yet); gives the box, or nothing when it already
         had it. `fresh`: the line was just made (its picture is scaled with the others; else at once, at the list's width). */

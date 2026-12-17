@@ -15,7 +15,7 @@
       const members = editorTools.group.length > 1 ? editorTools.group.filter(item => item.isConnected) : null;   // several selected: a bar for all of them
       const hidden = !element || !outline || (outline.hidden && !members) || (editorTools.playStep >= 0 && !editorMotion.recording) ||
         editor.element.classList.contains('is-moving') || editor.element.classList.contains('is-dragging-handle') || !editorCanvas.scene || !editorCanvas.scene.contains(element);
-      if (hidden) { if (bar) bar.hidden = true; this.barFor = null; return; }
+      if (hidden) { if (bar) { bar.hidden = true; this.markBarHolders(bar); } this.barFor = null; return; }
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'editor-quickbar';
@@ -32,6 +32,7 @@
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
       const glides = !bar.hidden && this.barFor !== element;   // (shown already, now for another element: it glides there)
       bar.hidden = false;
+      this.markBarHolders(bar);
       if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
       const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
       bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
@@ -101,6 +102,10 @@
         .filter(node => !ours.some(item => node.contains(item) || item.contains(node)) && !(node.parentElement && node.parentElement.closest('svg')))
         .map(node => { if (!node.matches('[contenteditable="true"]')) return node.getBoundingClientRect(); range.selectNodeContents(node); return range.getBoundingClientRect(); })
         .filter(rect => rect.width > 0 && rect.height > 0);
+    },
+    /** The status bar or the bottom bar that holds the selection's bar carries has-quickbar while it shows (their own words step aside, css editor-touch-2). */
+    markBarHolders(bar) {
+      ['.editor-statusbar', '.editor-bottom-bar'].forEach(selector => { const holder = editor.element.querySelector(selector); if (holder) holder.classList.toggle('has-quickbar', !bar.hidden && bar.parentElement === holder); });
     },
     /** The farther the pointer from the bar, the fainter it is; far away it lets clicks through (it never stays in the way). */
     fadeBar() {

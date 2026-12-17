@@ -122,7 +122,7 @@
         'group-delete': () => this.deleteGroup(),
         'group-clear': () => { this.group = []; this.drawGroup(); editor.renderPanel(); },
         'stagger-forward': () => this.staggerGroup('forward'), 'stagger-reverse': () => this.staggerGroup('reverse'), 'stagger-middle': () => this.staggerGroup('middle'), 'stagger-random': () => this.staggerGroup('random'),
-        'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
+        'group-make': () => this.groupSelection(), 'free-all': () => this.freeSelection(), 'group-break': () => this.ungroupSelection(),
         'group-appear-sequence': () => this.appearGroup('sequence'), 'group-appear-clicks': () => this.appearGroup('clicks'), 'group-appear-together': () => this.appearGroup('together'),
       };
     },

@@ -1,7 +1,7 @@
 // ui_flows part r290b (round 290, fixer B): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r290b node tests/ui_flows.mjs).
 //   B1 the Code layout: the first click takes the window, the next a line; Ctrl+A in a line and a paste keep the lines and indents, clear the lit lines and pick the language; one undo step;
 //      the Effect panel's Replace code does the same; the Language label is one word.
-//   B2 one title scale: Settings and the editor's windows, the icon tile on the Colours and fonts sheet.   B3 the one close rule: Share and export has the x and a primary Done.
+//   B2 one title scale: Settings and the editor's windows, the icon tile on the Colours and fonts sheet.   B3 the one close rule: Share and export has the x alone (round 293: no Done).
 //   B4 a toast in the editor on the editor's type scale.   B5 the Animate menu says why Quick animations waits; the floating bar's sparkle says Animate.
 //   B7 the Colours and fonts sheet: the same width at 1366 and 1920, its top at the bar's bottom.   B8 Share and export at most 1400 px wide at 1920.
 //   G2 the editor canvas shows the compare slide's "Now" column whole.   G3 typing, Ctrl+A and typing, and a cut over several code lines replace all of them, one undo step each.
@@ -87,8 +87,9 @@ export async function r290b({ call, evaluate, waitFor, sleep, check, problems, s
   const dialogTitle = async () => { if (!await menu('file', 'share-export')) return null; await sleep(400); const out = await evaluate(`(h => h && { size: getComputedStyle(h).fontSize, weight: getComputedStyle(h).fontWeight })(document.querySelector('.editor-dialog:not([hidden]) .editor-dialog-head h2'))`); return out; };
   const title = await dialogTitle();
   check(small && title && small.size === title.size && small.weight === title.weight && small.tile === '34px', 'r290b B2: the Colours and fonts title is not on the windows\' title scale with its icon tile ' + JSON.stringify({ small, title }));
-  const close = await evaluate(`(h => h && { done: (b => b && b.getClientRects().length > 0 && b.classList.contains('is-primary'))(h.querySelector('[data-action="close-dialog"]:not(.editor-dialog-x)')), x: (b => !!b && b.getClientRects().length > 0 && Math.round(b.getBoundingClientRect().width))(h.querySelector('.editor-dialog-x')) })(document.querySelector('.editor-dialog:not([hidden]) .editor-dialog-head'))`);
-  check(close && close.done && close.x === 34, 'r290b B3: Share and export does not show the 34 px x and a primary Done ' + JSON.stringify(close));
+  // (round 293, on purpose: one close control, the x, no Done; only the first card's button is primary)
+  const close = await evaluate(`(h => h && { closers: [...h.querySelectorAll('[data-action="close-dialog"]')].filter(b => b.getClientRects().length > 0).map(b => ({ text: b.textContent.trim(), primary: b.classList.contains('is-primary'), width: Math.round(b.getBoundingClientRect().width) })) })(document.querySelector('.editor-dialog:not([hidden]) .editor-dialog-head'))`);
+  check(close && close.closers.length === 1 && close.closers[0].text === '' && !close.closers[0].primary && close.closers[0].width === 34, 'r290b B3 (round 293): Share and export does not show one 34 px x and no Done ' + JSON.stringify(close));
   await key('Escape', 'Escape', 27); await sleep(500);
 
   await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(900);

@@ -40,6 +40,7 @@
       const element = editorCanvas.selected;
       if ((id === 'slide-skip' || id === 'slide-backup') && editor.pickedSlides()) return id === 'slide-skip' ? (editor.selected && editor.selected.hasAttribute('data-skip') ? 'editor.menuShowPicked' : 'editor.menuHidePicked') : 'editor.menuBackupPicked';   // (several slides picked: the row says how many it takes)
       if (id !== 'free' && id !== 'lock') return '';
+      if (id === 'free' && editorTools.group.length > 1 && editorCanvas.groupLayoutMembers().length) return 'editor.menuFreeAll';   // (several picked: it places all of them)
       if (!element) return id === 'free' ? 'editor.menuFree' : 'editor.menuLock';
       return id === 'free' ? (editorCanvas.isFree(element) ? 'editor.menuFixed' : 'editor.menuFree') : (editorLayers.isLocked(element) ? 'editor.menuUnlock' : 'editor.menuLock');
     },
@@ -64,7 +65,8 @@
           '<div class="menu-sub-rows" role="group" hidden>' + rows + '</div></div>' : '';
       }
       const command = this.commandById(row);
-      if (!command || this.isLeftOut(row) || !(this.wholeSub || menuMode.shows(this.drawingMenu, row))) return '';
+      if (!command || this.isLeftOut(row)) return '';
+      if (!(this.wholeSub || menuMode.shows(this.drawingMenu, row))) { this.hiddenRows++; return ''; }   // (Simple menus: counted, so the menu can say more exists)
       const [, label, keys, , needs, hint] = command, short = this.liveLabel(row) || MENU_SHORT_LABELS[row] || label;   // (short: the row's own word; the full sentence is its tooltip)   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
       const reason = this.blockedReason(needs);
       const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
@@ -73,6 +75,11 @@
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(own || reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : short !== label ? ' title="' + escapeHtml(ui(label)) + '"' : '') + (described ? ' aria-description="' + escapeHtml(described) + '"' : '') + '>' +
         (this.aiRows && AI_ROW_ICONS[row] ? uiIcon(AI_ROW_ICONS[row]) : COMMAND_ICONS[row] && !this.aiRows ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short, { count: (editor.pickedSlides() || []).length })) + this.netBadgeOf(row) +
         (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : own ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(own) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+    },
+    /** The "More…" row at the foot of a Simple menu that left rows out: it shows all menus (the View menu has its own row for that). */
+    moreRowHtml(id) {
+      if (!this.hiddenRows || id === 'view' || menuMode.isFull()) return '';
+      return '<hr><button role="menuitem" data-command="menu-mode" data-more title="' + escapeHtml(ui('menu.moreTitle')) + '">' + uiIcon('chevron') + '<span class="menu-label">' + escapeHtml(ui('menu.more')) + '</span><kbd></kbd></button>';
     },
     /** The Internet mark at the end of a row's label; in the AI menu none: it only notes that some row needs it. */
     netBadgeOf(row) {
@@ -124,7 +131,8 @@
       const head = sheet ? '<div class="menu-sheet-head" role="presentation">' + back + title + '<button type="button" role="menuitem" class="close-x menu-sheet-close" aria-label="' + escapeHtml(ui('editor.closeButton')) + '"></button></div>' : '';   // (a sheet at every size: its name and a close)
       this.aiRows = id === 'ai' ? { net: false, rows: 0 } : null;   // (the AI menu: no star and no globe on every row; one note line says it once)
       this.drawingMenu = id;   // (Simple menus: menuMode.shows filters the rows of this menu)
-      const rowsHtml = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      this.hiddenRows = 0;
+      const rowsHtml = menuRowsHtml(entry[2], row => this.menuRowHtml(row)) + this.moreRowHtml(id);
       this.drawingMenu = null;
       const aiNote = this.aiRows && this.aiRows.net ? '<p class="editor-menu-note is-top" role="presentation">' + escapeHtml(ui(this.aiRows.rows > 1 ? 'menu.aiNetNote' : 'menu.aiNetNoteOne')) + '</p>' : '';   // (round 289: "Some of these" only over more than one row)
       this.aiRows = null;
@@ -176,8 +184,10 @@
       const id = item.dataset.command;
       focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button)
       if (/^insert-/.test(id)) smartPlace.remember(item);   // (round 249: the new block's ghost flies from this row)
+      const again = item.hasAttribute('data-more') && this.menu ? this.menu.id : '';   // (More…: the same menu opens again with every row)
       this.closeMenu();
       this.runCommand(id);
+      if (again) this.openMenu(again);
       setTimeout(() => { focusReturn.origin = null; }, 400);   // (a window that opens a moment later still finds it)
     },
     /** Runs a command by its id (the menus and "find an action" share this). */

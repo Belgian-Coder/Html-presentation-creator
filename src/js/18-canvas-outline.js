@@ -177,7 +177,7 @@
         if (hint.firstChild.textContent !== label) hint.firstChild.textContent = label;
         const box = this.boxInStage(element);
         Object.assign(hint.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
-        hint.classList.toggle('is-low', box.top < 28 / this.scale);
+        hint.classList.toggle('is-low', box.top < 28 / this.scale || this.scale < .35);   // (a slide shown very small, as on a phone: the label inside its box, not over the heading above)
       });
       this.drawStepTags();
     },

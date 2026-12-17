@@ -1,5 +1,5 @@
 //@ Section 20c: SIMPLE_MENUS, MENU_USED_BY, menuMode (Simple menus or all menus: which menu rows and panel tabs show), helpSurface (one help at a time).
-//@ uses: MENUS, editor, editorCommands, editorTour, editorWelcome, editorCode, settingsPanel, byId, fadeOut (from 20c-commands-menu-table, 20c-commands-ai, 17-editor-core-editor, 20c-commands-menus, 20c-editor-commands-2, 20e-editor-welcome, 20e-editor-code-tab, 13-settings-panel-open, 03c-interface)
+//@ uses: MENUS, dataBlocks, editor, editorCommands, editorTour, editorWelcome, editorCode, settingsPanel, byId, fadeOut (from 01b-data-blocks, 20c-commands-menu-table, 20c-commands-ai, 17-editor-core-editor, 20c-commands-menus, 20c-editor-commands-2, 20e-editor-welcome, 20e-editor-code-tab, 13-settings-panel-open, 03c-interface)
 //@ where: editor-only
   /* ---- Simple menus (round 287) ----
      A first-time author sees the everyday rows of each menu; View › Show all menus (also Settings › Advanced and Ctrl+K) shows every row.
@@ -10,11 +10,11 @@
     edit: ['undo', 'redo', 'cut', 'copy', 'paste', 'duplicate', 'delete', 'find', 'check-deck'],
     insert: ['insert-heading', 'insert-text', 'insert-list', 'insert-image', 'insert-video', 'insert-table', 'insert-chart', 'menu.subShapes'],
     format: ['style-title', 'style-heading', 'style-body', 'bold', 'accent', 'theme-colours'],
-    slide: ['add-slide', 'duplicate-slide', 'delete-slide', 'change-layout', 'slide-background', 'slide-notes', 'slide-transition'],
+    slide: ['add-slide', 'duplicate-slide', 'delete-slide', 'change-layout', 'design-ideas', 'slide-background', 'slide-notes', 'slide-transition'],
     animate: ['animate-quick', 'play-slide'],
     arrange: ['group', 'ungroup', 'menu.subLayer'],
     view: ['zoom-fit', 'grid', 'fullscreen', 'menu-mode'],
-    help: ['shortcuts', 'welcome'],
+    help: ['shortcuts', 'ai-skill', 'welcome'],
     ai: ['ai-assistant'],
   };
   /** The panel tabs only the full menus show (a tab opened by its command stays for the session). */
@@ -24,7 +24,7 @@
     const slides = selector => editor.modelScenes().some(scene => scene.matches(selector) || !!scene.querySelector(selector));
     const deckHas = name => { const deck = editor.model && editor.model.getElementById('deck'); return !!deck && deck.hasAttribute(name); };
     const routes = () => deckHas('data-routes') || slides('[data-routes]'), speakers = () => slides('[data-speaker], [data-cues]'), languages = () => deckHas('data-languages');
-    const tables = () => { try { const block = editor.model.getElementById('deckTables'); return !!block && (JSON.parse(block.textContent).tables || []).length > 0; } catch (e) { return false; } };
+    const tables = () => (dataBlocks.read('deckTables', {}, editor.model).tables || []).length > 0;
     const narration = () => slides('[data-narration]'), keptInk = () => slides('svg[data-ink]'), blocks = () => slides('[data-block]');
     return { 'talk-versions': routes, 'slide-in-versions': routes, 'slide-speaker': speakers, 'slide-cues': speakers, 'operator-window': speakers, 'overlay-window': speakers,
       translations: languages, 'language-add': languages, 'data-tables': tables, 'make-reusable': blocks, 'update-reusable': blocks, 'detach-reusable': blocks, 'reusable-blocks': blocks,

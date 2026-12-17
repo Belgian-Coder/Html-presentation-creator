@@ -3,15 +3,31 @@
 //@ uses: showToast, ui, editor, editorCanvas, editorLayers, clamp, CONFIG, revealStepOf, playStepOf, ownStepsOf, stage, runSafely, root (from 03c-interface, 04-texts, 17-editor-core-editor, 18-editor-canvas, 20-editor-extras, 03-helpers, 01-config, 07-components-media, 02-state)
 //@ where: editor-only
     /* ---- Groups (Ctrl+G): elements placed freely together in one box that moves, turns and animates as one ---- */
+    /** Place freely for the whole selection: the ones in the layout are placed where they are (one undo step); with none left in the layout, all go back into it. */
+    freeSelection() {
+      const layout = editorCanvas.groupLayoutMembers();
+      const back = layout.length ? [] : this.frames().filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item) && !item.hasAttribute('data-group') && !item.closest('[data-group]'));
+      const targets = layout.length ? layout : back;
+      if (!targets.length) { showToast(ui('editor.freeAllNone')); return; }
+      if (editorLayers.refuses(targets)) return;
+      editor.nextLabel = ui(layout.length ? 'editor.historyFreeAll' : 'editor.historyFixedAll');
+      editorCanvas.change(() => { if (layout.length) editorCanvas.freeTogether(layout); else back.forEach(item => editorCanvas.setFree(item, false)); }, { rerender: true });
+      editor.nextLabel = null;
+      showToast(ui(layout.length ? 'editor.freeAllDone' : 'editor.fixedAllDone', { count: targets.length }));
+    },
+    /** Why several selected elements cannot be lined up, spread or sized together ('' when at least two are placed freely). */
+    alignReason() { return this.freeMembers().length >= 2 ? '' : ui('editor.alignNeedsTwoFree'); },
     groupSelection() {
       const members = this.group.length > 1 ? this.inDocumentOrder(this.group) : [];
       if (members.length < 2) { showToast(ui('editor.groupNeedsTwo')); return; }
-      if (members.some(member => !editorCanvas.isFree(member))) { showToast(ui('editor.groupOnlyFree')); return; }
+      const layout = members.filter(member => !editorCanvas.isFree(member)), movable = editorCanvas.groupLayoutMembers();   // (members still in the layout are placed freely first, in the same undo step)
+      if (layout.some(member => !movable.includes(member))) { showToast(ui('editor.groupOnlyFree')); return; }
       const parent = members[0].parentElement;
       if (members.some(member => member.parentElement !== parent)) { showToast(ui('editor.groupSameParent')); return; }
       if (editorLayers.refuses(members)) return;
       editor.nextLabel = ui('editor.historyGroup');
       editorCanvas.change(() => {
+        if (layout.length) editorCanvas.freeTogether(layout);
         const boxes = members.map(member => ({ member, x: editorCanvas.freeValue(member, '--x'), y: editorCanvas.freeValue(member, '--y'), w: member.offsetWidth, h: member.offsetHeight }));
         const left = Math.min(...boxes.map(box => box.x)), top = Math.min(...boxes.map(box => box.y));
         const right = Math.max(...boxes.map(box => box.x + box.w)), bottom = Math.max(...boxes.map(box => box.y + box.h));

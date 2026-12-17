@@ -111,8 +111,8 @@
 .editor-row { display: flex; gap: 8px; align-items: end; }
 .editor-row > * { flex: 1; min-width: 0; }
 .editor-row > .editor-field.has-stepper { min-width: max-content; }   /* (a −/+ number never squeezed off the panel: the row wraps) */
-.editor-row:not(:has(> :not(.editor-field))) { flex-wrap: wrap; }   /* (rows of settings only; a row with buttons stays as it is) */
-.editor-row > .editor-field:not(:has(~ :not(.editor-field))):not(:not(.editor-field) ~ .editor-field) { flex: 1 1 150px; }   /* (in a 300 px panel: one per line, nothing cut short) */
+.editor-row.is-fields { flex-wrap: wrap; }   /* (rows of settings only; a row with buttons stays as it is: is-fields is set by the panel, markFieldRows) */
+.editor-row.is-fields > .editor-field { flex: 1 1 150px; }   /* (in a 300 px panel: one per line, nothing cut short) */
 .editor-path { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .editor-keyframes { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--r-sm); }
 .editor-keyframe-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--fs-xs); }

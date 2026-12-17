@@ -1,5 +1,5 @@
 // Unit tests of the Simple menus (round 287, src/js/20c-commands-menu-mode.js): every row Simple lists is a row of its menu in MENUS
-// (or of the AI menu), and Simple stays a short list: 35 to 50 top-level items.
+// (or of the AI menu), and Simple stays a short list: 35 to 55 top-level items (round 293: Design ideas and Use with an AI assistant joined it on purpose).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,9 +15,9 @@ test('every row Simple lists is a top-level row of its menu', () => {
   assert.deepEqual(plain(missing), []);
 });
 
-test('Simple shows 35 to 50 top-level items', () => {
+test('Simple shows 35 to 55 top-level items', () => {
   const count = Object.values(SIMPLE_MENUS).reduce((sum, keys) => sum + keys.length, 0);
-  assert.ok(count >= 35 && count <= 50, 'Simple lists ' + count + ' items');
+  assert.ok(count >= 35 && count <= 55, 'Simple lists ' + count + ' items');
 });
 
 test('the Simple File menu lists Earlier versions and Import, and Import holds a PowerPoint file and an outline', () => {

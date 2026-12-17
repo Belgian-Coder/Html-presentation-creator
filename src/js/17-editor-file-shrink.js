@@ -1,5 +1,5 @@
 //@ Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, the video and sound that stay and the fonts, sizes before and after, one undo step; copyThemeOnly and packedTextsOf (lean copies for others).
-//@ uses: dataBlocks, root, DECK_ID, storage, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely, isDarkColor (from 01b-data-blocks, 02-state, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core-editor, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config, 13-themes)
+//@ uses: fontNamesIn, dataBlocks, root, DECK_ID, storage, mediaInventory, mediaShrink, pictureOptimiser, editor, editorCanvas, escapeHtml, showToast, hasOwn, writeAssetsOf, ui, CONFIG, runSafely, isDarkColor (from 13-copy-policy, 01b-data-blocks, 02-state, 17-editor-links-media, 17-editor-shrink, 17-editor-picture-optimise, 17-editor-core-editor, 18-editor-canvas, 03-helpers, 03c-interface, 15-images, 04-texts, 01-config, 13-themes)
 //@ where: editor-only
   /* ---- File › Make this file smaller… ----
      The pictures already in the deck are saved the way a new picture is (pictureOptimiser: at most 2560 px, 3840 for a background or a
@@ -33,6 +33,16 @@
   function themeFontNames() {
     const theme = getComputedStyle(root);
     return ['--font-display', '--font-numbers', '--font-body', '--font-mono'].flatMap(token => theme.getPropertyValue(token).split(',')).map(name => name.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  }
+
+  /** Round 293: the fonts block of `model` with only the fonts this file names (the theme on screen, the slides, the text styles, the custom code, Easy reading's): { css, before, after } in characters (pure on the model and the theme on screen). */
+  function fontsWithoutUnusedThemes(model) {
+    const block = model.getElementById('deckFonts'), css = block ? block.textContent : '';
+    const text = id => (model.getElementById(id) || {}).outerHTML || '';
+    const named = fontNamesIn(themeFontNames().join(',') + ',' + text('deck') + ',' + text('deckTextStyles') + ',' + text('deckCustomCss'));
+    ['Red Hat Display', 'Red Hat Text', 'Red Hat Mono'].forEach(name => named.add(name));   // (Easy reading's fonts always stay)
+    const kept = css.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.has(family) ? rule : ''; });
+    return { css: kept, before: css.length, after: kept.length };
   }
 
   /** Whether a copy for others (no editor: audience, view-only, narrated, review) keeps only the theme on screen and its fonts: on unless switched off in this browser (File › Make this file smaller…, Share and export). */
@@ -183,11 +193,11 @@
       const any = this.items.length > 0;
       this.grid.innerHTML = '<div class="media-shrink-box shrink-file-box"><p class="editor-note is-tip">' + escapeHtml(ui('shrinkFile.note')) + '</p>' +
         '<p class="editor-note shrink-file-parts">' + escapeHtml(this.partsText(this.parts, null)) + '</p>' +
-        (any ? '<p class="media-shrink-total" role="status" aria-live="polite"></p>' : '<p class="editor-note">' + escapeHtml(ui('shrinkFile.none')) + '</p>') +
+        (any ? '<p class="media-shrink-total" role="status" aria-live="polite"></p>' : '<p class="editor-note">' + escapeHtml(ui('shrinkFile.none')) + '</p>') + this.dropFontsHtml() +
         this.sectionHtml('picture', 'shrinkFile.secPictures') + this.sectionHtml('unused', 'shrinkFile.secUnused') + this.sectionHtml('media', 'shrinkFile.secMedia') + this.fontsHtml() +
         '<div class="editor-buttons"><button type="button" class="shrink-file-apply is-primary" disabled>' + escapeHtml(ui('shrinkFile.apply')) + '</button></div></div>';
       const box = this.grid.querySelector('.shrink-file-box');
-      box.addEventListener('click', event => { if (event.target.closest('.shrink-file-apply')) this.apply(); });
+      box.addEventListener('click', event => { if (event.target.closest('.shrink-file-apply')) this.apply(); else if (event.target.closest('.shrink-fonts-drop')) this.dropFonts(); });
       box.addEventListener('change', event => { if (event.target.matches('.shrink-theme-only')) copyThemeOnly.set(event.target.checked); });   // (a setting of this browser, not an edit: no undo step)
       this.paint();
       setTimeout(() => {   // the file's size as Save writes it, worked out just after the window shows (as the media window does)
@@ -196,6 +206,23 @@
         const total = runSafely('file size', () => new Blob([editor.serialize()]).size, 0);
         if (total) line.textContent = this.partsText(this.parts, total);
       }, 30);
+    },
+    /** Round 293: the line that offers to remove the fonts of the themes this file does not use, with the size before and after ('' when none can go). */
+    dropFontsHtml() {
+      const { before, after } = fontsWithoutUnusedThemes(editor.model);
+      this.fontsOffered = after < before;   // (kept for paint: the pictures' results come one by one)
+      if (after >= before) return '';
+      return '<p class="shrink-fonts-offer"><button type="button" class="shrink-fonts-drop">' + escapeHtml(ui('shrinkFile.fontsDrop', { before: mediaInventory.megabytes(before), after: mediaInventory.megabytes(after) })) + '</button> <small>' + escapeHtml(ui('shrinkFile.fontsDropNote')) + '</small></p>';
+    },
+    /** Removes the fonts of the themes this file does not use, as ONE undo step; the window is drawn again. */
+    dropFonts() {
+      const { css, before, after } = fontsWithoutUnusedThemes(editor.model);
+      if (after >= before) return;
+      mediaInventory.change(ui('shrinkFile.historyFonts'), () => { editor.model.getElementById('deckFonts').textContent = css; });
+      showToast(ui('shrinkFile.done', { size: mediaInventory.megabytes(before - after) }));
+      this.start();
+      const focus = this.grid.querySelector('.shrink-file-apply:not([disabled])') || this.grid.closest('.editor-dialog').querySelector('[data-action="close-dialog"]');
+      if (focus) focus.focus();   // (the button pressed is gone with the redraw)
     },
     /** The fonts section: each font of the file with its size, the ones the theme on screen uses marked, and the switch that keeps only those in copies for others. */
     fontsHtml() {
@@ -247,7 +274,7 @@
       });
       const { before, after, count, waiting } = this.totals(this.items, this.results);
       const total = box.querySelector('.media-shrink-total');
-      if (total) total.textContent = waiting ? ui('media.shrinkWorking') : count ? ui('shrinkFile.total', { before: kb(before), after: kb(after), size: kb(before - after), percent: Math.round((1 - after / before) * 100) }) : ui('shrinkFile.totalNone');
+      if (total) total.textContent = waiting ? ui('media.shrinkWorking') : count ? ui('shrinkFile.total', { before: kb(before), after: kb(after), size: kb(before - after), percent: Math.round((1 - after / before) * 100) }) : ui(this.fontsOffered ? 'shrinkFile.totalNoneFonts' : 'shrinkFile.totalNone');
       const button = box.querySelector('.shrink-file-apply'), nothing = !waiting && !count;
       button.disabled = !!waiting || !count;
       button.closest('.editor-buttons').style.display = nothing ? 'none' : '';   // (nothing to make smaller: no button that cannot be pressed; the style, as the buttons' row sets its own display)

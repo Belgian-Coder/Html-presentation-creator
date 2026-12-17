@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel (the object continues in 17-editor-panel-3).
 //@ inside: const editor = { ... } (from 17-editor-panel-tabs)
-//@ uses: slideChapters, editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow (from 17-editor-core-editor, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts)
+//@ uses: slideChapters, editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow, editorNotesPane (from 17-editor-core-editor, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts, 20f-editor-notes-pane)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
@@ -19,7 +19,7 @@
     },
     /** The Slide tab's notes field; folded under one line while the notes show under the slide (round 253: one place to type them at a time). */
     notesFieldHtml(scene) {
-      const field = this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote'));
+      const field = this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes"' + editorNotesPane.langAttribute() + '>' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote'));
       return editorNotesPane.shown() ? '<details class="editor-more-text" data-more="slideNotesField"><summary>' + escapeHtml(ui('editor.notesFieldFolded')) + '</summary>' + field + '</details>' : field;
     },
     /** A named field: its label, the control, an optional note that describes it and an optional Needs internet mark ('always' or 'first'). */
@@ -89,7 +89,8 @@
       const titled = editorLanguages.titleOf(scene), lang = this.model.documentElement.getAttribute('lang');
       const placeholder = [ui('editor.newTitle'), ui('editor.blankTitle'), this.sampleWord('New presentation', lang)].includes(titled.trim()) || this.layoutNames(lang).includes(titled.trim().toLowerCase());   // (still the layout's or the new talk's name: the field shows the slide's own heading, as the slide list does)
       const pickedNote = this.slideTargets(scene).length > 1 ? '<p class="editor-note is-tip" data-picked-note>' + escapeHtml(ui('editor.appliesToPicked', { count: this.slideTargets(scene).length })) + '</p>' : '';   // (round 284: time, footer, logo, speaker, cues and layout change all picked slides)
-      return pickedNote + this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(placeholder && editorLanguages.headingOf(scene) || titled) + '">', ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
+      const chapterInput = '<input data-slide-field="title" value="' + escapeHtml(placeholder ? '' : titled) + '" placeholder="' + escapeHtml(titled.trim() || ui('editor.chapterNone')) + '">';   // (round 292: the stored chapter name, never the slide's heading; still the layout's name, or none: greyed as a hint, typing names it)
+      return pickedNote + '<h4 data-ui="editor.sectionSlideBasics"></h4>' + this.field('editor.slideTitle', chapterInput, ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         this.slideLookHtml(scene) +
         // In the talk
@@ -121,9 +122,9 @@
     themeGalleryHtml() {
       if (!themeLibrary.usableNames().length) return '<div class="editor-buttons"><button data-action="theme-settings" data-ui="editor.themeButton"></button></div>';   // (no themes: Theme and colours… still here)
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
-      return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
-        '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>' +
-        '<div class="editor-buttons"><button data-action="theme-settings" data-ui="editor.themeButton"></button><button data-action="brand-kit" data-ui="brand.button"></button></div>';   // (Theme and colours…: under the theme, where its note points; Theme from a brand…: js 20h)
+      return '<h4 data-ui="editor.sectionTheme"></h4><p class="editor-note is-tip is-card-note">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>' +   // (round 292: its About this sits in the card's heading: foldSections)
+        editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
+        '<div class="editor-buttons"><button class="is-primary" data-action="theme-settings" data-ui="editor.themeButton"></button><button data-action="brand-kit" data-ui="brand.button"></button></div>';   // (Theme and colours…: the card's one main button; Theme from a brand…: js 20h)
     },
     /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
@@ -195,7 +196,8 @@
     async pickTheme(name, beforePick) {
       if (!themeLibrary.colorsOf(name)) return;
       let before = null;
-      await glide(() => {   // (the fade starts from what the pointer shows: the real theme comes back and is recorded inside it, no flash of the old one)
+      const fade = this.modelScenes().length <= CONFIG.editor.themeFadeSlides ? glide : change => { change(); return Promise.resolve(); };   // (round 292: a big deck changes at once, in one style pass)
+      await fade(() => {   // (the fade starts from what the pointer shows: the real theme comes back and is recorded inside it, no flash of the old one)
         if (beforePick) beforePick();   // (a list that closes with the pick: inside the fade too)
         editorGallery.stopHover();
         before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)

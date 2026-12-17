@@ -260,7 +260,7 @@
   }
 
   /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"). */
-  function fileSlug(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function fileSlug(text) { return String(text).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }   // (accents folded like slideNameSlug: "Équipe été" gives "equipe-ete", not "quipe-t")
 
   /** The title every output shows: the page title of its own (not the untouched default "Presentation"), else the first heading's words, else `fallback`. */
   function outputTitle(pageTitle, heading, fallback) {

@@ -1,5 +1,5 @@
 //@ Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks.
-//@ uses: editor, notesStart, brandKit, editorTour, editorTouch, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core-editor, 17-editor-outline-notes, 20h-brand-kit-window, 20f-editor-touch-start, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
+//@ uses: editor, editorCommands, notesStart, brandKit, editorTour, editorTouch, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core-editor, 20c-commands-menus, 17-editor-outline-notes, 20h-brand-kit-window, 20f-editor-touch-start, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. WELCOME (editorWelcome; css/13 "Welcome")
@@ -45,6 +45,7 @@
     /** The start screen (also Help › Welcome). */
     open() {
       this.onClose();
+      if (editor.element) editorCommands.closeMenu();   // (round 293: an open menu never stays drawn over the start screen)
       this.opener = focusReturn.origin && focusReturn.origin.isConnected ? focusReturn.origin : null;   // (opened from a menu: Esc gives the keyboard back to that menu's button)
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';

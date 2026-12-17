@@ -7,7 +7,7 @@
       const deckElement = this.model.getElementById('deck');
       const style = deckElement.getAttribute('style') || '';
       const valueOf = name => { const match = style.match(new RegExp(name + ':\\s*(\\d+)ms')); return match ? match[1] : Math.round(cssTimeMs(deck, name)) || 0; };   // (none of its own: what the deck shows now)
-      return this.field('editor.deckTitle', '<input data-deck-field="title" value="' + escapeHtml(this.model.title) + '">') +
+      return '<h4 data-ui="editor.sectionDeckBasics"></h4>' + this.field('editor.deckTitle', '<input data-deck-field="title" value="' + escapeHtml(this.model.title) + '">') +
         this.themeGalleryHtml() +
         '<h4 data-ui="editor.sectionFonts"></h4><div class="editor-row">' + ['fontHeadings', 'fontText'].map(field => {
           const current = deckElement.getAttribute(field === 'fontHeadings' ? 'data-font-headings' : 'data-font-text') || '';

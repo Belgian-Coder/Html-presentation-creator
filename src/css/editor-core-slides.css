@@ -38,6 +38,7 @@
    A line of the slide list that is scrolled out of view is skipped by the browser (it keeps the height of a line, 128 px, until it has been shown once).
    The presenting slides behind the editor are skipped while it is open: any change in the editor would otherwise style all of them again. */
 .editor-slide-list > li { content-visibility: auto; contain-intrinsic-block-size: auto 128px; }
+.editor-slide-list .editor-thumb { contain: layout paint; }   /* (round 292: a picture laid out again never lays out its line or the list) */
 .deck.is-editing > .stage { content-visibility: hidden; }
 
 /* a large screen (2560 x 1440 and up): the editor's words and its side panels grow with it; the slides keep the presentation's own sizes */
@@ -48,3 +49,4 @@
 .editor-panel .editor-dock-head > b[data-tab-name]::after { content: " · " attr(data-tab-name); }
 .editor-statusbar .status-time { border: 0; background-color: color-mix(in srgb, var(--color-text) 8%, transparent); border-radius: var(--r-pill); padding: 1px 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text); }   /* (one chip recipe with .status-position, round 282: the ink colour, 4.5:1 on the tint in every theme) */
 .editor-statusbar .status-time.is-over { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.editor-statusbar .status-time-fix { margin-left: 6px; padding-left: 6px; border-left-width: 1px; border-left-style: solid; border-left-color: currentColor; text-decoration-line: underline; text-underline-offset: 2px; }   /* (round 292: past the limit the chip says its next step, Fit…) */
