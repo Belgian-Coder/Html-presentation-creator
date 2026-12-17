@@ -56,7 +56,7 @@
     return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
   }
   /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space, and British spelling as American (colour is color, grey is gray: round 250). */
-  function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\bcolou(?=r)/g, 'colo').replace(/\bgrey/g, 'gray'); }
+  function foldSearchText(text) { return foldAccents(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\bcolou(?=r)/g, 'colo').replace(/\bgrey/g, 'gray'); }
   /** The words typed in the settings search, folded, a plural's last s cut ("animations" finds "animation", "readers" finds "screen reader": round 251; "ss" and words of three letters stay). */
   function settingsSearchWords(query) { return foldSearchText(query).split(' ').filter(Boolean).map(word => (word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word)); }
   /** True when every word typed (`query`) starts a word of `text`, case and accents left out ("phone" is not found in "microphone"; an empty query matches everything). */

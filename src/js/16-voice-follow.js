@@ -7,7 +7,7 @@
      The pure helpers below are tested in tests/voice-follow.test.mjs. */
   /** The words of a text to compare speech with: lower case, no accents, no punctuation ("l’Équipe" → l, equipe). */
   function voiceWords(text) {
-    return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return foldAccents(String(text || '').toLowerCase()).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   }
   /** The words that tell sentences apart: four letters or more (or all of them when a sentence has fewer than two). */
   function voiceKeyWords(words) {

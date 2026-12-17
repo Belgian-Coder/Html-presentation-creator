@@ -310,7 +310,7 @@
     const deckElement = editor.model.getElementById('deck');
     if (!deckElement || deckElement.getAttribute('data-deck-id') !== editor.freshDeckId) return '';
     const first = editor.modelScenes()[0], heading = first && first.querySelector('h1, h2'), own = heading && !heading.closest('[data-sample]') ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
-    const stem = fileSlug((own || editor.model.title || '').normalize('NFD').replace(/\p{M}+/gu, '')).slice(0, 60).replace(/-+$/, '');   // (accents folded: "Présentation" is "presentation")
+    const stem = fileSlug(own || editor.model.title || '').slice(0, 60).replace(/-+$/, '');   // (accents folded: "Présentation" is "presentation")
     return stem && stem !== 'presentation' ? stem + '.html' : '';
   }
 
@@ -406,7 +406,7 @@
   /** A slide name from words: the letters and digits of any alphabet in small letters, accents dropped ("Überblick" gives
       "uberblick"), one dash between words; '' when nothing is left. */
   function slugOf(text) {
-    return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+    return slugWords(text, /[^\p{L}\p{N}]+/gu);
   }
 
   /** A slide name that is not used yet, from `base` ("results", "results-2", ...). */

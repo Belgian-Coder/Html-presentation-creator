@@ -182,7 +182,7 @@
   }
 
   /** A text folded for matching: lower case, without accents. */
-  function foldSlideText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase(); }
+  function foldSlideText(text) { return foldAccents(text).toLowerCase(); }
   /** True when every word typed in the filter is somewhere in the slide's text (its number, heading and chapter). */
   function slideListMatches(text, query) { const hay = foldSlideText(text); return foldSlideText(query).split(/\s+/).filter(Boolean).every(word => hay.includes(word)); }
   /** The index of the title that starts with what was typed (from the current one on, round the end; one letter typed again steps to the next title with it); -1 when none. */

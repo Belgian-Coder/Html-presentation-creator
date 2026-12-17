@@ -67,7 +67,7 @@
       if (!wanted) return null;
       const exact = routes.find(route => route.id === wanted) || routes.find(route => route.name.toLowerCase() === wanted.toLowerCase());
       if (exact) return exact;
-      const slug = value => String(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+      const slug = value => slugWords(value, /[^\p{L}\p{N}]+/gu);
       const like = routes.filter(route => slug(route.name) === slug(wanted));
       return slug(wanted) && like.length === 1 ? like[0] : null;
     },

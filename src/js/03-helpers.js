@@ -259,8 +259,14 @@
     return node;
   }
 
-  /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"). */
-  function fileSlug(text) { return String(text).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }   // (accents folded like slideNameSlug: "Équipe été" gives "equipe-ete", not "quipe-t")
+  /** `text` without accents ("Équipe" gives "Equipe"): the one folding core of every slug, search word and file name; `form` is the decomposition (NFD, or NFKD to fold look-alike forms too). */
+  function foldAccents(text, form = 'NFD') { return String(text == null ? '' : text).normalize(form).replace(/\p{M}+/gu, ''); }
+
+  /** The words of `text` joined by one dash: accents folded, lower case, every run of characters `keep` does not match one dash, no dash at either end; `keep` is the allowed set as a negated regex (default: ASCII letters and digits). */
+  function slugWords(text, keep = /[^a-z0-9]+/g) { return foldAccents(text).toLowerCase().replace(keep, '-').replace(/^-|-$/g, ''); }
+
+  /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"; "Équipe été" gives "equipe-ete", not "quipe-t"). */
+  function fileSlug(text) { return slugWords(text); }
 
   /** The title every output shows: the page title of its own (not the untouched default "Presentation"), else the first heading's words, else `fallback`. */
   function outputTitle(pageTitle, heading, fallback) {
@@ -275,7 +281,7 @@
 
   /** A short file-name stem that every system accepts: accents dropped, spaces and characters Windows forbids made dashes, at most `max` characters (cut at a dash), never a reserved name ("Café: Q1 / Q2" -> "Cafe-Q1-Q2"). */
   function fileStem(text, max = 40) {
-    let stem = String(text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f\s]+/g, '-').replace(/[^\p{L}\p{N}._()-]+/gu, '-');
+    let stem = foldAccents(text, 'NFKD').replace(/[\\/:*?"<>|\u0000-\u001f\u007f\s]+/g, '-').replace(/[^\p{L}\p{N}._()-]+/gu, '-');
     stem = stem.replace(/-{2,}/g, '-').replace(/^[-.\s]+|[-.\s]+$/g, '');
     if (stem.length > max) { const cut = stem.slice(0, max), dash = cut.lastIndexOf('-'); stem = (dash > max / 2 ? cut.slice(0, dash) : cut).replace(/[-.\s]+$/, ''); }
     return /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(stem) ? stem + '-' : stem;
